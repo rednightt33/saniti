@@ -572,7 +572,7 @@ class PostgresRestartTests(unittest.TestCase):
         manual = self.message("manual-telegram", "manual", seconds=None, edge_ready=None, memory_after_gb=None)
         self.assertIn("🔔 Permintaan restart Postgres diterima (manual dari tombol Telegram)", manual)
         started = self.message("manual-railway", "started", waited_minutes=10)
-        self.assertIn("⏳ Restart Postgres dimulai (manual dari dashboard Railway)", started)
+        self.assertIn("⏳ Restart Postgres dimulai (manual dari Railway (Run Now))", started)
         self.assertIn("Sudah menunggu 10 menit", started)
         refused = self.message("manual-telegram", "refused", reasons=["cron_due", "user_runs"], auto=False)
         self.assertIn("⚠️ Restart Postgres tidak dijalankan", refused)
@@ -585,6 +585,37 @@ class PostgresRestartTests(unittest.TestCase):
         self.assertIn("🧪 Uji restart Postgres", check)
         self.assertIn("tidak akan dijalankan (memori rendah", check)
 
+    def test_an_eviction_reads_in_plain_words(self):
+        """EXEC-PG-EVICT (user go 2026-12-12): the cache dropped without a restart; the cron sends no times_wib."""
+        base = dict(action="evict", times_wib=None, seconds=None, edge_ready=None)   # None: the key the cron leaves out
+        evicted = self.message("scheduled", "evicted", ms=1400, memory_gb=1.91, memory_after_gb=0.24, **base)
+        self.assertIn("🧹 Cache Postgres dibuang (terjadwal), tanpa restart", evicted)
+        self.assertIn("1.91 GB → 0.24 GB dalam 1.4 detik", evicted)
+        self.assertIn("Buang cache otomatis ON (tiap 30 menit", evicted)
+        self.assertNotIn("09:45", evicted)
+        refused = self.message("manual-railway", "refused", reasons=["job_running", "autovacuum"], **base)
+        self.assertIn("⚠️ Cache Postgres tidak dibuang (manual dari Railway (Run Now))", refused)
+        self.assertIn("ada job yang sedang berjalan", refused)
+        failed = self.message("scheduled", "failed", reasons=["evict_failed"], **base)
+        self.assertIn("❌ Buang cache Postgres gagal", failed)
+        self.assertIn("tidak di-restart", failed)
+        check = self.message("scheduled", "check", mode="check", would_restart=True, **base)
+        self.assertIn("🧪 Uji buang cache Postgres", check)
+        restart_refused = self.message("manual-telegram", "refused", reasons=["open_transaction", "broker_round"],
+                                       seconds=None, edge_ready=None)
+        self.assertIn("transaksi database yang masih terbuka", restart_refused)
+        self.assertIn("Tekan lagi sesudah job selesai", restart_refused)
+
+    def test_an_eviction_never_claims_a_restart(self):
+        import telegram_monitor as tm
+        for event in ("started", "success", "manual"):
+            execution_id, details = self.report("scheduled", event, action="evict")
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                tm.parse_postgres_restart(execution_id, details)
+        execution_id, details = self.report("scheduled", "evicted")              # no action: a restart report
+        with self.assertRaises(ValueError):
+            tm.parse_postgres_restart(execution_id, details)
+
     def test_anything_but_the_fixed_shapes_is_refused(self):
         import telegram_monitor as tm
         bad = [
@@ -596,6 +627,8 @@ class PostgresRestartTests(unittest.TestCase):
             self.report(memory_gb=-1),
             self.report(seconds=True),
             self.report(mode="force"),
+            self.report(action="delete"),
+            self.report(action="evict", event="evicted", ms=-1),
             ("pg-restart-other-20261103T1345-success", self.report()[1]),            # unknown kind
             (self.report()[0], dict(self.report()[1], event="started")),             # event differs from the id
             (self.report()[0], None),

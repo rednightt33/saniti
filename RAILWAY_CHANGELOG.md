@@ -83,6 +83,62 @@
 - **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
 - **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
 
+## 2026-12-12 — UD206 cache-eviction test: two test Postgres services in dev (made-up data), measured and removed; the market Postgres untouched (ERRORS M660)
+
+- **The user's words (2026-12-12):** "Ok go buat dua Postgres uji dan jalankan tahap 1 dan 2", then "Jika kamu menemukan
+  satu metode yang memang proven works dan easy, less risk, maka we'll go with that method instead."
+- **Created (dev, 10:55-10:57 UTC):** `pgtest-plain` (template `postgres`, image `ghcr.io/railwayapp-templates/postgres-ssl:18`,
+  the market Postgres's image; service `4036a99c`, volume `e551da33` `postgres-volume-9oN5`) and `pgtest-flanger` (community
+  template `postgres-flanger`, image `ghcr.io/housek/flanger-postgres:stable-18`; service `21c00912`, volume `c20fdd66`
+  `postgres-volume-FHMc`, its TCP proxy removed before the commit, so no public endpoint). Both 2 GB and 2 vCPU, like the
+  market Postgres's 2 GB. The staged patch held only these two services and volumes (read before `accept-deploy`).
+- **How it ran:** this session reaches no database port and no SSH (ERRORS R16), so `pgtest-plain` ran a start script
+  (variable `PGTEST_B64`, start command `bash -c ... exec tini -g -- bash /tmp/pgtest.sh`) that starts Postgres through the
+  image's own `wrapper.sh`, loads 9.5 M made-up rows (3.1 GB), fills the cache and applies each method, printing `PGTEST`
+  lines; it also loaded the same data into `pgtest-flanger` over the private network (`FLANGER_URL` a reference to its
+  `DATABASE_URL`, never printed). A `redeploy` reused the old settings (no script): a staged variable `PGTEST_RUN` plus
+  `accept-deploy` started the new start command; the same for stages 1b and 1c.
+- **Results:** ERRORS M660 "Explored 2026-12-12". In short: method 1 (posix_fadvise) works, as root and through a fixed
+  SQL function called by a non-superuser role (1,907 → 224 MB in 1.4 s, Postgres online); `memory.reclaim` and
+  `drop_caches` are refused (read-only `/sys/fs/cgroup` and `/proc/sys`); Flanger works after a one-off read and holds the
+  cache when the same data is read again.
+- **Removed (12:03-12:08 UTC):** both services (all environments) and both volumes; the dev staged patch is empty, the
+  service list holds neither. Pre-existing `Postgres-E8GM`, `DB2` and the unmounted `postgres-volume-thQL` were not
+  touched. `.railway/railway.ts` unchanged: the net live state is as before (no `config pull --force`, which rewrites the
+  whole file, M341).
+- **Cost:** two 2 GB services for about 70 minutes and 2 × 3.1 GB of volume for the same time.
+
+## 2026-12-12 — The beta on `6c01b79f` and the broker-pnl-worker uploaded with `sleepApplication`: the worker sleeps when idle and wakes when the Broker P&L or the Leaderboard opens (ERRORS M656, register UD203); the live site unchanged
+
+- **The user's words (2026-12-12):** "Ok go push main dan upload worker, kunci biarkan" (the deploy confirmation; the
+  worker's key kept, register UD184), after "(A) Biarkan seperti sekarang" (no separate live worker, register UD204).
+- **Before:** the beta on `82b891bf` (edge-bff `17609f02`), `main` at `955d006b`; the worker on `2828d612` (2026-12-08,
+  no sleep, both parts loaded at start, 0.42-0.52 GB all day). No deployment waiting or building (10:09 UTC). What moved
+  under `apps/edge-bff` (`f49dae76`): `app/wake.py Warmer`, `app/pages.py` (the page index's warm hook),
+  `app/terminal_access.py` (`WARMING`), `app/broker_pnl.py`, `app/leaderboard.py`, `shared/warming.ts`, the Broker P&L
+  and Leaderboard pages' retry, their tests; the rest records. Only edge-bff (the beta) watches those paths;
+  edge-bff-live deploys from `live` only.
+- **Order:** **`main` `955d006b` → `6c01b79f`** (fast-forward, 10:10:14 UTC): **`edge-bff` (the beta) `f030c161`**
+  SUCCESS 10:11:06 UTC (rollback `17609f02`). Every other GitHub-connected service on `main` SKIPPED (no file under their
+  watch paths). Then **`sleepApplication: true`** set on the broker-pnl-worker in dev (as `.railway/railway.ts` declares
+  it), then the **worker's CLI upload `c9da1658`** from `6c01b79f` (the Dockerfile's paths, `git archive`), SUCCESS
+  10:12:19 UTC (rollback `2828d612`).
+- **Checks:** the beta `/version` `6c01b79f`, `/ready` 200. The worker started at 10:12:17 with no part loaded
+  (`idle_poll_s` 300, `idle_drop_s` 900), healthcheck passed after one early refusal. With the admin's session: the
+  Broker P&L index made edge-bff send the warm call (`downstream_warm` SENT 0.3 s; the worker's `/v1/warm` 200, 185 ms),
+  the part loaded in 35.5 s (days 18.2 s, prices 14.6 s, build 1.7 s; rss 283 MB), and a Broker filter asked meanwhile
+  was answered 503 `WARMING` (`Retry-After: 5`) three times, then 200; the Leaderboard index sent its warm (0.1 s), its
+  part loaded in 27.0 s (312 days, all 48-bit whole numbers; rss 412 MB with both parts), and a broker group asked
+  meanwhile was answered `WARMING` six times, then 200. The idle sleep: both parts paused their poll (`broker_pnl_poll_paused` 10:21:18 UTC,
+  `leaderboard_poll_paused` 10:22:18), Railway stopped the worker at 10:26:43 (SLEEPING, about 5 minutes after its last
+  outbound call). Woken by the Broker P&L index at 10:26:54: `downstream_wake` WOKEN after 7.1 s (3 attempts), the part
+  loaded in 34.2 s, a Broker filter asked from the first second answered `WARMING` seven times, then 200 at 46.9 s after
+  the page opened (the 8th of the page's 9 asks: register UD207). The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`; it does not use the worker, ERRORS M656).
+- **Open:** register UD207 (the pages wait about 40 s for a loading worker; the load measured 27.0-35.5 s).
+- **Not changed:** no variable (the worker's idle settings are its defaults), no migration, no publisher run, no Postgres
+  restart. Rollback: the worker's `2828d612` and `sleepApplication` off, edge-bff `17609f02`.
+
 ## 2026-12-11 — No deploy: the broker-pnl-worker is used by the beta alone (a correction of 2026-12-08); its idle sleep declared for UD203, not applied
 
 - **Correction (verified 2026-12-11, ERRORS M656):** the entry of 2026-12-08 says the live site "shares ...

@@ -182,11 +182,13 @@ export { dayOf as trailDay };
 
 /** the map's crosshair (CHART_INTERACTIONS.md): on a point (within 12 px) the lines and the axis chips read that point, else
     the values under the pointer; no tooltip (EXEC-RP-LOOK R7) */
-export function fdCross(g: MapGeo, ax: AxLayer, pts: { x: number; y: number; empty?: boolean }[], mx: number, my: number): boolean {
+/** the crosshair at a point (hover), or with `sel` the selected point's mark (CHART_INTERACTIONS.md C6a opsi 2, the standard
+    since the user 2026-12-13 "1A"): a dashed line from each axis stopping at the point, its values held on both axes */
+export function fdCross(g: MapGeo, ax: AxLayer, pts: { x: number; y: number; empty?: boolean }[], mx: number, my: number, sel = false): boolean {
   let best: { x: number; y: number } | null = null, bd = 12;
   for (const p of pts) { if (p.empty || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue; const d = Math.hypot(g.X(p.x) - mx, g.Y(p.y) - my); if (d < bd) { bd = d; best = p } }
   const z = g.z, P = g.P, x = best ? best.x : z.x0 + (mx - P.L) / (P.R - P.L) * (z.x1 - z.x0), y = best ? best.y : z.y1 - (my - P.T) / (P.B - P.T) * (z.y1 - z.y0);
   const px = best ? g.X(best.x) : mx, py = best ? g.Y(best.y) : my;
-  ax.show({ lines:[[px, P.T, px, P.B], [P.L, py, P.R, py]], chips:[{ ax:'yl', x:P.L - 4, y:py + 3, a:'end', t:fdPct(y) }, { ax:'x', x:px, y:P.B + 12, a:'middle', t:fdPct(x) }] });
+  ax.show({ lines:sel ? [[P.L, py, px, py], [px, py, px, P.B]] : [[px, P.T, px, P.B], [P.L, py, P.R, py]], chips:[{ ax:'yl', x:P.L - 4, y:py + 3, a:'end', t:fdPct(y) }, { ax:'x', x:px, y:P.B + 12, a:'middle', t:fdPct(x) }] });
   return !!best;
 }

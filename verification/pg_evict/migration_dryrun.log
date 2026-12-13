@@ -1,0 +1,9 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261212_050_evict_file_cache.sql sha256=47d5aca9eda17a9211ccdcbe92227a2c11c142d28bc41c786b78711ff782c4f4
+MIG DRYRUN_BODY_OK 20261212_050_evict_file_cache.sql
+OUT {"q": "function", "ms": 2, "part": 0, "rows": [[true, "postgres", "{\"search_path=pg_catalog, pg_temp\"}", false]]}
+OUT {"q": "reader_cannot_call", "ms": 1, "part": 0, "rows": [["market_ai_sql_reader", false], ["pgweb", false]]}
+OUT {"q": "data_directory_shape", "ms": 2, "part": 0, "rows": [[true]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0

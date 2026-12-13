@@ -41,7 +41,16 @@ export const SELECT = (key: string, label: string, opts: [string, string][], on:
 export const footNow = (el: HTMLElement, fallback: string) => esc(el.dataset.foot ?? fallback);
 export function footSet(el: HTMLElement, text: string) {
   const f = $('[data-foot]', el); if (!f) return;
-  el.dataset.foot = text; if (f.textContent !== text) f.textContent = text;
+  el.dataset.foot = text;
+  /* while a chart of the card glides (C15, shared/chart-zoom.ts data-glide) its in-view count changes every frame; the legend
+     changes once, when the glide ends, so the card's size changes once (the card is drawn again at most three times in two
+     seconds when its box keeps changing size, app.ts watchSize, and a glide's frames used them up: the chart kept a stale
+     height) */
+  if (el.querySelector('[data-glide]')) {
+    if (!f.dataset.wait) { f.dataset.wait = '1'; el.addEventListener('glideend', () => { delete f.dataset.wait; const t = el.dataset.foot ?? ''; if (f.textContent !== t) f.textContent = t }, { once: true }) }
+    return;
+  }
+  if (f.textContent !== text) f.textContent = text;
 }
 /** a dash with its reason, read by hover, by a tap and by a screen reader (check 1 BD-11, RP-8: no "—" without a reason) */
 export const na = (why: string) => `<span class="na" data-tip="${esc(esc(why))}" role="img" aria-label="${esc(why)}">—</span>`;
