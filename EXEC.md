@@ -21117,6 +21117,6 @@ telegram-trigger) → upload postgres-memory-cron dengan jadwal baru → cek tic
 
 **Status 2026-12-12:** dibangun di `f53aa135` (cabang sesi), diuji oleh pembuatnya saja (RECHECK ledger `errors/M660`,
 `errors/M443`): fungsi di PostgreSQL 16 lokal, kueri penjaga terhadap sesi sungguhan, `scripts/tests` 184 lulus,
-telegram-monitor 52, telegram-trigger 18. Belum ada yang dideploy; menunggu konfirmasi user untuk tiap langkah rilis.
+telegram-monitor 52, telegram-trigger 18. Dirilis 2026-12-13 atas "Ok" user (RAILWAY_CHANGELOG 2026-12-13): migrasi diterapkan, `main` `c2ef53be` (telegram-monitor, telegram-trigger), postgres-memory-cron `165ce66e` dengan jadwal `15,45 * * * *`; tick pertama 15:15 WIB membuang cache 2,00 → 0,25 GB dalam 2,5 s tanpa restart.
 Sesudah rilis: hapus variabel `PG_RESTART_TIMES_WIB` (tidak dibaca lagi), `DATABASE_SCHEMA.md` dan `DATABASE_CHANGELOG.md`
 dari database live, baris `APPLIED.sha256`.

@@ -1,5 +1,28 @@
 # Railway changelog
 
+## 2026-12-13 — EXEC-PG-EVICT released on dev: the Postgres page cache dropped every 30 minutes without a restart; the scheduled restart off; telegram-monitor and telegram-trigger from `c2ef53be` (ERRORS M660, M443)
+
+- **The user's words (2026-12-13):** "Sync with main, check for conflicts, jika ada feel free to confirm. Jika tidak,
+  langsung deploy"; after the merge (records-only conflicts, this branch's ERRORS M657-M659 renumbered M660-M662 and
+  UD205 to UD207) and the question with context: "Ok".
+- **Before:** `main` `bd1c8a55`; postgres-memory-cron `dd5d80fc` (2026-11-30, restart at 09:45 and 20:45 WIB, cron
+  `45 2,13 * * *`); no deployment waiting or building (07:50 UTC).
+- **1. Migration** `20261212_050` on dev (DATABASE_CHANGELOG 2026-12-13): DRYRUN `23b308b7`, APPLY `6bc5232e`, read back.
+- **2. `main` fast-forwarded** `bd1c8a55` → `c2ef53be` (07:57 UTC): telegram-monitor `1e68a0e3` SUCCESS and
+  telegram-trigger `65d5bb11` SUCCESS (rollback: their previous SUCCESS deployments); edge-bff `a0eeee6b` SKIPPED (no
+  watched path), so the beta stays on its deployment `b7ef391d` and `deployed_commits.json` is unchanged; the live site
+  unchanged.
+- **3. postgres-memory-cron:** variable `PG_RESTART_TIMES_WIB` deleted (no longer read); upload `165ce66e` SUCCESS 07:58
+  UTC (rollback: `dd5d80fc`, with `45 2,13 * * *` and the variable back). The upload kept the old cronSchedule although
+  `railway.json` carries `15,45 * * * *`: set on the service (Railway MCP `update-service`) and read back
+  `15,45 * * * *` (the README now says so). `PG_RESTART_MODE` stays `apply`. `.railway/railway.ts` already declares the
+  schedule and the variables as they now are.
+- **First tick, 08:15 UTC (15:15 WIB):** `PG_RESTART {"kind": "scheduled", "work": "evict", "action": "evicted", "ms":
+  2516, "memory_gb": 1.997, "memory_after_gb": 0.25}`; Railway `railway.memory.usage` 1.66 GB (08:15 bucket) → 0.23 GB
+  (08:20); `pg_postmaster_start_time` 06:53:35 UTC before and after (no restart); both sites' `/ready` 200.
+- **Not a restart, no Postgres restart recorded.** The Telegram button "🔄 Restart Postgres" now waits for running jobs
+  (M443). Tested by its author only (RECHECK ledger `errors/M660`, `errors/M443`).
+
 ## 2026-12-12 — The beta on `68328e04`: the Terminal's smooth navigation (EXEC-TERMINAL-SMOOTH-NAV, CHART_INTERACTIONS.md C15); the live site unchanged
 
 - **The user's words (2026-12-12):** "Lihat MD terlampir, kita akan aplikasikan ini pertama-tama di terminal terlebih

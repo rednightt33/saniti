@@ -8086,7 +8086,7 @@ in its staleness check.
   by the manual mode `overview` (AGENTS.md, after a large update, step 4; OVERVIEW_FORMULAS.md section 13).
 - **Lesson:** a cached output is keyed on the content of what it read, at least for the part of history that loaders
   still write; a file that refers to another file by position is rebuilt whenever that file's order changes.
-### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed; fixed at the user's request of 2026-12-12 in `f53aa135`, on the branch, not deployed; tested by its author only)
+### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed; fixed at the user's request of 2026-12-12 in `f53aa135`, released on dev 2026-12-13 with EXEC-PG-EVICT (postgres-memory-cron `165ce66e`); tested by its author only)
 
 - **Symptom (found while planning EXEC-INDEX-GROUP-HISTORY stage 6, nothing broke):** a multi-hour job on
   orc-test-runner (the index and group fill, about 3 hours) would overlap the 13:45 UTC run of postgres-memory-cron.
@@ -9000,7 +9000,7 @@ in its staleness check.
   `DATA_INTEGRITY` or the user's go.
 - **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
 
-### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, on the branch, not deployed (the migration and the cron's upload wait for the user's confirmation); tested by its author only)
+### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, released on dev 2026-12-13: the migration applied, postgres-memory-cron uploaded `165ce66e` with the schedule `15,45 * * * *`, telegram-monitor and telegram-trigger from `c2ef53be`; tested by its author only)
 
 - **Symptom:** the user 2026-12-12: "postgres stuck di 2GB.. apa penyebabnya?". Railway (railql, dev): Postgres memory
   0.26 GB at 10:00 UTC, 0.95 GB at 10:02, 2.0 GB from 10:04 and 1.95-2.0 GB still at 10:33 UTC; the container limit
