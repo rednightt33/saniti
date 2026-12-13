@@ -1,5 +1,24 @@
 # Railway changelog
 
+## 2026-12-13 — The beta on `bd1c8a55`: smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles, the value axis at 50 ms (EXEC-SMOOTH-ALL); the live site unchanged
+
+- **The user's words (2026-12-13):** "1A 2A 3 - buat seperti module sector analysis - tab overview - panel sector x horizon 4A
+  - leave as is seperti sekarang", "B" (the value axis), then "deploy" (the deploy confirmation).
+- **Before:** the beta on `68328e04` (edge-bff `3d50c4f3`); `main` at `85a0de6e` (records, edge-bff SKIPPED); no deployment
+  waiting or building (07:37 UTC). What moved under `apps/edge-bff`: `shared/chart-zoom.ts`, `shared/smooth-nav.ts` (moved
+  from the Terminal), the Overview, Sector, Leaderboard, Broker P&L and Terminal modules, their look checks; the rest
+  records and documents (CHART_INTERACTIONS.md C15/C6a, UI_TABLES_LAYOUT.md T10).
+- **Order:** **`main` `85a0de6e` → `bd1c8a55`** (fast-forward, 07:38 UTC): **`edge-bff` (the beta) `b7ef391d`** SUCCESS
+  07:39:49 UTC (rollback `3d50c4f3`, `68328e04`). edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `bd1c8a55`, `/ready` 200. On the deployed beta (read-only): Overview Sector Performance zooms
+  its dates with the wheel in a glide (18 Sep–11 Dec → 6 Oct–19 Nov) with Reset zoom; the Breadth heatmap's cells are tiles
+  (4 px corners, 1 px card-coloured border, padding-box); the Terminal's chart takes the smooth module; no page error. Before
+  the push: unit tests of every module; look checks Sector (all, a new C15 step), Overview, Leaderboard 44, Broker P&L 116;
+  Terminal smooth_nav N1-N12, fling_check, look_check11 as the build without the change.
+- **CI:** watched after the push; reported to the user.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-12 — The beta on `68328e04`: the Terminal's smooth navigation (EXEC-TERMINAL-SMOOTH-NAV, CHART_INTERACTIONS.md C15); the live site unchanged
 
 - **The user's words (2026-12-12):** "Lihat MD terlampir, kita akan aplikasikan ini pertama-tama di terminal terlebih

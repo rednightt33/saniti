@@ -21073,4 +21073,5 @@ sumbu nilai otomatis menyempit pelan (160 ms, angka panduan) sehingga batang pan
 mockup `EDGE_mockup_axis_ABC.html`: 0 beta ±1.230 ms, A ±545, B ±545, C ±310). Pilihan user: **"B"** (cepat ke dua arah,
 50 ms): `shared/smooth-nav.ts` `Y_TAU_SHRINK` 160 → 50.
 
-**Status:** dibangun 2026-12-13 di branch; deploy beta menunggu konfirmasi user.
+**Status:** di beta 2026-12-13 (`main` `bd1c8a55`, edge-bff `b7ef391d` SUCCESS 07:39 UTC; RAILWAY_CHANGELOG 2026-12-13); situs
+live tidak berubah (`37ef9a05`). Diuji oleh pembuatnya saja (RECHECK.md, baris `feature/smooth-all`).
