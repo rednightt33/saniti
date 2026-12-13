@@ -1,5 +1,47 @@
 # Railway changelog
 
+## 2026-12-13 — EXEC-PG-EVICT released on dev: the Postgres page cache dropped every 30 minutes without a restart; the scheduled restart off; telegram-monitor and telegram-trigger from `c2ef53be` (ERRORS M660, M443)
+
+- **The user's words (2026-12-13):** "Sync with main, check for conflicts, jika ada feel free to confirm. Jika tidak,
+  langsung deploy"; after the merge (records-only conflicts, this branch's ERRORS M657-M659 renumbered M660-M662 and
+  UD205 to UD207) and the question with context: "Ok".
+- **Before:** `main` `bd1c8a55`; postgres-memory-cron `dd5d80fc` (2026-11-30, restart at 09:45 and 20:45 WIB, cron
+  `45 2,13 * * *`); no deployment waiting or building (07:50 UTC).
+- **1. Migration** `20261212_050` on dev (DATABASE_CHANGELOG 2026-12-13): DRYRUN `23b308b7`, APPLY `6bc5232e`, read back.
+- **2. `main` fast-forwarded** `bd1c8a55` → `c2ef53be` (07:57 UTC): telegram-monitor `1e68a0e3` SUCCESS and
+  telegram-trigger `65d5bb11` SUCCESS (rollback: their previous SUCCESS deployments); edge-bff `a0eeee6b` SKIPPED (no
+  watched path), so the beta stays on its deployment `b7ef391d` and `deployed_commits.json` is unchanged; the live site
+  unchanged.
+- **3. postgres-memory-cron:** variable `PG_RESTART_TIMES_WIB` deleted (no longer read); upload `165ce66e` SUCCESS 07:58
+  UTC (rollback: `dd5d80fc`, with `45 2,13 * * *` and the variable back). The upload kept the old cronSchedule although
+  `railway.json` carries `15,45 * * * *`: set on the service (Railway MCP `update-service`) and read back
+  `15,45 * * * *` (the README now says so). `PG_RESTART_MODE` stays `apply`. `.railway/railway.ts` already declares the
+  schedule and the variables as they now are.
+- **First tick, 08:15 UTC (15:15 WIB):** `PG_RESTART {"kind": "scheduled", "work": "evict", "action": "evicted", "ms":
+  2516, "memory_gb": 1.997, "memory_after_gb": 0.25}`; Railway `railway.memory.usage` 1.66 GB (08:15 bucket) → 0.23 GB
+  (08:20); `pg_postmaster_start_time` 06:53:35 UTC before and after (no restart); both sites' `/ready` 200.
+- **Not a restart, no Postgres restart recorded.** The Telegram button "🔄 Restart Postgres" now waits for running jobs
+  (M443). Tested by its author only (RECHECK ledger `errors/M660`, `errors/M443`).
+
+## 2026-12-13 — The beta on `bd1c8a55`: smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles, the value axis at 50 ms (EXEC-SMOOTH-ALL); the live site unchanged
+
+- **The user's words (2026-12-13):** "1A 2A 3 - buat seperti module sector analysis - tab overview - panel sector x horizon 4A
+  - leave as is seperti sekarang", "B" (the value axis), then "deploy" (the deploy confirmation).
+- **Before:** the beta on `68328e04` (edge-bff `3d50c4f3`); `main` at `85a0de6e` (records, edge-bff SKIPPED); no deployment
+  waiting or building (07:37 UTC). What moved under `apps/edge-bff`: `shared/chart-zoom.ts`, `shared/smooth-nav.ts` (moved
+  from the Terminal), the Overview, Sector, Leaderboard, Broker P&L and Terminal modules, their look checks; the rest
+  records and documents (CHART_INTERACTIONS.md C15/C6a, UI_TABLES_LAYOUT.md T10).
+- **Order:** **`main` `85a0de6e` → `bd1c8a55`** (fast-forward, 07:38 UTC): **`edge-bff` (the beta) `b7ef391d`** SUCCESS
+  07:39:49 UTC (rollback `3d50c4f3`, `68328e04`). edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `bd1c8a55`, `/ready` 200. On the deployed beta (read-only): Overview Sector Performance zooms
+  its dates with the wheel in a glide (18 Sep–11 Dec → 6 Oct–19 Nov) with Reset zoom; the Breadth heatmap's cells are tiles
+  (4 px corners, 1 px card-coloured border, padding-box); the Terminal's chart takes the smooth module; no page error. Before
+  the push: unit tests of every module; look checks Sector (all, a new C15 step), Overview, Leaderboard 44, Broker P&L 116;
+  Terminal smooth_nav N1-N12, fling_check, look_check11 as the build without the change.
+- **CI:** watched after the push; reported to the user.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-13 — No deploy: research reads of dev through pgweb (FL57 algo pick, market maker detection); Postgres restart due
 
 - **The user's words (2026-12-13):** "coba ANTM, INDY BULL", "Pakai container kamu", "Lengkapi model dulu. Coba pick
@@ -17,6 +59,9 @@
   user, Telegram).
 - **Then:** a third read of 20 tickers (GZCO, BBKP, TKIM, ISAT, TPIA, HRTA, SSIA, INKP, ERAA, PTPP, SCMA, LPKR, SMDR,
   INCO, SRTG, SSMS, PNLF, ADRO, MAPI, SMRA; about 2.6 million broker rows, read-only). A restart is due (asked of the user).
+- **Correction (AGENTS.md as re-read this session, EXEC-PG-EVICT since 2026-12-12):** no restart is needed after these
+  reads; `postgres-memory-cron` drops the page cache at :15 and :45 once no work runs. The restart requests above are
+  withdrawn.
 
 ## 2026-12-12 — The beta on `68328e04`: the Terminal's smooth navigation (EXEC-TERMINAL-SMOOTH-NAV, CHART_INTERACTIONS.md C15); the live site unchanged
 

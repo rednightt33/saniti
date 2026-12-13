@@ -8086,7 +8086,7 @@ in its staleness check.
   by the manual mode `overview` (AGENTS.md, after a large update, step 4; OVERVIEW_FORMULAS.md section 13).
 - **Lesson:** a cached output is keyed on the content of what it read, at least for the part of history that loaders
   still write; a file that refers to another file by position is rebuilt whenever that file's order changes.
-### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed; fixed at the user's request of 2026-12-12 in `f53aa135`, on the branch, not deployed; tested by its author only)
+### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed; fixed at the user's request of 2026-12-12 in `f53aa135`, released on dev 2026-12-13 with EXEC-PG-EVICT (postgres-memory-cron `165ce66e`); tested by its author only)
 
 - **Symptom (found while planning EXEC-INDEX-GROUP-HISTORY stage 6, nothing broke):** a multi-hour job on
   orc-test-runner (the index and group fill, about 3 hours) would overlap the 13:45 UTC run of postgres-memory-cron.
@@ -9000,7 +9000,7 @@ in its staleness check.
   `DATA_INTEGRITY` or the user's go.
 - **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
 
-### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, on the branch, not deployed (the migration and the cron's upload wait for the user's confirmation); tested by its author only)
+### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, released on dev 2026-12-13: the migration applied, postgres-memory-cron uploaded `165ce66e` with the schedule `15,45 * * * *`, telegram-monitor and telegram-trigger from `c2ef53be`; tested by its author only)
 
 - **Symptom:** the user 2026-12-12: "postgres stuck di 2GB.. apa penyebabnya?". Railway (railql, dev): Postgres memory
   0.26 GB at 10:00 UTC, 0.95 GB at 10:02, 2.0 GB from 10:04 and 1.95-2.0 GB still at 10:33 UTC; the container limit
@@ -10352,6 +10352,11 @@ in its staleness check.
   rerun requested 201); the investigation deferred, trigger: the user's go or the next red after it. The re-run
   (attempt 2) passed: run 48961647757 completed `success` at 11:24 UTC, every job green, so `6c01b79f` is green and the
   failure is the flaky test again, not the commit.
+- **Recurred again 2026-12-13 (the deferral's trigger, "the next red after it"):** CI on `main` at `c2ef53be` (run
+  49084501727, job 150986808657, edge-bff "Backend tests"): the same test at `tests/test_live_terminal_locked.py:74`,
+  `Locator.wait_for: Timeout 5000ms exceeded` after its reruns (1 failed, 1,447 passed). The commit changed nothing under
+  `apps/edge-bff` (EXEC-PG-EVICT: telegram-monitor, telegram-trigger, scripts and records; edge-bff's deployment was
+  SKIPPED). The job was re-run the same day; the investigation is asked again (register UD208).
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 

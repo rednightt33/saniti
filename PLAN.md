@@ -1607,6 +1607,20 @@ dulu, lalu acuannya dipilih user.
   diwakili kelompok sejenis, 569 tidak diklik karena mengubah data, 380 tidak terjangkau, 2.722 belum diklik (batas 400
   klik per tab, 30 per jendela). Halaman peta dikirim ke user di chat; tidak disimpan di Git (berisi data pasar).
 
+## UI-ENHANCE-BATCH-2 — perbaikan UI yang dikumpulkan user lalu dikerjakan sekaligus (dicatat 2026-12-13; belum dieksekusi)
+
+Aturan user 2026-12-12 berlaku: "Setiap perbaikan dilakukan nanti setelah saya konfirmasi. Kita akan lakukan perbaikan
+langsung secara menyeluruh."
+
+1. **Leaderboard · semua panel · catatan "Whole market · not changed by Liquidity"** (dan varian b1Note, `leaderboard/src/
+   words.ts` `wholeMarket`, `b1Note`). User 2026-12-13 (SS Net flow per session, kotak hitam): "berlaku utk semua module
+   leaderboard: ynag punya tulisan terkotak hitam, hapus". Pertanyaan terbuka saat eksekusi: informasinya (panel tidak
+   mengikuti filter Liquidity) hilang dari layar; tidak dipindah ke tempat lain kecuali user minta.
+2. **Corporate Actions · Events · lebar kolom ditarik:** area tarik hanya garis tipis di header (`.crz` 8 px,
+   `corp_actions.css:135`). User 2026-12-13 (SS kotak merah sepanjang tepi kolom): "expand kolom hanya berlaku kalua mouse
+   hove rke titik ini; seharusnya kalua hover ke whole kolom yang kotak merah juga berlaku" → area tarik di tepi kolom
+   sepanjang tinggi tabel (header dan baris), bukan hanya header.
+
 ## BROKER-SEAT-GROUPS — kelompok kursi broker per ticker sebagai alat analisis di Terminal (disetujui 2026-12-13; belum ada rencana eksekusi)
 
 User 2026-12-13, setelah riset `verification/research/algo_pick/` (FUTURE_PLAN.md MM-DETECT): "B" atas pilihan "Simpan
