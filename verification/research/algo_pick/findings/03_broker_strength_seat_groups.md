@@ -19,6 +19,15 @@
   dalam 5 hari, urutan bebas; 54 ticker 2021-2026. Hasil per trade: irisan +0,2% s.d. +0,5% (menang sekitar 30%) vs
   candle saja -0,2%; di set C irisan tetap negatif untuk sebagian besar deret. Kelompok kursi tidak lebih baik dari
   grup FL56 (-0,2%). Sinyal jual tidak memprediksi turun (return 20 hari sesudahnya +1,6% s.d. +3,6%).
+- **Price action buy + Broker Strength 4 kombinasi + SMA, harian saja (user 2026-12-13, `fs_pa.py`,
+  `swing_results/pa_2026-12-13.txt`, `pa_summary.csv`):** pemicu close > high kemarin; filter close > SMA 20/50/100/200
+  satu per satu; pra-syarat K1 (strength 50D negatif tapi lebih tinggi dari 5 hari lalu), K2 (dari negatif menjadi
+  positif dalam 5 hari), K0 (dalam 5 candle sebelumnya strength di bawah band rata-rata - 1 SD dari 120 hari, seperti
+  FL34); 54 ticker 2019-2026, 80 varian. Filter SMA sendiri membantu (return 20 hari +2,0% tanpa filter, +3,3% di atas
+  SMA200). Tidak satu pun varian Broker Strength lebih baik dari pembanding secara meyakinkan (0 dari 80 dengan t >= 2;
+  0 yang menang di ketiga set). Terbaik: Ritel-Domestik berbalik positif + SMA100/200, +8,3% s.d. +8,7% dalam 20 hari vs
+  +3,2% s.d. +3,3% (t sekitar 1, 2 dari 3 set). Terburuk dan konsisten: Institusi-Asing sangat negatif lalu berbalik
+  positif (K0+K2), -3% s.d. -5% di bawah pembanding (t -2 s.d. -3,8).
 - **Juga diukur:** balik arah Broker Strength grup (institusi, ritel, asing, domestik) tidak mendahului swing (median 1-3
   hari sesudahnya); gaya broker (kontrarian vs pengejar harga) konsisten lintas ticker.
 - **Status:** PLAN.md BROKER-SEAT-GROUPS (alat analisis di Terminal; bentuk, perhitungan dan rilis belum diputuskan).
