@@ -21183,10 +21183,13 @@ implementation plan ke saya"; keputusan "SW1 A --> siapkan port nanti utk updoat
   memenuhi PAGE_PERFORMANCE aturan 3-4 dan UI_TABLES_LAYOUT T1/L1/L3; uji `tests/look/windows.mjs`, `tests/xv.test.ts`), lalu
   uji lama diperbarui dan catatan ini. Semua 22 kartu membuka jendela baru (`src/xv-all.ts`); `windows.ts` lama tetap untuk
   kartu tanpa definisi (saat ini tidak ada).
-- **Diuji oleh penulisnya saja:** vitest sektor 161 lulus; publisher `test_sector.py` 26 lulus; `tests/look/windows.mjs`
-  12 langkah lulus di fixture; uji tampilan lama dijalankan ulang (langkah yang menguji isi jendela lama ditulis ulang untuk
-  jendela baru atau dipensiunkan dengan catatan di berkasnya: check2 RP2-1, round2 6, 7, 9). Ledger RECHECK:
-  `feature/sector-windows` (`to_check`).
+- **Diuji oleh penulisnya saja (fixture, setelah merge `main` 3a7cc286):** vitest sektor 161 lulus; publisher `test_sector.py`
+  26 lulus (suite publisher penuh: 10 gagal yang sama persis di `main` murni, bawaan lingkungan, bukan dari eksekusi ini);
+  `test_ui_consistency.py` 49, `test_sector_formulas_doc.py` 3, `test_recheck_ledger.py` 8 lulus. Uji tampilan:
+  `tests/look/windows.mjs` 11 langkah, check1 29, check2 30, check3 16, round2 17, select_hover 4, zoom_hover 5 lulus; v11 15
+  lulus, 2 gagal = langkah jendela V11 (menunggu SW7). Langkah yang menguji isi jendela lama ditulis ulang untuk jendela baru
+  atau dipensiunkan dengan alasan di berkasnya (check2 RP2-1; round2 2 sebagian, 3 dan 4 bagian jendela, 5, 6, 7, 9).
+  Ledger RECHECK: `feature/sector-windows` (`to_check`).
 - **Bagian terbuka (pemilik dan pemicu, AGENTS "Findings and fixes" aturan 1 dan 3):**
   (a) SW7 (rentang Custom kartu di jendela): ditanyakan 2026-12-13, register di atas; langkah jendela check v11 V11 gagal
   sampai dijawab. (b) Pengukuran waktu di ukuran nyata (PAGE_PERFORMANCE aturan 5): `windows.mjs` dengan `CHECK_BASE` di beta;
