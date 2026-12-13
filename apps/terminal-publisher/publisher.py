@@ -895,6 +895,12 @@ SWEEP_SECONDS = 300
 # the publisher only writes what changed (stamps) under content keys.
 WRITE_LOCK = 'terminal_publish_write'
 RUN_LOCK = 'terminal_publish_run'
+
+# ERRORS M662 (EXEC-WAKE-FIXES, the user 2026-12-13: "(b) coba ulang ±3 menit di setiap pengirim"): telegram-monitor
+# sleeps when idle and a request can be lost while it wakes; the waits between tries cover about 3 minutes (179 s), the
+# same in every sender (scripts/tests/test_notify_retry.py). telegram-monitor keeps each execution_id once, so a try
+# that reached it before its answer was lost is not sent twice.
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)
 LOADER_WAIT_MINUTES = 45
 LOADER_POLL_SECONDS = 30
 ROUND_RUNNING_HOURS = 6
@@ -3644,13 +3650,14 @@ def sweep_due(mode, manual, now):
 
 
 def post_notify(payload, event):
-    """POST `payload` to telegram-monitor's /notify (TELEGRAM_NOTIFY_URL, TELEGRAM_NOTIFY_SECRET); three tries. The URL
-    and the secret are never printed; a failure is logged and the caller goes on."""
+    """POST `payload` to telegram-monitor's /notify (TELEGRAM_NOTIFY_URL, TELEGRAM_NOTIFY_SECRET); tried again after
+    each of NOTIFY_RETRY_DELAYS (ERRORS M662). The URL and the secret are never printed; a failure is logged and the
+    caller goes on."""
     url, secret = os.environ.get('TELEGRAM_NOTIFY_URL', '').strip(), os.environ.get('TELEGRAM_NOTIFY_SECRET', '').strip()
     if not url or not secret:
         log(f'{event}_skipped', reason='not_configured'); return
     body = json.dumps(payload).encode()
-    for attempt in range(1, 4):
+    for attempt in range(1, len(NOTIFY_RETRY_DELAYS) + 2):
         try:
             req = urllib.request.Request(url, data=body, method='POST',
                                          headers={'Content-Type': 'application/json', 'X-Notify-Secret': secret})
@@ -3658,7 +3665,9 @@ def post_notify(payload, event):
                 log(event, status=json.loads(resp.read() or b'{}').get('status'), attempt=attempt); return
         except Exception as e:                                   # the URL and secret are never printed
             log(f'{event}_failed', attempt=attempt, error=type(e).__name__)
-            time.sleep(2 ** attempt)
+            if attempt > len(NOTIFY_RETRY_DELAYS):
+                return
+            time.sleep(NOTIFY_RETRY_DELAYS[attempt - 1])
 
 
 def notify_broker_behind(run_day):

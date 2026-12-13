@@ -347,10 +347,18 @@ def main() -> int:
     return 0
 
 
+# ERRORS M662 (EXEC-WAKE-FIXES, the user 2026-12-13: "(b) coba ulang ±3 menit di setiap pengirim"): telegram-monitor
+# sleeps when idle and a request can be lost while it wakes; the waits between tries cover about 3 minutes (179 s), the
+# same in every sender (scripts/tests/test_notify_retry.py). telegram-monitor keeps each execution_id once, so a try
+# that reached it before its answer was lost is not sent twice.
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)
+
+
 def request_publication(execution_id: str, changed: int) -> bool:
     """EXEC-PUBLISH-FLOW: tell telegram-monitor (source Terminal_Publish_Request) that the intraday bars are written,
     so it presses Run Now on terminal-publisher. A clean run sends no Telegram message (EXEC-INTRADAY-IDX), so this is
-    the run's own completion signal. Three tries; a failure is logged only (the 07:30 WIB safety run publishes it)."""
+    the run's own completion signal. Tried again after each of NOTIFY_RETRY_DELAYS (ERRORS M662); a failure is logged
+    only (the 07:30 WIB safety run publishes it)."""
     url = os.environ.get("TELEGRAM_NOTIFY_URL", "").strip()
     secret = os.environ.get("TELEGRAM_NOTIFY_SECRET", "").strip()
     if not url or not secret:
@@ -359,7 +367,7 @@ def request_publication(execution_id: str, changed: int) -> bool:
     import urllib.request  # noqa: PLC0415
     body = json.dumps({"source_table": "Terminal_Publish_Request", "execution_id": execution_id,
                        "details": {"loader": "idx-intraday-cron", "changed": int(changed)}}).encode()
-    for attempt in range(1, 4):
+    for attempt in range(1, len(NOTIFY_RETRY_DELAYS) + 2):
         try:
             request = urllib.request.Request(url, data=body, method="POST",
                                              headers={"Content-Type": "application/json", "X-Notify-Secret": secret})
@@ -369,7 +377,9 @@ def request_publication(execution_id: str, changed: int) -> bool:
                 return True
         except Exception as exc:  # noqa: BLE001 - the URL and the secret are never printed
             emit("publish_request_failed", attempt=attempt, error=type(exc).__name__)
-            time.sleep(2 ** attempt)
+            if attempt > len(NOTIFY_RETRY_DELAYS):
+                break
+            time.sleep(NOTIFY_RETRY_DELAYS[attempt - 1])
     return False
 
 

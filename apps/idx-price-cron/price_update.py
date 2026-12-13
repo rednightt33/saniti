@@ -65,6 +65,13 @@ PRICE_COLUMNS = (
 )
 
 
+# ERRORS M662 (EXEC-WAKE-FIXES, the user 2026-12-13: "(b) coba ulang ±3 menit di setiap pengirim"): telegram-monitor
+# sleeps when idle and a request can be lost while it wakes; the waits between tries cover about 3 minutes (179 s), the
+# same in every sender (scripts/tests/test_notify_retry.py). telegram-monitor keeps each execution_id once, so a try
+# that reached it before its answer was lost is not sent twice.
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)
+
+
 def notify_telegram_monitor(
     execution_id: str,
     *,
@@ -93,7 +100,7 @@ def notify_telegram_monitor(
             "execution_id": execution_id,
         }
     ).encode("utf-8")
-    attempts = max(1, int(os.environ.get("TELEGRAM_NOTIFY_ATTEMPTS", "4")))
+    attempts = len(NOTIFY_RETRY_DELAYS) + 1          # ERRORS M662: the tries come from the schedule
     timeout = max(1.0, float(os.environ.get("TELEGRAM_NOTIFY_TIMEOUT", "20")))
     last_error = "unknown error"
 
@@ -131,7 +138,7 @@ def notify_telegram_monitor(
             last_error = f"{type(exc).__name__}: {exc}"
 
         if attempt < attempts:
-            sleep_fn(min(2 ** (attempt - 1), 8))
+            sleep_fn(NOTIFY_RETRY_DELAYS[attempt - 1])
 
     print(
         json.dumps(
