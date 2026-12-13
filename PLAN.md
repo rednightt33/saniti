@@ -1665,7 +1665,10 @@ pakai table saja" → Rank change: kiri slope chart kartu (`cards/rs.ts` rsB), k
 Tab Rotation (user 2026-12-13: "move to next tab which rotation"): Rotation map (kiri tabel sektor, kanan atas peta rotasi
 dengan ekor mingguan + titik saham sektor terpilih, kanan bawah tabel saham), Direction and speed (kiri ubin kompas kartu,
 kanan tabel), Rotation detail (kiri tabel sektor, kanan tabel saham), Stock momentum quadrant (kiri hitungan saham per
-pojok, kanan atas scatter 1M × 5D, kanan bawah tabel) — `EDGE_mockup_sector_rot_windows.html` (dikirim, menunggu konfirmasi).
+pojok, kanan atas scatter 1M × 5D, kanan bawah tabel) — `EDGE_mockup_sector_rot_windows.html`. User 2026-12-13: (a) Rotation map memakai selected state kartunya sendiri (warna
+kuadran, sektor terpilih besar dan tebal dengan ekor kuat, lainnya pudar), bukan opsi 2; (b) baris tabel paling banyak dua
+baris teks; (c) setiap chart kuadran punya judul sumbu X dan Y ("kalau dia quadrant, jangan lupa tambahkan Y dan X axis
+title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konfirmasi.
 
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
