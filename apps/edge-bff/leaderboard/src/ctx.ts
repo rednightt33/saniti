@@ -47,13 +47,13 @@ export function askOf(w: Who): GroupAsk {
 /** a worker's answer kept under `k` in `map` (UD203, ERRORS M656): while the worker answers "warming" (it slept when idle,
     or loads the page's data on its first ask; shared/warming.ts) the part waits with words that say so and is asked again
     after the wait, unless a Retry or a newer ask replaced it */
-function askWorker<T>(map: Map<string, Part<T>>, k: string, send: () => Promise<T>, tries = 0) {
+function askWorker<T>(map: Map<string, Part<T>>, k: string, send: () => Promise<T>, waited = 0) {
   send().then(v => { map.set(k, { ok: v }) }, e => {
-    const wait = e instanceof DataError ? warmDelay(e.code, e.retryAfter, tries) : null;
+    const wait = e instanceof DataError ? warmDelay(e.code, e.retryAfter, waited) : null;
     if (wait === null) { map.set(k, errPart(e)); return }
     const part: Part<T> = { wait: W.err.warming };
     map.set(k, part);
-    setTimeout(() => { if (map.get(k) === part) askWorker(map, k, send, tries + 1) }, wait);
+    setTimeout(() => { if (map.get(k) === part) askWorker(map, k, send, waited + wait) }, wait);
   }).finally(() => hooks.redraw());
 }
 export function needGroup(w: Who): Part<Group> {

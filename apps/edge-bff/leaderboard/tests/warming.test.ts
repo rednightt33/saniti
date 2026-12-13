@@ -2,7 +2,7 @@
    503 WARMING with a wait of seconds (edge-bff app/terminal_access.py). The page's broker-group and Custom parts wait with
    words that say so and ask again after the wait (shared/warming.ts); any other refusal is shown at once. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WARM_TRIES } from '../../shared/warming.ts';
+import { WARM_WAIT_MS } from '../../shared/warming.ts';
 import { S, W0 } from '../src/state.ts';
 import * as C from '../src/ctx.ts';
 import { answer, DataError, groupKey, readBase, readDaily, readGroup } from '../src/data.ts';
@@ -58,10 +58,10 @@ describe('a worker that is waking up', () => {
     expect(custom).toHaveBeenCalledTimes(3);                         // only the fresh ask's timer asked again
   });
 
-  it('still warming after its tries, or any other refusal, is shown as a failure with Try again', async () => {
+  it('still warming after 2 minutes of waits, or any other refusal, is shown as a failure with Try again', async () => {
     S.src.group = vi.fn(async () => { throw warming() }) as never;
-    C.group(who); await vi.advanceTimersByTimeAsync(WARM_TRIES * 5000 + 1);
-    expect(S.src.group).toHaveBeenCalledTimes(WARM_TRIES + 1);
+    C.group(who); await vi.advanceTimersByTimeAsync(WARM_WAIT_MS + 1);
+    expect(S.src.group).toHaveBeenCalledTimes(WARM_WAIT_MS / 5000 + 1);
     expect(C.group(who).wait).toBe(W.wait.group('These figures are being prepared.'));
     S.groups.clear();
     S.src.group = vi.fn(async () => { throw new DataError('LEADERBOARD_UNAVAILABLE', 'down', 503) }) as never;

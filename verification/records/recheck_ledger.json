@@ -21841,6 +21841,56 @@
    "evidence": "",
    "tested_out_by": "",
    "from": "fix"
+  },
+  {
+   "key": "errors/M661",
+   "execution": "EXEC-WAKE-FIXES",
+   "area": "Screener: bangun tidur tanpa terbitan campur",
+   "run": "",
+   "finding_id": "M661",
+   "title": "The Screener refused its first refresh after waking: the price file disagreed with the per-ticker manifests",
+   "finding": "ERRORS M661 symptom: screener-worker REFRESH_FAILED DATA_INTEGRITY field price on its first refresh after a wake, 2026-11-26 14:43 UTC (37 mismatches) and 2026-11-28 09:13 UTC (901 mismatches; /state named the publication of 2026-11-27 01:57 although 2026-11-28 00:34 was out for 8.5 hours, while /manifest answered the new one). Check: that a failed state.json read in terminal-api is logged (state_read_failed) and read again within 5 s; that /manifest carries published_at; that the Screener treats manifests of another publication as a skew (refresh_skew check manifest, then refresh_deferred, never DATA_INTEGRITY) and loads once the processes agree; that a real disagreement names its tickers; that the Backtest and the Terminal page read /manifest as before.",
+   "errors": [
+    "M661"
+   ],
+   "fix_commits": [
+    "1a5d9270"
+   ],
+   "fix_note": "apps/terminal-api/app/bucket.py (_fresh retry and log, publication()), app/main.py (/manifest published_at); apps/screener-worker/src/refresh.ts (manifest published_at, crossCheck skew)",
+   "runs_on": "branch",
+   "author_test": "By its author only: apps/terminal-api tests 212 passed (test_state_read.py new, test_api.py published_at); apps/screener-worker tests/refresh.test.ts and broker_refresh.test.ts 24 passed (two new M661 tests). Not on Railway yet.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-WAKE-FIXES",
+   "recheck": [],
+   "recheck_action": "Reproduce: two terminal-api processes on two publications (or a failed state.json read) and a Screener refresh; look for the same mechanism in other readers that pair /state with /manifest, /xsection or /bundle.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M661",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M662",
+   "execution": "EXEC-WAKE-FIXES",
+   "area": "Notifikasi Telegram saat telegram-monitor tidur",
+   "run": "",
+   "finding_id": "M662",
+   "title": "The publisher's Telegram notices fail while telegram-monitor sleeps; one notice was lost",
+   "finding": "ERRORS M662 symptom: 95 first-attempt failures of notices to telegram-monitor while it slept (the second attempt passed), and on 2026-12-03 23:17-23:18 UTC the publisher's three attempts (80 s in all) failed with no wake: the notice was lost. Check: that every one-shot sender (publisher, price, fixed income, intraday, Stockbit, postgres-memory-cron) tries again over about 3 minutes (2, 4, 8, 15, 30, 60, 60 s), that a duplicate try is kept once by telegram-monitor, that a new sender is caught by scripts/tests/test_notify_retry.py, and that no sender holds a lock too long while it retries.",
+   "errors": [
+    "M662"
+   ],
+   "fix_commits": [
+    "90f2ca93"
+   ],
+   "fix_note": "NOTIFY_RETRY_DELAYS in apps/terminal-publisher/publisher.py, apps/idx-price-cron/price_update.py, intraday_update.py, apps/fixed-income-price-cron/fixed_income_update.py, apps/stockbit-updater/updater.py, scripts/restart_postgres.py; scripts/tests/test_notify_retry.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: scripts/tests/test_notify_retry.py 3 passed (the schedule in every sender, the loop waits it and stops, a new reader caught); idx-price-cron 36, fixed-income 47, stockbit-updater 21, publisher notify tests 184, test_restart_postgres 49 passed. Not on Railway yet.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-WAKE-FIXES",
+   "recheck": [],
+   "recheck_action": "Reproduce: a notice sent while telegram-monitor sleeps or is falling asleep; look for any other sender to a sleeping service with a short retry.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M662",
+   "tested_out_by": "",
+   "from": "fix"
   }
  ]
 }
