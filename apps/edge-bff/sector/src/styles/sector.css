@@ -699,7 +699,8 @@ g.dt{cursor:pointer}
 .xv-wb.narrow>.xv-r{order:-1;display:flex;flex-direction:column;flex:none}
 .xv-wb.narrow .xv-ch{height:300px;flex:none}.xv-wb.narrow .xv-r.tonly>.xv-ch{display:none}
 .xv-wb.narrow .xv-tb,.xv-wb.narrow .xv-l{flex:none}.xv-wb.narrow .xv-lb,.xv-wb.narrow .xv-tw{flex:none;max-height:330px}
-.xv-wb.narrow .xv-lb .xv-slope,.xv-wb.narrow .xv-lb .xv-cmp,.xv-wb.narrow .xv-lb .xv-adr,.xv-wb.narrow .xv-lb .xv-pmx{max-width:100%;overflow:auto}
+.xv-wb.narrow .xv-lb .xv-slope{max-width:100%;overflow-x:auto}
+.xv-wb.narrow .xv-lb .xv-cmp{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.xv-wb.narrow .xv-lb .xv-adr{width:auto}
 .xv-wb.narrow .xv-tbh{flex-wrap:wrap}.xv-wb.narrow .xv-q input{width:120px}
 /* the market row at a window table's foot is a plain row in bold (check v11 V13: no grey band, bold kept); a list with
    such a foot keeps its sideways cue but no bottom fade, which would fade that row */
