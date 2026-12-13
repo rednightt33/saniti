@@ -21646,7 +21646,7 @@
    ],
    "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (applied 2026-12-12 with the worker's upload c9da1658; the beta on 6c01b79f)",
    "runs_on": "beta",
-   "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only; on Railway 2026-12-12 (beta): the warm call on page open, the Broker P&L part loaded in 35.5 s and the Leaderboard part in 27.0 s, filter and group asked meanwhile answered WARMING then 200; the poll paused and Railway put the worker to sleep 5 minutes after its last outbound call; woken by the Broker P&L page (7.1 s), a filter got its figures at 46.9 s on the 8th of the page's 9 asks (register UD205)",
+   "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only; on Railway 2026-12-12 (beta): the warm call on page open, the Broker P&L part loaded in 35.5 s and the Leaderboard part in 27.0 s, filter and group asked meanwhile answered WARMING then 200; the poll paused and Railway put the worker to sleep 5 minutes after its last outbound call; woken by the Broker P&L page (7.1 s), a filter got its figures at 46.9 s on the 8th of the page's 9 asks (register UD207)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21679,15 +21679,105 @@
    "from": "feature"
   },
   {
-   "key": "errors/M657",
+   "key": "feature/ui-consistency",
+   "execution": "EXEC-UI-CONSISTENCY",
+   "area": "Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari)",
+   "run": "",
+   "finding_id": "UI-CONSISTENCY",
+   "title": "One look and interaction across the EDGE pages (decisions 1A 3A 4 5 7 8 10, search-field focus, treemap selection)",
+   "finding": "Check on the beta, every page but the Terminal (the Terminal: its search fields only): (1A) every sortable table sorts with the shared rule (▼/▲ after the label, rank digit with two keys or more, multiple by default, Corporate Actions single; \"Sorted by … · Clear sort\" with two keys or more, \"Clear sort\" alone with one; columns do not move); (3A) a chart click selects and marks its item and selects its table row (scrolled into view), opens no popover, never navigates; \"Open TICK in Terminal\" in the title row of Sector · Rotation · Stock momentum quadrant, Sector · Overview · market map and Overview · Market map while a stock is selected; selected treemap tiles (Leaderboard Flow Map, Overview Market map, Sector market map) have no border, only a shadow; the Leaderboard's Participants Consistency vs strength and Nego + Cash Non-regular value scatters show no selected mark; the Flow Net foreign vs price ring, the Sector pair matrix cell, the Rotation timeline week column, the compass cards and the Radar cards keep theirs; (4) every expand window is the shared one (drag by the title band, resize corner with the content laid out again, ×, Esc, a click outside, focus kept inside and returned); (5) chart hover C1 chips and the .ctip card; (7) numbers en-US with U+2212 minus everywhere, the Backtest's Indonesian format gone, no slower tables (Corporate Actions 19,000 rows, Broker P&L 849-row sort under 100 ms); (8) rows 36/30 px and tr.on (blue 6% + 3 px ribbon); (10) legends above multi-series charts, a click hides/shows a series; (S) no dark line, outline or ring on any focused typeable field or search box (Overview \"Search index or group\" included), light and dark, mouse and keyboard; Sector pair matrix: the selected row name's grey reaches its ribbon. The user 2026-12-12: \"1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK — Execute ini dulu\".",
+   "errors": [
+    "M657"
+   ],
+   "fix_commits": [
+    "fa20310",
+    "bd637de",
+    "bf4632b",
+    "355a967",
+    "8063839",
+    "beb26dd",
+    "57b9ef9",
+    "347a713",
+    "3132bbc",
+    "437a27f",
+    "ee3a99e",
+    "ad38044",
+    "7136058",
+    "4fe507c8"
+   ],
+   "fix_note": "apps/edge-bff/shared/fmt.ts, expand-window.ts+css, legend.ts+css, table-sort.ts use, broker-picker.css; every page module (Leaderboard, Broker P&L, Sector, Overview, Watchlist, Radar, Corporate Actions, Screener, Backtest) and the Terminal's search-field CSS; guard apps/edge-bff/tests/test_ui_consistency.py; CHART_INTERACTIONS.md C6a, UI_TABLES_LAYOUT.md T5/L6, design system rules 2 and 7",
+   "runs_on": "beta",
+   "author_test": "By its authors only: each page's vitest suite and look checks (Leaderboard 97 + look 43, Broker P&L 171 + look 113, Sector 150 + seven look checks, Overview 28 + select_hover + map_select, Watchlist 26, Radar 9 + view 27 + check3 35, Corporate Actions 67 + check 51, Screener 1628, Backtest 134), the guard test (49), a focus probe of every reachable typeable field on the beta's real data through a local preview (17 + 83 fields, 0 failing; the beta before: 5 failing), screenshots of every page with real data",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-UI-CONSISTENCY; ERRORS M657",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ui-enhance-batch",
+   "execution": "EXEC-UI-ENHANCE-BATCH",
+   "area": "Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari)",
+   "run": "",
+   "finding_id": "UI-ENHANCE-BATCH",
+   "title": "The user's batch of UI items 1-13 (Leaderboard rank chart, scatter selection opsi 2, tabs, windows, Corporate Actions sort and widths, the workspace tab strip)",
+   "finding": "Check on the beta (PLAN.md UI-ENHANCE-BATCH, the user's recap 2026-12-12): (1) Leaderboard rank chart in the windows of Top net foreign buy / sell, Foreign buy ÷ sell, Top 3 buyers vs top 3 sellers, Concentrated net buying, Institution vs retail, Largest net buy and net sell, Largest non-regular value: the wheel zooms the ranks at the pointer, the value axis follows, the hover shows the value on the left axis and \"TICK · #rank\" on the rank axis below (nothing above the plot), no horizontal bar, Reset zoom / double-click on the rank axis; (2, 7) the selected scatter dot as opsi 2 (filled ink, guides from the axes stopping at the dot, chips held) on Net foreign vs price (card from any panel's pick, and window), Consistency vs strength and Non-regular value vs own history (windows only; cards no mark), Broker P&L Depth vs size; (4) a zoomed window scatter lists only its stocks in view (\"N of M stocks in the chart's view\"), Reset lists all; (3) a sector clicked in Foreign sector rotation draws no black outline (keyboard ring stays); (5) the Leaderboard tab underline; (6) tabs stick with the filter bar; (10) Group net per stock, Most consistent buying, Non-regular rows, Premium and discount windows split as Non-regular value per session; every card one width; (8) Corporate Actions Events multiple sort, (9) column widths dragged on the header edge, double-click resets, a drag never sorts; (11) workspace Terminal tab: change in the right column, middle of the tab; (12) the open tab a rounded box with 6 px above and below, strip 48 px; (13) tab icons black outlines about 1.3 px. No spillover on other pages (the design system's SVG focus and tab underline rules reach every page). The user 2026-12-12: \"Go, sebelum deploy cek visually dan interaksi ensure tidak ada spillover effect\".",
+   "errors": [
+    "M658"
+   ],
+   "fix_commits": [
+    "e449e25b",
+    "608ee5f3",
+    "dd002770"
+   ],
+   "fix_note": "leaderboard charts.ts (drawDist, drawScatter drawSel/onView), windows.ts, cards.ts, app.ts, leaderboard.css; broker_pnl cards.ts crossAt; corp_actions model.ts/app.ts/words.ts/css; shared/workspace-tabs.ts + static/index.html + static/edge-workspace.js; edge-canonical.css (design system and copies) and the embedded state layers",
+   "runs_on": "beta",
+   "author_test": "By its author only: Leaderboard vitest 97 + look check 44 (U2, U5 new); Broker P&L vitest 171 + look DS1 (guide length) and the full check; Corporate Actions vitest 68 + look 52 (C4 new); every module's vitest and typecheck; the other look checks of the pages the design system reaches; the shell tab strip on the beta's data with the local files swapped in (strip 48, tab 36, gaps 5.5/6.5, icons 1.95 units black)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-UI-ENHANCE-BATCH; ERRORS M658",
+   "from": "feature"
+  },
+  {
+   "key": "feature/terminal-smooth-nav",
+   "execution": "EXEC-TERMINAL-SMOOTH-NAV",
+   "area": "Terminal: geser dan zoom chart yang halus (main chart, Flow Timeline, Flow Timeline aset)",
+   "run": "",
+   "finding_id": "TERMINAL-SMOOTH-NAV",
+   "title": "The Terminal's smooth navigation (the user's guide, interactions only)",
+   "finding": "Check on the beta's Terminal (CHART_INTERACTIONS.md C15; the user 2026-12-12: \"Yang di-copy dari sini adalah interaksinya saja. Smoothness\"): a held left button drags the dates without lag and glides on after a throw (no glide after a stop); the wheel zooms at the pointer in a glide and the bar under the pointer stays; Shift + wheel and a sideways trackpad scroll move the dates; Ctrl (Cmd) + drag draws a blue box and fills the view with its dates and prices; a drag or wheel on a price axis (left, right, an indicator pane's) zooms it by hand, a drag in that pane then moves it up and down, a double-click on the axis glides back to the auto-fit; a drag on the date axis zooms the dates, a double-click there returns to the first view; Alt+R and the right-click Reset glide back; an auto-fitted price axis glides while the view moves (no snap, no candle cut); the Flow Timeline and the asset Flow Timelines move with the chart both ways; unchanged: a double-click in the plot maximises, a drawing pressed or a drawing tool armed never moves the chart, Alt+B picks without moving it, touch (a sideways drag, a pinch) works as before; the indicators that follow the view (FL51/FL52 boxes, Institutional vs Retail) redraw after a move; at 60 Hz and at a fast screen the feel is the same.",
+   "errors": [
+    "M659"
+   ],
+   "fix_commits": [
+    "b5dd2bfc"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/smoothNav.ts (new), chart.ts, flow.ts, assets.ts, drawings.ts, context.ts, styles/terminal.css; verification terminal_look smooth_nav.mjs (new), fling_check.mjs, look_check11.mjs",
+   "runs_on": "beta",
+   "author_test": "By its author only: vitest 1331 (smooth_nav.test.ts 6 new); terminal_look smooth_nav.mjs N1-N12 PASS and fling_check PASS on BBRI rows exported read-only from the beta; look_check11 174 passed, its one failure (UD188 inv Y axis) and its stop at the Broker inventory panel the same on the build without the change (the exported data has no inventory panel); read-only probes on the beta's data behind the local proxy (zoom and throw glides, axes, box, Alt+R, Flow sync).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-TERMINAL-SMOOTH-NAV; CHART_INTERACTIONS.md C15; ERRORS M659",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M660",
    "execution": "EXEC-PG-EVICT",
    "area": "Memori Postgres: cache dibuang tiap 30 menit tanpa restart",
    "run": "",
-   "finding_id": "M657",
+   "finding_id": "M660",
    "title": "Postgres memory sits at its 2 GB limit for hours after the daily price chain, and the scheduled restart misses it",
-   "finding": "ERRORS M657 (the user 2026-12-12: \"postgres stuck di 2GB.. apa penyebabnya?\"): Railway showed Postgres at 2.0 GB from about 10:00 to 13:36 UTC after the daily chain (and about 23:00-01:00 UTC at night), file cache with no running statement; the scheduled restart at 09:45 and 20:45 WIB found 0.40-0.75 GB and skipped, and no time inside the plateaus passed its guards. Check, once the migration is applied and the cron uploaded: that a :15/:45 tick drops the cache when memory is 0.5 GB or more and nothing runs (Railway memory falls to about 0.25 GB, Telegram 🧹), that it does nothing inside B6, within 45 minutes of another cron, during a publisher, loader, Stockbit round, backtest or run_job.sh job, or while autovacuum runs; that no scheduled restart happens any more; that Postgres never restarts or drops a connection during an eviction (pg_postmaster_start_time unchanged); that a Run Now (--evict-now) drops it now; that the pages and the AI answer the same afterwards.",
+   "finding": "ERRORS M660 (the user 2026-12-12: \"postgres stuck di 2GB.. apa penyebabnya?\"): Railway showed Postgres at 2.0 GB from about 10:00 to 13:36 UTC after the daily chain (and about 23:00-01:00 UTC at night), file cache with no running statement; the scheduled restart at 09:45 and 20:45 WIB found 0.40-0.75 GB and skipped, and no time inside the plateaus passed its guards. Check, once the migration is applied and the cron uploaded: that a :15/:45 tick drops the cache when memory is 0.5 GB or more and nothing runs (Railway memory falls to about 0.25 GB, Telegram 🧹), that it does nothing inside B6, within 45 minutes of another cron, during a publisher, loader, Stockbit round, backtest or run_job.sh job, or while autovacuum runs; that no scheduled restart happens any more; that Postgres never restarts or drops a connection during an eviction (pg_postmaster_start_time unchanged); that a Run Now (--evict-now) drops it now; that the pages and the AI answer the same afterwards.",
    "errors": [
-    "M657"
+    "M660"
    ],
    "fix_commits": [
     "f53aa135"

@@ -1,6 +1,7 @@
 /* EXEC-OVERVIEW O5: the production entry. The page follows EDGE's one theme (the shell's key, as the Radar and the
    Screener) and reads its data from edge-bff only (src/api.ts). */
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../shared/legend.css';   // EXEC-UI-CONSISTENCY decision 10: the one chart legend
 import './styles/overview.css';
 import { example, live } from './api.ts';
 import { exampleMode } from '../../shared/example-view.ts';

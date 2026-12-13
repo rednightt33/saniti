@@ -73,6 +73,24 @@ table lists what the chart draws, the two are linked both ways (`UI_TABLES_LAYOU
 an item clicked selects its row and brings it into view; a row under the pointer marks its item lightly. A clicked day
 drives what the chart's side shows (its brokers, with "Back to the period").
 
+**C6a. How a selection looks (EXEC-UI-CONSISTENCY, the user 2026-12-12).** A click on a chart item selects and marks it
+in place and selects its table row (decision "3A"); it opens no popover and never navigates by itself. Where the old
+popover held "Open in Terminal" (Sector · Rotation · Stock momentum quadrant, Sector · Overview · market map, Overview ·
+Market map), an "Open TICK in Terminal" button stands in the panel's title row while a stock is selected. A selected
+treemap tile has no border or ring, only a shadow ("tanpa tanda, tapi shadow saja": HTML `box-shadow:0 3px 10px
+rgba(0,0,0,.32)`, SVG `drop-shadow(0 3px 5px rgba(0,0,0,.32))`, `.6` in dark, the tile on top). Exceptions the user set:
+the Leaderboard's Participants "Consistency vs strength" and Nego + Cash "Non-regular value vs own history" scatters
+show no selected mark on their card ("buat selected state tanpa response apapun for now"); the Sector pair matrix cell,
+the Rotation timeline's week column, the Rotation compass cards and the Radar candidate cards keep their rings ("Yang lain
+leave as is"). A selected scatter dot (the user 2026-12-12, UI-ENHANCE-BATCH: "opsi 2", "Option A — Garis berhenti di
+titik"): filled in ink, a dashed line from each axis to the dot and none past it, its values held as chips on both axes;
+on the Leaderboard's Net foreign vs price (card and window), the Consistency vs strength and Non-regular value windows,
+and Broker P&L's Depth vs size. A zoomed scatter of a window with a table lists only its stocks in view ("N of M stocks in
+the chart's view"), as Depth vs size. The Leaderboard's rank chart ("Whole universe in rank order"): the wheel zooms its
+ranks, the value axis follows the bars in view, the hover's ticker and rank stand on the rank axis below the plot (C1
+chips), no bar under it; Reset zoom or a double-click on the rank axis gives the whole universe back. Click again or Esc clears a selection, except where a panel
+always has one item chosen. Hover stays lighter than the selection and never draws a dark border.
+
 **C7. Panes.** The panes of one chart share their dates (a zoom or a move of one moves all), touch with no gap or divider
 between them, and share one hover line drawn the full height of every pane with no break; the clicked day's mark runs
 through all of them. Each pane has its own value axis and chips; the X chip sits on the date axis (the bottom pane).
@@ -123,6 +141,30 @@ the release the range stays marked through every pane, what the chart's side sho
 and the reset control (C5) or "Back to …" clears it together with the zoom. Chosen so far: the Terminal's main chart, A;
 the Institutional vs Retail window, B (the user 2026-12-11: "bukan alt b, tapi klik kiri tahan").
 
+**C15. Smooth navigation (the Terminal's lightweight-charts charts first).** The user, 2026-12-12, with the guide "Chart
+Statik dengan Zoom Scroll dan Geser Time Series yang Halus": "kita akan aplikasikan ini pertama-tama di terminal terlebih
+dahulu. Yang di-copy dari sini adalah interaksinya saja. Smoothness". The library draws; `terminal/src/app/smoothNav.ts`
+takes the mouse from it and moves the view frame by frame (the view chases its target with exp(-dt/tau), the same at 60 Hz
+and 144 Hz; the loop runs only while something moves):
+- a held left button drags the dates without lag and, released while moving, glides on (FRICTION 4.5 per second); released
+  after a stop, it stays;
+- the wheel zooms at the pointer in a glide (ZOOM_TAU 70 ms, 18 % a notch; the bar under the pointer stays put, 8 bars at
+  the narrowest, a few bars of the data always on screen); Shift + wheel and a sideways scroll move the dates (C2);
+  Ctrl + wheel (a trackpad pinch) zooms at a capped speed;
+- Ctrl (Cmd) + drag draws a blue box (C14's colours); the dates and the prices inside it fill the view, the prices
+  gliding there;
+- a drag or a wheel on a price axis zooms it by hand (C4); a drag in a pane then moves that pane's axes set by hand up and
+  down; a double-click on the axis gives it back to the auto-fit, gliding from where it stands (C5);
+- a drag on the date axis zooms the dates with the right end fixed; a double-click there goes back to the first view;
+- an auto-fitted price axis glides while the view moves (each series' range: 50 ms while it widens, 160 ms while it
+  narrows) instead of snapping;
+- unchanged: a double-click in the plot maximises the chart or a pane (the guide's "double-click resets" stays with the
+  date axis, Alt+R and the right-click menu, which glide back); a drawing pressed or a drawing tool armed takes the press
+  (ERRORS M422); Alt+B picks without moving the chart (C14 A); touch stays with the library.
+The Flow Timeline and the asset Flow Timelines take the same module and follow the chart as before. Checked by
+`verification/terminal_api/terminal_look/smooth_nav.mjs` (N1-N12) and `fling_check.mjs` (the crosshair stays at the
+pointer during a glide); the arithmetic by `terminal/tests/data/smooth_nav.test.ts`.
+
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
 
@@ -153,7 +195,14 @@ A new or changed chart adds browser steps to its page's look check for C1-C5 at 
 DS2, ZA1; Leaderboard ZA1). The module's arithmetic has unit tests (`apps/edge-bff/sector/tests/chart-zoom.test.ts`).
 A failure is fixed or reported to the user, never skipped.
 
-## 5. Where it holds (2026-12-10)
+## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
+
+2026-12-12: C1 chips and `.ctip` on the Overview's IHSG and Sector Performance, the Radar's Stocks found per day and
+preview, the Sector's Rotation IHSG strip, the Screener's Stock vs IHSG, the Backtest's result charts and the
+Leaderboard's window rank chart; C6/C6a: chart picks scroll their row into view (Leaderboard, Broker P&L, Sector stock
+quadrant), click popovers gone (Sector, Overview) with "Open TICK in Terminal" in the title row, treemap selection a
+shadow; legends above and toggling on every multi-series chart listed in ERRORS M657. The rows below keep their
+2026-12-10 wording where nothing else changed.
 
 "Module" = the chart binds `dateZoom` or `scatterZoom`, so C2-C5 hold by the module (C4 for every one of them since
 UD188, `home` or not). LW = lightweight-charts, whose own gestures and axis labels serve (C2-C5 partly; no `axHover`
@@ -161,7 +210,7 @@ chips). "—" = the chart has no such interaction.
 
 | Page · chart | Zoom, pan, stretch, reset (C2-C5) | Hover chips (C1) | Selection marked and linked (C6) | Panes (C7) |
 |---|---|---|---|---|
-| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW; no reset control (the timeframe pressed again) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
+| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW drawn, the mouse by `terminal/src/app/smoothNav.ts` (C15); no reset control (the timeframe pressed again, Alt+R, a double-click on the date axis) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Postgres memory: the page cache dropped every 30 minutes without a restart, and a restart only on request.
 
-EXEC-PG-EVICT (UD206, ERRORS M657, M443; the user 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan ... Should
+EXEC-PG-EVICT (UD206, ERRORS M660, M443; the user 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan ... Should
 take into M443 to ensure that restart tidak beririsan dengan trigger masalah M443. Tombol restart manual juga... Restart
 manual setelah that JOB besar selesai"). Before it: EXEC-PG-RESTART-CRON (a restart at 09:45 and 20:45 WIB) and M319.
 
 Why: a large read or write leaves Linux page cache that Railway bills as Postgres memory until it is reclaimed (2 GB, the
-limit, for hours after the daily chain, M657). public.evict_file_cache() (migration 20261212_050) drops it in seconds:
+limit, for hours after the daily chain, M660). public.evict_file_cache() (migration 20261212_050) drops it in seconds:
 posix_fadvise(DONTNEED) on every file of the data directory, run by Postgres itself; no restart, no connection cut, the
 data untouched (dev test 1,907 -> 224 MB in 1.4 s). A restart (about 12 s without the database) is now only the
 Telegram button's, and it never cuts a job (M443).
@@ -22,7 +22,7 @@ Guards (checks()), read at one minute:
                           a loader (terminal_publish_write), a run_job.sh job (db_long_job), a backtest slot (M443)
        broker_round       a Stockbit round is RUNNING with a heartbeat younger than 10 minutes (the publisher's rule, M413)
        user_runs          an EDGE job or an orc turn is running (M340); runs_unreadable when that cannot be read
-       autovacuum         an autovacuum worker runs (an eviction only: it refills the cache, M657 item 7b)
+       autovacuum         an autovacuum worker runs (an eviction only: it refills the cache, M660 item 7b)
   memory: the newest 5-minute Postgres memory; a scheduled eviction needs PG_EVICT_MIN_GB (0.5; Postgres at rest is
        0.24-0.25 GB), a Run Now eviction and a restart ignore it.
 
@@ -70,7 +70,7 @@ EVICT_SCHEDULE = '15,45 * * * *'                    # every 30 minutes, off the 
 SCHEDULE_SLACK_MINUTES = 10                         # a start this long after its own cron fired is that tick's run
 MANUAL_TELEGRAM_MINUTES = 15                        # a RESTART_POSTGRES command this recent makes the run manual
 WAIT_STEP_SECONDS = 300
-EVICT_MIN_GB = 0.5                                  # Postgres at rest is 0.24-0.25 GB (M657); tails of 0.4-0.75 GB stay
+EVICT_MIN_GB = 0.5                                  # Postgres at rest is 0.24-0.25 GB (M660); tails of 0.4-0.75 GB stay
 EVICT_WAIT_MINUTES = 30                             # a Run Now eviction waits this long for the work guards
 HARD = ('cron_due', 'b6_window', 'activity_unreadable')
 SOFT = ('active_statements', 'open_transaction', 'job_running', 'broker_round', 'user_runs', 'runs_unreadable')

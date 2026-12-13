@@ -554,7 +554,7 @@ def build_audit_queue_message(alarm: AuditQueueHealth) -> str:
 POSTGRES_RESTART_ID = re.compile(
     r"^pg-restart-(scheduled|manual-telegram|manual-railway)-\d{8}T\d{4}-"
     r"(manual|started|success|failed|refused|check|evicted)$")
-# EXEC-PG-EVICT (UD206, ERRORS M657, M443; user go 2026-12-12): the cron drops the page cache every 30 minutes without a
+# EXEC-PG-EVICT (UD206, ERRORS M660, M443; user go 2026-12-12): the cron drops the page cache every 30 minutes without a
 # restart (action "evict"); a restart is only the Telegram button's and waits for running jobs. A report without
 # `action` (the cron before that change) is a restart.
 POSTGRES_RESTART_KINDS = {

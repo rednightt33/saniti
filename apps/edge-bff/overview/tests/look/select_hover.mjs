@@ -4,7 +4,8 @@
    held inside the plot; a y label under the chip is hidden; nothing stays once the pointer leaves. The wheel in the plot
    zooms the dates only (the y labels stay, the page does not scroll, Reset zoom shows); Shift + wheel moves along the
    dates; a drag pans; Reset zoom brings the first labels back; the wheel outside the chart scrolls the page. Sector
-   Performance (the same engine, not asked) keeps its plain hover and no zoom. Widths 1440 (the shell's frame: 56 px
+   Performance (the same engine) has the same hover since EXEC-UI-CONSISTENCY decision 5 (the user 2026-12-12: dashed
+   crosshair, axis chips, the canonical .ctip read-out) and no zoom. Widths 1440 (the shell's frame: 56 px
    narrower) and 390, light and dark; no console error, no sideways scroll; screenshots to SHOTS.
 
    Usage: npm run build:fixture && node tests/look/select_hover.mjs   (the fixture's data: tests/fixture/save.py, not in git;
@@ -72,7 +73,7 @@ for (const w of [1440, 390]) for (const theme of ['light', 'dark']) {
       if (Math.abs(xc.y - c.x[0].y) > 0.6) bad.push(`at ${f}: X chip off the dates' row`);
       const held = Math.abs(xc.r.left - p.L) < 1 || Math.abs(xc.r.right - p.R) < 1;
       if (!held && Math.abs(xc.rect.left + xc.rect.width / 2 - x) > 1.5) bad.push(`at ${f}: X chip centre off the pointer`);
-      if (await page.evaluate(cv => { const t = document.querySelector(cv + ' .tip'); if (!t || t.hidden) return false; const a = t.getBoundingClientRect();
+      if (await page.evaluate(cv => { const t = document.querySelector(cv + ' .ctip'); if (!t || t.hidden) return false; const a = t.getBoundingClientRect();
         return [...document.querySelectorAll(cv + ' > svg > g.axh rect')].map(r => r.getBoundingClientRect()).some(r => a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom) }, CV)) bad.push(`at ${f}: the read-out covers a chip`);
       if (f === 0.5) { console.log(`  ${name}: X "${xc.t}" Y "${yc.t}"`); if (SHOTS) await page.locator('.brp').screenshot({ path: join(SHOTS, `w4-above-ema-${w}-${theme}.png`) }) }
     }
@@ -108,7 +109,10 @@ for (const w of [1440, 390]) for (const theme of ['light', 'dark']) {
       if ((await page.evaluate(() => scrollY)) === s1 && (await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 210))) bad.push('the wheel outside the chart did not scroll the page');
     }
     const sr = await page.locator('.secp .cv').boundingBox();
-    if (sr) { await page.mouse.move(sr.x + sr.width * 0.5, sr.y + sr.height * 0.4); await page.waitForTimeout(80); if (await page.locator('.secp .cv svg g.axh').count()) bad.push('Sector Performance shows the chips (not asked)') }
+    if (sr) { await page.mouse.move(sr.x + sr.width * 0.5, sr.y + sr.height * 0.4); await page.waitForTimeout(80); const sl = await page.evaluate(() => { const g = document.querySelector('.secp .cv svg g.axh'), t = document.querySelector('.secp .cv .ctip');
+        return { dash: g ? [...g.querySelectorAll('line')].map(l => l.getAttribute('stroke-dasharray')) : [], chips: g ? g.querySelectorAll('text').length : 0, tip: !!t && !t.hidden, zrs: !!document.querySelector('.secp .cv .zrs') } });
+      if (sl.dash.length !== 2 || sl.dash.some(d => d !== '3 3') || sl.chips !== 2 || !sl.tip) bad.push(`Sector Performance hover is not C1: ${JSON.stringify(sl)}`);
+      if (sl.zrs) bad.push('Sector Performance has a zoom control (not asked)') }
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bad.push('the page scrolls sideways');
     if (errs.length) bad.push('console: ' + errs.join(' | '));
     if (bad.length) throw new Error(bad.join('; '));

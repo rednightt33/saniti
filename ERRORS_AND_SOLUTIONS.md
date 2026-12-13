@@ -2799,7 +2799,7 @@ change yet.
      -11 00:38-00:56 UTC, 2026-12-12 00:43 UTC).
   3. Railway logs, 2026-11-12 to 2026-12-12 (the plan keeps 30 days): no `DATA_INTEGRITY` from the backtest-worker (103
      `job_end` lines), edge-bff, edge-bff-live or terminal-api; the only two are the Screener's cross-check on waking,
-     another mechanism (M658).
+     another mechanism (M661).
   So the status is FIXED. The B6 windows that followed from it (no deploy, manual run or restart during the publisher's
   runs) stay: they also keep a restart off a running publisher (M443).
 - **Lesson for new data:** objek yang dirujuk metadata (sha256, ukuran) tidak ditimpa di kunci yang sama; kunci yang
@@ -8115,7 +8115,7 @@ in its staleness check.
   the scheduled restart turned off only the manual Telegram restart would remain, timed by a person.
 - **Solution (the user 2026-12-12, reversing "Tidak usah diperbaiki": "Should take into M443 to ensure that restart tidak
   beririsan dengan trigger masalah M443. Tombol restart manual juga... Restart manual setelah that JOB besar selesai";
-  EXEC-PG-EVICT, `f53aa135`, on the branch):** the scheduled restart is gone (the cache is dropped instead, M657) and the
+  EXEC-PG-EVICT, `f53aa135`, on the branch):** the scheduled restart is gone (the cache is dropped instead, M660) and the
   restart after a large update is replaced by the cache drop, so only the Telegram button restarts. Its guard reads the
   work that pauses (`scripts/restart_postgres.py` `ACTIVITY_SQL`): a session idle in a transaction, a session holding an
   advisory lock (the publisher's run lock, a loader's write lock, a backtest slot, `db_long_job`), a Stockbit round
@@ -8967,7 +8967,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M659 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; open, minor)
+### M662 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; open, minor)
 
 - **Symptom:** Railway logs of terminal-publisher, 2026-11-12 to 2026-12-12: `broker_behind_notify_failed` 58,
   `basis_notify_failed` 36, `publication_notify_failed` 3, nearly all `attempt=1` with `URLError`; one "Basis harga
@@ -8983,7 +8983,7 @@ in its staleness check.
   next lost notice or the user's go.
 - **Lesson:** a caller of a service that sleeps needs a retry longer than that service's wake.
 
-### M658 — The Screener refused its first refresh after waking, twice: the price file disagreed with the per-ticker manifests (2026-12-12; found while checking M250; open)
+### M661 — The Screener refused its first refresh after waking, twice: the price file disagreed with the per-ticker manifests (2026-12-12; found while checking M250; open)
 
 - **Symptom:** screener-worker logs: 2026-11-26 14:43 UTC `REFRESH_FAILED` `DATA_INTEGRITY` field `price`, mismatches
   37 (publication 2026-11-26 12:06 UTC); 2026-11-28 09:13 UTC the same with 901 mismatches (price file from its disk
@@ -9000,7 +9000,7 @@ in its staleness check.
   `DATA_INTEGRITY` or the user's go.
 - **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
 
-### M657 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, on the branch, not deployed (the migration and the cron's upload wait for the user's confirmation); tested by its author only)
+### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, on the branch, not deployed (the migration and the cron's upload wait for the user's confirmation); tested by its author only)
 
 - **Symptom:** the user 2026-12-12: "postgres stuck di 2GB.. apa penyebabnya?". Railway (railql, dev): Postgres memory
   0.26 GB at 10:00 UTC, 0.95 GB at 10:02, 2.0 GB from 10:04 and 1.95-2.0 GB still at 10:33 UTC; the container limit
@@ -9075,13 +9075,13 @@ in its staleness check.
   broker rounds and backfills, future cross-asset and macro loads) without naming any. Does not cover: Postgres's own
   memory (0.1-0.3 GB), cache refilled by reads after the drop (the working set comes back as it is used), and the
   windows the guards keep (B6 and ±45 minutes of the other crons: the evening chain's cache goes at 20:45 WIB at the
-  latest). Tested by its author only (ledger row `errors/M657`); not on the market database until the user confirms the
+  latest). Tested by its author only (ledger row `errors/M660`); not on the market database until the user confirms the
   migration and the upload.
 - **Lesson:** a memory figure at a container's limit with no running statement is cache, not a leak; read the limit,
   the statements and the start time before acting. A cleanup tied to clock times must be checked against when the work
   it follows actually ends.
 
-### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`); tested by its author only)
+### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed in `f49dae76`, on the beta: the broker-pnl-worker uploaded 2026-12-12 10:11 UTC, deployment `c9da1658`, SLEEPING when idle, read on Railway 16:40 UTC; tested by its author only)
 
 - **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
   0.27-0.33 GB from the service's start on 2026-12-06 to 2026-12-07 07:00 UTC, 0.49-0.65 GB since; 7-day average 0.35 GB.
@@ -9163,15 +9163,15 @@ in its staleness check.
   Woken from sleep by the Broker P&L index at 10:26:54: edge-bff's warm call waited for the start (`downstream_wake`
   WOKEN, 3 attempts, 7.1 s; the worker started at 10:26:59), the part loaded in 34.2 s (rss 256 MB), and a Broker filter
   asked from the first second was answered `WARMING` seven times, then 200 at 46.9 s after the page opened: the 8th of
-  the 9 asks a page makes (UD205).
-- **Open part (register UD205):** the pages ask again at most 8 times, each after the worker's 5 s (`shared/warming.ts`
+  the 9 asks a page makes (UD207).
+- **Open part (register UD207):** the pages ask again at most 8 times, each after the worker's 5 s (`shared/warming.ts`
   `WARM_TRIES`; its comment says "about three minutes", which is wrong: about 40 s), while the load measured 27.0-35.5 s
   plus the 1-3 s start of a sleeping service; a filter asked in the first seconds after a quiet spell has a margin of a few
   seconds, which the growing number of days (the Broker P&L's year to date) uses up, and then shows Try again once.
   Measured from sleep the same day: the figures came at 46.9 s, on the 8th of the 9 asks (the first ask waits for the
   start, 7-9 s, then 8 more 5 s apart: about 52 s in all).
 - **Status:** FIXED in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`, the worker `c9da1658`); the live site does
-  not use the worker. Tested by its author only (ledger `errors/M656`). Open: UD205 (the pages' wait against the measured
+  not use the worker. Tested by its author only (ledger `errors/M656`). Open: UD207 (the pages' wait against the measured
   load).
 - **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
   or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
@@ -15253,3 +15253,81 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   are kept, stamped with the page's identity, when the user's own session ends (401), and dropped only on
   `USER_CHANGED` (another login) or another page's `cleared` broadcast.
 - **Status:** FIXED, deployed 2026-11-16 on dev (`main` `637b0b96`: edge-bff `150686f9`, market-ai-orc `33aaffad` SUCCESS; terminal-api `5d339996` then private-only `80bec768` SUCCESS, public domain removed). Harmless with one user before that. History: fixed on branch `claude/pensive-feynman-4ahfe3` (merge `31f0bf01`), then its fix round (merge `34cfcc13`). (One current status since 2026-11-19, re-check R1-45, M503.)
+
+### M657 — The EDGE pages showed the same thing in different ways: sort marks, selected states, windows, number formats, search-field focus (2026-12-12; asked by the user; mapped from the code and the beta; on the beta in `4fe507c8`, EXEC-UI-CONSISTENCY; the live site unchanged)
+
+- **Symptom:** the user 2026-12-11: "banyak di antara modul-modul yang in terms of how we display the interaction, itu
+  tidak konsisten antara satu dengan yang lain" (sort ▼ vs ↓, scatter clicks that do something or nothing, tickers shown
+  two ways); 2026-12-12: the selected treemap tile drawn with a thick dark frame and a dark box around a focused search
+  field ("Search index or group", Overview Market map). The map of 2026-12-12 (code of 10 modules, a crawl of 89,163
+  clickable elements on the beta): 6 sort styles, about 50 selected looks over 11 chart types, 4 expand-window frames, 41
+  search fields with 7 focus looks, a number formatter per page.
+- **Root cause (VERIFIED):** shared components existed but each page wrote its own version, and no test refused a copy:
+  `shared/table-sort.ts` was imported only by the Terminal's Institutional vs Retail window (the Leaderboard kept its own
+  copy in `model.ts`); every page had its own `pct`/`rp`/`price`; every page built its own window frame; the Overview and
+  the Radar overrode the design system's field-focus tokens with an unlayered `:root{--focus-border:var(--text-3);
+  --focus-shadow:none}` (`overview.css:454`, `radar.css:787`), the Screener had five cascading focus rules, the Terminal
+  outlined every focused input, the Sector's window searches had no focus state.
+- **Generalised:** any page behaviour the design system names once but each page implements again drifts, on every page
+  and on the next one added. Same mechanism: sorting, number formats, windows, legends, selected states, focus. Not the
+  same: a page's own data or layout, which is the page's to decide.
+- **Solution:** shared modules `shared/fmt.ts` (rule 7, one cached
+  `Intl.NumberFormat` per decimals), `shared/expand-window.ts`+`.css`, `shared/legend.ts`+`.css`, and
+  `shared/table-sort.ts` used by every sortable table; each page moved onto them (Leaderboard, Broker P&L, Sector,
+  Overview, Watchlist, Radar, Corporate Actions, Screener, Backtest; the Terminal only for its search fields, the user's
+  answer "Kolom cari saja"); selected treemap tiles a shadow only; click popovers replaced by the selection and an "Open
+  TICK in Terminal" button in the panel title; field focus rule 8 everywhere. The guard
+  `apps/edge-bff/tests/test_ui_consistency.py` refuses a page copy of the sort rule, the number formats or the window
+  frame, a page override of the focus tokens, a dark line on a focused field and a dark border on a selected tile. The
+  standards: `CHART_INTERACTIONS.md` C6a, `UI_TABLES_LAYOUT.md` T5 and L6, design system rules 2 and 7.
+- **Status:** on the beta since 2026-12-12 (`4fe507c8`, edge-bff `483835a7` SUCCESS 16:30:58 UTC); the live site unchanged (`37ef9a05`); tested by its authors only (unit tests, every page's look checks, a focus probe on the
+  beta's real data through a local preview); RECHECK.md row `feature/ui-consistency`.
+- **Found after the deploy (CI "Backend tests" red on `152950b7`, `test_image_imports.py`):** the broker-pnl-worker loads
+  `apps/edge-bff/broker_pnl/src/model.ts`, which now imports `shared/fmt.ts`, and its Dockerfile did not copy that file:
+  an upload from this code would have failed to start. The running worker (uploaded 10:11 UTC, before the change) was not
+  affected; the worker is not GitHub-connected, so nothing deployed it. Fixed: the Dockerfile copies `shared/fmt.ts`
+  (the image check passes for every Dockerfile). A page module a worker imports takes only files its Dockerfile copies;
+  the image check is the guard.
+- **Lesson for new data:** none (a page change).
+
+### M658 — Leaderboard: no underline under the selected tab, a black outline around a clicked sector, cards and windows of different widths (2026-12-12; reported by the user; on the beta in `ee0a1a3d` (fix `e449e25b`), EXEC-UI-ENHANCE-BATCH)
+
+- **Symptom:** the user 2026-12-12 (screenshots): the tabs Flow / Participants / Nego + Cash Transaction showed no
+  underline under the selected one ("Saya nggak tahu kenapa ini missing"); a sector clicked in the Foreign sector rotation
+  window drew a black box around its row; the chart of four chart+table windows was much narrower than Non-regular value
+  per session's (measured 398 against 556 px), and the page's cards were 451, 453 or 459 px wide.
+- **Root cause (VERIFIED in the browser on the beta):**
+  1. Underline: the design system draws it 1 px below the tab (`.tabs button::after{bottom:-1px}`) inside a tab bar that
+     scrolls sideways (`.tabs{overflow-x:auto}`): the scroll box clips it (computed style present, no pixel painted; with
+     `bottom:0` it shows).
+  2. Outline: the sector row is an SVG `g` with `tabindex`; Chrome draws its own focus outline (`auto 5px`, near black) on
+     a clicked SVG element; the page's rule (`.dbl .sr:focus-visible`) did not reach the window's rows, and no general rule
+     covered SVG items.
+  3. Widths: `leaderboard.css:271` gave four windows (`.fw-spnet`, `.fw-spcons`, `.fw-b4`, `.fw-b5`) a table column as wide
+     as its content; Participants laid its cards on 2fr + 1fr instead of three equal columns.
+- **Generalised:** (1) any page with design-system tabs in a scrolling tab bar; (2) any focusable SVG chart item on any
+  page; (3) any window or grid that gives one panel its own split. Not the same: the Terminal (its own sheet).
+- **Solution:** the canonical layer and every copy (`edge-canonical.css` of the design system, admin, broker_pnl,
+  corp_actions, leaderboard, sector; the embedded state layers of backtest, overview, radar, screener, watchlist): the
+  underline inside the tab (`bottom:0`); `svg :is([tabindex],[role="button"]):focus{outline:none}` and the grey keyboard
+  ring on `:focus-visible` (decision 13). Leaderboard: the special split removed (every window splits as `.fw-c`),
+  Participants on three equal columns. Guarded by the Leaderboard look check U5 (underline painted, cards one width,
+  window chart columns one width, a clicked sector without an outline).
+- **Status:** on the beta in `ee0a1a3d` (2026-12-12); tested by its author only; RECHECK.md row `feature/ui-enhance-batch`.
+- **Lesson for new data:** none (a page change).
+
+### M659 — A gesture probe on the beta saved a test trend line to the admin account's MAPI drawings (2026-12-12; found by its author the same hour; removed, read back empty; EXEC-TERMINAL-SMOOTH-NAV)
+
+- **Symptom:** while testing the Terminal's smooth navigation on the beta's data (the local build behind the scratchpad
+  proxy, signed in as the admin), two probes drew a trend line with Alt+T and dragged it to prove the chart does not move.
+  The Terminal saves every finished drawing gesture to the account (`drawings.ts` settle → `repo.save`), so the admin's
+  `edge_bff.terminal_drawings` got a set MAPI/chart (created 21:40:44 UTC by the probe, revision 8).
+- **Root cause (VERIFIED from the set's `created_at`, the drawings API and `drawings.ts:221-233`):** the probe ran a
+  writing gesture against the real account; the read-only rule for probes covered clicks, not drawing gestures, and the
+  probe's local `importJSON('[]')` does not reach the account.
+- **Solution:** the set was deleted through the account API (`DELETE /api/v1/terminal/drawings/MAPI/chart`, 204) and read
+  back empty (`{"sets":[]}`); the set did not exist before the probe (its `created_at` is the probe's run), so nothing of
+  the user's was lost. The drawing steps moved to `verification/terminal_api/terminal_look/smooth_nav.mjs` N10, which
+  runs on the stand-in server (`serve.mjs`: drawings kept in memory).
+- **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
+  setting; a gesture that saves runs on the stand-in server. Status: closed.

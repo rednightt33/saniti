@@ -11,7 +11,7 @@ import { sha256Hex, type FileCache } from '../../../terminal/src/data/rack.ts';
 import { cellKey, sortRows } from '../../src/results.ts';
 import { hiddenCounts, universeView } from '../../src/universe-view.ts';
 import { remarkCsv, remarkText, T } from '../../src/texts.ts';
-import { cardOfField, type Row } from '../../src/state.ts';
+import { cardOfField, sortOfWire, wireSort, type Row } from '../../src/state.ts';
 import type { Card } from '../../src/forms.ts';
 
 const row = (ticker: string, over: Partial<Row> = {}): Row => ({ ticker, name:ticker + ' Tbk', sector:'Financials', industry:'Banks', last:1000, chg_1d_pct:1.5, adv20_idr:2e9,
@@ -172,9 +172,22 @@ describe('results sort (report 6.9 Sort)', () => {
   it('puts matches above near rows, nulls last in both directions, ties by ADV20 then ticker', () => {
     const rows = [row('AAA', { status:'near', met:1, cells:[c('a', 50)] }), row('BBB', { cells:[c('a', null, 'na')] }), row('CCC', { cells:[c('a', 10)], adv20_idr:1e9 }),
       row('DDD', { cells:[c('a', 10)], adv20_idr:5e9 }), row('EEE', { cells:[c('a', 30)] })];
-    const order = (dir: 'asc' | 'desc') => sortRows(rows, { key:'c:a', dir }).map(r => r.ticker);
+    const order = (dir: 'asc' | 'desc') => sortRows(rows, [{ k:'c:a', dir:dir === 'asc' ? 1 : -1 }]).map(r => r.ticker);
     expect(order('desc')).toEqual(['EEE', 'DDD', 'CCC', 'BBB', 'AAA']);
     expect(order('asc')).toEqual(['DDD', 'CCC', 'EEE', 'BBB', 'AAA']);
+  });
+  it('sorts by more than one key in order (EXEC-UI-CONSISTENCY 1A, T9 multiple), the default when none', () => {
+    const rows = [row('AAA', { cells:[c('a', 10), c('b', 1)] }), row('BBB', { cells:[c('a', 10), c('b', 3)] }), row('CCC', { cells:[c('a', 20), c('b', 2)] })];
+    expect(sortRows(rows, [{ k:'c:a', dir:-1 }, { k:'c:b', dir:-1 }]).map(r => r.ticker)).toEqual(['CCC', 'BBB', 'AAA']);
+    expect(sortRows(rows, [{ k:'c:a', dir:1 }, { k:'c:b', dir:1 }]).map(r => r.ticker)).toEqual(['AAA', 'BBB', 'CCC']);
+    expect(sortRows(rows, [{ k:'sym', dir:-1 }]).map(r => r.ticker)).toEqual(['CCC', 'BBB', 'AAA']);
+    expect(sortRows(rows, []).map(r => r.ticker)).toEqual(sortRows(rows, [{ k:'match', dir:-1 }]).map(r => r.ticker));
+  });
+  it('keeps a saved one-key sort readable and writes every key (wireSort, sortOfWire)', () => {
+    expect(sortOfWire({ sort:{ key:'last', dir:'asc' } })).toEqual([{ k:'last', dir:1 }]);
+    expect(wireSort([{ k:'d1', dir:-1 }, { k:'sym', dir:1 }])).toEqual({ sort:{ key:'d1', dir:'desc' }, sorts:[{ key:'d1', dir:'desc' }, { key:'sym', dir:'asc' }] });
+    expect(sortOfWire(wireSort([{ k:'d1', dir:-1 }, { k:'sym', dir:1 }]))).toEqual([{ k:'d1', dir:-1 }, { k:'sym', dir:1 }]);
+    expect(sortOfWire(null)).toEqual([]);
   });
   it('sorts events by 1000 − bars_ago', () => {
     expect(cellKey({ id:'a', status:'pass', bars_ago:2, eval_date:null, reason:null, remark:null }, 'event')).toBe(998);

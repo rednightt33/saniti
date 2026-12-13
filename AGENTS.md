@@ -416,7 +416,7 @@ Why it matters:
   plan), then the same with `--apply` (Postgres restarts, about 12 seconds; the limit, start time and edge-bff `/ready`
   are read back). Only with the user's approval; record it in `RAILWAY_CHANGELOG.md` and `EXEC.md`.
 
-Automatic cache drop (EXEC-PG-EVICT, UD206, ERRORS M657, M443; user go 2026-12-12: "Go bangun opsi A, restart terjadwal
+Automatic cache drop (EXEC-PG-EVICT, UD206, ERRORS M660, M443; user go 2026-12-12: "Go bangun opsi A, restart terjadwal
 dimatikan. Also di AGENTS MD ada aturan restart otomatis setelah update besar. Should take into M443 to ensure that
 restart tidak beririsan dengan trigger masalah M443. Tombol restart manual juga... Restart manual setelah that JOB besar
 selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03):

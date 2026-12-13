@@ -1,6 +1,6 @@
 # Rumus Market Overview (dev)
 
-<!-- explained-for: overview.py=28cfa7546645534fc8d6b9bba399d5ac, model.ts=7f3d2fb770feec50a1a7129668ad60d3, overview_stock_size=f451fc552b78a6174bc47b4e2a217293 -->
+<!-- explained-for: overview.py=28cfa7546645534fc8d6b9bba399d5ac, model.ts=0a9652f146aaa0e5569ce466c0b8b5e6, overview_stock_size=f451fc552b78a6174bc47b4e2a217293 -->
 
 Dokumen ini menjelaskan **setiap angka di halaman Market Overview** (tab "Overview" di EDGE) dengan bahasa sederhana
 dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka
@@ -11,7 +11,8 @@ datang.
     `overview/*.json.gz` di storage.
   - Fungsi database `public.overview_stock_size(date)`: ukuran kotak peta pasar.
   - `apps/edge-bff/overview/src/model.ts`: halaman tidak menghitung angka baru. Ia hanya memilih saham sesuai universe,
-    periode dan metrik pilihan pengguna, lalu menjumlah, merata-rata dengan bobot, atau mengurutkannya.
+    periode dan metrik pilihan pengguna, lalu menjumlah, merata-rata dengan bobot, atau mengurutkannya. Format angkanya
+    (rupiah T/B/M, persen, tanda minus "−") adalah format bersama semua halaman EDGE, `apps/edge-bff/shared/fmt.ts`.
 - **Angka yang berlaku** (jendela, periode, skala warna, sidik jari kode) ada di bagian paling bawah. Bagian itu ditulis
   otomatis dari kode, jadi selalu sama dengan kode di repo.
 - **Contoh** memakai data asli dev: harga **Jumat 13 Nov 2026**, data broker **Senin 9 Nov 2026** (data broker terakhir
@@ -192,8 +193,11 @@ ETF dan kode indeks tidak dihitung.
   Bawaan: **LQ45**.
 - **Universe hanya untuk peta pasar** (keputusan user 2026-11-15: "treemap itu hanya kalau toggle ke LQ45 misalkan,
   maka hanya isolated di treemap saja, tidak merubah % Above EMA, Top Movers dll"). Panel lain selalu seluruh pasar.
-- Klik kotak: popover dengan return dan net asing periode itu. Bila data broker tertinggal, ada catatan tanggal
-  brokernya. Tombol "Open in Terminal" membuka saham itu di Terminal.
+- Arahkan kursor ke kotak: kartu kecil dengan nama saham, return dan net asing periode itu (bila data broker
+  tertinggal, tanggal brokernya ikut ditulis) dan ukurannya.
+- Klik kotak: kotak itu terpilih (diberi bayangan, tanpa garis tepi) dan di baris judul peta muncul tombol
+  "Open BBCA in Terminal" (kode saham yang dipilih) yang membuka saham itu di Terminal. Klik lagi, klik tempat kosong
+  atau Esc membatalkan pilihan (EXEC-UI-CONSISTENCY keputusan 3A, user 2026-12-12).
 
 ## 8. Grafik IHSG
 
@@ -412,7 +416,7 @@ Ditulis oleh `scripts/overview_formulas_doc.py --write` dari kode di repo; janga
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
 | `overview.py` | `apps/terminal-publisher/overview.py` (= `CODE` publisher) | `28cfa7546645534fc8d6b9bba399d5ac` |
-| `model.ts` | `apps/edge-bff/overview/src/model.ts` | `7f3d2fb770feec50a1a7129668ad60d3` |
+| `model.ts` | `apps/edge-bff/overview/src/model.ts` | `0a9652f146aaa0e5569ce466c0b8b5e6` |
 | `overview_stock_size` | isi fungsi di `database/migrations/20261115_020_overview_stock_size.sql` | `f451fc552b78a6174bc47b4e2a217293` |
 
 <!-- overview-live:end -->

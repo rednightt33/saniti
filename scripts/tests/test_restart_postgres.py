@@ -1,4 +1,4 @@
-"""EXEC-PG-EVICT (UD206, ERRORS M657, M443; the user 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan ... Restart
+"""EXEC-PG-EVICT (UD206, ERRORS M660, M443; the user 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan ... Restart
 manual setelah that JOB besar selesai") and EXEC-PG-RESTART-CRON: the decisions of scripts/restart_postgres.py --cron.
 No Railway, database or Telegram call is made here: every outside call is replaced."""
 import json

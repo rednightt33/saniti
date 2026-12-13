@@ -6,7 +6,8 @@
    and its second row (Rank candidates by, Min. avg value) is the reference's (review PG-4). */
 import type { Card } from './api/types.ts';
 import { BROKER_CODES, CAT, STOCKS, catalogReady } from './env.ts';
-import { $, COLORS, esc, fmtD, fmtMoney, ico, nf, num, OPS, parseMoney, pct, rp, cls, toast } from './format.ts';
+import { $, COLORS, esc, fmtD, fmtMoney, ico, OPS, parseMoney, pctf, toast } from './format.ts';
+import { cls, num, rp } from '../../shared/fmt.ts';
 import { CAT_LABEL, CATALOG, catOf, condReady, LEVEL_LINES, opLabel, REG, REG_BY, regReady, sideLbl, switchedOn, withinLimit } from './reg.ts';
 import { edits, EXIT_TEMPLATES, mkCond, S, TEMPLATES } from './state.ts';
 import { condName, drawLanes, getLastSig, inRange, refreshSignals } from './signals.ts';
@@ -57,11 +58,11 @@ export const renderBuilder = () => {
     ${exitBlock('1','Stop loss','Closes the trade when price falls to this level. Checked intraday; on a gap the open is used.','exit.stopMode',[['pct','Fixed %'],['atr','ATR ×'],['rr','R:R'],['line','Line'],['none','None']],
       S.exit.stopMode==='pct' ? numF('Stop loss %','exit.sl',S.exit.sl,.5)
       : S.exit.stopMode==='atr' ? numF('ATR length','exit.atrLen',S.exit.atrLen,1)+numF('Multiplier (×)','exit.slAtr',S.exit.slAtr,.5)
-      : S.exit.stopMode==='rr' ? numF('Reward : risk (1 : x)','exit.slRR',S.exit.slRR,.5)+`<div class="hint full">${S.exit.tpMode==='r'||S.exit.tpMode==='none' ? '<b>Needs a take profit in % or ATR</b> — the stop is placed from the target distance.' : `Stop = target distance ÷ ${nf(S.exit.slRR,S.exit.slRR%1?1:0)}. With the current target that is about ${S.exit.tpMode==='pct'?nf(S.exit.tp/S.exit.slRR,1)+'% below entry':nf(S.exit.tpAtr/S.exit.slRR,2)+' × ATR below entry'}.`}</div>`
+      : S.exit.stopMode==='rr' ? numF('Reward : risk (1 : x)','exit.slRR',S.exit.slRR,.5)+`<div class="hint full">${S.exit.tpMode==='r'||S.exit.tpMode==='none' ? '<b>Needs a take profit in % or ATR</b> — the stop is placed from the target distance.' : `Stop = target distance ÷ ${num(S.exit.slRR,S.exit.slRR%1?1:0)}. With the current target that is about ${S.exit.tpMode==='pct'?num(S.exit.tp/S.exit.slRR,1)+'% below entry':num(S.exit.tpAtr/S.exit.slRR,2)+' × ATR below entry'}.`}</div>`
       : S.exit.stopMode==='line' ? lineF('Stop sits on','exit.stopLine',S.exit.stopLine)+'<div class="hint full">Uses the line’s value on the signal day; ignored if the line is above the entry price.</div>' : '')}
     ${exitBlock('2','Take profit','Closes the trade when price reaches the target.','exit.tpMode',[['pct','Fixed %'],['r','R:R'],['atr','ATR ×'],['none','None']],
       S.exit.tpMode==='pct' ? numF('Take profit %','exit.tp',S.exit.tp,.5)
-      : S.exit.tpMode==='r' ? numF('Reward : risk (1 : x)','exit.tpR',S.exit.tpR,.5)+`<div class="hint full">Risk = entry − stop. ${S.exit.stopMode==='none'||S.exit.stopMode==='rr'?'<b>Needs a stop loss in %, ATR or Line</b> — the target is placed from the stop distance.':`Target = ${nf(S.exit.tpR,S.exit.tpR%1?1:0)} × the stop distance${S.exit.stopMode==='pct'?` (about +${nf(S.exit.sl*S.exit.tpR,1)}%)`:''}.`}</div>`
+      : S.exit.tpMode==='r' ? numF('Reward : risk (1 : x)','exit.tpR',S.exit.tpR,.5)+`<div class="hint full">Risk = entry − stop. ${S.exit.stopMode==='none'||S.exit.stopMode==='rr'?'<b>Needs a stop loss in %, ATR or Line</b> — the target is placed from the stop distance.':`Target = ${num(S.exit.tpR,S.exit.tpR%1?1:0)} × the stop distance${S.exit.stopMode==='pct'?` (about +${num(S.exit.sl*S.exit.tpR,1)}%)`:''}.`}</div>`
       : S.exit.tpMode==='atr' ? numF('ATR length','exit.atrLen',S.exit.atrLen,1)+numF('Multiplier (×)','exit.tpAtr',S.exit.tpAtr,.5) : '')}
     ${exitBlock('3','Trailing stop','Moves up with the trade and never down; uses data up to the previous close.','exit.trailMode',[['none','None'],['pct','% peak'],['chand','Chandelier'],['line','Line']],
       S.exit.trailMode==='pct' ? numF('Trail % below peak close','exit.trail',S.exit.trail,.5)
@@ -102,13 +103,13 @@ const stepSummary = (n: number) => {
   // the picked stocks where the reference names its universe ("Demo 10 · max 5")
   if(n===1) return (S.mode==='single' ? `${S.ticker}` : `${pickedName()} · max ${S.maxPos}`) + ` · ${yr(S.from)} → ${yr(S.to)}` + (S.oos?` · OOS ${S.oos}%`:'');
   if(n===2){ const a = S.conds.filter(c=>c.on&&condReady(c)).length; return a ? `${S.logic==='all'?'ALL':S.logic==='any'?'ANY':'≥ '+Math.min(S.atLeast,a)} of ${a} · within ${S.window} bars` : 'No active condition' }
-  if(n===3){ const e = S.exit, p: string[] = [], f = (v: number) => nf(v, v%1?1:0);
+  if(n===3){ const e = S.exit, p: string[] = [], f = (v: number) => num(v, v%1?1:0);
     p.push(e.stopMode==='pct'?`SL ${f(e.sl)}%`:e.stopMode==='atr'?`SL ${f(e.slAtr)}×ATR`:e.stopMode==='rr'?`SL at 1:${f(e.slRR)} R:R`:e.stopMode==='line'?`SL on ${REG_BY[e.stopLine.id].key.toUpperCase()}`:'No SL');
     if(e.tpMode!=='none') p.push(e.tpMode==='pct'?`TP ${f(e.tp)}%`:e.tpMode==='r'?`TP 1:${f(e.tpR)} R:R`:`TP ${f(e.tpAtr)}×ATR`);
     if(e.trailMode!=='none') p.push(e.trailMode==='pct'?`Trail ${f(e.trail)}%`:e.trailMode==='chand'?`Chandelier ${e.chLen}/${f(e.chK)}`:`Trail ${REG_BY[e.trailLine.id].key.toUpperCase()}`);
     if(e.hold) p.push(S.timeframe===DAILY ? `${e.hold}d` : `${e.hold} × ${S.timeframe}`); const xs = S.exitConds.filter(c=>c.on&&condReady(c)).length; if(xs) p.push(`${xs} signal${xs>1?'s':''}`); return p.join(' · ') }
   if(n===4) return `${rp(S.size.capital)} · ${S.mode==='single'?S.size.alloc+'% per trade':'1/'+S.maxPos+' per position'}`;
-  return `${nf(S.cost.buy,2)}% / ${nf(S.cost.sell,2)}% · slip ${nf(S.cost.slip,2)}% · next open`;
+  return `${num(S.cost.buy,2)}% / ${num(S.cost.sell,2)}% · slip ${num(S.cost.slip,2)}% · next open`;
 };
 export const renderNav = () => {
   const act = S.conds.filter(c=>c.on&&condReady(c)).length, xact = S.exitConds.filter(c=>c.on&&condReady(c)).length, rail = $('rail');
@@ -140,7 +141,7 @@ export const updateViewbar = () => {
   $('vcRes').innerHTML = R ? `<b>${R.trades.length}</b> trades` : 'not run';
   // the left header over the chart (header.ts, decision 2a); a portfolio's title is fitted to its column after it
   renderHeader(); if(S.mode==='portfolio') portfolioTitle();
-  $('viewCtx').innerHTML = S.view==='results' && R ? `Net <b class="${cls(R.st.tot)}">${pct(R.st.tot)}</b> <i>·</i> Sharpe <b>${num(R.st.sharpe)}</b> <i>·</i> Max DD <b class="down">${pct(R.st.mdd)}</b>` : '';
+  $('viewCtx').innerHTML = S.view==='results' && R ? `Net <b class="${cls(R.st.tot)}">${pctf(R.st.tot)}</b> <i>·</i> Sharpe <b>${num(R.st.sharpe)}</b> <i>·</i> Max DD <b class="down">${pctf(R.st.mdd)}</b>` : '';
 };
 /* The context title of a portfolio, the design's form (the 1:1 reference since 2026-11-15): the picked stocks as the
    step summary names them (up to three tickers, then "+n"), the count and the positions, "BBCA, BBRI, BMRI · 3 stocks ·

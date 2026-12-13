@@ -3,10 +3,10 @@
    timeline and IHSG strip, direction and speed, rotation detail and the stock momentum quadrant of one sector. */
 import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, H3, SEG, esc, footNow, footSet, msNote, msTh, msWire, onSeg, stockPop, textW, tipHide, tipShow, xHide, xShow, xTag } from '../ui.ts';
+import { $, $$, H3, SEG, esc, footNow, footSet, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
 import { SEL_SECTOR } from './ov.ts';
 import { axisTicks, plotClip, putSvg, scatter } from '../scat.ts';
-import { stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
+import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
 
 /* one hue per quadrant (the prototype's Rotation colours, as tokens) */
@@ -71,7 +71,7 @@ export const rotA: Card = {
     const box = $('[data-chart]', el);
     if (S.rotIh) strip(c, $('[data-strip]', el), K, V === 'tl' ? (K - wk[0]) / 5 : TW, V === 'tl');
     // the formula reads by hover, tap, or the keyboard (check 1 RP-10: it was a title only)
-    const chip = $('.dchip', el); chip.onfocus = chip.onclick = () => { const r = chip.getBoundingClientRect(); tipShow(chip.dataset.tip as string, { clientX: r.left, clientY: r.top - 10 }) }; chip.onblur = tipHide;
+    const chip = $('.dchip', el); chip.onfocus = chip.onclick = () => { const r = chip.getBoundingClientRect(); tipShow(chip.dataset.tip as string, { clientX: r.left, clientY: r.top - 10 }, undefined, 't') }; chip.onblur = tipHide;
     if (V === 'tl') { requestAnimationFrame(() => timeline(c, box, K)); return }
     requestAnimationFrame(() => {
       const Wd = box.clientWidth, Hh = box.clientHeight; if (!Wd || !Hh) return;
@@ -146,8 +146,8 @@ export const rotA: Card = {
     return {
       title: W.rot.dTitle(M.dateIn(D.dates[K], D.ref)), sub: W.rot.dSub,
       cols: [{ k: 'name', l: W.col.sector }, { k: 'rs', l: W.rot.xAxis, num: true, f: v => v.toFixed(2) }, { k: 'mom', l: W.rot.yAxis, num: true, f: v => v.toFixed(2) }, { k: 'q', l: W.col.quadrant, html: 'qh' },
-             { k: 'wk', l: W.col.weeksIn, num: true, f: v => String(v) }, { k: 'dx', l: W.col.dStrength, num: true, tone: true, f: v => M.fnum(v) }, { k: 'dy', l: W.col.dMomentum, num: true, tone: true, f: v => M.fnum(v) }, { k: 'hd', l: W.col.heading }],
-      rows, sort: ['rs', 1], onRow: r => pick(c, r.nm), isSel: r => r.nm === c.S.pin,
+             { k: 'wk', l: W.col.weeksIn, num: true, f: v => String(v) }, { k: 'dx', l: W.col.dStrength, num: true, tone: true, f: v => M.num(v) }, { k: 'dy', l: W.col.dMomentum, num: true, tone: true, f: v => M.num(v) }, { k: 'hd', l: W.col.heading }],
+      rows, sort: { k: 'rs', dir: -1 }, onRow: r => pick(c, r.nm), isSel: r => r.nm === c.S.pin,
       read: W.rot.read(D.market), ex: r => W.rot.ex(r.name, r.rs, r.mom, r.q, D.market),
     };
   },
@@ -165,23 +165,24 @@ function strip(c: Ctx, box: HTMLElement, K: number, TW: number, tl: boolean) {
     const k = jx(K), k0 = Math.max(0, jx(K - 5 * TW)), chg = M.retAt(IH, K - 5 * TW, K);
     const picks = (Wd < 420 ? [0, Math.round((n - 1) / 2), n - 1] : [0, Math.round((n - 1) / 4), Math.round((n - 1) / 2), Math.round((3 * (n - 1)) / 4), n - 1]).filter((x, i, a) => a.indexOf(x) === i), labs = M.axisDates(wk.map(i => D.dates[i]), picks);
     let o = `<rect x="${X(k0)}" y="${T}" width="${Math.max(0, X(k) - X(k0))}" height="${B - T}" fill="color-mix(in srgb,var(--text) 6%,transparent)"/>`
-      + [hi, (hi + lo) / 2, lo].map(x => `<line x1="${L}" x2="${R}" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--chart-grid)"/><text x="${L - 6}" y="${Y(x) + 3.5}" text-anchor="end" class="ax">${Math.round(x).toLocaleString('en-US')}</text>`).join('')
+      + [hi, (hi + lo) / 2, lo].map(x => `<line x1="${L}" x2="${R}" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--chart-grid)"/><text x="${L - 6}" y="${Y(x) + 3.5}" text-anchor="end" class="ax" data-ax="yl">${M.price(x)}</text>`).join('')
       + `<path d="M${X(0)} ${B}${v.map((x, j) => (x == null ? '' : 'L' + X(j).toFixed(1) + ' ' + Y(x).toFixed(1))).join('')}L${X(n - 1)} ${B}Z" fill="color-mix(in srgb,var(--navy) 6%,transparent)"/><path d="${v.map((x, j) => (x == null ? '' : (j ? 'L' : 'M') + X(j).toFixed(1) + ' ' + Y(x).toFixed(1))).join('')}" fill="none" stroke="var(--text)" stroke-width="1.5" stroke-linejoin="round"/>`
       + `<line x1="${X(k)}" x2="${X(k)}" y1="${T}" y2="${B}" stroke="var(--text)" stroke-width="1.5"/>${IH[K] != null ? `<circle cx="${X(k)}" cy="${Y(IH[K] as number)}" r="3.5" fill="var(--text)"/>` : ''}`
-      + `<text x="${X(k) + (k > n * 0.7 ? -6 : 6)}" y="${T + 11}" text-anchor="${k > n * 0.7 ? 'end' : 'start'}" class="dl">${esc(W.rot.stripLabel(M.dateIn(D.dates[K], D.ref), M.level(IH[K], 0), M.pct(chg, 1), tl, Wd < 420))}</text>`
-      + picks.map((j, q) => `<text x="${X(j)}" y="${H - 3}" text-anchor="${q === 0 ? 'start' : q === picks.length - 1 ? 'end' : 'middle'}" class="ax">${esc(labs[q])}</text>`).join('')
-      + `<line class="hv" y1="${T}" y2="${B}" stroke="var(--text-3)" stroke-dasharray="3 3" display="none"/>`;
+      + `<text x="${X(k) + (k > n * 0.7 ? -6 : 6)}" y="${T + 11}" text-anchor="${k > n * 0.7 ? 'end' : 'start'}" class="dl">${esc(W.rot.stripLabel(M.dateIn(D.dates[K], D.ref), M.num(IH[K], 0), M.pct(chg, 1), tl, Wd < 420))}</text>`
+      + picks.map((j, q) => `<text x="${X(j)}" y="${H - 3}" text-anchor="${q === 0 ? 'start' : q === picks.length - 1 ? 'end' : 'middle'}" class="ax" data-ax="x">${esc(labs[q])}</text>`).join('');
     box.innerHTML = `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.rot.stripAria(D.market))}">${o}</svg>`;
     box.dataset.ownTip = '';
-    const xh = $('line.hv', box) as unknown as SVGLineElement, at = (e: PointerEvent | MouseEvent) => { const r = box.getBoundingClientRect(); return Math.round(((e.clientX - r.left - L) / (R - L)) * (n - 1)) };
+    // C1 (CHART_INTERACTIONS.md, EXEC-UI-CONSISTENCY decision 5): the dashed crosshair on the week under the pointer, the
+    // week's date and the close at the pointer in the axis chips
+    const ax = axHover(box.querySelector('svg') as SVGSVGElement, [L, R]), at = (e: PointerEvent | MouseEvent) => { const r = box.getBoundingClientRect(); return Math.round(((e.clientX - r.left - L) / (R - L)) * (n - 1)) };
     const mn = minK(c), target = (j: number) => Math.max(mn, wk[j]);     // the hover and the click set the same date
     box.onpointermove = e => {
-      const j = at(e); if (j < 0 || j > n - 1) { xHide(xh); tipHide(); return }
-      xShow(xh, X(j)); xTag(xh, M.tagDate(D.dates[wk[j]]));
+      const j = at(e), my = e.clientY - box.getBoundingClientRect().top; if (j < 0 || j > n - 1 || my < T || my > B) { ax.hide(); tipHide(); return }
+      ax.show({ lines: [[X(j), T, X(j), B], [L, my, R, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: M.price(y1 - ((my - T) / (B - T)) * (y1 - y0)) }, { ax: 'x', x: X(j), y: H - 3, a: 'middle', t: M.tagDate(D.dates[wk[j]]) }] });
       const i = wk[j], w1 = M.ret(IH, i, 5), to = M.dateLabel(D.dates[target(j)], false, true);
-      tipShow(`<span class="d">${esc(W.rot.weekOf(D.market, M.dateLabel(D.dates[i], false, true)))}</span><div class="r"><span>${esc(W.col.close)}</span><b>${M.level(IH[i])}</b></div><div class="r"><span>${esc(W.rot.oneWeek)}</span><b class="${M.cls(w1)}">${M.pct(w1)}</b></div><div class="r"><span class="muted">${esc(i < mn ? W.rot.tooEarly(to) : W.rot.setDate(to))}</span></div>`, e);
+      tipShow(`<span class="d">${esc(W.rot.weekOf(D.market, M.dateLabel(D.dates[i], false, true)))}</span><div class="r"><span>${esc(W.col.close)}</span><b>${M.num(IH[i])}</b></div><div class="r"><span>${esc(W.rot.oneWeek)}</span><b class="${M.cls(w1)}">${M.pct(w1)}</b></div><div class="r"><span class="muted">${esc(i < mn ? W.rot.tooEarly(to) : W.rot.setDate(to))}</span></div>`, e);
     };
-    box.onpointerleave = () => { xHide(xh); tipHide() };
+    box.onpointerleave = () => { ax.hide(); tipHide() };
     box.onclick = e => { const j = at(e); if (j < 0 || j > n - 1) return; const i = target(j); S.rotK = i >= D.E ? null : D.dates[i]; tipHide(); c.redraw() };
   });
 }
@@ -209,7 +210,7 @@ function timeline(c: Ctx, box: HTMLElement, K: number) {
   const rows = [...D.names].sort((p, q) => QO.indexOf(Kc.q[p][K] as M.Quad) - QO.indexOf(Kc.q[q][K] as M.Quad) || (Kc.rot[q].rs[K] ?? 0) - (Kc.rot[p].rs[K] ?? 0));
   // the rows' room: the card's box when it fills; in a window what the screen leaves under the window's other parts (the
   // window ends under the legend, so its rows are square unless the screen is too short); a phone's window scrolls
-  const fill = tlFill(c), fw = box.closest('.fw') as HTMLElement | null, card = box.closest('[data-card]') as HTMLElement | null;
+  const fill = tlFill(c), fw = box.closest('.swin') as HTMLElement | null, card = box.closest('[data-card]') as HTMLElement | null;
   let room = fill ? H : Infinity;
   if (fw && innerWidth >= 640 && card) room = innerHeight - 48 - (fw.offsetHeight - ($('.fw-c', fw) as HTMLElement).clientHeight + card.offsetHeight - box.offsetHeight);
   const g = tlGeom(Wd, room, rows.map(n => D.short(n)), n, fill), { pl, pt, cw, rh, gap } = g, ch = (g.square ? Math.min(rh, cw) : rh) - gap, sel = S.rotSel;
@@ -263,8 +264,8 @@ export const rotD: Card = {
     return {
       title: W.rotD.dTitle, sub: W.rotD.dSub(NW, M.dateIn(D.dates[K], D.ref)),
       cols: [{ k: 'name', l: W.col.sector }, { k: 'deg', l: W.col.direction, num: true, f: v => v.toFixed(0) + '°' }, { k: 'hd', l: W.col.heading }, { k: 'sp', l: W.rotD.speed, num: true, f: v => v.toFixed(2) },
-             { k: 'dx', l: W.col.dStrength, num: true, tone: true, f: v => M.fnum(v) }, { k: 'dy', l: W.col.dMomentum, num: true, tone: true, f: v => M.fnum(v) }, { k: 'q', l: W.col.quadrant, html: 'qh' }],
-      rows, sort: ['sp', 1], onRow: r => multi(c, r.nm, false), isSel: r => c.S.rotSel.includes(r.nm),
+             { k: 'dx', l: W.col.dStrength, num: true, tone: true, f: v => M.num(v) }, { k: 'dy', l: W.col.dMomentum, num: true, tone: true, f: v => M.num(v) }, { k: 'q', l: W.col.quadrant, html: 'qh' }],
+      rows, sort: { k: 'sp', dir: -1 }, onRow: r => multi(c, r.nm, false), isSel: r => c.S.rotSel.includes(r.nm),
       read: W.rotD.read, ex: r => W.rotD.ex(r.name, r.deg, r.sp, r.hd),
     };
   },
@@ -285,8 +286,8 @@ function rbRows(c: Ctx) {
     const mv = M.move(Kc.rot[nm], E, pk), m3 = M.minus(Kc.rot[nm].mom[E], Kc.rot[nm].mom[E - 3]), pq = q[E - pk] ?? null;
     return { nm, sn: D.short(nm), name: D.short(nm), q: q[E], qo: q[E] ? QO[q[E] as string] : 0, pq, po: pq ? QO[pq] : 0, dm: m3, sp: mv ? mv.sp : null, li, from: li ? q[li - 1] : null };
   });
-  const SK = M.msKeep(S.rotS, k => ['sn', 'qo', 'po', 'sp', 'li'].includes(k)), DEF: M.Level = ['dm', 1];
-  M.msSort(rows, SK, { sn: 1 }, DEF);
+  const SK = (S.rotS = M.sortKeep(S.rotS, k => ['sn', 'qo', 'po', 'sp', 'li'].includes(k))), DEF: M.SortKey = { k: 'dm', dir: -1 };
+  M.sortBy(rows, SK, DEF);
   return { rows, SK, DEF, E, pk, pl, mo };
 }
 type RbRow = ReturnType<typeof rbRows>['rows'][number];
@@ -312,15 +313,15 @@ export const rotB: Card = {
   render(el, c) {
     const D = c.D, S = c.S, { rows, SK, DEF, E, pk, pl, mo } = rbRows(c), sel = S.rotSel;
     const LAB = { sn: W.col.sector, qo: W.rotB.now, po: W.rotB.prev(pl), sp: W.rotD.speed, li: W.rotB.last };
-    const th = (k: string, l: string, cl = '', tip = '') => msTh(SK, k, esc(l), cl, tip, { def: DEF, txt: k === 'sn' });
+    const th = (k: string, l: string, cl = '', tip = '') => sortTh(SK, k, esc(l), cl, tip, { def: DEF });
     const prev = SEG('p', W.rotB.previous, [[5, W.rotB.ago('5D')], [10, W.rotB.ago('10D')], [mo, W.rotB.ago('1M')]], pk);
     if (c.win) { rbWindow(el, c, rows, prev); return }
     el.innerHTML = H3(W.rotB.title, W.rotB.sub(pl, pk, E === D.E ? null : M.dateIn(D.dates[E], D.ref)), prev, 'rotB')
       + `<div class="tbl-wrap" data-scroll="y"><table class="tbl padat"><thead><tr>${th('sn', LAB.sn, 'l')}${th('qo', LAB.qo, 'l', W.rotB.qoTip)}${th('po', LAB.po, 'l', W.rotB.poTip(M.dateLabel(D.dates[E - pk], false, true)))}${th('sp', LAB.sp, '', W.rotB.spTip(pk))}${th('li', LAB.li, 'l', W.rotB.liTip)}</tr></thead><tbody>`
       + rows.map(r => `<tr class="${sel.includes(r.nm) ? 'on' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0" aria-pressed="${sel.includes(r.nm)}" title="${esc(W.rotB.rowTip)}"><td class="l"><span class="sym">${esc(r.sn)}</span></td><td class="l">${rotQ(r.q)}</td><td class="l">${prevCell(r)}</td><td>${r.sp == null ? '—' : r.sp.toFixed(2)}</td><td class="l">${lastCell(c, r)}</td></tr>`).join('')
-      + `</tbody></table></div><div class="lgd">${msNote(SK, LAB, { sn: 1 }, W.rotB.defOrder)}<span>${sel.length ? `${esc(W.rotB.highlighted(sel.length))} · <button class="clr" type="button" data-clear>${esc(W.rotB.clear)}</button> · ` : esc(W.rotB.hint) + ' · '}${esc(W.rotB.speedFoot(pk))}</span></div>`;
+      + `</tbody></table></div><div class="lgd">${sortLine(SK, k => (LAB as Record<string, string>)[k] || k, W.rotB.defOrder)}<span>${sel.length ? `${esc(W.rotB.highlighted(sel.length))} · <button class="clr" type="button" data-clear>${esc(W.rotB.clear)}</button> · ` : esc(W.rotB.hint) + ' · '}${esc(W.rotB.speedFoot(pk))}</span></div>`;
     onSeg(el, 'p', v => { S.rotP = +v; c.redraw() });
-    msWire(el, SK, () => c.redraw(), DEF, 'th[data-k]');
+    sortWire(el, SK, k => { S.rotS = k; c.redraw() }, { def: DEF, text: k => k === 'sn', sel: 'th[data-k]' });
     $$('tbody tr', el).forEach(r => {
       r.onclick = e => multi(c, r.dataset.n as string, e.ctrlKey || e.metaKey);
       r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); multi(c, r.dataset.n as string, e.ctrlKey || e.metaKey) } };
@@ -335,7 +336,7 @@ export const rotB: Card = {
     if (S.rbV === 'all') return {
       title: W.rotB.allTitle, sub: W.rotB.allSub(pl, pk), ctl: seg, wire,
       cols: [{ k: 'sn', l: W.col.sector, b: true }, { k: 'qo', l: W.rotB.now, html: 'qh' }, { k: 'po', l: W.rotB.prev(pl), html: 'ph' }, { k: 'sp', l: W.rotD.speed, num: true, f: v => v.toFixed(2) }, { k: 'li', l: W.rotB.last, html: 'lh' }],
-      rows: secs.map(r => ({ ...r, qh: rotQ(r.q), ph: prevCell(r), lh: lastCell(c, r) })), sort: ['dm', 1],
+      rows: secs.map(r => ({ ...r, qh: rotQ(r.q), ph: prevCell(r), lh: lastCell(c, r) })), sort: { k: 'dm', dir: -1 },
       onRow: (r, e) => { const add = !!(e && (e.ctrlKey || e.metaKey)); if (!add) S.rbV = 'ch'; c1Pick(c, r.nm, add, sel) }, isSel: r => sel.includes(r.nm),
       read: W.rotB.readAll(pk), ex: r => W.rotB.exAll(r.sn, W.quad[r.q as M.Quad] || '—', r.sp),
     };
@@ -344,7 +345,7 @@ export const rotB: Card = {
     return {
       title: W.rotB.dTitle, sub: W.rotB.dSubC1(rows.length, wk.length, sel.map(n => D.short(n))), ctl: seg, wire, empty: W.rotB.noChange(wk.length),
       cols: [{ k: 'i', l: W.col.weekEnding, num: true, f: (_v, r) => r.d }, { k: 'name', l: W.col.sector }, { k: 'f', l: W.col.from, html: 'fh' }, { k: 't', l: W.col.to, html: 'th' }, { k: 'dir', l: W.col.path }],
-      rows, sort: ['i', 1],
+      rows, sort: { k: 'i', dir: -1 },
       read: W.rotB.read, ex: r => W.rotB.ex(r.d, r.name, W.quad[r.f as M.Quad], W.quad[r.t as M.Quad], r.dir === W.rotB.cw),
     };
   },
@@ -382,11 +383,15 @@ export const rotC: Card = {
   id: 'rotC', tab: 'rot', cls: 'rot-c',
   render(el, c) {
     const D = c.D, S = c.S, { nm, st, bn } = quadStocks(c);
-    el.innerHTML = H3(W.rotC.title(D.short(nm)), W.rotC.sub(bn, mapDate(c) === D.E ? null : M.dateIn(D.dates[D.E], D.ref)), SEG('b', W.rotC.rel, [['ih', D.market], ['sec', W.rotC.secIndex]], S.rotBm), c.win ? null : 'rotC')
+    // EXEC-UI-CONSISTENCY 3A: the selected stock is marked on the chart and opens in the Terminal from the title row
+    const pick = st.some(x => x.t === S.rqT) ? S.rqT : null;
+    el.innerHTML = H3(W.rotC.title(D.short(nm)), W.rotC.sub(bn, mapDate(c) === D.E ? null : M.dateIn(D.dates[D.E], D.ref)), termTool(pick) + SEG('b', W.rotC.rel, [['ih', D.market], ['sec', W.rotC.secIndex]], S.rotBm), c.win ? null : 'rotC')
       // user 2026-11-27 (V9): the two legend lines under the chart are gone; the counts are in the window's table, the dot's
       // size and colour in the subtitle and each dot's hint
       + `<div class="tb"><div class="qdp" data-chart></div></div>`;
     onSeg(el, 'b', v => { S.rotBm = v; c.redraw() });
+    wireTool(el, t => c.terminal(t));
+    selEsc(el, !!pick, () => { S.rqT = null; c.redraw() });
     const box = $('[data-chart]', el);
     requestAnimationFrame(() => {
       const Wd = box.clientWidth, H = box.clientHeight;
@@ -478,12 +483,6 @@ export const rotC: Card = {
         d.onclick = (e: MouseEvent) => { e.stopPropagation(); choose(d.dataset.t as string) };
         d.onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(d.dataset.t as string) } };
       });
-      // the chosen stock: its figures and "Open in Terminal" (decision G: a dot opens that stock)
-      if (hs) {
-        const p = stockPop(box, X(hs.x), Y(hs.y), `<div class="ph"><b>${esc(hs.t)}</b><span class="muted">${esc(W.quad[hs.q])}</span></div><div class="kv"><span>1M ${esc(W.vs(bn))}</span><b class="${M.cls(hs.x)}">${M.pp(hs.x)}</b></div><div class="kv"><span>5D ${esc(W.vs(bn))}</span><b class="${M.cls(hs.y)}">${M.pp(hs.y)}</b></div><div class="btns"><button type="button" class="btn sm" data-close>${esc(W.close)}</button><button type="button" class="btn sm primary" data-term>${esc(W.term.open)}</button></div>`, { onClose: () => { S.rqT = null; c.redraw() } });
-        ($('[data-term]', p) as HTMLElement).onclick = e => { e.stopPropagation(); c.terminal(hs.t) };
-        ($('[data-close]', p) as HTMLElement).onclick = e => { e.stopPropagation(); S.rqT = null; c.redraw() };
-      } else $('.sx-spop', box)?.setAttribute('hidden', '');
       return vis.map(q => [X(q.x), Y(q.y)] as [number, number]);
       } });
     });
@@ -495,7 +494,7 @@ export const rotC: Card = {
       title: W.rotC.dTitle(D.short(nm)), sub: W.vs(bn), ctl: SEL_SECTOR(c, nm), onSel: v => { c.S.rqT = null; c.lock(v, false) }, search: W.search.stock,
       cols: [{ k: 'name', l: W.col.ticker, b: true, term: true }, { k: 'ind', l: W.col.industry }, { k: 'a', l: `1M ${W.vs(bn)}`, num: true, tone: true, f: v => M.pp(v) }, { k: 'b', l: `5D ${W.vs(bn)}`, num: true, tone: true, f: v => M.pp(v) },
              { k: 'q', l: W.col.quadrant, html: 'qh' }, { k: 'w', l: W.col.weight, num: true, f: v => M.weightText(D.weightBasis, v), tip: D.weightLabel }],
-      rows, sort: ['a', 1], onRow: r => { c.S.rqT = c.S.rqT === r.t ? null : r.t; c.redraw() }, isSel: r => r.t === c.S.rqT,
+      rows, sort: { k: 'a', dir: -1 }, onRow: r => { c.S.rqT = c.S.rqT === r.t ? null : r.t; c.redraw() }, isSel: r => r.t === c.S.rqT,
       read: W.rotC.read, ex: r => W.rotC.ex(r.name, r.a, r.b, W.quad[r.q as M.Quad]),
     };
   },

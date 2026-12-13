@@ -13,6 +13,7 @@
 import { pickSummary } from '../../shared/broker-picker.ts';
 import { warmDelay } from '../../shared/warming.ts';
 import * as M from './model.ts';
+import type { SortKey } from '../../shared/table-sort.ts';
 import { PnlError, readFile } from './api.ts';
 import type { AggregateAnswer, Criterion, CustomAnswer, Figure, Meta, PageIndex, PnlApi, ReturnsFile, SidesFile, StockBundle, StocksFile } from './types.ts';
 import { W } from './words.ts';
@@ -67,9 +68,11 @@ export const S = {
 };
 /* ---- the interaction state of the prototype ---- */
 export const UI = {
-  SORT: { k: null as string | null, dir: 1 },
-  TSORT: { k: 'avg', dir: -1 },
-  ISORT: { k: 'inv', dir: -1 },
+  /** the viewer's sort keys (T9, multiple; empty: the list's default order): the Stocks table, the cost card's and the
+      inventory card's broker lists */
+  SORT: [] as SortKey[],
+  TSORT: [] as SortKey[],
+  ISORT: [] as SortKey[],
   COLL: { charts: false, stocks: false } as Record<string, boolean>,
   INVSEL: null as string | null, INVT: null as string | null, INVHIDE: new Set<string>(),
   /** the inventory window's own choices (UD142): its layers (4, 10, all), the least share of a layer, the ranking, and the

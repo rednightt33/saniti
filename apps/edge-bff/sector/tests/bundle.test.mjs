@@ -23,6 +23,6 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
     expect(t).not.toMatch(/Relative Rotation Graph|RS-Ratio|RS-Mom|\bRRG\b/);     // A (UD67 2A)
     expect(t).not.toMatch(/illustrative|Draft formula|not available in this prototype/i);   // B, G
     expect(t).not.toContain('Open in Screener');                                  // G
-    expect(t).toContain('Open in Terminal');
+    expect(t).toMatch(/Open \$\{\w+\} in Terminal/);                              // G, as the title row's button (EXEC-UI-CONSISTENCY 3A)
   });
 });

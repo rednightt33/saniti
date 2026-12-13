@@ -3,7 +3,7 @@
    carries our own names: "Rotation map", "Relative strength", "Momentum". Decision D1: the weight's name comes from the
    files (meta.weight_label), never written here. Each "How to read" says what the card computes (defects W1-W4: the
    texts that no longer matched). */
-import { dateLabel, fnum, pct, pctSigned, pp } from './model.ts';
+import { dateLabel, num, pct, pctSigned, pp } from './model.ts';
 
 const up1 = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -47,9 +47,9 @@ export const W = {
     meta: (n: number) => `${n} IDX-IC sectors · benchmark`,
   },
   term: {
-    open: 'Open in Terminal',
     headTip: (t: string) => `Open ${t} in the Terminal (the locked sector's index, else the market)`,
     rowTip: (t: string) => `Open ${t} in the Terminal`,
+    openTick: (t: string) => `Open ${t} in Terminal`,
     set: (t: string) => `${t} is set for the Terminal. Open the Terminal page to see it.`,
   },
   kpi: {
@@ -86,7 +86,7 @@ export const W = {
     clampEnd: (d: string) => `The Custom range ends after the date shown: shown to ${d}.`,
     noDate: (d: string) => `The compare date ${d} cannot be used with the date shown: 5D is shown.`,
   },
-  above: 'Above', below: 'Below', close: 'Close',
+  above: 'Above', below: 'Below',
   all: (m: string) => `${m} (all stocks)`,
   allShort: (m: string) => `${m} (all)`,
   vs: (x: string) => `vs ${x}`,
@@ -113,11 +113,10 @@ export const W = {
   /* ---------- Overview ---------- */
   rc: {
     title: 'Cumulative return', sub: 'Return since the start of the period',
-    togTip: (on: boolean) => (on ? `Coloured · ${tap('click', 'tap')} to set its line back to grey` : `Grey · ${tap('click', 'tap')} to colour its line`),
-    ihTip: (on: boolean, m: string) => `${tap('Click', 'Tap')} to ${on ? 'hide' : 'show'} the ${m} line`,
     sectors: (n: number) => plural(n, 'sector'),
     hint: tap('Click a name to colour or grey its line · point at a sector in the list to highlight it', 'Tap a name to colour or grey its line'),
     many: 'Lines past the sixth colour are dashed',
+    legend: 'Sectors on the chart',
     dTitle: 'Period statistics',
     read: (m: string) => `Return = change over the period; vs ${m} = sector return − ${m} return; max drawdown = the deepest fall from a peak inside the period; up days = the share of sessions that closed higher.`,
     // check 1 OR-9: "returned −11.3%", never "fell −11.3%"
@@ -222,7 +221,7 @@ export const W = {
     missing: (ex: boolean) => (ex ? 'The stock lines are not part of the example. Sign in or upgrade to see them.' : 'The stock lines of this sector are not published yet. They appear after the next sector update.'),
     failed: 'The stock lines could not be read. Try again in a minute.',
     none: (s: string) => `No stock of ${s} has daily closes for this period.`,
-    index: (s: string) => `${s} index`,
+    index: (s: string) => `${s} index`, legend: 'Lines on the chart',
     dTitle: (s: string) => `${s} · the 10 largest by weight`, dSub: 'The stocks drawn in the chart',
     read: 'Lines = each stock’s cumulative return from the start date, from its daily closes; the dashed line is the sector index. 5D vs sector = stock 5D − sector index 5D.',
     ex: (n: string, r5: number | null, vs: number | null) => `${n} moved ${pct(r5, 1)} in 5D, ${pp(vs)} vs its sector index, so it ${(vs ?? 0) >= 0 ? 'led' : 'lagged'} the sector over the week`,
@@ -248,7 +247,7 @@ export const W = {
     inPhase: (s: string, k: string, q: string, d: string) => `${s}: ${k} weeks in ${q} as of ${d}`, phase: 'in phase',
     dTitle: (d: string) => `Rotation readings · ${d}`, dSub: 'One row per sector at the map date · Δ = change over 5 sessions',
     read: (m: string) => `Relative strength above 100 = stronger than its own recent level against ${m}; momentum above 100 = that strength is rising. Leading = both above 100, lagging = both below.`,
-    ex: (n: string, rs: number | null, mo: number | null, q: string | null, m: string) => `${n}: relative strength ${fnum(rs)} (${(rs ?? 0) >= 100 ? 'stronger' : 'weaker'} than its recent level vs ${m}) and momentum ${fnum(mo)} (${(mo ?? 0) >= 100 ? 'gaining' : 'losing'} strength) → ${q ? q.toLowerCase() : '—'}`,
+    ex: (n: string, rs: number | null, mo: number | null, q: string | null, m: string) => `${n}: relative strength ${num(rs)} (${(rs ?? 0) >= 100 ? 'stronger' : 'weaker'} than its recent level vs ${m}) and momentum ${num(mo)} (${(mo ?? 0) >= 100 ? 'gaining' : 'losing'} strength) → ${q ? q.toLowerCase() : '—'}`,
   },
   rotD: {
     title: 'Rotation direction and speed', window: 'Window', sort: 'Sort', angle: 'Angle', speed: 'Speed',
@@ -312,7 +311,7 @@ export const W = {
     footCo: `1.00 = identical daily moves · 0 = unrelated · red = opposite moves · ordered by average correlation · ${tap('click', 'tap')} column names to sort rows`,
     dTitle: (n: number) => `All ${n} pairs`,
     read: 'Spread = return of the sector ahead − return of the sector behind over the matrix period (pp). Corr near 1 = the two move together.',
-    ex: (a: string, ra: number | null, b: string, rb: number | null, s: number | null, c: number | null) => `${a} returned ${pct(ra, 1)} and ${b} ${pct(rb, 1)}, a spread of ${pp(s)}; corr ${fnum(c)} = they ${(c ?? 0) >= 0.6 ? 'often' : 'rarely'} move together`,
+    ex: (a: string, ra: number | null, b: string, rb: number | null, s: number | null, c: number | null) => `${a} returned ${pct(ra, 1)} and ${b} ${pct(rb, 1)}, a spread of ${pp(s)}; corr ${num(c)} = they ${(c ?? 0) >= 0.6 ? 'often' : 'rarely'} move together`,
   },
   pmR: {
     sub: 'A ÷ B, start = 100 · line up = A ahead',
@@ -321,13 +320,13 @@ export const W = {
     period: 'period', a: 'Sector A', b: 'Sector B', swap: 'Swap A and B',
     spreadK: (pl: string) => `Spread ${pl} (A − B)`, band: 'Band position', ratio: 'Ratio',
     pos: (p: string, pb: number | null) => (p === 'up' ? 'Above the upper band · stretched' : p === 'dn' ? 'Below the lower band · stretched' : `Inside the band · ${Math.round(pb ?? 0)}% of its width`),
-    lineA: 'A / B (start = 100)', bandL: '±2σ band',
+    lineA: 'A / B (start = 100)', bandL: '±2σ band', legend: 'Series on the chart',
     moved: (d: string, ma: number) => `Start moved to ${d}: the MA${ma} needs ${ma} sessions before it`,
     none: 'Not enough sessions for this pair and period. Pick a shorter MA or a later start.',
     aria: (a: string, b: string) => `Ratio of ${a} to ${b} with its moving average and band`,
     dTitle: (a: string, b: string) => `${a} / ${b} · daily log`, dSub: (n: number, ma: number) => `Last ${plural(n, 'session')} · MA${ma} band`,
     read: `Spread = A daily return − B daily return. Ratio = A ÷ B rebased to 100. A band reading beyond ±2σ = the ratio is unusually stretched from its moving average. ${tap('Click', 'Tap')} a date to mark it on the chart.`,
-    ex: (d: string, a: string, ra: number | null, b: string, rb: number | null, sp: number | null, z: number | null) => `on ${d}, ${a} ${pct(ra)} and ${b} ${pct(rb)} → spread ${pp(sp)}; band ${fnum(z)} = ${Math.abs(z ?? 0) >= 2 ? 'stretched' : 'within the usual range'}`,
+    ex: (d: string, a: string, ra: number | null, b: string, rb: number | null, sp: number | null, z: number | null) => `on ${d}, ${a} ${pct(ra)} and ${b} ${pct(rb)} → spread ${pp(sp)}; band ${num(z)} = ${Math.abs(z ?? 0) >= 2 ? 'stretched' : 'within the usual range'}`,
   },
   pmT: {
     title: (bm: string) => `Beta and correlation to ${bm}`, window: 'Window', vs: 'vs', beta: 'Beta', dBeta: 'Δ beta', corr: 'Corr', alpha: 'Alpha',
@@ -342,7 +341,7 @@ export const W = {
     dTitle: (s: string) => `${s} · stocks`, dSub: (l: string, bm: string, sb: string) => `β ${l} vs ${bm} from each stock's daily closes · sector β ${sb}`,
     loading: 'Loading the stocks’ daily closes for their beta…', missing: 'The stocks’ daily closes of this sector are not published: their beta and correlation are not shown.',
     read: 'β = how much the stock moves per 1% move in the benchmark, from its daily closes over the window; corr near 1 = it moves closely with the benchmark.',
-    ex: (n: string, b: number | null, c: number | null) => (b == null ? `${n} has no beta for this window` : `${n} β ${fnum(b)}: when the benchmark moves 1%, ${n} tends to move about ${fnum(b)}%; corr ${fnum(c)}`),
+    ex: (n: string, b: number | null, c: number | null) => (b == null ? `${n} has no beta for this window` : `${n} β ${num(b)}: when the benchmark moves 1%, ${n} tends to move about ${num(b)}%; corr ${num(c)}`),
   },
   pmS: {
     title: 'Stretched pairs', rank: 'Rank by', all: 'All', still: 'Leader still ahead', turning: 'Leader behind', show: 'Show', allRows: 'All',
@@ -369,9 +368,7 @@ export const W = {
     showAria: (names: string[]) => `Lines shown: ${names.join(', ')}`, showHead: (n: number) => `Show up to 5 lines · ${n} of 5`,
     showFoot: 'The main line (ink) also sets the selection of the other breadth cards',
     head: (lab: string, d: string) => `above ${lab} on ${d}`,
-    legTip: (n: string, v: string, lab: string, d: string) => `${n}: ${v.replace('+', '')} above ${lab} on ${d}`,
-    pxTip: (m: string) => `${m} index level, right axis`, hideTip: (t: string, hidden: boolean) => `${t} · ${tap('click', 'tap')} to ${hidden ? 'show' : 'hide'}`,
-    price: (m: string) => `${m} price (right)`, aria: (lab: string) => `% of stocks above ${lab}; ${tap('the mouse wheel or + and − zoom', '+ and − zoom')}, the arrow keys move`,
+    price: (m: string) => `${m} price (right)`, legend: 'Lines on the chart', aria: (lab: string) => `% of stocks above ${lab}; ${tap('the mouse wheel or + and − zoom', '+ and − zoom')}, the arrow keys move`,
     foot: (hi: number, lo: number, ex: boolean) => `Green zone ≥ ${hi}% · red zone ≤ ${lo}%` + (ex ? '' : tap(' · scroll to zoom, drag to move', ' · + and − zoom')),
     zone: (v: number | null, hi: number, lo: number) => (v == null ? '' : v >= hi ? 'Strong zone' : v <= lo ? 'Weak zone' : 'Neutral zone'),
     dTitle: (w: string) => `${w} · daily log`, dSub: (n: number, ms: number) => `Last ${plural(n, 'session')} · % above EMA${ms}`,

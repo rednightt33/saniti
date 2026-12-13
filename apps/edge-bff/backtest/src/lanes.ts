@@ -5,7 +5,8 @@
    shaded on the price pane, a crosshair tooltip that says which conditions were met on that day and how long ago, and the
    trade table after a run (values on each trade's signal bar). The design's xsig, xsLanes, xsHover and xsTable. */
 import type * as L from 'lightweight-charts';
-import { $, COLORS, cls, esc, nf, pct, rp, toast } from './format.ts';
+import { $, COLORS, esc, pctf, toast } from './format.ts';
+import { cls, num, rp } from '../../shared/fmt.ts';
 import { S } from './state.ts';
 import { catOf } from './reg.ts';
 import type { Card } from './api/types.ts';
@@ -98,7 +99,7 @@ export function drawSignalLanes() {
       if (a == null || b == null || b < from || a > to) return;
       const xa = X(a), ww = Math.max(4, X(b) - xa);
       add(`<rect x="${xa}" y="${y + 3}" width="${ww}" height="${rh - 6}" rx="${(rh - 6) / 2}" fill="${t.r >= 0 ? 'var(--up)' : 'var(--down)'}" ${t.k === LANES.sel ? 'stroke="var(--text)" stroke-width="1.5"' : ''}/>`
-        + (ww > 40 ? `<text x="${xa + ww / 2}" y="${y + rh / 2 + 4}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${pct(t.r, 1)}</text>` : ''));
+        + (ww > 40 ? `<text x="${xa + ww / 2}" y="${y + rh / 2 + 4}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${pctf(t.r, 1)}</text>` : ''));
     }) }
   if (LANES.cx != null) add(`<line x1="${LW + LANES.cx}" x2="${LW + LANES.cx}" y1="0" y2="${H}" stroke="var(--text-3)" stroke-dasharray="3 3"/>`);
   add('</g>');
@@ -146,10 +147,11 @@ function laneHover(p: L.MouseEventParams) {
     : inT ? `<span class="pill info">In trade ${inT.k + 1} · ${intraday() ? 'bar' : 'day'} ${i - inT.i}</span>` : sig.entry[i] ? '<span class="pill pos">Entry rule met</span>'
     : `<span class="pill">${rows.filter(r => ago(r) != null).length} of ${rows.length} met</span>`;
   const t2 = ent || ext;
-  tip.innerHTML = `<div class="th"><b>${dayName(bars.dates[i])}</b><span>O ${nf(bars.o[i], 0)} · H ${nf(bars.h[i], 0)} · L ${nf(bars.l[i], 0)} · C ${nf(bars.c[i], 0)}</span></div><div class="st">${state}</div>`
+  // the canonical read-out card (.ctip, EXEC-UI-CONSISTENCY 5): the day and its bar, the trade state, one row per condition
+  tip.innerHTML = `<span class="d"><b>${dayName(bars.dates[i])}</b> · O ${num(bars.o[i], 0)} · H ${num(bars.h[i], 0)} · L ${num(bars.l[i], 0)} · C ${num(bars.c[i], 0)}</span><div class="st">${state}</div>`
     + rows.map(r => { const a = ago(r);
       return `<div class="r"><span><i class="${a != null ? 'ok' : 'no'}">${a != null ? '✓' : '·'}</i><b class="bd">${r.L}</b>${esc(condName(r.c))}</span><b>${r.off ? 'hidden' : a == null ? 'not met' : a === 0 ? 'today' : a + ' bar' + (a > 1 ? 's' : '') + ' ago'}</b></div>` }).join('')
-    + (t2 ? `<div class="fw"><span>${ent ? 'Trade' : 'Held ' + (ext!.j - ext!.i) + ' bars'}</span><b class="${cls(t2.r)}">${pct(t2.r, 2)}</b></div>` : '');
+    + (t2 ? `<div class="fw"><span>${ent ? 'Trade' : 'Held ' + (ext!.j - ext!.i) + ' bars'}</span><b class="${cls(t2.r)}">${pctf(t2.r, 2)}</b></div>` : '');
   tip.hidden = false;
   const LW = chart!.priceScale('left').width(), x = LW + p.point.x, pcEl = $('priceChart'), Wp = pcEl.clientWidth, tw = tip.offsetWidth || 300;
   tip.style.left = Math.max(4, x + 20 + tw > Wp ? x - 20 - tw : x + 20) + 'px';
@@ -167,18 +169,26 @@ function tradeTable(TR?: Tr[], rows?: Row[], bars?: Bars, tk?: string) {
   const win = Math.max(1, S.window | 0), c = bars.c;
   const fwd = (i: number, k: number) => i >= 0 && i + k < c.length ? c[i + k] / c[i] - 1 : null;
   const mdd = (i: number) => { let v = 0; for (let k = 1; k <= 20 && i + k < c.length; k++) v = Math.min(v, bars.l[i + k] / c[i] - 1); return v };
-  const pc2 = (v: number | null, d = 2) => v == null ? '<td class="mut">—</td>' : `<td class="${cls(v)}">${pct(v, d)}</td>`;
+  const pc2 = (v: number | null, d = 2) => v == null ? '<td class="mut">—</td>' : `<td class="${cls(v)}">${pctf(v, d)}</td>`;
   const ago = (r: Row, i: number) => { for (let j = 0; j < win; j++) if (r.raw[i - j]) return j; return null };
   box.hidden = false;
   box.innerHTML = `<div class="card-h xt-h"><h3>Trades</h3><span class="hint">${esc(tk)} · ${all.length} trade${all.length === 1 ? '' : 's'} · values on the signal bar; each condition may have been met up to ${win} bar${win > 1 ? 's' : ''} earlier${S.stale ? ' · <b class="stale-t">settings changed, run again to update</b>' : ''}</span><span class="sp"></span><button class="btn sm" id="xtCsv">Export CSV</button><button class="btn sm" id="xtTerm">Send to Terminal</button></div>
  <div class="xt-wrap"><table class="xtbl"><thead><tr><th class="l">#</th><th class="l">Signal ${intraday() ? 'time' : 'date'}</th><th>Close</th>${rows.map(r => `<th title="${esc(condName(r.c))}"><span class="bd">${r.L}</span>${esc(catOf(r.c).label)}</th>`).join('')}<th class="l">Entry</th><th class="l">Exit</th><th class="l">Reason</th><th>${intraday() ? 'Bars' : 'Days'}</th><th>Return</th><th>P&amp;L</th>${[5, 10, 20].map(k => `<th>+${k}${intraday() ? ' bars' : 'D'}</th>`).join('')}<th>Max drawdown ${intraday() ? '20 bars' : '20D'}</th></tr></thead><tbody>`
     + all.map((t, k) => {
       const s = ix(t.sig), ei = ix(t.ei), xi = ix(t.xi);
-      return `<tr class="${k === LANES.sel ? 'on' : ''}" data-k="${k}"><td class="l"><span class="n">${k + 1}</span></td><td class="l">${s >= 0 ? dayName(bars.dates[s]) : '—'}</td><td>${s >= 0 ? nf(c[s], 0) : '—'}</td>${rows.map(r => {
+      return `<tr class="${k === LANES.sel ? 'on' : ''}" data-k="${k}" tabindex="0" aria-selected="${k === LANES.sel}"><td class="l"><span class="n">${k + 1}</span></td><td class="l">${s >= 0 ? dayName(bars.dates[s]) : '—'}</td><td>${s >= 0 ? num(c[s], 0) : '—'}</td>${rows.map(r => {
         const a = s >= 0 ? ago(r, s) : null;
-        return `<td class="${a == null ? 'mut' : ''}">${a == null ? '—' : a === 0 ? 'on bar' : a + ' bar' + (a > 1 ? 's' : '') + ' ago'}</td>` }).join('')}<td class="l">${ei >= 0 ? dayName(bars.dates[ei]).slice(4) : '—'} · ${nf(t.entry, 0)}</td><td class="l">${xi >= 0 ? dayName(bars.dates[xi]).slice(4) : '—'} · ${nf(t.exit, 0)}</td><td class="l">${esc(t.why)}</td><td>${t.bars}</td>${pc2(t.ret)}<td class="${cls(t.pnl)}">${rp(t.pnl)}</td>${pc2(fwd(s, 5))}${pc2(fwd(s, 10))}${pc2(fwd(s, 20))}${s >= 0 ? pc2(mdd(s)) : '<td class="mut">—</td>'}</tr>`;
+        return `<td class="${a == null ? 'mut' : ''}">${a == null ? '—' : a === 0 ? 'on bar' : a + ' bar' + (a > 1 ? 's' : '') + ' ago'}</td>` }).join('')}<td class="l">${ei >= 0 ? dayName(bars.dates[ei]).slice(4) : '—'} · ${num(t.entry, 0)}</td><td class="l">${xi >= 0 ? dayName(bars.dates[xi]).slice(4) : '—'} · ${num(t.exit, 0)}</td><td class="l">${esc(t.why)}</td><td>${t.bars}</td>${pc2(t.ret)}<td class="${cls(t.pnl)}">${rp(t.pnl)}</td>${pc2(fwd(s, 5))}${pc2(fwd(s, 10))}${pc2(fwd(s, 20))}${s >= 0 ? pc2(mdd(s)) : '<td class="mut">—</td>'}</tr>`;
     }).join('') + '</tbody></table></div>';
-  box.querySelectorAll('tr[data-k]').forEach((r: HTMLElement) => r.onclick = () => { const k = +r.dataset.k!; LANES.sel = LANES.sel === k ? -1 : k; redraw() });
+  // a row marks its trade on the chart (its lane outlined, its entry line on the price pane); a click again or Esc clears it
+  // (CHART_INTERACTIONS.md C6, UI_TABLES_LAYOUT.md T6; the chart's trades are not clickable, so the link is row → chart)
+  const pick = (k: number, row: number) => { LANES.sel = k; redraw(); (box.querySelector(`tr[data-k="${row}"]`) as HTMLElement | null)?.focus({ preventScroll:true }) };
+  box.querySelectorAll('tr[data-k]').forEach((r: HTMLElement) => {
+    r.onclick = () => { const k = +r.dataset.k!; pick(LANES.sel === k ? -1 : k, k) };
+    r.onkeydown = (e: KeyboardEvent) => { const k = +r.dataset.k!;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(LANES.sel === k ? -1 : k, k) }
+      else if (e.key === 'Escape' && LANES.sel >= 0) { e.preventDefault(); e.stopPropagation(); pick(-1, k) } };
+  });
   $('xtCsv').onclick = () => exportCsv();
   // the Terminal reads its symbol from ml.symbol at boot; the EDGE shell takes edge-nav from its own frame (the Screener's way)
   $('xtTerm').onclick = () => {

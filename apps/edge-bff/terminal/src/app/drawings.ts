@@ -616,45 +616,15 @@ export function initDrawings(ctx: Ctx) {
   container.addEventListener('pointermove', e => { lastPtr = { x:e.clientX, y:e.clientY, t:Date.now() } });
   container.addEventListener('pointerleave', () => { lastPtr = null });
 
-  /* ---- vertical pan for the left (candle) price scale ----
-     Lightweight Charts only moves the default (right) scale when you drag the chart up/down.
-     Once the left axis has been dragged by hand (auto-fit off), the same drag moves it too, so both axes behave alike. */
-  {
-    let pan: { y: number; from: number; to: number; h: number } | null = null;
-    const leftManual = () => { const o: any = chart.priceScale('left').options(); return o.autoScale === false && o.mode === 0 };
-    /* ERRORS M422 (user 2026-11-09: a long position or horizontal line "bisa di gerakin kiri kanan, tapi tidak bisa atas
-       bawah ... yang bergerak adalah posisi chart"): the pan is only armed here (capture phase, before the drawing layer)
-       and starts when the press bubbles back to the container. A press the drawing layer takes (a drawing or its anchor:
-       it stops the event) never bubbles, so the chart no longer moves under a dragged drawing. */
-    let armed: typeof pan = null;
-    container.addEventListener('pointerdown', () => { if(armed){ pan = armed; armed = null } });
-    container.addEventListener('pointerdown', e => {
-      armed = null;
-      /* pressing the left axis freezes its current range (auto-fit off) — what a press on the right axis does for the lines */
-      if(e.button === 0 && !dm.tool()){
-        const ps0 = chart.priceScale('left'), r0 = container.getBoundingClientRect(), o0: any = ps0.options(), v0 = ps0.getVisibleRange();
-        if(e.clientX - r0.left < ps0.width() && o0.autoScale !== false && o0.mode === 0 && v0) ps0.setVisibleRange({ from:v0.from, to:v0.to });
-      }
-      if(e.button !== 0 || dm.tool() || !leftManual()) return;
-      const r = container.getBoundingClientRect(), pane = chart.panes()[0], ps = chart.priceScale('left'), v = ps.getVisibleRange();
-      if(!pane || !v || e.clientY - r.top > pane.getHeight()) return;                // axis strips / time axis keep their own behaviour
-      const rightW = chart.priceScale('right').width(), leftW = ps.width();
-      if(e.clientX - r.left < leftW || r.right - e.clientX < rightW) return;
-      armed = { y:e.clientY, from:v.from, to:v.to, h:pane.getHeight() };
-    }, true);
-    window.addEventListener('pointermove', e => {
-      if(!pan) return;
-      const m: any = chart.priceScale('left').options().scaleMargins, inner = pan.h * (1 - m.top - m.bottom), d = (e.clientY - pan.y) / inner * (pan.to - pan.from);
-      chart.priceScale('left').setVisibleRange({ from:pan.from + d, to:pan.to + d });
-    });
-    ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { pan = null; armed = null }));
-  }
+  /* the vertical pan of a price axis set by hand (ERRORS M422) is app/smoothNav.ts's now (the user 2026-12-12): a drag in a
+     pane moves every axis of that pane set by hand, and a press on a drawing still never moves the chart */
 
   /* ---- right-click menu: Reset chart view / Remove drawings / Remove indicators ---- */
   /* "home" = the view the chart settles into after it opens (bars shown, latest bar at the right edge) */
   let home: { span: number; end: number } | null = null;
   setTimeout(() => { const r = chart.timeScale().getVisibleLogicalRange(); if(r) home = { span:r.to - r.from, end:r.to - dates.length } }, 1200);
   function resetView() {
+    if(ctx.nav){ ctx.nav.reset(); return }                // glides back (app/smoothNav.ts), the price axes to the auto-fit
     if(home) chart.timeScale().setVisibleLogicalRange({ from:dates.length + home.end - home.span, to:dates.length + home.end });
     else chart.timeScale().resetTimeScale();
     ['left','right'].forEach(id => chart.priceScale(id).applyOptions({ autoScale:true }));

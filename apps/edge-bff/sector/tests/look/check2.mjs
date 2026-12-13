@@ -93,21 +93,21 @@ await step('OV2-3 the Custom popover names the close a return starts from, and f
 /* ---------- RP2-1 / RP2-5: the Timeline ends where its legend is ---------- */
 const tlGap = scope => page.evaluate(scope => {
   const root = document.querySelector(scope), svg = root.querySelector('.rrg > svg'), lg = root.querySelector('.lgd');
-  const s = svg.getBoundingClientRect(), l = lg.getBoundingClientRect(), fw = root.closest('.fw'), c = fw ? fw.querySelector('.fw-c').getBoundingClientRect() : root.getBoundingClientRect();
+  const s = svg.getBoundingClientRect(), l = lg.getBoundingClientRect(), fw = root.closest('.swin'), c = fw ? fw.querySelector('.fw-c').getBoundingClientRect() : root.getBoundingClientRect();
   return { blank: Math.round(l.top - s.bottom), below: Math.round(c.bottom - l.bottom), rows: svg.querySelectorAll('.tlr').length };
 }, scope);
 for (const w of [1440, 1280, 1152]) for (const way of ['switched in the window', 'set on the card first']) await step(`RP2-1 the Timeline window ends under its legend (${w}, ${way})`, async () => {
   await open(w); await tab('rot');
   if (way === 'set on the card first') { await page.click('[data-card=rotA] [data-seg=v] [data-v=tl]'); await settle(600); await win('rotA') }
-  else { await win('rotA'); await page.click('.fw [data-seg=v] [data-v=tl]'); await settle(900) }
+  else { await win('rotA'); await page.click('.swin [data-seg=v] [data-v=tl]'); await settle(900) }
   await settle(400);
-  const g = await tlGap('.fw .fw-l');
+  const g = await tlGap('.swin .fw-l');
   must(g.rows > 0, 'no timeline drawn');
   must(g.blank <= 16, `${g.blank} px of blank between the dates and the legend`);
   must(g.below <= 2, `the legend ends ${g.below} px above the window's bottom`);
   // and back to the Map: its readings and the window fitted to them
-  await page.click('.fw [data-seg=v] [data-v=map]'); await settle(900);
-  must(await page.evaluate(() => !document.querySelector('.fw .fw-r').hidden), 'the readings did not come back with the Map');
+  await page.click('.swin [data-seg=v] [data-v=map]'); await settle(900);
+  must(await page.evaluate(() => !document.querySelector('.swin .fw-r').hidden), 'the readings did not come back with the Map');
 });
 for (const w of [1440, 1152, 390]) await step(`RP2-5 the Timeline card: no blank band under the dates (${w})`, async () => {
   await open(w); await tab('rot');
@@ -155,7 +155,7 @@ for (const w of [1440, 1152, 390, 360]) await step(`RP2-2 the stock quadrant of 
 for (const w of [390, 360]) await step(`RP2-3 MX2-2 the Rotation detail window on a phone: its switch on one line, its band's texts whole (${w})`, async () => {
   await open(w); await tab('rot'); await win('rotB');
   const m = await page.evaluate(() => {
-    const dh = document.querySelector('.fw .fw-dh'), tops = [...dh.querySelectorAll('.seg button')].map(b => Math.round(b.getBoundingClientRect().top));
+    const dh = document.querySelector('.swin .fw-dh'), tops = [...dh.querySelectorAll('.seg button')].map(b => Math.round(b.getBoundingClientRect().top));
     const cut = [...dh.querySelectorAll('.fw-dt b, .fw-dt span')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => e.textContent.slice(0, 20));
     return { tops, cut, seg: Math.round(dh.querySelector('.seg').getBoundingClientRect().height) };
   });
@@ -167,7 +167,7 @@ for (const w of [390, 360]) await step(`RP2-3 MX2-2 the Rotation detail window o
 const uncued = () => page.evaluate(() => [...document.querySelectorAll('*')].filter(e => {
   const s = getComputedStyle(e); if (!/auto|scroll/.test(s.overflowX) || e.scrollWidth <= e.clientWidth + 1) return false;
   const b = e.getBoundingClientRect(); if (!b.width || !b.height || e.closest('[hidden]') || s.visibility === 'hidden' || e === document.scrollingElement) return false;
-  if (document.querySelector('.fw') && !e.closest('.fw')) return false;
+  if (document.querySelector('.swin') && !e.closest('.swin')) return false;
   const right = e.scrollLeft + e.clientWidth < e.scrollWidth - 1, left = e.scrollLeft > 1;
   return (right && !e.classList.contains('xs-r')) || (left && !e.classList.contains('xs-l') && !e.classList.contains('xs-sl'));
 }).map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} ${e.scrollWidth}>${e.clientWidth}`));
@@ -234,7 +234,7 @@ await step('MX2-8 a touch screen reads "tap": no click, hover, point at or Ctrl 
 /* ---------- MX2-9: the market map's group names ---------- */
 for (const w of [360, 390, 1440]) await step(`MX2-9 the market map window: a group's name is whole where its group has room for its lines (${w})`, async () => {
   await open(w); await win('mkCard');
-  const m = await page.evaluate(() => [...document.querySelectorAll('.fw .mk-g')].map(g => {
+  const m = await page.evaluate(() => [...document.querySelectorAll('.swin .mk-g')].map(g => {
     const l = g.querySelector('.mk-gl'), gb = g.getBoundingClientRect(); if (!l || !l.textContent.trim()) return null;
     const cut = l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1, lines = Math.round(l.clientHeight / 14), room = Math.min(3, Math.floor((gb.height * 0.45) / 14));
     return { t: l.textContent.trim().slice(0, 30), cut, lines, room };
@@ -265,7 +265,7 @@ for (const theme of ['light', 'dark']) await step(`BD2-4 in every heat table, th
   const look = where => page.evaluate(where => {
     // a column has its own scale (Sector × horizon: each horizon's cap): the same text in the same column
     const out = [], by = new Map();
-    for (const c of document.querySelectorAll('.tabp:not([hidden]) :is(.ovx-hm .c, .rsw .c[data-tip], .pmg .c[data-a], .br-t td.hc[style]), .fw :is(.ovx-hm .c, .br-t td.hc[style])')) {
+    for (const c of document.querySelectorAll('.tabp:not([hidden]) :is(.ovx-hm .c, .rsw .c[data-tip], .pmg .c[data-a], .br-t td.hc[style]), .swin :is(.ovx-hm .c, .br-t td.hc[style])')) {
       const t = c.textContent.trim(), card = c.closest('[data-card]')?.dataset.card; if (!t || t === '—') continue;
       const k = card + '|' + Math.round(c.getBoundingClientRect().left) + '|' + t, bg = getComputedStyle(c).backgroundColor;
       if (by.has(k) && by.get(k) !== bg) out.push(`${where} ${card} "${t}": ${by.get(k)} and ${bg}`); else by.set(k, bg);

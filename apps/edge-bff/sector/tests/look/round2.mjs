@@ -81,7 +81,7 @@ const win = async (card, w, tag = '') => {
 const closeWin = async () => { await page.keyboard.press('Escape'); await settle(250) };
 /** the window's frame: no part outside the screen, no sideways page scroll, no cut text in its tables */
 const winFrame = () => page.evaluate(() => {
-  const out = [], fw = document.querySelector('.fw'), r = fw.getBoundingClientRect();
+  const out = [], fw = document.querySelector('.swin'), r = fw.getBoundingClientRect();
   if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) out.push(`window ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)} outside ${innerWidth}x${innerHeight}`);
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push('the page scrolls sideways');
   for (const e of fw.querySelectorAll('td, th, .c1-band *, .fw-dt b')) { const cs = getComputedStyle(e); if (cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) out.push(`"${e.textContent.trim().slice(0, 24)}" cut`) }
@@ -138,7 +138,7 @@ for (const w of [1440, 1280, 1152]) for (const theme of ['light', 'dark']) await
   for (const [t, card, grow] of FIT) {
     await tab(t); await win(card, w, `-${theme}`);
     const m = await page.evaluate(g => {
-      const fw = document.querySelector('.fw'), l = fw.querySelector('.fw-l'), r = fw.querySelector('.fw-r'), tw = r.querySelector('.fw-tw');
+      const fw = document.querySelector('.swin'), l = fw.querySelector('.fw-l'), r = fw.querySelector('.fw-r'), tw = r.querySelector('.fw-tw');
       const rows = [...tw.querySelectorAll('tbody tr:not([hidden])')], last = rows[rows.length - 1].getBoundingClientRect().bottom, lg = l.querySelector(':scope > .lgd');
       const lb = (lg || l.lastElementChild).getBoundingClientRect().bottom, pane = r.getBoundingClientRect().bottom, gr = l.querySelector(g).getBoundingClientRect();
       return { stk: fw.classList.contains('stk'), last, lb, pane, scroll: tw.scrollHeight - tw.clientHeight, grow: gr.height, min: parseFloat(getComputedStyle(l.querySelector(g)).minHeight) || 0, svg: [...l.querySelectorAll('[data-chart] > svg')].map(s => s.getBoundingClientRect().bottom - s.parentElement.getBoundingClientRect().bottom) };
@@ -146,7 +146,7 @@ for (const w of [1440, 1280, 1152]) for (const theme of ['light', 'dark']) await
     // from 1096 px a window is side by side (UD80); at 1152 one whose detail table needs more room than beside its card
     // stacks by the D15 rule (layout()), and is then right only when nothing scrolls sideways
     if (m.stk) {
-      const side = w >= 1280 ? 0 : await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.fw .fw-tw, .fw .tbl-wrap')].map(x => x.scrollWidth - x.clientWidth)));
+      const side = w >= 1280 ? 0 : await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.swin .fw-tw, .swin .tbl-wrap')].map(x => x.scrollWidth - x.clientWidth)));
       if (w >= 1280 || side > 1) bad.push(`${card}: stacked${side > 1 ? `, ${side} px sideways` : ''}`);
       await closeWin(); continue;
     }
@@ -162,9 +162,9 @@ for (const w of [1440, 1280, 1152]) for (const theme of ['light', 'dark']) await
 });
 await step('2 a window the viewer resized keeps the viewer\'s height', async () => {
   await open(1440); await win('mmCard', 1440);
-  const h = await page.evaluate(() => { const fw = document.querySelector('.fw'); fw.style.height = '760px'; return fw.offsetHeight });
-  await page.locator('.fw [data-sel=x]').selectOption('1W'); await settle(500);
-  must(await page.evaluate(() => document.querySelector('.fw').offsetHeight) === h, 'the fit overrode the viewer\'s height');
+  const h = await page.evaluate(() => { const fw = document.querySelector('.swin'); fw.style.height = '760px'; return fw.offsetHeight });
+  await page.locator('.swin [data-sel=x]').selectOption('1W'); await settle(500);
+  must(await page.evaluate(() => document.querySelector('.swin').offsetHeight) === h, 'the fit overrode the viewer\'s height');
 });
 
 /* ---------- 3 Cumulative return ---------- */
@@ -181,7 +181,7 @@ for (const w of WIDTHS) await step(`3 Cumulative return list: close rows, wide b
     if (m.bar < 100) throw new Error(`${what}: bars ${Math.round(m.bar)} px`);
   };
   await chk('[data-slot=rcCard]', 'card');
-  await win('rcCard', w); await chk('.fw [data-card=rcCard]', 'window');
+  await win('rcCard', w); await chk('.swin [data-card=rcCard]', 'window');
 });
 
 /* ---------- 4 the stock momentum quadrant ---------- */
@@ -189,7 +189,7 @@ for (const w of WIDTHS) await step(`4 stock momentum quadrant: no legend, the x-
   await open(w); await tab('rot');
   const chk = async (root, what) => {
     const m = await page.evaluate(r => {
-      const el = document.querySelector(r), t = [...el.querySelectorAll('[data-chart] text.ax.t')].find(x => !x.getAttribute('transform')), box = el.closest('.fw') ? el.closest('.fw').querySelector('.fw-c') : el;
+      const el = document.querySelector(r), t = [...el.querySelectorAll('[data-chart] text.ax.t')].find(x => !x.getAttribute('transform')), box = el.closest('.swin') ? el.closest('.swin').querySelector('.fw-c') : el;
       const tb = t.getBoundingClientRect(), eb = box.getBoundingClientRect(), after = [...el.querySelectorAll('[data-chart] ~ *, .tb ~ *')].map(x => x.getBoundingClientRect().top);
       return { lgd: !!el.querySelector('.lgd'), gap: eb.bottom - tb.bottom, next: after.length ? Math.min(...after) - tb.bottom : 99 };
     }, root);
@@ -197,14 +197,14 @@ for (const w of WIDTHS) await step(`4 stock momentum quadrant: no legend, the x-
     if (m.gap < 6 || m.next < 4) throw new Error(`${what}: the x-axis title is ${Math.round(Math.min(m.gap, m.next))} px from the edge`);
   };
   await chk('[data-slot=rotC]', 'card');
-  await win('rotC', w); await chk('.fw [data-card=rotC]', 'window');
+  await win('rotC', w); await chk('.swin [data-card=rotC]', 'window');
 });
 
 /* ---------- 5 Rotation detail window (C1) ---------- */
 for (const w of [1440, 1280, 1152]) await step(`5 Rotation detail window: one band, one row grid, Ctrl adds, Clear, All columns (${w})`, async () => {
   await open(w); await tab('rot'); await win('rotB', w);
   const m = await page.evaluate(() => {
-    const fw = document.querySelector('.fw'), lb = fw.querySelector('.c1-band').getBoundingClientRect(), rb = fw.querySelector('.fw-dh').getBoundingClientRect();
+    const fw = document.querySelector('.swin'), lb = fw.querySelector('.c1-band').getBoundingClientRect(), rb = fw.querySelector('.fw-dh').getBoundingClientRect();
     const lh = fw.querySelector('.c1-list thead th').getBoundingClientRect(), rh = fw.querySelector('.fw-tb thead th').getBoundingClientRect();
     const lr = [...fw.querySelectorAll('.c1-list tbody tr')].slice(0, 4).map(x => x.getBoundingClientRect()), rr = [...fw.querySelectorAll('.fw-tb tbody tr')].slice(0, 4).map(x => x.getBoundingClientRect());
     const list = fw.querySelector('.c1-list'), ctl = fw.querySelector('.fw-l > .card-h');
@@ -216,44 +216,44 @@ for (const w of [1440, 1280, 1152]) await step(`5 Rotation detail window: one ba
   m.rr.forEach((r, k) => must(near(r[0], m.lr[k][0]) && near(r[1], 36) && near(m.lr[k][1], 36), `row ${k}: ${m.lr[k]} vs ${r}`));
   must(m.side <= 1, `the list scrolls sideways ${m.side} px`);
   must(m.prev && m.ctlTop, 'the Previous control is not in the row above both sides');
-  const names = await page.$$eval('.fw .c1-list tbody tr', t => t.map(x => x.dataset.n));
-  await page.locator(`.fw .c1-list tbody tr[data-n="${names[0]}"]`).click(); await settle();
-  await page.locator(`.fw .c1-list tbody tr[data-n="${names[2]}"]`).click({ modifiers: ['Control'] }); await settle();
-  must(await page.locator('.fw .c1-list tbody tr.on').count() === 2, 'Ctrl click did not add');
-  const sub = await page.locator('.fw .fw-dt span').first().textContent();
-  must(await page.$$eval('.fw .fw-tb tbody tr[data-i], .fw .fw-tb tbody tr:not(.fw-qn)', r => r.length) >= 1 && /,/.test(sub), `the changes of two sectors: "${sub}"`);
-  await page.click('.fw [data-clear]'); await settle();
-  must(await page.locator('.fw .c1-list tbody tr.on').count() === 1, 'Clear did not return to one');
-  await page.click('.fw .fw-dh [data-seg=rv] [data-v=all]'); await settle();
-  const heads = await page.$$eval('.fw .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓\d]+$/, '').trim()));
+  const names = await page.$$eval('.swin .c1-list tbody tr', t => t.map(x => x.dataset.n));
+  await page.locator(`.swin .c1-list tbody tr[data-n="${names[0]}"]`).click(); await settle();
+  await page.locator(`.swin .c1-list tbody tr[data-n="${names[2]}"]`).click({ modifiers: ['Control'] }); await settle();
+  must(await page.locator('.swin .c1-list tbody tr.on').count() === 2, 'Ctrl click did not add');
+  const sub = await page.locator('.swin .fw-dt span').first().textContent();
+  must(await page.$$eval('.swin .fw-tb tbody tr[data-i], .swin .fw-tb tbody tr:not(.fw-qn)', r => r.length) >= 1 && /,/.test(sub), `the changes of two sectors: "${sub}"`);
+  await page.click('.swin [data-clear]'); await settle();
+  must(await page.locator('.swin .c1-list tbody tr.on').count() === 1, 'Clear did not return to one');
+  await page.click('.swin .fw-dh [data-seg=rv] [data-v=all]'); await settle();
+  const heads = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()));
   must(heads.length === 5 && heads[1] === 'Current quadrant' && /^Previous/.test(heads[2]), `All columns: ${heads}`);
   const bad = await winFrame(); must(!bad.length, bad.join(' | '));
 });
 for (const w of [390, 360]) await step(`5 Rotation detail window on a phone: a row of sector chips above (${w})`, async () => {
   await open(w, 'light', { touch: true }); await tab('rot');
   await page.locator('[data-card=rotB] .fwx').tap(); await settle(700);
-  const m = await page.evaluate(() => { const fw = document.querySelector('.fw'), c = fw.querySelector('.c1-chips'), b = c.querySelector('.c1-chip').getBoundingClientRect(); return { shown: getComputedStyle(c).display !== 'none', list: getComputedStyle(fw.querySelector('.c1-l')).display, h: b.height, above: c.getBoundingClientRect().bottom <= fw.querySelector('.fw-r').getBoundingClientRect().top + 1 } });
+  const m = await page.evaluate(() => { const fw = document.querySelector('.swin'), c = fw.querySelector('.c1-chips'), b = c.querySelector('.c1-chip').getBoundingClientRect(); return { shown: getComputedStyle(c).display !== 'none', list: getComputedStyle(fw.querySelector('.c1-l')).display, h: b.height, above: c.getBoundingClientRect().bottom <= fw.querySelector('.fw-r').getBoundingClientRect().top + 1 } });
   must(m.shown && m.list === 'none' && m.h >= 32 && m.above, JSON.stringify(m));
-  await page.locator('.fw .c1-chip').nth(3).tap(); await settle();
-  must(await page.locator('.fw .c1-chip.on').count() === 1, 'a chip did not choose its sector');
+  await page.locator('.swin .c1-chip').nth(3).tap(); await settle();
+  must(await page.locator('.swin .c1-chip.on').count() === 1, 'a chip did not choose its sector');
   const bad = await winFrame(); must(!bad.length, bad.join(' | '));
 });
 
 /* ---------- 6 Stretched pairs window ---------- */
 for (const w of [1440, 1152, 390]) await step(`6 Stretched pairs window: only Spread across horizons, driven by the card's controls (${w})`, async () => {
   await open(w); await tab('pm'); await win('pmS', w);
-  must(!(await page.locator('.fw .fw-l table').count()), 'the window still shows the top table');
-  const heads = await page.$$eval('.fw .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓]/g, '').trim()));
+  must(!(await page.locator('.swin .fw-l table').count()), 'the window still shows the top table');
+  const heads = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼]\d*$/, '').trim()));
   must(JSON.stringify(heads) === JSON.stringify(['Pair', 'Spread 1D', 'Spread 3D', 'Spread 1W', 'Spread 2W', 'Spread 1M', 'Spread 3M']), `headers ${heads}`);
-  const rows = () => page.$$eval('.fw .fw-tb tbody tr:not(.fw-qn):not([hidden])', t => t.map(r => [...r.children].map(c => c.textContent)));
+  const rows = () => page.$$eval('.swin .fw-tb tbody tr:not(.fw-qn):not([hidden])', t => t.map(r => [...r.children].map(c => c.textContent)));
   must((await rows()).length === 7, 'Top 7 does not show 7 rows');
-  await page.click('.fw [data-seg=n] [data-v=all]'); await settle();
+  await page.click('.swin [data-seg=n] [data-v=all]'); await settle();
   const all = (await rows()).length; must(all > 7, `All shows ${all} rows`);
-  await page.click('.fw [data-seg=h] [data-v="3D"]'); await settle();
+  await page.click('.swin [data-seg=h] [data-v="3D"]'); await settle();
   const v = (await rows()).map(r => Math.abs(parseFloat(r[2].replace('−', '-'))));
   must(v.every((x, i) => !i || v[i - 1] + 1e-9 >= x), 'not ranked by |Spread 3D|');
-  must((await page.$$eval('.fw .fw-tb thead th.hc', t => t.map(x => x.textContent)))[0].startsWith('Spread 3D'), 'the ranking column is not marked');
-  await page.click('.fw [data-seg=f] [data-v=up]'); await settle();
+  must((await page.$$eval('.swin .fw-tb thead th.hc', t => t.map(x => x.textContent)))[0].startsWith('Spread 3D'), 'the ranking column is not marked');
+  await page.click('.swin [data-seg=f] [data-v=up]'); await settle();
   must((await rows()).every(r => !r[2].startsWith('−')), 'Leader still ahead keeps a pair behind over 3D');
   const bad = await winFrame(); must(!bad.length, bad.join(' | '));
 });
@@ -263,16 +263,16 @@ for (const w of [1440, 1280, 1152, 390]) await step(`7 drill-down and Beta windo
   await open(w); const bad = [];
   for (const [t, card, open2] of [['rs', 'rsD', false], ['rs', 'rsD', true], ['pm', 'pmT', false]]) {
     await tab(t); await win(card, w, open2 ? '-open' : '');
-    if (open2) { await page.click('.fw [data-all]'); await settle(500) }
+    if (open2) { await page.click('.swin [data-all]'); await settle(500) }
     const m = await page.evaluate(() => {
       const e = t => [...t.querySelector('thead tr').children].flatMap(c => { const b = c.getBoundingClientRect(); return [b.left, b.right] });
-      const top = document.querySelector('.fw .fw-l table'), bot = document.querySelector('.fw .fw-tb');
+      const top = document.querySelector('.swin .fw-l table'), bot = document.querySelector('.swin .fw-tb');
       // check 2 OV2-1: a cell clipped by its scroller's edge counts too, not only an ellipsis. A window is allowed a
       // clipped column only when it is as wide as the screen allows (its margin, 24 px a side) and its scroller fades
       // at that edge (the cue: nothing silently cut)
       // since the label column wraps (the limit at 1152 px, user 2026-11-27 "Bereskan batas yang masih ada") a clipped
       // column is allowed only on a phone, where the scroller cues it
-      const fw = document.querySelector('.fw'), full = innerWidth < 640 && fw.getBoundingClientRect().width >= innerWidth - 48 - 2, clipped = [];
+      const fw = document.querySelector('.swin'), full = innerWidth < 640 && fw.getBoundingClientRect().width >= innerWidth - 48 - 2, clipped = [];
       for (const sc of [top.parentElement, bot.parentElement]) {
         const r = sc.getBoundingClientRect(), right = r.left + sc.clientLeft + sc.clientWidth;
         const cueR = sc.classList.contains('xs-r'), cueL = sc.classList.contains('xs-l') || sc.classList.contains('xs-sl');
@@ -283,8 +283,8 @@ for (const w of [1440, 1280, 1152, 390]) await step(`7 drill-down and Beta windo
           if (b.left < r.left - 0.5 && !(full && cueL)) clipped.push(`"${x.textContent.trim().slice(0, 12)}" past the left edge`);
         }
       }
-      const own = [...document.querySelectorAll('.fw td, .fw th')].filter(x => getComputedStyle(x).overflow !== 'visible' && x.scrollWidth > x.clientWidth + 1).length;
-      return { top: e(top), bot: e(bot), cut: [...document.querySelectorAll('.fw td, .fw th')].filter(x => getComputedStyle(x).textOverflow === 'ellipsis' && x.scrollWidth > x.clientWidth + 1).length + own, clipped: [...new Set(clipped)], gut: [top.parentElement.clientWidth, bot.parentElement.clientWidth], full };
+      const own = [...document.querySelectorAll('.swin td, .swin th')].filter(x => getComputedStyle(x).overflow !== 'visible' && x.scrollWidth > x.clientWidth + 1).length;
+      return { top: e(top), bot: e(bot), cut: [...document.querySelectorAll('.swin td, .swin th')].filter(x => getComputedStyle(x).textOverflow === 'ellipsis' && x.scrollWidth > x.clientWidth + 1).length + own, clipped: [...new Set(clipped)], gut: [top.parentElement.clientWidth, bot.parentElement.clientWidth], full };
     });
     const off = m.bot.filter(x => !m.top.some(y => Math.abs(x - y) <= 1));
     if (off.length) bad.push(`${card}${open2 ? ' open' : ''}: ${off.length} edges off the grid`);
@@ -293,7 +293,7 @@ for (const w of [1440, 1280, 1152, 390]) await step(`7 drill-down and Beta windo
     // check 2 RP2-4: on a shared edge the texts of both tables start (left) or end (right) at the same x
     const pads = await page.evaluate(() => {
       const cells = t => [...t.querySelector('thead tr').children].filter(c => !c.classList.contains('al-fill')).map(c => { const b = c.getBoundingClientRect(), s = getComputedStyle(c); return { l: b.left, r: b.right, il: b.left + parseFloat(s.paddingLeft), ir: b.right - parseFloat(s.paddingRight) } });
-      const a = cells(document.querySelector('.fw .fw-l table')), b = cells(document.querySelector('.fw .fw-tb')), out = [];
+      const a = cells(document.querySelector('.swin .fw-l table')), b = cells(document.querySelector('.swin .fw-tb')), out = [];
       for (const x of b) for (const y of a) {
         if (Math.abs(x.r - y.r) <= 1 && Math.abs(x.ir - y.ir) > 1) out.push(`right ${Math.round(x.ir - y.ir)}`);
         if (Math.abs(x.l - y.l) <= 1 && Math.abs(x.il - y.il) > 1) out.push(`left ${Math.round(x.il - y.il)}`);
@@ -333,26 +333,26 @@ await step('8 the pair matrix opens with no pair chosen; a second click on a cel
   await page.locator(`[data-card=pmT] tbody tr[data-n="${await br.getAttribute('data-n')}"]`).click(); await settle(); await none('the same Beta row again');
   // the Stretched pairs window: a row chosen there and again
   await win('pmS', 1440);
-  await page.locator('.fw .fw-tb tbody tr[data-i]').first().click(); await settle();
-  must(await page.locator('.fw .fw-tb tbody tr.on').count() === 1, 'a window row did not choose');
-  await page.locator('.fw .fw-tb tbody tr[data-i]').first().click(); await settle();
-  must(!(await page.locator('.fw .fw-tb tbody tr.on').count()), 'the same window row again did not unselect');
+  await page.locator('.swin .fw-tb tbody tr[data-i]').first().click(); await settle();
+  must(await page.locator('.swin .fw-tb tbody tr.on').count() === 1, 'a window row did not choose');
+  await page.locator('.swin .fw-tb tbody tr[data-i]').first().click(); await settle();
+  must(!(await page.locator('.swin .fw-tb tbody tr.on').count()), 'the same window row again did not unselect');
 });
 
 /* ---------- 9 Rotation map ---------- */
 for (const w of [1440, 1280, 1152]) for (const theme of ['light', 'dark']) await step(`9 Rotation map window: the Map with its strip and readings, the Timeline over the whole window (${w} ${theme})`, async () => {
   await open(w, theme); await tab('rot'); await win('rotA', w, `-map-${theme}`);
   const m = await page.evaluate(() => {
-    const fw = document.querySelector('.fw'), s = fw.querySelector('[data-strip]').getBoundingClientRect(), p = fw.querySelector('.rrg').getBoundingClientRect(), r = fw.querySelector('.fw-r');
+    const fw = document.querySelector('.swin'), s = fw.querySelector('[data-strip]').getBoundingClientRect(), p = fw.querySelector('.rrg').getBoundingClientRect(), r = fw.querySelector('.fw-r');
     return { strip: s.height, above: s.bottom <= p.top + 1, ratio: p.width / p.height, readings: !!r && !r.hidden && r.getBoundingClientRect().width > 300, side: !fw.classList.contains('stk') };
   });
   must(m.strip > 60 && m.above, `the strip ${JSON.stringify(m)}`);
   must(m.readings, 'the readings table is not on the right');
   if (m.side) must(m.ratio >= 1.3, `the plot is ${m.ratio.toFixed(2)}:1 (the prototype's is wide)`);
-  await page.click('.fw [data-seg=v] [data-v=tl]'); await settle(700);
+  await page.click('.swin [data-seg=v] [data-v=tl]'); await settle(700);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `rotA-timeline-${theme}-${w}.png`) });
   const t = await page.evaluate(() => {
-    const fw = document.querySelector('.fw'), r = fw.querySelector('.fw-r'), f = fw.querySelector('.fw-f'), box = fw.querySelector('.rrg');
+    const fw = document.querySelector('.swin'), r = fw.querySelector('.fw-r'), f = fw.querySelector('.fw-f'), box = fw.querySelector('.rrg');
     const cells = [...box.querySelectorAll('.tlr rect')].slice(0, 52).map(x => x.getBoundingClientRect());
     const strip = fw.querySelector('[data-strip] svg path:nth-of-type(2)'), d = strip?.getAttribute('d') || '', x0 = parseFloat(d.slice(1)), sb = fw.querySelector('[data-strip]').getBoundingClientRect();
     const rows = [...box.querySelectorAll('.tlr')].map(g => g.getBoundingClientRect().bottom), dates = [...box.querySelectorAll('svg > text.ax')].map(x => x.getBoundingClientRect());

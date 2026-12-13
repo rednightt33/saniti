@@ -2,7 +2,7 @@
 
 Drops the Linux page cache that Railway bills as Postgres memory, every 30 minutes and without a restart; restarts
 Postgres only when the Telegram button asks, once no job runs (EXEC-PG-EVICT, user go 2026-12-12: "Go bangun opsi A,
-restart terjadwal dimatikan ... Restart manual setelah that JOB besar selesai"; ERRORS M657, M443; it replaced the
+restart terjadwal dimatikan ... Restart manual setelah that JOB besar selesai"; ERRORS M660, M443; it replaced the
 scheduled restart of EXEC-PG-RESTART-CRON, 2026-11-03). Code: `scripts/restart_postgres.py --cron` (the same file agents
 run by hand); the database side is `public.evict_file_cache()` (migration `20261212_050`).
 

@@ -11,6 +11,7 @@ import { companyName } from '../../shared/company-name.ts';   // UD71: a name "P
 import type { ScreenerApi } from './api/types.ts';
 import type { Entry } from './entries.ts';
 import { fromWire, toWire, type Card } from './forms.ts';
+import type { SortKey as ColSort } from '../../shared/table-sort.ts';
 
 /** The universe as the page edits it: the wire UniverseDef (report 8.5) with metric filters kept as cards. */
 export interface UState extends Omit<UniverseDef, 'metric_filters'> { filters: Card[] }
@@ -25,20 +26,31 @@ const noLists = () => ({ indices_in:[] as string[], indices_out:[] as string[], 
 
 export type Source = null | { kind: 'preset'; id: string } | { kind: 'saved'; item_id: string; revision: number };
 export type SortKey = 'match' | 'sym' | 'last' | 'd1' | 'adv' | `c:${string}`;
+/** EXEC-UI-CONSISTENCY 1A (UI_TABLES_LAYOUT.md T9, multiple): the table's sort keys in order (shared/table-sort.ts); none =
+    the default order, matches first by conditions met (DEFAULT_SORT, whose mark the Met header shows) */
+export type TableSort = ColSort[];
+export const DEFAULT_SORT: TableSort = [{ k:'match', dir:-1 }];
+/** a sort as a saved screen and the last screen keep it: the first key in the older one-key field (read by older pages),
+    every key in `sorts` */
+export interface WireSort { key: string; dir: 'asc' | 'desc' }
+export const wireSort = (keys: TableSort): { sort?: WireSort; sorts?: WireSort[] } => keys.length
+  ? { sort:{ key:keys[0].k, dir:keys[0].dir > 0 ? 'asc' : 'desc' }, sorts:keys.map(x => ({ key:x.k, dir:x.dir > 0 ? 'asc' : 'desc' })) } : {};
+export const sortOfWire = (v?: { sort?: WireSort; sorts?: WireSort[] } | null): TableSort =>
+  (v?.sorts?.length ? v.sorts : v?.sort ? [v.sort] : []).slice(0, 3).map(x => ({ k:x.key, dir:x.dir === 'asc' ? 1 : -1 }));
 export interface PageState {
   name: string; source: Source; dirty: boolean;
   universe: UState; cards: Card[]; open: Set<string>; logic: Logic; atLeast: number;
   /** EXEC-MULTI-TIMEFRAME F4 (UD172 B): the screen's base timeframe, 'daily' or one of catalog.timeframes; a card's own
       timeframe is the base or a higher one (forms.ts Card.tf; timeframes.ts) */
   timeframe: string;
-  nearMiss: boolean; sort: { key: SortKey; dir: 'asc' | 'desc' }; sel: Set<string>; pick: string | null;
+  nearMiss: boolean; sort: TableSort; sel: Set<string>; pick: string | null;
   dtab: 'stock' | 'method'; pcat: string; pexp: boolean; pvView: 'chart' | 'perf'; perf: '1M' | '3M' | '6M' | '1Y';
   q: string; page: number; perPage: number; preview: boolean; bOpen: boolean; pop: string | null; drawer: boolean;
   errors: Record<string, Record<string, string>>;   // per card id: field -> message (refused in place, report 9.2)
 }
 export const S: PageState = {
   name:'Untitled screen', source:null, dirty:false, universe:freshUniverse(), cards:[], open:new Set(), logic:'all', atLeast:2, timeframe:'daily',
-  nearMiss:false, sort:{ key:'match', dir:'desc' }, sel:new Set(), pick:null, dtab:'stock', pcat:'All', pexp:false, pvView:'chart', perf:'6M',
+  nearMiss:false, sort:[], sel:new Set(), pick:null, dtab:'stock', pcat:'All', pexp:false, pvView:'chart', perf:'6M',
   q:'', page:1, perPage:25, preview:false, bOpen:true, pop:null, drawer:false, errors:{},
 };
 

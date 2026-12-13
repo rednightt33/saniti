@@ -42,6 +42,11 @@
    textarea) never takes the ring, opened with the mouse or reached with Tab: it keeps decision 8's selected state. */
 :root{--focus-ring:var(--text-3)}
 :root[data-modality="pointer"]{--focus-ring:transparent}
+/* a focusable chart item (an SVG element with tabindex or role=button) shows no browser outline when clicked; reached with
+   the keyboard it shows the one grey ring (decision 13; UI-ENHANCE-BATCH item 3, ERRORS M658: Chrome drew its own 5 px
+   black outline around a clicked sector of the Leaderboard's Foreign sector rotation window) */
+svg :is([tabindex],[role="button"]):focus{outline:none}
+svg :is([tabindex],[role="button"]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-1px}
 :focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image]),select,textarea):focus-visible{outline:none}
 .btn.is-focus{outline:2px solid var(--text-3);outline-offset:2px}   /* the drawn state of the showcase */
@@ -72,7 +77,8 @@
   color:var(--text-2);font-weight:var(--fw-medium);gap:var(--s-4);flex:none}
 .tabs button:hover{background:none;color:var(--text);box-shadow:none}
 .tabs button.on,.tabs button[aria-selected="true"]{background:none;color:var(--text);font-weight:var(--fw-semibold)}
-.tabs button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:transparent;transition:background var(--dur) var(--ease)}
+/* the underline sits inside the tab (bottom:0): 1 px below it, a tab bar that scrolls sideways cut it off (ERRORS M658) */
+.tabs button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:transparent;transition:background var(--dur) var(--ease)}
 .tabs button.on::after,.tabs button[aria-selected="true"]::after{background:var(--text)}
 .tabs button:focus-visible{outline-offset:-2px}
 .cnt{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:20px;padding:0 var(--s-3);border-radius:var(--r-pill);

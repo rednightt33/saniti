@@ -1,4 +1,4 @@
--- EXEC-PG-EVICT (UD206, ERRORS M657; the user 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan"): drop the
+-- EXEC-PG-EVICT (UD206, ERRORS M660; the user 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan"): drop the
 -- Linux page cache that a large read or write leaves behind, which Railway bills as Postgres memory, without a restart.
 --
 --   public.evict_file_cache() -> jsonb
@@ -6,10 +6,10 @@
 --     (GNU dd iflag=nocache count=0, file by file). The kernel drops the clean cached pages of those files at once; the
 --     data on disk, the connections and Postgres's own memory (shared_buffers) are untouched, and a later read simply
 --     reads the disk again. Dirty pages are skipped (the kernel writes them within seconds), so no `sync` is called: a
---     global sync waits for the whole shared host (82 s and 28 s in the dev test, M657 item 7a).
+--     global sync waits for the whole shared host (82 s and 28 s in the dev test, M660 item 7a).
 --     Refuses, and changes nothing, while the cache would only fill again or a job is in the middle of its work:
 --       busy_statements  another client statement is running
---       autovacuum       an autovacuum worker is running (it re-read a freshly loaded table within 60 s, M657 item 7b)
+--       autovacuum       an autovacuum worker is running (it re-read a freshly loaded table within 60 s, M660 item 7b)
 --       job              another client session holds an advisory lock: a declared job (the publisher's
 --                        terminal_publish_run, a loader's terminal_publish_write, a run_job.sh job's db_long_job)
 --     Result: {"evicted": true, "ms": <elapsed>} or {"evicted": false, "reason": <code>, "count": <sessions>}.
@@ -68,7 +68,7 @@ $fn$;
 
 REVOKE ALL ON FUNCTION public.evict_file_cache() FROM PUBLIC;
 COMMENT ON FUNCTION public.evict_file_cache() IS
-    'EXEC-PG-EVICT (UD206, ERRORS M657): drops the page cache of the data directory (posix_fadvise DONTNEED, no restart); '
+    'EXEC-PG-EVICT (UD206, ERRORS M660): drops the page cache of the data directory (posix_fadvise DONTNEED, no restart); '
     'refuses while another statement, an autovacuum worker or a declared job (advisory lock) runs. '
     'Called by postgres-memory-cron; EXECUTE revoked from PUBLIC.';
 

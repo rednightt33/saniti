@@ -16,28 +16,28 @@ export const DEFAULT_STATE = {
   pin: null as string | null,                               // the locked sector (every card that shows one sector follows it)
   // Overview
   rcW: '3M' as Pk, rcR: null as M.Range | null, rcSel: null as string[] | null, rcIh: true,
-  mmX: '3M', mmY: '1M', hxS: [] as M.Level[], mkSub: null as string | null,
+  mmX: '3M', mmY: '1M', hxS: [] as M.SortKey[], mkSub: null as string | null, mkT: null as string | null,
   // Relative Strength
-  rsN: 5, rsB: 'rel', rbK: '5' as string, rbD: null as string | null, rsWn: '8' as string, rsWr: null as M.Range | null, rsWS: [] as M.Level[],
-  rsS: [] as M.Level[], rsOpen: [] as string[], rsLw: '3M' as Pk, rsLr: null as M.Range | null, rsLh: null as string | null,
+  rsN: 5, rsB: 'rel', rbK: '5' as string, rbD: null as string | null, rsWn: '8' as string, rsWr: null as M.Range | null, rsWS: [] as M.SortKey[],
+  rsS: [] as M.SortKey[], rsOpen: [] as string[], rsLw: '3M' as Pk, rsLr: null as M.Range | null, rsLh: null as string | null, rsLx: [] as string[],
   // Relative return's Custom range (UD83 "1A", V11): shown instead of its rsN window while rsAc; Rank change keeps rsN
   rsAc: false as boolean, rsAr: null as M.Range | null,
   // Rotation
   rotV: 'map', rotT: 4, rotK: null as string | null, rotIh: true, cmpW: 1, cmpS: 'ang', rotSel: [] as string[], rotP: 5,
   rbV: 'ch',                                                // Rotation detail's window: its quadrant changes ('ch') or all its columns ('all')
-  rotS: [] as M.Level[], rotBm: 'ih', rqT: null as string | null,
+  rotS: [] as M.SortKey[], rotBm: 'ih', rqT: null as string | null,
   // Pair Matrix
-  pmA: null as string | null, pmB: null as string | null, pqM: 'sp', pqP: '1M' as Pk, pqR: null as M.Range | null, pqW: 60, pqS: [] as M.Level[],
-  prP: '6M' as Pk, prR: null as M.Range | null, prMA: 50, prMk: null as string | null,
-  btW: '120' as string, btR: null as M.Range | null, btB: 'IHSG', btS: [] as M.Level[], stH: '1M', stF: 'all', stN: '7', stS: [] as M.Level[],
+  pmA: null as string | null, pmB: null as string | null, pqM: 'sp', pqP: '1M' as Pk, pqR: null as M.Range | null, pqW: 60, pqS: [] as M.SortKey[],
+  prP: '6M' as Pk, prR: null as M.Range | null, prMA: 50, prMk: null as string | null, prHid: [] as string[],
+  btW: '120' as string, btR: null as M.Range | null, btB: 'IHSG', btS: [] as M.SortKey[], stH: '1M', stF: 'all', stN: '7', stS: [] as M.SortKey[],
   stR: null as M.Range | null,                              // Stretched pairs' "Rank by" Custom range (stH 'C'; UD83, V11)
   // Breadth
   bhS: M.MARKET as string, bhM: 50 as 50 | 200, bhP: '6M' as Pk, bhR: null as M.Range | null, bhV: null as [string, string] | null, bhX: [] as string[],
-  bhHid: [] as string[], bhMk: null as string | null, btC: 'pct', btTS: [] as M.Level[], btX: [] as string[], brM: 'ema', adH: 'r1d', bdF: 'all', bdS: [] as M.Level[], bdQ: '',
+  bhHid: [] as string[], bhMk: null as string | null, btC: 'pct', btTS: [] as M.SortKey[], btX: [] as string[], brM: 'ema', adH: 'r1d', bdF: 'all', bdS: [] as M.SortKey[], bdQ: '',
   adR: null as M.Range | null,                              // Advancers and decliners' Custom range (adH 'C'; UD83, V11)
   btU: null as M.Range | null,                              // the Breadth heatmap table's "Up <range>" column (UD84 "2A", V12); none: no column
   // a window's detail table: its sort levels and search
-  dS: [] as M.Level[], dQ: '',
+  dS: [] as M.SortKey[], dQ: '',
 };
 export type State = typeof DEFAULT_STATE;
 export const cloneState = (s: State): State => JSON.parse(JSON.stringify(s));
@@ -52,6 +52,8 @@ export interface Ctx {
   lock(name: string | null, toggle?: boolean): void;
   /** draw every card of this context again (a choice changed) */
   redraw(): void;
+  /** keep the choices in the address without drawing again (a legend toggle redraws only its chart; a window keeps none) */
+  save?(): void;
   /** open the Terminal on a ticker (a stock, a sector index, IHSG) */
   terminal(ticker: string): void;
   /** one sector's daily stock closes (CONTRACT 3.4), read when first asked; the context is drawn again when it arrives */
@@ -60,7 +62,7 @@ export interface Ctx {
 export interface Col { k: string; l: string; f?: (v: any, r: any) => string; num?: boolean; tone?: boolean; html?: string; b?: boolean; hl?: boolean; tip?: string; term?: boolean }
 /** a floating window's detail table (logic.js fwd*), with its "How to read" footer */
 export interface Detail {
-  title: string; sub: string; cols: Col[]; rows: any[]; sort: M.Level;
+  title: string; sub: string; cols: Col[]; rows: any[]; sort: M.SortKey;
   onRow?(r: any, e?: MouseEvent | KeyboardEvent): void; isSel?(r: any): boolean;
   ctl?: string; onSel?(v: string): void;
   search?: string;                                           // the search box's placeholder (a table of stocks or pairs)

@@ -83,12 +83,12 @@ const ribbon = sel => page.evaluate(sel => {
 }, sel);
 const PANELS = [
   ['ov', 'Sector × horizon', '[data-card=hxCard] .ovx-hm .nm.hl'],
-  ['rs', 'Sector drill-down', '[data-card=rsD] .tbl tr.g.pk td:first-child'],
+  ['rs', 'Sector drill-down', '[data-card=rsD] .tbl tr.g.on td:first-child'],
   ['rs', 'Relative return', '[data-card=rsA] .dvb>.r.pk'],
   ['rs', 'Weekly excess return', '[data-card=rsW] .rsw .nm.pk'],
   ['pm', 'Sector pair matrix', '[data-card=pmM] .pmg .nm.on'],
   ['br', '% of stocks above', '[data-card=brA] .dots>.r.pk'],
-  ['br', 'Breadth table', '[data-card=brT] tbody tr.cur:not(.all)>td:first-child'],
+  ['br', 'Breadth table', '[data-card=brT] tbody tr.on:not(.all)>td:first-child'],
 ];
 for (const w of [1440, 390]) for (const theme of ['light', 'dark']) await step(`W2 one ribbon on every selected row label (${w}, ${theme})`, async () => {
   await open(w, theme);

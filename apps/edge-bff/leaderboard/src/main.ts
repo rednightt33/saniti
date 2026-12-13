@@ -3,6 +3,8 @@
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import './styles/leaderboard.css';
 import '../../shared/broker-picker.css';   // UD162: the shared broker picker's look
+import '../../shared/expand-window.css';   // EXEC-UI-CONSISTENCY 4: the one expand window's frame
+import '../../shared/legend.css';          // EXEC-UI-CONSISTENCY 10: the one chart legend
 import { start } from './app.ts';
 
 const THEME_KEY = 'edge-auth-monitor-theme';

@@ -377,7 +377,7 @@ export default defineRailway(() => {
     env: { DATABASE_URL: preserve() },
   });
 
-  // EXEC-PG-EVICT (UD206, ERRORS M657, M443; user go 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan"): every
+  // EXEC-PG-EVICT (UD206, ERRORS M660, M443; user go 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan"): every
   // 30 minutes drops the page cache billed as Postgres memory through public.evict_file_cache(), no restart
   // (scripts/restart_postgres.py --cron, EVICT_SCHEDULE, the same value in apps/postgres-memory-cron/railway.json); the
   // scheduled restart of EXEC-PG-RESTART-CRON is gone. Telegram "Restart Postgres" (Run Now) restarts once no job runs.

@@ -6,8 +6,10 @@ import { OverviewError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
 import { tap } from '../../shared/touch-words.ts';
 import { earlyRead, newestListed } from '../../shared/early-read.ts';
+import { legendHtml, wireLegend } from '../../shared/legend.ts';   // EXEC-UI-CONSISTENCY decision 10: the one chart legend
 import { atAxis, axHover, dateView, dateZoom, stepDecimals, winTicks, type DWin } from '../../shared/chart-zoom.ts';   // check 3 EW3-3: touch words on a touch screen
 import * as M from './model.ts';
+import { amount, cls, num, pct, rp, sign } from '../../shared/fmt.ts';   // EXEC-UI-CONSISTENCY decision 7: the shared number formats
 import type { Day, Meta, OverviewApi, OverviewIndex, Series, StocksFile } from './types.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
@@ -176,18 +178,18 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     const d = c != null && pc != null ? c - pc : null, dp = d != null && pc ? (d / pc) * 100 : null;
     const sp = last30(series.index[ticker] || [], end);
     const up = (sp[sp.length - 1] ?? 0) >= (sp.find(x => x != null) ?? 0);
-    TIPS[key] = [`${ticker}${DOT}1D`, [['Prior close', pc == null ? '—' : M.num(pc), ''],
-      ['Change', d == null ? '—' : `${M.sign(d)}${M.num(Math.abs(d))} (${M.pct(dp)})`, M.cls(d)],
-      ['Day range', o?.low != null && o?.high != null ? `${M.num(o.low)}–${M.num(o.high)}` : '—', '']]];
-    return `<div class="card k" data-k="${key}" tabindex="0" aria-describedby="ktt"><div class="lb"><span class="lt">${esc(ticker)}<span class="tf">1D</span></span></div><div class="ksub">${sub}</div><div><div class="v">${c == null ? '—' : M.num(c)}</div><div class="s"><b class="${M.cls(d)}">${d == null ? 'No prior close' : `${M.sign(d)}${M.num(Math.abs(d))}${DOT}${M.pct(dp)}`}</b></div></div><svg class="sp" width="64" height="26" aria-hidden="true">${spark(sp, up ? 'var(--up)' : 'var(--down)')}</svg></div>`;
+    TIPS[key] = [`${ticker}${DOT}1D`, [['Prior close', pc == null ? '—' : num(pc), ''],
+      ['Change', d == null ? '—' : `${sign(d)}${num(Math.abs(d))} (${pct(dp)})`, cls(d)],
+      ['Day range', o?.low != null && o?.high != null ? `${num(o.low)}–${num(o.high)}` : '—', '']]];
+    return `<div class="card k" data-k="${key}" tabindex="0" aria-describedby="ktt"><div class="lb"><span class="lt">${esc(ticker)}<span class="tf">1D</span></span></div><div class="ksub">${sub}</div><div><div class="v">${c == null ? '—' : num(c)}</div><div class="s"><b class="${cls(d)}">${d == null ? 'No prior close' : `${sign(d)}${num(Math.abs(d))}${DOT}${pct(dp)}`}</b></div></div><svg class="sp" width="64" height="26" aria-hidden="true">${spark(sp, up ? 'var(--up)' : 'var(--down)')}</svg></div>`;
   }
   function renderKpis() {
     const b = day.breadth, m = day.market, md = marketDate(), fe = M.flowEnd(series, md);
     const ad = b.decliners ? b.advancers / b.decliners : null;
     TIPS.br = [`Breadth${DOT}1D`, [['Advancers', String(b.advancers), 'up'], ['Decliners', String(b.decliners), 'down'], ['Unchanged', String(b.unchanged), ''], ['A/D', ad == null ? '—' : ad.toFixed(2) + '×', '']]];
     const brokerRow: [string, string, string] = ['Broker date', md ? M.dateLabel(md, true) : '—', ''];
-    TIPS.to = [`Turnover${DOT}1D`, [['Value traded', M.rp(m?.turnover), ''], ['20D average', M.rp(m?.turnover_avg20), ''], ['Ratio', m?.turnover_ratio == null ? '—' : m.turnover_ratio.toFixed(2) + '×', ''], brokerRow]];
-    TIPS.fn = [`Foreign net${DOT}1D`, [['1D', M.rp(m?.foreign_net_1d, true), M.cls(m?.foreign_net_1d)], ['10D', M.rp(m?.foreign_net_10d, true), M.cls(m?.foreign_net_10d)], brokerRow]];
+    TIPS.to = [`Turnover${DOT}1D`, [['Value traded', rp(m?.turnover), ''], ['20D average', rp(m?.turnover_avg20), ''], ['Ratio', m?.turnover_ratio == null ? '—' : m.turnover_ratio.toFixed(2) + '×', ''], brokerRow]];
+    TIPS.fn = [`Foreign net${DOT}1D`, [['1D', rp(m?.foreign_net_1d, true), cls(m?.foreign_net_1d)], ['10D', rp(m?.foreign_net_10d, true), cls(m?.foreign_net_10d)], brokerRow]];
     const vol = day.volatility, rank = vol.rank_1y == null ? null : Math.round(vol.rank_1y);
     TIPS.vol = [`Volatility${DOT}${vol.window}D`, [['Realized, annualized', vol.value == null ? '—' : vol.value.toFixed(1) + '%', ''], ['Percentile vs own 1Y', rank == null ? '—' : 'P' + rank, '']]];
     const datePill = lagging() && md ? `<span class="pill warn" title="Broker data to ${esc(M.dateLabel(md, true))}">${esc(M.dateLabel(md))}</span>` : '';
@@ -195,8 +197,8 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       indexCard('ihsg', mk(), 'Composite' + DOT + 'vs prior close') +
       indexCard('lq45', bench(), 'Index' + DOT + 'vs prior close') +
       `<div class="card k" data-k="br" tabindex="0" aria-describedby="ktt"><div class="lb"><span class="lt">Breadth<span class="tf">1D</span></span></div><div class="ksub">Advancers / decliners</div><div><div class="v">${b.advancers} / ${b.decliners}</div><div class="ad"><i style="flex:${b.advancers};background:var(--up)"></i><i style="flex:${b.unchanged};background:var(--gray-300)"></i><i style="flex:${b.decliners};background:var(--down)"></i></div><div class="s">A/D <b>${ad == null ? '—' : ad.toFixed(2) + '×'}</b>${DOT}${b.unchanged} unchanged</div></div></div>` +
-      `<div class="card k" data-k="to" tabindex="0" aria-describedby="ktt"><div class="lb"><span class="lt">Turnover<span class="tf">1D</span></span>${datePill}</div><div class="ksub">Value traded${DOT}Regular</div><div><div class="v">${M.rp(m?.turnover)}</div><div class="s">${m?.turnover_ratio == null ? 'No 20D average yet' : `<b>${m.turnover_ratio.toFixed(2)}×</b> 20D average`}</div></div><svg class="sp" width="64" height="26" aria-hidden="true">${spark(last30(series.flow.turnover, fe), 'var(--text-3)')}</svg></div>` +
-      `<div class="card k" data-k="fn" tabindex="0" aria-describedby="ktt"><div class="lb"><span class="lt">Foreign net<span class="tf">1D</span></span>${datePill}</div><div class="ksub">Net buy${DOT}Regular</div><div><div class="v ${M.cls(m?.foreign_net_1d)}">${M.rp(m?.foreign_net_1d, true)}</div><div class="s">10D <b class="${M.cls(m?.foreign_net_10d)}">${M.rp(m?.foreign_net_10d, true)}</b></div></div></div>` +
+      `<div class="card k" data-k="to" tabindex="0" aria-describedby="ktt"><div class="lb"><span class="lt">Turnover<span class="tf">1D</span></span>${datePill}</div><div class="ksub">Value traded${DOT}Regular</div><div><div class="v">${rp(m?.turnover)}</div><div class="s">${m?.turnover_ratio == null ? 'No 20D average yet' : `<b>${m.turnover_ratio.toFixed(2)}×</b> 20D average`}</div></div><svg class="sp" width="64" height="26" aria-hidden="true">${spark(last30(series.flow.turnover, fe), 'var(--text-3)')}</svg></div>` +
+      `<div class="card k" data-k="fn" tabindex="0" aria-describedby="ktt"><div class="lb"><span class="lt">Foreign net<span class="tf">1D</span></span>${datePill}</div><div class="ksub">Net buy${DOT}Regular</div><div><div class="v ${cls(m?.foreign_net_1d)}">${rp(m?.foreign_net_1d, true)}</div><div class="s">10D <b class="${cls(m?.foreign_net_10d)}">${rp(m?.foreign_net_10d, true)}</b></div></div></div>` +
       `<div class="card k" data-k="vol" tabindex="0" aria-describedby="ktt"><div class="lb"><span class="lt">Volatility<span class="tf">${vol.window}D</span></span></div><div class="ksub">Realized${DOT}annualized</div><div><div class="v">${vol.value == null ? '—' : vol.value.toFixed(1) + '%'}</div><div class="s">${rank == null ? 'No 1Y history yet' : `<b>P${rank}</b> vs own 1Y`}</div></div></div>`;
   }
   /* the KPI tooltip (the design's): below the card on hover or focus, above it when it does not fit; Esc or scroll hides it */
@@ -223,20 +225,21 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     $('#tbar').innerHTML = `<span>Metric</span>${seg('mm', [['perf', 'Performance'], ['fb', 'Foreign buy']], 'Market map metric')}<span class="sp"></span><span class="sum">${fbNote}${n} stocks${DOT}size: <b>${esc(M.sizeLabel(day.size_basis))}</b></span>`;
     $('#tper').innerHTML = `<span>Period</span>${seg('cl', [['1D', '1D'], ['5D', '5D'], ['1M', '1M'], ['C', 'Custom']], 'Market map period')}`;
     $('#univ').innerHTML = `<b>${esc(u.label)}</b><span>${esc(u.kind)}</span>`;
+    $('#uni').setAttribute('aria-label', `Universe: ${u.label} (${u.kind})`); $('#uni').title = `Universe: ${u.label} (${u.kind})`;   // its name may hide while a stock is selected
     $('#uni').setAttribute('aria-expanded', String(ST.open));
   }
   function renderTree() {
     const el = tm(), W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
     const all = rowsFor(ST.cl, ST.clr, renderTree);
-    if (!all) { el.innerHTML = waiting; return }
+    if (!all) { el.innerHTML = waiting; tiles.clear(); mapTerm(); return }
     const keep = M.inUniverse(uni()), rows = all.filter(keep);
     // a Custom range's colour scale: its trading days (Performance) or its broker dates (Foreign buy)
     const span = ST.cl === 'C' && ST.clr && stocks
       ? (ST.mm === 'fb' ? stocks.fnet_dates.filter(d => d >= ST.clr!.a && d <= ST.clr!.b).length : M.rangeIn(stocks.dates, ST.clr)?.n) : undefined;
     const groups = M.mapGroups(rows, ST.mm, ST.cl, span);
-    if (!groups.length) { el.innerHTML = `<div class="tm-empty">No stock of ${esc(uni().label)} has a size on ${esc(M.dateLabel(day.date))}. Pick another universe.</div>`; return }
-    const fb = ST.mm === 'fb', aggTxt = (v: number | null) => (fb ? M.amount(v) : M.pct(v));
+    if (!groups.length) { el.innerHTML = `<div class="tm-empty">No stock of ${esc(uni().label)} has a size on ${esc(M.dateLabel(day.date))}. Pick another universe.</div>`; tiles.clear(); mapTerm(); return }
+    const fb = ST.mm === 'fb', aggTxt = (v: number | null) => (fb ? amount(v) : pct(v));
     let html = '', onK: M.Rect<M.Tile> | null = null, count = 0;
     tiles.clear();
     // one tab stop for the whole map (QA 2026-11-15: 836 tiles were 836 Tab presses); arrows move between tiles
@@ -244,7 +247,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     for (const r of M.squarify(groups.map(g => ({ v: g.size, item: g })), 0, 0, W, H)) {
       const g = r.item, hh = r.h > 40 && r.w > 70 ? 17 : 0, name = M.SHORT[g.name] || g.name;
       // the sector's figure has priority over its name; the name ends in "…" when the heading is narrow (QA 2026-11-15)
-      if (hh) html += `<div class="sh" style="left:${r.x}px;top:${r.y}px;width:${r.w}px" title="${esc(g.name)}"><span class="shn">${esc(name)}</span>${r.w >= 80 ? `<i class="${M.cls(g.agg)}">${aggTxt(g.agg)}</i>` : ''}</div>`;
+      if (hh) html += `<div class="sh" style="left:${r.x}px;top:${r.y}px;width:${r.w}px" title="${esc(g.name)}"><span class="shn">${esc(name)}</span>${r.w >= 80 ? `<i class="${cls(g.agg)}">${aggTxt(g.agg)}</i>` : ''}</div>`;
       for (const k of M.squarify(g.tiles.map(t => ({ v: t.r.size as number, item: t })), r.x + 1, r.y + hh, r.w - 2, r.h - hh - 1)) {
         const t = k.item, [bg, fg] = t.col, showT = k.w >= 34 && k.h >= 18, showC = k.w >= 46 && k.h >= 34, isOn = t.r.t === ST.sel;
         if (isOn) onK = k;
@@ -253,29 +256,31 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
         html += `<div class="tile${isOn && !ST.open ? ' on' : ''}" data-t="${esc(t.r.t)}" tabindex="${tab}" role="button" aria-label="${esc(t.r.t)}, ${esc(t.r.name)}, ${esc(t.text)}" style="left:${k.x}px;top:${k.y}px;width:${k.w}px;height:${k.h}px;background:${bg};color:${fg}">${showT ? `<b>${esc(t.r.t)}</b>` : ''}${showC ? `<span>${esc(t.text)}</span>` : ''}${k.h >= 70 && k.w >= 90 ? `<span style="display:block;opacity:.8">${esc(M.sizeText(day.size_basis, t.r.size))}</span>` : ''}</div>`;
       }
     }
-    if (onK && !ST.open) {
-      const r = onK.item.r, p = ST.cl, rv = r.ret[p] ?? null, fv = r.fnet[p] ?? null, md = marketDate(), lag = lagging() && !!md;
-      html += `<div class="pop" role="dialog" aria-label="${esc(r.t)}">
-        <div class="ph"><b>${esc(r.t)}</b><span class="muted" title="${esc(M.sizeLabel(day.size_basis))}">${esc(M.sizeText(day.size_basis, r.size))}</span></div>
-        <div class="kv"><span>Return (${pl(p)})</span><b class="${M.cls(rv)}">${M.pct(rv)}</b></div>
-        <div class="kv"><span title="Regular board">Foreign net (${pl(p)})</span><b class="${M.cls(fv)}">${M.rp(fv, true)}</b></div>${lag ? `
-        <div class="pnote">Foreign net uses broker data to ${esc(M.dateLabel(md, true))}</div>` : ''}
-        <div class="btns"><button class="btn sm primary" data-act="term">Open in Terminal</button></div></div>`;
-    }
+    if (ST.sel && !onK) ST.sel = null;           // the stock is not on this map (another period or universe): nothing selected
     el.innerHTML = html;
     el.setAttribute('role', 'group');
-    el.setAttribute('aria-label', `Market map, ${count} stocks of ${uni().label}. Arrow keys move between tiles; Enter opens one.`);
-    const pop = el.querySelector('.pop') as HTMLElement | null;
-    if (pop && onK) placePop(pop, onK, W, H);
+    el.setAttribute('aria-label', `Market map, ${count} stocks of ${uni().label}. Arrow keys move between tiles; Enter selects one.`);
+    mapTerm();
   }
-  /* QA 2026-11-15 (class A, "kepotong"): the popover is placed from its measured size: below the tile's label, above the
-     tile when it does not fit below, always inside the map (which clips) */
-  function placePop(pop: HTMLElement, k: M.Rect<M.Tile>, W: number, H: number) {
-    const pw = pop.offsetWidth, ph = pop.offsetHeight, G = 4;
-    let top = k.y + Math.min(30, k.h);
-    if (top + ph > H - G) top = k.y - ph - G;
-    pop.style.left = Math.max(G, Math.min(k.x + Math.min(54, k.w / 2), W - pw - G)) + 'px';
-    pop.style.top = Math.max(G, Math.min(top, H - ph - G)) + 'px';
+  /* EXEC-UI-CONSISTENCY decision 3A (the user 2026-12-12): a tile clicked is selected (its shadow, no popover); while a
+     stock is selected the map's title row holds "Open TICK in Terminal", which does what the popover's button did */
+  function mapTerm() {
+    const b = $<HTMLButtonElement>('#mapterm'), h = b.parentElement as HTMLElement, t = !ST.open && ST.sel && tiles.has(ST.sel) ? ST.sel : null;
+    h.classList.remove('mt0', 'mt1', 'mt2'); b.hidden = true;
+    if (!t) return;
+    // the title row keeps its height: where the button would add a line, the universe control narrows first, then the
+    // row's words give way (the "Period" word and the universe's kind, then its name), so the map never moves under the
+    // pointer
+    const h0 = h.offsetHeight;
+    $('#maptermt', b).textContent = `Open ${t} in Terminal`; b.dataset.t = t; b.hidden = false;
+    let best = '', bestD = Infinity;
+    for (const c of ['', 'mt0', 'mt0 mt1', 'mt0 mt1 mt2']) {
+      h.classList.remove('mt0', 'mt1', 'mt2'); if (c) h.classList.add(...c.split(' '));
+      const d = Math.abs(h.offsetHeight - h0);
+      if (d < bestD) { best = c; bestD = d }
+      if (!d) break;
+    }
+    h.classList.remove('mt0', 'mt1', 'mt2'); if (best) h.classList.add(...best.split(' '));
   }
   /* P4 (user 2026-11-15: "tambah hoverstate ... untuk kotak yang tickernya tidak ter-detect"): a mouse over a tile shows
      its ticker, name, both figures of the period and its size */
@@ -285,11 +290,11 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
   tileTip.className = 'ktt ttip'; tileTip.setAttribute('role', 'tooltip'); tileTip.hidden = true; document.body.append(tileTip);
   const hideTileTip = () => (tileTip.hidden = true);
   function showTileTip(t: string, x: number, y: number) {
-    const k = tiles.get(t); if (!k || t === ST.sel) return hideTileTip();
+    const k = tiles.get(t); if (!k) return hideTileTip();
     const r = k.r, p = ST.cl, md = marketDate();
     tileTip.innerHTML = `<span class="t">${esc(r.t)}${DOT}${esc(r.name)}</span>`
-      + `<div class="r"><span>Return (${pl(p)})</span><b class="${M.cls(r.ret[p])}">${M.pct(r.ret[p])}</b></div>`
-      + `<div class="r"><span>Foreign net (${pl(p)}${lagging() && md ? ', ' + esc(M.dateLabel(md)) : ''})</span><b class="${M.cls(r.fnet[p])}">${M.rp(r.fnet[p], true)}</b></div>`
+      + `<div class="r"><span>Return (${pl(p)})</span><b class="${cls(r.ret[p])}">${pct(r.ret[p])}</b></div>`
+      + `<div class="r"><span>Foreign net (${pl(p)}${lagging() && md ? ', ' + esc(M.dateLabel(md)) : ''})</span><b class="${cls(r.fnet[p])}">${rp(r.fnet[p], true)}</b></div>`
       + `<div class="r"><span>Size</span><b>${esc(M.sizeText(day.size_basis, r.size))}</b></div>`;
     tileTip.hidden = false;
     const w = tileTip.offsetWidth, h = tileTip.offsetHeight, G = 8;
@@ -325,10 +330,11 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
   function setUniMenu(open: boolean) { ST.open = open; if (open) ST.sel = null; renderMapBar(); uniMenu(); renderTree() }
 
   /* ===================== the IHSG chart (the design's: line, light area, prior close dashed, price axis right) ===================== */
-  const f0 = (v: number, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   const niceStep = (x: number) => { const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * e };
-  const axisText = (x: number, y: number, t: string) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="10.5" fill="var(--text-3)">${t}</text>`;
-  let ih: M.IhsgChart | null = null, ihGeo: { X: (i: number) => number; Y: (v: number) => number; t: number; H: number; W: number } | null = null, ihSize = '';
+  // the price labels are the right axis of the hover chips (data-ax="yr", shared/chart-zoom.ts axHover)
+  const axisText = (x: number, y: number, t: string) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="10.5" fill="var(--text-3)" data-ax="yr">${t}</text>`;
+  let ih: M.IhsgChart | null = null, ihGeo: { X: (i: number) => number; Y: (v: number) => number; t: number; H: number; W: number; dp: number } | null = null, ihSize = '';
+  let ihAx: ReturnType<typeof axHover> | null = null;
   function drawIhsg(force = false) {
     const el = $('#ihc'), w = el.clientWidth, h = el.clientHeight, svg = el.querySelector('svg') as SVGSVGElement;
     if (!w || !h || !ih) return;
@@ -337,7 +343,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     hideIh();
     const s = ih, rr = 46, t = 8, b = 8, W = w - rr, H = h - t - b;
-    if (s.pts.length < 2) { svg.innerHTML = ''; ihGeo = null; el.dataset.empty = s.daily ? 'No closes for this period.' : 'No intraday bars for this session.'; return }
+    if (s.pts.length < 2) { svg.innerHTML = ''; ihGeo = null; ihAx = null; el.dataset.empty = s.daily ? 'No closes for this period.' : 'No intraday bars for this session.'; return }
     delete el.dataset.empty;
     // the prior close is inside the range on a day that trades wholly below it too (review 2026-11-15, finding 4)
     const v = s.pts.map(p => p.v), withRef = [...v, ...(s.prior && s.ref != null ? [s.ref] : [])];
@@ -345,28 +351,32 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     const n = s.pts.length - 1, X = (i: number) => (i / n) * W, Y = (y: number) => t + (hi - y) / ((hi - lo) || 1) * H;
     let o = '';
     const step = niceStep((hi - lo) / 4 || 1), dp = step < 1 ? 1 : 0;
-    for (let y = Math.ceil(lo / step) * step; y <= hi; y += step) o += axisText(W + 8, Y(y) + 3.5, f0(y, dp));
+    for (let y = Math.ceil(lo / step) * step; y <= hi; y += step) o += axisText(W + 8, Y(y) + 3.5, num(y, dp));
     if (s.prior && s.ref != null) o += `<line x1="0" x2="${W}" y1="${Y(s.ref).toFixed(1)}" y2="${Y(s.ref).toFixed(1)}" stroke="var(--border-2)" stroke-dasharray="3 3"/>`;
     const pts = s.pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`);
     o += `<polygon points="0,${t + H} ${pts.join(' ')} ${X(n).toFixed(1)},${t + H}" fill="var(--text)" fill-opacity=".05"/>`;
     o += `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--text-2)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`;
     svg.innerHTML = o;
-    ihGeo = { X, Y, t, H, W };
+    ihGeo = { X, Y, t, H, W, dp };
+    ihAx = axHover(svg, [0, W]);
   }
-  const hideIh = () => { const el = $('#ihc'); ($('.xh', el)).hidden = ($('.xd', el)).hidden = ($('.tip', el)).hidden = true };
+  const hideIh = () => { const el = $('#ihc'); ($('.xd', el)).hidden = ($('.ctip', el)).hidden = true; ihAx?.hide() };
   function moveIh(e: PointerEvent | MouseEvent) {
     const el = $('#ihc'); if (!ihGeo || !ih) return;
     const r = el.getBoundingClientRect(), mx = e.clientX - r.left, g = ihGeo, pts = ih.pts, n = pts.length - 1;
     if (mx < 0 || mx > g.X(n) + 10) return hideIh();
     const i = Math.max(0, Math.min(n, Math.round((mx / g.W) * n))), p = pts[i], px = g.X(i), py = g.Y(p.v), ref = ih.ref ?? pts[0].v, d = p.v - ref;
-    const xh = $('.xh', el), xd = $('.xd', el), tip = $('.tip', el);
-    xh.style.cssText = `left:${px}px;top:${g.t}px;height:${g.H}px`; xh.hidden = false;
+    const xd = $('.xd', el), tip = $('.ctip', el);
+    // C1 (EXEC-UI-CONSISTENCY decision 5): two dashed lines cross at the session's point, its value in a chip on the price
+    // axis; the read-out is the canonical chart card, inside the plot
+    ihAx?.show({ lines: [[px, g.t, px, g.t + g.H], [0, py, g.W, py]], chips: [{ ax: 'yr', x: g.W + 8, y: py + 3.5, a: 'start', t: num(p.v, g.dp) }] });
     xd.style.cssText = `left:${px}px;top:${py}px`; xd.hidden = false;
-    tip.innerHTML = `<span class="muted">${esc(p.tip)}</span><b>${f0(p.v, 2)}</b> <span class="${M.cls(d)}">${M.sign(d)}${f0(Math.abs(d), 2)} (${M.pct((d / ref) * 100)})</span>`;
+    tip.innerHTML = `<span class="d">${esc(p.tip)}</span><div class="r"><span>${esc(mk())}</span><b>${num(p.v, 2)}</b></div>`
+      + `<div class="r"><span>${ih.prior ? 'vs prior close' : 'vs start'}</span><b class="${cls(d)}">${sign(d)}${num(Math.abs(d), 2)} (${pct((d / ref) * 100)})</b></div>`;
     tip.hidden = false;
-    const w = el.clientWidth, h = el.clientHeight, tw = tip.offsetWidth, th = tip.offsetHeight;
-    tip.style.left = Math.max(0, Math.min(w - tw, px > w / 2 ? px - tw - 12 : px + 12)) + 'px';
-    tip.style.top = Math.max(0, Math.min(h - th, py - th - 10)) + 'px';
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.max(0, Math.min(g.W - tw, px > g.W / 2 ? px - tw - 12 : px + 12)) + 'px';
+    tip.style.top = Math.max(0, Math.min(g.t + g.H - th, py - th - 10)) + 'px';
   }
   function renderIhsg() {
     ih = M.ihsgChart(series, day, mk(), end, ST.per);
@@ -378,14 +388,14 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       // QA 2026-11-15: a multi-day period shows closes (5D: hourly closes), so its labels say so; Start is the close
       // the change is measured from
       : [['Start', ih.ref], ['High close', v.length ? Math.max(...v) : null], ['Low close', v.length ? Math.min(...v) : null], ['Last', v[v.length - 1]]];
-    $('#ohlc').innerHTML = cells.map(([k, x]) => `<span>${k}<b>${x == null ? '—' : f0(x, 2)}</b></span>`).join('');
+    $('#ohlc').innerHTML = cells.map(([k, x]) => `<span>${k}<b>${x == null ? '—' : num(x, 2)}</b></span>`).join('');
     const lastV = ST.per === '1D' ? o?.close ?? v[v.length - 1] : v[v.length - 1], ref = ih.ref, d = lastV != null && ref != null ? lastV - ref : null;
-    $('#ihq').innerHTML = lastV == null ? '' : `<b>${f0(lastV, 2)}</b>${d == null ? '' : `<span class="pill ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${M.sign(d)}${f0(Math.abs(d), 2)}${DOT}${M.pct((d / (ref as number)) * 100)}</span>`}`;
+    $('#ihq').innerHTML = lastV == null ? '' : `<b>${num(lastV, 2)}</b>${d == null ? '' : `<span class="pill ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${sign(d)}${num(Math.abs(d), 2)}${DOT}${pct((d / (ref as number)) * 100)}</span>`}`;
     // always 1D whatever the chart's period; the broker date when it lags the price date (QA 2026-11-15)
     const m = day.market, md = marketDate(), at = lagging() && md ? `, ${esc(M.dateLabel(md))}` : '';
-    $('#ihk').innerHTML = `<div class="kpi"><span>Advancers / decliners (1D)</span><b>${day.breadth.advancers} / ${day.breadth.decliners}</b></div><div class="kpi"><span>Turnover (1D${at})</span><b>${M.rp(m?.turnover)}</b></div><div class="kpi"><span>Foreign net (1D${at})</span><b class="${M.cls(m?.foreign_net_1d)}">${M.rp(m?.foreign_net_1d, true)}</b></div>`;
+    $('#ihk').innerHTML = `<div class="kpi"><span>Advancers / decliners (1D)</span><b>${day.breadth.advancers} / ${day.breadth.decliners}</b></div><div class="kpi"><span>Turnover (1D${at})</span><b>${rp(m?.turnover)}</b></div><div class="kpi"><span>Foreign net (1D${at})</span><b class="${cls(m?.foreign_net_1d)}">${rp(m?.foreign_net_1d, true)}</b></div>`;
     $('#ihc').setAttribute('aria-label', `${mk()} ${ih.sub.toLowerCase()}: ` + (lastV != null && ref != null
-      ? `${f0(lastV, 2)}, ${M.sign(lastV - ref)}${f0(Math.abs(lastV - ref), 2)} (${M.pct(((lastV - ref) / ref) * 100)}) from ${f0(ref, 2)}` : 'no data'));
+      ? `${num(lastV, 2)}, ${sign(lastV - ref)}${num(Math.abs(lastV - ref), 2)} (${pct(((lastV - ref) / ref) * 100)}) from ${num(ref, 2)}` : 'no data'));
     $$('#ihp button').forEach(x => { const on = x.dataset.v === ST.per; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) });
     drawIhsg(true);
   }
@@ -412,7 +422,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     const pd = (hi - lo) * 0.06 || 1; lo -= pd; hi += pd;
     if (cfg.range) [lo, hi] = cfg.range;
     const F: DWin = { x0: 0, x1: n, y0: lo, y1: hi }, z = cfg.axis ? dateView(cfg.axis, `${cfg.dates[0]}|${cfg.dates[n]}|${lo}|${hi}`, F) : F;
-    const fy = cfg.fy || ((v: number) => M.sign(v) + Math.abs(+v.toFixed(1)) + '%'), ft = cfg.ft || ((v: number) => M.pct(v, 1));
+    const fy = cfg.fy || ((v: number) => sign(v) + Math.abs(+v.toFixed(1)) + '%'), ft = cfg.ft || ((v: number) => pct(v, 1));
     const yr = cfg.dates[0].slice(0, 4) !== cfg.dates[n].slice(0, 4);
     let ax: ReturnType<typeof axHover> | null = null, X = (i: number) => i, Y = (v: number) => v, L = 0, R = 0;
     const T = 6, B = 18;
@@ -422,7 +432,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       L = Math.max(...ticks.map(t => tw(fyt(t), '400 10.5px Inter, sans-serif')), tw(fy(hi), '400 10.5px Inter, sans-serif')) + 11; R = W - 4;
       if (!cfg.axis) L = Math.max(...ticks.map(t => tw(fyt(t), '400 10.5px Inter, sans-serif'))) + 11;     // as before W4
       X = (i: number) => L + ((i - z.x0) / (z.x1 - z.x0)) * (R - L); Y = (v: number) => T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (H - T - B);
-      const ax0 = cfg.axis ? ' data-ax="yl"' : '', axx = cfg.axis ? ' data-ax="x"' : '';
+      const ax0 = ' data-ax="yl"', axx = ' data-ax="x"';          // every chart's labels carry the hover chips (C1)
       let o = ticks.map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t - base) < 1e-9 ? 'var(--ov-base)' : 'var(--ov-grid)'}"/><text x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax"${ax0}>${fyt(t)}</text>`).join('');
       const XF = R - L < 170 ? [0, 1] : R - L < 260 ? [0, 0.5, 1] : [0, 1 / 3, 2 / 3, 1], pa = Math.ceil(z.x0 - 1e-9), pb = Math.floor(z.x1 + 1e-9);
       const yAxis = cfg.dates[pa].slice(0, 4) !== cfg.dates[pb].slice(0, 4);     // a range across years names the first year
@@ -439,35 +449,31 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       o += '</g>';
       el.querySelector(':scope > svg')?.remove();
       el.insertAdjacentHTML('afterbegin', `<svg aria-hidden="true">${o}</svg>`);
-      ax = cfg.axis ? axHover(el.querySelector(':scope > svg') as SVGSVGElement, [L, R]) : null;
+      ax = axHover(el.querySelector(':scope > svg') as SVGSVGElement, [L, R]);
     };
-    el.innerHTML = `<i class="xh" hidden></i><div class="tip" hidden></div>`;
+    el.innerHTML = `<div class="ctip" hidden></div>`;
     draw();
     if (cfg.label) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', cfg.label) }
-    const xh = $('.xh', el), tip = $('.tip', el);
+    const tip = $('.ctip', el);
     const sessionAt = (mx: number) => Math.max(Math.ceil(z.x0 - 1e-9), Math.min(Math.floor(z.x1 + 1e-9), Math.round(z.x0 + ((mx - L) / (R - L)) * (z.x1 - z.x0))));
     const readOut = (i: number, mx: number, my: number) => {
       const rows = ser.filter(s => s.tip).map(s => ({ n: s.tn || s.n, c: s.c, v: s.a[i] })).filter(x => x.v != null).sort((a, b) => (b.v as number) - (a.v as number));
       tip.innerHTML = `<span class="d">${esc(M.dateLabel(cfg.dates[i], true, yr))}${DOT}day ${i} of ${n}</span>` + rows.map(x => `<div class="r"><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b class="${(x.v as number) >= base ? 'up' : 'down'}">${ft(x.v as number)}</b></div>`).join('');
       tip.hidden = false;
-      const tw2 = tip.offsetWidth, th = tip.offsetHeight;
-      if (cfg.axis) {          // handoff v2 1C/1D: inside the plot, never over a chip; under Reset zoom while it shows
-        const rs = el.querySelector(':scope > .zrs') as HTMLElement | null;
-        tip.style.left = Math.max(L, Math.min(R - tw2, mx > (L + R) / 2 ? mx - tw2 - 8 : mx + 8)) + 'px';
-        tip.style.top = (rs && !rs.hidden ? T + 30 : T) + 'px';
-        return;
-      }
-      tip.style.left = Math.max(0, Math.min(W - tw2, mx > W / 2 ? mx - tw2 - 12 : mx + 12)) + 'px';
-      tip.style.top = Math.max(0, Math.min(H - th, my - th / 2)) + 'px';
+      // handoff v2 1C/1D: inside the plot, never over a chip; under Reset zoom while it shows
+      const tw2 = tip.offsetWidth, rs = el.querySelector(':scope > .zrs') as HTMLElement | null;
+      tip.style.left = Math.max(L, Math.min(R - tw2, mx > (L + R) / 2 ? mx - tw2 - 8 : mx + 8)) + 'px';
+      tip.style.top = (rs && !rs.hidden ? T + 30 : T) + 'px';
+    };
+    /* C1 (EXEC-UI-CONSISTENCY decision 5, the user 2026-12-12: "5 OK"): every chart's hover, with zoom (`axis`) or not */
+    let lastP: [number, number] | null = null;
+    const hover = (mx: number, my: number) => {
+      lastP = [mx, my];
+      const i = sessionAt(mx), v = z.y0 + ((H - B - my) / (H - B - T)) * (z.y1 - z.y0);
+      ax?.show({ lines: [[mx, T, mx, H - B], [L, my, R, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: ft(v) }, { ax: 'x', x: mx, y: H - 4, a: 'middle', t: M.dateLabel(cfg.dates[i], true, yr) }] });
+      readOut(i, mx, my);
     };
     if (cfg.axis) {
-      let lastP: [number, number] | null = null;
-      const hover = (mx: number, my: number) => {
-        lastP = [mx, my];
-        const i = sessionAt(mx), v = z.y0 + ((H - B - my) / (H - B - T)) * (z.y1 - z.y0);
-        ax?.show({ lines: [[mx, T, mx, H - B], [L, my, R, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: ft(v) }, { ax: 'x', x: mx, y: H - 4, a: 'middle', t: M.dateLabel(cfg.dates[i], true, yr) }] });
-        readOut(i, mx, my);
-      };
       dateZoom(el, {
         view: () => ({ z, F }), svg: () => el.querySelector(':scope > svg') as SVGSVGElement | null, plot: () => ({ L, R, T, B: H - B }), min: { x: 4 }, reset: 'Reset zoom',
         paint: () => { draw(); if (lastP) hover(...lastP) }, hover: (mx, my) => { hover(mx, my) },
@@ -475,42 +481,47 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       });
       return;
     }
-    el.onpointerleave = e => { if (e.pointerType === 'mouse') xh.hidden = tip.hidden = true };
+    const off = () => { ax?.hide(); tip.hidden = true };
+    el.onpointerleave = e => { if (e.pointerType === 'mouse') off() };
     el.onpointerdown = el.onpointermove = e => {
       const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-      if (mx < L || mx > R) { xh.hidden = tip.hidden = true; return }
-      const i = sessionAt(mx);
-      xh.style.cssText = `left:${X(i)}px;top:${T}px;height:${H - T - B}px`; xh.hidden = false;
-      readOut(i, mx, my);
+      if (mx < L || mx > R || my < T || my > H - B) { off(); return }
+      hover(mx, my);
     };
   }
 
   /* ===================== Sector Performance: cumulative return of the 11 IDX sector indexes vs IHSG ===================== */
   const PAL = ['var(--green)', 'var(--navy)', 'var(--red)', 'var(--amber)'];
   let hl: string | null = null, drawSectors = () => {};
+  const spOff = new Set<string>();      // decision 10: the series the legend hid (kept while the page is open)
   function renderSectors() {
     const box = $('#spb');
     const sl = ST.sp === 'C' && ST.spr ? M.sectorLinesRange(series, mk(), ST.spr) : { ...M.sectorLines(series, mk(), end, ST.sp as M.SectorPeriod), end };
     if (!sl) { box.innerHTML = '<div class="cv-empty">No trading day in this Custom range. Pick another.</div>'; return }
     const lines = sl.lines, dates = series.dates.slice(sl.start, sl.end + 1);
     const mx = Math.max(...lines.map(x => Math.abs(x.last ?? 0))) || 1;
-    box.innerHTML = `<div class="cb"><div class="cv"></div><div class="bl">${lines.map(x => {
+    const known = lines.filter(x => x.last != null), focus = known.length >= 4 ? new Set([known[0].name, known[1].name, known[known.length - 2].name, known[known.length - 1].name]) : new Set(known.map(x => x.name));
+    // the coloured lines (the two best and the two worst sectors) and IHSG: the legend above the chart (decision 10)
+    const col = new Map<string, string>(); lines.forEach(x => { if (focus.has(x.name)) col.set(x.name, PAL[col.size % PAL.length]) });
+    const legend = legendHtml([...[...col].map(([n, c]) => ({ key: n, label: M.SHORT[n] || n, color: c, on: !spOff.has(n) })),
+      { key: mk(), label: mk(), color: 'var(--text)', on: !spOff.has(mk()), dash: true }], 'Sector Performance lines');
+    box.innerHTML = `${legend}<div class="cb"><div class="cv"></div><div class="bl">${lines.map(x => {
       const v = x.last, w = v == null ? 0 : (Math.abs(v) / mx) * 50;
-      return `<div class="r" data-n="${esc(x.name)}"><span title="${esc(x.name)}">${esc(M.SHORT[x.name] || x.name)}</span><div class="tr"><i style="${(v ?? 0) >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${(v ?? 0) >= 0 ? 'var(--up)' : 'var(--down)'}"></i></div><b class="${M.cls(v)}">${M.pct(v, 1)}</b></div>`;
+      return `<div class="r" data-n="${esc(x.name)}"><span title="${esc(x.name)}">${esc(M.SHORT[x.name] || x.name)}</span><div class="tr"><i style="${(v ?? 0) >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${(v ?? 0) >= 0 ? 'var(--up)' : 'var(--down)'}"></i></div><b class="${cls(v)}">${pct(v, 1)}</b></div>`;
     }).join('')}</div></div><div class="sfoot"><span>${esc(M.rangeLabel(dates[0], dates[dates.length - 1]))}</span><span>${tap('Point at a sector to highlight its line', 'Tap a sector to highlight its line')}</span></div>`;
     $$('.bl .r', box).forEach(row => {
       row.onmouseenter = () => { hl = row.dataset.n || null; row.classList.add('on'); drawSectors() };
       row.onmouseleave = () => { hl = null; row.classList.remove('on'); drawSectors() };
     });
-    const known = lines.filter(x => x.last != null), focus = known.length >= 4 ? new Set([known[0].name, known[1].name, known[known.length - 2].name, known[known.length - 1].name]) : new Set(known.map(x => x.name));
+    wireLegend(box, (k, on) => { if (on) spOff.delete(k); else spOff.add(k); drawSectors() });
     const mkLast = M.lastKnown(sl.market);
-    const label = `Sector Performance ${pl(ST.sp)}, ${M.rangeLabel(dates[0], dates[dates.length - 1])}: ` + known.map(x => `${x.name} ${M.pct(x.last, 1)}`).join(', ')
-      + `; ${mk()} ${M.pct(mkLast, 1)}`;
-    drawSectors = () => {
-      const h = hl ? new Set([hl]) : focus; let ci = 0;
+    const label = `Sector Performance ${pl(ST.sp)}, ${M.rangeLabel(dates[0], dates[dates.length - 1])}: ` + known.map(x => `${x.name} ${pct(x.last, 1)}`).join(', ')
+      + `; ${mk()} ${pct(mkLast, 1)}`;
+    drawSectors = () => {          // a legend click redraws the chart only (PAGE_PERFORMANCE.md)
+      const h = hl ? new Set([hl]) : focus, shown = lines.filter(x => !(col.has(x.name) && spOff.has(x.name)) || x.name === hl);
       lineChart($('.cv', box), { label, dates, series: [
-        ...lines.map(x => (h.has(x.name) ? { n: x.name, a: x.a, c: hl ? 'var(--text)' : PAL[ci++ % PAL.length], w: hl ? 2 : 1.6, z: 3, tip: true } : { n: x.name, a: x.a, c: 'var(--ov-dim)', w: 1, tip: false })),
-        { n: mk(), a: sl.market, c: 'var(--text)', dash: true, w: 1.3, z: 2, tip: true }] });
+        ...shown.map(x => (h.has(x.name) ? { n: x.name, a: x.a, c: hl ? 'var(--text)' : col.get(x.name) as string, w: hl ? 2 : 1.6, z: 3, tip: true } : { n: x.name, a: x.a, c: 'var(--ov-dim)', w: 1, tip: false })),
+        ...(spOff.has(mk()) ? [] : [{ n: mk(), a: sl.market, c: 'var(--text)', dash: true, w: 1.3, z: 2, tip: true }])] });
     };
     $$('#spp button').forEach(x => { const on = x.dataset.p === ST.sp; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) });
     requestAnimationFrame(() => drawSectors());
@@ -524,12 +535,12 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     const start = cr ? cr.first : M.periodStart(series.dates, end, WINDOW[ST.brp]), stop = cr ? cr.last : end;
     const a = all.slice(start, stop + 1), dates = series.dates.slice(start, stop + 1);
     const v = all[stop], v5 = stop >= 5 ? all[stop - 5] : null, d = v != null && v5 != null ? v - v5 : null, col = ST.brk === 'EMA200' ? 'var(--text)' : 'var(--navy)';
-    box.innerHTML = `<div class="big"><b>${v == null ? '—' : Math.round(v) + '%'}</b><span>above ${ST.brk}${d == null ? '' : `${DOT}<span class="${M.cls(d)}">${M.sign(d)}${Math.abs(d).toFixed(1)} pp</span> vs 5 sessions`}</span></div><div class="cv"></div>`;
+    box.innerHTML = `<div class="big"><b>${v == null ? '—' : Math.round(v) + '%'}</b><span>above ${ST.brk}${d == null ? '' : `${DOT}<span class="${cls(d)}">${sign(d)}${Math.abs(d).toFixed(1)} pp</span> vs 5 sessions`}</span></div><div class="cv"></div>`;
     $$('#brpk button').forEach(x => { const on = x.dataset.k === ST.brk; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) });
     $$('#brpp button').forEach(x => { const on = x.dataset.p === ST.brp; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) });
     const fl = (x: number) => Array(a.length).fill(x);
     const label = `Stocks above ${ST.brk}, ${M.rangeLabel(dates[0], dates[dates.length - 1])}: ${v == null ? 'no data' : v.toFixed(1) + '%'} on ${M.dateLabel(series.dates[stop])}`
-      + (d == null ? '' : `, ${M.sign(d)}${Math.abs(d).toFixed(1)} points against 5 sessions before`);
+      + (d == null ? '' : `, ${sign(d)}${Math.abs(d).toFixed(1)} points against 5 sessions before`);
     drawBreadth = () => lineChart($('.cv', box), { label, dates, range: [0, 100], ticks: [0, 30, 50, 70, 100], base: 50, fy: x => x + '%', ft: x => x.toFixed(1) + '%',
       bands: [{ lo: fl(70), hi: fl(100), fill: 'rgba(8,153,129,.07)' }, { lo: fl(0), hi: fl(30), fill: 'rgba(242,54,69,.07)' }, { lo: fl(0), hi: a, fill: 'rgba(23,52,140,.08)' }],
       series: [{ n: ST.brk, a, c: col, w: 1.8, tip: true }], axis: 'brp' });
@@ -543,7 +554,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     $$('#tmvp button').forEach(x => { const on = x.dataset.p === ST.tmp; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) });
     if (!rows) { $('#tmvb').innerHTML = waiting; return }
     const m = M.movers(rows, ST.tmp), mx = Math.max(...[...m.up, ...m.down].map(r => Math.abs(r.ret[ST.tmp] as number))) || 1;
-    const row = (r: M.Row) => { const v = r.ret[ST.tmp] as number; return `<div class="tmv-r" tabindex="0" role="button" data-t="${esc(r.t)}" aria-label="${esc(r.t)}, ${esc(r.name)}, ${M.pct(v)}, open in Terminal" title="${esc(r.t)}${DOT}${esc(r.name)}${DOT}${M.pct(v)}"><span class="tk">${esc(r.t)}</span><div class="tmv-t"><i class="${v >= 0 ? 'pos' : 'neg'}" style="width:${Math.max(1.5, (Math.abs(v) / mx) * 50)}%"></i></div><b class="${v >= 0 ? 'pos' : 'neg'}">${M.pct(v)}</b></div>` };
+    const row = (r: M.Row) => { const v = r.ret[ST.tmp] as number; return `<div class="tmv-r" tabindex="0" role="button" data-t="${esc(r.t)}" aria-label="${esc(r.t)}, ${esc(r.name)}, ${pct(v)}, open in Terminal" title="${esc(r.t)}${DOT}${esc(r.name)}${DOT}${pct(v)}"><span class="tk">${esc(r.t)}</span><div class="tmv-t"><i class="${v >= 0 ? 'pos' : 'neg'}" style="width:${Math.max(1.5, (Math.abs(v) / mx) * 50)}%"></i></div><b class="${v >= 0 ? 'pos' : 'neg'}">${pct(v)}</b></div>` };
     $('#tmvb').innerHTML = `<div class="tmv-l"><div class="tmv-g" aria-label="Top gainers">${m.up.map(row).join('') || '<div class="tmv-none">No stock up</div>'}</div><div class="tmv-g" aria-label="Top losers">${m.down.map(row).join('') || '<div class="tmv-none">No stock down</div>'}</div></div><div class="tmv-f"><span>${m.count} stocks${DOT}${m.ups} up / ${m.downs} down</span><span>${ST.tmp === 'C' && ST.tmr ? esc(M.rangeLabel(ST.tmr.a, ST.tmr.b)) : 'All stocks'}</span></div>`;
     $('#tmvs').textContent = 'All stocks' + DOT + 'by return';
     $$('#tmvp button').forEach(x => { const on = x.dataset.p === ST.tmp; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) });
@@ -562,12 +573,12 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     const top = M.foreignTop(rows, ST.ff), mx = Math.max(...top.buy.map(r => r.fnet[ST.ff] as number), ...top.sell.map(r => -(r.fnet[ST.ff] as number)), 1);
     const W = (v: number) => Math.max(3, (Math.abs(v) / mx) * 100).toFixed(1) + '%', pb = per.buy + per.sell > 0 ? (per.buy / (per.buy + per.sell)) * 100 : 50;
     const pairs = Array.from({ length: Math.max(top.buy.length, top.sell.length) }, (_, i) => [top.buy[i], top.sell[i]] as const);
-    out.innerHTML = `<div class="pd-kpis"><div class="kpi"><span>Foreign buy</span><b>${M.rp(per.buy)}</b></div><div class="kpi"><span>Foreign sell</span><b>${M.rp(per.sell)}</b></div><div class="kpi"><span>Net</span><b class="${M.cls(per.net)}">${M.rp(per.net, true)}</b></div></div>
+    out.innerHTML = `<div class="pd-kpis"><div class="kpi"><span>Foreign buy</span><b>${rp(per.buy)}</b></div><div class="kpi"><span>Foreign sell</span><b>${rp(per.sell)}</b></div><div class="kpi"><span>Net</span><b class="${cls(per.net)}">${rp(per.net, true)}</b></div></div>
       <div class="ff-split" role="img" aria-label="Buy ${pb.toFixed(1)}%, sell ${(100 - pb).toFixed(1)}%"><i style="width:${pb}%;background:var(--up)"></i><i style="flex:1;background:var(--down)"></i></div>
       <div class="ff-sl"><span>Buy ${pb.toFixed(1)}%</span><span>Sell ${(100 - pb).toFixed(1)}%</span></div>
       <div class="ff-ch"><span>Net buy</span><span>Net sell</span></div>
-      ${pairs.map(([b, s]) => `<div class="ff-r">${b ? `<span class="tk">${esc(b.t)}</span><b class="up">${M.amount(b.fnet[ST.ff])}</b><div class="bar l"><i style="width:${W(b.fnet[ST.ff] as number)}"></i></div>` : '<span class="tk"></span><b></b><div class="bar l"></div>'}${s ? `<div class="bar r"><i style="width:${W(s.fnet[ST.ff] as number)}"></i></div><b class="down s">${M.amount(s.fnet[ST.ff])}</b><span class="tk r">${esc(s.t)}</span>` : '<div class="bar r"></div><b class="down s"></b><span class="tk r"></span>'}</div>`).join('')}
-      <div class="ff-f"><span>Regular board${DOT}${esc(M.rangeLabel(per.from, to))}${over ? ' (broker data to ' + esc(M.dateLabel(to)) + ')' : ''}</span><span>Market net <b class="${M.cls(per.net)}">${M.rp(per.net, true)}</b></span></div>`;
+      ${pairs.map(([b, s]) => `<div class="ff-r">${b ? `<span class="tk">${esc(b.t)}</span><b class="up">${amount(b.fnet[ST.ff])}</b><div class="bar l"><i style="width:${W(b.fnet[ST.ff] as number)}"></i></div>` : '<span class="tk"></span><b></b><div class="bar l"></div>'}${s ? `<div class="bar r"><i style="width:${W(s.fnet[ST.ff] as number)}"></i></div><b class="down s">${amount(s.fnet[ST.ff])}</b><span class="tk r">${esc(s.t)}</span>` : '<div class="bar r"></div><b class="down s"></b><span class="tk r"></span>'}</div>`).join('')}
+      <div class="ff-f"><span>Regular board${DOT}${esc(M.rangeLabel(per.from, to))}${over ? ' (broker data to ' + esc(M.dateLabel(to)) + ')' : ''}</span><span>Market net <b class="${cls(per.net)}">${rp(per.net, true)}</b></span></div>`;
   }
 
   /* ===================== F1: the Custom period popover (one, placed under the Custom button pressed) ===================== */
@@ -660,13 +671,12 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     });
     const select = (t: string, kb = false) => {
       ST.sel = ST.sel === t ? null : t; tileFocus = t; hideTileTip(); renderTree();
-      // from the keyboard the popover's action takes the focus (QA 2026-11-15); Escape returns to the tile
-      if (kb && ST.sel) (tm().querySelector('.pop [data-act=term]') as HTMLElement | null)?.focus({ preventScroll: true });
+      // from the keyboard the title row's "Open TICK in Terminal" takes the focus (QA 2026-11-15, the popover's action
+      // before decision 3A); Escape clears the selection and returns to the tile
+      if (kb && ST.sel) $('#mapterm').focus({ preventScroll: true });
     };
     tm().addEventListener('click', e => {
       const el = e.target as HTMLElement;
-      if (el.closest('.pop [data-act=term]')) { openTerminal(ST.sel); return }
-      if (el.closest('.pop')) return;
       const t = el.closest('.tile') as HTMLElement;
       if (t) select(t.dataset.t as string); else if (ST.sel) { ST.sel = null; renderTree() }
     });
@@ -683,12 +693,13 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     tm().addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;
       const t = (e.target as HTMLElement).closest('.tile') as HTMLElement | null;
-      if (t && !(e.target as HTMLElement).closest('.pop')) showTileTip(t.dataset.t as string, e.clientX, e.clientY); else hideTileTip();
+      if (t) showTileTip(t.dataset.t as string, e.clientX, e.clientY); else hideTileTip();
     });
     tm().addEventListener('pointerleave', hideTileTip);
     $('#tmvb').addEventListener('click', e => { const r = (e.target as HTMLElement).closest('.tmv-r') as HTMLElement; if (r) openTerminal(r.dataset.t as string) });
     $('#tmvb').addEventListener('keydown', e => { const r = (e.target as HTMLElement).closest('.tmv-r') as HTMLElement; if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openTerminal(r.dataset.t as string) } });
     $('#termbtn').addEventListener('click', () => openTerminal(ST.sel));
+    $('#mapterm').addEventListener('click', e => openTerminal((e.currentTarget as HTMLElement).dataset.t || ST.sel));
     $('#datebtn').addEventListener('click', e => { e.stopPropagation(); dateMenu($('#datepop').hidden) });
     $('#datepop').addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest('.menu-item') as HTMLElement; if (!b) return;
@@ -740,7 +751,8 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       if (!cpop.hidden && !cpop.contains(e.target as Node)) closeCustom();
       if (!$('#datepop').hidden && !$('#datepop').contains(e.target as Node)) dateMenu(false);
       if (ST.open && !$('#unipop').contains(e.target as Node)) setUniMenu(false);
-      if (ST.sel && !e.composedPath().includes(tm())) { ST.sel = null; renderTree() }   // a click outside the map closes its popover
+      // a click outside the map clears its selection (its title row's Terminal button excepted)
+      if (ST.sel && !e.composedPath().some(x => x === tm() || x === $('#mapterm'))) { ST.sel = null; renderTree() }
     });
     // the charts and the map follow their box (every breakpoint); the state stays
     // QA 2026-11-15 (B2): card headers and the OHLC row fit what they hold, measured on every size change

@@ -30,8 +30,20 @@ export const bindLayout = () => {
 /** the setup panel as the user left it (ml.panel) */
 export const restorePanel = () => { try{ if(localStorage.getItem('ml.panel')==='0') document.body.classList.add('bcol') }catch(e){} };
 export const BX = () => document.body.classList.contains('bx');
-export const setExpanded = (on: boolean) => { document.body.classList.toggle('bx', on); renderNav(); };
-export const bindFocusEscape = () => document.addEventListener('keydown', e => { if(e.key==='Escape' && BX() && $('menu').hidden) setExpanded(false) });
+/* the builder in focus mode is the page's builder dialog (EXEC-UI-CONSISTENCY decision 4: not an expand window, it keeps
+   its own frame): closed by its collapse button, Esc or a click on the dimmed page (#bdrop); the focus stays inside it
+   while it is open and goes back to its button when it closes */
+export const setExpanded = (on: boolean) => { const was = BX(); document.body.classList.toggle('bx', on); renderNav();
+  if (was && !on && document.activeElement && !(document.activeElement as HTMLElement).closest?.('.builder')) ($('expandBtn') as HTMLElement | null)?.focus({ preventScroll:true }) };
+const FOCUSABLE = 'button:not([disabled]),select:not([disabled]),input:not([disabled]),textarea,a[href],[tabindex="0"]';
+export const bindFocusEscape = () => document.addEventListener('keydown', e => {
+  if(e.key==='Escape' && BX() && $('menu').hidden) setExpanded(false);
+  else if(e.key==='Tab' && BX() && $('cw').hidden){ const b = document.querySelector('.builder') as HTMLElement | null; if(!b) return;
+    const f = [...b.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => x.offsetParent !== null); if(!f.length) return;
+    const a = document.activeElement as HTMLElement | null;
+    if(!a || !b.contains(a)){ e.preventDefault(); f[0].focus(); return }
+    if(e.shiftKey && a === f[0]){ e.preventDefault(); f[f.length-1].focus() } else if(!e.shiftKey && a === f[f.length-1]){ e.preventDefault(); f[0].focus() } }
+});
 
 /* ---- theme (Tahap D, decision 2a): the page follows EDGE's one theme, the shell's key as the Screener and the Radar
    read it; the design's own theme button is gone. A change in the shell (another frame of the same origin) arrives as a
