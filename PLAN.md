@@ -1683,7 +1683,13 @@ Breadth heatmap table (kiri heatmap kartu, kanan tabel saham biasa), Breadth by 
 Advancers and decliners (kiri batang naik/tetap/turun kartu, kanan tabel), Stock detail (kiri hitungan per sektor, kanan tabel
 saham vs EMA) — `EDGE_mockup_sector_br_windows.html`. User 2026-12-13: sumbu Y kanan terlalu jauh, mepet tepi panel → label sumbu kanan langsung
 di samping area plot (nama garis pindah ke legend); bingkai hitam muncul saat chart diklik → cincin fokus chart hanya setelah Tab,
-warnanya biru muda, tidak pernah hitam (berlaku semua jendela Sector). v2 dikirim, menunggu konfirmasi. (b) baris tabel paling banyak dua
+warnanya biru muda, tidak pernah hitam (berlaku semua jendela Sector).
+Legend hover = opsi 8 "spotlight" (user 2026-12-13: "8 aja"; CHART_INTERACTIONS.md C16): hover item legend menebalkan garisnya di
+chart, garis lain dan item legend lain memudar, tanpa pill/bayangan; diterapkan di semua mockup.
+**Final** (user 2026-12-13: "finalize all sub panel"): semua mockup jendela expand Sector Analysis final — Cumulative return,
+Overview (Momentum, Sector × horizon, Market map), Relative strength (5), Rotation (4), Pair matrix (4), Breadth (5). Langkah
+berikutnya: pembangunan di aplikasi (`apps/edge-bff/sector`), menunggu go user; yang perlu dicek dulu: data publisher Sector untuk
+bobot dan kontribusi per saham, rotasi dan EMA per saham. (b) baris tabel paling banyak dua
 baris teks; (c) setiap chart kuadran punya judul sumbu X dan Y ("kalau dia quadrant, jangan lupa tambahkan Y dan X axis
 title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konfirmasi.
 

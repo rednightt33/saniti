@@ -178,6 +178,15 @@ the glide), the arithmetic by `terminal/tests/data/smooth_nav.test.ts` and `sect
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
 
+**C16. Legend hover: spotlight (the standard).** The user, 2026-12-13, choosing from ten options
+(`EDGE_options_legend_hover.html`): "8 aja". Pointing at a legend item draws its series thicker on the chart and fades the
+other series (to about 15 %) and the other legend items (to 40 %); leaving the legend restores them all. The hovered item
+itself only darkens its text: no background, no border, no shadow, no pill (the white pill with a shadow was a button's
+generic hover leaking into a legend). A click still hides or shows the series (decision 10). A legend of colour keys that
+names no series (a heat or treemap scale) has no spotlight. It reaches the series on the right axis too (IHSG beside
+breadth). Where it holds now: the Sector Analysis expand-window mockups (SECTOR-SUBPANEL-WINDOWS); the live legends
+(`shared/legend.ts`, Opsi 1 grey fill today) follow when those windows are built.
+
 ## 3. How a chart uses the module
 
 ```ts
