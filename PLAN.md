@@ -1649,3 +1649,5 @@ dicatat (2026-12-13): "setiap ticker punya kriteria broker strength-nya masing-m
 kombinasi (kelompok broker × jenis investor × kondisi K1/K2/K0+K1/K0+K2 × filter SMA × holding) dijembrengkan, lalu
 yang forward return-nya baik, win rate-nya baik dan sampelnya cukup menjadi kriteria Broker Strength ticker itu (contoh
 user: BBCA mungkin cocok dengan Institusi-Asing K0 atau K1); tidak ada satu kriteria untuk semua saham.
+Batas rata-rata return (user 2026-12-13, "Nomor 2, oke"): rata-rata return aturan >= 0,33 × ATR(14)% × √holding (rata-rata
+atas sinyal aturan itu), menggantikan 5% tetap; syarat lain tetap (>= 20 sinyal, menang > 60%).
