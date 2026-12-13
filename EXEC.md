@@ -21121,3 +21121,16 @@ telegram-trigger) → upload postgres-memory-cron dengan jadwal baru → cek tic
 telegram-monitor 52, telegram-trigger 18. Belum ada yang dideploy; menunggu konfirmasi user untuk tiap langkah rilis.
 Sesudah rilis: hapus variabel `PG_RESTART_TIMES_WIB` (tidak dibaca lagi), `DATABASE_SCHEMA.md` dan `DATABASE_CHANGELOG.md`
 dari database live, baris `APPLIED.sha256`.
+
+## EXEC-SMOOTH-SCATTER — scatter dengan zoom yang benar-benar halus (opsi B, dicatat 2026-12-13; belum dieksekusi)
+
+**Asal (user 2026-12-13, verbatim):** "Gak ada bedanya coy. Coba propose deh satu HTML yang sifatnya scatterplot selain ready
+view lightweight yang bisa dikasih animasi smoothness. Kalau di zoom in atau zoom out," → usulan
+`EDGE_proposal_smooth_scatter.html` (kiri: beta sekarang; kanan: usulan) → **"Catat kita akan pakai opsi B ya untuk
+scatterplot. Now propose ini mau di apply di panel/ sub panel mana"**.
+
+**Opsi B (usulan kanan):** luncuran ±350 ms ease-out (bukan 70 ms); grid ikut bergeser bersama titik, angka sumbu baru muncul
+perlahan dan yang lama memudar (tanpa loncatan saat skala berganti); titik membesar sedikit saat zoom in (dibatasi); digambar
+di canvas; lempar, Ctrl + kotak, klik 2x dan Reset tetap meluncur.
+
+**Status:** daftar panel diusulkan ke user 2026-12-13 (Module | Tab | Panel | Sub panel); menunggu pilihan panel dan go.
