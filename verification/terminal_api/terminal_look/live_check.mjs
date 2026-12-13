@@ -56,6 +56,10 @@ for (const t of ['BBRI', 'IHSG']) if (existsSync(join(DATA, `ix_${t}_15m.json`))
 }
 const dayB = d => Date.parse(d + 'T02:00:00Z') / 1000;                   // a daily bar's open (09:00 WIB)
 const nextDay = (d, k = 1) => new Date(Date.parse(d + 'T00:00:00Z') + k * 86400000).toISOString().slice(0, 10);
+/* the pages' date stands at 15:00 WIB of the session after X and runs on from there: edge-bff (and serve.mjs) serve the
+   bars from the page's `since`, three days before its now (data/liveFeed.ts SINCE_SECONDS), so a clock left at the day
+   the check runs drops the cut data once it is three days old and every live check fails (ERRORS M672) */
+const SHIFT = Date.parse(nextDay(X) + 'T08:00:00Z') - Date.now(), now = () => Date.now() + SHIFT;
 let seq = 1;
 /* solution B: a bar's link p is the open of the bar before it in the data's own sequence (every stored session and 15m
    bar of DATA, the cut ones included, and the bars made here) */
@@ -81,7 +85,13 @@ console.log(`live_check: ${SP}; session ${X} arrives live (${LIVE.bars.length} b
 const b = await playwright.chromium.launch();
 const errs = [];
 async function open(tf, extra = {}, more = {}) {
-  const ctx = await b.newContext({ viewport:{ width:1440, height:900 }, ...more }), p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport:{ width:1440, height:900 }, ...more });
+  // only the date moves (Date.now and new Date()): timers, animation frames and performance marks stay the browser's own
+  await ctx.addInitScript(shift => {
+    const D = Date, real = D.now.bind(D);
+    globalThis.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(real() + shift) } static now() { return real() + shift } };
+  }, SHIFT);
+  const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(`${tf} ${e.message} ${(e.stack || '').split('\n').slice(1, 4).join(' < ')}`));
   // a failed load is named by its address (the console's own line does not say which); other console errors count as they are
   p.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errs.push(`${tf} console ${m.text()}`) });
@@ -182,7 +192,7 @@ const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
 
   // the countdown to the candle's close (the user 2026-12-11: "detik to candle close"): the bar's end plus the feed's
   // delay, a second label under the price on the axis, one block with it; gone when the bar is closed or has no end
-  const endIn = s => Math.floor(Date.now() / 1000) + s - 600;
+  const endIn = s => Math.floor(now() / 1000) + s - 600;
   const noCd = await p.evaluate(() => __terminalLive.close.text());
   LIVE.push([{ ...up, e:endIn(3215), seq:seq++ }]);
   const cdShown = await until(p, () => /^53:3[0-5]$/.test(__terminalLive.close.text()), null, 3000);

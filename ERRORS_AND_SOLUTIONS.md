@@ -8980,6 +8980,38 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M673 — Terminal Broker inventory: dragging its Y axis no longer changes the scale both ways, and a double-click does not give it back (found 2026-12-13 on `main` `4b3f1fa7`; OPEN, cause not verified; asked as UD232)
+
+- **Symptom:** `verification/terminal_api/terminal_look/look_check11.mjs` fails its UD188 item "inv Y axis (d1440)" and
+  "(d1152)": "a drag down and up both change the scale, a double-click gives it back"; the axis labels read
+  `−5M 0`, `−10M 0`, `−6M −4M −2M 0`, `−6M −4M −2M 0` (the last two equal, so the double-click did not restore the
+  first). The same failure on a build of `main` `4b3f1fa7` itself and on this branch after its merge; the other items of
+  the check pass.
+- **Cause (suspected, not verified):** main's smooth axes changed after UD188 was checked (EXEC-TERMINAL-SMOOTH-NAV
+  `b5dd2bfc`, EXEC-SMOOTH-ALL `8404d989`, `2fccf0c7` "an auto-fitted value axis narrows as fast as it widens"). The check
+  that would confirm it: the same look check on the commits before and after each of them.
+- **Class:** every value axis of a Terminal panel that is dragged by hand and given back by a double-click (Broker
+  inventory, Institutional vs Retail, the Flow panes) once the smooth axis owns its scale.
+- **Status:** OPEN; not this session's change and not touched by it; the user asked whether to bisect and fix (UD232).
+
+### M672 — The Terminal's live candle check failed on every run three days after its data, whatever the code (found 2026-12-13; fixed on the branch in this commit, tested by its author only)
+
+- **Symptom:** `verification/terminal_api/terminal_look/live_check.mjs` passed on 2026-12-11 and failed on 2026-12-13 on
+  both the merged branch and the commit before the merge: "daily: the live session is the newest candle" got the stored
+  2026-12-09 candle instead of the live 2026-12-10 one, and no live badge.
+- **Verified cause:** the page asks the live stream for the bars from `since` = its now minus three days
+  (`apps/edge-bff/terminal/src/data/liveFeed.ts` `SINCE_SECONDS`), and the stand-in (`serve.mjs`), like edge-bff, serves
+  only bars from `since`. The check's live bars are its real data's newest session (2026-12-10), so from 2026-12-13 the
+  stream held none. A first fix with Playwright's clock (`clock.setSystemTime`) moved the timers and performance marks
+  too: the rebuild's timing marks were empty and the view was read before it settled.
+- **Class:** a browser check that serves fixed-date real data through an endpoint that filters by the page's own clock
+  (the live stream's `since`; any later "recent" window). Not this class: the look checks that read files by name.
+- **Solution:** the check moves only the page's date (`Date.now` and `new Date()`, by `addInitScript`) to 15:00 WIB of
+  the session after its data's newest one; timers, frames and performance marks stay the browser's own; the countdown's
+  bar end uses the same shifted clock. Run on the merged build 2026-12-13: PASS (rebuild 64 ms daily, 30 ms 15M).
+- **Status:** fixed on the branch, tested by its author only.
+- **Lesson:** a check whose data has a date sets the page's date to that data, not to the day it runs.
+
 ### M671 — The documented Overview republish (mode variable, then Run Now) ran the daily mode (2026-12-11; records corrected, no code; the republish waits for the user's deploy confirmation, UD230; numbered M663 until the merge of `main` `4b3f1fa7` on 2026-12-13)
 
 - **Symptom:** after the re-pull of PPGL, PSSI, BMAS and RDTX (UD219) the Market Overview was to be republished (UD230,
