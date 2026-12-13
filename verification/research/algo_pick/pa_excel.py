@@ -77,19 +77,25 @@ for t in tickers:
                 cell.number_format = fmt; cell.font = AG if (n < MIN_N and metric != 'n') else A
                 if i == 0: cell.fill = BASEF
         r += len(CONDS) + 2
-    # the difference to the baseline, as formulas on the 20-session and PA-exit blocks
+    # the difference to the baseline, as formulas that find their rows by name (absolute ranges), so sorting or filtering
+    # the block in Excel keeps every cell right; the colours are conditional formats, so they follow the values
+    from openpyxl.formatting.rule import FormulaRule
     for metric, title in (('f20', 'Selisih return 20 hari terhadap pembanding (rumus)'), ('pa_exit', 'Selisih keluar price action sell terhadap pembanding (rumus)')):
-        r = block(ws, r, title, metric, PCT); src = pos[metric]
-        for i, cnd in enumerate(CONDS[1:], 1):
-            ws.cell(r + i - 1, 1, NICE[cnd]).font = A
+        r = block(ws, r, title, metric, PCT); src = pos[metric]; a0, a1 = src, src + len(CONDS) - 1
+        for i, cnd in enumerate(CONDS[1:]):
+            ws.cell(r + i, 1, NICE[cnd]).font = A
             for j in range(5):
-                col = get_column_letter(2 + j); cell = ws.cell(r + i - 1, 2 + j)
-                cell.value = f'=IF(OR({col}{src + i}="",{col}{src}=""),"",{col}{src + i}-{col}{src})'
+                col = get_column_letter(2 + j); cell = ws.cell(r + i, 2 + j)
+                look = f'INDEX(${col}${a0}:${col}${a1},MATCH($A{r + i},$A${a0}:$A${a1},0))'
+                cell.value = f'=IF(OR({look}="",${col}${a0}=""),"",{look}-${col}${a0})'
                 cell.number_format = PCT
                 n = int(cnt.get((cnd, F[j]), 0)); cell.font = AG if n < MIN_N else A
-                if n >= MIN_N and not np.isnan(stats[metric].get((cnd, F[j]), np.nan)) and not np.isnan(stats[metric].get(('BASE (no BS)', F[j]), np.nan)):
-                    d = stats[metric][(cnd, F[j])] - stats[metric][('BASE (no BS)', F[j])]
-                    cell.fill = POS if d > 0 else NEG
+        rng = f'B{r}:F{r + len(CONDS) - 2}'
+        # colour only where the combination has at least MIN_N signals (looked up by name in the count block)
+        nb0, nb1 = pos['n'], pos['n'] + len(CONDS) - 1
+        enough = f'INDEX(B${nb0}:B${nb1},MATCH($A{r},$A${nb0}:$A${nb1},0))>={MIN_N}'
+        ws.conditional_formatting.add(rng, FormulaRule(formula=[f'AND(ISNUMBER(B{r}),B{r}>0,{enough})'], fill=POS))
+        ws.conditional_formatting.add(rng, FormulaRule(formula=[f'AND(ISNUMBER(B{r}),B{r}<0,{enough})'], fill=NEG))
         r += len(CONDS) + 1
     ws.freeze_panes = 'B3'
     # summary: the best and the worst combination by 20 sessions (at least MIN_N signals), and the pooled favourite
