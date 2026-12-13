@@ -158,8 +158,9 @@ frame by frame with exp(-dt/tau) (tau 70 ms, the same feel at 60 Hz and at 144 H
 - **Ctrl (Cmd) + drag** draws a box in C14's blues; the dates and the values inside it (a scatter: both axes) fill the view in
   a glide. A Ctrl-click (a box under 8 px) stays a click.
 - **An axis**: a drag stretches it at once (C4); a double-click glides it back (C5); the reset control glides every axis back.
-- **An auto-fitted value axis** (lightweight-charts) glides while the view moves (each series' range: 50 ms while it widens, so
-  no candle is cut, 160 ms while it narrows, so the axis does not pulse).
+- **An auto-fitted value axis** (lightweight-charts) glides while the view moves, 50 ms both ways (each series' range; the user
+  2026-12-13 "B" after the mockup of options A, B, C: the guide's 160 ms while narrowing left an indicator pane's bars short
+  for about a second after a zoom in, e.g. FL53 Alpha Frequency Analyzer).
 - **With reduced motion** (the system's setting) a zoom, a box or a reset is there at once and nothing glides on.
 - A press stops a glide where it is; a range set by the page (a timeframe, a synced chart, new data) is taken as the view.
 Where it lives: `shared/chart-zoom.ts` (`dateZoom`, `scatterZoom`: every hand-drawn chart of the Terminal's right panel

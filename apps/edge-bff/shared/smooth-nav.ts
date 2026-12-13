@@ -8,8 +8,8 @@
    - Ctrl (Cmd) + drag draws a box: the dates and the prices inside it fill the view;
    - a drag or a wheel on a price axis zooms that axis (by hand), a double-click gives it back to the auto-fit;
    - a drag on the date axis zooms the dates, a double-click gives the chart's first view back;
-   - the auto-fitted price axes follow a moving view smoothly instead of snapping (each series' range glides: fast while
-     it widens, so no candle is cut, slowly while it narrows, so the axis does not pulse).
+   - the auto-fitted price axes follow a moving view smoothly instead of snapping (each series' range glides, 50 ms both
+     ways since the user's "B" of 2026-12-13).
    Touch stays with the library (a sideways drag, a pinch). The view is a logical range (bar numbers): `tgt` is where it
    goes, `cur` what is drawn; `cur` chases `tgt` with exp(-dt/tau), the same at 60 Hz and 144 Hz, and the frame loop
    runs only while something moves. A range set by other code (a timeframe button, a synced chart) is taken as is.
@@ -22,7 +22,8 @@ export const NAV = {
   ZOOM_STEP: 0.18,        // one wheel notch (100 px) zooms by 18 %
   AXIS_SPEED: 0.005,      // per px: an axis drag
   Y_TAU_EXPAND: 50,       // ms: an auto-fitted price axis widening
-  Y_TAU_SHRINK: 160,      // ms: an auto-fitted price axis narrowing
+  Y_TAU_SHRINK: 50,       // ms: an auto-fitted price axis narrowing: as fast as widening (the user 2026-12-13 "B": the guide's
+                          // 160 ms left the bars of a pane short for about a second after a zoom in, e.g. FL53 Alpha Frequency Analyzer)
   MIN_SPAN: 8,            // the fewest bars a zoom shows
   KEEP_BARS: 5,           // bars that always stay on screen when the view is moved past the data
   BOX_MIN: 8,             // px: a smaller Ctrl box is a click

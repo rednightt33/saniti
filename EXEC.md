@@ -21067,4 +21067,10 @@ dengan zoom Sector Performance, map_select), Leaderboard 44, Broker P&L 116; Ter
 look_check11 174 lulus (satu gagal dan berhenti di titik yang sama dengan build tanpa perubahan: data uji tanpa panel
 Broker inventory); jendela Foreign × Domestic dengan data beta (opsi 2 terukur).
 
+**Sumbu nilai setelah zoom (user 2026-12-13):** "Salah satu lagi ... alpha frequency analyzer ... Ketika saya zoom in, alpha
+frequency analyzer takes time untuk display high of the bar chart. Apakah memang visual ini karna smooth ini?" Jawaban: ya,
+sumbu nilai otomatis menyempit pelan (160 ms, angka panduan) sehingga batang panel indikator ±1,2 detik baru penuh (diukur di
+mockup `EDGE_mockup_axis_ABC.html`: 0 beta ±1.230 ms, A ±545, B ±545, C ±310). Pilihan user: **"B"** (cepat ke dua arah,
+50 ms): `shared/smooth-nav.ts` `Y_TAU_SHRINK` 160 → 50.
+
 **Status:** dibangun 2026-12-13 di branch; deploy beta menunggu konfirmasi user.
