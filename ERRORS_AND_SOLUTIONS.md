@@ -10352,6 +10352,11 @@ in its staleness check.
   rerun requested 201); the investigation deferred, trigger: the user's go or the next red after it. The re-run
   (attempt 2) passed: run 48961647757 completed `success` at 11:24 UTC, every job green, so `6c01b79f` is green and the
   failure is the flaky test again, not the commit.
+- **Recurred again 2026-12-13 (the deferral's trigger, "the next red after it"):** CI on `main` at `c2ef53be` (run
+  49084501727, job 150986808657, edge-bff "Backend tests"): the same test at `tests/test_live_terminal_locked.py:74`,
+  `Locator.wait_for: Timeout 5000ms exceeded` after its reruns (1 failed, 1,447 passed). The commit changed nothing under
+  `apps/edge-bff` (EXEC-PG-EVICT: telegram-monitor, telegram-trigger, scripts and records; edge-bff's deployment was
+  SKIPPED). The job was re-run the same day; the investigation is asked again (register UD208).
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
