@@ -1620,3 +1620,28 @@ langsung secara menyeluruh."
    `corp_actions.css:135`). User 2026-12-13 (SS kotak merah sepanjang tepi kolom): "expand kolom hanya berlaku kalua mouse
    hove rke titik ini; seharusnya kalua hover ke whole kolom yang kotak merah juga berlaku" → area tarik di tepi kolom
    sepanjang tinggi tabel (header dan baris), bukan hanya header.
+
+## SECTOR-SUBPANEL-WINDOWS — jendela expand sub panel Sector Analysis seperti Leaderboard (dicatat 2026-12-13; mockup, belum dibangun)
+
+User 2026-12-13: "setiap subpanel tersebut tidak represent atau tidak bisa membantu user ... tidak ada ticker yang di-show"; "Kita
+akan go satu persatu, mulai dari tab overview cumulative return". Pola jendela Cumulative return disetujui: "Ok lock it"
+(mockup statis di scratchpad sesi, `EDGE_mockup_sector_cumret_window_v2.html`). Daftar wajib untuk setiap sub panel Sector
+Analysis berikutnya (user: "ini dicatat ya, karena saya tidak mau mengulang lagi ... supaya di-apply ke subpanel sektor
+analisis lainnya"):
+
+1. Interaktif penuh seperti jendela sub panel Leaderboard; isinya menunjukkan ticker (saham penggerak), bukan hanya agregat sektor.
+2. Tanpa kartu KPI; tanpa footer "How to read".
+3. Pembatas kiri|kanan dan chart|tabel bisa ditarik (tarik, panah, klik dua kali = ukuran awal); tombol Enlarge/Shrink table.
+4. Tabel kiri: klik = pilih; Ctrl+klik = tambah/hapus pembanding sebagai series berwarna (chip legend dengan ×).
+5. Chart sesuai CHART_INTERACTIONS.md: zoom halus, geser dengan lempar, Ctrl kotak zoom, klik dua kali reset, hover garis
+   bantu + chip sumbu + tooltip, dan regangkan sumbu (tahan klik kiri di sumbu Y / sumbu bawah lalu tarik; klik dua kali di
+   sumbu = otomatis).
+6. Saat di-zoom, tabel menghitung ulang / hanya berisi yang terlihat.
+7. Tabel: sort multi (Shift), catatan "Sorted by … · Clear sort" dengan Clear sort biru (`var(--blue)`, seperti `.lnk`
+   Leaderboard), lebar kolom dari tepi kolom sepanjang tabel, baris ↔ chart, hover = pratinjau.
+8. Rail filter = baris `.fw-k` jendela Leaderboard (padding 10px 18px, gap 8px 18px, `.seg.sm` 22 px, pilihan hitam); lebar
+   awal panel kiri seperti `.fw-c` Leaderboard (minmax(340px, .9fr) : 1.2fr).
+
+Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
+`EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13, menunggu konfirmasi user). Terbuka: data publisher Sector
+untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.
