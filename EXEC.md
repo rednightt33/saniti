@@ -21193,3 +21193,92 @@ It covers the three steps asked: (1) push `main` (edge-bff beta, screener-worker
 fixed-income-price-cron); (2) uploads of terminal-api, terminal-publisher, idx-intraday-cron, stockbit-updater and
 postgres-memory-cron; (3) broker-pnl-worker: a 1 GB volume at `/cache`, `BROKER_PNL_CACHE_DIR=/cache`,
 `BROKER_PNL_CACHE_DIR_BYTES=400000000`, `BROKER_PNL_DOWNLOAD_CONCURRENCY=16`, and its upload.
+
+## EXEC-SIGNAL-ENGINE — mesin sinyal per saham di Postgres terpisah; angle pertama price action × Broker Strength (rencana 2026-12-13; menunggu go user)
+
+**Asal (kata-kata user 2026-12-13):** "goal-nya setiap hari setelah data di-update, maka akan dilakukan scanning kira-kira
+signal apa saja yang eligible"; "Semua saham. Kalibrasi setiap minggu. ... di-store di Postgres ya, table. Tidak perlu
+ada alert chat Telegram dulu"; "Untuk signal trigger, baik yang sukses dan tidak, harus didokumentasi juga"; "Boleh buat
+Postgres terpisah saja. Karena Postgres yang saat ini digunakan untuk production"; "pakai service boleh, tapi kindly note
+bahwa ini adalah satu angle. Kemungkinan kita juga ada angle technical lainnya. Jadi, service ... harus flexible enough".
+Butir PLAN.md BS-PA-SIGNALS. Riset dasarnya: `verification/research/algo_pick/` (`fs_pa.py`, `findings/`).
+
+**Tujuan:** setiap hari bursa, setelah data broker dan harga dev ter-update, setiap saham dipindai dengan aturannya sendiri
+(buku aturan yang dikalibrasi mingguan); setiap pemicu dicatat, yang lolos aturan menjadi sinyal; setiap pemicu dan sinyal
+dilacak hasilnya (sukses maupun gagal). Belum ada Telegram dan belum ada tampilan EDGE.
+
+### Arsitektur
+
+- **Postgres baru `signal-db`** (service Railway terpisah di project yang sama, environment dev). Postgres produksi hanya
+  dibaca, dengan role baca-saja khusus (`signal_reader`, SELECT pada tabel sumber saja; migrasi kecil di DB produksi
+  untuk role-nya). Tidak ada yang ditulis ke DB produksi.
+- **Service baru `signal-engine`** (Python, folder `apps/signal-engine/`, GitHub-connected, watch path folder itu saja;
+  cron, bukan selalu menyala). Satu image, tiga perintah: `daily` (muat data baru, hitung pemicu, pindai, lacak hasil),
+  `calibrate` (mingguan), `backfill` (sekali, atau ulang untuk satu angle). Tiap run memegang advisory lock di DB
+  produksi saat membaca (AGENTS "Postgres memory", job panjang menyatakan diri) dan mencatat dirinya di `engine_run`.
+- **Dibuat umum, tidak khusus Broker Strength:**
+  - *Deret* (`series`): data harian per saham yang dipakai angle mana pun, dimuat oleh *loader* terdaftar
+    (`price.ohlcv`, `broker.net.<kelas>.<investor>`, nanti `tech.*`); satu tabel panjang (ticker, tanggal, kunci, nilai).
+  - *Angle*: modul Python dengan tiga fungsi: daftar variasinya (spesifikasi JSON), pemicu per hari dari deret, dan fitur
+    yang dicatat bersama pemicu. Angle pertama `pa_bs` (price action × Broker Strength); angle teknikal nanti cukup
+    menambah modul dan loader, tanpa mengubah tabel.
+  - *Hasil* (5/10/20 hari, keluar price action sell) dan *kalibrasi* (statistik, kriteria, buku aturan) generik untuk
+    semua angle; kriteria disimpan sebagai JSON per run (sekarang: n >= 20, menang > 60%, rata-rata >= 5%, holding 5 dan 10).
+- **Point in time:** kalibrasi minggu W hanya memakai pemicu yang hasilnya selesai sebelum awal W; pindai harian memakai
+  buku aturan run terakhir; klasifikasi broker (`IDX_Broker_Profile`) disimpan sebagai snapshot per run (catatan: daftar
+  saat ini dipakai untuk masa lalu, keterbatasan yang sudah diketahui).
+
+### Tabel di `signal-db` (contoh baris dari BULL)
+
+1. `engine_run` — setiap run: `run_id`, jenis (`daily`/`calibrate`/`backfill`), angle, `data_until`, versi kode, mulai,
+   selesai, status, jumlah baris. Contoh: `412 · calibrate · pa_bs · 2026-12-12 · a1b2c3d · SUCCESS`.
+2. `series_daily` — (`ticker`, `trade_date`, `series_key`, `value`). Contoh: `BULL · 2026-04-16 · broker.net.inst.D ·
+   -1.84e9`; `BULL · 2026-04-16 · price.close · 262`.
+3. `variant` — satu baris per variasi: `variant_id`, `angle`, `spec` (JSON), `label`. Contoh:
+   `pa_bs:inst-D:K0+K1:none` → `{"trigger":"close>prev_high","trend":null,"bs":{"class":"Institutional-heavy",
+   "investor":"Domestic","window":50,"cond":"K0+K1","cmp_lag":5,"band_len":120,"band_sd":1,"k0_window":5}}`.
+4. `trigger_event` — **setiap pemicu, sukses atau gagal**: `event_id`, `ticker`, `variant_id`, `signal_date`,
+   `entry_date`, `entry_price`, `features` (JSON: close, high kemarin, SMA, BS hari ini, BS 5 hari lalu, batas band,
+   hari di bawah band), `ret_5`, `ret_10`, `ret_20`, `ret_pa_exit`, `pa_exit_date`, `win_5`, `win_10`, `outcome_status`
+   (`pending`/`complete`). Contoh: `BULL · pa_bs:inst-D:K0+K1:none · 2026-04-16 · 2026-04-17 · open · +11,1% · +2,0% ·
+   win_5 true · win_10 true · complete`; pemicu 2026-02-18: `-4,9% · -15,8% · false · false`.
+5. `variant_stats` — per run kalibrasi × saham × variasi × holding: `n`, `wins`, `win_rate`, `avg_ret`, `median_ret`,
+   `episodes` (pemicu yang berjarak >= holding hari; pemicu beruntun dihitung sekali), `first_signal`, `last_signal`,
+   `n_last_12m`, `avg_last_12m`. Contoh: `412 · BULL · pa_bs:inst-D:K0+K1:none · 5 · 20 · 14 · 70% · +7,9% · +5,2%`.
+6. `rule_book` — variasi yang lolos kriteria pada run itu: `run_id`, `ticker`, `variant_id`, `holding`, `status`
+   (`active`/`watch`/`dropped`), `reason`. Contoh: `412 · BULL · pa_bs:inst-D:K0+K1:none · 5 · active · lolos n 20,
+   menang 70%, rata-rata +7,9%`.
+7. `signal_daily` — pemicu hari itu yang cocok dengan aturan aktif: `signal_date`, `ticker`, `variant_id`, `holding`,
+   `rule_run_id`, salinan statistik aturan, `planned_entry_date`, `planned_exit_date`, `event_id` (hasilnya dibaca dari
+   `trigger_event` saat selesai). Contoh: `2026-04-16 · BULL · pa_bs:inst-D:K0+K1:none · 5 · 408 · 20/70%/+7,9% ·
+   2026-04-17 · 2026-04-24`.
+
+### Tahapan
+
+1. **Tahap 1, kode dan uji tanpa Railway:** `apps/signal-engine/` (loader, angle `pa_bs`, hasil, kalibrasi, pindai),
+   migrasi SQL `apps/signal-engine/migrations/`, tes satuan dan tes paritas: pada 54 saham riset, `trigger_event` dan
+   `variant_stats` sama dengan `fs_pa.py`. Dijalankan di container sesi pada data yang sudah ditarik.
+2. **Tahap 2, infrastruktur (konfirmasi deploy user):** buat `signal-db` dan `signal-engine` di Railway (dev); role
+   `signal_reader` di DB produksi; `.railway/railway.ts`, `PROJECT_CONTEXT.md`, `RAILWAY_CHANGELOG.md`.
+3. **Tahap 3, backfill semua saham:** muat deret 2018-2026 (agregat broker per saham × kelas × investor dihitung di DB
+   produksi per tahun, sekitar 9 juta baris hasil; pembacaan besar: cache dibuang otomatis oleh postgres-memory-cron),
+   lalu pemicu dan hasil semua variasi, lalu kalibrasi mingguan mundur 2021-2026 (buku aturan dan sinyal setiap minggu,
+   point in time). Laporan ke user: jumlah sinyal per minggu dan rekam jejaknya (Excel/HTML).
+4. **Tahap 4, harian otomatis:** cron `daily` setelah data broker hari itu termuat (dibaca dari log muatnya; tidak jalan
+   kalau data belum ada), cron `calibrate` mingguan (Sabtu). Laporan ke user setelah dua minggu berjalan.
+5. **Nanti (bukan bagian go ini):** tampilan EDGE, Telegram, angle teknikal berikutnya.
+
+### Biaya dan risiko
+
+- Satu Postgres tambahan dan satu service cron (biaya Railway); deret sekitar 9 juta baris + pemicu (perkiraan ratusan
+  ribu sampai beberapa juta baris per angle).
+- Pembacaan backfill dari DB produksi berat sekali di awal; harian kecil (satu hari data).
+- Hasil riset: aturan yang dipilih dari masa lalu belum terbukti berlanjut; mesin ini justru mencatat rekam jejak
+  majunya.
+
+### Pertanyaan terbuka untuk user (sebelum go)
+
+1. Kriteria `min sample 20` dihitung dari semua pemicu (termasuk hari beruntun) atau dari episode terpisah? Contoh BULL:
+   20 pemicu, beberapa di hari berurutan (14, 15, 16 April 2026).
+2. Saham dalam pindaian: `IDX_Stock_Universe` (empat huruf) seluruhnya, tanpa batas likuiditas?
+3. Retensi `series_daily` dan `trigger_event`: semua sejarah disimpan (usul) atau dibatasi?
