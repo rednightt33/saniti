@@ -1493,3 +1493,18 @@ harga dekat EMA50, IHSG di atas EMA50, RSI 46-54; pohon dangkal: harga dalam 34%
 saham mana yang diuji berikutnya dan bentuk ekspornya (indikator, preset Screener, atau kondisi Backtest). Pemicu: user
 meminta uji di saham lain. Uji pertama di saham lain (2026-12-13, `mm_signals.py` T1, 13 saham tanpa INDY, 2022-2026):
 tidak bertahan, +0,29% per trade setelah biaya 0,4% vs +0,94% bila masuk setiap hari.
+
+## MM-DETECT — siapa pemain besar dan apa yang mereka lakukan (riset 2026-12-13, untuk dieksplorasi lebih dalam)
+
+User 2026-12-13: "Oke, kamu tadi sudah bisa menjawab siapa pemain besar dan apa yang sudah mereka lakukan. Masukkan ini ke
+dalam catatan alongside with indie. Nanti kita akan explore catatan ini dan deep dive further." Riset hanya-baca
+(`verification/research/algo_pick/`: `mm_detect.py`, `mm_vocab.py`, `mm_signals.py`, `GROUPS_BULL_BIPI.md`, `charts/`):
+kursi = broker × jenis investor; kelompok yang bergerak searah ditemukan dengan statistically validated network
+(Tumminello dkk. 2012) dari broker summary saja. Temuan di 14 saham (2021-2026): (1) kelompok ritel (YP PD XC XL KK CC-D
+...) dan asing institusi (AK BK CC ZP TP, membeli di hari naik) muncul di hampir semua saham; (2) di BULL, BIPI, OASA,
+ITMA, COCO satu kelompok berhimpitan dengan broker pemegang saham ≥5% KSEI jauh di atas kebetulan (BULL p 0,0002, ITMA
+< 0,0001); (3) BULL dan BIPI punya pasangan cermin penjual-pembeli sekitar Rp 21-24 T (2021-2022) dengan susunan broker
+hampir sama di kedua saham (dugaan perputaran volume, belum dicek dengan saham beredar dan transfer di luar bursa);
+(4) fase ACC/MARKUP/DIST belum memberi sinyal (DIST hilang terhadap pembanding hari dekat puncak; tidak ada pemicu beli
+yang mengalahkan masuk setiap hari). Terbuka: definisi sinyal baru diuji di saham baru; pemeriksaan pola cermin BULL.
+Pemicu: user meminta deep dive catatan ini.
