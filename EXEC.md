@@ -21265,3 +21265,6 @@ Deployment terakhir sudah commit. Dan cek publisher apakah membawa perubahan di 
 the round started carried `f662cf50` (upload `72a6fa0c`), without `424146d3` (sector-stocks weight history, the Sector
 windows page, contract 3.4) that `main` holds; asked with context, the user: "ok" to upload terminal-publisher from
 `main` once that run ends, and one Run Now to republish the sector files.
+The user, then: "monitor terus, ensure data yang di storage yang dibawa oleh publisher sudah sesuai dengan backend. That's
+the end goal." and "ok" to the publisher's verify mode (`TERMINAL_PUBLISH_MODE=verify`, Run Now, back to `daily`) after
+the new publisher's run.
