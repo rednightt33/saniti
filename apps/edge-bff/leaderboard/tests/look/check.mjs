@@ -51,7 +51,8 @@ const step = async (name, fn) => {
   if (SHOTS && page) await page.screenshot({ path: join(SHOTS, name.split(' ')[0] + '.png') }).catch(() => {});
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
-const settle = (ms = 250) => page.waitForTimeout(ms);
+/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) */
+const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
 const text = s => page.locator(s).first().innerText().catch(() => '');
 const count = s => page.locator(s).count();
 const noSideways = async () => { const o = await page.evaluate(() => { const v = document.getElementById('view'); return { sw: v.scrollWidth, cw: v.clientWidth, bw: document.documentElement.scrollWidth, ww: innerWidth } }); must(o.sw <= o.cw + 1 && o.bw <= o.ww + 1, `sideways scroll ${JSON.stringify(o)}`) };
@@ -113,7 +114,7 @@ await step('W1 every panel opens its window with a table or a chart, and Escape,
       const lt = await text('.fw-l');
       must((has > 0 && !WAIT.test(lt)) || shortHistory(id, lt), `${id}: window empty or waiting: ${lt.slice(0, 80)}`);
       const how = k++ % 3;
-      if (how === 0) await page.keyboard.press('Escape'); else if (how === 1) await page.click('.fw-x'); else await page.mouse.click(5, 5);
+      if (how === 0) await page.keyboard.press('Escape'); else if (how === 1) await page.click('.xw-x'); else await page.mouse.click(5, 5);
       await settle(200);
       must(await count('.fw') === 0, `${id}: the window stayed open (${['Escape', '×', 'backdrop'][how]})`);
       must(await page.evaluate(i => document.activeElement === document.querySelector(`#card-${i} .fwx`), id), `${id}: the focus did not return`);
@@ -142,7 +143,7 @@ await step('W3 the approved sp-cons window: its columns, its sort toggle, its ti
   must(vals.map(num).every((v, i, x) => !i || x[i - 1] >= v), `not sorted by Net buy 20D: ${vals}`);
   // the window's Investor and Sector change the window, never the page's filter bar
   await page.click('.fw-k [data-ws=inv] [data-v=D]'); await settle(600);
-  must(/Domestic investors/.test(await text('.fw-s')), 'the window\'s Investor did not apply');
+  must(/Domestic investors/.test(await text('.xw-s')), 'the window\'s Investor did not apply');
   const sector = await page.locator('.fw-k select[data-ws=sec] option').nth(1).textContent();
   await page.selectOption('.fw-k select[data-ws=sec]', { label: sector }); await settle(500);
   const secs = await page.locator('.fw-r tbody tr[data-t] td:nth-child(2)').allInnerTexts();
@@ -165,7 +166,7 @@ await step('W5 b4 and b5 windows: every column, one row per stock, day and board
   await open(); await tab('blk'); await page.click('#card-b4 .fwx'); await settle(800);
   const h4 = await page.locator('.fw-r thead th').evaluateAll(t => t.map(x => x.childNodes[0].textContent.trim()));
   must(JSON.stringify(h4) === JSON.stringify(['Date', 'Ticker', 'Board', 'Value', 'Price', 'vs close', 'Buyers', 'Sellers', 'Foreign']), JSON.stringify(h4));
-  must(/one row per stock per day per board/i.test(await text('.fw-s')), 'the title does not say one row per stock per day per board');
+  must(/one row per stock per day per board/i.test(await text('.xw-s')), 'the title does not say one row per stock per day per board');
   await page.keyboard.press('Escape'); await settle(200);
   await page.click('#card-b5 .fwx'); await settle(800);
   const h5 = await page.locator('.fw-r thead th').evaluateAll(t => t.map(x => x.childNodes[0].textContent.trim()));
@@ -405,7 +406,7 @@ await step('C2 a window on another broker group draws that group\'s dates (E01):
   const codes = await page.locator('.bpk .bpk-r').evaluateAll(r => r.slice(0, 2).map(x => x.dataset.code));
   for (const c of codes) await page.click(`.bpk .bpk-nm[data-both="${c}"]`);
   await page.click('.bpk [data-apply]'); await settle(1200);
-  must(/Chosen brokers/.test(await text('.fw-s')), 'the window did not take the Chosen group');
+  must(/Chosen brokers/.test(await text('.xw-s')), 'the window did not take the Chosen group');
   const ax1 = await page.locator('#wsp text[data-ax=x]').allTextContents();
   must(JSON.stringify(ax1) === JSON.stringify(ax0), `the dates moved: ${ax0} -> ${ax1}`);
   const g = await page.evaluate(() => { const [L, R] = document.querySelector('#wsp').dataset.plot.split(',').map(Number); const xs = [...document.querySelectorAll('#wsp svg rect.bup, #wsp svg rect.bdn')].map(r => +r.getAttribute('x') + +r.getAttribute('width')); return { L, R, max: Math.max(...xs), min: Math.min(...xs) } });
@@ -423,7 +424,7 @@ await step('C3 sp-cons: the band label above the bars (E06), the order marked on
   await page.click('#card-spcons .fwx'); await settle(900);
   must(await page.getAttribute('.fw-k [data-ws=cls] [data-v=inst]', 'aria-pressed') === 'true', 'the window does not show its class');
   await page.click('.fw-k [data-ws=cls] [data-v=all]'); await settle(900);
-  must(/all brokers/.test(await text('.fw-s')), 'the window did not leave the class');
+  must(/all brokers/.test(await text('.xw-s')), 'the window did not leave the class');
   await page.keyboard.press('Escape'); await settle(200);
   must(await page.getAttribute('.tb [data-f=cls] [data-v=inst]', 'aria-pressed') === 'true', 'the page\'s class changed');
 });
@@ -470,6 +471,140 @@ for (const [w, theme] of [[1280, 'dark'], [390, 'light']]) {
     must(theme === 'dark' ? lum < 0.3 : lum > 0.7, `muted dot lightness ${lum.toFixed(2)} in ${theme}`);
   });
 }
+
+/* ---------- U: EXEC-UI-CONSISTENCY (the user 2026-12-12: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK") ---------- */
+const focusLook = sel => page.evaluate(s => { const i = document.querySelector(s), w = i.closest('.q') ?? i, c = getComputedStyle(i), d = getComputedStyle(w);
+  return { focused: document.activeElement === i, outline: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0, ring: /0px 0px 0px [1-9]/.test(c.boxShadow + d.boxShadow), wb: d.borderTopColor, ws: d.boxShadow, ib: i === w ? '' : c.borderTopWidth + c.boxShadow } }, sel);
+const noDarkLine = (f, what) => { must(f.focused && !f.outline && !f.ring, `${what}: an outline or a ring ${JSON.stringify(f)}`); must(/transparent/.test(f.wb) || +((f.wb.match(/rgba\([^)]*,\s*([\d.]+)\)/) ?? [])[1] ?? 1) <= 0.02, `${what}: the border shows ${JSON.stringify(f)}`); must(f.ws !== 'none', `${what}: no soft shadow ${JSON.stringify(f)}`); if (f.ib) must(/^0px/.test(f.ib) && /none/.test(f.ib), `${what}: the inner field draws a line ${f.ib}`) };
+await step('U1 the treemap: a selected tile has no border, only a shadow, drawn on top; its window row follows and comes into view; Esc clears', async () => {
+  await open();
+  const t = await page.locator('#card-f1 .tl[data-t]').nth(2).getAttribute('data-t');
+  await page.click(`#card-f1 .tl[data-t="${t}"]`); await settle(150);
+  const m = await page.evaluate(t => { const g = document.querySelector(`#card-f1 .tl[data-t="${t}"]`), cs = getComputedStyle(g.querySelector('rect')); return { on: g.classList.contains('on'), last: g.parentNode.lastElementChild === g, stroke: cs.stroke, sw: parseFloat(cs.strokeWidth) || 0, filter: cs.filter } }, t);
+  must(m.on && m.last && (m.stroke === 'none' || m.sw === 0) && /drop-shadow/.test(m.filter), `selected tile ${JSON.stringify(m)}`);
+  await page.keyboard.press('Escape'); await settle(100);
+  must(await count('#card-f1 .tl.on') === 0, 'Esc did not clear the selection');
+  await page.click('#card-f1 .fwx'); await settle(800);
+  const rows = await page.locator('.fw .fw-r tbody tr[data-t]').evaluateAll(r => r.map(x => x.dataset.t)), tiles = await page.locator('.fw .tl[data-t]').evaluateAll(g => g.map(x => x.dataset.t));
+  const far = tiles.find(x => rows.indexOf(x) > 12) ?? tiles[tiles.length - 1];
+  await page.click(`.fw .tl[data-t="${far}"]`); await settle(900);
+  const r = await page.evaluate(t => { const tr = document.querySelector(`.fw .fw-r tbody tr[data-t="${t}"]`), tw = document.querySelector('.fw .fw-r .tw'); if (!tr) return null; const a = tr.getBoundingClientRect(), b = tw.getBoundingClientRect(), c = getComputedStyle(tr.cells[0]); return { on: tr.classList.contains('on'), inView: a.top >= b.top && a.bottom <= b.bottom + 1, ribbon: c.boxShadow, h: a.height } }, far);
+  must(r && r.on && r.inView && /inset/.test(r.ribbon) && Math.round(r.h) === 36, `the row of a clicked tile ${JSON.stringify(r)}`);
+});
+await step('U2 the scatters (UI-ENHANCE-BATCH 2, 7): f4 marks its selected dot as opsi 2 on the card (filled, guides from the axes stopping at the dot, chips held); p5 and b3 mark none on the card, opsi 2 in their window', async () => {
+  await open();
+  const dot = s => page.evaluate(s => { const c = [...document.querySelectorAll(s + ' circle.dt:not(.mute)')][2] ?? document.querySelector(s + ' circle.dt'); c.closest('.card')?.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, t: c.dataset.t } }, s);
+  const opt2 = s => page.evaluate(s => { const g = document.querySelector(s + ' .selg'), c = g?.querySelector('circle.self'); if (!c) return null;
+    const cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), ls = [...g.querySelectorAll('line.hvl')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
+    const chips = [...document.querySelectorAll(s + ' > svg g.axh text.axc')].map(t => t.textContent);
+    const stops = ls.length === 2 && ls.every(l => Math.abs(l[0] - l[2]) < 0.6 ? Math.abs(Math.min(l[1], l[3]) - cy) < 0.6 : Math.abs(Math.max(l[0], l[2]) - cx) < 0.6);
+    return { ring: !!g.querySelector('.selm:not(.pkm)'), fill: getComputedStyle(c).fill, stops, chips: chips.length } }, s);
+  let d = await dot('#sc-f4'); await page.mouse.click(d.x, d.y); await page.mouse.move(5, 5); await settle(200);
+  let m = await opt2('#sc-f4');
+  must(m && !m.ring && m.stops && m.chips >= 2, 'f4 card: not opsi 2 (filled dot, guides stopping at it, two chips): ' + JSON.stringify(m));
+  for (const [tb, id] of [['who', 'p5'], ['blk', 'b3']]) {
+    await tab(tb); d = await dot(`#sc-${id}`); await page.mouse.click(d.x, d.y); await settle(150);
+    must(await page.evaluate(() => document.querySelector('#openT').disabled === false), `${id}: the click did not select`);
+    must(await page.evaluate(id => document.querySelector(`#sc-${id} .selg`).innerHTML, id) === '', `${id}: a selected mark is drawn on the card`);
+    await page.click(`#card-${id} .fwx`); await settle(500);
+    if (await count('.xw') === 1) {
+      await page.mouse.move(5, 5); await settle(150);
+      m = await opt2(`#wsc-${id}`);
+      const dbg = await page.evaluate(id => ({ sel: document.querySelector('#openT')?.title, selg: document.querySelector(`#wsc-${id} .selg`)?.innerHTML.slice(0, 120), dots: document.querySelectorAll(`#wsc-${id} circle.dt`).length, picked: document.querySelector('.xw .fw-tab tr.on')?.dataset.t }), id);
+      must(m && m.stops && m.chips >= 2, `${id} window: not opsi 2: ` + JSON.stringify({ m, dbg, d }));
+      // UI-ENHANCE-BATCH 4: a zoom of the window's scatter lists only the stocks in its view, Reset zoom lists them all
+      const before = await count('.xw .fw-tab tbody tr');
+      const sb = await page.locator(`#wsc-${id} > svg`).boundingBox();
+      await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -200); await settle(60) }
+      await settle(300);
+      const sub = await page.evaluate(() => document.querySelector('.xw .fw-ts')?.textContent || ''), mm = sub.match(/^(\d+) of (\d+) stocks in the chart's view/);
+      must(mm && +mm[1] < +mm[2], `${id} window: the table did not follow the zoom ("${sub}"; the table draws its rows in view, ${before} drawn)`);
+      await page.click('.xw .zrs').catch(() => {}); await settle(300);
+      const back = await page.evaluate(() => document.querySelector('.xw .fw-ts')?.textContent || '');
+      must(/^\d+$/.test(back.trim()), `${id} window: Reset zoom did not list every stock again ("${back}")`);
+      await page.keyboard.press('Escape'); await settle(300);
+    }
+  }
+});
+await step('U5 UI-ENHANCE-BATCH 1, 3, 5, 6, 10: the rank chart zooms with the wheel and shows the ticker on its rank axis; the tab underline shows; the tabs stay with the filter bar; a clicked sector draws no outline; the chart+table windows split as one; the cards are one width', async () => {
+  await open();
+  // 5: the selected tab's underline is painted (inside the tab, not cut by the tab bar)
+  const ul = await page.evaluate(() => { const b = document.querySelector('.tabs [aria-selected="true"]'), a = getComputedStyle(b, '::after'); return { bg: a.backgroundColor, bottom: a.bottom } });
+  must(ul.bottom === '0px' && !/rgba\(0, 0, 0, 0\)/.test(ul.bg), 'the selected tab has no visible underline: ' + JSON.stringify(ul));
+  // 10: every card of the three tabs is one width
+  const widths = new Set();
+  for (const t of ['flow', 'who', 'blk']) { await tab(t); (await page.evaluate(() => [...document.querySelectorAll('.lbcard')].filter(c => c.offsetParent).map(c => Math.round(c.getBoundingClientRect().width)))).forEach(w => widths.add(w)) }
+  must(widths.size === 1, 'the cards are not one width: ' + [...widths].join(', '));
+  // 6: scrolled down, the tabs and the filter bar stay at the top together
+  await page.evaluate(() => document.querySelector('.page').scrollTo(0, 900)); await settle(200);
+  const st = await page.evaluate(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), b = document.querySelector('.tb').getBoundingClientRect(); return { t: Math.round(t.top), tb: Math.round(b.top), tbBottom: Math.round(b.bottom) } });
+  must(st.t >= -1 && st.t < 40 && st.tb > st.t && st.tbBottom < 160, 'the tabs did not stay with the filter bar: ' + JSON.stringify(st));
+  await page.evaluate(() => document.querySelector('.page').scrollTo(0, 0)); await settle(200);
+  // 1: the rank chart of a rank window: the wheel zooms, the hover chips read the value and "TICK · #n", nothing above the plot
+  await tab('flow'); await page.click('#card-f2 .fwx'); await settle(700);
+  const sv = await page.locator('.xw .dist svg').boundingBox();
+  await page.mouse.move(sv.x + sv.width * 0.5, sv.y + 40); await settle(100);
+  let ch = await page.evaluate(() => [...document.querySelectorAll('.xw .dist g.axh text.axc')].map(t => t.textContent));
+  must(ch.length >= 2 && ch.some(t => /^\S+ · #\d+$/.test(t)) && !(await count('.xw .dist .dmt')), 'the rank chart hover is not on the axes: ' + JSON.stringify(ch));
+  const ticks0 = await page.evaluate(() => [...document.querySelectorAll('.xw .dist .dax text[data-ax="x"]')].map(t => t.textContent));
+  for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -200); await settle(50) }
+  const ticks1 = await page.evaluate(() => [...document.querySelectorAll('.xw .dist .dax text[data-ax="x"]')].map(t => t.textContent));
+  must(JSON.stringify(ticks0) !== JSON.stringify(ticks1) && await page.evaluate(() => !document.querySelector('.xw .dist .zrs').hidden), 'the wheel did not zoom the ranks: ' + JSON.stringify([ticks0, ticks1]));
+  await page.click('.xw .dist .zrs'); await settle(200);
+  must(await page.evaluate(() => document.querySelector('.xw .dist .zrs').hidden), 'Reset zoom did not give the whole universe back');
+  must(!(await count('.xw .xw-b input[type=range], .xw .dist + .xbar')), 'a horizontal bar under the rank chart (the user: none)');
+  await page.keyboard.press('Escape'); await settle(300);
+  // 10: the chart+table windows split as Non-regular value per session (the chart column is one width)
+  const cw = [];
+  for (const [t, id] of [['blk', 'b1'], ['blk', 'b4'], ['blk', 'b5'], ['who', 'p1']]) { await tab(t); await page.click(`#card-${id} .fwx`); await settle(700); cw.push(await page.evaluate(() => Math.round(document.querySelector('.xw .fw-l').getBoundingClientRect().width))); await page.keyboard.press('Escape'); await settle(300) }
+  must(new Set(cw).size === 1, 'the chart column of the chart+table windows differs: ' + cw.join(', '));
+  // 3: a sector clicked in the Foreign sector rotation window draws no outline (a mouse click; the keyboard ring stays)
+  await tab('who'); await page.click('#card-p2 .fwx'); await settle(700);
+  const sr = await page.locator('.xw .sr').first().boundingBox(); await page.mouse.click(sr.x + 30, sr.y + sr.height / 2); await settle(300);
+  const ol = await page.evaluate(() => { const e = document.activeElement, s = getComputedStyle(e); return { tag: e.tagName, style: s.outlineStyle, w: s.outlineWidth, c: s.outlineColor } });
+  must(ol.style === 'none' || /rgba\(0, 0, 0, 0\)|transparent/.test(ol.c) || ol.w === '0px', 'a clicked sector draws an outline: ' + JSON.stringify(ol));
+  await page.keyboard.press('Escape'); await settle(300);
+});
+await step('U3 the per-session charts: the legend above, a click hides a series; a clicked day is marked and its window row follows both ways', async () => {
+  await open(); await tab('who');
+  const lg = await page.evaluate(() => { const s = document.querySelector('#ss-p1'), l = s.previousElementSibling; return { ok: l.classList.contains('xlg'), n: l.querySelectorAll('.xlg-i').length, above: l.getBoundingClientRect().bottom <= s.getBoundingClientRect().top + 1 } });
+  must(lg.ok && lg.n === 4 && lg.above, `p1 legend ${JSON.stringify(lg)}`);
+  await page.click('#card-p1 .xlg-i[data-k="e"]'); await settle(150);
+  must(await count('#ss-p1 .ln2') === 0 && await count('#card-p1 .xlg-i.off[data-k="e"]') === 1, 'IHSG did not hide');
+  await page.click('#card-p1 .fwx'); await settle(900);
+  const b = await page.locator('#wss-p1 svg').boundingBox();
+  await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.5); await settle(800);
+  const r = await page.evaluate(() => { const tr = document.querySelector('.fw .fw-r tbody tr.on'), tw = document.querySelector('.fw .fw-r .tw'); if (!tr) return null; const a = tr.getBoundingClientRect(), c = tw.getBoundingClientRect(); return { inView: a.top >= c.top && a.bottom <= c.bottom + 1, band: document.querySelectorAll('#wss-p1 .dsb').length } });
+  must(r && r.inView && r.band === 1, `day -> row ${JSON.stringify(r)}`);
+  const x0 = await page.getAttribute('#wss-p1 .dsl', 'x1');
+  await page.locator('.fw .fw-r tbody tr[data-t]').nth(1).click(); await settle(150);
+  must((await page.getAttribute('#wss-p1 .dsl', 'x1')) !== x0, 'a row did not mark its day');
+});
+await step('U4 sort, sectors, windows and fields: the shared mark and note, a sector click selects (no window), the window resizes, every field focuses without a line', async () => {
+  await open(); await tab('who');
+  await page.click('#card-spnet th[data-k="n5"]'); await settle(150);
+  must(/^\s*Clear sort\s*$/.test(await text('#card-spnet .tnote')) && /▼$/.test((await text('#card-spnet th[data-k="n5"]')).trim()), 'one key: no Clear sort or no ▼');
+  await page.click('#card-spnet th[data-k="nv5"]'); await settle(150);
+  must(/Sorted by .*↓, then .*↓ · Clear sort/.test(await text('#card-spnet .tnote')) && /▼2$/.test((await text('#card-spnet th[data-k="nv5"]')).trim()), 'two keys: no note or no rank');
+  await page.click('#card-spnet .tnote [data-clr]'); await settle(150);
+  const sec = await page.locator('#card-p2 g.sr[data-sec]').nth(1).getAttribute('data-sec');
+  await page.click(`#card-p2 g.sr[data-sec="${sec}"] text.sl`); await settle(200);
+  must(await count('.fw') === 0 && await count(`#card-p2 g.sr.on[data-sec="${sec}"]`) === 1, 'a sector click opened a window or marked nothing');
+  await page.click('#card-p2 .fwx'); await settle(900);
+  must((await text('.fw .fw-tn')).includes(sec), 'the window did not open on the selected sector');
+  const w0 = await page.locator('.fw').boundingBox();
+  await page.mouse.move(w0.x + w0.width - 3, w0.y + w0.height - 3); await page.mouse.down(); await page.mouse.move(w0.x + w0.width - 303, w0.y + w0.height - 103, { steps: 6 }); await page.mouse.up(); await settle(700);
+  const w1 = await page.evaluate(() => { const b = document.querySelector('.fw').getBoundingClientRect(), s = document.querySelector('.fw .dblw svg').getBoundingClientRect(), l = document.querySelector('.fw .fw-l').getBoundingClientRect(); return { w: b.width, svg: s.width, l: l.width } });
+  must(w1.w < w0.width - 200 && w1.svg <= w1.l, `the window did not resize or its chart did not follow ${JSON.stringify(w1)}`);
+  await page.keyboard.press('Escape'); await settle(200);
+  await page.click('#card-spnet .spq input'); await settle(400); noDarkLine(await focusLook('#card-spnet .spq input'), 'card search');
+  await page.click('#card-spnet .fwx'); await settle(800);
+  await page.click('.fw .fw-k input[data-ws="q"]'); await settle(400); noDarkLine(await focusLook('.fw .fw-k input[data-ws="q"]'), 'window search');
+  await page.focus('.fw .fw-k select[data-ws="sec"]'); await settle(400); noDarkLine(await focusLook('.fw .fw-k select[data-ws="sec"]'), 'window select');
+  await page.keyboard.press('Escape'); await settle(200); await tab('flow');
+  await page.click('#card-f1 .seg[data-w] button[data-v="c"]'); await settle(1200);
+  await page.click('#card-f1 input[data-cust="from"]'); await settle(400); noDarkLine(await focusLook('#card-f1 input[data-cust="from"]'), 'Custom date');
+});
 
 /* ---------- M: a phone ---------- */
 await step('M1 390 px: every tab without sideways scroll, a window fits', async () => {

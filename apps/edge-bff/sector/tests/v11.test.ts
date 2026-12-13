@@ -87,7 +87,7 @@ describe('V11 Relative return: Custom beside 3D / 5D / 10D (UD83 "1A")', () => {
     const c = ctx(); c.S.rsAc = true; c.S.rsAr = range(c.D); c.S.rsN = 10;
     const d = rsA.detail!(c), wc = d.cols.find(x => x.k === 'wC')!;
     expect(wc.l).toBe(W.range.custom); expect(wc.hl).toBe(true);
-    expect(d.sort).toEqual(['wC', 1]);
+    expect(d.sort).toEqual({ k: 'wC', dir: -1 });
     expect(d.cols.at(-1)!.l).toBe(W.col.rank(W.range.custom));
     const byC = [...d.rows].sort((p, q) => q.wC - p.wC);
     expect(byC.map(r => r.rk)).toEqual(byC.map((_, i) => i + 1));
@@ -118,7 +118,7 @@ describe('V11 Stretched pairs: Rank by Custom (UD83 "1A")', () => {
     expect(d.cols.map(x => x.l)).toEqual([W.col.pair, 'Spread 1D', 'Spread 3D', 'Spread 1W', 'Spread 2W', 'Spread 1M', 'Spread 3M', 'Spread Custom']);
     expect(d.cols.filter(x => x.hl).map(x => x.k)).toEqual(['sC']);
     expect(d.sub).toContain(`ranked by |spread ${R.label}|`);
-    const sorted = M.msSort([...d.rows], [], {}, d.sort);
+    const sorted = M.sortBy([...d.rows], [], d.sort);
     for (let i = 1; i < sorted.length; i++) expect(Math.abs(sorted[i - 1].sC)).toBeGreaterThanOrEqual(Math.abs(sorted[i].sC));
   });
   it('"Leader still ahead" / "Leader behind" keep the pairs ahead / behind over the range; a range that is the last 1M filters nothing', () => {

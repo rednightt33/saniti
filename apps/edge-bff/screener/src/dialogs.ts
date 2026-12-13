@@ -5,7 +5,7 @@ import type { SavedItem, ScreenItemDefinition } from './core/contract.ts';
 import { ApiFailure } from './api/types.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
-import { ctx, definitionOf, entryOf, S, ui } from './state.ts';
+import { ctx, definitionOf, entryOf, S, ui, wireSort } from './state.ts';
 import { condRule, paramSummary, toWire, type Card } from './forms.ts';
 import { errorText } from './texts.ts';
 
@@ -103,7 +103,7 @@ export function openSave() {
     const chk = () => { const v = inp.value.trim(); note.textContent = saved.some(s => s.name === v) ? 'A screen with this name exists — saving replaces it.' : ''; goBtn.disabled = !v };
     inp.oninput = chk; chk();
     const put = async (id: string, name: string, revision?: number) => {
-      const definition: ScreenItemDefinition = { definition:definitionOf(), view:{ sort:{ key:S.sort.key, dir:S.sort.dir }, show_near:S.nearMiss } };
+      const definition: ScreenItemDefinition = { definition:definitionOf(), view:{ ...wireSort(S.sort), show_near:S.nearMiss } as ScreenItemDefinition['view'] };
       return ctx.api.putItem(id, { kind:'screen', name, definition, ...(revision != null ? { revision } : {}) });
     };
     const done = (it: SavedItem) => {

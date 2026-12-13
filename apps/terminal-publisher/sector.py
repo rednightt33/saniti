@@ -18,8 +18,10 @@ every figure.
                            (1, 5, 20, 60), the weight, the EMA50/EMA200 flags and distances, the sessions in the current
                            status against each EMA (capped at STATUS_CAP) and the first session of that status
   sector-stocks-<index>    one per sector, the index ticker lowercased (sector-stocks-idxfinance: terminal-api's name
-                           rule): the 300 series dates and every stock's daily close, read only when the page opens that
-                           sector's stock lines or stock beta
+                           rule): the 300 series dates and every stock's daily close, and (EXEC-SECTOR-WINDOWS, the user
+                           2026-12-13 "SW1 A --> siapkan port nanti utk updoate ke MCAP") every stock's weight share of
+                           its sector on each date with the weight basis and its label, read only when the page opens
+                           that sector's stocks (lines, beta, the expand windows' stock tables)
 
 Everything the page computes from the user's choice (periods, ranks, the rotation map, pairs, correlations, beta) stays
 in the page; every weight comes from public.feature_08_weight (decision D1: one pluggable basis, named in the files).
@@ -32,6 +34,10 @@ What a run reads, and what it carries (CONTRACT.md section 3: history carried fr
 - the stocks' daily closes of the 300 series dates: carried from the previous sector-stocks files through the Overview's
   own code path (overview.stock_history): only new dates, the recheck window and stocks not held (a listing, the
   "Other" stocks, which no sector file holds) are read;
+- the weights of the 300 series dates (feature_08_weight, one call a date, 10-18 ms on dev: EXPLAIN.md): carried from the
+  previous sector-stocks files while the weight function is the same (WEIGHT_FN_SQL: a new basis, e.g. market cap,
+  reads every date again, so the port to market cap needs no other change); only dates the files do not hold and the
+  recheck window are read (a corrected price changes the weight of its own date and later ones, all in the window);
 - a day file is rebuilt only when its inputs changed (the Overview's day_key/still_valid rule: its base and the content
   fingerprints of the newest RECHECK_SESSIONS dates, ERRORS M442); its sessions in status come from the previous date's
   day file (built in this run, or the previous publication's) plus one session; a stock that file cannot answer (not
@@ -326,20 +332,58 @@ def stocks_name(index_ticker):
     return STOCKS_PREFIX + index_ticker.lower()
 
 
-def stocks_doc(sector, tickers, dates, hist):
-    return {'schema': SCHEMA, 'sector': sector, 'dates': list(dates), 'ticker': list(tickers),
-            'close': [[num(hist.get(t, {}).get(d), 2) for d in dates] for t in tickers]}
+def weight_shares(tickers, dates, wh):
+    """[[share % of the sector's weight on each date] per ticker]: a member's weight over the sum of the members' weights
+    that date, 3 decimals; None without a weight (no trade in 20 sessions, a listing) or when no member has one."""
+    tot = {d: sum(w for t in tickers if (w := wh.get(t, {}).get(d)) is not None and w > 0) for d in dates}
+    return [[num(wh[t][d] / tot[d] * 100, 3) if tot[d] and (wh.get(t, {}).get(d) or 0) > 0 else None for d in dates]
+            for t in tickers]
 
 
-def previous_closes(read, previous, tickers):
-    """The previous publication's sector-stocks files merged in the overview-stocks shape overview.stock_history reads
-    ({schema, ticker, dates, fnet_dates, close, fnet}), or None. A file of other dates than the first one read is left
-    out (its stocks are then read again)."""
+def stocks_doc(sector, tickers, dates, hist, wh=None, basis=None, weight_fn=None):
+    """One sector's file: the closes, and the weight shares with the basis they come from (`weight_fn`: the weight
+    function's fingerprint, which a later run compares before it carries the shares)."""
+    doc = {'schema': SCHEMA, 'sector': sector, 'dates': list(dates), 'ticker': list(tickers),
+           'close': [[num(hist.get(t, {}).get(d), 2) for d in dates] for t in tickers]}
+    if wh is not None:
+        doc.update({'weight_basis': basis, 'weight_label': BASIS_LABELS.get(basis, basis), 'weight_fn': weight_fn,
+                    'raw_weight': [[num(wh.get(t, {}).get(d), 0) for d in dates] for t in tickers],
+                    'weight': weight_shares(tickers, dates, wh)})
+    return doc
+
+
+def previous_weights(docs, weight_fn, dates):
+    """{ticker: {date: weight}} carried from the previous sector-stocks files written with this weight function on
+    these dates (their raw weights), or {} (another basis or other dates: every date is read again)."""
+    out = {}
+    for doc in docs or []:
+        if not (isinstance(doc, dict) and doc.get('weight_fn') == weight_fn and weight_fn is not None
+                and doc.get('dates') == list(dates) and isinstance(doc.get('raw_weight'), list)
+                and len(doc['raw_weight']) == len(doc.get('ticker') or [])):
+            continue
+        for t, row in zip(doc['ticker'], doc['raw_weight']):
+            if isinstance(row, list) and len(row) == len(dates):
+                out[t] = {d: w for d, w in zip(dates, row) if w is not None}
+    return out
+
+
+def previous_stock_docs(read, previous):
+    """The previous publication's sector-stocks files (decoded; None for one that could not be read), read once."""
     names = sorted(n for n in previous if n.startswith(STOCKS_PREFIX))
     if not names or read is None:
-        return None
+        return []
     with ThreadPoolExecutor(READ_THREADS) as pool:
-        docs = list(pool.map(lambda n: _safe(read, n), names))
+        return list(pool.map(lambda n: _safe(read, n), names))
+
+
+def previous_closes(read, previous, tickers, docs=None):
+    """The previous publication's sector-stocks files merged in the overview-stocks shape overview.stock_history reads
+    ({schema, ticker, dates, fnet_dates, close, fnet}), or None. A file of other dates than the first one read is left
+    out (its stocks are then read again). docs: the files already read (previous_stock_docs)."""
+    if docs is None:
+        docs = previous_stock_docs(read, previous)
+    if not docs:
+        return None
     known, out = set(tickers), {'schema': overview.STOCKS_SCHEMA, 'ticker': [], 'dates': None, 'fnet_dates': [],
                                 'close': [], 'fnet': []}
     for doc in docs:
@@ -415,8 +459,23 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     f08 = stream(F08_SQL, (market_dates[0], market_dates[-1]))
     window, fp = window_inputs(stream, m)
     # the stocks' closes of the series dates (overview.stock_history: carried, the window and new stocks read again)
-    prev_stocks = None if full_history else previous_closes(read, previous, tickers)
+    prev_docs = [] if full_history else previous_stock_docs(read, previous)
+    prev_stocks = None if full_history else previous_closes(read, previous, tickers, prev_docs)
     hist, _, _ = overview.stock_history(stream, prev_stocks, tickers, market_dates, [], set(window), set())
+    # the weights of the series dates: carried while the weight function is the same; the dates not held and the
+    # recheck window read again (one feature_08_weight call a date)
+    wh = previous_weights(prev_docs, weight_fn, market_dates)
+    held = {d for row in wh.values() for d in row}
+    wbasis = {}
+    for d in market_dates:
+        if d in held and d not in window:
+            continue
+        for row in wh.values():                  # a date read again keeps no weight of the carried ones
+            row.pop(d, None)
+        for t, w, b in stream(WEIGHT_SQL, (d,)):
+            wh.setdefault(t, {})[d] = w
+            if b:
+                wbasis[d] = b
     tick_digest = digest(tickers)
     at = {d: i for i, d in enumerate(market_dates)}
     built, kept, day_stamps, docs_now, basis = [], [], {}, {}, None
@@ -445,9 +504,8 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
             kept.append(name)
             continue
         rows = [r for r in stream(DAY_SQL, (d,)) if r[0] in stock_index]
-        wrows = stream(WEIGHT_SQL, (d,))
-        weights = {t: w for t, w, _ in wrows}
-        basis = (wrows[0][2] if wrows else None) or basis
+        weights = {t: row[d] for t, row in wh.items() if d in row}       # read above, with every series date
+        basis = wbasis.get(d) or basis
         prev = doc_of(prior) if prior else {}
         ask, status = set(), {}
         for r in rows:
@@ -464,7 +522,9 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         doc = day_doc(d, prior, stock_index, rows, weights, hist, market_dates, status)
         docs_now[d] = rows_of(doc, tickers)
         built.append((name, doc, len(doc['stocks']['i']), d))
-    if basis is None:                            # every day file was kept: the newest day's basis (one cheap call)
+    if basis is None:                            # every day file was kept: the basis of a date read in this run, else
+        basis = next(iter(wbasis.values()), None)    # the newest day's (one cheap call)
+    if basis is None:
         wrows = stream(WEIGHT_SQL, (day_dates[-1],))
         basis = wrows[0][2] if wrows else None
     known = {s for _, s in sectors}
@@ -479,7 +539,8 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
             by_sector.setdefault(s, []).append(t)
     for t, s in sorted(sectors, key=lambda r: r[1]):
         members = by_sector.get(s, [])
-        out.append((stocks_name(t), stocks_doc(s, members, market_dates, hist), len(members), day_dates[-1]))
+        out.append((stocks_name(t), stocks_doc(s, members, market_dates, hist, wh, basis, weight_fn), len(members),
+                    day_dates[-1]))
     new_carry = {'code': CODE, 'weight_fn': weight_fn, 'days': day_stamps}
     return out + built, kept, new_carry
 

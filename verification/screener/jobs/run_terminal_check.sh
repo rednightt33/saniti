@@ -21,7 +21,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 STAGE=$(mktemp -d)
 cp "$HERE/terminal_check.py" "$STAGE/job.py"
-cp "$ROOT/scripts/onboarding/Dockerfile" "$STAGE/Dockerfile"
+cp "$ROOT/scripts/onboarding/Dockerfile" "$STAGE/Dockerfile"; cp "$ROOT/scripts/onboarding/declare_job.py" "$STAGE/"
 printf '{"base": "http://terminal-api.railway.internal:8080", "expect": "%s", "names": ["price", "actions"], "manifest_ticker": "BBCA"}\n' \
   "$EXPECT" > "$STAGE/params.json"
 cleanup() {

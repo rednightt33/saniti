@@ -1552,3 +1552,194 @@ Owner: the agent. Trigger: the next edge-bff test round, or the next red run of 
 step-up code test) is fixed (`1df06cbb`, 2026-12-09, after its red run on `902987d0`; ERRORS M587). Left: stabilise
 `tests/test_live_terminal_locked.py` (the locked dialog's close after Escape on a loaded runner), then record the fix in
 ERRORS M587.
+
+## UI-CONSISTENCY — satu acuan tampilan dan interaksi untuk semua modul EDGE (disetujui sebagian 2026-12-12; belum ada rencana eksekusi)
+
+Asal: usulan FUTURE_PLAN.md UI-CONSISTENCY (peta 2026-12-11 dari kode 10 modul dan beta admin; register EXEC.md UD205).
+Persetujuan bukan perintah eksekusi: eksekusi dimulai sesudah rencana eksekusinya disetujui dan user memberi go.
+
+**Keputusan user 2026-12-12 (kata user: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK") — dibangun di EXEC-UI-CONSISTENCY (2026-12-12, ERRORS M657); yang masih terbuka ada di bawah:**
+1. **Sort (1A):** gaya T9 untuk semua tabel yang bisa di-sort: ▼/▲ setelah label, angka urutan bila lebih dari satu
+   kolom, multi (klik 1 tambah, klik 2 balik, klik 3 hapus), baris "Sorted by … · Clear sort"; komponen bersama
+   `apps/edge-bff/shared/table-sort.ts`. Corporate Actions tetap mode single (UD92) dengan ikon yang sama.
+3. **Klik titik di chart (3A):** pilih dan tandai, baris tabelnya ikut terpilih dua arah (CHART_INTERACTIONS.md C6);
+   tanpa popover dan tanpa pindah halaman langsung.
+4. **Jendela expand (4 OK):** satu komponen jendela: modal, bisa digeser dan di-resize, isi menyesuaikan saat ukuran
+   berubah (L3), tutup dengan × / Esc / klik di luar, ikon `#i-expand` di kanan judul. Terminal tetap pengecualian
+   ("Terminal jangan disentuh").
+5. **Hover (5 OK):** C1 (garis putus-putus + chip nilai di sumbu) dan satu kelas tooltip `.ctip`.
+7. **Format angka (7 OK):** satu modul format bersama (aturan 7 design system: `pct`, `rp`, `amount`, `price`) di semua
+   modul; pengecualian format Indonesia di Backtest diakhiri.
+8. **Baris tabel (8 OK):** aturan 6: baris 36 px (30 px padat untuk panel sempit), `tr.on` (biru 6% + garis kiri 3 px),
+   header lengket 36 px.
+10. **Legend (10 OK):** legend di atas chart, bisa diklik untuk menyembunyikan/menampilkan seri, di semua chart dengan
+   lebih dari satu seri.
+
+**Permintaan user 2026-12-12 (dieksekusi bersama butir ini):** "bagaimana dengan selected state di setiap panel yang
+adai di tab? coba group by chart type dulu. kita execut ealongside diatas nanti biar barengan." (contoh: tile treemap
+"Top net foreign buy / sell" Leaderboard yang terpilih berbingkai hitam). Peta selected state per jenis chart dibuat
+dulu, lalu acuannya dipilih user.
+
+**Masih terbuka (pertanyaan ke user, register UD205):**
+- 2 (tampilan ticker), 6 (tombol segmen terpilih), 9 (state kosong/memuat): belum dijawab.
+- 1: header yang bisa di-sort tapi belum di-sort polos (T9 sekarang) atau ⇅ samar.
+- 3A: di mana "Open in Terminal" untuk item yang dipilih di chart yang sekarang memakai popover (Sector quadrant dan
+  market map, Overview treemap).
+- Terminal: pengecualian hanya untuk jendela (4), atau untuk semua dimensi (aturan 11 design system).
+- Selected state per jenis chart: acuan per jenis. Peta 2026-12-12 (kode 10 modul + beta): lebih dari 40 tempat, sekitar
+  50 tampilan; usulan per jenis (treemap: bingkai 2px `--text`; scatter: C6, lingkar 2px + crosshair dan chip tetap, titik
+  lain tidak diredupkan; garis: seri terpilih 2,6px, lain abu, hari diklik = tanda C6; daftar batang dan baris: `tr.on`;
+  batang tegak: isi `--text`; heatmap: sel bercincin dalam 1,5px, nama baris `tr.on`; kartu: cincin dalam 1,5px; legend
+  mati: kotak berongga + teks abu; lightweight-charts: terpilih penuh, lain 20%, tanpa cahaya kuning; timeline: baris
+  daftar + tanda C6) dan aturan umum (hover selalu lebih ringan dari terpilih; batal dengan klik lagi atau Esc kecuali panel
+  yang wajib punya satu pilihan; tautan chart ↔ tabel dua arah). Ditanyakan ke user: A1/A2 (setuju semua atau kecuali
+  jenis tertentu), R1/R2 (Sector Rotation map tetap meredupkan yang lain atau ikut acuan), P1/P2/P3 (pilihan disimpan di
+  alamat halaman, di memori, atau seperti sekarang).
+- Kolom cari dan dropdown yang bisa diketik (permintaan user 2026-12-12: "Yang search bar, kemudian bisa di type dengan
+  keyboard seperti ini juga"): 41 kolom, 7 tampilan fokus. Penyebab garis abu tua di screenshot user: token fokus ditimpa
+  tanpa layer di `overview.css:454` dan `radar.css:787` (juga `screener.css:943-944`). Usulan standar: aturan 8 di semua
+  kolom, ikon kaca pembesar, ×, Esc menghapus lalu menutup, ↑↓ + Enter, fokus otomatis di layar bermouse, ticker berawalan
+  dulu, satu kalimat "No … matches", centang untuk pilihan tunggal, satu komponen cari dan satu picker Universe bersama
+  (sekarang 5 picker, 6 daftar broker, 3 jendela indikator, 2 palet). Ditanyakan: S1 (semua, termasuk menyatukan komponen)
+  atau S2 (hanya tampilan fokus dan ikon).
+- Peta semua yang bisa diklik (permintaan user 2026-12-12: "Jalan lagi, semua yang bisa di klik harus termap"): 89.163
+  elemen dalam 13.395 kelompok di 10 modul dan setiap tab Sector dan Leaderboard; 8.795 kelompok diklik di beta, 929
+  diwakili kelompok sejenis, 569 tidak diklik karena mengubah data, 380 tidak terjangkau, 2.722 belum diklik (batas 400
+  klik per tab, 30 per jendela). Halaman peta dikirim ke user di chat; tidak disimpan di Git (berisi data pasar).
+
+## UI-ENHANCE-BATCH-2 — perbaikan UI yang dikumpulkan user lalu dikerjakan sekaligus (dicatat 2026-12-13; belum dieksekusi)
+
+Aturan user 2026-12-12 berlaku: "Setiap perbaikan dilakukan nanti setelah saya konfirmasi. Kita akan lakukan perbaikan
+langsung secara menyeluruh."
+
+1. **Leaderboard · semua panel · catatan "Whole market · not changed by Liquidity"** (dan varian b1Note, `leaderboard/src/
+   words.ts` `wholeMarket`, `b1Note`). User 2026-12-13 (SS Net flow per session, kotak hitam): "berlaku utk semua module
+   leaderboard: ynag punya tulisan terkotak hitam, hapus". Pertanyaan terbuka saat eksekusi: informasinya (panel tidak
+   mengikuti filter Liquidity) hilang dari layar; tidak dipindah ke tempat lain kecuali user minta.
+2. **Corporate Actions · Events · lebar kolom ditarik:** area tarik hanya garis tipis di header (`.crz` 8 px,
+   `corp_actions.css:135`). User 2026-12-13 (SS kotak merah sepanjang tepi kolom): "expand kolom hanya berlaku kalua mouse
+   hove rke titik ini; seharusnya kalua hover ke whole kolom yang kotak merah juga berlaku" → area tarik di tepi kolom
+   sepanjang tinggi tabel (header dan baris), bukan hanya header.
+
+## SECTOR-SUBPANEL-WINDOWS — jendela expand sub panel Sector Analysis seperti Leaderboard (dicatat 2026-12-13; mockup, belum dibangun)
+
+User 2026-12-13: "setiap subpanel tersebut tidak represent atau tidak bisa membantu user ... tidak ada ticker yang di-show"; "Kita
+akan go satu persatu, mulai dari tab overview cumulative return". Pola jendela Cumulative return disetujui: "Ok lock it"
+(mockup statis di scratchpad sesi, `EDGE_mockup_sector_cumret_window_v2.html`). Daftar wajib untuk setiap sub panel Sector
+Analysis berikutnya (user: "ini dicatat ya, karena saya tidak mau mengulang lagi ... supaya di-apply ke subpanel sektor
+analisis lainnya"):
+
+1. Interaktif penuh seperti jendela sub panel Leaderboard; isinya menunjukkan ticker (saham penggerak), bukan hanya agregat sektor.
+2. Tanpa kartu KPI; tanpa footer "How to read".
+3. Pembatas kiri|kanan dan chart|tabel bisa ditarik (tarik, panah, klik dua kali = ukuran awal); tombol Enlarge/Shrink table.
+4. Tabel kiri: klik = pilih; Ctrl+klik = tambah/hapus pembanding sebagai series berwarna (chip legend dengan ×).
+5. Chart sesuai CHART_INTERACTIONS.md: zoom halus, geser dengan lempar, Ctrl kotak zoom, klik dua kali reset, hover garis
+   bantu + chip sumbu + tooltip, dan regangkan sumbu (tahan klik kiri di sumbu Y / sumbu bawah lalu tarik; klik dua kali di
+   sumbu = otomatis).
+6. Saat di-zoom, tabel menghitung ulang / hanya berisi yang terlihat.
+7. Tabel: sort multi (Shift), catatan "Sorted by … · Clear sort" dengan Clear sort biru (`var(--blue)`, seperti `.lnk`
+   Leaderboard), baris ↔ chart, hover = pratinjau. Lebar kolom TIDAK bisa ditarik di jendela Sector Analysis (user
+   2026-12-13: "Kita bisa disable this function dulu, tidak perlu ada untuk subpanel di sektor analysis").
+8. Rail filter = baris `.fw-k` jendela Leaderboard (padding 10px 18px, gap 8px 18px, `.seg.sm` 22 px, pilihan hitam); lebar
+   awal panel kiri seperti `.fw-c` Leaderboard (minmax(340px, .9fr) : 1.2fr).
+9. Ukuran jendela (user 2026-12-13: "subpanel semuanya tidak perlu menggunakan lebar dan panjang yang sama. Yang penting
+   adalah ketika diklik oleh user, subpanel muncul di tengah layar dan user tidak perlu resize lagi untuk membuka semua
+   panelnya"): tiap jendela terbuka di tengah layar seukuran isinya (tabel kiri selebar kolomnya, kanan selebar tabelnya,
+   dibatasi layar); ini menggantikan lebar awal panel kiri di butir 8.
+10. Titik scatter terpilih = opsi 2 (C6a); kotak peta terpilih = bayangan saja. Warna peta = langkah warna Sector Analysis
+   (`sector/src/ui.ts` UP/DOWN).
+11. Keputusan per panel (user 2026-12-13): Sector × horizon = kiri heatmap, kanan tabel biasa tanpa warna sel, tanpa chart
+   ("tidak perlu ada stocks rank"); Market map = kiri label sektor dan industri, kanan atas peta, kanan bawah tabel saham.
+12. "Enlarge table" = seluruh panel kanan menjadi tabel, tanpa sisa chart; tombolnya menjadi "Show chart" untuk
+   mengembalikannya (user 2026-12-13: "enlarge table maksudnya adalah panel kanan entirely di full kan table tanpa ada sisa
+   chart"). Jendela tanpa chart tidak menampilkan tombol itu.
+13. Kotak pencarian saat fokus tanpa garis tepi hitam: hanya bayangan, standar fokus EDGE (`--focus-border` transparan,
+   `--focus-shadow`; user 2026-12-13: "seharusnya tidak ada border hitam"). Slope chart Rank change berukuran standar seperti
+   kartunya (tinggi baris tetap), tidak direntang setinggi jendela (user: "dibuat standardized saja in terms of di ukurannya").
+
+Overview disetujui user 2026-12-13 ("Aigh G save ya"). Mockup tab Relative strength (Relative return, Rank change, Weekly
+excess return, Sector drill-down, Sector · stocks): `EDGE_mockup_sector_rs_windows.html`. User 2026-12-13: "Semua oke
+kecuali rank change. Rank change di sub panel di sebelah kiri kita bisa pakai rank change spt non expand. Sebelah kanan kita
+pakai table saja" → Rank change: kiri slope chart kartu (`cards/rs.ts` rsB), kanan tabel saham saja. Disetujui user
+2026-12-13 ("Sudah Ok"); versi final tab Overview dan Relative strength dikirim.
+Tab Rotation (user 2026-12-13: "move to next tab which rotation"): Rotation map (kiri tabel sektor, kanan atas peta rotasi
+dengan ekor mingguan + titik saham sektor terpilih, kanan bawah tabel saham), Direction and speed (kiri ubin kompas kartu,
+kanan tabel), Rotation detail (kiri tabel sektor, kanan tabel saham), Stock momentum quadrant (kiri hitungan saham per
+pojok, kanan atas scatter 1M × 5D, kanan bawah tabel) — `EDGE_mockup_sector_rot_windows.html`. User 2026-12-13: (a) Rotation map memakai selected state kartunya sendiri (warna
+kuadran, sektor terpilih besar dan tebal dengan ekor kuat, lainnya pudar), bukan opsi 2; saham yang diklik di tabel hanya
+ditandai di tabel, peta menandai pilihan hanya untuk sektor yang diklik di peta ("Kuadran hanya untuk selected state apabila
+kita mengklik sector on the map"); peta rotasi hanya berisi sektor, tanpa titik saham ("purely sektor kuadran saja"); sahamnya ada di
+tabel bawah; label titik tidak boleh tumpang tindih (diletakkan di salah satu dari delapan posisi yang kosong, yang
+terpilih dulu, dengan halo putih) dan sektor yang tidak terpilih dibuat lebih pudar ("Gimana caranya agar tulisan tidak
+tumpang tindih"; berlaku untuk semua scatter jendela Sector); disetujui user ("Ok save").
+Tab Pair matrix: Sector pair matrix (kiri matriks kartu, kanan tabel saham kedua sektor), Pair ratio (kiri daftar pasangan,
+kanan atas rasio A ÷ B dengan pita ±2σ, kanan bawah saham), Beta and correlation (kiri tabel sektor, kanan atas scatter beta ×
+korelasi saham, kanan bawah saham), Stretched pairs (kiri tabel pasangan, kanan tabel saham) —
+`EDGE_mockup_sector_pm_windows.html`. User 2026-12-13: header tabel yang tiga baris tidak di tengah → header paling banyak dua
+baris, hanya dipecah di tempat yang ditulis, kolomnya selebar baris header terpanjang + tanda sort (berlaku semua tabel jendela
+Sector). Disetujui user ("Ok lanjut breadth").
+Tab Breadth: Breadth vs price (kiri tabel sektor, kanan atas % di atas EMA dengan IHSG di sumbu kanan, kanan bawah status saham),
+Breadth heatmap table (kiri heatmap kartu, kanan tabel saham biasa), Breadth by sector (kiri batang per sektor, kanan tabel),
+Advancers and decliners (kiri batang naik/tetap/turun kartu, kanan tabel), Stock detail (kiri hitungan per sektor, kanan tabel
+saham vs EMA) — `EDGE_mockup_sector_br_windows.html`. User 2026-12-13: sumbu Y kanan terlalu jauh, mepet tepi panel → label sumbu kanan langsung
+di samping area plot (nama garis pindah ke legend); bingkai hitam muncul saat chart diklik → cincin fokus chart hanya setelah Tab,
+warnanya biru muda, tidak pernah hitam (berlaku semua jendela Sector).
+Legend hover = opsi 8 "spotlight" (user 2026-12-13: "8 aja"; CHART_INTERACTIONS.md C16): hover item legend menebalkan garisnya di
+chart, garis lain dan item legend lain memudar, tanpa pill/bayangan; diterapkan di semua mockup.
+**Final** (user 2026-12-13: "finalize all sub panel"): semua mockup jendela expand Sector Analysis final — Cumulative return,
+Overview (Momentum, Sector × horizon, Market map), Relative strength (5), Rotation (4), Pair matrix (4), Breadth (5). Langkah
+berikutnya: pembangunan di aplikasi (`apps/edge-bff/sector`), menunggu go user; yang perlu dicek dulu: data publisher Sector untuk
+bobot dan kontribusi per saham, rotasi dan EMA per saham.
+Mockup final disimpan di repo: `verification/sector/mockups/` (6 file jendela + `EDGE_options_legend_hover.html`; angka contoh,
+bukan data pasar). User 2026-12-13: "Yes, feel free to do so. Kemudian cek data publisher kita apakah datanya sudah ready.
+Kemudian propose implementation plan ke saya."
+
+### Cek data publisher Sector (2026-12-13, dari `apps/terminal-publisher/sector.py`, `verification/sector_analysis/CONTRACT.md` §3, `SECTOR_FORMULAS.md`)
+
+File yang sudah ada: `sector-meta` (saham, sektor, industri, 20 tanggal), `sector-series` (300 sesi: IHSG, LQ45, 11 indeks
+sektor; breadth per kelompok: anggota, di atas EMA50/EMA200, naik/tetap/turun; level dan anggota tiap industri),
+`sector-day-<tanggal>` (20 tanggal terbaru: tiap saham close, volume, return 1D/1W/1M/3M, bobot, status/jarak/sejak EMA50 dan
+EMA200), `sector-stocks-<indeks>` (per sektor, dibaca sesuai kebutuhan: close harian 300 sesi tiap saham).
+
+- Siap tanpa perubahan publisher: return saham dan sektor di rentang mana pun sampai 300 sesi (1Y = 252), horizon 1D–1Y, peringkat
+  dan perubahan peringkat, return mingguan, garis saham, rotasi per saham (rumus kartu dari close vs IHSG), beta dan korelasi per
+  saham, rasio pasangan dan pitanya, breadth per kelompok EMA50/EMA200 300 sesi, naik/tetap/turun, status EMA per saham pada
+  tanggal halaman, peta pasar per industri, RS rating saham 1W/1M/3M (file harian berisi semua saham).
+- Sebagian: (1) **bobot** hanya ada di 20 file harian dan basisnya **nilai transaksi rata-rata 20 hari** (keputusan D1), bukan
+  bobot indeks resmi IDX (free-float market cap; market cap belum ada di database, EXEC-MCAP menunggu go) → "kontribusi" yang
+  jumlahnya sama dengan return sektor hanya benar untuk keranjang EDGE berbobot nilai transaksi, dan bobot di awal rentang lama
+  tidak tersedia; (2) status EMA per saham hanya pada 20 tanggal pilihan, bukan di ujung zoom chart; (3) RS rating saham YTD perlu
+  close semua saham (11 file, sekitar 0,7 MB terkompresi, perkiraan).
+- Tidak ada: EMA20 (keputusan kontrak C1: hanya EMA50/EMA200); market cap.
+
+### Keputusan user 2026-12-13 (SW, register EXEC-MU-ACCOUNTS "Pending decisions")
+
+- SW1 "A --> siapkan port nanti utk updoate ke MCAP": kontribusi terhadap keranjang EDGE berbobot nilai transaksi 20 hari, dengan
+  riwayat bobot per saham dari publisher; basis bobot dibuat bisa diganti (nama basis dan labelnya ditulis di file, halaman
+  membacanya), sehingga market cap (EXEC-MCAP) nanti cukup basis baru tanpa mengubah halaman.
+- SW2 "1": EMA50/EMA200 saja (kontrak C1 tetap), opsi EMA20 di mockup Breadth dihapus saat dibangun.
+- SW3 "1": tabel saham Breadth vs price mengikuti tanggal halaman.
+- SW5 "1": legend spotlight (C16) di jendela Sector dulu.
+- SW6 "2": satu kali deploy beta setelah semua tab selesai.
+- SW4 "2 biarkan": pilihan "Tile size" Market map tetap. Go: "Boleh" → eksekusi EXEC-SECTOR-WINDOWS (EXEC.md).
+
+### Rencana implementasi (dieksekusi: EXEC-SECTOR-WINDOWS)
+
+1. Persiapan: amandemen `verification/sector_analysis/CONTRACT.md` (data jendela), keputusan dicatat di EXEC (eksekusi baru).
+2. Mesin jendela bersama di `apps/edge-bff/sector/src`: tata letak kiri|kanan dan chart|tabel dengan pembatas, Enlarge table,
+   ukuran sesuai isi di tengah layar, rail `.fw-k`, tabel (sort multi, Clear sort biru, tanpa tarik kolom, header ≤ 2 baris),
+   chart di atas `shared/chart-zoom.ts` (C15) + regangkan sumbu + sumbu kanan + label tanpa tumpang tindih + legend spotlight (C16);
+   menggantikan `windows.ts` (jendela lama dengan "How to read").
+3. Overview (Cumulative return, Momentum, Sector × horizon, Market map) → 4. Relative strength (5) → 5. Rotation (4) →
+   6. Pair matrix (4) → 7. Breadth (5); tiap kelompok dengan uji model (kontribusi, rotasi saham, beta, RS rating) dan look check.
+8. (Bila SW1 = A) publisher: riwayat bobot per saham di `sector-stocks-*` (300 sesi, dibawa dari publikasi sebelumnya seperti
+   close), tes, `SECTOR_FORMULAS.md`; perubahan hanya menambah field (aman untuk situs live yang membaca file yang sama).
+9. Catatan: `SECTOR_FORMULAS.md` (angka baru), tabel kepatuhan CHART_INTERACTIONS/UI_TABLES_LAYOUT, `PAGE_PERFORMANCE.md`
+   (ukur waktu buka jendela), baris `to_check` di ledger RECHECK; deploy beta dengan konfirmasi user; live hanya bila diminta.
+ (b) baris tabel paling banyak dua
+baris teks; (c) setiap chart kuadran punya judul sumbu X dan Y ("kalau dia quadrant, jangan lupa tambahkan Y dan X axis
+title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konfirmasi.
+
+Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
+`EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
+untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.

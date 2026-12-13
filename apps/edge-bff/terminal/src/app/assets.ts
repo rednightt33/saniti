@@ -24,6 +24,7 @@ import { anchorTimeScale } from '../data/chartTime';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
 import { dateFormat } from '../data/intlCache';
 import { liveFeed } from '../data/liveFeed';
+import { attachSmoothNav, drawToolArmed, type Nav } from './smoothNav';
 
 export const MAX_ASSETS = 2;
 export const ASSET_COLORS = ['#2962ff', '#f57c00'];
@@ -80,7 +81,7 @@ const sameBar = (x: AssetBar, y: AssetBar) => x.time === y.time && x.open === y.
 const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` };
 
 interface FlowPane {
-  el: HTMLElement; chart: any; bars: any; cum: any; netBadge: any; cumBadge: any;
+  el: HTMLElement; chart: any; nav: Nav; bars: any; cum: any; netBadge: any; cumBadge: any;
   combos: Combo[]; from: number; to: number; end: number; state: 'loading' | 'more' | 'ready' | 'failed';
   flt: { brokers: Set<string>; boards: Set<string>; investors: Set<string> }; filters: FilterApi[];
   net: Float64Array; cumArr: Float64Array<ArrayBuffer>; drawings: { detach(): void } | null; collapsed: boolean; alive: boolean;
@@ -450,6 +451,8 @@ export function initAssets(ctx: Ctx) {
       kineticScroll:{ mouse:true, touch:true },
       localization:{ locale:'en-US' }
     } as any);
+    /* the smooth navigation of the main chart (app/smoothNav.ts, the user 2026-12-12); its dates are the chart's */
+    const nav = attachSmoothNav(fc, host, { bars:() => ctx.dates.length, home:() => ctx.navHome?.() ?? null, blocked:drawToolArmed });
     if (DAY_OF) fc.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
     const axisText = (v: number, n = 10) => rupiah(v).padStart(n, ' ');
     const bars = fc.addSeries(L.HistogramSeries, { priceScaleId:'right', priceLineVisible:false, lastValueVisible:false,
@@ -458,7 +461,7 @@ export function initAssets(ctx: Ctx) {
       crosshairMarkerRadius:3, priceFormat:{ type:'custom', formatter:(v: number) => axisText(v), minMove:1 } });
     anchorTimeScale(L, fc, ctx.ohlc.map(b => b.time));    // ERRORS M326, after the series: the scales keep their formats
     const pane: FlowPane = {
-      el, chart:fc, bars, cum,
+      el, chart:fc, nav, bars, cum,
       netBadge:bars.createPriceLine({ price:0, lineVisible:false, axisLabelVisible:false, axisLabelColor:'#089981', axisLabelTextColor:'#ffffff', title:'' }),
       cumBadge:cum.createPriceLine({ price:0, color:'#171717', lineVisible:false, axisLabelVisible:false, axisLabelColor:'#171717', axisLabelTextColor:'#ffffff', title:'' }),
       combos:[], from:N, to:-1, end:-1, state:'loading',
@@ -574,6 +577,7 @@ export function initAssets(ctx: Ctx) {
   function destroyPane(p: FlowPane) {
     p.alive = false; p.drawings?.detach();
     p.filters.forEach(f => f.close());
+    p.nav?.destroy();
     try { p.chart.remove() } catch (_) {}
     p.el.remove();
   }

@@ -624,6 +624,7 @@ class Auth:
 
             async def absent(_: None = Depends(not_on_this_site), p: Principal = Depends(base)):
                 return p                                      # never reached: not_on_this_site refuses first
+            absent.edge_need = capability                     # read by app/shell_files.needs_of (UD199)
             self._needs[key] = absent
         if key not in self._needs:
             async def check(p: Principal = Depends(base)):
@@ -634,6 +635,9 @@ class Auth:
                         pass
                     raise p.refusal(capability)
                 return p
+            # the capability this dependency requires, for what a page's document may name to a session (the first-read
+            # hints of app/shell_files.py, UD199): read from the route, never written a second time beside it
+            check.edge_need = capability
             self._needs[key] = check
         return self._needs[key]
 

@@ -195,6 +195,13 @@ describe('filters and periods', () => {
     expect(M.fPct(-0.1234, 1)).toBe('−12.3%'); expect(M.fPct(0.00001)).toBe('0.00%');
     expect(M.fyv(4.04e9)).toBe('4.04B'); expect(M.fD('2026-11-09')).toBe('9 Nov'); expect(M.fDW('2026-11-09')).toBe('Mon 9 Nov');
   });
+  it('EXEC-UI-CONSISTENCY decision 7: the shared formats (shared/fmt.ts) under the page\'s units', () => {
+    expect(M.fPx(10250.4)).toBe('10,250'); expect(M.fPx(NaN)).toBe('—'); expect(M.fLots(-1234567)).toBe('−1,234,567');
+    expect(M.fRp(0)).toBe('Rp 0'); expect(M.fRp(523000)).toBe('+Rp 523,000'); expect(M.fRp(-4.2e6, false)).toBe('−Rp 4.2M'); expect(M.fRp(8.15e12, false)).toBe('Rp 8.15T');
+    expect(M.fPct(0.0178)).toBe('+1.78%'); expect(M.fPct(0.0004, 1)).toBe('0.0%'); expect(M.fPct(-0.0004, 1)).toBe('0.0%'); expect(M.fPct(0.267, 1, false)).toBe('26.7%');
+    expect(M.sg(-1)).toBe('−'); expect(M.MINUS).toBe('−');
+    expect(M.cls(2)).toBe('up'); expect(M.cls(-2)).toBe('down'); expect(M.cls(0)).toBe('zero'); expect(M.cls(NaN)).toBe('zero');
+  });
   it('a group\'s lots-weighted cost and its distance from the close (F-36)', () => {
     const ps = [{ inv: 10, avg: 100, unreal: -100, real: 5 }, { inv: 30, avg: 120, unreal: -900, real: 0 }, { inv: 0, avg: 0, unreal: 0, real: 7 }] as M.Pos[];
     const a = M.groupAgg(ps, 110);

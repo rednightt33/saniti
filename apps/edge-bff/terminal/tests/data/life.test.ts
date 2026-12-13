@@ -132,12 +132,15 @@ describe('a build of the page is a life', () => {
     const walk = (d: string) => readdirSync(d).forEach(f => { const p = join(d, f); if (statSync(p).isDirectory()) walk(p);
       else if (/\.ts$/.test(f)) for (const m of readFileSync(p, 'utf8').matchAll(/documentElement\.(?:classList\.(?:add|remove|toggle)|style\.setProperty|setAttribute|dataset\.)\(?'([\w-]+)'/g)) found.add(m[1]) });
     walk(src);
+    // the shared modules the Terminal loads that put a state on <html> (the smooth navigation's drag cursor)
+    for (const m of readFileSync(join(src, '../../shared/smooth-nav.ts'), 'utf8').matchAll(/documentElement\.(?:classList\.(?:add|remove|toggle)|style\.setProperty|setAttribute|dataset\.)\(?'([\w-]+)'/g)) found.add(m[1]);
     const REBUILT: Record<string, string> = {
       'ml-full': 'full screen (ui/fullscreen.ts): off after a reload, its panels open as stored',
       'ind-filters-off': 'the indicator filters (drawings.ts): set again from ml.ind.filters at every start',
       'ind-narrow': 'the narrow legend (indicators.ts narrowCheck): measured again at every start',
       '--ax-l': 'the axis widths (flow.ts syncAxisWidths): set again at the first range change', '--ax-r': 'as --ax-l', '--lab-l': 'as --ax-l',
-      'fit': 'shipped on <html>; the fixture build alone removes it, and it never switches'
+      'fit': 'shipped on <html>; the fixture build alone removes it, and it never switches',
+      'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release'
     };
     const CARRIED = ['edge-rail'];
     expect([...found].sort()).toEqual([...Object.keys(REBUILT), ...CARRIED].sort());

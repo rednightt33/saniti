@@ -57,7 +57,7 @@ import httpx
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import terminal_access
+from . import shell_files, terminal_access
 from .errors import refusal
 
 logger = logging.getLogger('edge_bff.pages')
@@ -104,8 +104,11 @@ def messages(family, label, names, base=None):
 class PageFiles:
     """One page family's index and files for the owner's session (routes)."""
 
-    def __init__(self, settings, family, name, label, names, clock=time.monotonic):
+    def __init__(self, settings, family, name, label, names, clock=time.monotonic, opened=None):
         self.settings, self.family, self.name, self.label, self.clock = settings, family, name, label, clock
+        # UD203: called with the principal when the page's index is served (the page opened): the Broker P&L and the
+        # Leaderboard wake their worker (wake.Warmer); it never raises and the index never waits for it
+        self.opened = opened
         self.prefix = family.upper()
         self.text = messages(family, label, names)
         self.http = None
@@ -287,6 +290,8 @@ class PageFiles:
         view = terminal_access.guard(auth.need(capability or f'{family}.view'))
 
         async def page_index(p=Depends(view)):
+            if self.opened is not None and only is None:
+                self.opened(p)
             if not self.settings.terminal_url:
                 return self.failure('NOT_CONFIGURED', 503, text=text)
             sent = terminal_access.headers(self.settings, p)      # R1-31: the principal's own refusals, caches or not
@@ -340,11 +345,9 @@ class PageFiles:
                 'Content-Encoding': 'gzip', 'ETag': f'"{current[:32]}"', 'Cache-Control': 'private, no-cache'})
 
         route = base.replace('/', '_')
-        # ERRORS M653: the index routes of this app and the capability each needs, for the hint a page frame's document
-        # carries (main.py page_app, app/shell_files.py): a page's first read starts with its document
-        indexes = getattr(app.state, 'page_indexes', None)
-        if indexes is None:
-            indexes = app.state.page_indexes = {}
-        indexes[base] = capability or f'{family}.view'
+        # ERRORS M653: the index of this family is a first read of its page (`base`'s first part: the Leaderboard reads
+        # leaderboard/overview too), hinted by the page frame's document (main.py page_app, app/shell_files.py) to a
+        # session that holds what the route below requires
+        shell_files.first_read(app, base.split('/')[0], f'/api/v1/{base}/index')
         app.get(f'/api/v1/{base}/index', name=f'{route}_index')(page_index)
         app.get(f'/api/v1/{base}/file/{{name}}', name=f'{route}_file')(page_file)

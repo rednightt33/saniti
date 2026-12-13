@@ -29,7 +29,8 @@ this folder is the source, the artifact follows it.
 
 1. **Tokens:** load Inter, then `spec-v1.2.css`, then `edge-canonical.css`, then the page's own CSS (unlayered, so it
    wins without `!important`). Use `var(--token)`; never a literal colour or a px value the spec has a token for.
-2. **Selected state:** class `.on`, plus `aria-pressed` (toggles, segments) or `aria-selected` (tabs, rows).
+2. **Selected state:** class `.on`, plus `aria-pressed` (toggles, segments) or `aria-selected` (tabs, rows). A selected
+   treemap tile has no border, only a shadow; a selected chart item opens no popover (`CHART_INTERACTIONS.md` C6a).
 3. **Segmented control** (`.seg`, periods, 2–5 choices): the selected button is raised white on a grey track. (The
    Radar's ink fill stays a Radar exception.)
 4. **Tabs** (`.tabs`, switching views): underline tabs, 40 px, a 2 px ink bar under the selected one, optional `.cnt`.
@@ -38,8 +39,9 @@ this folder is the source, the artifact follows it.
 6. **Tables:** `.tbl` with 36 px rows (`--h-row` is 36 px in the canonical layer), sticky 36 px header, numbers right
    aligned with tabular digits, selected row `tr.on`.
 7. **Numbers:** en-US digits, U+2212 minus (`−`), percent `+1.78%`, rupiah `Rp 8.15T` / `Rp 116.6B` / `Rp 4.2M`, prices
-   with thousands commas (`edge-ds.js`: `pct`, `rp`, `amount`, `price`). Up = `.up` (green), down = `.down` (red).
-   (The Backtest's Indonesian format is an existing exception; do not copy it.)
+   with thousands commas. A page imports them from `apps/edge-bff/shared/fmt.ts` (`pct`, `rp`, `amount`, `price`, `num`,
+   `int`, `cls`) and keeps no copy (EXEC-UI-CONSISTENCY decision 7, the user 2026-12-12; `edge-ds.js` is the reference
+   for mockups). Up = `.up` (green), down = `.down` (red). The Backtest's Indonesian format ended the same day.
 8. **Inputs:** focus is the Terminal's selected state: the border line goes and the soft shadow `--shadow` takes its place,
    no ring, whether the field was clicked, tapped or reached with Tab, a select opened with the mouse included (changed by
    the user 2026-11-26, VISUAL-STATES: "Acuan selected state untuk tweak customize indicator adalah seperti terminal"; it
@@ -61,7 +63,8 @@ this folder is the source, the artifact follows it.
     page entry imports `apps/edge-bff/shared/focus-modality.ts` (it writes `data-modality` on `<html>`; the design system
     turns `--focus-ring` transparent under `"pointer"`), and a page's own focus mark draws with `var(--focus-ring)`, an
     outline or an inset box-shadow, so a button given the focus back after a window closed with the mouse shows nothing.
-    Fields never take the ring (rule 8).
+    Fields never take the ring (rule 8). A focusable SVG chart item takes no browser outline when clicked (the canonical
+    `svg :is([tabindex],[role="button"]):focus` rule; ERRORS M658).
 14. **Touch** (the user 2026-11-27, UD72 "3A"): on a touch screen (`pointer: coarse`) the small shared controls (`.seg`
     buttons, `.tog`, `.iconbtn`, `.btn.sm`/`.xs`, a pill that is a button, `.switch`) take a 44 × 44 px hit area, an
     invisible box around them, with no change of look or layout; where controls stand closer than 44 px the row sets

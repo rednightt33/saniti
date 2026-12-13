@@ -1,4 +1,4 @@
-/* How a live candle moves (CHART_INTERACTIONS.md C14, the user 2026-12-11: "Opsi 2 ya"): the pure part of the glide. */
+/* How a live candle moves (CHART_INTERACTIONS.md C17, the user 2026-12-11: "Opsi 2 ya"): the pure part of the glide. */
 import { describe, expect, it } from 'vitest';
 import { between, easeOut, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../../src/data/liveMotion';
 

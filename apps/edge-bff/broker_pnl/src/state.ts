@@ -11,7 +11,9 @@
    stock's data arriving (`hooks.stock`), a group opened or closed (`hooks.group`) or made, renamed or removed
    (`hooks.groups`), the inventory chart's pick or hidden layers (`hooks.inv`), the scatter's Top N (`hooks.top`). */
 import { pickSummary } from '../../shared/broker-picker.ts';
+import { warmDelay } from '../../shared/warming.ts';
 import * as M from './model.ts';
+import type { SortKey } from '../../shared/table-sort.ts';
 import { PnlError, readFile } from './api.ts';
 import type { AggregateAnswer, Criterion, CustomAnswer, Figure, Meta, PageIndex, PnlApi, ReturnsFile, SidesFile, StockBundle, StocksFile } from './types.ts';
 import { W } from './words.ts';
@@ -36,7 +38,9 @@ export const hooks = {
   setFs: (_p: Partial<M.Filters>) => {},
 };
 /** a read kept for the life of the page; `loud`: its arrival redraws the page (a drawing waits for it) */
-type Load<T> = { v?: T; err?: PnlError; busy?: boolean; loud?: boolean };
+/** `warm`: how many times the worker answered "warming" (UD203, shared/warming.ts): the read stays busy and is asked again */
+type Load<T> = { v?: T; err?: PnlError; busy?: boolean; loud?: boolean; warm?: number; waited?: number };
+const asErr = (err: unknown) => (err instanceof PnlError ? err : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0));
 
 export const S = {
   api: null as unknown as PnlApi,
@@ -64,9 +68,11 @@ export const S = {
 };
 /* ---- the interaction state of the prototype ---- */
 export const UI = {
-  SORT: { k: null as string | null, dir: 1 },
-  TSORT: { k: 'avg', dir: -1 },
-  ISORT: { k: 'inv', dir: -1 },
+  /** the viewer's sort keys (T9, multiple; empty: the list's default order): the Stocks table, the cost card's and the
+      inventory card's broker lists */
+  SORT: [] as SortKey[],
+  TSORT: [] as SortKey[],
+  ISORT: [] as SortKey[],
   COLL: { charts: false, stocks: false } as Record<string, boolean>,
   INVSEL: null as string | null, INVT: null as string | null, INVHIDE: new Set<string>(),
   /** the inventory window's own choices (UD142): its layers (4, 10, all), the least share of a layer, the ranking, and the
@@ -171,8 +177,14 @@ function load<T>(map: Map<string, Load<T>>, key: string, get: () => Promise<T>, 
   if (e && (e.v !== undefined || e.busy || e.err)) { if (e.busy && !done && !quiet) e.loud = true; return e }
   const x: Load<T> = { busy: true, loud: !done && !quiet }; map.set(key, x);
   const arrived = () => { if (x.loud) { S.version++; hooks.render(true) } else if (done) done(); else S.version++ };
-  get().then(v => { x.v = v; x.busy = false; arrived() },
-    err => { x.err = err instanceof PnlError ? err : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0); x.busy = false; arrived() });
+  const ask = () => get().then(v => { x.v = v; x.busy = false; arrived() },
+    err => {
+      const e = asErr(err), wait = warmDelay(e.code, e.retryAfter, x.waited ?? 0);
+      // UD203: the worker is waking or loading: the read stays busy, its waiting words say so, and it is asked again
+      if (wait !== null) { x.warm = (x.warm ?? 0) + 1; x.waited = (x.waited ?? 0) + wait; if (x.warm === 1) arrived(); setTimeout(() => { if (map.get(key) === x) void ask() }, wait); return }
+      x.err = e; x.busy = false; arrived();
+    });
+  void ask();
   return x;
 }
 /** forget a failed load so the next render asks again (Try again) */
@@ -203,13 +215,18 @@ function aggregate(ask: { period: string; investor: string; show: string; broker
   aggTimer = window.setTimeout(() => {
     if (S.agg.get(key) !== x) return;
     const F = { ...S.F };
-    S.api.aggregate(ask).then(a => { x.v = M.storedRows(a as AggregateAnswer, ask.investor, ask.show, S.u as M.Universe, F); x.busy = false; S.version++; hooks.render(true) },
+    const send = () => S.api.aggregate(ask).then(a => { x.v = M.storedRows(a as AggregateAnswer, ask.investor, ask.show, S.u as M.Universe, F); x.busy = false; S.version++; hooks.render(true) },
       err => {
-        x.busy = false; x.err = err instanceof PnlError ? err : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0);
+        const e = asErr(err), wait = warmDelay(e.code, e.retryAfter, x.waited ?? 0);
+        // UD203: the worker is waking or loading: still busy ("being computed"), asked again after its wait while the
+        // filter still asks for it
+        if (wait !== null) { x.warm = (x.warm ?? 0) + 1; x.waited = (x.waited ?? 0) + wait; setTimeout(() => { if (S.agg.get(key) === x) void send() }, wait); return }
+        x.busy = false; x.err = e;
         // terminal-api's queue was full: forget it and ask again after its wait (once the filter still asks for it)
         if (x.err.status === 429) setTimeout(() => { if (S.agg.get(key) === x) { S.agg.delete(key); hooks.render(true) } }, Math.min(30, x.err.retryAfter || 2) * 1000);
         S.version++; hooks.render(true);
       });
+    void send();
   }, 400);
   // an older pending ask is dropped: the newest filter wins
   for (const [k, v] of S.agg) if (k !== key && v.busy && v.v === undefined && !v.err) S.agg.delete(k);
@@ -234,7 +251,7 @@ export function result(F: M.Filters = S.F): Res {
   if (per && u) {
     if (!per.preset) {
       const ck = `${per.from}|${per.to}`, c = S.canCustom ? load(S.custom, ck, () => S.api.custom(per.from, per.to)) : null;
-      if (c?.v) { all = M.customRows(c.v, u, F); if (F.brk.length) absent = M.absentSides(F, M.activeSides(c.v)) } else if (c?.err) failed = c.err; else waiting = W.cus.loading;
+      if (c?.v) { all = M.customRows(c.v, u, F); if (F.brk.length) absent = M.absentSides(F, M.activeSides(c.v)) } else if (c?.err) failed = c.err; else waiting = c?.warm ? W.cus.warming : W.cus.loading;
     } else {
       const st = file<StocksFile>(fileKey('stocks', per.key));
       if (st.err) failed = st.err;

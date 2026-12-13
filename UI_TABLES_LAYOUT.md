@@ -66,6 +66,9 @@ pattern in `apps/edge-bff/terminal/src/styles/terminal.css`); on touch the list 
 **T5. Selected row.** A selected row is marked (`tr.on` in the design system, `.sel` in the Terminal's windows) and,
 when it was chosen from somewhere else (a chart, a search), scrolled into view: two rows under the header, gliding over a
 short way and jumping over a long one (more than two list heights).
+The look is the design system's one (`tr.on`: `--pick`, 6 % blue, and a 3 px `--text` ribbon on the left edge) on every
+page but the Terminal (EXEC-UI-CONSISTENCY decision 8, the user 2026-12-12: "8 OK"); rows are 36 px (30 px compact in
+a narrow panel) under a sticky 36 px header.
 - Helpers: `scrollToRow(list, index)` (uniform rows); the Broker P&L window's `fwReveal` (rows of any height).
 
 **T6. Row and chart linked both ways.** Where a table lists what a chart draws: a click on a row marks its item on the
@@ -109,11 +112,25 @@ nothing is painted outside the window (ERRORS M640: the Institutional vs Retail 
 panel changes size (a `ResizeObserver` or the window's own resize hook), not only when it opens. Check at the first size
 and after a resize.
 
+**L6. One window.** Every expand window of a page (not the Terminal's) is `apps/edge-bff/shared/expand-window.ts`
+(EXEC-UI-CONSISTENCY decision 4, the user 2026-12-12: "4 OK"): a modal over the dimmed page, moved by its title band,
+resized from its corner (L3 on every size), closed by ×, Esc or a click on the dimmed page, the focus kept inside and
+given back to the button that opened it; the expand button is the `#i-expand` icon at the right of the card's title.
+`apps/edge-bff/tests/test_ui_consistency.py` refuses a page that builds its own frame, its own sort rule (T9) or its own
+number formats (design system rule 7, `shared/fmt.ts`).
+
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.
 
 **L5. Widths.** 1440, 1152, 390 and 360 px (design system), and the window sizes a user drags to: no sideways scroll, no
 control cut, no text over another.
+
+**T10. Heat tables are tiles.** The user, 2026-12-13 (EXEC-SMOOTH-ALL: "SS1 ... Rapihkan", "3 - buat seperti module sector
+analysis - tab overview - panel sector x horizon"): a table whose cells carry a heat colour draws them as tiles, as Sector ×
+horizon does: 2 px of the card's colour between two cells every way, 4 px corners, no row line across them, no line under
+the header; the first column stays on the card's edge (a 1 px border in `--surface` round each heat cell with
+`background-clip: padding-box`, not `border-spacing`, which would move the table off the edge and scroll it 2 px sideways).
+Where it holds: Sector Analysis · Overview · Sector × horizon (its grid), Breadth · Breadth heatmap table.
 
 ## 3. How a page uses the helpers
 
@@ -127,6 +144,11 @@ else shareLists(lists, chartColumn.getBoundingClientRect().height - headsAbove);
 Examples in the code: the Institutional vs Retail window (`apps/edge-bff/terminal/src/app/instRetail.ts`, `fitSide`) and
 the Foreign × Domestic window (`apps/edge-bff/terminal/src/app/popout.ts`, the map and its table).
 
+A table whose middle columns hold text (a sector, an industry, a quadrant) uses `gapExtrasLR` (`apps/edge-bff/sector/src/xv.ts`):
+a left-aligned column's slack widens the gap after it, a right-aligned one's the gap before it, a gap no column owns (a figure,
+then a text) keeps its padding; the text is measured line by line (`textWidth`: a block inside a cell by its text, a badge or a
+swatch by its box), in the table's own pixels while its window scales in. EXEC-SECTOR-WINDOWS, 2026-12-13.
+
 ## 4. Checks
 
 A new or changed table or window adds browser steps to its page's look check that measure, at two sizes and after a
@@ -134,7 +156,11 @@ resize: the median row's gaps (T1), the last row's cut (T2), the side column's b
 window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has unit tests
 (`apps/edge-bff/terminal/tests/data/table_fit.test.ts`). A failure is fixed or reported to the user, never skipped.
 
-## 5. Where it holds (2026-12-10)
+## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
+
+2026-12-12: T9 through `shared/table-sort.ts` on every sortable table (multiple; Corporate Actions too since UI-ENHANCE-BATCH 8, its columns' widths draggable on the header edges), T5
+`tr.on` and 36/30 px rows on every page but the Terminal, L6 the shared window on every expand window (Leaderboard,
+Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 
 | Table or list | T1 gaps | T2 whole rows | T3 no blank | Measured by (T9: sortable, which mode) |
 |---|---|---|---|---|
@@ -143,7 +169,8 @@ window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has
 | Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
 | Broker P&L · page table and window tables | not measured | not measured | not measured | — |
 | Leaderboard · panel and window tables | not measured | not measured | not measured | —; T9 multiple |
-| Overview, Sector, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
+| Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | n/a (lists scroll inside, the window's rows whole by the header and row heights) | n/a | `tests/look/windows.mjs` XW-2 to XW-4, XW-8; T9 multiple |
+| Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
 
 "Not measured" is not a failure found, only a check not yet run. A table enters this list as measured the first time its
 page is changed after 2026-12-10, or when the user asks for a page-wide audit (the open item in `EXEC.md`,

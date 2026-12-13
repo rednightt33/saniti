@@ -11,10 +11,11 @@ import { test } from 'node:test';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import { TerminalApi } from '../src/api.ts';
 import { closesOf } from '../src/data.ts';
-import { HISTORY_MAX, HISTORY_MIN, WINDOW, concentration, instTop, parseGroup, parseLbDay, top3, zscore } from '../src/leaderboard.ts';
+import { HISTORY_MAX, HISTORY_MIN, MAX48, WINDOW, bvAt, concentration, instTop, pack48, parseGroup, parseLbDay, svAt, top3, zscore } from '../src/leaderboard.ts';
+import { TICKERS, positionsOf, tickIds } from '../src/data.ts';
 import { pyRound } from '../src/round.ts';
 import { createWorker } from '../src/server.ts';
-import { KEY, call, configFor } from './helpers.ts';
+import { KEY, call, captureLogs, configFor } from './helpers.ts';
 import { fakeTerminal, makeMarket, publish } from './market.ts';
 import type { Market, Published } from './market.ts';
 
@@ -299,5 +300,58 @@ test('a new publication with the same files keeps the snapshot; a new day is rea
     assert.equal(w.leaderboard.held!.meta.broker_date, next.as_of);
     const granted = term.calls.filter(c => c.path.endsWith('/xsection')).flatMap(c => c.body.names);
     assert.deepEqual(granted, [`broker-${next.as_of}`]);
+  } finally { await w.close() }
+});
+
+/* ---- UD203: one ticker table (cara 2), 48-bit whole values (cara 4) -------------------------------------------------- */
+test('UD203 cara 4: whole values from 0 to 2^48 - 1 are kept as 48 bits exactly; any other value keeps the day in floats', () => {
+  const whole = Float64Array.from([0, 1, 4294967295, 4294967296, 4294967297, 123456789012345, MAX48 - 1]);
+  const p = pack48(whole);
+  assert.ok(p);
+  const d = { bv: null, sv: null, bvH: p![0], bvL: p![1], svH: p![0], svL: p![1] };
+  assert.deepEqual([...whole].map((_, r) => bvAt(d, r)), [...whole]);
+  assert.deepEqual([...whole].map((_, r) => svAt(d, r)), [...whole]);
+  for (const bad of [0.5, -1, MAX48, MAX48 + 2, NaN, Infinity]) assert.equal(pack48(Float64Array.from([1, bad])), null, String(bad));
+  const f = { bv: Float64Array.from([2.5]), sv: Float64Array.from([3]), bvH: null, bvL: null, svH: null, svL: null };
+  assert.equal(bvAt(f, 0), 2.5); assert.equal(svAt(f, 0), 3);
+});
+
+test('UD203 cara 2: a day keeps its tickers as ids of one table; positions are those of the file', () => {
+  const day = ['ZZZB', 'AAAB', 'MMMB'], tick = tickIds(day), again = tickIds(['MMMB', 'ZZZB']);
+  assert.equal(tick.constructor, Uint16Array);
+  assert.equal(again[1], tick[0]);                                   // one id per ticker for the process
+  assert.deepEqual([...positionsOf(tick, ['AAAB', 'QQQB', 'ZZZB', 'MMMB'])], [1, -1, 0, 2]);
+  assert.equal(TICKERS.codes[tick[2]], 'MMMB');
+});
+
+test('UD203 cara 4: a day with a value that is not whole, or of 2^48 or more, keeps floats; every answer equals the restatement', async () => {
+  const logs = captureLogs();
+  const m = makeMarket({ stocks: 8, brokers: 8, sessions: 90, seed: 11, from: '2025-07-01' });
+  const k1 = m.sessions.length - 4, k2 = m.sessions.length - 2;
+  const pick = (k: number) => m.broker[m.sessions[k]].find(r => r[3] === 'Regular' && m.stocks.includes(r[0]) && r[2] === 'Foreign')!;
+  const r1 = pick(k1), r2 = pick(k2);
+  r1[4] = r1[4] + 0.5;                                               // not whole rupiah
+  r2[4] = MAX48 + 2;                                                 // whole, beyond 48 bits (exact as a double)
+  const { w, base } = await start(m);
+  try {
+    await w.leaderboard.tick();
+    const line = logs.events('leaderboard_refresh').at(-1)!;
+    assert.equal(line.days_float, 2); assert.equal(line.days_compact, m.sessions.length - 2);
+    for (const [k, row] of [[k1, r1], [k2, r2]] as const) {
+      const d = m.sessions[k];
+      const r = await call(base, 'POST', '/v1/leaderboard/custom', { from: d, to: d }, H);
+      assert.equal(r.status, 200, r.text);
+      const col = (n: string) => r.body.columns.indexOf(n), got = r.body.rows.find((x: unknown[]) => x[0] === row[0]);
+      const rows = m.broker[d].filter(x => x[0] === row[0] && x[3] === 'Regular');
+      assert.equal(got[col('value')], pyRound(rows.reduce((s, x) => s + x[4], 0), 0), d);
+      assert.equal(got[col('fbuy')], pyRound(rows.filter(x => x[2] === 'Foreign').reduce((s, x) => s + x[4], 0), 0), d);
+    }
+    const g = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||all' }, H);
+    assert.equal(g.status, 200, g.text);
+    const want = restate(m, (_b, inv) => inv === 'Foreign');
+    for (const k of [k1, k2, m.sessions.length - 1]) {
+      const day = [...want.values()].map(x => x.get(m.sessions[k])).filter(x => x);
+      assert.equal(g.body.market.buy[k], pyRound(day.reduce((s, x) => s + x!.buy, 0), 0), m.sessions[k]);
+    }
   } finally { await w.close() }
 });

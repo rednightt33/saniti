@@ -380,6 +380,13 @@ The two page queries above, answered without PostgreSQL per request (`apps/broke
   `retry_after_s`; 504 `broker_pnl_too_slow`; 404 `broker_pnl_not_refreshed`). One difference of source: a Custom range's
   sessions are the meta's (the broker dates to `as_of`), where terminal-api reads Feature 05's dates at the time of the
   query (a broker date written after the last refresh).
+- **Sleep and load on demand** (UD203, the user 2026-12-11: "Worker tidur saat sepi, dan dibangunkan begitu halaman
+  Broker P&L atau Leaderboard dibuka"; ERRORS M656; the worker's CONTRACT.md 5.2): the worker loads the Broker P&L days
+  only when the page is used, stops polling after 5 minutes without a request so Railway can put it to sleep, and drops
+  them after 15. edge-bff sends `POST /v1/warm {part: broker_pnl}` when the page's index is asked; an aggregate or a
+  Custom range asked while the days load is 503 `broker_pnl_not_ready` with a wait, given to the page as 503 `WARMING`
+  (`terminal_access.refused_answer`, a wait of at most 60 s); the page keeps the read as loading ("being computed", or
+  the Custom period's "Preparing the figures") and asks again after the wait (`shared/warming.ts`).
 - **Its key** (decision UD132, the user 2026-12-06: "B: buat kunci khusus dulu, sehingga service ini tertunda
   sedikit"): a service account of its own, never the EDGE gateway key. Account `broker-pnl-worker@terminal.local`
   (migration `20261206_100_terminal_broker_pnl_worker_account.sql`); terminal-api's variable

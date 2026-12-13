@@ -5,7 +5,7 @@
 import { S, baseGroup, type Tab } from './state.ts';
 import * as C from './ctx.ts';
 import { buyDays, endIdx, f5Scores, nrKeep, nrPerSession, nrPerStock, nrFNet, nrPrem, nrPx, nrStockSeries, ownAvgRatio, pctlOwn, sellDays, sides, streak, sumRange, tbLevel, type Ranked } from './model.ts';
-import { cls, dShort, esc, fin, num, pct, price, rp, snum, times } from './fmt.ts';
+import { cls, dShort, esc, fin, int, num, pctNz, price, rp, snum, times } from './fmt.ts';
 import { levelTag, listCol, symlog, symTicks, unsymlog, linTicks, logTicks, type Dot, type ListRow } from './charts.ts';
 import type { Col } from './table.ts';
 import type { NonReg, NRRow, Num, Stock } from './types.ts';
@@ -40,7 +40,7 @@ export const colS: Col<Item> = { k: 'ss', label: W.table.s, l: true, text: true,
 /** the close at the broker date, named so beside a window's figures (C1207-F07: "Close" next to a premium over several days
     read as the close of those days) */
 export const colClose = (w = 72): Col<Item> => ({ k: 'close', label: W.table.closeAt(C.base().brokerDate), tip: W.table.closeTip(C.base().brokerDate), w, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` });
-const colR = (w: string): Col<Item> => ({ k: 'r', label: w === '20' ? '1M' : w === '1' ? '1D' : '5D', tip: W.table.r(w === '20' ? '1M' : w === '1' ? '1D' : '5D'), w: 60, get: r => (w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5), html: r => { const v = w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5; return `<td class="${cls(v)}">${pct(v)}</td>` } });
+const colR = (w: string): Col<Item> => ({ k: 'r', label: w === '20' ? '1M' : w === '1' ? '1D' : '5D', tip: W.table.r(w === '20' ? '1M' : w === '1' ? '1D' : '5D'), w: 60, get: r => (w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5), html: r => { const v = w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5; return `<td class="${cls(v)}">${pctNz(v)}</td>` } });
 const colV: Col<Item> = { k: 'v', label: 'Value', w: 96, get: r => r.v, html: r => `<td class="${cls(r.v)}"><b>${esc(r.txt)}</b></td>` };
 const colX = (k: string, label: string, f: (v: any) => string, w = 96, colour = false, tip?: string): Col<Item> => ({ k, label, w, tip, get: r => r.x[k] as any, html: r => `<td class="${colour ? cls(r.x[k] as Num) : ''}">${esc(f(r.x[k]))}</td>` });
 const colTag: Col<Item> = { k: 'tag', label: W.table.tag, w: 100, text: true, get: r => r.tag ?? null, html: r => `<td>${r.tag ? `<span class="tg ${r.tagCls ?? ''}">${esc(r.tag)}</span>` : '—'}</td>` };
@@ -55,7 +55,7 @@ function f1Items(w: string): Items {
   for (const s of C.uniStocks()) {
     const v = g.net(s, w); if (!fin(v)) continue;
     const nv = g.nv(s, w);
-    out.push({ s, v, txt: rp(v, true), tag: fin(nv) ? `${pct(nv, 1, false)} of value` : undefined, x: { nv, v5: s.v5, size: s.size } });
+    out.push({ s, v, txt: rp(v, true), tag: fin(nv) ? `${pctNz(nv, 1, false)} of value` : undefined, x: { nv, v5: s.v5, size: s.size } });
   }
   return out;
 }
@@ -117,7 +117,7 @@ function p4Items(w: string): Items {
     const nv = g.nv(s, w);
     let pc: Num = null;
     if (typeof d !== 'string' && r) pc = pctlOwn(d.get(s.t), r[1], r[1] - r[0] + 1);
-    out.push({ s, v, txt: rp(v, true), tag: fin(nv) ? `${pct(nv, 1, false)} of value` : undefined, x: { nv, pc } });
+    out.push({ s, v, txt: rp(v, true), tag: fin(nv) ? `${pctNz(nv, 1, false)} of value` : undefined, x: { nv, pc } });
   }
   return out;
 }
@@ -175,7 +175,7 @@ function b2Items(w: string): Items {
   for (const [t, o] of a.m) {
     const s = b.stocks[b.byT.get(t) ?? -1]; if (!s) continue;
     const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.v + rv)) * 100 : null;
-    out.push({ s, v: o.v, txt: rp(o.v), tag: fin(sh) ? `${pct(sh, 1, false)} of value` : undefined, x: { rows: o.rows, sh, nego: o.nego, cash: o.cash, prem: nrPrem(o), fnr: nrFNet(o) } });
+    out.push({ s, v: o.v, txt: rp(o.v), tag: fin(sh) ? `${pctNz(sh, 1, false)} of value` : undefined, x: { rows: o.rows, sh, nego: o.nego, cash: o.cash, prem: nrPrem(o), fnr: nrFNet(o) } });
   }
   return out;
 }
@@ -187,9 +187,9 @@ export const PANELS: Record<string, Panel> = {
     id: 'f1', tab: 'flow', title: () => W.f1.title(flowWord()).replace('  ', ' '), sub: () => `${W.f1.short(wOf('f1'), C.custLabel(), cap(flowWord()) || 'Group')}${baseGroup() ? '' : ' · ' + gDesc()}`,
     foot: () => W.f1.foot(flowWord() || 'group'), read: W.f1.read, ctl: WIN, views: [['list', W.f1.views.list], ['tm', W.f1.views.tm]],
     notes: () => (S.who.inv === 'D' && baseGroup() ? [W.domMirror] : []),
-    ex: it => W.f1.ex(it.s.t, it.txt, C.wLabel(wOf('f1')), pct(it.x.nv as Num, 1, false)),
+    ex: it => W.f1.ex(it.s.t, it.txt, C.wLabel(wOf('f1')), pctNz(it.x.nv as Num, 1, false)),
     rank: { items: f1Items, split: 'sign', sideHead: W.f1.sides as [string, string], sideSub: W.f1.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v, true), distLog: true, counts: ['buy', 'sell'],
-      cols: rankCols(() => [colX('nv', 'Net ÷ value', v => pct(v), 92, true), colV5, colTag]) },
+      cols: rankCols(() => [colX('nv', 'Net ÷ value', v => pctNz(v), 92, true), colV5, colTag]) },
   },
   f2: {
     id: 'f2', tab: 'flow', title: () => W.f2.title(cap(flowWord()) || 'Group'), sub: () => `${W.f2.short(wOf('f2'), C.custLabel(), cap(flowWord()) || 'Group')}${baseGroup() ? '' : ' · ' + gDesc()}`,
@@ -212,14 +212,14 @@ export const PANELS: Record<string, Panel> = {
     id: 'f5', tab: 'flow', title: () => W.f5.title, sub: () => W.f5.short(wOf('f5'), C.custLabel()), foot: () => W.f5.foot, read: W.f5.read, notes: ncb, ctl: WIN,
     ex: it => W.f5.ex(it.s.t, it.x.k as number, Math.round(it.x.cr3 as number), it.txt),
     rank: { items: f5Items, split: 'top', sideHead: W.f5.sides as [string, string], sideSub: W.f5.sideSub as [string, string], dist: it => it.v, distFmt: v => num(v, 2), distLog: false, counts: ['', ''],
-      cols: rankCols(() => [colX('k', 'Buyers k', v => num(v), 76), colX('cr3', 'CR3', v => pct(v, 0, false), 64), colX('p', 'Pctl', v => num(v), 56), colX('fn5', 'Foreign 5D', v => rp(v, true), 96, true)]) },
+      cols: rankCols(() => [colX('k', 'Buyers k', v => int(v), 76), colX('cr3', 'CR3', v => pctNz(v, 0, false), 64), colX('p', 'Pctl', v => int(v), 56), colX('fn5', 'Foreign 5D', v => rp(v, true), 96, true)]) },
   },
   f6: {
     id: 'f6', tab: 'flow', title: () => W.f6.title, sub: () => W.f6.short(wOf('f6'), C.custLabel()), foot: () => W.f6.foot, read: W.f6.read, notes: ncb,
     ctl: { label: W.win.label, opts: [['20', '1M'], ['5', '5D'], ['c', W.win.custom]] },
     ex: it => W.f6.ex(it.s.t, it.txt),
     rank: { items: f6Items, split: 'sign', sideHead: W.f6.sides as [string, string], sideSub: W.f6.sideSub as [string, string], dist: it => it.v, distFmt: v => snum(v), distLog: false, counts: ['inst', 'retail'],
-      cols: rankCols(() => [colX('inst', 'Top inst. broker', v => String(v), 100), colX('share', 'Its share', v => pct(v, 1, false), 76), colV5]) },
+      cols: rankCols(() => [colX('inst', 'Top inst. broker', v => String(v), 100), colX('share', 'Its share', v => pctNz(v, 1, false), 76), colV5]) },
   },
   p1: { id: 'p1', tab: 'who', title: () => W.p1.title, sub: () => `${W.p1.short(+wOf('p1'))} · ${gDesc()}`, foot: () => `${C.uniStocks().length && S.uni.sec.length + S.uni.ind.length + S.uni.idx.length ? W.p1.footUni : ''}${W.p1.foot}`, read: W.p1.read,
     notes: () => [...(S.uni.sec.length + S.uni.ind.length + S.uni.idx.length ? [] : [W.wholeMarket]), ...(S.who.inv === 'D' && baseGroup() ? [W.domMirror] : [])], ctl: { label: W.win.sessions, opts: [['20', '20'], ['60', '60'], ['120', '120']] } },
@@ -227,9 +227,9 @@ export const PANELS: Record<string, Panel> = {
   p3: { id: 'p3', tab: 'who', title: () => W.p3.title, sub: () => W.p3.short(wOf('p3'), C.custLabel()), foot: () => W.p3.foot, read: W.p3.read, notes: () => [W.everySector], ctl: WIN },
   p4: {
     id: 'p4', tab: 'who', title: () => W.p4.title, sub: () => W.p4.short(wOf('p4'), C.custLabel()), foot: () => W.p4.foot, read: W.p4.read, ctl: WIN,
-    ex: it => W.f1.ex(it.s.t, it.txt, C.wLabel(wOf('p4')), pct(it.x.nv as Num, 1, false)),
+    ex: it => W.f1.ex(it.s.t, it.txt, C.wLabel(wOf('p4')), pctNz(it.x.nv as Num, 1, false)),
     rank: { items: p4Items, split: 'sign', sideHead: W.p4.sides as [string, string], sideSub: W.p4.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v, true), distLog: true, counts: ['buy', 'sell'],
-      cols: rankCols(() => [colX('nv', 'Net ÷ value', v => pct(v), 92, true), colX('pc', W.table.pctl, v => num(v), 96, false, 'Percentile of this window\'s net among the stock\'s own same-length windows of the previous 252 sessions (at least 60)')]) },
+      cols: rankCols(() => [colX('nv', 'Net ÷ value', v => pctNz(v), 92, true), colX('pc', W.table.pctl, v => int(v), 96, false, 'Percentile of this window\'s net among the stock\'s own same-length windows of the previous 252 sessions (at least 60)')]) },
   },
   p5: { id: 'p5', tab: 'who', title: () => W.p5.title, sub: () => W.p5.short(C.wLabel(wOf('p5'))), foot: () => W.p5.foot, read: W.p5.read, ctl: { label: W.win.label, opts: [['5', '5D'], ['10', '10D'], ['20', '1M']] } },
   p6: { id: 'p6', tab: 'who', title: () => W.p6.title, sub: () => W.p6.short, foot: () => W.p6.foot, read: W.p6.read, ctl: { label: W.win.order, opts: [['buy', W.p6.order.buy], ['sell', W.p6.order.sell]] } },
@@ -239,7 +239,7 @@ export const PANELS: Record<string, Panel> = {
   b2: {
     id: 'b2', tab: 'blk', title: () => W.b2.title, sub: () => W.b2.short(boardWord(), wOf('b2'), C.custLabel()), foot: () => W.b2.foot(boardWord()), read: W.b2.read, ctl: WIN, notes: () => regNote('b2'),
     rank: { items: b2Items, split: 'top', sideHead: W.b2.sides as [string, string], sideSub: W.b2.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v), distLog: true, counts: ['', ''],
-      cols: rankCols(() => [colX('rows', 'Rows', v => num(v), 56), colX('sh', 'Share of value', v => pct(v, 1, false), 96), colX('prem', 'Premium', v => pct(v), 84, true), colX('fnr', 'Foreign net (non-reg)', v => rp(v, true), 120, true)]) },
+      cols: rankCols(() => [colX('rows', 'Rows', v => int(v), 56), colX('sh', 'Share of value', v => pctNz(v, 1, false), 96), colX('prem', 'Premium', v => pctNz(v), 84, true), colX('fnr', 'Foreign net (non-reg)', v => rp(v, true), 120, true)]) },
   },
   b4: { id: 'b4', tab: 'blk', title: () => W.b4.title, sub: () => W.b4.short(boardWord(), wOf('b4'), C.custLabel()), foot: () => W.b4.foot, read: W.b4.read, ctl: WIN },
   b6: { id: 'b6', tab: 'blk', title: () => W.b6.title, sub: () => W.b6.short(boardWord(), wOf('b6'), C.custLabel()), foot: () => W.b6.foot(boardWord()), read: W.b6.read, ctl: WIN, notes: () => b6Note() },
@@ -325,9 +325,9 @@ export function f4Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
   const byN = pts.slice().sort((a, b) => b.n - a.n), top = new Set(byN.slice(0, 20).map(o => o.s.t)), bot = new Set(byN.slice(-20).map(o => o.s.t));
   const lab = new Set([...byN.slice(0, 6), ...byN.slice(-6)].map(o => o.s.t));
   const dots: Dot[] = pts.map(o => {
-    const z = g.z(o.s), zt = fin(z.z) ? `z ${snum(z.z, 2)} · pctl ${num(z.p)}` : '';
+    const z = g.z(o.s), zt = fin(z.z) ? `z ${snum(z.z, 2)} · pctl ${int(z.p)}` : '';
     return { t: o.s.t, x: symlog(o.n), y: o.r, r: Math.max(2.4, Math.min(12, 2.4 + Math.sqrt((o.s.size ?? 0) / 1e9) * 0.9)), tone: top.has(o.s.t) ? 'up' : bot.has(o.s.t) ? 'down' : 'mute', label: lab.has(o.s.t),
-      tip: `<span class="d">${esc(o.s.t)} · ${esc(o.s.name)}</span><div class="r"><span>Net 5D</span><b class="${cls(o.n)}">${rp(o.n, true)}</b></div><div class="r"><span>Return 5D</span><b class="${cls(o.r)}">${pct(o.r)}</b></div>${zt ? `<div class="r"><span>5-session net</span><b>${esc(zt)}</b></div>` : ''}` };
+      tip: `<span class="d">${esc(o.s.t)} · ${esc(o.s.name)}</span><div class="r"><span>Net 5D</span><b class="${cls(o.n)}">${rp(o.n, true)}</b></div><div class="r"><span>Return 5D</span><b class="${cls(o.r)}">${pctNz(o.r)}</b></div>${zt ? `<div class="r"><span>5-session net</span><b>${esc(zt)}</b></div>` : ''}` };
   });
   const xs = dots.map(d => d.x), xr = Math.max(...xs.map(Math.abs)) * 1.06 || 1, [y0, y1] = span(dots.map(d => d.y)), py = (y1 - y0 || 1) * 0.06;
   return { dots, F: { x0: -xr, x1: xr, y0: y0 - py, y1: y1 + py } };
@@ -341,7 +341,7 @@ export function p5Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
     if (k === null || !fin(nv)) continue;
     const j = ((s.t.charCodeAt(0) * 7 + s.t.charCodeAt(s.t.length - 1) * 13) % 100) / 100 - 0.5;    // a fixed jitter per ticker (no randomness)
     dots.push({ t: s.t, x: k + j * 0.5, y: nv, r: 3.2, tone: nv > 0 && k > n / 2 ? 'up' : nv < 0 && k < n / 2 ? 'down' : 'mute', label: false,
-      tip: `<span class="d">${esc(s.t)} · ${esc(s.name)}</span><div class="r"><span>${esc(W.p5.tip(k, n))}</span></div><div class="r"><span>Net ${n}D</span><b class="${cls(net)}">${rp(net, true)} (${pct(nv)} of value)</b></div>` });
+      tip: `<span class="d">${esc(s.t)} · ${esc(s.name)}</span><div class="r"><span>${esc(W.p5.tip(k, n))}</span></div><div class="r"><span>Net ${n}D</span><b class="${cls(net)}">${rp(net, true)} (${pctNz(nv)} of value)</b></div>` });
   }
   if (!dots.length) return W.noRows;
   const byY = dots.slice().sort((a, b) => b.y - a.y); for (const x of [...byY.slice(0, 5), ...byY.slice(-5)]) x.label = true;
@@ -376,15 +376,15 @@ export function b3Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
     const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.v + rv)) * 100 : null, ratio = ownAvgRatio(per.get(t) ?? [], w1, n, 0, B3_BACK);
     if (!fin(sh) || !fin(ratio) || ratio <= 0) continue;
     const y = Math.log10(ratio);
-    dots.push({ t, x: sh, y, r: 3.4, tone: ratio >= 5 ? 'nv' : 'mute', label: ratio >= 5, tip: `<span class="d">${esc(t)} · ${esc(s.name)}</span><div class="r"><span>${esc(boardWord())}</span><b>${rp(o.v)}</b></div><div class="r"><span>Share of its value</span><b>${pct(sh, 1, false)}</b></div><div class="r"><span>× own 1Y average</span><b>${times(ratio)}</b></div>` });
+    dots.push({ t, x: sh, y, r: 3.4, tone: ratio >= 5 ? 'nv' : 'mute', label: ratio >= 5, tip: `<span class="d">${esc(t)} · ${esc(s.name)}</span><div class="r"><span>${esc(boardWord())}</span><b>${rp(o.v)}</b></div><div class="r"><span>Share of its value</span><b>${pctNz(sh, 1, false)}</b></div><div class="r"><span>× own 1Y average</span><b>${times(ratio)}</b></div>` });
   }
   if (!dots.length) return W.noRows;
   const ys = dots.map(x => x.y), y0 = Math.min(-0.5, ...ys), y1 = Math.max(1, ...ys);
   return { dots, F: { x0: 0, x1: Math.min(100, Math.max(...dots.map(x => x.x)) * 1.08 || 1), y0: y0 - 0.1, y1: y1 + 0.1 } };
 }
 export const SC = {
-  f4: { xTitle: W.f4.x, yTitle: W.f4.y, xChip: (u: number) => rp(unsymlog(u), true), yChip: (v: number) => pct(v, 1), ticks: (F: { x0: number; x1: number; y0: number; y1: number }) => ({ x: symTicks(F.x0, F.x1), y: linTicks(F.y0, F.y1, v => pct(v, 0)) }) },
-  p5: { yTitle: W.p5.y, xChip: (v: number) => String(Math.round(v)), yChip: (v: number) => pct(v, 1), ticks: (F: { x0: number; x1: number; y0: number; y1: number }) => ({ x: Array.from({ length: Math.round(F.x1 - 0.5) + 1 }, (_, i) => [i, String(i)] as [number, string]).filter((_, i, a) => a.length <= 11 || i % 5 === 0), y: linTicks(F.y0, F.y1, v => pct(v, 0)) }) },
-  b3: { yTitle: W.b3.y, xChip: (v: number) => pct(v, 1, false), yChip: (v: number) => times(Math.pow(10, v)), ticks: (F: { x0: number; x1: number; y0: number; y1: number }) => ({ x: linTicks(F.x0, F.x1, v => pct(v, 0, false)), y: logTicks(F.y0, F.y1) }) },
+  f4: { xTitle: W.f4.x, yTitle: W.f4.y, xChip: (u: number) => rp(unsymlog(u), true), yChip: (v: number) => pctNz(v, 1), ticks: (F: { x0: number; x1: number; y0: number; y1: number }) => ({ x: symTicks(F.x0, F.x1), y: linTicks(F.y0, F.y1, v => pctNz(v, 0)) }) },
+  p5: { yTitle: W.p5.y, xChip: (v: number) => String(Math.round(v)), yChip: (v: number) => pctNz(v, 1), ticks: (F: { x0: number; x1: number; y0: number; y1: number }) => ({ x: Array.from({ length: Math.round(F.x1 - 0.5) + 1 }, (_, i) => [i, String(i)] as [number, string]).filter((_, i, a) => a.length <= 11 || i % 5 === 0), y: linTicks(F.y0, F.y1, v => pctNz(v, 0)) }) },
+  b3: { yTitle: W.b3.y, xChip: (v: number) => pctNz(v, 1, false), yChip: (v: number) => times(Math.pow(10, v)), ticks: (F: { x0: number; x1: number; y0: number; y1: number }) => ({ x: linTicks(F.x0, F.x1, v => pctNz(v, 0, false)), y: logTicks(F.y0, F.y1) }) },
 };
 export { levelTag, dShort };

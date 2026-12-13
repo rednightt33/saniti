@@ -24,8 +24,10 @@ function ctx(D = data(), S = cloneState(DEFAULT_STATE)): Ctx {
 
 describe('formats (en-US, U+2212 minus)', () => {
   it('writes percent, points, rupiah and dates', () => {
+    // the shared formats (shared/fmt.ts, EXEC-UI-CONSISTENCY decision 7): a value that rounds to zero prints no sign
     expect(M.pct(1.234)).toBe('+1.23%'); expect(M.pct(-0.004)).toBe('0.00%'); expect(M.pct(null)).toBe('—');
-    expect(M.pp(-2.5, 1)).toBe('−2.5 pp'); expect(M.ppx(0.04, 1)).toBe('0.0'); expect(M.fnum(-0.142)).toBe('−0.14');
+    expect(M.pp(-2.5, 1)).toBe('−2.5 pp'); expect(M.ppx(0.04, 1)).toBe('0.0'); expect(M.num(-0.142)).toBe('−0.14');
+    expect(M.num(10250.5, 0)).toBe('10,251'); expect(M.price(10250.4)).toBe('10,250');
     expect(M.rp(8.15e12)).toBe('Rp 8.15T'); expect(M.rp(116.6e9)).toBe('Rp 116.6B');
     expect(M.weightText('adv20_value', 2e9)).toBe('Rp 2.0B/day'); expect(M.weightText('market_cap', 2e12)).toBe('Rp 2.00T');
     expect(M.dateLabel('2026-11-17', true)).toBe('Tue 17 Nov');

@@ -1,5 +1,5 @@
 /* How a live candle moves (the user 2026-12-11, after ten ways shown side by side on one page: "Opsi 2 ya"; CHART_INTERACTIONS.md
-   C14): a change of the newest candle glides to its new values in GLIDE_MS, slowing at the end, instead of jumping. Only
+   C17): a change of the newest candle glides to its new values in GLIDE_MS, slowing at the end, instead of jumping. Only
    the drawing glides: the page's own values (the legend, the indicators, Statistics) take the real values at once, and
    the axis label reads the real price while its box follows the candle (realOf). Pure: app/liveBar.ts runs the frames. */
 

@@ -99,8 +99,16 @@ File names follow terminal-api's rule `^[a-z0-9][a-z0-9_-]{0,31}$` (`apps/termin
 publisher's key rule is the same): lowercase, at most 32 characters (amended 2026-11-26 on the S3 part's finding).
 Read by the page only when that sector's stock lines or stock β/correlation are opened.
 ```
-{ "schema": 1, "sector": "Financials", "dates": [...300, as sector-series], "ticker": [...], "close": [[300 closes], ...] }
+{ "schema": 1, "sector": "Financials", "dates": [...300, as sector-series], "ticker": [...], "close": [[300 closes], ...],
+  "weight_basis": "adv20_value", "weight_label": "20-day average traded value", "weight_fn": "<md5 of the weight function>",
+  "raw_weight": [[300 weights, feature_08_weight of each date], ...], "weight": [[300 shares %, 3 decimals], ...] }
 ```
+Amended 2026-12-13 (EXEC-SECTOR-WINDOWS, the user "SW1 A --> siapkan port nanti utk updoate ke MCAP"): `weight` is each
+member's share of the sector's weight on each date (the members with a weight), `null` without one; `raw_weight` the
+weight itself. Expand-only: a page that reads only `close` is unchanged. The weights are carried from the previous files
+while `weight_fn` is the same; a new weight function (market cap) reads all 300 dates again, so the switch needs no change
+here or in the page (which names the weight by `weight_label`). The page's expand windows use the share on the first
+session of a range for a stock's contribution (SECTOR_FORMULAS.md section 3).
 ### 3.5 Example (J)
 The example files for visitors are made as the Overview's (`apps/terminal-publisher/examples.py`,
 `apps/edge-bff/app/examples.py` TABS): one market date, the same file shapes.

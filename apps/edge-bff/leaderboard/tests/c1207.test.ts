@@ -8,7 +8,8 @@ import * as P from '../src/panels.ts';
 import { b1Data, b6Rows } from '../src/cards.ts';
 import { placeLabel, sessAt, spaceTicks, symlog, symTicks, textW, treemap } from '../src/charts.ts';
 import { answer, DataError, groupKey, readBase, readDaily, readGroup, readNonReg, refusalText } from '../src/data.ts';
-import { dLong, pct, times } from '../src/fmt.ts';
+import { dLong, pctNz as pct, rp, int, snum, times } from '../src/fmt.ts';
+import { pct as sharedPct, rp as sharedRp, int as sharedInt } from '../../shared/fmt.ts';
 import { nrMarket } from '../src/model.ts';
 import { W } from '../src/words.ts';
 // @ts-ignore: a plain module of the tests
@@ -126,6 +127,14 @@ describe('formats (D10)', () => {
     expect(times(4.165e-5)).toBe('<0.001×'); expect(times(0)).toBe('0.000×'); expect(times(0.004)).toBe('0.004×');
     expect(pct(0.04)).toBe('+<0.1%'); expect(pct(-0.004, 2)).toBe('−<0.01%'); expect(pct(0.04, 1, false)).toBe('<0.1%');
     expect(pct(0)).toBe('0.0%'); expect(pct(1.26)).toBe('+1.3%');
+  });
+  // EXEC-UI-CONSISTENCY decision 7: the page's numbers are the shared ones (shared/fmt.ts); the page's percent adds only the
+  // "<0.1%" of D10 and an unsigned share, its signed count only the sign
+  it('the shared formats', () => {
+    expect(rp).toBe(sharedRp); expect(int).toBe(sharedInt);
+    expect(rp(8.153e12, true)).toBe('+Rp 8.15T'); expect(rp(-4.2e6)).toBe('−Rp 4.2M'); expect(rp(999.96e9)).toBe('Rp 1.00T');
+    expect(pct(1.78, 2)).toBe(sharedPct(1.78, 2)); expect(pct(-0.4)).toBe(sharedPct(-0.4, 1)); expect(pct(1234.5, 1, false)).toBe('1,234.5%');
+    expect(snum(-3, 0)).toBe('−3'); expect(snum(1.25, 2)).toBe('+1.25'); expect(int(1234.4)).toBe('1,234');
   });
 });
 

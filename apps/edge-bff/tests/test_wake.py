@@ -1,5 +1,6 @@
 """EXEC-U4-WORKERS (user go 2026-11-02): a sleeping worker is woken by the request that needs it (app/wake.py)."""
 import asyncio
+import json
 
 import httpx
 import pytest
@@ -121,3 +122,35 @@ def test_the_wake_line_reaches_the_log_without_any_logging_setup():
                          cwd=Path(__file__).resolve().parents[1])
     assert run.returncode == 0, run.stderr
     assert '"event": "downstream_wake"' in run.stderr and '"outcome": "WOKEN"' in run.stderr
+
+
+# ---- UD203: the warm call when a page opens ------------------------------------------------------------------------------
+
+def test_the_warmer_sends_once_per_part_a_minute_and_never_raises(caplog):
+    import logging
+    clock = [100.0]
+    warmer = wake.Warmer('broker-pnl-worker', every=60, clock=lambda: clock[0])
+    sent = []
+
+    async def ok():
+        sent.append('ok')
+        return 200
+
+    async def broken():
+        raise httpx.ConnectError('refused')
+
+    async def run():
+        assert warmer.fire('broker_pnl', ok) is True
+        assert warmer.fire('broker_pnl', ok) is False                     # within the minute
+        assert warmer.fire('leaderboard', broken) is True                # another part has its own minute
+        clock[0] += 60
+        assert warmer.fire('broker_pnl', ok) is True
+        await asyncio.gather(*list(warmer.tasks))
+    with caplog.at_level(logging.INFO, logger='app.wake'):
+        asyncio.run(run())
+    assert sent == ['ok', 'ok'] and not warmer.tasks
+    lines = [json.loads(r.getMessage()) for r in caplog.records if 'downstream_warm' in r.getMessage()]
+    assert sorted(x['outcome'] for x in lines) == ['ConnectError', 'SENT', 'SENT']
+    assert {x['part'] for x in lines} == {'broker_pnl', 'leaderboard'}
+    # outside a running event loop nothing is started (and nothing raises)
+    assert wake.Warmer('x').fire('broker_pnl', ok) is False

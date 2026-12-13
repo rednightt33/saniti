@@ -19,8 +19,9 @@ import type { Base, Brokers, Cls, Custom, CustomFig, Group, GroupStock, Inv, Non
 import { W } from './words.ts';
 
 export class DataError extends Error {
-  /** `final`: a refusal of the request itself (400): asking again gives the same answer, so the page offers no "Try again" */
-  constructor(public code: string, message: string, public status: number, public final = false) { super(message) }
+  /** `final`: a refusal of the request itself (400): asking again gives the same answer, so the page offers no "Try again";
+      `retryAfter`: the seconds edge-bff names (Retry-After), read by the warming rule (UD203, shared/warming.ts) */
+  constructor(public code: string, message: string, public status: number, public final = false, public retryAfter: number | null = null) { super(message) }
 }
 /** the words of a 400 refusal (C1207-C02 page side): the reason edge-bff relays (`details.reason` when it is a sentence,
     not a code such as invalid_request), else edge-bff's own `details.expected` per field, else a plain sentence that
@@ -51,7 +52,7 @@ export async function answer<T>(r: Response): Promise<T> {
     if (isAccessRefusal(info)) throw new DataError(info.code, accessText(info) as string, r.status);
     const e = body?.error;
     if (r.status === 400) throw new DataError(e?.code || 'INVALID_INPUT', refusalText(info.details), 400, true);
-    throw new DataError(e?.code || 'LEADERBOARD_UNAVAILABLE', e?.message || W.err.unavailable, r.status);
+    throw new DataError(e?.code || 'LEADERBOARD_UNAVAILABLE', e?.message || W.err.unavailable, r.status, false, info.retryAfter);
   }
   return body as T;
 }

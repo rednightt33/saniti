@@ -128,10 +128,38 @@ export class BrokerRegistry {
   key(side: number): string { return `${this.codes[side >> 1]}-${side & 1 ? 'F' : 'D'}` }
 }
 
+/* ---- the tickers ------------------------------------------------------------------------------------------------ */
+/** UD203 (cara 2, the user 2026-12-11; ERRORS M656): one ticker table for the process (append-only, so a day read once
+    keeps its ids), shared by every broker day of both parts (the Broker P&L, the Leaderboard). A day keeps its tickers as
+    ids (2 bytes each) instead of its own list of strings and its own Map (measured on a synthetic 516 days: 18.7 MB of
+    heap). */
+export class TickerTable {
+  codes: string[] = []; private ids = new Map<string, number>();
+  id(t: string): number {
+    let k = this.ids.get(t);
+    if (k === undefined) {
+      if (this.codes.length >= 65535) throw new DataError('DATA_INTEGRITY', 'More than 65,535 tickers across the broker days.', 'tickers');
+      k = this.codes.length; this.codes.push(t); this.ids.set(t, k);
+    }
+    return k;
+  }
+  idOf(t: string): number | undefined { return this.ids.get(t) }
+  get size(): number { return this.codes.length }
+}
+export const TICKERS = new TickerTable();
+/** A day file's tickers as ids of TICKERS. */
+export const tickIds = (tickers: readonly string[]): Uint16Array => Uint16Array.from(tickers, t => TICKERS.id(t));
+/** Per ticker of `list`: its index in the day whose ticker ids are `tick`, -1 when the day has none. */
+export function positionsOf(tick: Uint16Array, list: readonly string[]): Int32Array {
+  const pos = new Int32Array(TICKERS.size).fill(-1);
+  for (let k = 0; k < tick.length; k++) pos[tick[k]] = k;
+  return Int32Array.from(list, t => { const id = TICKERS.idOf(t); return id === undefined ? -1 : pos[id] });
+}
+
 /* ---- one broker day ------------------------------------------------------------------------------------------- */
 export interface DayRecord {
   name: string; date: string; sha256: string;
-  tickers: string[]; at: Map<string, number>;      // the file's tickers (every one: the universe is applied per snapshot)
+  tick: Uint16Array;                               // the file's tickers as ids of TICKERS (every one: the universe is applied per snapshot)
   off: Int32Array;                                 // ticker k's net rows are [off[k], off[k + 1])
   side: Uint16Array; n0: Float64Array; p0: Float64Array;
   tv: Float64Array;                                // per ticker: the sum of its Regular rows' buy value
@@ -179,8 +207,9 @@ export const rawBuffers = (r: RawDay): ArrayBuffer[] => [r.off, r.b, r.inv, r.n0
 export function dayFromRaw(r: RawDay, reg: BrokerRegistry): DayRecord {
   const ids = r.brokers.map(c => reg.id(c)), side = new Uint16Array(r.b.length);
   for (let w = 0; w < side.length; w++) side[w] = ids[r.b[w]] * 2 + r.inv[w];
-  const bytes = r.off.byteLength + side.byteLength + r.n0.byteLength + r.p0.byteLength + r.tv.byteLength + r.regular.byteLength;
-  return { name: r.name, date: r.date, sha256: r.sha256, tickers: r.tickers, at: new Map(r.tickers.map((t, k) => [t, k])), off: r.off, side,
+  const tick = tickIds(r.tickers);
+  const bytes = tick.byteLength + r.off.byteLength + side.byteLength + r.n0.byteLength + r.p0.byteLength + r.tv.byteLength + r.regular.byteLength;
+  return { name: r.name, date: r.date, sha256: r.sha256, tick, off: r.off, side,
     n0: r.n0, p0: r.p0, tv: r.tv, regular: r.regular, rows: side.length, bytes };
 }
 /** A decoded broker day (decodeBrokerDay) as the worker keeps it. */

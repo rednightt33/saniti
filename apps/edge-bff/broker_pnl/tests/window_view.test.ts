@@ -13,11 +13,11 @@ describe('UD154: the window works on a copy of the page\'s view choices', () => 
     expect(UI.TOP).toBe('30'); expect(UI.INVSEL).toBe('PD-F'); expect([...UI.INVHIDE]).toEqual(['YU-D']);
   });
   it('a choice the window did not touch, and any key added later, comes back too; nothing changed reports false', () => {
-    UI.ISORT = { k: 'inv', dir: -1 }; (UI as any).NEWKEY = { a: 1 };
+    UI.ISORT = [{ k: 'inv', dir: -1 }]; (UI as any).NEWKEY = { a: 1 };
     const page = viewCopy();
-    UI.ISORT.dir = 1; (UI as any).NEWKEY.a = 2;
+    UI.ISORT[0].dir = 1; (UI as any).NEWKEY.a = 2;
     expect(viewRestore(page)).toBe(true);
-    expect(UI.ISORT).toEqual({ k: 'inv', dir: -1 }); expect((UI as any).NEWKEY).toEqual({ a: 1 });
+    expect(UI.ISORT).toEqual([{ k: 'inv', dir: -1 }]); expect((UI as any).NEWKEY).toEqual({ a: 1 });
     expect(viewRestore(viewCopy())).toBe(false);
     delete (UI as any).NEWKEY;
   });

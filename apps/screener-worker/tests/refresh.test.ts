@@ -143,6 +143,42 @@ test('skew: /xsection from a terminal-api process still on the previous publicat
   assert.equal(app.state().current!.finished_at, '2026-10-28T13:03:23Z');
 });
 
+test('ERRORS M661: /manifest answers from a terminal-api process on another publication are a skew: asked again, then deferred, never DATA_INTEGRITY; they load once the processes agree', async () => {
+  const { app, fake } = await start(pubOf('2026-10-27T13:03:23Z'));
+  fake.publish(pubOf('2026-10-28T13:03:23Z', universe(6, 301)));
+  const old = fake.publication(0);
+  // the second process is still on the previous publication for its manifests (its state.json read failed)
+  fake.stateFor = (req: any) => req.path.includes('/manifest/') ? old : fake.latest();
+  const n = failures().length, skews = logs.events('refresh_skew').length;
+  await app.refresher.tick();
+  assert.equal(app.state().current, null);
+  assert.equal(failures().length, n, 'not a failure');
+  const skew = logs.events('refresh_skew').slice(skews);
+  assert.ok(skew.length >= 2, 'asked again');
+  assert.equal(skew[0].check, 'manifest'); assert.deepEqual(skew[0].manifest_published_at, ['2026-10-27T13:03:23Z']);
+  assert.ok(skew[0].tickers >= 6, 'every ticker of the price file'); assert.equal(skew[0].first.length, skew[0].tickers);
+  assert.match(logs.events('refresh_deferred').at(-1)!.reason, /named the publication of 2026-10-27T13:03:23Z, \/state names 2026-10-28T13:03:23Z/);
+  fake.stateFor = () => fake.latest();
+  await app.refresher.tick();
+  assert.equal(app.state().current!.finished_at, '2026-10-28T13:03:23Z');
+});
+
+test('ERRORS M661: a skew that ends within the quick retries loads in the same refresh; a disagreement within one publication logs its tickers', async () => {
+  const { app, fake } = await start(pubOf('2026-10-27T13:03:23Z'));
+  fake.publish(pubOf('2026-10-28T13:03:23Z', universe(6, 301)));
+  const old = fake.publication(0);
+  let left = 3;                                    // the first three manifest answers come from the other process
+  fake.stateFor = (req: any) => req.path.includes('/manifest/') && left-- > 0 ? old : fake.latest();
+  await app.refresher.tick();
+  assert.equal(app.state().current!.finished_at, '2026-10-28T13:03:23Z');
+  assert.equal(logs.events('refresh_skew').at(-1)!.tickers, 3);
+  const u = universe(6, 300);
+  const b = await start(pubOf('2026-10-27T13:03:23Z', u, { manifests: { T003: { 2026: { bytes: 10, rows: 1, first: '2026-01-02', last: '2026-10-27', sha256: 'a'.repeat(64) } } } }));
+  await b.app.refresher.tick();
+  const f = failures().at(-1)!;
+  assert.equal(f.code, 'DATA_INTEGRITY'); assert.deepEqual(f.details, { mismatches: 1, tickers: ['T003'], skewed: 0 });
+});
+
 test('the same files on a new publication: no download, no recompute, no swap; only published_at advances (6d.2)', async () => {
   const pub = pubOf('2026-10-27T13:03:23Z');
   const { app, port, fake } = await start(pub);

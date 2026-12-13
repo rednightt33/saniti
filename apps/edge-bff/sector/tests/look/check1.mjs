@@ -121,15 +121,17 @@ await step('OR-3 a long Custom range of the weekly heatmap opens on its newest w
   const [l, w, cw] = await card.locator('.rsw-s').evaluate(x => [x.scrollLeft, x.scrollWidth, x.clientWidth]);
   must(w > cw && l + cw >= w - 2, `scrollLeft ${l} of ${w} (${cw} shown)`);
 });
-await step('OR-4 OR-5 Esc closes the market map popover; its figures keep one line', async () => {
+// EXEC-UI-CONSISTENCY 3A (the user 2026-12-12): the market map's tile no longer opens a popover; it selects its stock, the
+// title row offers "Open TICK in Terminal", and Esc clears the selection (OR-4's Esc, on the selection now)
+await step('OR-4 3A a market map tile selects its stock (no popover), the title button opens it, Esc clears it', async () => {
   await open(1440);
-  const tile = page.locator('[data-card=mkCard] .mk-t').first(); await tile.click(); await settle();
-  const pop = page.locator('[data-card=mkCard] .sx-spop');
-  must(await pop.isVisible(), 'the popover did not open');
-  const rows = await pop.locator('.kv').evaluateAll(k => k.map(x => [Math.max(...[...x.children].map(e => e.getBoundingClientRect().height)), x.textContent]));
-  for (const [h, t] of rows) must(h <= 22, `"${t}" wraps (${h} px)`);
+  const tile = page.locator('[data-card=mkCard] .mk-t').first(), t = await tile.getAttribute('data-t'); await tile.click(); await settle();
+  must(!(await page.locator('[data-card=mkCard] .pop').count()), 'a popover opened');
+  must(await page.locator(`[data-card=mkCard] .mk-t.on[data-t="${t}"]`).count() === 1, 'the tile is not marked');
+  const b = page.locator('[data-card=mkCard] .card-h [data-term-tool]');
+  must((await b.textContent()).trim() === `Open ${t} in Terminal`, `the title button reads "${await b.textContent()}"`);
   await page.keyboard.press('Escape'); await settle();
-  must(!(await pop.isVisible()), 'Esc left the popover open');
+  must(!(await page.locator('[data-card=mkCard] .mk-t.on').count()) && !(await b.count()), 'Esc left the stock selected');
 });
 await step('RP-1 OR-6 BD-7 the Custom popover: refuses a date before the data, prints the range the card prints', async () => {
   await open(1440);
@@ -175,7 +177,7 @@ await step('RP-3 a map date picked on the strip moves Rotation detail', async ()
 await step('RP-10 the Formula chip reads by keyboard', async () => {
   await open(1440); await tab('rot');
   await page.locator('[data-card=rotA] .dchip').focus(); await settle();
-  must(await page.locator('.sx-tip').isVisible(), 'no read-out on focus');
+  must(await page.locator('.ttip').isVisible(), 'no read-out on focus');
 });
 await step('BD-5 two quick date picks end on the last one', async () => {
   const dates = await (async () => { await open(1440); await page.click('#datebtn'); return page.locator('#datepop .menu-item').evaluateAll(b => b.map(x => x.dataset.d)) })();
@@ -214,19 +216,17 @@ await step('MX-7 the header is off while only an error shows', async () => {
   await open(1440, 'light', '?fail=1'); await page.waitForTimeout(800);
   must(await page.locator('#datebtn').isDisabled() && await page.locator('#termbtn').isDisabled(), 'the date or Terminal button looks live');
 });
-await step('OR-11 RP-11 a stacked window shows its detail rows', async () => {
+// EXEC-SECTOR-WINDOWS (2026-12-13): the window of the final mockup; its table's rows show as it opens
+await step('OR-11 RP-11 a window shows its table rows as it opens (the Drill-down window)', async () => {
   await open(1440); await tab('rs');
-  await page.locator('[data-card=rsD] .fwx').click(); await settle();
-  // rows inside the window as it opens (its detail table, under the card's own part)
+  await page.locator('[data-card=rsD] .fwx').click(); await settle(900);
   const rows = await page.evaluate(() => {
-    const fw = document.querySelector('.fw').getBoundingClientRect(), c = document.querySelector('.fw .fw-c').getBoundingClientRect(), tw = document.querySelector('.fw .fw-tw').getBoundingClientRect();
-    const top = Math.max(fw.top, c.top, tw.top), bottom = Math.min(fw.bottom, c.bottom, tw.bottom);
-    return [...document.querySelectorAll('.fw .fw-tw tbody tr')].filter(x => { const b = x.getBoundingClientRect(); return !x.hidden && b.top >= top - 1 && b.bottom <= bottom + 1 }).length;
+    const fw = document.querySelector('.xvw').getBoundingClientRect(), tw = document.querySelector('.xvw .xv-tw').getBoundingClientRect(), top = Math.max(fw.top, tw.top), bottom = Math.min(fw.bottom, tw.bottom);
+    return [...document.querySelectorAll('.xvw .xv-tw tbody tr[data-k]')].filter(x => { const b = x.getBoundingClientRect(); return b.top >= top - 1 && b.bottom <= bottom + 1 }).length;
   });
   must(rows >= 6, `${rows} stock rows visible`);
   await page.keyboard.press('Escape');
 });
-
 await step('OR-2 BD-4 the drill-down fits at 1440 px and the heatmap table at 1152 px', async () => {
   await open(1440); await tab('rs');
   const [a, b] = await page.locator('[data-card=rsD] .tbl-wrap').evaluate(x => [x.scrollWidth, x.clientWidth]);
@@ -285,9 +285,10 @@ await step('MX-8 a phone\'s Rotation detail window says tap, and no map it does 
   await page.goto(BASE, { waitUntil: 'load' }); await page.waitForSelector('body[data-ready="1"]');
   await tab('rot');
   await page.locator('[data-card=rotB] .fwx').tap(); await settle();
-  const t = await page.locator('.fw [data-card=rotB] .lgd').textContent();
-  must(!/on the map|Ctrl|Click/.test(t), `the window reads "${t}"`);
-  const f = await page.locator('.fw .fw-f').evaluate(x => getComputedStyle(x.parentElement).overflowY);
+  // EXEC-SECTOR-WINDOWS: the new window's hints are its panels' subtitles; on a phone they say tap, and its body scrolls as one
+  const t = (await page.$$eval('.xvw .xv-ls, .xvw .xv-tbs, .xvw .xv-chs', e => e.map(x => x.textContent))).join(' · ');
+  must(!/on the map|Ctrl|Click|click/.test(t), `the window reads "${t}"`);
+  const f = await page.locator('.xvw .xv-wb').evaluate(x => getComputedStyle(x).overflowY);
   must(f === 'auto', 'the phone window does not scroll as one');
 });
 

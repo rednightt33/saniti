@@ -353,7 +353,18 @@ export function initPopout(ctx: Ctx) {
     const S = Math.max(200, Math.min(stacked ? 320 : availH - 60, stacked ? w.body.clientWidth - 80 : w.body.clientWidth * .55 - 70));
     let geo: ReturnType<typeof trailPlot> | null = null, ax: AxLayer | null = null, hov = -1;
     const pts = T.map(p => ({ x:p.x, y:p.y, empty:p.empty }));
-    const mark = () => { const i = hov >= 0 ? hov : FW.sel; if (i >= 0 && !T[i].empty) { const px = geo!.X(T[i].x), py = geo!.Y(T[i].y); fdCross(geo!, ax!, pts, px, py) } };
+    /* a row under the pointer marks its point lightly (the crosshair); the selected point as opsi 2 (C6a): filled in ink,
+       the guides stopping at it, its values held on the axes */
+    const mark = () => {
+      const sv = box.querySelector(':scope > svg') as SVGSVGElement | null; sv?.querySelector('.fdsel')?.remove();
+      const i = hov >= 0 ? hov : FW.sel; if (i < 0 || T[i].empty) return;
+      const px = geo!.X(T[i].x), py = geo!.Y(T[i].y), P = geo!.P; fdCross(geo!, ax!, pts, px, py, hov < 0);
+      if (hov < 0 && sv && px >= P.L - .5 && px <= P.R + .5 && py >= P.T - .5 && py <= P.B + .5) {
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        Object.entries({ class:'fdsel', cx:px, cy:py, r:5, fill:'var(--text)', stroke:'var(--surface)', 'stroke-width':1.5, 'pointer-events':'none' }).forEach(([k, v]) => c.setAttribute(k, String(v)));
+        sv.appendChild(c);
+      }
+    };
     // only the drawing goes: the host keeps the module's Reset zoom (a wipe of the whole box took it away for good, UD188)
     const paint = () => { box.querySelector(':scope > svg')?.remove(); box.querySelector(':scope > .fdm-ytl')?.remove(); geo = trailPlot(T, lim, hov >= 0 ? hov : FW.sel, { S, z:FW.z!, id:'fdw-z' }); box.insertAdjacentHTML('afterbegin', geo.html);
       ax = axHover(box.querySelector(':scope > svg') as SVGSVGElement, [geo.P.L, geo.P.R]); mark() };

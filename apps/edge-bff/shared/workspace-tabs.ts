@@ -8,8 +8,10 @@
      2. the Terminal's ticker is the tab's own (/terminal-app/?in=edge&s=<TICKER>, terminal/src/app/tab.ts);
      3. a page opened from another page (edge-nav) opens a new tab, or the active tab when 8 are open; a tab already
         showing that page and ticker is shown instead;
-     4. KEPT_LOADED (4) tabs keep their page loaded (the active one and the ones used last); the others rest and load when
-        opened again (as a page switch loads today);
+     4. every open tab keeps its page loaded (KEPT_LOADED = MAX_TABS; changed by the user 2026-12-11, UD202, "Kita go
+        with option A": with 4 kept, a walk through 7 tabs reloaded every one of them, while the pages kept send nothing
+        while hidden and a Terminal costs about 40 MB, a light page 1-6 MB); a tab not opened since a reload loads when
+        opened (a restored workspace loads only its active tab);
      5. no Ctrl+K and no "Open ticker or page" button at the tab level (the Terminal keeps its own Ctrl+K);
      6. the tab list and Recently opened are kept in this browser only (WS_KEY, a `user` cache key of the registry, so a
         sign-out or another user clears it);
@@ -24,7 +26,8 @@ import { readReferenceBytes, referenceJson, referenceRows, type RefAnswer } from
 
 export const WS_KEY = 'edge-workspace-tabs';
 export const MAX_TABS = 8;
-export const KEPT_LOADED = 4;
+/** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
+export const KEPT_LOADED = MAX_TABS;
 export const RECENT_MAX = 10;
 export const RECENT_SHOWN = 8;
 export const RESULTS_SHOWN = 8;
@@ -165,7 +168,8 @@ export class Workspace {
     this.order();
     return true;
   }
-  /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (a new tab has no page) */
+  /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (every tab since UD202;
+      a new tab has no page) */
   loaded(): Set<string> {
     const pages = this.tabs.filter(t => t.page !== NEW);
     const by = (t: Tab) => t.id === this.active ? Infinity : this.used.get(t.id) || 0;
@@ -286,9 +290,9 @@ export function changeOf(q: Quote) {
   return { dir, arrow:`${dir === 'up' ? '\u25B2' : dir === 'down' ? '\u25BC' : '\u2013'} ${Math.abs(r).toFixed(2)}%`,
     abs:`${sign(abs)}${priceText(Math.abs(abs))}`, pct:`${sign(r)}${Math.abs(r).toFixed(2)}%` };
 }
-/** the rule "a figure is never cut" (UD194): a tab too narrow for its second line hides the price first, then the change */
+/** the rule "a figure is never cut" (UD194): a tab too narrow for its figures hides the price first, then the change */
 export function fitQuotes(root: ParentNode) {
-  root.querySelectorAll<HTMLElement>('.ws-l2').forEach(row => {
+  root.querySelectorAll<HTMLElement>('.ws-two').forEach(row => {
     const parts = [...row.querySelectorAll<HTMLElement>('[data-hide]')].sort((a, b) => +a.dataset.hide! - +b.dataset.hide!);
     parts.forEach(p => { p.hidden = false });
     for (const p of parts) { if (row.scrollWidth <= row.clientWidth + 0.5) break; p.hidden = true }
@@ -367,12 +371,13 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   /* the tabs whose Terminal sent its figures since this page loaded; the others show the remembered ones in grey */
   const fresh = new Set<string>();
   const stale = (t: Tab) => !!t.q && !fresh.has(t.id);
-  /* a Terminal tab with a ticker: two lines, the ticker above and the price and its change below (UD194, C6); before the
-     Terminal has sent figures for the ticker, the second line names the page */
-  const quoteLine = (t: Tab) => { const q = t.q!, c = changeOf(q);
-    return `<span class="ws-px" data-hide="1">${esc(priceText(q.c))}</span><span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>` };
+  /* a Terminal tab with a ticker (UD194; UI-ENHANCE-BATCH item 11, the user 2026-12-12 "Option A"): the ticker above its
+     price on the left, the change in its own column on the right, in the middle of the tab's height; before the Terminal
+     has sent figures for the ticker, the second line names the page */
+  const quotePx = (t: Tab) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q!.c))}</span>`;
+  const quoteCh = (t: Tab) => { const c = changeOf(t.q!); return `<span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>` };
   const labelOf = (t: Tab) => t.pinned ? (t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : '')
-    : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-l1"><b>${esc(t.sym)}</b></span><span class="ws-l2">${t.q ? quoteLine(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span></span>${stale(t) ? STALE_ICON : ''}`
+    : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(t.sym)}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ''}</span>${stale(t) ? STALE_ICON : ''}`
     : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
   /** the tab's hover: its name, and a Terminal tab's figures with their dates */
   const titleOf = (t: Tab) => {
@@ -406,7 +411,8 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
      '/' (edge-app.js refresh, the preview's static copies), and setting it reloads the page */
   const srcOf = (t: Tab) => new URL(link.frameSrc(t.page, t.sym), location.href).href;
   /* One frame per loaded tab (decision 4): the active tab's page loads when it is shown; a tab used earlier keeps its
-     page while it is among the KEPT_LOADED used last, and rests otherwise (its frame removed, loaded again when opened).
+     page while it is among the KEPT_LOADED used last (every tab since UD202), and rests otherwise (its frame removed,
+     loaded again when opened).
      A restored workspace loads only its active tab, so a page load costs what it costs today. */
   function syncFrames() {
     const keep = model.loaded();

@@ -73,6 +73,27 @@ table lists what the chart draws, the two are linked both ways (`UI_TABLES_LAYOU
 an item clicked selects its row and brings it into view; a row under the pointer marks its item lightly. A clicked day
 drives what the chart's side shows (its brokers, with "Back to the period").
 
+**C6a. How a selection looks (EXEC-UI-CONSISTENCY, the user 2026-12-12).** A click on a chart item selects and marks it
+in place and selects its table row (decision "3A"); it opens no popover and never navigates by itself. Where the old
+popover held "Open in Terminal" (Sector · Rotation · Stock momentum quadrant, Sector · Overview · market map, Overview ·
+Market map), an "Open TICK in Terminal" button stands in the panel's title row while a stock is selected. A selected
+treemap tile has no border or ring, only a shadow ("tanpa tanda, tapi shadow saja": HTML `box-shadow:0 3px 10px
+rgba(0,0,0,.32)`, SVG `drop-shadow(0 3px 5px rgba(0,0,0,.32))`, `.6` in dark, the tile on top). Exceptions the user set:
+the Leaderboard's Participants "Consistency vs strength" and Nego + Cash "Non-regular value vs own history" scatters
+show no selected mark on their card ("buat selected state tanpa response apapun for now"); the Sector pair matrix cell,
+the Rotation timeline's week column, the Rotation compass cards and the Radar candidate cards keep their rings ("Yang lain
+leave as is"). A selected scatter dot (the user 2026-12-12, UI-ENHANCE-BATCH: "opsi 2",
+"Option A — Garis berhenti di titik"; the standard for every scatter since the user 2026-12-13: "juga untuk selected state
+opsi 2 untuk scatterplot tadi juga masukan", "1A"): filled in ink (`--text`, a 1.5 px `--surface` ring), a dashed line
+from each axis to the dot and none past it, its values held as chips on both axes while the pointer is away (`axHover`); a
+new scatter with a selection draws it so. On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
+strength and Non-regular value windows, and Broker P&L's Depth vs size; the scatters that keep another mark until they are
+next changed are listed in section 5. A zoomed scatter of a window with a table lists only its stocks in view ("N of M stocks in
+the chart's view"), as Depth vs size. The Leaderboard's rank chart ("Whole universe in rank order"): the wheel zooms its
+ranks, the value axis follows the bars in view, the hover's ticker and rank stand on the rank axis below the plot (C1
+chips), no bar under it; Reset zoom or a double-click on the rank axis gives the whole universe back. Click again or Esc clears a selection, except where a panel
+always has one item chosen. Hover stays lighter than the selection and never draws a dark border.
+
 **C7. Panes.** The panes of one chart share their dates (a zoom or a move of one moves all), touch with no gap or divider
 between them, and share one hover line drawn the full height of every pane with no break; the clicked day's mark runs
 through all of them. Each pane has its own value axis and chips; the X chip sits on the date axis (the bottom pane).
@@ -123,10 +144,51 @@ the release the range stays marked through every pane, what the chart's side sho
 and the reset control (C5) or "Back to …" clears it together with the zoom. Chosen so far: the Terminal's main chart, A;
 the Institutional vs Retail window, B (the user 2026-12-11: "bukan alt b, tapi klik kiri tahan").
 
+**C15. Smooth: every chart that zooms (the standard).** The user, 2026-12-12, with the guide "Chart Statik dengan Zoom
+Scroll dan Geser Time Series yang Halus": "kita akan aplikasikan ini pertama-tama di terminal terlebih dahulu. Yang di-copy
+dari sini adalah interaksinya saja. Smoothness"; 2026-12-13: "Ini sudah alright, masukan ke page interaction MD", "kita sebut
+interaksi ini smooth", "1A" (a standard: every chart that zooms takes it, a new chart included) and "2A" (in the shared
+modules, so every chart that uses them takes it at once). The view never jumps to the end of a gesture: it chases its target
+frame by frame with exp(-dt/tau) (tau 70 ms, the same feel at 60 Hz and at 144 Hz), and nothing runs while nothing moves.
+- **The wheel** zooms at the pointer in a glide (18 % a notch, a trackpad's small steps in proportion; each turn adds to where
+  the glide is going, so a fast wheel goes as far as its turns); Shift + wheel and a sideways scroll move along the dates by
+  the pixels turned (C2); Ctrl + wheel (a trackpad pinch) zooms at a capped speed.
+- **A drag** follows the pointer without lag and, released while moving (within 80 ms of its last move), glides on and slows
+  down (friction 4.5 per second); released after a stop, it stays (C3: only a zoomed or stretched view pans).
+- **Ctrl (Cmd) + drag** draws a box in C14's blues; the dates and the values inside it (a scatter: both axes) fill the view in
+  a glide. A Ctrl-click (a box under 8 px) stays a click.
+- **An axis**: a drag stretches it at once (C4); a double-click glides it back (C5); the reset control glides every axis back.
+- **An auto-fitted value axis** (lightweight-charts) glides while the view moves, 50 ms both ways (each series' range; the user
+  2026-12-13 "B" after the mockup of options A, B, C: the guide's 160 ms while narrowing left an indicator pane's bars short
+  for about a second after a zoom in, e.g. FL53 Alpha Frequency Analyzer).
+- **With reduced motion** (the system's setting) a zoom, a box or a reset is there at once and nothing glides on.
+- A press stops a glide where it is; a range set by the page (a timeframe, a synced chart, new data) is taken as the view.
+Where it lives: `shared/chart-zoom.ts` (`dateZoom`, `scatterZoom`: every hand-drawn chart of the Terminal's right panel
+and windows, Market Overview, Sector Analysis, Broker P&L, Leaderboard; Ctrl box on every scatter, `box: false` turns it
+off), `shared/smooth-nav.ts` (the lightweight-charts charts: the Terminal's main chart, Flow Timeline and asset Flow
+Timelines, Broker P&L's "Close and avg cost"), and the Leaderboard's rank chart (its own wheel glide). A new chart that
+zooms uses one of them, never its own variant. Exceptions the user set: a double-click in the Terminal's plot maximises the
+chart or a pane (the guide's "double-click resets" is the date axis, Alt+R and the right-click menu there, which glide
+back; the user 2026-12-13 "4A - leave as is"); a drawing pressed or a drawing tool armed takes the press (ERRORS M422);
+Alt+B picks without moving the chart (C14 A); a C14 B chart's plain drag picks a range (Shift + drag moves and glides); touch
+stays with the page or the library. Checked by `verification/terminal_api/terminal_look/smooth_nav.mjs` (N1-N12),
+`fling_check.mjs` (the crosshair stays at the pointer during a glide), the pages' look checks (their zoom steps wait for
+the glide), the arithmetic by `terminal/tests/data/smooth_nav.test.ts` and `sector/tests/chart-zoom.test.ts`.
+
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
 
-**C14. Live movement.** A mark that follows a live price moves to its new value by a glide of 250 ms that slows at its
+**C16. Legend hover: spotlight (the standard).** The user, 2026-12-13, choosing from ten options
+(`EDGE_options_legend_hover.html`): "8 aja". Pointing at a legend item draws its series thicker on the chart and fades the
+other series (to about 15 %) and the other legend items (to 40 %); leaving the legend restores them all. The hovered item
+itself only darkens its text: no background, no border, no shadow, no pill (the white pill with a shadow was a button's
+generic hover leaking into a legend). A click still hides or shows the series (decision 10). A legend of colour keys that
+names no series (a heat or treemap scale) has no spotlight. It reaches the series on the right axis too (IHSG beside
+breadth). Where it holds now: the Sector Analysis expand windows (EXEC-SECTOR-WINDOWS, `apps/edge-bff/sector/src/xv.ts`
+`legend`, guarded by `tests/look/windows.mjs` XW-10); the other legends (`shared/legend.ts`, Opsi 1 grey fill today) follow
+on the user's word (SW5 1: "the Sector windows only for now").
+
+**C17. Live movement.** A mark that follows a live price moves to its new value by a glide of 250 ms that slows at its
 end (cubic ease-out; the user 2026-12-11, of ten movements shown side by side: "Opsi 2 ya"), never by a jump, a bounce
 past the value or a flash. Only the drawing glides: the figures beside it (the axis label, the legend, the indicators,
 the statistics) read the real value at once, and on the way the mark stays between its old and its new value (a wick
@@ -134,12 +196,12 @@ never ends inside its body). A new bar grows from its open. The mark jumps inste
 motion (`prefers-reduced-motion: reduce`), when the tab is hidden, and for a bar that is not the newest. The duration is
 one constant (`GLIDE_MS`, `apps/edge-bff/terminal/src/data/liveMotion.ts`); a frame of the glide takes at most 8 ms.
 
-**C15. Countdown to the candle's close.** While the newest candle is live, the time until it stops changing stands under
+**C18. Countdown to the candle's close.** While the newest candle is live, the time until it stops changing stands under
 its price on the axis, in one box with it and in its colour (the user 2026-12-11, with a picture: "boleh tambahkan juga
 detik ... ini detik to candle close"): `53:35` below an hour, `05:53:35` from an hour on, one step a second. It counts to
 the bar's end on the exchange's clock, which the data source gives (the worker's `end_s`, from the exchange's trading
 hours), plus the feed's delay, so it reaches zero when the candle on the screen is final. It follows the label as the
-price glides (C14). There is none for a closed candle, for a candle whose end or delay is not known, and for a candle the
+price glides (C17). There is none for a closed candle, for a candle whose end or delay is not known, and for a candle the
 feed's bar does not end (a weekly or monthly candle). A second of it draws no candle again and takes at most 8 ms.
 
 ## 3. How a chart uses the module
@@ -168,14 +230,21 @@ A new or changed chart adds browser steps to its page's look check for C1-C5 at 
 (`verification/terminal_api/terminal_look/look_check11.mjs`, the UD188 block; Broker P&L `tests/look/check.mjs` DS1,
 DS2, ZA1; Leaderboard ZA1). The module's arithmetic has unit tests (`apps/edge-bff/sector/tests/chart-zoom.test.ts`).
 
-C14 is measured frame by frame by `verification/terminal_api/terminal_look/live_check.mjs` (the glide's frames, its
+C17 is measured frame by frame by `verification/terminal_api/terminal_look/live_check.mjs` (the glide's frames, its
 length, the slowest frame, every drawn value between the old and the new one, the axis label on the real price, no
 glide under reduced motion, a new candle growing from its open); its arithmetic has unit tests
-(`apps/edge-bff/terminal/tests/data/live_motion.test.ts`). C15 is measured there too (the text against the bar's end and
+(`apps/edge-bff/terminal/tests/data/live_motion.test.ts`). C18 is measured there too (the text against the bar's end and
 the delay, one box with the price label read from the pixels, none for a closed bar or a bar without an end, the cost
 of a second). A failure is fixed or reported to the user, never skipped.
 
-## 5. Where it holds (2026-12-10)
+## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY; 2026-12-13 EXEC-SMOOTH-ALL: C15 smooth on every chart that zooms, C6a opsi 2 on every scatter with a selection)
+
+2026-12-12: C1 chips and `.ctip` on the Overview's IHSG and Sector Performance, the Radar's Stocks found per day and
+preview, the Sector's Rotation IHSG strip, the Screener's Stock vs IHSG, the Backtest's result charts and the
+Leaderboard's window rank chart; C6/C6a: chart picks scroll their row into view (Leaderboard, Broker P&L, Sector stock
+quadrant), click popovers gone (Sector, Overview) with "Open TICK in Terminal" in the title row, treemap selection a
+shadow; legends above and toggling on every multi-series chart listed in ERRORS M657. The rows below keep their
+2026-12-10 wording where nothing else changed.
 
 "Module" = the chart binds `dateZoom` or `scatterZoom`, so C2-C5 hold by the module (C4 for every one of them since
 UD188, `home` or not). LW = lightweight-charts, whose own gestures and axis labels serve (C2-C5 partly; no `axHover`
@@ -183,26 +252,31 @@ chips). "—" = the chart has no such interaction.
 
 | Page · chart | Zoom, pan, stretch, reset (C2-C5) | Hover chips (C1) | Selection marked and linked (C6) | Panes (C7) |
 |---|---|---|---|---|
-| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW; no reset control (the timeframe pressed again) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
+| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW drawn, the mouse by `terminal/src/app/smoothNav.ts` (C15); no reset control (the timeframe pressed again, Alt+R, a double-click on the date axis) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
 | Terminal · Broker inventory window | — | line only, no chips | — | — |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map | yes, no tooltip (R7) | — | — |
-| Terminal · Foreign × Domestic window | module, `home`, Reset above the map | yes | point ↔ row both ways | — |
+| Terminal · Foreign × Domestic window | module, `home`, Reset above the map | yes | point ↔ row both ways; the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
 | Broker P&L · Depth vs size card | module, Ctrl box | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
 | Broker P&L · Depth vs size window | module, Ctrl box | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
 | Broker P&L · Who holds the inventory (card, window) | module | yes | layer ↔ list row | — |
-| Broker P&L · Close and avg cost, stock window | LW, own Reset | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
+| Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
 | Leaderboard · scatters (card, window) | module, Ctrl box | yes | dot ↔ row marked; no scroll | — |
 | Leaderboard · per-session charts (card, windows) | module | yes | — (p1/b1 tables not linked) | — |
-| Leaderboard · rank chart, treemap, sector bars | — | line / tooltip | click picks | — |
+| Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range | — |
+| Leaderboard · treemap, sector bars | — | line / tooltip | click picks | — |
 | Sector · Cumulative return, · stocks, pair ratio, Breadth vs price | module | yes | row → line or marker; no chart click | — |
-| Sector · Momentum, Rotation map, stock momentum quadrant | module | yes | dot ↔ row marked; no scroll | — |
+| Sector · Momentum, Rotation map, stock momentum quadrant | module | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |
 | Sector · Rotation timeline, IHSG strip, Rank change | — | tooltip | click picks | — |
+| Sector · expand windows, date charts (Cumulative return, Relative return, · stocks, pair ratio, Breadth vs price; `xv.ts` `lineChart`) | module, C15, the value axis follows the view until stretched | yes | row → line (peek, pick), a line click chooses its sector; the tables recompute for the view | right axis beside the plot (Breadth vs price) |
+| Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15, Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
+| Sector · expand windows, Rotation map and Market map (`xv.ts`) | module, C15 | yes / tooltip | the card's own selected state (map: sectors only; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
 | Overview · % Above EMA | module | yes | — | — |
-| Overview · IHSG, Sector Performance | — | line and tooltip, no chips | — | — |
+| Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
+| Overview · IHSG | — | line and tooltip, no chips | — | — |
 | Radar · stocks found per day | — | native title | bar picks a day (keys too) | — |
 | Screener · preview candles | LW with scroll and scale off | LW | — | — |
 | Backtest · price and signal lanes, equity and drawdown | LW, zoom buttons | LW | trade row → marker | LW panes |
@@ -210,14 +284,14 @@ chips). "—" = the chart has no such interaction.
 
 The inventory of 2026-12-10 (the code read chart by chart) found these gaps against the rules; each is open until its
 page is changed next or the user asks for it (EXEC.md EXEC-UD188-PANELS, carried open parts): no zoom or chips on the
-Terminal's Stats charts, the Broker inventory window, Overview's IHSG and Sector Performance, the Leaderboard's rank chart;
+Terminal's Stats charts, the Broker inventory window, Overview's IHSG (Sector Performance and the Leaderboard's rank chart zoom since 2026-12-12/13);
 the lightweight-charts charts use their own axis labels, not the chips; a chart click that marks its row without
 scrolling it into view (Broker P&L card, Leaderboard, Sector scatters); no selection mark on Sector's date charts and the
 Terminal's inventory panel; the Institutional vs Retail window's broker rows do not mark the chart; the Broker P&L stock
 window marks a picked day in its lots pane only; the Terminal main chart and its Flow Timeline are two charts, so their
 shared line breaks at the Flow header.
 
-C14 (live movement) and C15 (the countdown) hold on the Terminal's main price chart: the newest candle, its volume bar and the main line
+C17 (live movement) and C18 (the countdown) hold on the Terminal's main price chart: the newest candle, its volume bar and the main line
 (2026-12-11, on the session branch with the IDX Redis pilot, not deployed). No other chart of EDGE follows a live price
 yet; one that does takes the rule and the constant from the same file.
 

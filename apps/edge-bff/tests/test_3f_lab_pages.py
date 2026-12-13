@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 
 from app import main, releases
 from app.main import create_app
+from app.shell_files import fetch_hint, with_hints
 from conftest import FakeOrc
 from test_beta_live_site import db, live_of, sign_in_admin
 from test_edge import ORIGIN, login
@@ -289,7 +290,9 @@ def test_the_real_lab_builds_are_served_whole_to_the_owner_and_not_at_all_to_a_v
         login(c)
         for prefix, public, lab in pages:
             page = c.get(f'/{prefix}/')
-            assert page.text == (getattr(main, lab) / 'index.html').read_text(), prefix         # the lab build
+            # the lab build, with the hints of its page's first reads the owner ('*') is named (UD199, app/shell_files.py)
+            first = ''.join(fetch_hint(u) for u in c.app.state.first_reads.get(prefix.removesuffix('-app'), ()))
+            assert first and page.text == with_hints((getattr(main, lab) / 'index.html').read_text(), first), prefix
             files = named(c, prefix, page.text)
             assert any(f.endswith('.js') and 'worker' in f for f in files), files               # its Web Worker too
             probe = c.get(f'/{prefix}/lab/assets/{LAB_PROBE}')                                  # L11: the owner's 200

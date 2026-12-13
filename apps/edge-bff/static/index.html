@@ -11254,15 +11254,16 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .edge-ws[data-ws="off"]{visibility:hidden}
 .edge-ws>*{pointer-events:auto}
 @media(max-width:720px){.edge-ws{display:none}}
-.ws-strip{flex:none;height:var(--ws-strip);display:flex;align-items:flex-end;padding:0 8px;background:var(--surface-2);border-bottom:1px solid var(--border);position:relative;z-index:3;user-select:none;box-sizing:border-box}
-.ws-tabs{display:flex;align-items:flex-end;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;height:100%}
+.ws-strip{flex:none;height:var(--ws-strip);display:flex;align-items:center;padding:0 8px;background:color-mix(in srgb,var(--text) 8%,var(--surface));border-bottom:1px solid var(--border);position:relative;z-index:3;user-select:none;box-sizing:border-box}
+.ws-tabs{display:flex;align-items:center;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;height:100%}
 .ws-tabs::-webkit-scrollbar{display:none}
-.ws-tab{position:relative;display:flex;align-items:center;gap:6px;width:196px;flex:0 1 auto;min-width:96px;height:40px;padding:0 6px 0 10px;margin-right:2px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;box-sizing:border-box;cursor:pointer;color:var(--text-2);font:500 12.5px/normal var(--sans)}
+.ws-tab{position:relative;display:flex;align-items:center;gap:6px;width:196px;flex:0 1 auto;min-width:96px;height:36px;padding:0 6px 0 10px;margin-right:2px;border:1px solid transparent;border-radius:8px;box-sizing:border-box;cursor:pointer;color:var(--text-2);font:500 12.5px/normal var(--sans)}
 .ws-tab:hover{background:var(--hover);color:var(--text)}
 .ws-tab.sel{background:var(--sel);border-color:var(--border-2);color:var(--text)}
-.ws-tab.on{background:var(--surface);color:var(--text);border-color:var(--border);z-index:2}
-.ws-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--surface)}
-.ws-tab+.ws-tab:not(.on):not(.sel)::before{content:"";position:absolute;left:-2px;top:11px;bottom:11px;width:1px;background:var(--border-2)}
+/* the open tab (UI-ENHANCE-BATCH item 12, the user 2026-12-12: "padding atas dan bawah", as Chrome): a rounded box on the
+   page's surface with 6 px of the strip above and below it, apart from the page; the strip a shade darker so it stands out */
+.ws-tab.on{background:var(--surface);color:var(--text);border-color:transparent;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border);z-index:2}
+.ws-tab+.ws-tab:not(.on):not(.sel)::before{content:"";position:absolute;left:-2px;top:10px;bottom:10px;width:1px;background:var(--border-2)}
 .ws-tab.on+.ws-tab::before,.ws-tab.sel+.ws-tab::before,.ws-tab:hover+.ws-tab::before,.ws-tab:hover::before{display:none}
 .ws-tab:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .ws-tab.pin{flex:none;min-width:0;width:auto;padding:0 10px}
@@ -11272,20 +11273,25 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .ws-tab.dropR{box-shadow:inset -2px 0 0 var(--text)}
 .ws-ic{width:16px;height:16px;flex:none;display:inline-grid;place-items:center}
 .ws-ic svg{width:16px;height:16px}
+/* the tab icons: black outlines of about 1.3 px (UI-ENHANCE-BATCH item 13, the user 2026-12-12: "Opsi 3 ... 3A"); the rail's
+   icons draw in a 24 unit box at 16 px, so 1.95 units */
+.ws-tab .ws-ic{color:var(--text)}.ws-tab .ws-ic svg.icon{stroke-width:1.95}
 .ws-tab-logo{display:block;width:16px;height:16px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid var(--border);box-sizing:border-box}
 .ws-t{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ws-t b{font-weight:600;color:var(--text)}
 .ws-pg{color:var(--text-3);font-weight:400}
-/* a Terminal tab (UD194, the user 2026-12-11 "C6"): the ticker above; the price on the left and "▲ 2.55%" coloured by
-   direction on the right; a narrow tab hides the price first, then the change (fitQuotes), a figure is never cut */
-.ws-t.ws-two{display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.25;text-overflow:clip}
-.ws-l1,.ws-l2{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}
-.ws-l1>*,.ws-l2>*{flex:none}
-.ws-l2{font-size:11.5px}
+/* a Terminal tab (UD194, the user 2026-12-11 "C6"; UI-ENHANCE-BATCH item 11, 2026-12-12 "Option A"): the ticker above its
+   price on the left, "▲ 2.55%" coloured by direction in its own column on the right, in the middle of the tab's height; a
+   narrow tab hides the price first, then the change (fitQuotes), a figure is never cut */
+.ws-t.ws-two{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;overflow:hidden;text-overflow:clip}
+.ws-two>*{flex:none}
+.ws-st{display:flex;flex-direction:column;gap:1px;line-height:1.25;white-space:nowrap}
+.ws-st .ws-px,.ws-st .ws-pg{font-size:11.5px}
+.ws-two>.ws-ch{font-size:12px;white-space:nowrap}
 .ws-px{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
 .ws-ch{font-weight:500;font-variant-numeric:tabular-nums}
 .ws-ch.up{color:var(--green)}.ws-ch.down{color:var(--red)}.ws-ch.flat{color:var(--text-3)}
-.ws-l2 [hidden]{display:none}
+.ws-two [hidden]{display:none}
 /* remembered figures of a tab not opened since the reload: grey, with a small refresh mark ("dengan icon refresh") */
 .ws-tab.dim .ws-px,.ws-tab.dim .ws-ch{color:var(--text-3)}
 .ws-stale{position:absolute;right:10px;top:calc(50% - 6px);width:12px;height:12px;fill:none;stroke:var(--text-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -11296,7 +11302,7 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .ws-x{flex:none;width:20px;height:20px;border:0;border-radius:6px;display:grid;place-items:center;padding:0;background:none;color:var(--text-3);cursor:pointer;box-shadow:none}
 .ws-x:hover{background:var(--sel);color:var(--text)}
 .ws-tab:not(.on):not(:hover) .ws-x{opacity:0}
-.ws-add{flex:none;width:30px;height:30px;margin:0 0 3px 4px;border:0;border-radius:8px;background:none;color:var(--text-2);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:none}
+.ws-add{flex:none;width:30px;height:30px;margin:0 0 0 4px;border:0;border-radius:8px;background:none;color:var(--text-2);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:none}
 .ws-add:hover{background:var(--hover);color:var(--text)}
 .ws-add[aria-disabled="true"]{color:var(--text-3)}
 .ws-add:focus-visible,.ws-x:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}

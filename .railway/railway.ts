@@ -25,6 +25,8 @@ export default defineRailway(() => {
   const marketPythonSandboxData = volume("market-python-sandbox-data", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
   const postgresVolumeOz3T = volume("postgres-volume-Oz3T", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
   const marketWebGovernorData = volume("market-web-governor-data", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
+  // UD207 (EXEC-WAKE-FIXES, 2026-12-13): the broker-pnl-worker's file cache by sha256 (BROKER_PNL_CACHE_DIR=/cache)
+  const brokerPnlWorkerCache = volume("broker-pnl-worker-cache", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 1000 });
   const marketSqlDatasets = bucket("market-sql-datasets", { region: "sjc" });
   const marketAiConversationOutputs = bucket("market-ai-conversation-outputs", { region: "sjc" });
   const terminalDisplay = bucket("terminal-display", { region: "sin" });
@@ -254,15 +256,21 @@ export default defineRailway(() => {
   // CI hijau, langsung deploy"): the broker-pnl-worker (apps/broker-pnl-worker, README.md "Deploy"), service
   // 19d3abbc-b739-4216-aadd-d232e357072f created with the API serviceCreate, deployed by `railway up` of a repository-root
   // layout (not GitHub-connected; its Dockerfile through RAILWAY_DOCKERFILE_PATH and dockerfilePath); healthcheck /ready;
-  // restart ALWAYS; no sleep (it polls /state every 60 s); 1 GB (serviceInstanceLimitsUpdate). TERMINAL_PROXY_KEY is the
+  // restart ALWAYS; 1 GB (serviceInstanceLimitsUpdate). It sleeps when idle since UD203 (the user 2026-12-11: "Worker tidur
+  // saat sepi, dan dibangunkan begitu halaman Broker P&L atau Leaderboard dibuka"; ERRORS M656): its /state poll pauses
+  // after BROKER_PNL_IDLE_POLL_S (default 300) without a request, it loads each part on the first ask and answers /ready
+  // without data, and edge-bff wakes it when either page opens (app/wake.py Warmer). TERMINAL_PROXY_KEY is the
   // reference ${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}} (its own service account, UD132), never the gateway
   // key; edge-bff reaches it at http://broker-pnl-worker.railway.internal:8080 with ${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}.
   const brokerPnlWorker = service("broker-pnl-worker", {
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/broker-pnl-worker/Dockerfile" },
     healthcheck: "/ready",
     healthcheckTimeout: 300,
-    deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 1000000000 } } },
-    env: { BROKER_PNL_AGGREGATE_CACHE: preserve(), BROKER_PNL_AGGREGATE_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_CACHE: preserve(), BROKER_PNL_CUSTOM_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_RUNNING: preserve(), BROKER_PNL_DOWNLOAD_CONCURRENCY: preserve(), BROKER_PNL_DOWNLOAD_RETRIES: preserve(), BROKER_PNL_FILE_ORIGIN: preserve(), BROKER_PNL_HTTP_TIMEOUT_MS: preserve(), BROKER_PNL_MAX_FILE_BYTES: preserve(), BROKER_PNL_MAX_INFLATED_BYTES: preserve(), BROKER_PNL_MAX_REQUEST_BYTES: preserve(), BROKER_PNL_OLD_DAYS: preserve(), BROKER_PNL_OWNER_INFLIGHT: preserve(), BROKER_PNL_OWNER_QUEUE: preserve(), BROKER_PNL_PRICE_HEAP_MB: preserve(), BROKER_PNL_QUEUE: preserve(), BROKER_PNL_RETRY_BASE_MS: preserve(), BROKER_PNL_RUNNING: preserve(), BROKER_PNL_WORKER_KEY: preserve(), RAILWAY_DOCKERFILE_PATH: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
+    deploy: { restartPolicyType: "ALWAYS", sleepApplication: true, limitOverride: { containers: { memoryBytes: 1000000000 } } },
+    // UD207: the disk cache on its volume; RAILWAY_RUN_UID=0 lets the container (USER node) write the root-owned mount, as
+    // market-web-governor does
+    volumeMounts: { "/cache": brokerPnlWorkerCache },
+    env: { BROKER_PNL_AGGREGATE_CACHE: preserve(), BROKER_PNL_AGGREGATE_DEADLINE_MS: preserve(), BROKER_PNL_CACHE_DIR: preserve(), BROKER_PNL_CACHE_DIR_BYTES: preserve(), BROKER_PNL_CUSTOM_CACHE: preserve(), BROKER_PNL_CUSTOM_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_RUNNING: preserve(), BROKER_PNL_DOWNLOAD_CONCURRENCY: preserve(), BROKER_PNL_DOWNLOAD_RETRIES: preserve(), BROKER_PNL_FILE_ORIGIN: preserve(), BROKER_PNL_HTTP_TIMEOUT_MS: preserve(), BROKER_PNL_MAX_FILE_BYTES: preserve(), BROKER_PNL_MAX_INFLATED_BYTES: preserve(), BROKER_PNL_MAX_REQUEST_BYTES: preserve(), BROKER_PNL_OLD_DAYS: preserve(), BROKER_PNL_OWNER_INFLIGHT: preserve(), BROKER_PNL_OWNER_QUEUE: preserve(), BROKER_PNL_PRICE_HEAP_MB: preserve(), BROKER_PNL_QUEUE: preserve(), BROKER_PNL_RETRY_BASE_MS: preserve(), BROKER_PNL_RUNNING: preserve(), BROKER_PNL_WORKER_KEY: preserve(), RAILWAY_DOCKERFILE_PATH: preserve(), RAILWAY_RUN_UID: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
   // 2026-11-19 (EXEC-MU-ACCOUNTS, the live website of the agreed beta/live design): the service "edge-bff-live"
   // (3baa0d66-41ce-4986-9b56-93b4d13a4e10) exists empty, with the custom domain app.edgefinance.id (port 8080), created
@@ -374,15 +382,16 @@ export default defineRailway(() => {
     env: { DATABASE_URL: preserve() },
   });
 
-  // EXEC-PG-RESTART-CRON (user go 2026-11-03: "Go langkah 1–9, tafsiran toggle benar, setuju"): restarts Postgres at
-  // PG_RESTART_TIMES_WIB to free the page cache billed as memory (scripts/restart_postgres.py --cron). Deployed by CLI
-  // upload (apps/postgres-memory-cron/deploy.sh), not GitHub-connected. cronSchedule = cron_for(PG_RESTART_TIMES_WIB);
-  // change both together with scripts/set_postgres_restart_times.py. Manual run: Telegram "Restart Postgres" (Run Now).
+  // EXEC-PG-EVICT (UD206, ERRORS M660, M443; user go 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan"): every
+  // 30 minutes drops the page cache billed as Postgres memory through public.evict_file_cache(), no restart
+  // (scripts/restart_postgres.py --cron, EVICT_SCHEDULE, the same value in apps/postgres-memory-cron/railway.json); the
+  // scheduled restart of EXEC-PG-RESTART-CRON is gone. Telegram "Restart Postgres" (Run Now) restarts once no job runs.
+  // Deployed by CLI upload (apps/postgres-memory-cron/deploy.sh), not GitHub-connected.
   const postgresMemoryCron = service("postgres-memory-cron", {
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     replicas: { "sfo": 1 },
-    deploy: { cronSchedule: "45 2,13 * * *", restartPolicyType: "NEVER" },
-    env: { DATABASE_URL: preserve(), PG_RESTART_MODE: preserve(), PG_RESTART_TIMES_WIB: preserve(), RAILWAY_RESTART_TOKEN: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
+    deploy: { cronSchedule: "15,45 * * * *", restartPolicyType: "NEVER" },
+    env: { DATABASE_URL: preserve(), PG_RESTART_MODE: preserve(), RAILWAY_RESTART_TOKEN: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
   });
 
   return project("lucid-patience", {

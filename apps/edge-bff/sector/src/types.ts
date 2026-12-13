@@ -33,7 +33,12 @@ export interface DayStocks {
 }
 export interface Day { schema: number; date: string; prior_date: string | null; stocks: DayStocks }
 /** 3.4 sector-stocks-<index lowercased>: one sector's daily closes on the series dates */
-export interface StocksFile { schema: number; sector: string; dates: string[]; ticker: string[]; close: N[][] }
+export interface StocksFile {
+  schema: number; sector: string; dates: string[]; ticker: string[]; close: N[][];
+  /** CONTRACT 3.4 as amended 2026-12-13 (EXEC-SECTOR-WINDOWS): each member's share of the sector's weight per date (%), its
+      raw weight, and the basis they come from; absent in a file of an older publication */
+  weight?: N[][]; raw_weight?: N[][]; weight_basis?: string | null; weight_label?: string | null; weight_fn?: string | null;
+}
 export interface SectorApi {
   index(): Promise<SectorIndex>;
   file<T>(name: string, sha: string): Promise<T>;

@@ -38,13 +38,29 @@ export interface ScatCfg {
   draw(z: Win, full: boolean): [number, number][];
   /** how a value at the pointer reads on each axis (the hover chips) */
   fx(v: number): string; fy(v: number): string;
+  /** the selected point's values (CHART_INTERACTIONS.md C6a opsi 2, the standard since the user 2026-12-13 "1A"): filled in
+      ink, a dashed line from each axis stopping at it, its values held as chips while the pointer is away */
+  sel?(): { x: number; y: number } | null;
 }
 /** draws a scatter for its stored window and binds the crosshair and the zoom (handoff v2 1A + 1B) */
 export function scatter(box: HTMLElement, cfg: ScatCfg): Win {
   const { F, plot: p } = cfg, z = scatterView(cfg.id, cfg.key, F);
   let ax: AxLayer | null = null, dots: [number, number][] = [];
+  /* opsi 2: the selected point's mark after each drawing and while the pointer is away: the ink dot under the hover layer,
+     its guides and chips in the hover layer (the pointer's crosshair takes their place while it is in the plot) */
+  const drawSel = () => {
+    const sv = box.querySelector(':scope > svg') as SVGSVGElement | null; sv?.querySelector(':scope > g.selo')?.remove(); ax?.hide();
+    const v = cfg.sel?.(); if (!sv || !v) return;
+    const X = p.L + ((v.x - z.x0) / (z.x1 - z.x0)) * (p.R - p.L), Y = p.T + (1 - (v.y - z.y0) / (z.y1 - z.y0)) * (p.B - p.T);
+    if (!(X >= p.L - 0.5 && X <= p.R + 0.5 && Y >= p.T - 0.5 && Y <= p.B + 0.5)) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'selo'); g.setAttribute('pointer-events', 'none');
+    g.innerHTML = `<circle cx="${X}" cy="${Y}" r="5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/>`;
+    sv.insertBefore(g, sv.querySelector(':scope > g.axh'));      // under the hover layer (it stays drawn last)
+    ax?.show({ lines: [[p.L, Y, X, Y], [X, Y, X, p.B]], chips: [{ ax: 'yl', x: p.L - 6, y: Y + 3.5, a: 'end', t: cfg.fy(v.y) }, { ax: 'x', x: X, y: cfg.xBase ?? p.B + 14, a: 'middle', t: cfg.fx(v.x) }] });
+  };
   // `full`: the default view exactly (UD188: an axis stretched past the data is not it: the window's ticks, Reset's room)
-  const paint = () => { dots = cfg.draw(z, atAxis(z as never, F as never, 'x') && atAxis(z as never, F as never, 'y')); const sv = box.querySelector(':scope > svg') as SVGSVGElement | null; ax = sv ? axHover(sv, [p.L, p.R]) : null };
+  const paint = () => { dots = cfg.draw(z, atAxis(z as never, F as never, 'x') && atAxis(z as never, F as never, 'y')); const sv = box.querySelector(':scope > svg') as SVGSVGElement | null;
+    ax = sv ? axHover(sv, [p.L, p.R]) : null; drawSel() };
   paint();
   scatterZoom(box, {
     z, F, plot: () => p, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null, paint, reset: W.zoom.reset,
@@ -53,7 +69,7 @@ export function scatter(box: HTMLElement, cfg: ScatCfg): Win {
       ax?.show({ lines: [[mx, p.T, mx, p.B], [p.L, my, p.R, my]], chips: [{ ax: 'yl', x: p.L - 6, y: my + 3.5, a: 'end', t: cfg.fy(vy) }, { ax: 'x', x: mx, y: cfg.xBase ?? p.B + 14, a: 'middle', t: cfg.fx(vx) }] });
       return dots.some(([x, y]) => (x - mx) ** 2 + (y - my) ** 2 < 196);      // within 14 px: the dot's own hint shows
     },
-    leave: () => ax?.hide(),
+    leave: () => { ax?.hide(); drawSel() },
   });
   return z;
 }

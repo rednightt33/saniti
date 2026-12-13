@@ -6,34 +6,32 @@
 import { classKeys, classPick, classWord, isClass, type BrokerPick, type PickBroker } from '../../shared/broker-picker.ts';
 import { companyName } from '../../shared/company-name.ts';
 import { niceStep } from '../../shared/chart-zoom.ts';
+import { MINUS, cls as upDown, int, num as fNum, pct, price, rp, sign } from '../../shared/fmt.ts';
 import type { Columnar, Cond, Criterion, CustomAnswer, Figure, Meta, ReturnHorizon, ReturnsFile, StockBundle } from './types.ts';
 
 export { niceStep };
-export const MINUS = '−';
-/* ================= formats (prototype 1159-1163, 1712) ================= */
+export { MINUS };
+/* ================= formats: the shared ones (shared/fmt.ts, design system rule 7; EXEC-UI-CONSISTENCY decision 7, the
+   user 2026-12-12: "7 OK"), with the page's units on top: ratios as percents, lots in K and M, the grey of a zero ========= */
 export const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-export const sg = (v: number) => (v < 0 ? MINUS : v > 0 ? '+' : '');
-/** whole numbers with thousands commas: one formatter for the page (Number.toLocaleString builds one per call, about 40 µs:
-    the 849 rows of the Stocks table spent 36 ms on it) */
-const INT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const fInt = (v: number) => INT.format(Math.round(v));
-export const fPx = (v: number) => (fin(v) ? fInt(v) : '—');
-export const fLots = (v: number) => (fin(v) ? (v < 0 ? MINUS : '') + fInt(Math.abs(v)) : '—');
-export function fPct(v: number, d = 2, sign = true): string {
+export const sg = sign;
+/** a price (rupiah per share): "10,250" */
+export const fPx = (v: number) => price(v);
+/** a count of lots: "1,234,500", "−5" */
+export const fLots = (v: number) => int(v);
+/** a ratio as a percent: 0.1234 -> "+12.34%" (`signed` false: "12.34%"); a value that rounds to zero at `d` decimals is
+    "0.00%", never "+0.00%" */
+export function fPct(v: number, d = 2, signed = true): string {
   if (!fin(v)) return '—';
-  if (Math.abs(v) < 5e-5) return (0).toFixed(d) + '%';
-  return (sign ? sg(v) : v < 0 ? MINUS : '') + Math.abs(v * 100).toFixed(d) + '%';
+  const x = Math.abs(v * 100) < 0.5 * 10 ** -d ? 0 : v * 100;
+  return signed ? pct(x, d) : fNum(x, d) + '%';
 }
-export function fRp(v: number, sign = true): string {
-  if (!fin(v)) return '—';
-  if (!v) return 'Rp 0';
-  const a = Math.abs(v);
-  const s = a >= 1e12 ? (a / 1e12).toFixed(2) + 'T' : a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : fInt(a);
-  return (sign ? sg(v) : v < 0 ? MINUS : '') + 'Rp ' + s;
-}
+/** rupiah: "+Rp 1.23T", "−Rp 4.0B", "Rp 0" (`signed` false: no "+") */
+export const fRp = (v: number, signed = true): string => (fin(v) ? rp(v, signed) : '—');
+/** lots, short: "+1.5K", "−12K", "25M" */
 export function fK(v: number): string {
   if (!fin(v)) return '—';
-  const a = Math.abs(v), s = v < 0 ? MINUS : v > 0 ? '+' : '';
+  const a = Math.abs(v), s = sign(v);
   if (a >= 1e7) return s + (a / 1e6).toFixed(0) + 'M';
   if (a >= 1e6) return s + (a / 1e6).toFixed(1) + 'M';
   if (a >= 1e4) return s + (a / 1e3).toFixed(0) + 'K';
@@ -41,7 +39,8 @@ export function fK(v: number): string {
   return s + Math.round(a);
 }
 export const fKu = (v: number) => fK(v).replace('+', '');
-export const cls = (v: number) => (v < 0 ? 'down2' : v > 0 ? 'up2' : 'zero');
+/** the colour class of a figure: the shared "up" or "down", and "zero" (grey) for a zero or a missing one */
+export const cls = (v: number) => upDown(v) || 'zero';
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 export function niceR(lo: number, hi: number, n: number) { const st = niceStep(hi - lo || 1, n); return { lo: Math.floor(lo / st) * st, hi: Math.ceil(hi / st) * st, st } }
 /** a value in Rp for an axis: 4.04B, 63.9B, 1T (at most three significant digits) */

@@ -21644,14 +21644,14 @@
    "errors": [],
    "recheck_action": "",
    "finding_id": "TERMINAL-LIVE-GLIDE",
-   "title": "Terminal: the newest live candle glides to its new values in 250 ms (UD228, CHART_INTERACTIONS.md C14)",
+   "title": "Terminal: the newest live candle glides to its new values in 250 ms (UD228, CHART_INTERACTIONS.md C17)",
    "finding": "Check the movement of the Terminal's live candle (the user 2026-12-11: 'Opsi 2 ya'): on a live change the newest candle, its volume bar and the main line reach the new values in 250 ms, slowing at the end, with no jump, no bounce past the value and no flash; every drawn value on the way lies between the old and the new one and a wick never ends inside its body; the axis label, the legend, the indicators and Statistics show the real price at once, on every frame (also when the gliding value passes a round price); a change that arrives during a glide continues from where the drawing is; a new candle grows from its open after the in-place rebuild; an earlier candle, a hidden tab, prefers-reduced-motion and Return mode with one candle are drawn at once; a frame of the glide takes at most 8 ms and the budgets of PAGE_PERFORMANCE.md still hold (in place <= 100 ms, rebuild <= 250 ms); leaving the page or changing the ticker or timeframe mid-glide leaves no frame running and no wrong value on the next chart; D, W, M and the intraday timeframes, light and dark.",
    "fix_commits": [
     "9b751e96066d16063907550e305c4a7b6ffc3115"
    ],
    "fix_note": "apps/edge-bff/terminal/src/data/liveMotion.ts (new), src/app/liveBar.ts (setCandle, paint, step, the growing candle), src/app/chart.ts (the axis formatter reads ctx.liveReal), src/app/context.ts",
    "author_test": "tests/data/live_motion.test.ts (5); Terminal suite 1,345 pass; tsc clean; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git) PASS: daily glide 16 frames, 250 ms, slowest frame 0.8-1.9 ms, 0 values outside, axis label real; reduced motion 0 glides; 15M new candle grows from its open; look_check11.mjs PASS",
-   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD228); CHART_INTERACTIONS.md C14"
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD228); CHART_INTERACTIONS.md C17"
   },
   {
    "run": "",
@@ -21667,14 +21667,14 @@
    "errors": [],
    "recheck_action": "",
    "finding_id": "TERMINAL-LIVE-COUNTDOWN",
-   "title": "Terminal: the countdown to the newest live candle's close under its price on the axis (UD229, CHART_INTERACTIONS.md C15)",
+   "title": "Terminal: the countdown to the newest live candle's close under its price on the axis (UD229, CHART_INTERACTIONS.md C18)",
    "finding": "Check the countdown (the user 2026-12-11: 'detik to candle close'): the worker writes end_s on every bar (its open plus its length, at most the session's end of TradingView's trading hours; null for a daily bar without hours), also on a close event and on derived 1h and 4h bars, and a restart or a reconnect keeps it; the gateway passes it as e from a hash and from a message and gives null for any other shape; the Terminal shows the time to end_s plus the feed's delay under the price on the axis, in one box with the price label and in its colour, MM:SS below an hour and HH:MM:SS from an hour on, one step a second, following the label while the price glides, in candle, line and Return mode; none for a closed candle, a bar without an end or with an unknown delay, a weekly or monthly chart, and after the moment has passed (the lunch break, the day's last bar until its close arrives); it draws no candle again, costs at most 8 ms a second and leaves no timer or paint after a build in place or a change of ticker or timeframe; the label near the pane's top or bottom and beside indicator labels; a device clock that is off shifts the countdown (known: the page has no server clock).",
    "fix_commits": [
     "e7bb0f3cdfc5fd6f115791e2cd33ec849d69fc19"
    ],
    "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (known_end, Change.end, end_s, e), apps/edge-bff/app/live_prices.py (e), apps/edge-bff/terminal/src/data/liveFeed.ts (LiveBar.e), src/data/liveMotion.ts (closesIn, countdownText), src/app/liveBar.ts (CloseLabel, countdown)",
    "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (61), apps/edge-bff/tests/test_live_prices.py (7 pass, 4 skipped), Terminal suite 1,346 pass, tsc clean; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git) PASS: text 53:32 from 3,215 s, one box of 38 px read from the pixels, 0.3 ms a second, no candle drawn again, none for a closed bar; look_check11.mjs PASS. Not run on the live TradingView feed yet.",
-   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD229); CHART_INTERACTIONS.md C15"
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD229); CHART_INTERACTIONS.md C18"
   },
   {
    "key": "feature/ir-section-controls",
@@ -21852,7 +21852,7 @@
    "fix_commits": [
     "6ad19510"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21879,7 +21879,7 @@
     "ac0e1baa",
     "2be40f19"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21893,7 +21893,7 @@
    ],
    "title": "Load audit of the EDGE pages: the shell downloaded whole on every load, serial first reads, logos read from the bucket per request, Corporate Actions read as one 4.9 MB file, the Backtest catalogs downloaded on every open",
    "finding": "ERRORS M653 as measured on the beta ae33353c (2026-12-11): (1) index.html (68 KB gzip) and the shell's scripts (139 KB gzip) are served no-store, about 207 KB downloaded on every page load; (2) the page frame's document and the page's index are asked only after the step before them answered (six serial steps of about 100 ms); (4) terminal-api bucket.logo reads the image from the bucket on every request (the Radar's first visit: 102 logo requests of 0.65-4.9 s); (5) corp_actions-events is 532 KB gzip, 4.88 MB of JSON, the page ready 1.3-1.5 s on a reload with one main-thread task of 162-193 ms; (7) the Backtest page downloads /api/v1/backtests/catalog (19.8 KB) and /api/v1/screener/catalog (47.4 KB) on every open, no conditional request. Check each on the deployed site with the browser's own HTTP cache (a reload), and that no page, no count and no logo is wrong or short: the Corporate Actions default view, searches, 1Y/All and the history against the whole file; a session without a page's capability gets no hint of its index; a logo replaced in the bucket is not served stale. Item 7 keeps three JSON answers in the browser by the user's decision (UD200): check that a browser holding one user's copy never shows it to another session or to a signed-out visitor, and that an admin's and a paid user's catalogs carry different ETags.",
-   "fix_note": "app/shell_files.py: scripts named by content hash (immutable), the page revalidated, fetch hints for the session, the configuration and each page-file index (only to a holder), prefetch of the frame's files; terminal-api keeps logo bytes by sha256; the publisher writes corp_actions-recent and corp_actions-older and the page joins the older rows after its first paint; the two catalogs and the Screener's universe answer `private, no-cache` with an ETag and a 304, an exception to the no-store rule the user chose (UD200), named in test_two_users_every_route KEPT_BY_BROWSER",
+   "fix_note": "app/shell_files.py: scripts named by content hash (immutable), the page revalidated, fetch hints for the session, the configuration and each page-file index (only to a holder), prefetch of the frame's files; terminal-api keeps logo bytes by sha256; the publisher writes corp_actions-recent and corp_actions-older and the page joins the older rows after its first paint; the two catalogs and the Screener's universe answer `private, no-cache` with an ETag and a 304, an exception to the no-store rule the user chose (UD200), named in test_two_users_every_route KEPT_BY_BROWSER At the deploy of 2026-12-11 (`2b6c51a4`) only edge-bff moved: terminal-api and terminal-publisher are CLI uploads, so item 4 and the publisher's half of item 5 do not run yet (register UD201); a check of item 4 or 5 waits for that upload.",
    "author_test": "By its author only: edge-bff test_shell_files (6, one in Chromium), test_corp_actions_files (2), test_two_users_every_route, test_contract_requirements and test_ask_branch after CI found them red; terminal-api test_logo_kept (3; with test_api 73 passed, the whole suite 216); publisher test_corp_actions (14 passed); the Corporate Actions page vitest (67) and look check (48 of 48 steps, M653-5); screener-worker onboarding_pointers (2); not measured on a deployed site",
    "evidence": "ERRORS_AND_SOLUTIONS.md M653"
   },
@@ -21913,14 +21913,362 @@
     "01861faa"
    ],
    "fix_note": "edge-app.js submit: the box (when the question came from it) and the sent files are emptied at Send; a refused send puts the question back ahead of anything typed since, and the files back (same submission key on retry); the acceptance no longer touches the box",
-   "runs_on": "branch",
-   "author_test": "By its author only: test_visual test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box (fails on the code before and on the first fix 31c6e4c1, passes on this one) and test_submit_error_keyboard_disabled_controls_and_resizing; the typing test (15 runs) and the shell's browser files rerun before the push of main",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_visual test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box (fails on the code before and on the first fix 31c6e4c1, passes on this one) and test_submit_error_keyboard_disabled_controls_and_resizing; the typing test 15 of 15 and the shell's eight browser files (76 passed) before the push of main; CI green on `2b6c51a4`",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
    "recheck_action": "",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M654",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M655",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Tab workspace: tab yang sudah dibuka tidak dimuat ulang saat diklik di strip",
+   "run": "",
+   "finding_id": "M655",
+   "title": "A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open",
+   "finding": "ERRORS M655 (the user 2026-12-11, register UD202): with 3 Terminal tabs, Sector Analysis, Broker P&L, Leaderboard and Overview open, a tab already loaded showed the loading ring again when clicked in the tab strip; on the beta 0dffd22f a walk through 7 tabs reloaded 7 of 7 (decision 4, KEPT_LOADED 4). Check on the deployed beta with 5 to 8 tabs of mixed pages (several Terminals among them) that a click in the strip on any tab opened since the browser reload switches without the ring and without new page requests, that a tab not opened since a reload still loads at its first click, that hidden tabs send no requests while idle, that closing a tab and Alt+W still work, and that the memory of the browser tab stays reasonable with 8 Terminals.",
+   "errors": [
+    "M655"
+   ],
+   "fix_commits": [
+    "933c7edd"
+   ],
+   "fix_note": "shared/workspace-tabs.ts: KEPT_LOADED = MAX_TABS (every open tab keeps its page; UD202 option A); static/edge-workspace.js rebuilt",
+   "runs_on": "beta",
+   "author_test": "By its author only: screener/tests/page/workspace-tabs.test.ts decision 4 (UD202), 24 passed; tests/test_workspace_tabs_browser.py (5 frames kept, the tab used longest ago not loaded again), 2 passed; both fail with KEPT_LOADED set back to 4; idle cost measured on the beta (7 hidden pages, 0 requests in 180 s)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M655",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M656",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L dan Leaderboard: worker tidur saat sepi, bangun saat halaman dibuka",
+   "run": "",
+   "finding_id": "M656",
+   "title": "The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests",
+   "finding": "ERRORS M656 (the user 2026-12-11: \"Worker ini 500 MB terus, padahal tidak dipakai\"): Railway showed the worker at 0.49-0.65 GB every hour since 2026-12-07 with 0-2 requests a day; it loaded both parts (Broker P&L 204 days, Leaderboard 312 days) at start and polled /state every 60 s, so it never slept. Check on the deployed beta: that the worker sleeps about 15 minutes after the last use of either page (Railway memory series empty, logs *_poll_paused); that opening the Broker P&L page or the Leaderboard wakes it (edge-bff log downstream_warm, worker log *_poll_resumed and the part's refresh) and the page's default view does not wait for it; that a broker filter, a Custom period, a broker group or a Leaderboard Custom range asked while the worker loads shows \"being prepared\" and then its figures without a press of Try again; that the figures equal those before the change (the same group and Custom answers, Leaderboard values kept as 48-bit integers equal to the Float64 ones); that a worker that stays awake drops its data after 15 minutes idle and loads again on the next ask; that the live site is untouched (it does not use the worker).",
+   "errors": [
+    "M656"
+   ],
+   "fix_commits": [
+    "f49dae76"
+   ],
+   "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (applied 2026-12-12 with the worker's upload c9da1658; the beta on 6c01b79f)",
+   "runs_on": "beta",
+   "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only; on Railway 2026-12-12 (beta): the warm call on page open, the Broker P&L part loaded in 35.5 s and the Leaderboard part in 27.0 s, filter and group asked meanwhile answered WARMING then 200; the poll paused and Railway put the worker to sleep 5 minutes after its last outbound call; woken by the Broker P&L page (7.1 s), a filter got its figures at 46.9 s on the 8th of the page's 9 asks (register UD207)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M656",
+   "from": "fix"
+  },
+  {
+   "key": "feature/first-read-hints",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog",
+   "run": "",
+   "finding_id": "UD199-B",
+   "title": "The Screener, the Backtest and the Terminal start their first reads with their frame's document (UD199 option 2)",
+   "finding": "Check the first-read hints of the page frames: the frame document of the Screener (/screener-app/) names /api/v1/screener/catalog, /universe, /items?kind=screen, /items?kind=metric and /watchlist; the Backtest's (/backtest-app/, the lab build too) /api/v1/backtests/catalog and /api/v1/screener/catalog; the Terminal's (/terminal-app/) /api/terminal/v1/reference/tickers, brokers, logos and fixed_income, each as <link rel=\"preload\" as=\"fetch\" crossorigin>, right after the charset. Each is named only to a signed-in session that holds every capability its route requires (a visitor, a guest of the Terminal, a plan without the watchlist or without the Screener gets none of the ones it cannot read; never an address no route answers). In Chromium on the beta each hinted read is asked once (initiator link), not twice, on a first visit and on a reload, the Screener's catalog and universe revalidated by the browser (a 304 of about 0.3 KB) and the page still drawing from its own kept copy (IndexedDB) when the ETag is the one it keeps, and reading the new one when it changed (after a worker or data change). No console warning that a preload was not used. The pages behave as before (catalog, saved screens, watchlist stars, the Backtest's condition window with the Screener rows, the Terminal's ticker list, brokers, logos and bonds). User 2026-12-11: \"Go with option B\".",
+   "errors": [],
+   "fix_commits": [
+    "0be09280"
+   ],
+   "fix_note": "app/shell_files.py first_read, needs_of, hints; app/principal.py auth.need tags edge_need; app/pages.py (indexes through the same registry); app/main.py page_app and the Terminal's reference lists; app/backtest.py, app/screener.py registrations; screener/src/api/live.ts conditional as a plain GET reading the ETag",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_first_reads.py (5, one in Chromium: each of the Screener's five reads asked once by the hint; fails with the hints off), test_shell_files (6), test_3f_lab_pages, test_screener, test_backtest, test_terminal, test_terminal_access, test_route_table, test_two_users_every_route, test_contract_requirements and the shell browser files (306 and 118 passed); the Screener page vitest (1,624 passed) and tsc; screener-worker onboarding_pointers (2)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md register UD199 (answered 2026-12-11); ERRORS M653 \"UD199 (b)\"",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ui-consistency",
+   "execution": "EXEC-UI-CONSISTENCY",
+   "area": "Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari)",
+   "run": "",
+   "finding_id": "UI-CONSISTENCY",
+   "title": "One look and interaction across the EDGE pages (decisions 1A 3A 4 5 7 8 10, search-field focus, treemap selection)",
+   "finding": "Check on the beta, every page but the Terminal (the Terminal: its search fields only): (1A) every sortable table sorts with the shared rule (▼/▲ after the label, rank digit with two keys or more, multiple by default, Corporate Actions single; \"Sorted by … · Clear sort\" with two keys or more, \"Clear sort\" alone with one; columns do not move); (3A) a chart click selects and marks its item and selects its table row (scrolled into view), opens no popover, never navigates; \"Open TICK in Terminal\" in the title row of Sector · Rotation · Stock momentum quadrant, Sector · Overview · market map and Overview · Market map while a stock is selected; selected treemap tiles (Leaderboard Flow Map, Overview Market map, Sector market map) have no border, only a shadow; the Leaderboard's Participants Consistency vs strength and Nego + Cash Non-regular value scatters show no selected mark; the Flow Net foreign vs price ring, the Sector pair matrix cell, the Rotation timeline week column, the compass cards and the Radar cards keep theirs; (4) every expand window is the shared one (drag by the title band, resize corner with the content laid out again, ×, Esc, a click outside, focus kept inside and returned); (5) chart hover C1 chips and the .ctip card; (7) numbers en-US with U+2212 minus everywhere, the Backtest's Indonesian format gone, no slower tables (Corporate Actions 19,000 rows, Broker P&L 849-row sort under 100 ms); (8) rows 36/30 px and tr.on (blue 6% + 3 px ribbon); (10) legends above multi-series charts, a click hides/shows a series; (S) no dark line, outline or ring on any focused typeable field or search box (Overview \"Search index or group\" included), light and dark, mouse and keyboard; Sector pair matrix: the selected row name's grey reaches its ribbon. The user 2026-12-12: \"1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK — Execute ini dulu\".",
+   "errors": [
+    "M657"
+   ],
+   "fix_commits": [
+    "fa20310",
+    "bd637de",
+    "bf4632b",
+    "355a967",
+    "8063839",
+    "beb26dd",
+    "57b9ef9",
+    "347a713",
+    "3132bbc",
+    "437a27f",
+    "ee3a99e",
+    "ad38044",
+    "7136058",
+    "4fe507c8"
+   ],
+   "fix_note": "apps/edge-bff/shared/fmt.ts, expand-window.ts+css, legend.ts+css, table-sort.ts use, broker-picker.css; every page module (Leaderboard, Broker P&L, Sector, Overview, Watchlist, Radar, Corporate Actions, Screener, Backtest) and the Terminal's search-field CSS; guard apps/edge-bff/tests/test_ui_consistency.py; CHART_INTERACTIONS.md C6a, UI_TABLES_LAYOUT.md T5/L6, design system rules 2 and 7",
+   "runs_on": "beta",
+   "author_test": "By its authors only: each page's vitest suite and look checks (Leaderboard 97 + look 43, Broker P&L 171 + look 113, Sector 150 + seven look checks, Overview 28 + select_hover + map_select, Watchlist 26, Radar 9 + view 27 + check3 35, Corporate Actions 67 + check 51, Screener 1628, Backtest 134), the guard test (49), a focus probe of every reachable typeable field on the beta's real data through a local preview (17 + 83 fields, 0 failing; the beta before: 5 failing), screenshots of every page with real data",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-UI-CONSISTENCY; ERRORS M657",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ui-enhance-batch",
+   "execution": "EXEC-UI-ENHANCE-BATCH",
+   "area": "Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari)",
+   "run": "",
+   "finding_id": "UI-ENHANCE-BATCH",
+   "title": "The user's batch of UI items 1-13 (Leaderboard rank chart, scatter selection opsi 2, tabs, windows, Corporate Actions sort and widths, the workspace tab strip)",
+   "finding": "Check on the beta (PLAN.md UI-ENHANCE-BATCH, the user's recap 2026-12-12): (1) Leaderboard rank chart in the windows of Top net foreign buy / sell, Foreign buy ÷ sell, Top 3 buyers vs top 3 sellers, Concentrated net buying, Institution vs retail, Largest net buy and net sell, Largest non-regular value: the wheel zooms the ranks at the pointer, the value axis follows, the hover shows the value on the left axis and \"TICK · #rank\" on the rank axis below (nothing above the plot), no horizontal bar, Reset zoom / double-click on the rank axis; (2, 7) the selected scatter dot as opsi 2 (filled ink, guides from the axes stopping at the dot, chips held) on Net foreign vs price (card from any panel's pick, and window), Consistency vs strength and Non-regular value vs own history (windows only; cards no mark), Broker P&L Depth vs size; (4) a zoomed window scatter lists only its stocks in view (\"N of M stocks in the chart's view\"), Reset lists all; (3) a sector clicked in Foreign sector rotation draws no black outline (keyboard ring stays); (5) the Leaderboard tab underline; (6) tabs stick with the filter bar; (10) Group net per stock, Most consistent buying, Non-regular rows, Premium and discount windows split as Non-regular value per session; every card one width; (8) Corporate Actions Events multiple sort, (9) column widths dragged on the header edge, double-click resets, a drag never sorts; (11) workspace Terminal tab: change in the right column, middle of the tab; (12) the open tab a rounded box with 6 px above and below, strip 48 px; (13) tab icons black outlines about 1.3 px. No spillover on other pages (the design system's SVG focus and tab underline rules reach every page). The user 2026-12-12: \"Go, sebelum deploy cek visually dan interaksi ensure tidak ada spillover effect\".",
+   "errors": [
+    "M658"
+   ],
+   "fix_commits": [
+    "e449e25b",
+    "608ee5f3",
+    "dd002770"
+   ],
+   "fix_note": "leaderboard charts.ts (drawDist, drawScatter drawSel/onView), windows.ts, cards.ts, app.ts, leaderboard.css; broker_pnl cards.ts crossAt; corp_actions model.ts/app.ts/words.ts/css; shared/workspace-tabs.ts + static/index.html + static/edge-workspace.js; edge-canonical.css (design system and copies) and the embedded state layers",
+   "runs_on": "beta",
+   "author_test": "By its author only: Leaderboard vitest 97 + look check 44 (U2, U5 new); Broker P&L vitest 171 + look DS1 (guide length) and the full check; Corporate Actions vitest 68 + look 52 (C4 new); every module's vitest and typecheck; the other look checks of the pages the design system reaches; the shell tab strip on the beta's data with the local files swapped in (strip 48, tab 36, gaps 5.5/6.5, icons 1.95 units black)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-UI-ENHANCE-BATCH; ERRORS M658",
+   "from": "feature"
+  },
+  {
+   "key": "feature/terminal-smooth-nav",
+   "execution": "EXEC-TERMINAL-SMOOTH-NAV",
+   "area": "Terminal: geser dan zoom chart yang halus (main chart, Flow Timeline, Flow Timeline aset)",
+   "run": "",
+   "finding_id": "TERMINAL-SMOOTH-NAV",
+   "title": "The Terminal's smooth navigation (the user's guide, interactions only)",
+   "finding": "Check on the beta's Terminal (CHART_INTERACTIONS.md C15; the user 2026-12-12: \"Yang di-copy dari sini adalah interaksinya saja. Smoothness\"): a held left button drags the dates without lag and glides on after a throw (no glide after a stop); the wheel zooms at the pointer in a glide and the bar under the pointer stays; Shift + wheel and a sideways trackpad scroll move the dates; Ctrl (Cmd) + drag draws a blue box and fills the view with its dates and prices; a drag or wheel on a price axis (left, right, an indicator pane's) zooms it by hand, a drag in that pane then moves it up and down, a double-click on the axis glides back to the auto-fit; a drag on the date axis zooms the dates, a double-click there returns to the first view; Alt+R and the right-click Reset glide back; an auto-fitted price axis glides while the view moves (no snap, no candle cut); the Flow Timeline and the asset Flow Timelines move with the chart both ways; unchanged: a double-click in the plot maximises, a drawing pressed or a drawing tool armed never moves the chart, Alt+B picks without moving it, touch (a sideways drag, a pinch) works as before; the indicators that follow the view (FL51/FL52 boxes, Institutional vs Retail) redraw after a move; at 60 Hz and at a fast screen the feel is the same.",
+   "errors": [
+    "M659"
+   ],
+   "fix_commits": [
+    "b5dd2bfc"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/smoothNav.ts (new), chart.ts, flow.ts, assets.ts, drawings.ts, context.ts, styles/terminal.css; verification terminal_look smooth_nav.mjs (new), fling_check.mjs, look_check11.mjs",
+   "runs_on": "beta",
+   "author_test": "By its author only: vitest 1331 (smooth_nav.test.ts 6 new); terminal_look smooth_nav.mjs N1-N12 PASS and fling_check PASS on BBRI rows exported read-only from the beta; look_check11 174 passed, its one failure (UD188 inv Y axis) and its stop at the Broker inventory panel the same on the build without the change (the exported data has no inventory panel); read-only probes on the beta's data behind the local proxy (zoom and throw glides, axes, box, Alt+R, Flow sync).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-TERMINAL-SMOOTH-NAV; CHART_INTERACTIONS.md C15; ERRORS M659",
+   "from": "feature"
+  },
+  {
+   "key": "feature/smooth-all",
+   "execution": "EXEC-SMOOTH-ALL",
+   "area": "Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak",
+   "run": "",
+   "finding_id": "SMOOTH-ALL",
+   "title": "Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles",
+   "finding": "Check on the beta (CHART_INTERACTIONS.md C15, C6a; UI_TABLES_LAYOUT.md T10; the user 2026-12-13 \"1A 2A 3 ... 4A\"): on the Terminal's right-panel charts and windows, Market Overview (% Above EMA, Sector Performance now zoomable), Sector Analysis (Cumulative return, Momentum horizon vs horizon, Relative strength stocks, Rotation map, stock momentum quadrant, pair ratio, Breadth vs price), every Broker P&L chart (Depth vs size, inventory, Close and avg cost), every Leaderboard chart (scatters, per-session charts, the rank chart, cards and windows): the wheel zooms at the pointer in a glide (a fast wheel as far as its turns, Shift + wheel / a sideways swipe moves), a drag released while moving glides on and a slow release stays, Ctrl + drag zooms to a blue box, a double-click on an axis and Reset zoom glide back, nothing keeps moving or re-drawing once still (CPU idle), reduced motion jumps; a card drawn again mid-glide continues the glide and keeps its height; the selected dot of every scatter (Leaderboard f4, Broker P&L depth, Sector Momentum / Rotation map / stock momentum quadrant, the Terminal's Foreign x Domestic window) filled in ink with guides stopping at it and chips held; the Breadth heatmap table's cells are tiles 2 px apart as Sector x horizon, the first column on the card's edge, no sideways scroll; unchanged: the Terminal's double-click in the plot maximises, drawings and Alt+B keep the press, touch keeps the page's scroll. After a zoom in from far out, an indicator pane's bars (e.g. FL53 Alpha Frequency Analyzer) reach their height in about half a second (the value axis narrows at 50 ms, the user's \"B\").",
+   "errors": [],
+   "fix_commits": [
+    "8404d989",
+    "2fccf0c7"
+   ],
+   "fix_note": "shared/chart-zoom.ts, shared/smooth-nav.ts (moved), overview/src/app.ts, leaderboard/src/charts.ts, broker_pnl/src/lw.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, ui.ts, styles/sector.css, terminal fdMap.ts, popout.ts; the pages' look checks",
+   "runs_on": "beta",
+   "author_test": "By its author only: unit tests of every module (Sector 154 with 4 new, Overview 28, Leaderboard 97, Broker P&L 171, Terminal 1331); look checks Sector (all, a new C15 step), Overview, Leaderboard 44, Broker P&L 116; Terminal smooth_nav N1-N12, fling_check, look_check11 as the build without the change; the Foreign x Domestic window on the beta's data.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SMOOTH-ALL; CHART_INTERACTIONS.md C15, C6a; UI_TABLES_LAYOUT.md T10",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M660",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Memori Postgres: cache dibuang tiap 30 menit tanpa restart",
+   "run": "",
+   "finding_id": "M660",
+   "title": "Postgres memory sits at its 2 GB limit for hours after the daily price chain, and the scheduled restart misses it",
+   "finding": "ERRORS M660 (the user 2026-12-12: \"postgres stuck di 2GB.. apa penyebabnya?\"): Railway showed Postgres at 2.0 GB from about 10:00 to 13:36 UTC after the daily chain (and about 23:00-01:00 UTC at night), file cache with no running statement; the scheduled restart at 09:45 and 20:45 WIB found 0.40-0.75 GB and skipped, and no time inside the plateaus passed its guards. Check, once the migration is applied and the cron uploaded: that a :15/:45 tick drops the cache when memory is 0.5 GB or more and nothing runs (Railway memory falls to about 0.25 GB, Telegram 🧹), that it does nothing inside B6, within 45 minutes of another cron, during a publisher, loader, Stockbit round, backtest or run_job.sh job, or while autovacuum runs; that no scheduled restart happens any more; that Postgres never restarts or drops a connection during an eviction (pg_postmaster_start_time unchanged); that a Run Now (--evict-now) drops it now; that the pages and the AI answer the same afterwards.",
+   "errors": [
+    "M660"
+   ],
+   "fix_commits": [
+    "f53aa135"
+   ],
+   "fix_note": "database/migrations/20261212_050_evict_file_cache.sql (public.evict_file_cache); scripts/restart_postgres.py cron_main (ticks 15,45 * * * *, EVICT_MIN_GB 0.5, evict, --evict-now, --memory); apps/postgres-memory-cron/railway.json and .railway/railway.ts cronSchedule; telegram-monitor parse/build_postgres_restart_message (action evict); telegram-trigger status words; AGENTS.md \"Postgres memory after large updates\"; released on dev 2026-12-13: migration APPLY 6bc5232e, postgres-memory-cron 165ce66e (cron 15,45 * * * *), telegram-monitor 1e68a0e3 and telegram-trigger 65d5bb11 from c2ef53be",
+   "runs_on": "beta",
+   "author_test": "By its author only: the method on dev test services 2026-12-12 (posix_fadvise as root 1,888 -> 74 MB in 1.2 s; through the SQL function as a non-superuser role 1,907 -> 224 MB in 1.4 s; memory.reclaim and drop_caches refused read-only); the migration on a local PostgreSQL 16 (applies, refuses a second run, evicts, evicts in a read-only session, refuses a non-superuser, refuses with busy_statements and job); scripts/tests 184 passed (test_restart_postgres.py 49), telegram-monitor 52, telegram-trigger 18, migration parse and frozen tests. Not yet run on the market database. On the market database 2026-12-13 08:15 UTC, the first tick: 2.00 -> 0.25 GB in 2.5 s, Postgres not restarted, both sites ready.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-PG-EVICT",
+   "recheck": [],
+   "recheck_action": "",
+   "evidence": "",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M443",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Memori Postgres: restart tidak memotong job yang sedang berjalan",
+   "run": "",
+   "finding_id": "M443",
+   "title": "The Postgres restart can fall between two statements of a long job",
+   "finding": "ERRORS M443: scripts/restart_postgres.py counted only client statements in state active, so a long job that commits per chunk or computes between statements (idle or idle in transaction for seconds) could be cut by a restart; re-checked 2026-12-12: the publisher is exposed too (loader-triggered runs at any time, e.g. 13:14-13:24 UTC on 2026-12-11), and a hand run through pgweb sees no other session at all. Check, once uploaded: that the Telegram restart waits while a session is idle in a transaction, holds an advisory lock (publisher terminal_publish_run, loader terminal_publish_write, backtest slot, run_job.sh db_long_job) or a Stockbit round is RUNNING, then restarts after it ends or refuses after 60 minutes with the reason; that a hand restart from an agent session is refused (activity_unreadable) even with --force; that every run_job.sh job prints JOB_DECLARED and holds db_long_job while it runs.",
+   "errors": [
+    "M443"
+   ],
+   "fix_commits": [
+    "f53aa135"
+   ],
+   "fix_note": "scripts/restart_postgres.py ACTIVITY_SQL, checks() (open_transaction, job_running, broker_round, activity_unreadable), restart_run waiting; scripts/onboarding/declare_job.py and the three job images; run_job.sh; public.evict_file_cache refuses while a job holds an advisory lock; released on dev 2026-12-13: migration APPLY 6bc5232e, postgres-memory-cron 165ce66e (cron 15,45 * * * *), telegram-monitor 1e68a0e3 and telegram-trigger 65d5bb11 from c2ef53be",
+   "runs_on": "beta",
+   "author_test": "By its author only: the guard query on a local PostgreSQL 16 (an idle transaction, a held db_long_job lock and a RUNNING round each detected; a role without pg_read_all_stats reads as unreadable); declare_job.py held the lock during a job and released it after; test_restart_postgres.py and test_run_job_guard.py (29) passed.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-PG-EVICT",
+   "recheck": [],
+   "recheck_action": "",
+   "evidence": "",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "feature/sector-windows",
+   "execution": "EXEC-SECTOR-WINDOWS",
+   "area": "Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher",
+   "run": "",
+   "finding_id": "SECTOR-WINDOWS",
+   "title": "The 22 Sector Analysis expand windows of the final mockups, and the publisher's weight history",
+   "finding": "Check on the beta (PLAN.md SECTOR-SUBPANEL-WINDOWS 1-13; the user 2026-12-13 \"SW1 A\", \"SW2 1\", \"SW3 1\", \"2 biarkan\", \"SW5 1\", \"Sw6 2\", \"Boleh\"): every card's expand opens its window, centred and sized to its content; the rail as the Leaderboard's; left table click chooses, Ctrl/Cmd click adds a coloured compared sector (at most four); splitters (drag, arrow keys, double-click resets) and Enlarge table / Show chart (none on a window without a chart); date charts zoom with the glide, axis chips, axis stretch and Reset, the tables recompute for the view; scatters as opsi 2 with labels never overlapping and quadrant names clear; Rotation map sectors only in the card's selected state; Market map tile picked by its shadow, group names whole where their group has room; legend hover spotlights (C16); headers of at most two lines, rows of at most two lines, multi-sort with Clear sort, equal column gaps (T1); a phone stacks the panels; Contribution and Share of the spread from the publisher's weight history (sector-stocks weight, raw_weight, weight_basis, weight_fn; CONTRACT 3.4), the basket written beside the official index; a second click on the chosen pair returns to the automatic pair; EMA50/EMA200 only; a card on a Custom range opens its window on it (SW7 A: the rail's Custom choice chosen, or the Breadth heatmap's \"Up <range>\" column); no console error; and collateral: the Sector cards themselves and the publisher's daily run (sector files carried, the recheck window read again).",
+   "errors": [],
+   "fix_commits": [
+    "424146d3",
+    "e1500506",
+    "39d3bc9e",
+    "399283a7",
+    "db9341c6",
+    "ca2f0e4c",
+    "1abba293",
+    "6eb60074",
+    "e98a2c75",
+    "8edadde5",
+    "947942d8",
+    "c111ad73",
+    "45fe5b5d"
+   ],
+   "fix_note": "apps/terminal-publisher/sector.py (weight history), apps/edge-bff/sector/src/xv.ts (engine), xv-ov.ts, xv-rs.ts, xv-rot.ts, xv-pm.ts, xv-br.ts, xv-all.ts, windows.ts (routing), model.ts (basket, placeLabels), ui.ts (scroll cues), styles/sector.css; tests/look/windows.mjs, tests/xv.test.ts; the old look checks' window steps rewritten or retired",
+   "runs_on": "branch",
+   "author_test": "By its author only (the fixture, after merging main 3a7cc286): sector vitest 161 (7 new in tests/xv.test.ts), publisher test_sector.py 26 (3 new), test_sector_formulas_doc.py 3, edge-bff test_ui_consistency.py 49; look checks windows.mjs 11 steps, check1 29, check2 30, check3 16, round2 17, select_hover 4, zoom_hover 5 passed; v11 17 passed (V11 rewritten for SW7 A); windows.mjs XW-13 (every card on a Custom range) passed",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SECTOR-WINDOWS; PLAN.md SECTOR-SUBPANEL-WINDOWS; SECTOR_FORMULAS.md 3 and 8.8; verification/sector_analysis/CONTRACT.md 3.4",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M661",
+   "execution": "EXEC-WAKE-FIXES",
+   "area": "Screener: bangun tidur tanpa terbitan campur",
+   "run": "",
+   "finding_id": "M661",
+   "title": "The Screener refused its first refresh after waking: the price file disagreed with the per-ticker manifests",
+   "finding": "ERRORS M661 symptom: screener-worker REFRESH_FAILED DATA_INTEGRITY field price on its first refresh after a wake, 2026-11-26 14:43 UTC (37 mismatches) and 2026-11-28 09:13 UTC (901 mismatches; /state named the publication of 2026-11-27 01:57 although 2026-11-28 00:34 was out for 8.5 hours, while /manifest answered the new one). Check: that a failed state.json read in terminal-api is logged (state_read_failed) and read again within 5 s; that /manifest carries published_at; that the Screener treats manifests of another publication as a skew (refresh_skew check manifest, then refresh_deferred, never DATA_INTEGRITY) and loads once the processes agree; that a real disagreement names its tickers; that the Backtest and the Terminal page read /manifest as before.",
+   "errors": [
+    "M661"
+   ],
+   "fix_commits": [
+    "1a5d9270"
+   ],
+   "fix_note": "apps/terminal-api/app/bucket.py (_fresh retry and log, publication()), app/main.py (/manifest published_at); apps/screener-worker/src/refresh.ts (manifest published_at, crossCheck skew)",
+   "runs_on": "beta",
+   "author_test": "By its author only: apps/terminal-api tests 212 passed (test_state_read.py new, test_api.py published_at); apps/screener-worker tests/refresh.test.ts and broker_refresh.test.ts 24 passed (two new M661 tests). Not on Railway yet.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-WAKE-FIXES",
+   "recheck": [],
+   "recheck_action": "Reproduce: two terminal-api processes on two publications (or a failed state.json read) and a Screener refresh; look for the same mechanism in other readers that pair /state with /manifest, /xsection or /bundle.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M661",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M662",
+   "execution": "EXEC-WAKE-FIXES",
+   "area": "Notifikasi Telegram saat telegram-monitor tidur",
+   "run": "",
+   "finding_id": "M662",
+   "title": "The publisher's Telegram notices fail while telegram-monitor sleeps; one notice was lost",
+   "finding": "ERRORS M662 symptom: 95 first-attempt failures of notices to telegram-monitor while it slept (the second attempt passed), and on 2026-12-03 23:17-23:18 UTC the publisher's three attempts (80 s in all) failed with no wake: the notice was lost. Check: that every one-shot sender (publisher, price, fixed income, intraday, Stockbit, postgres-memory-cron) tries again over about 3 minutes (2, 4, 8, 15, 30, 60, 60 s), that a duplicate try is kept once by telegram-monitor, that a new sender is caught by scripts/tests/test_notify_retry.py, and that no sender holds a lock too long while it retries.",
+   "errors": [
+    "M662"
+   ],
+   "fix_commits": [
+    "90f2ca93"
+   ],
+   "fix_note": "NOTIFY_RETRY_DELAYS in apps/terminal-publisher/publisher.py, apps/idx-price-cron/price_update.py, intraday_update.py, apps/fixed-income-price-cron/fixed_income_update.py, apps/stockbit-updater/updater.py, scripts/restart_postgres.py; scripts/tests/test_notify_retry.py",
+   "runs_on": "beta",
+   "author_test": "By its author only: scripts/tests/test_notify_retry.py 3 passed (the schedule in every sender, the loop waits it and stops, a new reader caught); idx-price-cron 36, fixed-income 47, stockbit-updater 21, publisher notify tests 184, test_restart_postgres 49 passed. Not on Railway yet.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-WAKE-FIXES",
+   "recheck": [],
+   "recheck_action": "Reproduce: a notice sent while telegram-monitor sleeps or is falling asleep; look for any other sender to a sleeping service with a short retry.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M662",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M656-UD207",
+   "execution": "EXEC-WAKE-FIXES",
+   "area": "Broker P&L dan Leaderboard: worker bangun lebih cepat",
+   "run": "",
+   "finding_id": "M656-UD207",
+   "title": "A filter asked right after a quiet spell waits longer than the pages' retries (8 x 5 s) while the woken worker loads 34-47 s",
+   "finding": "ERRORS M656, open part (register UD207): the pages ask a warming worker again at most 8 times, 5 s apart (about 40 s; the comment said about three minutes), while the Broker P&L part loaded in 34.2-35.5 s and, woken from sleep, a filter's figures came at 46.9 s on the 8th of the 9 asks. Check: that the pages wait up to 2 minutes counted in time; that the worker reads its days and price file together and, with BROKER_PNL_CACHE_DIR on its volume, reads days already on disk without a grant (days_from_disk in the refresh logs), a damaged disk copy downloaded again; the load time from sleep and the memory peak on Railway against the 1 GB limit; that the worker still sleeps with a volume attached; that the Broker P&L and Leaderboard figures are the same.",
+   "errors": [
+    "M656"
+   ],
+   "fix_commits": [
+    "c62ae761",
+    "414de0cf"
+   ],
+   "fix_note": "apps/edge-bff/shared/warming.ts WARM_WAIT_MS (pages: broker_pnl/src/state.ts, leaderboard/src/ctx.ts); apps/broker-pnl-worker/src/publication.ts (days and closes together, DayReader disk), src/leaderboard.ts (LbRefresher disk), src/server.ts (onDisk); settings at the upload: BROKER_PNL_CACHE_DIR=/cache on a 1 GB volume, BROKER_PNL_CACHE_DIR_BYTES=400000000, BROKER_PNL_DOWNLOAD_CONCURRENCY=16",
+   "runs_on": "beta",
+   "author_test": "By its author only: broker-pnl-worker 44 tests passed (a new test: a second worker on the same cache folder reads every day from disk with no grant and builds the same snapshot; a damaged disk copy is granted again); broker_pnl and leaderboard warming tests 4 + 4 passed; scripts/tests 187 passed; the bench (README UD207) for the memory. Not on Railway yet.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-WAKE-FIXES",
+   "recheck": [],
+   "recheck_action": "Reproduce: open the Broker P&L page after the worker slept and pick a Broker filter at once; measure the time to its figures and the worker's memory peak; look for the same short wait in other pages that read a sleeping worker.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M656; apps/broker-pnl-worker/README.md UD207",
+   "tested_out_by": "",
    "from": "fix"
   }
  ]

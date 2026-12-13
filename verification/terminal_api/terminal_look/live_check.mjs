@@ -36,7 +36,7 @@ const DATA = process.argv[3] || process.env.LOOK_DATA || join(SP, 'look');
 const CUT = join(SP, 'live-data');
 mkdirSync(CUT, { recursive:true });
 const FOLLOW_MS = 3000, BUDGET_MS = 100;
-// CHART_INTERACTIONS.md C14: a live change glides GLIDE_MS; a frame of it costs at most FRAME_MS; it is over within GLIDE_END_MS
+// CHART_INTERACTIONS.md C17: a live change glides GLIDE_MS; a frame of it costs at most FRAME_MS; it is over within GLIDE_END_MS
 const GLIDE_MS = 250, FRAME_MS = 8, GLIDE_END_MS = 600;
 const bad = [], R = {};
 const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
@@ -101,7 +101,7 @@ const probe = (p, k = 3) => p.evaluate(k => ({ n:__terminalLive.n(), draws:__ter
 /** waits until the page has drawn `draws` changes in place (or a new build: `n` changed), at most `ms` */
 const until = (p, fn, arg, ms = 8000) => p.waitForFunction(fn, arg, { timeout:ms, polling:'raf' }).then(() => true, () => false);
 const same = (a, b) => Math.abs(a - b) < 1e-9;
-/** C14: records the newest candle as the chart holds it, and the axis text of its close, on every frame of a glide */
+/** C17: records the newest candle as the chart holds it, and the axis text of its close, on every frame of a glide */
 const watchGlide = p => p.evaluate(() => { window.__glide = []; const tick = t => { const g = __terminalLive.glide;
   if (g.started > g.ended) { const s = __terminalLive.shown(); window.__glide.push({ t, close:s.close, high:s.high, low:s.low, open:s.open, label:__terminalLive.label(s.close) }) }
   requestAnimationFrame(tick) }; requestAnimationFrame(tick) });
@@ -176,9 +176,9 @@ const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
   const drawn = await until(p, d => __terminalLive.draws > d, s0.draws);
   const s1 = await probe(p);
   R.dailyChange = { drawn, ms:+s1.ms.toFixed(2), n:[s0.n, s1.n], last:s1.candles.at(-1) };
-  // C14: the candle glides to the change; the page's own values (above) are the real ones at once
+  // C17: the candle glides to the change; the page's own values (above) are the real ones at once
   const g1 = R.dailyGlide = await glideOf(p, lastStored[4], up);
-  check('daily: the change glides to its real values, the axis reads the real price, no wick inside its body (C14)', glideOk(g1), g1);
+  check('daily: the change glides to its real values, the axis reads the real price, no wick inside its body (C17)', glideOk(g1), g1);
 
   // the countdown to the candle's close (the user 2026-12-11: "detik to candle close"): the bar's end plus the feed's
   // delay, a second label under the price on the axis, one block with it; gone when the bar is closed or has no end
@@ -254,7 +254,7 @@ const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
   await ctx.close();
 }
 
-/* ---- 1b. reduced motion (C14): a viewer who asked for less motion gets the jump ---- */
+/* ---- 1b. reduced motion (C17): a viewer who asked for less motion gets the jump ---- */
 {
   LIVE.bars = LIVE.bars.filter(x => x.tf !== 'D' || x.b <= dayB(X));
   LIVE.bars = LIVE.bars.map(x => x.tf === 'D' && x.t === 'BBRI' && x.b === dayB(X) ? fromRow('BBRI', px.BBRI.at(-1)) : x);
@@ -265,7 +265,7 @@ const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
   const drawn = await until(p, d => __terminalLive.draws > d, s0.draws);
   const now = await p.evaluate(() => ({ glide:{ ...__terminalLive.glide }, shown:__terminalLive.shown() }));
   R.reducedMotion = { drawn, ...now };
-  check('reduced motion: the change is drawn at once, without a glide (C14)', drawn && now.glide.started === 0 && same(now.shown.close, up.c) && same(now.shown.high, up.h), R.reducedMotion);
+  check('reduced motion: the change is drawn at once, without a glide (C17)', drawn && now.glide.started === 0 && same(now.shown.close, up.c) && same(now.shown.high, up.h), R.reducedMotion);
   await ctx.close();
 }
 
@@ -314,10 +314,10 @@ if (ixCut.BBRI?.length) {
   const marks = await p.evaluate(() => { const at = n => performance.getEntriesByName('terminal:' + n).at(-1)?.startTime; return { build:at('live build'), drawn:at('live candles drawn') } });
   R.m15New = { built, n:[s0.n, s2.n], last:s2.candles.at(-1), buildMs:marks.drawn && marks.build ? Math.round(marks.drawn - marks.build) : null };
   check('15M: a new bar builds the page again with it', built && s2.n === s0.n + 1 && s2.candles.at(-1).time === key([nb.b]), R.m15New);
-  // C14: the new candle grows from its open and ends on its real values
+  // C17: the new candle grows from its open and ends on its real values
   const grown = await until(p, () => __terminalLive.glide.started > 0 && __terminalLive.glide.ended >= __terminalLive.glide.started, null, 3000);
   const g2 = R.m15Grow = { grown, ...(await p.evaluate(() => ({ glide:{ ...__terminalLive.glide }, end:__terminalLive.shown() }))) };
-  check('15M: the new candle grows from its open and ends on its real values (C14)', grown && g2.glide.started >= 1
+  check('15M: the new candle grows from its open and ends on its real values (C17)', grown && g2.glide.started >= 1
     && same(g2.end.open, nb.o) && same(g2.end.high, nb.h) && same(g2.end.low, nb.l) && same(g2.end.close, nb.c), g2);
   // solution B: the bar after nb never comes; the one after that links to it. Not drawn, no build, the badge says why;
   // nb, before the hole, stays (UD226 a)

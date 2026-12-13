@@ -7,7 +7,7 @@ import { FILE, SectorError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
 import * as M from './model.ts';
 import { calc, cloneState, DEFAULT_STATE, TABS, type Card, type Ctx, type State, type StocksState, type TabKey } from './ctx.ts';
-import { $, $$, DOT, esc, escTop, initTips, scrollCues, tipHide, closeRange } from './ui.ts';
+import { $, $$, DOT, esc, escTop, initTips, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
 import { closeWindow, openWindow, windowOpen } from './windows.ts';
 import { fitTouch } from './touch.ts';
 import { dayDates as pickable, open, stocksFile } from './loader.ts';
@@ -87,6 +87,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
       get D() { return D }, S: St, win, example, alive: true,
       lock(name, toggle = true) { St.pin = toggle && name === St.pin ? null : name; c.redraw() },
       redraw, terminal,
+      save: () => { if (!win) persist() },
       stocks: (sector: string) => stocks(sector, c),
     } as PageCtx;
     return c;
@@ -167,7 +168,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     const spark = sp.length > 1 ? `<svg class="sp" width="64" height="26" aria-hidden="true"><polyline points="${sp.map((x, i) => `${((i * 64) / (sp.length - 1)).toFixed(1)},${(24 - ((x - mn) / (mx - mn || 1)) * 22).toFixed(1)}`).join(' ')}" fill="none" stroke="${(ihd ?? 0) >= 0 ? 'var(--up)' : 'var(--down)'}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>` : '';
     const tile = (lt: string, tf: string, sub: string, v: string, s: string, extra = '') => `<div class="card ktile"><div class="lb"><span>${esc(lt)} <span class="tf">${esc(tf)}</span></span></div><div class="ksub">${esc(sub)}</div><div><div class="v">${v}</div><div class="s">${s}</div></div>${extra}</div>`;
     $('#kpis').innerHTML =
-      tile(D.market, '5D', W.kpi.ihSub, M.level(ih[E]), `<b class="${M.cls(ihd)}">${ihd == null ? '—' : M.sign(ihd) + M.level(Math.abs(ihd))}${DOT}${M.pct(ihr)}</b>`, spark)
+      tile(D.market, '5D', W.kpi.ihSub, M.num(ih[E]), `<b class="${M.cls(ihd)}">${ihd == null ? '—' : M.sign(ihd) + M.num(Math.abs(ihd))}${DOT}${M.pct(ihr)}</b>`, spark)
       + tile(W.kpi.beat(D.market), '5D', W.kpi.beatSub, `${beat} / ${N}`, `<span class="adbar" style="width:120px"><i style="flex:${beat};background:var(--up)"></i><i style="flex:${N - beat};background:var(--gray-300)"></i></span>`)
       + tile(W.kpi.best, '5D', W.kpi.bestSub(D.market), best ? esc(D.short(best.n)) : '—', best ? `<b class="${M.cls(best.v)}">${M.pp(best.v)}</b>${DOT}${esc(W.kpi.rank1(N))}` : '')
       + tile(W.kpi.imp, W.kpi.impTf, W.kpi.impSub(D.market), `${imp} / ${N}`, gain && gain.d > 0 ? `${esc(W.kpi.gain)} <b>${esc(D.short(gain.n))}</b> <span class="up">▲${gain.d}</span>` : esc(W.kpi.noGain));
@@ -241,10 +242,11 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     });
     $('#termbtn').addEventListener('click', () => terminal(headTarget()));
     document.addEventListener('click', e => { if (!$('#datepop').hidden && !$('.dd').contains(e.target as Node)) dateMenu(false) });
-    // Esc closes the newest popover a card opened before anything else (a window registers its own key handler later)
+    // Esc closes the newest popover a card opened before anything else, then clears the selected stock of the panel in
+    // front (EXEC-UI-CONSISTENCY 3A); a window registers its own key handler later
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (escTop()) { e.preventDefault(); e.stopImmediatePropagation(); return }
+      if (escTop() || selTop()) { e.preventDefault(); e.stopImmediatePropagation(); return }
       if (!$('#datepop').hidden) { dateMenu(false); $('#datebtn').focus() }
     }, true);
     // the expand button of a card opens it as a floating window (any card on the page)
@@ -307,6 +309,8 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
 
 /* ---------- the address keeps the viewer's choices (the Overview's way); a value of the wrong kind is dropped ---------- */
 const NOT_KEPT = new Set(['dS', 'dQ']);
+/* the tables' orders, kept as the shared sort keys (an address of the older [key, dir] levels drops them) */
+const SORTS = new Set(['hxS', 'rsWS', 'rsS', 'rotS', 'pqS', 'btS', 'stS', 'btTS', 'bdS']);
 function diffState(S: State) {
   const o: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(S)) if (!NOT_KEPT.has(k) && JSON.stringify(v) !== JSON.stringify((DEFAULT_STATE as any)[k])) o[k] = v;
@@ -319,7 +323,7 @@ export function readHash(S: State, hash = typeof location === 'undefined' ? '' :
   for (const [k, v] of Object.entries(o)) {
     if (!(k in DEFAULT_STATE) || NOT_KEPT.has(k)) continue;
     const d = (DEFAULT_STATE as any)[k];
-    const same = d === null ? v === null || typeof v === 'string' || (typeof v === 'object' && v !== null) : Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d;
+    const same = SORTS.has(k) ? M.sortValid(v) : d === null ? v === null || typeof v === 'string' || (typeof v === 'object' && v !== null) : Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d;
     if (same) (S as any)[k] = v;
   }
   if (!TABS.includes(S.tab)) S.tab = 'ov';

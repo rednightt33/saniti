@@ -953,8 +953,11 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         else:
             intraday = {tf: {k: s.get(k) for k in ('first', 'last', 'rows', 'bars_per_year', 'utc_offset_seconds')}
                         for tf, s in (m.get('intraday') or {}).items()}
+        # ERRORS M661 (EXEC-WAKE-FIXES): `published_at` is the publication (state.json finished_at) the answering
+        # process holds, which its cached manifest belongs to; a reader that pairs it with /state (the Screener's
+        # cross-check) sees when two answers come from two publications (two processes, or a run between the reads)
         return {'ticker': ticker, 'window': m.get('window'), 'generated_at': m.get('generated_at'), 'datasets': out,
-                'intraday': intraday}
+                'intraday': intraday, 'published_at': bucket.publication()}
 
     pruned = {'at': None}                                    # the first grant of a worker prunes once
 

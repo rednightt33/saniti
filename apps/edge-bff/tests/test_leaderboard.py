@@ -26,7 +26,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import leaderboard as lb, main, releases
+from app import broker_pnl as bp, errors, leaderboard as lb, main, releases
 from app.main import create_app
 from app.principal import BETA_ONLY_PAGES, BETA_ONLY_TABS, Principal, beta_only
 from conftest import FakeOrc
@@ -130,6 +130,7 @@ class LbApi(FakeApi):
 def lb_api(api, monkeypatch):
     monkeypatch.setattr(httpx, 'AsyncClient', LbApi)
     LbApi.worker_calls, LbApi.gzipped, LbApi.refusals = [], True, {}
+    bp.WARMER.last.clear()                       # UD203: each test opens the page afresh (one warm a minute per part)
     return LbApi
 
 
@@ -442,3 +443,25 @@ def test_no_plan_holds_the_tab_so_a_paid_account_on_the_beta_is_refused(on, stor
             r = c.post(path, headers=h, json=body) if method == 'POST' else c.get(path, headers=h)
             assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', (path, r.text)
         assert not LbApi.worker_calls and not [x for x in terminal_calls() if '/leaderboard' in x['url']]
+
+
+# ---- UD203: the worker sleeps when idle; the page wakes it and waits while it loads ---------------------------------------
+
+def test_opening_the_page_wakes_the_workers_leaderboard_part_and_a_loading_worker_is_warming(gw):
+    import time
+    h = login(gw)
+    assert gw.get('/api/v1/leaderboard/index', headers=h).status_code == 200
+    end = time.monotonic() + 2
+    while not LbApi.worker_calls and time.monotonic() < end:
+        time.sleep(0.02)
+    assert [(x['url'], x['body']) for x in LbApi.worker_calls] == [(f'{WORKER_URL}/v1/warm', {'part': 'leaderboard'})]
+    # the Overview files the page reads under its path are not the page opening
+    LbApi.worker_calls.clear(); bp.WARMER.last.clear()
+    assert gw.get('/api/v1/leaderboard/overview/index', headers=h).status_code == 200
+    time.sleep(0.1)
+    assert not LbApi.worker_calls
+    LbApi.refusals = {'f|sel||AK|all': (503, {'error': 'leaderboard_not_ready', 'message': 'loading', 'retry_after_s': 5}, {'retry-after': '5'})}
+    r = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|sel||AK|all'})
+    assert r.status_code == 503 and r.headers['retry-after'] == '5', r.text
+    assert r.json()['error']['code'] == 'WARMING' and r.json()['error']['details'] == {'reason': 'leaderboard_not_ready', 'retry_after_s': 5}
+    assert r.json()['error']['message'] == errors.MESSAGES['WARMING']

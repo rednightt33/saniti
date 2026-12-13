@@ -38,7 +38,9 @@ const stop = (w: Worker) => w.close();
 const H = (owner?: string) => ({ 'x-broker-pnl-worker-key': KEY, ...(owner ? { 'x-broker-pnl-owner': owner } : {}) });
 
 test('before its first snapshot the worker is not ready; the key and the owner tag are checked', async () => {
-  const { w, base } = await start(M);
+  // BROKER_PNL_IDLE_POLL_S 0: the behaviour before UD203 (loaded at start; /ready waits for the snapshot); tests/demand.test.ts
+  // checks the parts loaded on demand
+  const { w, base } = await start(M, { BROKER_PNL_IDLE_POLL_S: '0' });
   try {
     assert.equal((await call(base, 'GET', '/ready', undefined, {})).status, 503);
     assert.equal((await call(base, 'GET', '/health', undefined, {})).body.phase, 'loading');
@@ -228,4 +230,41 @@ test('a publication without the Broker P&L files answers 404 broker_pnl_not_refr
     const r = await call(base, 'POST', '/v1/aggregate', { period: '3M' }, H());
     assert.equal(r.status, 404); assert.equal(r.body.error, 'broker_pnl_not_refreshed'); assert.match(r.body.message, /Fix:/);
   } finally { await stop(w) }
+});
+
+test('UD207: with BROKER_PNL_CACHE_DIR a woken worker reads its broker days from the disk without a grant (same snapshot); a damaged disk copy is granted and read again', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bpnl-cache-'));
+  const over = { BROKER_PNL_CACHE_DIR: dir, BROKER_PNL_CACHE_DIR_BYTES: String(256 * 1024 * 1024) };
+  const logs = captureLogs();
+  const dayGrants = (term: { calls: { path: string; body: any }[] }) => term.calls.filter(c => c.path.endsWith('/xsection')).flatMap(c => c.body.names).filter((n: string) => n.startsWith('broker-')).length;
+  const first = await start(M, over);
+  let sid: string;
+  try {
+    await first.w.refresher.tick();
+    sid = first.w.snapshot()!.sid;
+    assert.ok(dayGrants(first.term) > 0, 'the first start grants its days');
+    assert.equal(logs.events('refresh').at(-1)!.days_from_disk, 0);
+    assert.ok(logs.events('refresh').at(-1)!.load_ms >= 0, 'days and closes read together');
+  } finally { await stop(first.w) }
+  // a new container after sleep: the same directory (the volume), an empty memory
+  const second = await start(M, over);
+  try {
+    await second.w.refresher.tick();
+    assert.equal(second.w.snapshot()!.sid, sid!);
+    assert.equal(dayGrants(second.term), 0, 'no day granted');
+    const line = logs.events('refresh').at(-1)!;
+    assert.equal(line.days_from_disk, line.days_read);
+    assert.equal(second.term.calls.filter(c => c.path.startsWith('/x/broker-')).length, 0, 'no day downloaded');
+  } finally { await stop(second.w) }
+  // a disk copy damaged after it was written: its check fails, every day is granted and read again
+  const victim = fs.readdirSync(dir).find(f => /^[0-9a-f]{64}/.test(f));
+  assert.ok(victim, 'the cache holds files by sha256');
+  fs.writeFileSync(path.join(dir, victim!), Buffer.from('not the bytes'));
+  const third = await start(M, over);
+  try {
+    await third.w.refresher.tick();
+    assert.equal(third.w.snapshot()!.sid, sid!);
+    assert.equal(third.w.refresher.phase, 'ready');
+  } finally { await stop(third.w); fs.rmSync(dir, { recursive: true, force: true }) }
 });

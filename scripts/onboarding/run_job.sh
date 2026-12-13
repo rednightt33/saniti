@@ -11,9 +11,11 @@
 # while an orc-test-runner suite runs (until its log prints OTR {"event": "done"}).
 # Railway IDs: PROJECT_CONTEXT.md. A job prints OUT/ERR/VERDICT lines (JOB_DONE when it wants to say so); the
 # Dockerfile's wrapper prints JOB_EXIT <exit code> after every job (ERRORS M322).
-# A job that writes a lot (AGENTS.md "Postgres memory after large updates") puts "large_write": true in its params.json:
-# the script then restarts Postgres afterwards through scripts/restart_postgres.py --apply (all its guards apply); every
-# other job ends with a POSTGRES_MEMORY_CHECK line (EXEC-PG-MEMORY).
+# Every job declares itself while it runs (declare_job.py: the shared advisory lock db_long_job, EXEC-PG-EVICT, ERRORS
+# M443), so neither a Postgres restart nor a cache drop happens during it. A job that writes a lot (AGENTS.md "Postgres
+# memory after large updates") puts "large_write": true in its params.json: the script then asks postgres-memory-cron to
+# drop the page cache now (scripts/restart_postgres.py --evict-now, no restart; its guards apply); every other job ends
+# with a POSTGRES_MEMORY line (the cron drops the cache by itself at :15 and :45).
 # RUN_JOB_IMAGE=node runs the job on Dockerfile.node (node 22 beside python: a job that runs a service's TypeScript, 3e's
 # Screener example).
 # Optional environment (EXEC-PRICE-GAP-0917): RUN_JOB_POLL_ROUNDS (20 s each, default 90) and RUN_JOB_LOG_LINES
@@ -25,7 +27,7 @@ JOB=$1; PARAMS=$2; LOG=$3; shift 3
 P=8aef1702-030b-49cb-9df7-5ac2e0a42691; E=4d3e5af2-302b-4a2e-84e2-7d7476d6ff49; S=09358b92-09d4-4da2-b547-bf8f621e226c
 HERE=$(cd "$(dirname "$0")" && pwd)
 STAGE=$(mktemp -d)
-cp "$JOB" "$STAGE/job.py"; cp "$PARAMS" "$STAGE/params.json"
+cp "$JOB" "$STAGE/job.py"; cp "$PARAMS" "$STAGE/params.json"; cp "$HERE/declare_job.py" "$STAGE/declare_job.py"
 DOCKERFILE="$HERE/Dockerfile"
 [ "${RUN_JOB_IMAGE:-}" = node ] && DOCKERFILE="$HERE/Dockerfile.node"
 for extra in "$@"; do
@@ -70,11 +72,11 @@ done
 prev=-1
 for _ in 1 2 3 4 5 6; do n=$(grep -c "" "$LOG"); [ "$n" = "$prev" ] && break; prev=$n; sleep 15; fetch; done
 grep -c "^OUT \|\"OUT " "$LOG"; grep "ERR \|VERDICT\|Traceback\|JOB_DONE\|JOB_EXIT\|MIG \|READBACK" "$LOG" | cut -c1-400
-# EXEC-PG-MEMORY (user 2026-11-03, AGENTS.md "Postgres memory after large updates"): a job whose params.json says
-# "large_write": true restarts Postgres afterwards through scripts/restart_postgres.py --apply (every guard of that
-# script applies: memory, crons, B6, running statements); every other job prints the memory check, so the agent sees it
+# EXEC-PG-EVICT (user go 2026-12-12; was EXEC-PG-MEMORY's restart): a job whose params.json says "large_write": true
+# asks postgres-memory-cron to drop the page cache now (Run Now; no restart, so no running job is cut, M443; the cron's
+# guards apply and Telegram reports it); every other job prints Postgres's memory, so the agent sees it
 if grep -q '"large_write": *true' "$STAGE/params.json" 2>/dev/null; then
-  echo "POSTGRES_RESTART (large_write)"; python3 "$HERE/../restart_postgres.py" --apply 2>&1 | tail -2
+  echo "POSTGRES_EVICT (large_write)"; python3 "$HERE/../restart_postgres.py" --evict-now 2>&1 | tail -1
 else
-  echo "POSTGRES_MEMORY_CHECK"; python3 "$HERE/../restart_postgres.py" 2>&1 | tail -1
+  python3 "$HERE/../restart_postgres.py" --memory 2>&1 | tail -1
 fi

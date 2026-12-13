@@ -1398,7 +1398,10 @@ def test_screener_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 browser.close()
     finally:
         stop()
-    assert [c['path'] for c in worker.calls] == ['/health', '/v1/catalog']   # the reload: from edge-bff's kept catalog
+    # the reload: from edge-bff's kept catalog; the universe once, asked by the frame document's hint (UD199: the page
+    # reads it at its start, tests/test_first_reads.py), kept the same way
+    paths = [c['path'] for c in worker.calls]
+    assert paths[0] == '/health' and sorted(paths[1:]) == ['/v1/catalog', '/v1/universe'], paths
 
 
 def test_screener_rights_from_the_session_and_the_catalog_per_session(configured, store, worker):

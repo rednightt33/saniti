@@ -1,7 +1,7 @@
 /* EXEC-SELECT-HOVER W4 (handoff v2 1B/1C): the pure maths of shared/chart-zoom.ts, the module every chart of the Sector and
    Market Overview pages zooms with (the gestures themselves are checked in a browser: tests/look/select_hover.mjs). */
 import { describe, expect, it } from 'vitest';
-import { clampWin, dateView, isFullDate, isFullWin, niceStep, scatterBox, scatterView, scatterWheel, stepDecimals, STRETCH, wheelFactor, widen, widenWin, winTicks, zoomAxis } from '../../shared/chart-zoom.ts';
+import { chase, clampWin, dateView, SMOOTH, wheelPx, wheelZoom, isFullDate, isFullWin, niceStep, scatterBox, scatterView, scatterWheel, stepDecimals, STRETCH, wheelFactor, widen, widenWin, winTicks, zoomAxis } from '../../shared/chart-zoom.ts';
 
 describe('niceStep and the tick labels a step needs', () => {
   it('steps of 1, 2, 2.5, 5 × 10^k', () => {
@@ -96,5 +96,33 @@ describe('the default view apart from the limits', () => {
     expect(z.x1 - z.x0).toBeCloseTo(0.3, 9);
     for (let i = 0; i < 60; i++) z = scatterWheel(z, F, 1.18, 0.5, 0.5);
     expect(z).toEqual(F);
+  });
+});
+
+/* C15 smooth (the user 2026-12-12/13, "2A"): the wheel zooms by how far it turned, the view chases its target the same at any
+   refresh rate (the glide itself is checked in a browser: tests/look/zoom_hover.mjs) */
+describe('smooth: the wheel step and the chase', () => {
+  it('a notch (100 px) is 18 %, a trackpad step in proportion, down zooms out, up zooms in', () => {
+    expect(wheelZoom({ deltaY: 100, deltaX: 0 })).toBeCloseTo(1.18, 9);
+    expect(wheelZoom({ deltaY: -100, deltaX: 0 })).toBeCloseTo(1 / 1.18, 9);
+    expect(wheelZoom({ deltaY: 10, deltaX: 0 })).toBeCloseTo(Math.pow(1.18, 0.1), 9);
+    expect(wheelZoom({ deltaY: 3, deltaX: 0, deltaMode: 1 })).toBeCloseTo(Math.pow(1.18, 0.48), 9);      // lines: 16 px each
+    expect(wheelZoom({ deltaY: 5000, deltaX: 0 })).toBeCloseTo(Math.pow(1.18, 3), 9);                 // a burst is capped
+  });
+  it('a pinch (Ctrl + wheel) zooms at a capped speed', () => {
+    expect(wheelZoom({ deltaY: 10, deltaX: 0, ctrlKey: true })).toBeCloseTo(Math.exp(0.1), 9);
+    expect(wheelZoom({ deltaY: 400, deltaX: 0, ctrlKey: true })).toBeCloseTo(Math.exp(0.25), 9);
+  });
+  it('a sideways swipe or Shift + wheel moves by the pixels turned', () => {
+    expect(wheelPx({ deltaY: 0, deltaX: 40 })).toBe(40);
+    expect(wheelPx({ deltaY: 120, deltaX: 0, shiftKey: true })).toBe(120);
+    expect(wheelPx({ deltaY: 2, deltaX: 0, deltaMode: 1, shiftKey: true })).toBe(32);
+  });
+  it('the chase reaches the same point after the same time at 60 Hz and at 144 Hz', () => {
+    let a = 0, b = 0;
+    for (let k = 0; k < 15; k++) a = chase(a, 1, 250 / 15);
+    for (let k = 0; k < 36; k++) b = chase(b, 1, 250 / 36);
+    expect(a).toBeCloseTo(b, 9); expect(a).toBeGreaterThan(0.95);
+    expect(SMOOTH.TAU).toBe(70); expect(SMOOTH.FRICTION).toBe(4.5);
   });
 });

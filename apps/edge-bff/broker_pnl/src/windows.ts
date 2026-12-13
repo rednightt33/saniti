@@ -12,11 +12,14 @@ import * as M from './model.ts';
 import { S, UI, GCOL, PINS, detail, filtTxt, forgetShown, hooks, period, perLabel, resultShown, retry, viewCopy, viewRestore, type Detail, type View } from './state.ts';
 import { bgList, bgPill, bgWire, gk, pinClear, pinSync, pinToggle, pinsFor } from './groups.ts';
 import { LWZ, lwChart, type Lw } from './lw.ts';
-import { basisTag, basisText, bkTag, corrCell, corrOf, drawScatter, INV_CARD_N, invChart, invPick, invSplit, pending, scattersSelect, serOf, toggleHide, topSeg, wireTop } from './cards.ts';
+import { basisTag, basisText, bkTag, corrCell, corrOf, drawScatter, INV_CARD_N, INV_L, invChart, invLegend, invPick, invSplit, pending, scattersSelect, serOf, topSeg, wireInvLegend, wireTop } from './cards.ts';
 import { brokerItem, closePicker, cusPop, listBtn, openPicker, stockBox, wireStockBox, type PickList } from './controls.ts';
 import { filterHtml, wireFilters, type FilterSink, type FKey } from './filters.ts';
 import { BEH, W } from './words.ts';
 import { logo } from './logos.ts';
+import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.ts';
+import { htmlText } from '../../shared/html-text.ts';
+import { ariaSort, clickSort, keysOf, markHtml, noteHtml, orderBy, roomAttr, type SortKey } from './sort.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -25,9 +28,10 @@ type WinEl = HTMLElement & { _lwc?: Lw | null; _box?: [number, number] | null; _
 /** an open window: `F` its own filters and `t` its own stock (the user 2026-12-06, decision A and A: what is changed in a
     window stays in it, the page is not computed or drawn again; it starts from the page's at every open and goes when it
     closes; the page's own selection and search bring the next window back in line) */
-export interface Win { id: string; arg: string; el: WinEl; bd: HTMLElement; F: M.Filters; t: string | null; back: HTMLElement | null; ui0: View }
+export interface Win { id: string; arg: string; el: WinEl; win: ExpandWindow; F: M.Filters; t: string | null; ui0: View }
 export let FW: Win | null = null;
-const FWS: Record<string, { k: string; dir: number; q: string }> = {};
+/** a window table's sort (T9, multiple: the viewer's keys, empty for the table's default `base`) and its search text */
+const FWS: Record<string, { keys: SortKey[]; base: SortKey[]; q: string }> = {};
 let FWBAR: { t: string | null; d: string[] } = { t: null, d: [] }, FWSPLIT = 0.5, FWCOL = 695;
 const FWSEC: Record<string, boolean> = { L: false, M: false }, LWMK: Record<string, boolean> = { runs: false, cum: true, cost: false };
 /** the filters a window reads: its own */
@@ -60,62 +64,48 @@ export function winStock(t: string) {
     search). The depth window has none (the user: "Untuk scatter plot tidak usah ditambahkan") */
 export const WS = { keys: null as string[] | null };
 
-export function fwClose(back = true) {
-  if (!FW) return false;
-  WS.keys = null; UI.INVADD = [];
-  FW.el._lwc?.remove(); FW.el.remove(); FW.bd.remove();
-  // UD154: the window's view choices (Top N, the layers hidden or selected) go with it; the page's come back
-  const b = FW.back, wasStock = FW.id === 'stock', changed = viewRestore(FW.ui0); FW = null;
+/** a window closed (by ×, Escape, the dimmed page or fwClose): its chart, its working set and its view choices go; the
+    page's come back (UD154); the stock window's address goes */
+function closed(w: Win) {
+  w.el._lwc?.remove(); w.el._lwc = null;
+  if (FW !== w) return;
+  WS.keys = null; UI.INVADD = []; FW = null;
+  const changed = viewRestore(w.ui0);
   if (changed) { hooks.top(); hooks.inv() }
-  if (wasStock && /^#\/stock\//i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
-  if (back && b?.isConnected) b.focus();
+  if (w.id === 'stock' && /^#\/stock\//i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+}
+/** the open window closed; the focus goes back to what opened it (shared/expand-window.ts) */
+export function fwClose() {
+  if (!FW) return false;
+  FW.win.close();
   return true;
 }
+/** EXEC-UI-CONSISTENCY decision 4 (the user 2026-12-12: "4 OK"): every window is the shared one (shared/expand-window.ts:
+    the dimmed page, the title band that moves it, the resize corner, ×, Escape and a click outside, the focus held inside
+    and given back); the page lays out its body (the strip, the chart and the tables) and again at every new size (L3).
+    The stock window and the depth window open as large as the screen allows (the user 2026-12-06 on the depth window:
+    "full in saja agar scatterplot bs luas"); every window fills a phone */
 export function fwOpen(id: string, arg = '') {
   for (const k in LWZ) if (!k.endsWith(':s')) delete LWZ[k];         // a window opens on its default view (2B)
   const back = document.activeElement as HTMLElement | null;
-  fwClose(false); WS.keys = null; UI.INVADD = []; forgetShown('fw:depth');
-  const bd = document.createElement('div'); bd.className = 'fw-bd'; bd.onclick = () => fwClose(); document.body.appendChild(bd);
-  const el = document.createElement('div') as WinEl; el.className = 'fw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.tabIndex = -1;
-  el.innerHTML = `<div class="fw-h"><div class="fw-ti"><b class="fw-tt"></b><span class="fw-st"></span></div><button class="fw-b fw-x" type="button" aria-label="${W.win.close}" title="${W.win.close}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div><div class="fw-k"></div><div class="fw-c"><div class="fw-l"></div><div class="fw-r"></div></div><div class="fw-f"></div>`;
-  document.body.appendChild(el);
-  // the stock window and the depth window fill the page (the user 2026-12-06 on the depth window: "full in saja agar
-  // scatterplot bs luas"); every window does on a phone
-  const big = id === 'stock' || id === 'depth' || innerWidth < 760;
+  fwClose(); WS.keys = null; UI.INVADD = []; forgetShown('fw:depth');
+  const big = id === 'stock' || id === 'depth';
   // the window's own filters, a copy of the page's: the page's Broker filter becomes the working set of the windows that
   // list broker-sides (one broker choice, decision A); Custom on the main page needs the lab, the stock window has its own
   const F0 = JSON.parse(JSON.stringify(S.F)) as M.Filters;
   if (id !== 'depth') { WS.keys = F0.brk.length ? [...F0.brk] : null; F0.brk = []; F0.bcl = '' }
   if (id === 'stock' && !S.canCustom && F0.per === 'CUS') { F0.per = M.DEF.per; F0.cus = null }
-  FW = { id, arg, el, bd, F: F0, t: id === 'stock' ? arg : S.SEL, back, ui0: viewCopy() };
-  el.classList.toggle('fw-full', big);
-  fit();
-  ($('.fw-x', el) as HTMLElement).onclick = () => fwClose();
-  // a modal window keeps the keyboard inside it (Tab and Shift + Tab cycle), as the design system's dialog
-  el.addEventListener('keydown', e => {
-    if (e.key !== 'Tab') return;
-    const f = $$('button,input,[tabindex="0"],th[tabindex],tr[tabindex]', el).filter(x => x.getClientRects().length && !(x as HTMLButtonElement).disabled && !x.closest('[hidden]'));
-    if (!f.length) return;
-    const i = f.indexOf(document.activeElement as HTMLElement);
-    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus() }
-    else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus() }
+  let w: Win | null = null;
+  const win = openExpandWindow({
+    title: '', cls: big ? 'fw fw-full' : 'fw', width: big ? innerWidth : 1240, height: big ? innerHeight : 780, from: back,
+    closeLabel: W.win.close, keepEsc: '.pk,.cusp,.bgm,.sp-back,.rs-t',
+    onResize: () => { if (w && FW === w) fwDraw() }, onClose: () => { if (w) closed(w) },
   });
-  const h = $('.fw-h', el) as HTMLElement;
-  h.addEventListener('pointerdown', e => {
-    if ((e.target as HTMLElement).closest('button') || el.classList.contains('fw-full')) return;
-    const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; el.classList.add('mv'); h.setPointerCapture(e.pointerId);
-    const mv = (ev: PointerEvent) => { el.style.left = Math.max(8 - r.width + 80, Math.min(innerWidth - 80, ev.clientX - dx)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - 48, ev.clientY - dy)) + 'px' };
-    const up = () => { el.classList.remove('mv'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up) };
-    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up);
-  });
+  win.body.innerHTML = '<div class="fw-k"></div><div class="fw-c"><div class="fw-l"></div><div class="fw-r"></div></div><div class="fw-f"></div>';
+  w = { id, arg, el: win.el as WinEl, win, F: F0, t: id === 'stock' ? arg : S.SEL, ui0: viewCopy() };
+  FW = w;
   if (id === 'stock' && arg) history.replaceState(null, '', `#/stock/${arg}`);
-  fwDraw(); el.focus();
-}
-/** the window's size: the stock window (and every window on a phone) fills the page, the others are centred */
-export function fit() {
-  if (!FW) return; const el = FW.el, big = el.classList.contains('fw-full');
-  const Wd = big ? innerWidth : Math.min(innerWidth - 48, 1240), Hd = big ? innerHeight : Math.min(innerHeight - 48, 780);
-  Object.assign(el.style, { width: Wd + 'px', height: Hd + 'px', left: (innerWidth - Wd) / 2 + 'px', top: (innerHeight - Hd) / 2 + 'px' });
+  fwDraw();
 }
 /** charts are sized from the left column; a header, key strip or footer filled while drawing changes that room, so a
     second pass draws again when the first no longer fits */
@@ -145,23 +135,29 @@ const SRCH = '<svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></
 interface Col<T> { k: string; l: string; txt?: boolean; cls?: string; hc?: string; v(r: T): number | string; h(r: T): string; agg?(ps: M.Pos[], a: ReturnType<typeof M.groupAgg>): string; st?(r: T): string }
 /** a sortable window table (rows need an _id); `group`: broker rows under group rows (groups.ts bgList) */
 function fwTable<T extends { _id: string; _q?: string }>(id: string, cols: Col<T>[], rows: T[], o: { def?: { k: string; dir: number }; selId?: string; title?: string; sub?: string; search?: string | true; noun?: string; group?: boolean; last?: number; tools?: string; empty?: string } = {}) {
-  const st = FWS[id] || (FWS[id] = { k: cols[1].k, dir: -1, q: '', ...(o.def || {}) }), noun = o.noun ?? 'stock';
+  const st = FWS[id] || (FWS[id] = { keys: [], base: [], q: '' }), noun = o.noun ?? 'stock';
+  st.base = [o.def ? { k: o.def.k, dir: (o.def.dir < 0 ? -1 : 1) as 1 | -1 } : { k: cols[1].k, dir: -1 }];
+  const byK = new Map(cols.map(x => [x.k, x])); st.keys = st.keys.filter(x => byK.has(x.k));
+  const ks = keysOf(st.keys, st.base);
   const qv = (st.q || '').trim().toUpperCase(), hit = (r: T) => !qv || (r._q || '').toUpperCase().includes(qv);
-  const c = cols.find(x => x.k === st.k) || cols[0], rs = rows.slice().sort((a, b) => { const x = c.v(a), y = c.v(b); return (x < y ? -1 : x > y ? 1 : 0) * st.dir });
+  const rs = orderBy(rows, ks, (r, k) => (byK.get(k) as Col<T>).v(r));
+  const note = noteHtml(st.keys, k => htmlText((byK.get(k) as Col<T>).l));
   const ph = o.search === true ? W.win.searchStock : o.search;
-  const head = o.title ? `<div class="fw-dh"><div class="fw-dt"><b>${esc(o.title)}</b><span>${esc(o.sub || '')}</span></div>${o.search || o.tools ? `<div class="fw-dtools">${o.search ? `<label class="fw-q">${SRCH}<input type="search" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(st.q || '')}" data-noun="${noun}"></label>` : ''}${o.tools ?? ''}</div>` : ''}</div>` : '';
+  const head = o.title ? `<div class="fw-dh"><div class="fw-dt"><b>${esc(o.title)}</b><span>${esc(o.sub || '')}</span>${note}</div>${o.search || o.tools ? `<div class="fw-dtools">${o.search ? `<label class="fw-q">${SRCH}<input type="search" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(st.q || '')}" data-noun="${noun}"></label>` : ''}${o.tools ?? ''}</div>` : ''}</div>` : '';
   const row = (r: T, gid?: string) => `<tr data-id="${esc(r._id)}"${gid ? ` data-gid="${gid}"` : ''} data-q="${esc((r._q || '').toUpperCase())}" tabindex="0" class="${o.selId === r._id ? 'on' : ''}${hit(r) ? '' : ' hid'}${gid ? ' fw-gm' : ''}"${gid && GCOL.has(gk(id, gid)) ? ' hidden' : ''}>${cols.map(x => `<td class="${x.cls || (x.txt ? 'l' : '')}"${x.st ? ` style="${x.st(r)}"` : ''}>${x.h(r)}</td>`).join('')}</tr>`;
   const body = !o.group ? rs.map(r => row(r)).join('') : bgList(rs as unknown as M.Pos[]).map(g => {
     const a = M.groupAgg(g.ps, o.last ?? NaN), op = !GCOL.has(gk(id, g.id)), vis = (g.ps as unknown as T[]).some(hit);
     return `<tr class="fw-gr${op ? ' op' : ''}" data-gid="${g.id}" data-gs="${id}" tabindex="0" title="${esc(W.trap.groupTip(op))}"${vis ? '' : ' hidden'}>${cols.map((x, i) => `<td class="${x.cls || (x.txt ? 'l' : '')}">${i === 0 ? `<i class="tw">▸</i>${bgPill(g)}<span class="gnum">${g.ps.length}</span>` : x.agg ? x.agg(g.ps, a) : ''}</td>`).join('')}</tr>` + (g.ps as unknown as T[]).map(r => row(r, g.id)).join('');
   }).join('');
-  return head + `<div class="fw-tw"><table class="fw-tb" data-tb="${id}"><thead><tr>${cols.map(x => `<th class="${x.txt ? 'l' : ''}${st.k === x.k ? ' on' : ''}${x.hc ? ' ' + x.hc : ''}" data-k="${x.k}" tabindex="0" aria-sort="${st.k === x.k ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'}">${x.l}<span class="ar"${st.k === x.k ? '' : ' style="visibility:hidden"'}>${st.k === x.k && st.dir > 0 ? '▲' : '▼'}</span></th>`).join('')}</tr></thead><tbody>${body}${!rows.length && o.empty ? `<tr class="fw-em"><td class="l" colspan="${cols.length}">${esc(o.empty)}</td></tr>` : ''}${o.search ? `<tr class="fw-qn"${rs.some(hit) ? ' hidden' : ''}><td class="l" colspan="${cols.length}">${esc(W.win.noMatch(noun, st.q || ''))}</td></tr>` : ''}</tbody></table></div>`;
+  return head + `<div class="fw-tw"><table class="fw-tb" data-tb="${id}"><thead><tr>${cols.map(x => `<th class="${x.txt ? 'l' : ''}${ks.some(y => y.k === x.k) ? ' on' : ''}${x.hc ? ' ' + x.hc : ''}" data-k="${x.k}" tabindex="0" aria-sort="${ariaSort(ks, x.k)}" title="${esc(W.table.sortTip)}"${roomAttr(htmlText(x.l))}>${x.l}${markHtml(ks, x.k)}</th>`).join('')}</tr></thead><tbody>${body}${!rows.length && o.empty ? `<tr class="fw-em"><td class="l" colspan="${cols.length}">${esc(o.empty)}</td></tr>` : ''}${o.search ? `<tr class="fw-qn"${rs.some(hit) ? ' hidden' : ''}><td class="l" colspan="${cols.length}">${esc(W.win.noMatch(noun, st.q || ''))}</td></tr>` : ''}</tbody></table></div>`;
 }
 function fwWireTable(el: HTMLElement, id: string, o: { onRow?: (k: string) => void; onHover?: (k: string | null) => void } = {}) {
   const t = $(`table[data-tb="${id}"]`, el); if (!t) return;
   const qi = ((t.closest('.fw-tw') as HTMLElement).parentElement as HTMLElement).querySelector(':scope>.fw-dh .fw-q input') as HTMLInputElement | null;
   if (qi) qi.oninput = () => { FWS[id].q = qi.value; fwFilterRows(t, qi.value, qi.dataset.noun || 'stock') };
-  $$('th', t).forEach(th => { const go = () => { const s = FWS[id], k = th.dataset.k as string; if (s.k === k) s.dir = -s.dir; else { s.k = k; s.dir = th.classList.contains('l') ? 1 : -1 } fwDraw() }; th.onclick = go; th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } });
+  $$('th', t).forEach(th => { const go = () => { const s = FWS[id], k = th.dataset.k as string; s.keys = clickSort(s.keys, s.base, k, th.classList.contains('l')); fwDraw() }; th.onclick = go; th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } });
+  const clr = ((t.closest('.fw-tw') as HTMLElement).parentElement as HTMLElement).querySelector(':scope>.fw-dh [data-sclr]') as HTMLElement | null;
+  if (clr) clr.onclick = e => { e.stopPropagation(); FWS[id].keys = []; fwDraw() };
   if ($('tr.fw-gr', t)) bgWire(t, 'tbody tr[data-id]', 'tbody tr.fw-gr', o.onRow);
   $$('tbody tr.fw-gr', t).forEach(tr => { if (o.onHover) { tr.onmouseenter = () => o.onHover?.('g:' + tr.dataset.gid); tr.onmouseleave = () => o.onHover?.(null) } tr.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tr.click() } } });
   $$('tbody tr[data-id]', t).forEach(tr => {
@@ -171,17 +167,20 @@ function fwWireTable(el: HTMLElement, id: string, o: { onRow?: (k: string) => vo
   });
 }
 /** the window's title and subtitle; `lead`: markup before the title (a stock's logo) */
-const fwHead = (el: HTMLElement, t: string, s: string, lead = '') => { const tt = $('.fw-tt', el) as HTMLElement; tt.textContent = t; if (lead) tt.insertAdjacentHTML('afterbegin', lead); ($('.fw-st', el) as HTMLElement).textContent = s; el.setAttribute('aria-label', t) };
+const fwHead = (_el: HTMLElement, t: string, s: string, lead = '') => { if (!FW) return; FW.win.setTitle(t, s); if (lead) ($('.xw-t', FW.el) as HTMLElement).insertAdjacentHTML('afterbegin', lead) };
 /** Escape in the stock window with pinned rows: the pins go (the lots pane is the group's again, the user 2026-12-06), the
     window stays; false when nothing was pinned (Escape closes the window) */
 export function fwUnpin(): boolean {
-  if (!FW || FW.id !== 'stock' || !pinsFor(FW.arg).size) return false;
-  pinClear(FW.arg); pinSync(); return true;
+  const t = FW?.t ?? '';
+  if (!FW || (FW.id !== 'stock' && FW.id !== 'trap') || !t || !pinsFor(t).size) return false;
+  pinClear(t); pinSync(); return true;
 }
 /** Escape in a window, before it closes: the stock window's pins go (fwUnpin); false when there is nothing of these (the
     window closes) */
 export function fwEscape(): boolean {
   if (!FW) return false;
+  // EXEC-UI-CONSISTENCY 3A (C6): Escape clears a selection before it closes the window: the pinned rows, the picked layer
+  if (FW.id === 'inv' && UI.INVSEL) { invPick(null); return true }
   return fwUnpin();
 }
 /* ---- the windows' strip (UD142, the user 2026-12-06: the expanded windows get the page's filters, "tidak bolak-balik ke
@@ -247,7 +246,7 @@ export function fwMark(id: string, t: string) {
     men-scroll langsung"): the row of `t` brought into its list's view, two rows under the header, when it is outside it */
 function fwReveal(id: string, t: string) {
   if (!FW) return;
-  const tr = $(`table[data-tb="${id}"] tbody tr[data-id="${CSS.escape(t)}"]`, FW.el) as HTMLElement | null; if (!tr || tr.hidden) return;
+  const tr = $(t.startsWith('g:') ? `table[data-tb="${id}"] tbody tr.fw-gr[data-gid="${CSS.escape(t.slice(2))}"]` : `table[data-tb="${id}"] tbody tr[data-id="${CSS.escape(t)}"]`, FW.el) as HTMLElement | null; if (!tr || tr.hidden) return;
   const sc = tr.closest('.fw-tw') as HTMLElement | null; if (!sc) return;
   const head = ($('thead', sc) as HTMLElement | null)?.offsetHeight ?? 0, rr = tr.getBoundingClientRect(), sr = sc.getBoundingClientRect();
   if (rr.top >= sr.top + head - 0.5 && rr.bottom <= sr.top + sc.clientHeight + 0.5) return;
@@ -281,7 +280,7 @@ const posCols: Col<PosRow>[] = [
 function fwBrokerSel(el: WinEl, t: string, ch: Lw, tables: string[]) {
   const show = (scroll: boolean, k?: string) => {
     const P = pinsFor(t); ch.sel(P);
-    tables.forEach(tb => $$(`table[data-tb="${tb}"] tbody tr[data-id],table[data-tb="${tb}"] tbody tr.fw-gr`, el).forEach(tr => { const key = tr.dataset.id || 'g:' + tr.dataset.gid, on = P.has(key); tr.classList.toggle('on', on); if (on && scroll && key === k) tr.scrollIntoView({ block: 'nearest' }) }));
+    tables.forEach(tb => $$(`table[data-tb="${tb}"] tbody tr[data-id],table[data-tb="${tb}"] tbody tr.fw-gr`, el).forEach(tr => { const key = tr.dataset.id || 'g:' + tr.dataset.gid, on = P.has(key); tr.classList.toggle('on', on); if (on && scroll && key === k) fwReveal(tb, k) }));
   };
   el.dataset.pin = ''; el._pinSync = () => show(false);
   show(false);
@@ -355,13 +354,12 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
       { k: 'share', l: W.inv.heads.share, v: p => p.inv, h: p => M.fPct(p.inv / tot, 1, false) },
       { k: 'avg', l: W.inv.heads.avgS, v: p => p.avg, h: p => M.fPx(p.avg) },
       { k: 'dist', l: W.inv.heads.distS, v: p => (M.fin(p.pct) ? p.pct : 0), h: p => `<span class="${M.cls(p.pct)}">${M.fPct(p.pct, 1)}</span>` }];
-    if (!FWS.invH) FWS.invH = { k: 'inv', dir: -1, q: '' };
     // one line beside or under the title: the button says what it does until a broker is added ("Layers + XJ-D")
     const tools = (WS.keys === null ? listBtn('inv', UI.INVADD, W.win.layerAdd, W.win.layerPre) : '') + wsHtml();
     // the list as wide as its columns (at most half the window, no room left blank in it); the chart takes the rest
     const c = $('.fw-c', el) as HTMLElement, fr = $('.fw-r', el) as HTMLElement;
     c.classList.remove('fw-wide'); c.style.gridTemplateColumns = '';
-    fr.innerHTML = fwTable('invH', hcols, split.hold.map(p => Object.assign({ _id: p.key, _q: p.key }, p)) as HR[], { title: W.win.holders, sub: W.inv.foot(split.hold.length, M.fKu(split.tot)), selId: UI.INVSEL ?? undefined, noun: 'broker', tools, empty: W.ws.empty });
+    fr.innerHTML = fwTable('invH', hcols, split.hold.map(p => Object.assign({ _id: p.key, _q: p.key }, p)) as HR[], { def: { k: 'inv', dir: -1 }, title: W.win.holders, sub: W.inv.foot(split.hold.length, M.fKu(split.tot)), selId: UI.INVSEL ?? undefined, noun: 'broker', tools, empty: W.ws.empty });
     wireList(fr, 'inv', () => ({ items: allPs().filter(p => p.inv > 0).sort((a, b) => b.inv - a.inv).map(p => brokerItem(p.key, lotsSub(p))), sel: UI.INVADD, title: W.win.layerPickT, none: W.win.layerPickNone, apply: W.win.layerApply }), v => { UI.INVADD = v });
     wireWs(fr, allPs);
     if (innerWidth >= 760) {
@@ -383,8 +381,13 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     }
     if (WS.keys && !ps.length) { wsEmpty(el); return }
     const [w, h] = fwBox(el), l = $('.fw-l', el) as HTMLElement;
-    fwFit(el, h, hh => { l.innerHTML = `<div class="cv icv" style="width:${w}px"></div>`; return invChart(l.firstChild as HTMLElement, { r: R, prep: d.prep as M.StockPrep, w, h: hh - 44, id: 'fwinv', hide: UI.INVHIDE, legend: true, onLegend: toggleHide, split }) });
+    // the legend above the chart (decision 10); a toggle draws the chart alone
+    let ch = 0;
+    const chart = () => invChart($('.icv', l) as HTMLElement, { r: R, prep: d.prep as M.StockPrep, w, h: ch, id: 'fwinv', hide: UI.INVHIDE, split });
+    fwFit(el, h, hh => { l.innerHTML = `<div class="ilg" style="padding-left:${INV_L}px">${invLegend(split.top, split.rest, UI.INVHIDE)}</div><div class="cv icv" style="width:${w}px"></div>`; ch = hh - Math.ceil(($('.ilg', l) as HTMLElement).getBoundingClientRect().height) - 6; return chart() });
+    wireInvLegend(l, chart);
     fwWireTable(el, 'invH', { onRow: kk => invPick(kk) });
+    if (UI.INVSEL) fwReveal('invH', UI.INVSEL);
     readFoot(el, false, W.win.invRead);
   },
   // 3 · depth (or gain) vs size: the scatter with its quadrant plates, the stocks table with a search
@@ -513,13 +516,13 @@ export function winCustom(a: string, b: string) {
 function stockMxWire(el: WinEl) {
   const S0 = el._stock; if (!S0) return; const { ch, R, prep, last10 } = S0 as { ch: Lw; R: M.StockResult; prep: M.StockPrep; last10: number[] };
   const PK = new Map(prep.sides.map(q => [q.key, q])), t = $('table[data-tb="stockM"]', el) as HTMLTableElement | null; if (!t) return;
-  let tip = $('.mx-tip', el); if (!tip) { tip = document.createElement('div'); tip.className = 'mx-tip'; tip.hidden = true; el.appendChild(tip) }
+  let tip = $('.mxc', el); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip mxc'; tip.hidden = true; el.appendChild(tip) }
   const tp = tip as HTMLElement, pos = (k: string) => R.positions.find(p => p.key === k);
   const colOf = (td: HTMLTableCellElement) => { const th = $$('thead th', t)[td.cellIndex] as HTMLElement | undefined; return th && /^m\d+$/.test(th.dataset.k as string) ? +(th.dataset.k as string).slice(1) : -1 };
   const colMark = (j: number) => { $$('.mx-col', t).forEach(x => x.classList.remove('mx-col')); if (j < 0) return; const th = $(`thead th[data-k="m${j}"]`, t) as HTMLTableCellElement | null; if (!th) return; th.classList.add('mx-col'); $$('tbody tr', t).forEach(tr => { const td = tr.children[th.cellIndex]; if (td) td.classList.add('mx-col') }) };
   const card = (td: HTMLElement, k: string, i: number) => {
     const p = pos(k), q = PK.get(k); if (!p) return; const d = R.s0 + i, dlt = (p.invS as Float64Array)[i] - (p.invS as Float64Array)[i - 1], nt = q ? q.net[d] : 0, px = q ? q.px[d] : 0, b = td.getBoundingClientRect(), eb = el.getBoundingClientRect();
-    tp.innerHTML = `<b>${bkTag(p)} · ${M.fD(prep.dates[d])}</b><div class="r"><span>${W.mx.change}</span><b class="${M.cls(dlt)}">${dlt ? M.fK(dlt) : '0'}</b></div><div class="r"><span>${W.mx.held}</span><b>${M.fKu((p.invS as Float64Array)[i])}</b></div><div class="r"><span>${W.mx.traded}</span><b class="${M.cls(nt)}">${nt ? M.fK(nt) + ' @ ' + M.fPx(px) : W.mx.none}</b></div><div class="r"><span>${W.mx.close}</span><b>${M.fPx(prep.close[d])}</b></div>`;
+    tp.innerHTML = `<span class="d">${bkTag(p)} · ${M.fD(prep.dates[d])}</span><div class="r"><span>${W.mx.change}</span><b class="${M.cls(dlt)}">${dlt ? M.fK(dlt) : '0'}</b></div><div class="r"><span>${W.mx.held}</span><b>${M.fKu((p.invS as Float64Array)[i])}</b></div><div class="r"><span>${W.mx.traded}</span><b class="${M.cls(nt)}">${nt ? M.fK(nt) + ' @ ' + M.fPx(px) : W.mx.none}</b></div><div class="r"><span>${W.mx.close}</span><b>${M.fPx(prep.close[d])}</b></div>`;
     tp.hidden = false; const tw = tp.offsetWidth, th = tp.offsetHeight; tp.style.left = Math.max(8, Math.min(eb.width - tw - 12, b.left - eb.left - tw - 8)) + 'px'; tp.style.top = Math.max(8, b.top - eb.top - th - 6) + 'px';
   };
   const off = () => { tp.hidden = true; ch.mark(null); colMark(-1) };

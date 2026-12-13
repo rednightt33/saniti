@@ -9,7 +9,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogResponse, Cell, RunRequest, RunResponse, UniverseResponse } from '../../src/core/contract.ts';
 import type { CallOpts, RunAnswer, ScreenerApi } from '../../src/api/types.ts';
-import { compact, fmtValue, formatOfMetric, formatOfOutput, unitWords, valueText, type ValueFormat } from '../../src/format.ts';
+import { compact, fmtValue, formatOfMetric, formatOfOutput, nf, pts, unitWords, valueText, type ValueFormat } from '../../src/format.ts';
+import { num } from '../../../shared/fmt.ts';
 import { entriesOf, formatOfOpt } from '../../src/entries.ts';
 import { newCard } from '../../src/forms.ts';
 import { ctx, freshUniverse, S, type Row } from '../../src/state.ts';
@@ -20,6 +21,17 @@ import { cellTitle, extraCellView, naText } from '../../src/texts.ts';
 import { fixtureApi } from '../fixture/api.ts';
 
 const MINUS = '−';
+describe('the shared number formats (EXEC-UI-CONSISTENCY 7, shared/fmt.ts)', () => {
+  it('nf writes what the shared num writes, with a kept formatter, and no −0', () => {
+    for (const [v, d] of [[1234.5, 2], [-0.3, 2], [7000, 0], [-125.44, 1], [0, 2], [1e12, 0]] as [number, number][]) expect(nf(v, d)).toBe(num(v, d));
+    expect(nf(-0.001, 2)).toBe('0.00');
+    expect(nf(null)).toBe('—');
+  });
+  it('writes percentage points with the shared sign', () => {
+    expect(pts(1.23)).toBe('+1.2 pts'); expect(pts(-0.5)).toBe('\u22120.5 pts'); expect(pts(0)).toBe('0.0 pts');
+  });
+});
+
 describe('fmtValue: the catalog format of a number', () => {
   const cases: [number | null, ValueFormat, string][] = [
     [1.254, 'pct_signed', '+1.25%'], [-4.53, 'pct_signed', `${MINUS}4.53%`], [12.34, 'pct_signed', '+12.3%'], [123.4, 'pct_signed', '+123%'], [0, 'pct_signed', '0.00%'],
@@ -136,7 +148,7 @@ describe('an extra column sorts numerically, n/a and missing last in both direct
     expect(extraCell(tks[3], 'ret_1m')).toMatchObject({ kind:'value', cell:{ status:'na' } });
     expect(extraSortKey(tks[4], 'ret_1m')).toBe(0);                      // zero is a value, not missing
     const six = ctx.R!.rows.filter(r => r.ticker in VALUES).map(r => ({ ...r, status:'match' as const })) as Row[];
-    const order = (dir: 'asc' | 'desc') => sortRows(six, { key:'c:x:ret_1m', dir }).map(r => VALUES[r.ticker]);
+    const order = (dir: 'asc' | 'desc') => sortRows(six, [{ k:'c:x:ret_1m', dir:dir === 'asc' ? 1 : -1 }]).map(r => VALUES[r.ticker]);
     expect(order('asc')).toEqual([-2, 0, 9, 10, null, null]);
     expect(order('desc')).toEqual([10, 9, 0, -2, null, null]);
   });

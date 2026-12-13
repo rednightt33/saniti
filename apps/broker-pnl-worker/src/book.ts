@@ -15,13 +15,12 @@
      meta's basis rows in (ex, type) order, the SQL's bf), or null when it has none (every factor 1). */
 import { factorAt } from '../../edge-bff/broker_pnl/src/model.ts';
 import type { IndexEntry } from './api.ts';
-import { dayNumber } from './data.ts';
+import { dayNumber, positionsOf } from './data.ts';
 import type { BrokerRegistry, Closes, DayRecord, Meta } from './data.ts';
 
 /** A broker day as a snapshot reads it: map[j] is the record's index of the snapshot's stock j, -1 when absent. */
 export interface DayView { rec: DayRecord; map: Int32Array }
-export const viewOf = (rec: DayRecord, stocks: readonly string[]): DayView =>
-  ({ rec, map: Int32Array.from(stocks, t => rec.at.get(t) ?? -1) });
+export const viewOf = (rec: DayRecord, stocks: readonly string[]): DayView => ({ rec, map: positionsOf(rec.tick, stocks) });
 
 /** The positions of one preset period (the SQL's Feature_09_Broker_Position, without the daily values: a day's value is
     read from the broker days when an aggregate needs it), grouped by stock, each stock's in (broker, investor) order,

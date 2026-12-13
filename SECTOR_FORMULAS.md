@@ -1,6 +1,6 @@
 # Rumus Sector Analysis (dev)
 
-<!-- explained-for: sector.py=bb59669314930aa147da892b70c60077, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=25282caa1c9ce32ee23d0346ffd38a2e -->
+<!-- explained-for: sector.py=bdf8ed0af884afde94e3891a285fed39, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=25282caa1c9ce32ee23d0346ffd38a2e -->
 
 Dokumen ini menjelaskan **setiap angka halaman Sector Analysis** (tab "Sector Analysis" di EDGE) dengan bahasa
 sederhana dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah
@@ -101,6 +101,23 @@ Satu baris per tanggal pasar per kelompok:
   Rp 2,80 T, Banks Rp 2,74 T (97,7% dari Financials). BBCA sendiri Rp 1,10 T per hari.
 - Ganti ke market cap nanti = versi baru fungsi ini (nama basis baru), lalu hitung ulang semua tanggal (job backfill).
   Halaman membaca labelnya dari file, jadi halaman tidak berubah.
+- **Riwayat bobot per saham di file per sektor** (`sector-stocks-<indeks>`, EXEC-SECTOR-WINDOWS, keputusan user 13 Des
+  2026 "SW1 A --> siapkan port nanti utk updoate ke MCAP"): untuk tiap anggota dan tiap tanggal seri (300 sesi):
+  - `raw_weight` = `feature_08_weight` tanggal itu (Rp per hari untuk basis `adv20_value`);
+  - `weight` = **pangsa bobot di sektornya** = bobot saham ÷ jumlah bobot semua anggota sektor yang punya bobot tanggal
+    itu × 100, 3 desimal; kosong bila saham tidak punya bobot (tidak ada transaksi 20 sesi, saham baru). Contoh dengan
+    angka 25 Nov 2026: BBCA Rp 1,10 T dari Financials Rp 2,80 T per hari = **39,286%**.
+  - `weight_basis`, `weight_label` dan `weight_fn` (sidik jari fungsi bobot) ikut ditulis. Publisher membawa bobot dari
+    publikasi sebelumnya selama `weight_fn` sama, dan membaca ulang hanya tanggal yang belum ada plus 3 tanggal terbaru
+    (jendela koreksi). Bila fungsi bobot diganti (misalnya ke market cap), `weight_fn` berubah dan **semua 300 tanggal
+    dibaca ulang** otomatis: inilah "port" ke market cap, tanpa perubahan lain di publisher maupun halaman.
+  - Satu panggilan `feature_08_weight` per tanggal, 10–18 ms di dev (`verification/sector_analysis/db/EXPLAIN.md`): lari
+    pertama atau mode manual sekitar 300 panggilan (±5 detik), lari harian biasanya 3–4 panggilan.
+- **Kontribusi saham di jendela expand** (dipakai halaman, bukan file): untuk rentang dari sesi *a* sampai *b*, bobot
+  awal sᵢ = pangsa bobot saham pada sesi *a* (dinormalkan ulang ke saham yang punya close di *a* dan *b*); return keranjang
+  = Σ sᵢ × rᵢ; **kontribusi saham = sᵢ × rᵢ** (poin persen), sehingga jumlah kontribusi = return keranjang. Keranjang
+  ini memakai bobot nilai transaksi, jadi returnnya **bisa berbeda dari indeks sektor resmi IDX** (yang memakai market cap
+  free float); halaman menampilkan keduanya berdampingan dan menamai bobotnya dengan `weight_label`.
 
 ## 4. Breadth: saham di atas EMA50 dan EMA200
 
@@ -314,6 +331,44 @@ sama dengan periode tetapnya, hanya sesinya diganti rentang itu:
   terakhir dari file saham memberi hitungan 1W yang persis sama dengan `r5d` file harian di kesebelas sektor; IHSG (all)
   kurang 7 saham, yaitu saham "Other" yang punya `r5d`.
 
+### 8.8 Jendela expand (EXEC-SECTOR-WINDOWS, go user 2026-12-13)
+
+Tombol expand di setiap kartu membuka jendela dari mockup final (`verification/sector/mockups/`). Jendela menghitung dari file
+yang sama dengan kartunya (seri, file harian, file saham per sektor); yang baru:
+
+- **Bobot dan kontribusi saham** (Cumulative return, Relative return, Market map, Sector · stocks, jendela pasangan): keranjang
+  bagian 3. Bobot awal sᵢ = bobot saham pada sesi awal tampilan (`weight` di file saham, riwayat per tanggal) dibagi jumlah
+  bobot anggota yang punya harga di awal dan akhir tampilan. Return keranjang = Σ sᵢ × rᵢ; kontribusi saham = sᵢ × rᵢ (pp).
+  Jumlah kontribusi = return keranjang, yang bisa berbeda dari indeks resmi IDX; jendela menulis keduanya berdampingan
+  ("Basket weighted by …: x · official index y"). File lama tanpa riwayat bobot memakai bobot tanggal halaman dan berkata begitu.
+  *Contoh ilustrasi (bukan data):* tiga saham berbobot 50/30/20 % dengan return +4 %, −2 %, +1 % → kontribusi +2,00 pp,
+  −0,60 pp, +0,20 pp; keranjang +1,60 %. Contoh dengan angka nyata ditambahkan setelah publisher menulis riwayat bobot di beta.
+- **Rentang Custom kartu** (keputusan SW7 A, 2026-12-13): kartu yang sedang memakai rentang Custom membuka jendelanya pada
+  rentang itu (pilihan "Custom" terpilih di rail; Rank change: tanggal pembanding; Breadth heatmap table: kolom "Up <rentang>"),
+  dihitung dengan fungsi kartu yang sama (`relSpan`, `compare`, `weeks`, `rankBy`, `adPeriod`, `rangeOn`, `customSpan`), jadi
+  angkanya sama dengan kartu.
+- **Tabel mengikuti zoom:** zoom grafik tanggal → semua angka "in view" dihitung ulang untuk sesi yang terlihat (return,
+  kontribusi, statistik periode); zoom scatter → tabel hanya memuat titik yang terlihat ("x of y in the chart's view").
+- **Stocks up** (Relative return): jumlah saham sektor yang penutupan akhirnya di atas penutupan awal tampilan (file saham
+  semua sektor; selama belum lengkap tampil "…").
+- **Peringkat dalam sektor** (Rank change): urutan return n hari setiap saham di antara saham sektornya, pada tanggal pembanding
+  dan tanggal halaman; "Change" = peringkat lalu − peringkat kini.
+- **RS rating** (Sector drill-down): 1–99 = round(1 + 98 × (N−1−k) / (N−1)) atas return periode − IHSG, k = urutan dari terbesar
+  (`M.rate`, sama dengan kartu); sektor dibanding sektor, industri dibanding industri (indeks industri bagian 6), saham
+  dibanding semua saham hari itu. Return saham 1W/1M/3M dari file harian (5/20/60 sesi, sama dengan kartu); YTD dari file saham
+  semua sektor.
+- **Rotasi saham** (Rotation map, Direction and speed, Rotation detail): rumus relative strength dan momentum bagian 8.3
+  diterapkan pada penutupan saham terhadap IHSG; arah, kecepatan, kuadran lalu dan "Last change" sama seperti untuk sektor.
+- **Kuadran momentum saham:** x = return 1M saham − acuan, y = return 5D saham − acuan (acuan IHSG atau indeks sektornya sendiri),
+  dari file harian; ukuran titik = bobot saham di sektornya.
+- **Share of the spread / gap** (jendela pasangan): kontribusi keranjang sisi A dihitung positif, sisi B negatif; jumlahnya =
+  selisih return kedua keranjang. "Pasangan otomatis" = pasangan yang rasionya paling jauh dari rata-rata 60 sesinya (sama
+  dengan kartu); klik kedua pada pasangan terpilih kembali ke pasangan otomatis (UD79 1A).
+- **Beta dan korelasi** (jendela Beta): beta dan korelasi return harian n sesi terhadap acuan (sama dengan kartu); Δ beta = beta
+  kini − beta n sesi sebelumnya; alpha = return − beta × return acuan.
+- **Breadth vs price:** garis = % saham di atas EMA (bagian 4); status EMA, jarak, "Since" dan "Days" setiap saham dari file
+  harian pada tanggal halaman (keputusan SW3 1); return saham mengikuti tampilan. Hanya EMA50 dan EMA200 (SW2 1, kontrak C1).
+
 ## 9. Kapan file diperbarui
 
 - `feature-04-worker` menyelesaikan run Feature 04 harian (sekitar 17:05 WIB), lalu menghitung ulang Feature 08 untuk 5
@@ -348,7 +403,7 @@ Ditulis oleh `scripts/sector_formulas_doc.py --write` dari kode di repo; jangan 
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `bb59669314930aa147da892b70c60077` |
+| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `bdf8ed0af884afde94e3891a285fed39` |
 | `refresh_feature_08_day` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `04c532e911d08570d5a4e49a4ce26510` |
 | `feature_08_weight` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `25282caa1c9ce32ee23d0346ffd38a2e` |
 

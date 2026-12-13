@@ -50,6 +50,24 @@ Steps with the same number start together. What is left in a row is 1 → 2 → 
 frame's document, the index, the files. Before M651 and M653 it was eight in a row (document, scripts, session,
 preferences and models, frame document, page script, index, files).
 
+**A page that also asks a worker** (Broker P&L, Leaderboard; UD203, ERRORS M656). The broker-pnl-worker sleeps when
+nobody uses it and loads each page's data only when that page is used (`apps/broker-pnl-worker/CONTRACT.md` 5.2). Its
+answers are not needed for the page's first view (the default period and group are page files), so:
+- at step 4, edge-bff's answer to the page's index also sends the worker `POST /v1/warm` with the page's part, in the
+  background and at most once a minute per part (`app/pages.py` `PageFiles(opened=...)`, `app/wake.py` `Warmer`); a
+  sleeping worker is started by the wake transport; the index does not wait for it, and a failed warm is only logged
+  (`downstream_warm`);
+- a worker answer asked while the worker still loads is a 503 `WARMING` with `Retry-After` (at most 60 s,
+  `app/terminal_access.py` `WARMING_MAX_S`); the page keeps that read as loading, says the figures are being prepared,
+  and asks again after the wait, at most eight times (`shared/warming.ts`, used by both pages); any other refusal is
+  shown at once.
+Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
+5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
+2026-12-08 (deployment `2828d612`, both parts at once) took 31.1 s and 29.2 s. A sleeping service itself starts in 1-3 s
+(RAILWAY_CHANGELOG 2026-11-02, the screener-worker and the backtest-worker). So after a quiet spell the wait is mostly
+the load of the data, whether the service slept or stayed awake and dropped its data (UD203, the user's question of
+2026-12-12).
+
 **Why step 3 still waits for step 2.** The shell decides which page to start, and whether the reader may see it, from
 the session. Starting the frame before the session is known is a decision of its own (register UD199).
 
@@ -60,12 +78,24 @@ A read whose address the server knows while it writes a document is named in tha
 answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`, `with_hints`, `frame_hints`).
 
 - The shell's document names its session and configuration reads and the script and style of the page's frame.
-- A frame's document names the index it reads first, only for a session that holds the page's capability
-  (`main.py` `page_app`; `principal.holder`).
-- Which index belongs to which page is not a list: `PageFiles.routes` registers its index route and capability in
-  `app.state.page_indexes`. A new page-file page gets its hint by registering its routes, nothing else.
+- A frame's document names its page's **first reads**: what its script asks as soon as it runs, at an address it knows
+  without any state (`main.py` `page_app`; `shell_files.hints`). Each is named only to a session that holds every
+  capability its route requires (`principal.holder`): the capabilities are read from the route's own `auth.need`
+  dependencies (`shell_files.needs_of`), never written beside the hint; an address no route answers is never named.
+- Which first reads belong to which page is registered beside the routes (`shell_files.first_read`, in
+  `app.state.first_reads`): `PageFiles.routes` registers every page-file family's index; the Backtest registers its
+  catalog and the Screener's (`app/backtest.py`), the Screener its catalog, universe, saved screens, own metrics and
+  watchlist (`app/screener.py`), the Terminal its four reference lists (`main.py`, beside the relay). The user
+  2026-12-11, UD199: "Go with option B". `tests/test_first_reads.py` holds each list to what the page's source asks at
+  its start, and opens a page in Chromium to see each read asked once, by the hint.
+- A hint is consumed only by a request the same in address, method and credentials, and **not by a conditional one**: a
+  page that sends its own `If-None-Match` makes a second request (measured in Chromium, scratchpad `hint2/`). So a first
+  read is a plain GET; a page that keeps its own copy reads the answer's ETag to know whether that copy is current (the
+  Screener's catalog and universe, `screener/src/api/live.ts` `conditional`), and the browser does the revalidation.
 - A hint is consumed only inside the document that carries it. A `prefetch` in the shell is not reused by the frame
   (measured in Chromium), which is why the frame's document carries its own.
+- Not hinted: a read whose address depends on the page's state (the Backtest's and the Terminal's `/bundle`, a POST for
+  the shown ticker; the Terminal's drawings of the shown ticker).
 
 ## 4. What is kept, and where
 
@@ -76,7 +106,7 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
 | A published file | the browser (ETag = its sha256) | until a publication replaces it | a publication |
 | A published file | edge-bff's memory, by sha256 (32 MB, `pages.py` `CACHE_BYTES`) | until pushed out by newer files or a restart | a publication (a new sha256 is a new entry) |
 | An index | nowhere in the browser; edge-bff keeps terminal-api's answer (`pages.py` `INDEX_SECONDS`) | 30 seconds | a publication |
-| The Backtest's and the Screener's catalogs, the Screener's universe | the browser (ETag, asked again every time), edge-bff per worker state | until the bytes change | a publication or a worker deploy |
+| The Backtest's and the Screener's catalogs, the Screener's universe | the browser (ETag, asked again every time), edge-bff per worker state; the Screener also keeps its own copy (IndexedDB), current when the answer's ETag is the one it keeps | until the bytes change | a publication or a worker deploy |
 | A logo's bytes | terminal-api's memory by sha256 (16 MB, `bucket.py` `Bodies`), then the browser | until pushed out or a restart | a new image (a new sha256) |
 
 **What the browser may not keep.** A session's own JSON answer on an `/api` route is `no-store`: it must not stay on a
@@ -109,7 +139,7 @@ A file that grows without end is published as the part the first view needs and 
   says it is loading and shows no count and no short list. Parts of two publications are never joined (`part.set`).
 - The whole file stays published while a site runs a page that reads it (the live site, section 8).
 
-## 6. Measured (2026-12-11, before the deploy)
+## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:
 
@@ -122,8 +152,11 @@ A file that grows without end is published as the part the first view needs and 
 | Reload, bytes on the network | 215.2 KB | 6.4 KB |
 | Read before the first rows | 545.3 KB | 39.0 KB |
 
-Not in these numbers: the path from edge-bff to the bucket and a real line. The beta is measured after the push and its
-numbers go to `PAGE_PERFORMANCE.md` section 5.
+Not in these numbers: the path from edge-bff to the bucket and a real line. On the beta after the push (`2b6c51a4`,
+edge-bff only; `PAGE_PERFORMANCE.md` section 5 has every page): a reload puts 9-20 KB on the network on eight of ten
+pages, against 215-288 KB before; ready on a reload falls by about 100-400 ms (for example Broker P&L 933 to 540 ms,
+Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on the beta after the publisher's upload
+(UD201).
 
 ## 7. Adding a page, or a read to a page
 
@@ -131,7 +164,9 @@ numbers go to `PAGE_PERFORMANCE.md` section 5.
 2. A page-file page uses `PageFiles` and registers its routes: the index hint, the server's memory, the ETag and the
    409 follow without more code.
 3. Its script starts every read whose name it can tell at once (`shared/early-read.ts`); nothing waits for a read it
-   does not need.
+   does not need. A page that asks a worker which sleeps when idle wakes it when the page opens (`PageFiles(opened=...)`)
+   and reads its answers through `shared/warming.ts` (section 2, "A page that also asks a worker"). A read it asks at every start at a fixed address is registered beside its route
+   (`shell_files.first_read`), asked as a plain GET (section 3), and added to `tests/test_first_reads.py`.
 4. Its bundle has a hashed name; anything else served from `static/` is named by content through `ShellFiles`.
 5. A session's own JSON answer stays `no-store` (section 4); what the browser may keep is a page file, a file named by
    its content, a document, or an answer the user decided on (`KEPT_BY_BROWSER`). A change of a cache header runs
@@ -142,16 +177,20 @@ numbers go to `PAGE_PERFORMANCE.md` section 5.
 
 ## 8. What is still open
 
-- **The frame's document waits for the session** (step 3), and the first reads of the Screener, the Backtest and the
-  Terminal are not page-file indexes, so they carry no hint: register UD199, asked with the beta's numbers.
+- **The frame's document waits for the session** (step 3): starting it before the session answers was not chosen (the
+  user 2026-12-11, UD199 "Go with option B": the first-read hints only; a signed-out visitor would see a page start to
+  load before the sign-in page).
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.
-- **The live site** gets, with the push of `main`, only what the shared services carry: logos kept in terminal-api's
-  memory and the two extra Corporate Actions files in the bucket. Its page keeps reading the whole file (measured: as
-  before) until `live` moves to a commit with the new page; then the whole file leaves the publication.
+- **terminal-api and the publisher are CLI uploads**, not deployed by a push of `main` (RAILWAY_CHANGELOG 2026-12-10,
+  F6 step 1). The push of `2b6c51a4` moved edge-bff only, so logos kept in terminal-api's memory and the two Corporate
+  Actions parts wait for their upload (register UD201); until then the beta's page gets a 404 for the recent part and
+  draws from the whole file. After the upload the live site gets only what the shared services carry (logos kept in
+  memory, the two extra files in the bucket); its page keeps reading the whole file (measured: as before) until `live`
+  moves to a commit with the new page; then the whole file leaves the publication.
 
 ## 9. Updating this document
 
 A change of a step, a hint, a cache or a file's parts updates this document in the same commit, with the measurement
-that shows it. The records behind it: ERRORS M651, M652 and M653; `EXEC.md` UD196 to UD200.
+that shows it. The records behind it: ERRORS M651, M652, M653 and M656; `EXEC.md` UD196 to UD200 and UD203.

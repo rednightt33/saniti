@@ -130,7 +130,7 @@ describe('V7 answers: the Stretched pairs window shows only "Spread across horiz
   });
   it('Rank by ranks it by |spread| of that horizon, the filter keeps the card\'s pairs, Show limits the rows', () => {
     const c = ctx(); c.S.stH = '3D'; c.S.stF = 'up'; c.S.stN = '7';
-    const d = pmS.detail!(c), rows = M.msSort([...d.rows], [], {}, d.sort);
+    const d = pmS.detail!(c), rows = M.sortBy([...d.rows], [], d.sort);
     expect(d.limit).toBe(7);
     expect(rows.every(r => r.s3D > 0)).toBe(true);
     for (let i = 1; i < rows.length; i++) expect(Math.abs(rows[i - 1].s3D)).toBeGreaterThanOrEqual(Math.abs(rows[i].s3D));

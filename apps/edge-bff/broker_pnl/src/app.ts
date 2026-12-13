@@ -8,17 +8,18 @@ import { htmlText } from '../../shared/html-text.ts';
 import { pickList, pickSummary } from '../../shared/broker-picker.ts';
 import * as M from './model.ts';
 import { S, UI, boot, detail, filtTxt, hooks, isDef, loadStock, perLabel, pricesThrough, result, resultShown, retry, retryReturns, resetViews, type Res, type Shown } from './state.ts';
-import { bgClose, menuOpen } from './groups.ts';
+import { bgClose, menuOpen, pinClear, pinSync, pinsFor } from './groups.ts';
 import { lwDrop, LWZ } from './lw.ts';
-import { basisTag, drawScatter, fwx, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
+import { basisTag, drawScatter, fwx, invPick, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
 import { logo } from './logos.ts';
 import { openSearch, opensOn, searchClose, searchOpen } from './search.ts';
 import { closePicker, cusClose, cusPop, PK_OWNERS, rsEnd, rsHost, rsOpen, rsStart, rsTrack, tkBox, wireTkBox } from './controls.ts';
 import { afterPaint, filterHtml, PAGE_FILTERS, wireFilters } from './filters.ts';
-import { FW, fit, fwClose, fwDraw, fwEscape, fwGroup, fwOpen, route, winCustom, winStock } from './windows.ts';
+import { FW, fwClose, fwDraw, fwEscape, fwGroup, fwOpen, route, winCustom, winStock } from './windows.ts';
 import type { PnlApi } from './types.ts';
 import { vHolds, vSpan, vWindow } from './view.ts';
 import { BEH, W } from './words.ts';
+import { ariaSort, clickSort, keysOf, labelHtml, noteHtml, orderBy, roomAttr, type SortKey } from './sort.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -64,9 +65,6 @@ const shown = (): Shown => resultShown('page');
 
 /* ---------- the stock table (prototype 1686-1710; D-11) ---------- */
 type Col = { k: string; l: string; c?: string; tip?: string; g?: true; v(r: M.Row): number | string; h(r: M.Row): string };
-/** the columns sorted with their smallest value first on the first click: the names, the loss of the underwater view and
-    the depth (the deepest first) */
-const ASC_FIRST = (k: string, uw: boolean) => k === 't' || k === 'ss' || (k === 'unr' && uw) || k === 'depth';
 /** a date kept on one line when its head wraps (9 Nov, not 9 / Nov) */
 const nb = (s: string) => s.replace(/ /g, '\u00a0');
 /** check C1207-H12: the sizer rows (collapsed, never seen) hold a blank of the logo's size, not its image: their images
@@ -88,7 +86,7 @@ function mainTable(res: Shown) {
     { k: 'gCost', l: W.table.cols.gCost, v: r => (M.fin(r.gCost) ? r.gCost : 0), h: r => (M.fin(r.gCost) ? `<td>${M.fPx(r.gCost)}</td>` : '<td class="zero">—</td>') },
     { k: 'gDist', l: W.table.cols.gDist, v: r => (M.fin(r.gDist) ? r.gDist : 9), h: r => (M.fin(r.gDist) ? `<td class="${M.cls(r.gDist)}" style="background:color-mix(in srgb, var(${r.gDist < 0 ? '--red' : '--up'}) ${Math.round(Math.min(1, Math.abs(r.gDist) / 0.3) * 14)}%, transparent)">${M.fPct(r.gDist, 1)}</td>` : '<td class="zero">—</td>') },
     { k: 'unr', l: W.table.cols.unr, v: r => r.unr, h: r => (r.hInv ? `<td class="${M.cls(r.unr)} mt-k">${M.fRp(r.unr)}</td>` : '<td class="zero">—</td>') },
-    { k: 'uw', l: W.table.cols.uw, v: r => (r.held ? r.nUW / r.held : 0), h: r => `<td class="${r.nUW ? 'down2' : 'zero'}"><span class="uwc">${esc(W.table.of(r.nUW, r.held))}<i style="background:linear-gradient(90deg,var(--red) ${(r.held ? (r.nUW / r.held) * 100 : 0).toFixed(0)}%,var(--sel) 0)"></i></span></td>` },
+    { k: 'uw', l: W.table.cols.uw, v: r => (r.held ? r.nUW / r.held : 0), h: r => `<td class="${r.nUW ? 'down' : 'zero'}"><span class="uwc">${esc(W.table.of(r.nUW, r.held))}<i style="background:linear-gradient(90deg,var(--red) ${(r.held ? (r.nUW / r.held) * 100 : 0).toFixed(0)}%,var(--sel) 0)"></i></span></td>` },
     // UD129: the side panel's two figures of the stock, as columns (the panel went 2026-12-05)
     { k: 'depth', l: W.table.cols.depth, tip: W.table.depthTip, v: r => (M.fin(r.depth) ? r.depth : 9), h: r => tdn(r.depth, v => M.fPct(v, 1)) },
     { k: 'nearest', l: W.table.cols.nearest, tip: W.table.nearestTip, v: r => (M.fin(r.nearest) ? r.nearest : -1),
@@ -99,17 +97,19 @@ function mainTable(res: Shown) {
       tip: W.table.retTip(hz.key, hz.sessions, M.fDW(ret?.through), M.fDY(hz.from), M.fDW(ret?.broker ?? S.meta?.as_of)),
       v: r => { const x = M.retOf(ret, r.t, i); return M.fin(x) ? x : -9 }, h: r => tdn(M.retOf(ret, r.t, i), v => M.fPct(v, 1)) })),
   ];
-  // the sort column by its key (a column the files no longer give falls back to Unrealized P&L)
-  const col = cols.find(c => c.k === (UI.SORT.k || 'unr')) ?? (cols.find(c => c.k === 'unr') as Col), sk = col.k;
-  const dir = UI.SORT.k && UI.SORT.k === sk ? UI.SORT.dir : uw ? 1 : -1;
-  const rows = [...res.rows].sort((a, b) => { const x = col.v(a), y = col.v(b); return (x < y ? -1 : x > y ? 1 : 0) * dir });
+  // T9 (EXEC-UI-CONSISTENCY 1A): the viewer's keys (a column the files no longer give is dropped), else the default order,
+  // Unrealized P&L, the largest loss first in the underwater view
+  const byK = new Map(cols.map(c => [c.k, c])), base: SortKey[] = [{ k: 'unr', dir: uw ? 1 : -1 }];
+  const ks = keysOf(UI.SORT.filter(x => byK.has(x.k)), base);
+  const rows = orderBy(res.rows, ks, (r, k) => (byK.get(k) as Col).v(r));
+  Object.assign(TB, { base, text: new Set(cols.filter(c => c.c === 'l').map(c => c.k)), cols: new Set(byK.keys()), note: noteHtml(UI.SORT.filter(x => byK.has(x.k)), k => (byK.get(k) as Col).l) });
   // check C1207-H02: the selection moves to the first row only when the new rows are there and leave it out; while the
   // figures are read (pending), when they fail, and when a filter leaves no row, it stays on its stock (it comes back
   // with the rows that hold it)
   if (!stale && !res.waiting && !res.failed && rows.length && (!S.SEL || !rows.some(r => r.t === S.SEL))) S.SEL = rows[0].t;
   // two header rows when the price returns are there: their group names the date they end on
   const grp = cols.filter(c => c.g), two = grp.length > 0;
-  const thOf = (c: Col, span: boolean) => `<th${span && two ? ' rowspan="2"' : ''} class="sort ${c.c || ''}${c.k === sk ? ' on' : ''}" data-k="${esc(c.k)}" tabindex="0" aria-sort="${c.k === sk ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"${c.tip ? ` title="${esc(c.tip)}"` : ''}>${esc(c.l)}${c.k === sk ? `<span class="ar">${dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`;
+  const thOf = (c: Col, span: boolean) => `<th${span && two ? ' rowspan="2"' : ''} class="sort ${c.c || ''}${ks.some(x => x.k === c.k) ? ' on' : ''}" data-k="${esc(c.k)}" tabindex="0" aria-sort="${ariaSort(ks, c.k)}" title="${esc(c.tip ? `${c.tip}\n${W.table.sortTip}` : W.table.sortTip)}"${roomAttr(c.l)}>${labelHtml(esc(c.l), ks, c.k)}</th>`;
   const chv = `<th class="chv"${two ? ' rowspan="2"' : ''}><span class="sr">${esc(W.table.open(''))}</span></th>`;
   const th = !two ? `<tr>${cols.map(c => thOf(c, false)).join('')}${chv}</tr>`
     : `<tr>${cols.filter(c => !c.g).map(c => thOf(c, true)).join('')}<th class="grp" colspan="${grp.length}" scope="colgroup" title="${esc(W.table.retGroupTip(M.fDW(ret?.through), M.fDW(ret?.broker ?? S.meta?.as_of)))}">${esc(W.table.retGroup(nb(M.fD(ret?.through))))}</th>${chv}</tr><tr class="r2">${grp.map(c => thOf(c, false)).join('')}</tr>`;
@@ -142,7 +142,7 @@ function mainTable(res: Shown) {
    <div class="tbl-wrap"><table class="tbl padat${stale ? ' pend' : ''}" id="mt" aria-label="${W.table.title}" aria-rowcount="${rows.length + hr}"${stale ? ' aria-busy="true"' : ''}><thead${two ? ' class="two"' : ''}>${th}</thead><tbody>${body}</tbody></table></div>
    ${stkFoot()}</div>`;
 }
-const stkHead = (n: number, stale: string | null = null, label = perLabel(S.F)) => `<div class="card-h"><div class="ttl"><h3>${W.table.title}</h3><span class="ttl-s${stale ? ' pend-s' : ''}">${esc(stale ? W.table.stale(n, label, perLabel(S.F)) : W.table.sub(n, label))}</span></div><span class="grow"></span>${tkBox(S.F.tk)}</div>`;
+const stkHead = (n: number, stale: string | null = null, label = perLabel(S.F)) => `<div class="card-h"><div class="ttl"><h3>${W.table.title}</h3><span class="ttl-s${stale ? ' pend-s' : ''}">${esc(stale ? W.table.stale(n, label, perLabel(S.F)) : W.table.sub(n, label))}</span><span class="snw">${TB.note}</span></div><span class="grow"></span>${tkBox(S.F.tk)}</div>`;
 const stkFoot = () => `<div class="tbl-foot"><span>${W.table.foot}</span>${S.retErr ? `<span class="rtf" role="status">${esc(W.table.retFailed)} <button type="button" class="lnk" id="retryRet">${W.status.retry}</button></span>` : ''}</div>`;
 
 /* ---------- the Stocks table's body by windows of rows (the user 2026-12-06: "untuk sort table juga rada lama, kayak ada
@@ -152,7 +152,8 @@ const stkFoot = () => `<div class="tbl-foot"><span>${W.table.foot}</span>${S.ret
    left out, and the sizer rows that keep the columns as wide as the whole table's (mainTable). Scrolling draws the next
    window when the view nears its edge; a row asked for (the search, the arrow keys) is drawn first. */
 const VMIN = 160, VOVER = 30, VFIRST = 60;
-const TB = { rows: [] as M.Row[], html: (_r: M.Row, _i: number) => '', n: 1, virt: false, a: 0, b: 0, rh: 41, sz: '', szRes: null as Res | null, szKey: '' };
+const TB = { rows: [] as M.Row[], html: (_r: M.Row, _i: number) => '', n: 1, virt: false, a: 0, b: 0, rh: 41, sz: '', szRes: null as Res | null, szKey: '',
+  base: [] as SortKey[], text: new Set<string>(), cols: new Set<string>(), note: '' };
 const spacer = (k: number) => (k > 0 ? `<tr class="vsp" aria-hidden="true"><td colspan="${TB.n}" style="height:${k * TB.rh}px"></td></tr>` : '');
 function bodyRows() {
   const out: string[] = [];
@@ -231,7 +232,7 @@ function renderMain(keepScroll = false) {
   ${crow('charts', `<div class="rowA">
     <section class="card tc" id="trap" aria-label="${W.trap.title}"></section>
     <section class="card brp inv" id="invc" aria-label="${W.inv.titleNone}"></section>
-    <section class="card brp" id="depth" aria-label="${uw ? W.scatter.uw : W.scatter.pf}"><div class="card-h"><div class="ttl"><h3>${uw ? W.scatter.uw : W.scatter.pf}${fwx('depth', W.scatter.expand)}</h3><span class="ttl-s">${uw ? W.scatter.uwSub : W.scatter.pfSub}</span></div><span class="pctl">${topSeg(uw)}</span></div>
+    <section class="card brp" id="depth" aria-label="${uw ? W.scatter.uw : W.scatter.pf}"><div class="card-h"><div class="ttl"><h3>${uw ? W.scatter.uw : W.scatter.pf}</h3><span class="ttl-s">${uw ? W.scatter.uwSub : W.scatter.pfSub}</span></div><span class="pctl">${topSeg(uw)}</span>${fwx('depth', W.scatter.expand)}</div>
       <div class="cbody"><div class="cv" id="sc"></div><div class="cnote" id="scn"></div></div></section>
   </div>`)}
   ${crow('stocks', `<div class="dg1">${tableHtml}</div>`)}`;
@@ -266,7 +267,7 @@ function patchMain(res: Res, tableHtml: string, keepScroll: boolean) {
   const dp = $('#depth', view) as HTMLElement, dh = $(':scope > .card-h', dp) as HTMLElement;
   if (dp.getAttribute('aria-label') !== (uw ? W.scatter.uw : W.scatter.pf)) {
     dp.setAttribute('aria-label', uw ? W.scatter.uw : W.scatter.pf);
-    tpl.innerHTML = `<div class="card-h"><div class="ttl"><h3>${uw ? W.scatter.uw : W.scatter.pf}${fwx('depth', W.scatter.expand)}</h3><span class="ttl-s">${uw ? W.scatter.uwSub : W.scatter.pfSub}</span></div><span class="pctl">${topSeg(uw)}</span></div>`;
+    tpl.innerHTML = `<div class="card-h"><div class="ttl"><h3>${uw ? W.scatter.uw : W.scatter.pf}</h3><span class="ttl-s">${uw ? W.scatter.uwSub : W.scatter.pfSub}</span></div><span class="pctl">${topSeg(uw)}</span>${fwx('depth', W.scatter.expand)}</div>`;
     const nh = tpl.content.firstElementChild as HTMLElement; dh.replaceWith(nh); wireTop(nh);
   }
   // the Stocks card: its head (the count, the ticker picker), the table in its box, its foot
@@ -335,8 +336,7 @@ function wireCards() {
 }
 /** the table's clicks and keys, on its box (the table inside may be drawn again: a sort) */
 function wireTable(tw: HTMLElement) {
-  const curDir = () => (UI.SORT.k ? UI.SORT.dir : shown().mode === 'uw' ? 1 : -1);
-  const sortBy = (k: string) => { if ((UI.SORT.k || 'unr') === k) UI.SORT = { k, dir: -curDir() }; else UI.SORT = { k, dir: ASC_FIRST(k, shown().mode === 'uw') ? 1 : -1 }; redrawTable(); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() };
+  const sortBy = (k: string) => { UI.SORT = clickSort(UI.SORT.filter(x => TB.cols.has(x.k)), TB.base, k, TB.text.has(k)); redrawTable(); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() };
   // a row pressed: its stock's data is asked for at once, a click's worth before the click (the user 2026-12-06: "klik
   // ticker ... lama munculnya chart"); the click asks for the same stock (only a press dragged away reads one not opened)
   tw.addEventListener('pointerdown', e => { const tr = (e.target as HTMLElement).closest('#mt tbody tr[data-t]') as HTMLElement | null; if (tr && e.button === 0) loadStock(tr.dataset.t as string) });
@@ -366,6 +366,7 @@ function redrawTable() {
   const old = $('#mt', view); if (!old) return;
   const tpl = document.createElement('template'); tpl.innerHTML = mainTable(shown());
   const nt = tpl.content.querySelector('#mt'); if (nt) old.replaceWith(nt);
+  const sn = $('#stk .snw', view); if (sn) sn.innerHTML = TB.note;
   vPaint();
 }
 /** a stock selected (a row, a dot, a window's row, the search): its row's mark, the scatters' marker, its cards, and a
@@ -380,6 +381,16 @@ export function setSel(t: string, focus = false, reveal = focus) {
   if (row) { row.classList.add('on'); row.setAttribute('aria-selected', 'true'); row.tabIndex = 0; if (reveal) row.scrollIntoView({ block: 'nearest' }); if (focus) row.focus({ preventScroll: !reveal }) }
   scattersSelect();
   if (prev !== t) drawCards();
+}
+/** EXEC-UI-CONSISTENCY 3A (UI_TABLES_LAYOUT.md T5, T6): a stock picked on a chart (a dot of Depth vs size) selects its row
+    and brings it into the table's view, two rows under the header; the table's box scrolls, never the page */
+function pickFromChart(t: string) {
+  setSel(t);
+  const row = rowEl(t), tw = $('#stk .tbl-wrap', view) as HTMLElement | null; if (!row || !tw) return;
+  const head = ($('#mt thead', tw) as HTMLElement | null)?.offsetHeight ?? 0, rr = row.getBoundingClientRect(), br = tw.getBoundingClientRect();
+  if (rr.top >= br.top + head - 0.5 && rr.bottom <= br.top + tw.clientHeight + 0.5) return;
+  const dy = rr.top - br.top - head - 2 * rr.height;
+  tw.scrollBy({ top: dy, behavior: Math.abs(dy) > 2 * tw.clientHeight ? 'auto' : 'smooth' });
 }
 /** a rail clicked: its row shut or opened (a class); the charts drawn when they open with something new */
 function toggleRow(k: string) {
@@ -432,7 +443,7 @@ function focusKey(): string | null {
 export function render(keepScroll = false) {
   if (!view) return;
   const y = view.scrollTop, fk = focusKey();
-  if (S.status !== 'ready') { lwDrop(view); view.innerHTML = statusHtml(); const b = $('.es-retry', view); if (b) b.onclick = () => void boot(S.api); if (FW) fwClose(false); return }
+  if (S.status !== 'ready') { lwDrop(view); view.innerHTML = statusHtml(); const b = $('.es-retry', view); if (b) b.onclick = () => void boot(S.api); if (FW) fwClose(); return }
   renderMain(keepScroll);
   if (FW) fwDraw();
   if (keepScroll) view.scrollTop = y;
@@ -469,11 +480,16 @@ function wire() {
   addEventListener('pointermove', rsTrack as EventListener, { passive: true });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (searchClose()) { e.preventDefault(); e.stopPropagation(); return }
-      if (rsEnd() || cusClose()) { e.preventDefault(); e.stopPropagation(); return }
-      if (menuOpen()) { bgClose(); e.preventDefault(); return }
-      if (document.querySelector('.pk')) { const b = $(PK_OWNERS); closePicker(); b?.focus(); e.preventDefault(); return }
-      if (FW) { e.preventDefault(); if (!fwEscape()) fwClose() }
+      // one Escape closes one thing: the listener of an open window (shared/expand-window.ts) is not reached by it
+      const done = () => { e.preventDefault(); e.stopImmediatePropagation() };
+      if (searchClose()) { done(); return }
+      if (rsEnd() || cusClose()) { done(); return }
+      if (menuOpen()) { bgClose(); done(); return }
+      if (document.querySelector('.pk')) { const b = $(PK_OWNERS); closePicker(); b?.focus(); done(); return }
+      if (FW) { done(); if (!fwEscape()) fwClose(); return }
+      // EXEC-UI-CONSISTENCY 3A (C6): on the page, Escape clears the inventory chart's picked layer, then the cost card's pins
+      if (UI.INVSEL) { invPick(null); done(); return }
+      if (S.SEL && pinsFor(S.SEL).size) { pinClear(S.SEL); pinSync(); done() }
       return;
     }
     // the ticker search: a letter or a digit typed outside a field, or Ctrl K / ⌘ K (search.ts opensOn)
@@ -504,9 +520,10 @@ function wire() {
     if (!tgt.closest('.pk')) closePicker();
     if (!tgt.closest('.cusp')) cusClose();
     const b = tgt.closest('.fwx[data-fw]') as HTMLElement | null; if (b) { e.stopPropagation(); fwOpen(b.dataset.fw as string) }
+    if (tgt.closest('#stk [data-sclr]')) { UI.SORT = []; redrawTable(); ($('#mt th.sort', view) as HTMLElement | null)?.focus({ preventScroll: true }) }
   });
   let rt = 0;
-  addEventListener('resize', () => { fit(); clearTimeout(rt); rt = window.setTimeout(() => render(true), 120) });
+  addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => render(true), 120) });
   addEventListener('hashchange', route);
   view.addEventListener('scroll', vScroll, { passive: true });
   if (document.fonts) document.fonts.ready.then(() => { if (S.status === 'ready') render(true) });
@@ -514,7 +531,7 @@ function wire() {
 export function start(api: PnlApi, el: HTMLElement) {
   view = el; S.api = api;
   hooks.render = (keep?: boolean) => render(!!keep);
-  hooks.select = (t: string) => setSel(t); hooks.stock = stockArrived; hooks.group = groupToggled; hooks.groups = groupsChanged;
+  hooks.select = (t: string) => pickFromChart(t); hooks.stock = stockArrived; hooks.group = groupToggled; hooks.groups = groupsChanged;
   hooks.inv = invChanged; hooks.top = topChanged; hooks.setF = setF; hooks.setFs = setFs; hooks.setCustom = setCustom;
   wire();
   return {

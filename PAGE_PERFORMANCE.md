@@ -30,7 +30,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 | A worker answer under load (20 different asks at once) | all answered, ≤ 2 s | 20 of 20 in 1.41 s | 9 of 20 refused |
 | One stock opened for the first time (its files read from storage) | ≤ 2.5 s (open: UD141) | 1.5-2.5 s | 4.0 s |
 | The same stock opened again | ≤ 400 ms | 230-310 ms | 212-346 ms |
-| The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms | 0.4-1.7 s (the page started again on every visit) |
+| The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; every open tab kept since UD202, `933c7edd`, ERRORS M655: hidden pages send nothing, 0 requests in 180 s, and cost the browser about 40 MB per Terminal, 1-6 MB per light page; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms | 0.4-1.7 s (the page started again on every visit) |
 
 ## 2. Rules
 
@@ -131,7 +131,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   load is set (a proposal for the user). Suspected, not measured: from Indonesia each of the remaining serial steps
   costs about twice this sandbox's 70-90 ms.
 - **Load audit (ERRORS M653, the user 2026-12-11: "A dan B bangun, push main digabung nanti"):** items 1, 2, 4, 5 and
-  7 are built on the session branch and not deployed (item 7, the catalogs, by the exception the user chose: UD200). Measured before (the beta `ae33353c`, scratchpad `perf/audit1.log`):
+  7 built (item 7, the catalogs, by the exception the user chose: UD200); items 1, 2, 7 and the page's half of item 5 on
+  the beta since 2026-12-11 (`2b6c51a4`); item 4 and the publisher's half of item 5 wait for the CLI upload of
+  terminal-api and the publisher (UD201). Measured before (the beta `ae33353c`, scratchpad `perf/audit1.log`):
   a reload puts 215-226 KB on the network, about 207 KB of it the shell's unchanged files; Corporate Actions is ready
   1.3-1.5 s on a reload with one main-thread task of 162-193 ms; the Radar's first visit makes 102 logo requests of
   0.65-4.9 s. Measured after, in this sandbox only (no network): the Corporate Actions fixture at 19,035 rows shows its
@@ -142,11 +144,20 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   request, medians of five): Corporate Actions shows its rows at 1,217 ms before and 700 ms after on a first visit, 1,034
   and 596 ms on a reload (2,650 and 1,434, 1,946 and 1,038 ms at 220 ms per request); a reload puts 215.2 KB on the
   network before and 6.4 KB after; the page's longest task falls from 145-162 ms to 51-74 ms (none over 50 ms on a
-  reload); every row is there at the same time as before (1,048 against 1,217 ms). Trigger: measured again on the beta
-  with `perf/audit.js` after the push of `main` the user confirms, and the numbers entered here. Left open by that build: the frame's document is still asked
-  after the session answered (one step; removing it means starting the frame before the session is known, a decision of
-  its own), and the first reads of the Screener, the Backtest and the Terminal are not page-file indexes, so they carry no
-  hint (register UD198). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
+  reload); every row is there at the same time as before (1,048 against 1,217 ms). Measured on the beta after the push
+  (`2b6c51a4`, the same `perf/audit.js`, two rounds, `perf/audit_after_all_1.log` and `_2.log`; before: `audit1.log` on
+  `ae33353c`, one round): a reload puts 9-20 KB on the network on eight of the ten pages (215-288 KB before), the
+  Terminal 87-88 KB (227 KB), Broker P&L 199-362 KB (406 KB, its own data answers); ready on a reload: Market Overview
+  543-614 ms (718), Sector 559-790 (804), Corporate Actions 754-1,011 (1,119), Broker P&L 540-542 (933), Leaderboard
+  558-563 (728). First visits vary more than the change between rounds (Market Overview 1,233-2,283 ms, Broker P&L
+  1,783-2,283 ms against 1,500 before) and are not a result. Corporate Actions still draws from the whole file on the beta
+  (its recent part 404) until the publisher is uploaded (UD201); its first-visit gain is measured after that. What that build left (register UD199, the
+  user 2026-12-11: "Go with option B"): the first reads of the Screener, the Backtest and the Terminal now start with their
+  frame's document too (`0be09280`, PAGE_LOAD_ARCHITECTURE.md section 3; on the beta, the Backtest asked its catalog 32 ms
+  after its document arrived and the Screener's catalog only after that answer, and the Terminal its four reference lists
+  130-170 ms after). On the beta since `0dffd22f`: the first read starts 3-6 ms after the frame's document (before 32-203
+  ms) and is done 100-225 ms after it (before 132-361 ms), for about 10 ms more on the document (ERRORS M653, "UD199 (b)").
+  The frame's document still waits for the session (not chosen). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
   about 1,000 bars (before EXEC-MULTI-TIMEFRAME F4c as well) and 157-203 ms on a 5m run of 8,400 bars, over the 100 ms of
   a view change; the two tabs build their per-bar series on every open. Left by the user (2026-12-10, "UD182 dan 183
@@ -155,6 +166,13 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   opens) stays in M631.
 - **The design system's new-page guide** (`.claude/skills/edge-design-system/reference/new-page.md`) does not point here
   yet; that change rebuilds its claude.ai copy (its README) and is done with the next design-system change.
+
+- **Sector Analysis expand windows (EXEC-SECTOR-WINDOWS, 2026-12-13).** Built to rules 3 and 4: a hover, a legend or a
+  splitter repaints the chart only; a pick replaces only the rows that changed (the table and its other rows stay the same
+  elements); over 160 rows only the rows in view are drawn. Guards: `apps/edge-bff/sector/tests/look/windows.mjs` XW-5 (node
+  identity; a pick paints within 100 ms) and XW-8 (windowing). Measured on the fixture only (117 stocks); the measurement at
+  the real size (rule 5) runs on the beta with `CHECK_BASE` after the beta deploy (owner: the agent of that deploy; trigger:
+  the deploy reaching SUCCESS), then entered in section 1.
 
 ## 6. Updating this document
 

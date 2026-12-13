@@ -43,6 +43,7 @@ export const W = {
     clsWait: 'Waits for the broker list with its classes',
   },
   win: { label: 'Window', sessions: 'Sessions', order: 'Order', from: 'From', to: 'To', custom: 'Custom',
+    inView: (a: number, b: number) => `${a} of ${b} stocks in the chart's view`,
     customN: (n: number, d: string) => `${n} broker session${n === 1 ? '' : 's'} · broker data to ${dShort(d)}`,
     customFixed: 'The start was after the end: the start moved to the session before the end',
     customKept: 'An empty date keeps the range as it was',
@@ -87,6 +88,8 @@ export const W = {
     signedOut: 'Your EDGE session ended. Sign in again, then open the Leaderboard.',
     offline: 'The Leaderboard could not reach EDGE. Check the connection and reload the page.',
     unavailable: 'The Leaderboard data could not be read. Try again in a minute.',
+    // UD203: the worker sleeps when nobody uses it and loads its data on the first ask; the page asks again by itself
+    warming: 'it is preparing them. After a quiet spell this takes up to a minute; the page asks again by itself.',
     notPublished: (name: string) => `The file ${name} is not in the current publication.`,
     /** a 400 refusal (C1207-C02 page side): the field in words, then the reason edge-bff relays */
     refusedWhy: (f: string, why: string) => `${FIELD[f] ?? f}: ${why}${/[.!?]$/.test(why) ? '' : '.'}`,
@@ -207,9 +210,8 @@ export const W = {
     rank: 'Accumulation rank', rankOf: (k: number, n: number) => `#${k} of ${n}`,
   },
   stockChart: {
-    legend: (cons: boolean) => `Bars: the group's net per session (green buy, red sell)${cons ? ', the last 20 sessions darker' : ''} · navy: running total · amber: close`,
     ago: (n: number) => `${n} sessions ago`, last: 'last session', last20: 'last 20 sessions', none: 'Select a stock in the table to see its sessions.',
-    nrLegend: 'Bars: the stock\'s Nego (navy) and Cash (amber) value per session · line: the Regular close of the sessions with a row',
+    nrClose: 'Close (Regular, sessions with a row)',
   },
   b1: {
     title: 'Non-regular value per session', short: (b: string, n: number) => `${b} value per session · last ${n} sessions`,

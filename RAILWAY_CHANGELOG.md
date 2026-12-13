@@ -1,5 +1,308 @@
 # Railway changelog
 
+## 2026-12-13 — EXEC-WAKE-FIXES released on dev from `f662cf50`: terminal-api retries a failed state read and names its publication, the Screener counts another publication as a skew (M661); every one-shot notice retries for 3 minutes (M662); the broker-pnl-worker reads days and prices together from a 1 GB disk cache, the pages wait 2 minutes (UD207); the live site's own code unchanged
+
+- **The user's words (2026-12-13):** "Ok, deploy" (to the three steps asked with context, after "Jadi untuk UD 207, before
+  and after-nya apa?" was answered).
+- **Before:** `main` `c25f9ff3`; terminal-api `1577ce14`, terminal-publisher `f61ee753`, idx-intraday-cron `c7b31078`,
+  stockbit-updater `ddf407a9`, postgres-memory-cron `165ce66e`, broker-pnl-worker `c9da1658`. No deployment waiting or
+  building (10:18 UTC). Railway itself redeployed Postgres at 08:52 UTC (`938482d6`, reason `vuln-remediation`), not this
+  session.
+- **1. `main` fast-forwarded** `c25f9ff3` → `f662cf50` (10:18 UTC): `edge-bff` (the beta) on `f662cf50`, deployment `510f839b` SUCCESS,
+  screener-worker `06fa42cc` SUCCESS, idx-price-cron `32af62e7` SUCCESS, fixed-income-price-cron `b4966bd5` SUCCESS
+  (rollback: the previous SUCCESS deployment of each). The beta and the live site `/ready` 200.
+- **2. CLI uploads** from a clean `git archive f662cf50` (`railway up --path-as-root`, `RAILWAY_TOKEN` unset), one at a
+  time: terminal-api `1c6438ab` SUCCESS (rollback `1577ce14`; it serves the live site too: both `/ready` 200 after it),
+  terminal-publisher `72a6fa0c` SUCCESS (rollback `f61ee753`; a cron, no run started, none running), idx-intraday-cron
+  `6e554a75` (`deploy_intraday.sh`), stockbit-updater `d32ac37b` (`deploy.sh`; a cron, no round started),
+  postgres-memory-cron `c97b0bc7` (`deploy.sh`; schedule `15,45 * * * *` unchanged), each SUCCESS.
+- **3. broker-pnl-worker:** variables set without a redeploy (`BROKER_PNL_CACHE_DIR`, `BROKER_PNL_CACHE_DIR_BYTES`,
+  `BROKER_PNL_DOWNLOAD_CONCURRENCY` changed, `RAILWAY_RUN_UID` new: the image runs as `node` and the mount is root-owned,
+  as for market-web-governor; names only here), the volume `broker-pnl-worker-cache` (`627b09bf`, 1,000 MB, sfo) attached at
+  `/cache` (its redeploy `f8159cef`), then the upload `fa9100a8` SUCCESS from the Dockerfile's paths of `f662cf50`. Its start
+  line reads `cache_dir: true`, `cache_dir_bytes: 400000000`, `concurrency: 16`; `sleepApplication` stays on.
+- **`.railway/railway.ts`:** the volume, its mount and the two new variable names declared by hand, matched against the
+  live service read back (describe-service: the volume, the mount, 26 variable names); `railway config plan` could not
+  run in this session (the installed CLI is older than the IaC package needs).
+- **CI on `main` `f662cf50`:** screener-worker red: `tests/onboarding_pointers.test.ts`, the line pointers of
+  `SCREENER_ONBOARDING.md` into `publisher.py`, `bucket.py`, `main.py` and `refresh.ts` shifted by this change; the
+  pointers moved in the next commit (records only, no service deploys from it). The other 34 runs green; edge-bff's suite
+  read to its end afterwards.
+- **Waiting:** the woken worker's load time and memory peak, measured the next time the Broker P&L page opens after a
+  sleep (ERRORS M656, ledger `errors/M656-UD207`).
+
+## 2026-12-13 — EXEC-PG-EVICT released on dev: the Postgres page cache dropped every 30 minutes without a restart; the scheduled restart off; telegram-monitor and telegram-trigger from `c2ef53be` (ERRORS M660, M443)
+
+- **The user's words (2026-12-13):** "Sync with main, check for conflicts, jika ada feel free to confirm. Jika tidak,
+  langsung deploy"; after the merge (records-only conflicts, this branch's ERRORS M657-M659 renumbered M660-M662 and
+  UD205 to UD207) and the question with context: "Ok".
+- **Before:** `main` `bd1c8a55`; postgres-memory-cron `dd5d80fc` (2026-11-30, restart at 09:45 and 20:45 WIB, cron
+  `45 2,13 * * *`); no deployment waiting or building (07:50 UTC).
+- **1. Migration** `20261212_050` on dev (DATABASE_CHANGELOG 2026-12-13): DRYRUN `23b308b7`, APPLY `6bc5232e`, read back.
+- **2. `main` fast-forwarded** `bd1c8a55` → `c2ef53be` (07:57 UTC): telegram-monitor `1e68a0e3` SUCCESS and
+  telegram-trigger `65d5bb11` SUCCESS (rollback: their previous SUCCESS deployments); edge-bff `a0eeee6b` SKIPPED (no
+  watched path), so the beta stays on its deployment `b7ef391d` and `deployed_commits.json` is unchanged; the live site
+  unchanged.
+- **3. postgres-memory-cron:** variable `PG_RESTART_TIMES_WIB` deleted (no longer read); upload `165ce66e` SUCCESS 07:58
+  UTC (rollback: `dd5d80fc`, with `45 2,13 * * *` and the variable back). The upload kept the old cronSchedule although
+  `railway.json` carries `15,45 * * * *`: set on the service (Railway MCP `update-service`) and read back
+  `15,45 * * * *` (the README now says so). `PG_RESTART_MODE` stays `apply`. `.railway/railway.ts` already declares the
+  schedule and the variables as they now are.
+- **First tick, 08:15 UTC (15:15 WIB):** `PG_RESTART {"kind": "scheduled", "work": "evict", "action": "evicted", "ms":
+  2516, "memory_gb": 1.997, "memory_after_gb": 0.25}`; Railway `railway.memory.usage` 1.66 GB (08:15 bucket) → 0.23 GB
+  (08:20); `pg_postmaster_start_time` 06:53:35 UTC before and after (no restart); both sites' `/ready` 200.
+- **Not a restart, no Postgres restart recorded.** The Telegram button "🔄 Restart Postgres" now waits for running jobs
+  (M443). Tested by its author only (RECHECK ledger `errors/M660`, `errors/M443`).
+
+## 2026-12-13 — The beta on `bd1c8a55`: smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles, the value axis at 50 ms (EXEC-SMOOTH-ALL); the live site unchanged
+
+- **The user's words (2026-12-13):** "1A 2A 3 - buat seperti module sector analysis - tab overview - panel sector x horizon 4A
+  - leave as is seperti sekarang", "B" (the value axis), then "deploy" (the deploy confirmation).
+- **Before:** the beta on `68328e04` (edge-bff `3d50c4f3`); `main` at `85a0de6e` (records, edge-bff SKIPPED); no deployment
+  waiting or building (07:37 UTC). What moved under `apps/edge-bff`: `shared/chart-zoom.ts`, `shared/smooth-nav.ts` (moved
+  from the Terminal), the Overview, Sector, Leaderboard, Broker P&L and Terminal modules, their look checks; the rest
+  records and documents (CHART_INTERACTIONS.md C15/C6a, UI_TABLES_LAYOUT.md T10).
+- **Order:** **`main` `85a0de6e` → `bd1c8a55`** (fast-forward, 07:38 UTC): **`edge-bff` (the beta) `b7ef391d`** SUCCESS
+  07:39:49 UTC (rollback `3d50c4f3`, `68328e04`). edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `bd1c8a55`, `/ready` 200. On the deployed beta (read-only): Overview Sector Performance zooms
+  its dates with the wheel in a glide (18 Sep–11 Dec → 6 Oct–19 Nov) with Reset zoom; the Breadth heatmap's cells are tiles
+  (4 px corners, 1 px card-coloured border, padding-box); the Terminal's chart takes the smooth module; no page error. Before
+  the push: unit tests of every module; look checks Sector (all, a new C15 step), Overview, Leaderboard 44, Broker P&L 116;
+  Terminal smooth_nav N1-N12, fling_check, look_check11 as the build without the change.
+- **CI:** watched after the push; reported to the user.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-12 — The beta on `68328e04`: the Terminal's smooth navigation (EXEC-TERMINAL-SMOOTH-NAV, CHART_INTERACTIONS.md C15); the live site unchanged
+
+- **The user's words (2026-12-12):** "Lihat MD terlampir, kita akan aplikasikan ini pertama-tama di terminal terlebih
+  dahulu. Yang di-copy dari sini adalah interaksinya saja. Smoothness, feel free to confirm dulu jika memang kamu perlu
+  confirm. If not, langsung proceed directly and deploy supaya saya bisa cek." (the go and the deploy confirmation).
+- **Before:** the beta on `ee0a1a3d` (edge-bff `39b52422`); `main` at `3cca3af0` (records, edge-bff SKIPPED); no deployment
+  waiting or building (22:15 UTC). What moved under `apps/edge-bff`: the Terminal (`terminal/src/app/smoothNav.ts` new,
+  `chart.ts`, `flow.ts`, `assets.ts`, `drawings.ts`, `context.ts`, `styles/terminal.css`, two test files); the rest
+  verification scripts and records.
+- **Order:** **`main` `3cca3af0` → `68328e04`** (fast-forward, 22:17 UTC): **`edge-bff` (the beta) `3d50c4f3`** SUCCESS
+  22:18:00 UTC (rollback `39b52422`, `ee0a1a3d`). edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `68328e04`, `/ready` 200. On the deployed beta's Terminal (read-only probe): one wheel
+  notch group glides the span 249 → 153 bars over about 300 ms, a throw glides on and stops, the auto-fitted price axis
+  follows in a glide, no page error. Before the push: vitest 1331; `terminal_look/smooth_nav.mjs` N1-N12 and
+  `fling_check.mjs` PASS; `look_check11.mjs` 174 passed with the same one failure and stop as the build without the change
+  (the exported data has no Broker inventory panel); read-only probes on the beta's data (axes, Ctrl box, Alt+R, Flow sync).
+- **CI:** watched after the push; reported to the user with the result.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-12 — The beta on `ee0a1a3d`: the user's UI batch 1-13 (EXEC-UI-ENHANCE-BATCH, ERRORS M658); the live site unchanged
+
+- **The user's words (2026-12-12):** "Go, sebelum deploy cek visually dan interaksi ensure tidak ada spillover effect" (the
+  go for the batch and its beta deploy after the checks).
+- **Before:** the beta on `4fe507c8` (edge-bff `483835a7`); `main` at `b7dc8a83` (records and a broker-pnl-worker Dockerfile
+  line, edge-bff SKIPPED); no deployment waiting or building (19:30 UTC). What moved under `apps/edge-bff`: the Leaderboard,
+  Broker P&L and Corporate Actions modules, the design system's canonical layer and its copies (SVG focus outline, tab
+  underline), the workspace tab strip (`shared/workspace-tabs.ts`, `static/edge-workspace.js`, `static/index.html`), the
+  look checks; the rest records.
+- **Order:** **`main` `b7dc8a83` → `ee0a1a3d`** (fast-forward, 19:33 UTC): **`edge-bff` (the beta) `39b52422`** SUCCESS
+  19:34:11 UTC (rollback `483835a7`, `4fe507c8`). Every other service of the push SKIPPED; edge-bff-live not deployed
+  (branch `live`).
+- **Checks:** the beta `/version` `ee0a1a3d`, `/ready` 200. On the deployed beta: the Leaderboard tab underline, the rank
+  chart zoomed by the wheel with the chip "PADA · #84" on the rank axis and Reset zoom, the Consistency vs strength window
+  zoomed to "230 of 457 stocks in the chart's view", Corporate Actions "Sorted by Value ↓, then Stock ↑ · Clear sort", the
+  workspace strip 48 px with the open tab 36 px (5.5/6.5 px above and below, radius 8 px) and the Terminal tab's change in
+  its right column; no page error. Before the push, on local builds with the beta's data: every module's unit tests and
+  typecheck, the look checks of the pages the design system reaches (Leaderboard 44, Broker P&L 116, Corporate Actions 52,
+  Sector, Overview, Radar) and a focus probe of 100 fields (0 failing).
+- **CI:** every run of `ee0a1a3d` green: Backend tests (run 49016683622, every job), the look-ahead gate, generated files, record statuses, the edge-bff image builds and the Backtest page smoke; the second Backend tests run of the same commit on `main` (49016842819) was cancelled by the records push `2c3e412c` (the workflow cancels an older run of the same branch), whose own runs passed on `main` with the same code (Backend tests 49020380704, look-ahead gate, generated files, record statuses).
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-12 — The beta on `4fe507c8`: one look and interaction across the EDGE pages (EXEC-UI-CONSISTENCY, ERRORS M657); the live site unchanged
+
+- **The user's words (2026-12-12):** "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK — Execute ini dulu", "Tidak, deploy semuanya langsung
+  setelah kamu pengecekan singkat secara visual all item done", then "Lanjut, deploy kalau Sector dan Screener sudah
+  selesai" (the deploy confirmation).
+- **Before:** the beta on `6c01b79f` (edge-bff `f030c161`); no deployment waiting or building (16:25 UTC). What moved
+  under `apps/edge-bff`: the shared modules (`shared/fmt.ts`, `expand-window.*`, `legend.*`, `broker-picker.css`), every
+  page module but the Terminal (its search-field CSS only), the guard `tests/test_ui_consistency.py`; the rest records.
+- **Order:** **`main` `6c01b79f` → `4fe507c8`** (fast-forward, 16:30 UTC): **`edge-bff` (the beta) `483835a7`** SUCCESS
+  16:30:58 UTC (rollback `f030c161`, `6c01b79f`). No other service's watch paths touched (screener-worker: no
+  `screener/src/core` change); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `4fe507c8`, `/ready` 200; a focus probe of every reachable typeable field on the beta
+  (10 pages): 97 fields, 0 with a dark line, outline or ring (before the deploy: 100 fields, 5 failing: Overview "Search
+  index or group", Radar, Screener ×3); Overview Market map on the beta: a tile click selects it with a shadow only and
+  "Open BBCA in Terminal" in the title row, no console error. Before the push, on local builds with the beta's data:
+  every page drawn, sort, windows, selections and legends checked, every page's unit tests and look checks passing.
+  The live site `/version` `37ef9a05`.
+- **CI:** "Record statuses follow the deploys" red on `4fe507c8` (M657's heading said "on the branch" without a commit);
+  fixed in the records commit after this deploy.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-12 — UD206 cache-eviction test: two test Postgres services in dev (made-up data), measured and removed; the market Postgres untouched (ERRORS M660)
+
+- **The user's words (2026-12-12):** "Ok go buat dua Postgres uji dan jalankan tahap 1 dan 2", then "Jika kamu menemukan
+  satu metode yang memang proven works dan easy, less risk, maka we'll go with that method instead."
+- **Created (dev, 10:55-10:57 UTC):** `pgtest-plain` (template `postgres`, image `ghcr.io/railwayapp-templates/postgres-ssl:18`,
+  the market Postgres's image; service `4036a99c`, volume `e551da33` `postgres-volume-9oN5`) and `pgtest-flanger` (community
+  template `postgres-flanger`, image `ghcr.io/housek/flanger-postgres:stable-18`; service `21c00912`, volume `c20fdd66`
+  `postgres-volume-FHMc`, its TCP proxy removed before the commit, so no public endpoint). Both 2 GB and 2 vCPU, like the
+  market Postgres's 2 GB. The staged patch held only these two services and volumes (read before `accept-deploy`).
+- **How it ran:** this session reaches no database port and no SSH (ERRORS R16), so `pgtest-plain` ran a start script
+  (variable `PGTEST_B64`, start command `bash -c ... exec tini -g -- bash /tmp/pgtest.sh`) that starts Postgres through the
+  image's own `wrapper.sh`, loads 9.5 M made-up rows (3.1 GB), fills the cache and applies each method, printing `PGTEST`
+  lines; it also loaded the same data into `pgtest-flanger` over the private network (`FLANGER_URL` a reference to its
+  `DATABASE_URL`, never printed). A `redeploy` reused the old settings (no script): a staged variable `PGTEST_RUN` plus
+  `accept-deploy` started the new start command; the same for stages 1b and 1c.
+- **Results:** ERRORS M660 "Explored 2026-12-12". In short: method 1 (posix_fadvise) works, as root and through a fixed
+  SQL function called by a non-superuser role (1,907 → 224 MB in 1.4 s, Postgres online); `memory.reclaim` and
+  `drop_caches` are refused (read-only `/sys/fs/cgroup` and `/proc/sys`); Flanger works after a one-off read and holds the
+  cache when the same data is read again.
+- **Removed (12:03-12:08 UTC):** both services (all environments) and both volumes; the dev staged patch is empty, the
+  service list holds neither. Pre-existing `Postgres-E8GM`, `DB2` and the unmounted `postgres-volume-thQL` were not
+  touched. `.railway/railway.ts` unchanged: the net live state is as before (no `config pull --force`, which rewrites the
+  whole file, M341).
+- **Cost:** two 2 GB services for about 70 minutes and 2 × 3.1 GB of volume for the same time.
+
+## 2026-12-12 — The beta on `6c01b79f` and the broker-pnl-worker uploaded with `sleepApplication`: the worker sleeps when idle and wakes when the Broker P&L or the Leaderboard opens (ERRORS M656, register UD203); the live site unchanged
+
+- **The user's words (2026-12-12):** "Ok go push main dan upload worker, kunci biarkan" (the deploy confirmation; the
+  worker's key kept, register UD184), after "(A) Biarkan seperti sekarang" (no separate live worker, register UD204).
+- **Before:** the beta on `82b891bf` (edge-bff `17609f02`), `main` at `955d006b`; the worker on `2828d612` (2026-12-08,
+  no sleep, both parts loaded at start, 0.42-0.52 GB all day). No deployment waiting or building (10:09 UTC). What moved
+  under `apps/edge-bff` (`f49dae76`): `app/wake.py Warmer`, `app/pages.py` (the page index's warm hook),
+  `app/terminal_access.py` (`WARMING`), `app/broker_pnl.py`, `app/leaderboard.py`, `shared/warming.ts`, the Broker P&L
+  and Leaderboard pages' retry, their tests; the rest records. Only edge-bff (the beta) watches those paths;
+  edge-bff-live deploys from `live` only.
+- **Order:** **`main` `955d006b` → `6c01b79f`** (fast-forward, 10:10:14 UTC): **`edge-bff` (the beta) `f030c161`**
+  SUCCESS 10:11:06 UTC (rollback `17609f02`). Every other GitHub-connected service on `main` SKIPPED (no file under their
+  watch paths). Then **`sleepApplication: true`** set on the broker-pnl-worker in dev (as `.railway/railway.ts` declares
+  it), then the **worker's CLI upload `c9da1658`** from `6c01b79f` (the Dockerfile's paths, `git archive`), SUCCESS
+  10:12:19 UTC (rollback `2828d612`).
+- **Checks:** the beta `/version` `6c01b79f`, `/ready` 200. The worker started at 10:12:17 with no part loaded
+  (`idle_poll_s` 300, `idle_drop_s` 900), healthcheck passed after one early refusal. With the admin's session: the
+  Broker P&L index made edge-bff send the warm call (`downstream_warm` SENT 0.3 s; the worker's `/v1/warm` 200, 185 ms),
+  the part loaded in 35.5 s (days 18.2 s, prices 14.6 s, build 1.7 s; rss 283 MB), and a Broker filter asked meanwhile
+  was answered 503 `WARMING` (`Retry-After: 5`) three times, then 200; the Leaderboard index sent its warm (0.1 s), its
+  part loaded in 27.0 s (312 days, all 48-bit whole numbers; rss 412 MB with both parts), and a broker group asked
+  meanwhile was answered `WARMING` six times, then 200. The idle sleep: both parts paused their poll (`broker_pnl_poll_paused` 10:21:18 UTC,
+  `leaderboard_poll_paused` 10:22:18), Railway stopped the worker at 10:26:43 (SLEEPING, about 5 minutes after its last
+  outbound call). Woken by the Broker P&L index at 10:26:54: `downstream_wake` WOKEN after 7.1 s (3 attempts), the part
+  loaded in 34.2 s, a Broker filter asked from the first second answered `WARMING` seven times, then 200 at 46.9 s after
+  the page opened (the 8th of the page's 9 asks: register UD207). The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`; it does not use the worker, ERRORS M656).
+- **Open:** register UD207 (the pages wait about 40 s for a loading worker; the load measured 27.0-35.5 s).
+- **Not changed:** no variable (the worker's idle settings are its defaults), no migration, no publisher run, no Postgres
+  restart. Rollback: the worker's `2828d612` and `sleepApplication` off, edge-bff `17609f02`.
+
+## 2026-12-11 — No deploy: the broker-pnl-worker is used by the beta alone (a correction of 2026-12-08); its idle sleep declared for UD203, not applied
+
+- **Correction (verified 2026-12-11, ERRORS M656):** the entry of 2026-12-08 says the live site "shares ...
+  broker-pnl-worker". It does not use it: edge-bff-live has no `BROKER_PNL_WORKER_URL` or `BROKER_PNL_WORKER_KEY`
+  (variable names read with the CLI), Railway shows no network flow from edge-bff-live to the worker (2026-12-05 to
+  12-11), its Broker P&L filters are answered by terminal-api, and its Leaderboard tab is beta-only
+  (`app/principal.py BETA_ONLY_PAGES`). The old entry stays as written; this line corrects it. A worker of its own for
+  the live site: register UD204.
+- **Declared, not applied:** `.railway/railway.ts` gives the broker-pnl-worker `sleepApplication: true` (UD203,
+  `f49dae76` on the session branch). Railway still runs it without sleep until the deploy the user confirms (the worker's
+  CLI upload with the setting, and edge-bff's `main` for the page side); `railway config plan` shows that one difference.
+- **Not changed:** no deployment, no variable, no restart.
+
+## 2026-12-11 — The beta on `82b891bf`: every open workspace tab keeps its page loaded (ERRORS M655, register UD202 option A); the live site unchanged
+
+- **The user's words (2026-12-11):** "Kita go with option A" (every open tab keeps its page), then "Ok push main, menu
+  kiri pilih (B)" (the deploy confirmation; the left menu kept as is).
+- **Before:** the beta on `0dffd22f` (edge-bff `46c2a195`), `main` at `eb7a496f` (records only, every service SKIPPED);
+  no deployment waiting or building (15:10 UTC). What moved under `apps/edge-bff` (`933c7edd`):
+  `shared/workspace-tabs.ts` `KEPT_LOADED = MAX_TABS`, `static/edge-workspace.js` rebuilt, the tab tests; the rest
+  records.
+- **Order:** **`main` `eb7a496f` → `82b891bf`** (fast-forward, 3 commits, 15:16 UTC): **`edge-bff` (the beta) `17609f02`**
+  SUCCESS 15:17:27 UTC (rollback `46c2a195`, `0dffd22f`). Every other GitHub-connected service on `main` SKIPPED (no file
+  under their watch paths); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `82b891bf`, `/ready` 200, the shell serves `edge-workspace.js?v=b08c7a4bf228864b` with
+  `KEPT_LOADED = MAX_TABS`. In Chromium with the admin's session (scratchpad `hint3/many_p1.js`), the user's case of 7
+  tabs (Terminal BBCA, BBRI, TLKM, Sector Analysis, Broker P&L, Leaderboard, Overview) walked in the strip from the first
+  to the last: 0 of 7 reloaded, 22-45 ms a switch, 7 frames kept (before, on `0dffd22f`: 7 of 7 reloaded, 170-292 ms,
+  4 kept). The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`, no workspace tabs there).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-11 — The beta on `0dffd22f`: the first reads of the Screener, the Backtest and the Terminal start with their frame's document (ERRORS M653 "UD199 (b)", register UD199); the live site unchanged
+
+- **The user's words (2026-12-11):** "Go with option B, Setelah itu, upload terminal API dan terminal publisher. Then
+  push to main and sync." (the deploy confirmation for the build of UD199 (b), the upload, then `main`).
+- **Before:** the beta on `2b6c51a4` (edge-bff `635dc5ff`); terminal-api and terminal-publisher uploaded first (the entry
+  below); no deployment waiting or building. What moved under `apps/edge-bff` (`0be09280`): one registry of first reads
+  (`app/shell_files.py`), the frame's document naming them only to a session that holds every capability their routes
+  require, the Screener's catalog and universe asked as a plain GET (`screener/src/api/live.ts`), and their tests; the rest
+  records. CI on `0dffd22f` (session branch): 18 runs, all green (the runs on `08ace738` were cancelled by the newer push).
+- **Order:** **`main` `2b6c51a4` → `0dffd22f`** (fast-forward, 8 commits, 14:24 UTC): **`edge-bff` (the beta) `46c2a195`**
+  SUCCESS 14:25:16 UTC (rollback `635dc5ff`, `2b6c51a4`). Every other GitHub-connected service on `main` SKIPPED (no file
+  under their watch paths); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `0dffd22f`, `/ready` 200; with the admin's session the frame's document of
+  `/screener-app/` names its five reads, `/backtest-app/` its two catalogs, `/terminal-app/` its four reference lists,
+  `/sector-app/` and `/leaderboard-app/` their indexes as before; without a session none. In Chromium (scratchpad
+  `perf/audit_hints.log`, `hint3/dbg.js`) each read is asked once, by the hint, 3-6 ms after the frame's document (before
+  32-203 ms); the frame's document takes about 10 ms longer. Right after the start the Screener's catalog answered 503
+  for 25 seconds (edge-bff starting, the known SCREENER_NOT_READY wait; the page's retry took it). The live site
+  `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-11 — terminal-api and terminal-publisher uploaded from `2b6c51a4`: logos kept in terminal-api's memory and the Corporate Actions file in parts (ERRORS M653 item 4 and the publisher's half of item 5, UD201)
+
+- **The user's words (2026-12-11):** "Gas" (to the upload, asked with context), then "Go with option B, Setelah itu,
+  upload terminal API dan terminal publisher. Then push to main and sync." (the deploy confirmation for the upload).
+- **Before:** terminal-api `c20f7474` and terminal-publisher `39bf531a` (uploads of 2026-12-10). No deployment waiting or
+  building in the project (13:46 UTC). The publisher's last run (the 12:30 UTC schedule) ended at 13:24:29 UTC
+  (`done`, mode `daily`); none running. `apps/terminal-api` and `apps/terminal-publisher` hold the same trees at `2b6c51a4`
+  (the beta) and at the session branch's head `08ace738` (`git rev-parse <commit>:apps/<service>`).
+- **How:** a clean `git archive 2b6c51a4 apps/terminal-api apps/terminal-publisher` in the scratchpad, then
+  `railway up apps/<service> --path-as-root -p <project> -e <dev> -s <service id> --detach`, one at a time (the CLI with
+  `RAILWAY_TOKEN` unset, ERRORS M589).
+- **Order:** **terminal-api `1577ce14`** SUCCESS 13:48:34 UTC (its healthcheck passed; rollback `c20f7474`), then
+  **terminal-publisher `f61ee753`** SUCCESS 13:49:12 UTC (rollback `39bf531a`). The publisher is a cron service: the upload
+  started no run; its schedule `0,30 0,1,12 * * *` and its variables are unchanged (read back).
+- **Checks:** the beta `/ready` 200 and the live site `/ready` 200 after terminal-api restarted; through the beta with the
+  admin's session the Terminal's `reference/logos` (892 logos, 40 KB gzip, served from the new terminal-api) and
+  `reference/tickers` answered 200. The publisher's half of item 5 takes effect at its next scheduled run, 00:00 UTC on
+  2026-12-12 (07:00 WIB): its module stamp changed, so that run writes `corp_actions-recent` and `corp_actions-older` beside
+  the whole `corp_actions-events` (kept for the live site); until then the beta's Corporate Actions page keeps drawing from
+  the whole file. The check after that run is the trigger of the register's open part (EXEC.md UD201).
+- **What the live site sees:** terminal-api serves both sites; the change only keeps the logo bytes in memory by their
+  content (the same bytes, fewer bucket reads). The live page (`37ef9a05`) still reads the whole Corporate Actions file,
+  which stays published.
+- **Not changed:** edge-bff, edge-bff-live, no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-11 — The beta on `2b6c51a4`: the EDGE load audit (ERRORS M653 items 1, 2, 7 and the page's half of item 5, UD198, UD200), the message box fix (M654) and the CI fixes (M652); terminal-api, terminal-publisher and the live site unchanged
+
+- **The user's words (2026-12-11):** "Ok push main" (the deploy confirmation, asked with context after the before and
+  after measurement), then "Ok 1" (UD200: the catalogs kept by the browser) and "lanjutkan." The push waited until CI on
+  the session branch's head was green.
+- **Before:** the beta on `ae33353c` (edge-bff `7f778cd5`); no deployment waiting, building or deploying; `main` behind
+  the session branch (fast-forward, 17 commits). What moved under `apps/edge-bff`: the shell's scripts named by their
+  content and kept for good, the shell's page revalidated (`077747c4`, item 1); the first reads of a page hinted (item 2);
+  the Corporate Actions page reading a recent part first and falling back to the whole file (item 5, page side); the
+  Backtest catalog with an ETag and the catalogs and the Screener universe `private, no-cache` (`2be40f19`, item 7,
+  UD200); the message box emptied at Send and given back on a refusal (`31c6e4c1`, `01861faa`, M654); the early-read
+  test and a pointer (`6ad19510`, M652); a branch test waiting for its selected row (`ac0e1baa`). The rest records and
+  documents (PAGE_LOAD_ARCHITECTURE.md, PAGE_PERFORMANCE.md, `verification/page_load/`). CI on `2b6c51a4` (session
+  branch): 19 runs, all green.
+- **Order:** **`main` `ae33353c` → `2b6c51a4`** (fast-forward, 11:42 UTC): **`edge-bff` (the beta) `635dc5ff`** SUCCESS
+  11:42:50 UTC (rollback `7f778cd5`, `ae33353c`). Every other GitHub-connected service on `main` SKIPPED (no file under
+  their watch paths); edge-bff-live not deployed (branch `live`). terminal-api and terminal-publisher are CLI uploads and
+  were not deployed by the push: item 4 (logos kept in terminal-api) and the publisher's half of item 5 (the files
+  `corp_actions-recent` and `-older`) wait for their own go (register UD201); they run `c20f7474` and `39bf531a`.
+- **Checks:** the beta `/version` `2b6c51a4`, `/ready` 200; the shell's page `private, no-cache` with an ETag, its scripts
+  `?v=<content>` `public, max-age=31536000, immutable`; a reload of Corporate Actions put 11 KB on the network (its scripts
+  and the 4.9 MB file from the browser's cache, the file revalidated with a 304 of 0.3 KB), ready in 840 ms (first visit
+  2,871 ms); the page asks `corp_actions-recent`, gets 404 (the publisher not uploaded yet) and draws its 73 events from the
+  whole file; the Backtest and Screener catalogs and the universe answered 304 of 0.3 KB on a second read; the Backtest,
+  Screener and Corporate Actions pages open with no page error (scratchpad `perf/audit_after.log`, `perf/look_after.js`).
+  The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** terminal-api, terminal-publisher, no variable, no migration, no worker, no publisher run, no Postgres
+  restart.
+
 ## 2026-12-11 — Dev jobs of the re-pull after a corporate action (PPGL, PSSI, BMAS, RDTX); the publisher's mode variable set and set back without a deployment; no Postgres restart needed
 
 - **The user's words (2026-12-11):** "PSSI, BMAS dan PPGL di tarik ulang sesuai prosedur apabila harga break. -->

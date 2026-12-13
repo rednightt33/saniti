@@ -1,8 +1,10 @@
 /* The production ScreenerApi: edge-bff /api/v1/screener/* (report API CONTRACT 8.2). Session and CSRF as the Backtest
    page (apps/edge-bff/backtest/src/api/live.ts csrf() and call(); P27 b, a third copy now, a shared module later):
    GET /api/v1/auth/session once for the token, the token on every PUT, POST and DELETE. GETs carry only the cookie.
-   Catalog and universe are conditional GETs: the page sends If-None-Match from its own pointer (report 6c.5 item 5)
-   and reads the ETag back; the house Cache-Control no-store keeps the browser's HTTP cache out.
+   Catalog and universe are kept twice: by the browser (`private, no-cache` with an ETag since UD200, revalidated on
+   every read) and by the page's own pointer (report 6c.5 item 5). They are asked as plain GETs, so the hint of the
+   frame's document is the page's own read (UD199, app/shell_files.py: a request carrying its own If-None-Match makes a
+   second one), and the answer's ETag tells the page whether its kept copy is current (`conditional`).
    Errors keep the contract's shape {"error": {code, field, message, details}}; the TEMPORARY 401/403 {"detail": ...}
    of the auth dependencies (report 8.1, ERRORS M261) is mapped the same way.
    EXEC-MU-ACCOUNTS Phase 0 (M471): the session, CSRF and that error contract are the shared module's
@@ -92,10 +94,13 @@ export function liveApi(opts: { fetchImpl?: typeof fetch } = {}): ScreenerApi {
     if (res.status === 204) return undefined as T;
     return decode<T>(await bytesOf(res, o));
   }
+  /* A plain GET (UD199): the browser revalidates its own copy (a 304 on the network, its body served from the cache),
+     and an answer whose ETag is the one the page keeps is that copy: 304 to the page, its body not read again. A server
+     304 (a page that sent its own If-None-Match through another path) is taken as it comes. */
   async function conditional<T>(path: string, etag?: string | null): Promise<Conditional<T>> {
-    const res = await send('GET', path, undefined, { etag });
+    const res = await send('GET', path);
     const tag = unquote(res.headers.get('ETag'));
-    if (res.status === 304) return { status:304, etag:tag ?? etag ?? null };
+    if (res.status === 304 || (etag && tag === etag)) { res.body?.cancel().catch(() => {}); return { status:304, etag:tag ?? etag ?? null } }
     const bytes = await bytesOf(res);
     return { status:200, etag:tag, body:decode<T>(bytes), bytes };
   }

@@ -16,11 +16,17 @@ Two mechanisms, both for every page of EDGE:
    a hint in the shell's page is not used by a frame, and a prefetched frame document is asked again):
    - the shell's page: its own scripts (they stand at the end of a 397 KB document), its session and config reads, and
      the hashed files of the page frame its address opens (`prefetch`: the browser's HTTP cache, which the frame reads);
-   - a page frame's document: the index of each page-file family the page reads (app/pages.py `routes`:
-     app.state.page_indexes), only for a session that may read it.
+   - a page frame's document: its page's first reads (`first_read`): the index of each page-file family the page reads
+     (app/pages.py `routes`), and the fixed-address answers a page asks at its start whatever its state (UD199, the user
+     2026-12-11: "Go with option B": the Backtest's catalogs, the Screener's catalog, universe, saved items and
+     watchlist, the Terminal's reference lists), each only for a session that holds every capability its route requires.
+     A hint is used only by a request the same in address, method and credentials, and not by a conditional one (measured
+     in Chromium, scratchpad `hint2/`: a page sending its own If-None-Match makes two requests), so a first read is a plain
+     GET; a page that keeps its own copy reads the answer's ETag (screener/src/api/live.ts `conditional`).
 
 Nothing here names a page: the scripts are read from index.html, the frame's files from the frame's own built
-index.html, the indexes from the routes app/pages.py registered.
+index.html, the first reads from the routes that registered them, and the capability of each from its route's own
+dependencies (`needs_of`).
 """
 import hashlib
 import re
@@ -42,6 +48,54 @@ SHELL_READS = ('/api/v1/auth/config', '/api/v1/auth/session')
 
 def fetch_hint(url):
     return f'<link rel="preload" as="fetch" crossorigin href="{url}">'
+
+
+def first_read(app, tab, url):
+    """Registers `url` (a path, with its query when the page sends one) as a first read of the page frame of `tab`: a GET
+    the page asks as soon as its script runs, at an address it knows without any state. The frame's document hints it to
+    a session that holds what its route requires (`hints`). Called beside the route, or by the page's own module."""
+    reads = getattr(app.state, 'first_reads', None)
+    if reads is None:
+        reads = app.state.first_reads = {}
+    if url not in reads.setdefault(tab, []):
+        reads[tab].append(url)
+
+
+def needs_of(app, url):
+    """The capabilities the GET route answering `url` requires: every auth.need dependency in its dependant tree
+    (principal.py tags them `edge_need`). () when no route answers it or none requires anything: no hint (fail closed).
+    Kept per address; the routes do not change after start."""
+    known = getattr(app.state, 'first_read_needs', None)
+    if known is None:
+        known = app.state.first_read_needs = {}
+    if url not in known:
+        from starlette.routing import Match
+        path = url.split('?', 1)[0]
+        needs = ()
+        for route in app.routes:
+            match, _ = route.matches({'type': 'http', 'path': path, 'method': 'GET', 'root_path': ''})
+            if match == Match.FULL:
+                found, stack = [], [getattr(route, 'dependant', None)]
+                while stack:
+                    dep = stack.pop()
+                    if dep is None:
+                        continue
+                    need = getattr(dep.call, 'edge_need', None)
+                    if need and need not in found:
+                        found.append(need)
+                    stack.extend(dep.dependencies)
+                needs = tuple(found)
+                break
+        known[url] = needs
+    return known[url]
+
+
+def hints(app, tab, holder):
+    """The first reads of `tab` this session may be named (a holder of every capability each one's route requires)."""
+    if holder is None:
+        return []
+    return [url for url in getattr(app.state, 'first_reads', {}).get(tab, ())
+            if (needs := needs_of(app, url)) and all(holder.can(n) for n in needs)]
 
 
 def with_hints(html, hints):

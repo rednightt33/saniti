@@ -5,7 +5,7 @@
    - A candle the chart has: a live change is written in place (data/liveCandles.ts planCandles): its candle, its line
      point (Price or Return) and its volume bar, with lightweight-charts' update() (historical for an earlier candle),
      and the legend when it shows that candle. No rebuild, no download.
-   - How it moves (the user 2026-12-11: "Opsi 2 ya"; CHART_INTERACTIONS.md C14, data/liveMotion.ts): the newest candle
+   - How it moves (the user 2026-12-11: "Opsi 2 ya"; CHART_INTERACTIONS.md C17, data/liveMotion.ts): the newest candle
      glides to its new values in GLIDE_MS and a new candle grows from its open; the page's own values are the real ones
      at once and the axis label reads the real price (ctx.liveReal). An earlier candle, a hidden tab and a viewer who
      asked for reduced motion get the jump.
@@ -50,7 +50,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   /* ---- a candle in place ---- */
   const same = (i: number, k: CandleChange) => { const b = ohlc[i], v = volume[i];
     return b.open === k.o && b.high === k.h && b.low === k.l && b.close === k.c && v.value === (k.v ?? 0) && !!v.none === (k.v == null) };
-  /* ---- how it moves (C14): the newest candle glides to its real values; `glide` is the one on its way ---- */
+  /* ---- how it moves (C17): the newest candle glides to its real values; `glide` is the one on its way ---- */
   let glide: { i: number; from: Shape; to: Shape; at: number } | null = null, raf = 0;
   let onWay: [number, number][] = [];                                       // [value drawn now, its real value] (ctx.liveReal)
   ctx.liveReal = v => realOf(v, onWay);
@@ -249,7 +249,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const offState = liveFeed.onState(() => { paintBadge(); countdown() });
   onDispose(() => { offBars(); offState(); own?.remove() });
 
-  /* a candle that this build added grows from its open (C14): drawn flat before the chart's first paint */
+  /* a candle that this build added grows from its open (C17): drawn flat before the chart's first paint */
   const id = `${SYMBOL}|${tf}`, newestKey = ctx.dates[ctx.N - 1] || '', grows = !!newestSeen && newestSeen.id === id && newestKey > newestSeen.key
     && newestKey > live.storedLast && !still() && !(ctx.displayMode === 'return' && ctx.N === 1);
   newestSeen = { id, key:newestKey };

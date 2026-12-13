@@ -5,46 +5,31 @@
    formulas.md, the logic.js line numbers there), with the decisions of CONTRACT section 1 (periods E, no EMA20 C1, weights D1). */
 import type { Breadth, Day, Meta, N, SectorInfo, Series, StocksFile } from './types.ts';
 import { companyName } from '../../shared/company-name.ts';   // UD71: a name "Pt …" shows as "PT …"
+import { MINUS, cls as signCls, num, pct, price, rp, sign } from '../../shared/fmt.ts';
+import { sortClick, type SortKey } from '../../shared/table-sort.ts';
 export type { N };
 
-/* ===================== numbers and dates (en-US digits, U+2212 minus; the design system's formats) ===================== */
-export const MINUS = '−';
-const NB = ' ';
-export const sign = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '');
+/* ===================== numbers and dates (en-US digits, U+2212 minus; the design system's formats) =====================
+   The formats are the shared ones (apps/edge-bff/shared/fmt.ts, EXEC-UI-CONSISTENCY decision 7, the user 2026-12-12:
+   "7 OK"): a value that rounds to zero prints no sign ("0.00%"). The page adds its units, a figure's colour as printed
+   (check 2 BD2-4) and the distance that keeps its minus (check 1 BD-12). */
+export { MINUS, num, pct, price, rp, sign };
+const NB = '\u00a0';
 const fin = (v: N | undefined): v is number => v != null && Number.isFinite(v);
-/** "+1.23%" */
-export const pct = (v: N | undefined, d = 2) => (!fin(v) ? '—' : sign(+v.toFixed(d) === 0 ? 0 : v) + Math.abs(v).toFixed(d) + '%');
-/** "+1.23 pp" (percentage points) */
-export const pp = (v: N | undefined, d = 2) => (!fin(v) ? '—' : sign(+v.toFixed(d) === 0 ? 0 : v) + Math.abs(v).toFixed(d) + ' pp');
-/** a signed number without a unit; a value that rounds to 0 has no sign */
-export const ppx = (v: N | undefined, d = 1) => (!fin(v) ? '—' : +Math.abs(v).toFixed(d) === 0 ? (0).toFixed(d) : sign(v) + Math.abs(v).toFixed(d));
+/** up or down as the figure is printed with `dp` decimals (the shared percent and points print 2 by default): a value
+    printed "0.00%" has no colour (check 2 BD2-4: the colour came from the unrounded value). `null` keeps the unrounded
+    sign, for pctSigned's "−0.0%" (check 1 BD-12) */
+export const cls = (v: N | undefined, dp: number | null = 2) => signCls(!fin(v) ? null : dp == null ? v : +v.toFixed(dp));
 /** "+1.2%" that keeps the sign of a value that rounds to zero ("−0.0%"), so a distance agrees with its status (check 1
-    BD-12: a close just under its EMA read "0.0%" on a row marked Below) */
-export const pctSigned = (v: N | undefined, d = 1) => (!fin(v) ? '—' : (v > 0 ? '+' : v < 0 ? MINUS : '') + Math.abs(v).toFixed(d) + '%');
-/** a number with a minus sign and no plus ("0.92", "−0.14") */
-export const fnum = (v: N | undefined, d = 2) => (!fin(v) ? '—' : (v < 0 && +Math.abs(v).toFixed(d) !== 0 ? MINUS : '') + Math.abs(v).toFixed(d));
-/** an index level or a price with thousands commas */
-export const level = (v: N | undefined, d = 2) => (!fin(v) ? '—' : (v < 0 ? MINUS : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
-/** up or down as the figure is printed with `dp` decimals (pct and pp print 2 by default): a value printed "0.00%" has no
-    colour (check 2 BD2-4, the same mechanism as the heat cells: the colour came from the unrounded value). `null` keeps
-    the unrounded sign, for pctSigned's "−0.0%" (check 1 BD-12) */
-export const cls = (v: N | undefined, dp: number | null = 2) => { if (!fin(v)) return ''; const r = dp == null ? v : +v.toFixed(dp); return r > 0 ? 'up' : r < 0 ? 'down' : '' };
+    BD-12: a close just under its EMA read "0.0%" on a row marked Below): the shared percent with that sign */
+export const pctSigned = (v: N | undefined, d = 1) => { const t = pct(v, d); return fin(v) && v !== 0 && !/^[+−]/.test(t) ? sign(v) + t : t };
+/** "+1.23 pp" (percentage points): the shared percent with its unit */
+export const pp = (v: N | undefined, d = 2) => (!fin(v) ? '—' : pct(v, d).slice(0, -1) + ' pp');
+/** a signed number without a unit ("+1.2", "−0.4", "0.0" for exactly 0): the shared percent without its unit */
+export const ppx = (v: N | undefined, d = 1) => (!fin(v) ? '—' : pct(v, d).slice(0, -1));
 /** up or down of a figure as printed by a format function: its own sign when it prints one ("+1.2 pp", "−0.4%"), none
     when every digit it prints is 0 ("0.0 pp"), else the value's sign ("▲3", "0.92") */
 export const clsText = (v: N | undefined, t: string) => (/^\+/.test(t) ? 'up' : /^[−-]/.test(t) ? 'down' : /\d/.test(t) && !/[1-9]/.test(t) ? '' : cls(v, null));
-function scaled(a: number, decimals: (unit: string) => number): string | null {
-  for (const [u, f] of [['T', 1e12], ['B', 1e9], ['M', 1e6]] as const) {
-    const x = a / f, d = decimals(u), r = Number(x.toFixed(d));
-    if (r >= 1) return r.toFixed(d) + u;
-  }
-  return null;
-}
-/** Rupiah: "Rp 8.15T", "Rp 116.6B", "Rp 4.2M" (the Overview's rp) */
-export function rp(v: N | undefined, signed = false) {
-  if (!fin(v)) return '—';
-  const a = Math.abs(v), s = signed ? sign(v) : v < 0 ? MINUS : '';
-  return s + 'Rp ' + (scaled(a, u => (u === 'T' ? 2 : 1)) ?? Math.round(a).toLocaleString('en-US'));
-}
 /** A share count: "1.2B", "35.6M", "820K" */
 export function shares(v: N | undefined) {
   if (!fin(v)) return '—';
@@ -412,35 +397,35 @@ export function squarify<T>(items: { v: number; o: T }[], x: number, y: number, 
   return out;
 }
 
-/* ===================== the shared multi-column sort (logic.js L563-576) ===================== */
-/** a level: [key, dir, first dir]; dir 1 = high to low for numbers, A to Z for text */
-export type Level = [string, number, number?];
-export const MAX_LEVELS = 3;
-export const ascending = (dir: number, txt: boolean) => (txt ? dir > 0 : dir < 0);
-export function msCmp(p: any, q: any, L: Level[], txt: Record<string, any> = {}): number {
-  for (const [k, dir] of L) {
+/* ===================== the header sort (UI_TABLES_LAYOUT.md T9, shared/table-sort.ts) =====================
+   EXEC-UI-CONSISTENCY decision 1A (the user 2026-12-12): the shared rule of a header click (`sortClick`, multiple: a column
+   added, turned round, taken out; at most three) and its mark (`sortMark`). A table of this page has a default order (its
+   `def`, shown with its mark while the viewer set none); the page adds only what the shared rows sort lacks: a missing
+   value goes last whichever way a column runs, and rows equal on every key keep the default order. */
+export type { SortKey };
+/** the order a table shows: the viewer's keys, else its default */
+export const sortKeys = (keys: SortKey[], def: SortKey | null): SortKey[] => (keys.length ? keys : def ? [def] : []);
+/** a header click. The first click on the column of the default order turns that order round (it is already shown) */
+export const sortTap = (keys: SortKey[], k: string, text: boolean, def: SortKey | null): SortKey[] =>
+  sortClick(!keys.length && def && def.k === k ? [def] : keys, k, text);
+function cmp(p: any, q: any, L: SortKey[]): number {
+  for (const { k, dir } of L) {
     const a = p[k], b = q[k];
     if (a == null && b == null) continue;
     if (a == null) return 1;
     if (b == null) return -1;
-    const c = txt[k] ? dir * String(a).localeCompare(String(b)) : -dir * (a - b);
-    if (c) return c;
+    const c = typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b;
+    if (c) return c * dir;
   }
   return 0;
 }
-export const msSort = <T>(rows: T[], SK: Level[], txt: Record<string, any> = {}, def: Level | null = null): T[] =>
-  rows.sort((p, q) => msCmp(p, q, SK.length ? SK : def ? [def] : [], txt) || (SK.length && def ? msCmp(p, q, [def], txt) : 0));
-/** a header click: a new column joins as the next level (the oldest drops past 3); again reverses; a third time removes */
-export function msClick(SK: Level[], key: string, def: Level | null): void {
-  const ix = SK.findIndex(x => x[0] === key);
-  if (ix < 0) {
-    const d0 = !SK.length && def && def[0] === key ? -def[1] : 1;
-    if (SK.length >= MAX_LEVELS) SK.shift();
-    SK.push([key, d0, d0]);
-  } else if (SK[ix][1] === (SK[ix][2] ?? 1)) SK[ix][1] = -SK[ix][1];
-  else SK.splice(ix, 1);
-}
-export const msKeep = (SK: Level[], ok: (k: string) => boolean) => { for (let i = SK.length - 1; i >= 0; i--) if (!ok(SK[i][0])) SK.splice(i, 1); return SK };
+/** the rows in the table's order (in place): the keys, then the default order */
+export const sortBy = <T>(rows: T[], keys: SortKey[], def: SortKey | null = null): T[] =>
+  rows.sort((p, q) => cmp(p, q, sortKeys(keys, def)) || (keys.length && def ? cmp(p, q, [def]) : 0));
+/** the keys still shown by the table (a column gone with another period, benchmark or view drops out) */
+export const sortKeep = (keys: SortKey[], ok: (k: string) => boolean) => keys.filter(x => ok(x.k));
+/** a stored order read from the address: keys of the shared shape only (an address of the old [key, dir] levels drops) */
+export const sortValid = (v: unknown): v is SortKey[] => Array.isArray(v) && v.length <= 3 && v.every(x => !!x && typeof x === 'object' && typeof (x as SortKey).k === 'string' && ((x as SortKey).dir === 1 || (x as SortKey).dir === -1));
 
 /* ===================== the files of one date, arranged for the cards ===================== */
 export interface Row {
@@ -523,4 +508,65 @@ export function makeData(meta: Meta, series: Series, day: Day): Data {
     ytd: (end = E) => ytdBase(dates, end),
     industries: sec => indOf.get(sec) || [],
   };
+}
+
+/* ===================== EXEC-SECTOR-WINDOWS: a sector's basket and each stock's contribution =====================
+   SECTOR_FORMULAS.md section 3 (the user 2026-12-13, "SW1 A"): over the sessions a..b of the series, a stock's weight at the
+   start is its share of the sector's weight on session a (CONTRACT 3.4 `weight`), renormalised over the members with a
+   close on a and on b; the basket return is the sum of share x return and a stock's contribution its share x return, so
+   the contributions add up to the basket return. A file without the shares (an older publication) takes the day file's
+   weights of the page's date instead (`from` = 'day'), and the page says so. */
+export interface Contribution { t: string; s: number; r: number; c: number }
+export interface Basket { rows: Map<string, Contribution>; ret: N; from: 'history' | 'day' | 'none' }
+export function basket(f: StocksFile, dates: string[], a: number, b: number, dayWeight?: (t: string) => N): Basket {
+  const ix = new Map(f.dates.map((d, i) => [d, i])), ia = ix.get(dates[a]), ib = ix.get(dates[b]);
+  const rows = new Map<string, Contribution>();
+  if (ia == null || ib == null) return { rows, ret: null, from: 'none' };
+  const hist = Array.isArray(f.weight) && f.weight.length === f.ticker.length;
+  const from: Basket['from'] = hist ? 'history' : dayWeight ? 'day' : 'none';
+  const parts: { t: string; w: number; r: number }[] = [];
+  f.ticker.forEach((t, k) => {
+    const c = f.close[k], p0 = c?.[ia], p1 = c?.[ib];
+    if (!fin(p0) || !fin(p1) || p0 <= 0) return;
+    const w = hist ? f.weight![k]?.[ia] : dayWeight ? dayWeight(t) : null;
+    if (!fin(w) || w <= 0) return;
+    parts.push({ t, w, r: (p1 / p0 - 1) * 100 });
+  });
+  const tot = parts.reduce((q, x) => q + x.w, 0);
+  if (!tot) return { rows, ret: null, from };
+  let ret = 0;
+  for (const x of parts) { const s = (x.w / tot) * 100, c = (s * x.r) / 100; ret += c; rows.set(x.t, { t: x.t, s, r: x.r, c }) }
+  return { rows, ret, from };
+}
+/** a stock's closes on the series dates (the sector file's dates may be the same publication's: aligned by date) */
+export function closesOn(f: StocksFile, dates: string[], t: string): N[] {
+  const k = f.ticker.indexOf(t); if (k < 0) return dates.map(() => null);
+  const ix = new Map(f.dates.map((d, i) => [d, i])), row = f.close[k] || [];
+  return dates.map(d => { const i = ix.get(d); return i == null ? null : row[i] ?? null });
+}
+/** label placement (CHART_INTERACTIONS.md C10, the user 2026-12-13 "agar tulisan tidak tumpang tindih"): the chosen labels
+    first, then the larger dots; each takes the first of eight places around its dot that touches no placed label and no
+    other dot inside `bounds` and none of the `fixed` boxes (a chart's own names, such as its quadrants); a chosen label
+    always shows (on its right), another with no free place is left out */
+export interface LabelIn { x: number; y: number; r: number; text: string; strong: boolean; w: number }
+export interface LabelOut { i: number; x: number; y: number }
+export function placeLabels(items: LabelIn[], bounds: { x0: number; y0: number; x1: number; y1: number }, fixed: { x0: number; y0: number; x1: number; y1: number }[] = []): LabelOut[] {
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = [...fixed], out: LabelOut[] = [];
+  const dots = items.map(d => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
+  const hit = (b: typeof placed[0], list: typeof placed) => list.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+  items.map((d, i) => ({ d, i })).sort((a, b) => Number(b.d.strong) - Number(a.d.strong) || b.d.r - a.d.r).forEach(({ d, i }) => {
+    const w = d.w, h = 13, g = d.r + 4;
+    const cand: [number, number][] = [[g, -h / 2], [-g - w, -h / 2], [-w / 2, -g - h], [-w / 2, g], [g * 0.7, -g * 0.7 - h], [g * 0.7, g * 0.7], [-g * 0.7 - w, -g * 0.7 - h], [-g * 0.7 - w, g * 0.7]];
+    const others = dots.filter((_, j) => j !== i);
+    let box = null as typeof placed[0] | null;
+    for (const [dx, dy] of cand) {
+      const b = { x0: d.x + dx, y0: d.y + dy, x1: d.x + dx + w, y1: d.y + dy + h };
+      if (b.x0 < bounds.x0 || b.x1 > bounds.x1 || b.y0 < bounds.y0 || b.y1 > bounds.y1) continue;
+      if (!hit(b, placed) && !hit(b, others)) { box = b; break }
+    }
+    if (!box && d.strong) box = { x0: d.x + g, y0: d.y - h / 2, x1: d.x + g + w, y1: d.y + h / 2 };
+    if (!box) return;
+    placed.push(box); out.push({ i, x: box.x0, y: box.y0 + 10 });
+  });
+  return out;
 }

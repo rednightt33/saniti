@@ -31,7 +31,7 @@ from .errors import Refusal, words
 from .principal import Principal, owner_principal
 from .allow import NOTHING, context_of, named
 from .rights import catalog_for, refuse_context, rights_of
-from .shell_files import not_modified
+from .shell_files import first_read, not_modified
 
 OWNER_TRIAL_DAYS = 90        # contract.ts OWNER_TRIAL_DAYS (K6 a)
 from .store import StoreError
@@ -1464,6 +1464,12 @@ class Backtests:
         @app.exception_handler(BacktestError)
         async def backtest_error(_, exc):
             return JSONResponse(status_code=exc.status, content={'error': exc.error})
+
+        # UD199 (the user 2026-12-11: "Go with option B"): the page asks its catalog and, after its first draw, the
+        # Screener's (backtest/src/app.ts, api.screenerCatalog), one after the other; hinted, both start with the frame's
+        # document (app/shell_files.py), each for a session holding what its route requires
+        first_read(app, 'backtest', '/api/v1/backtests/catalog')
+        first_read(app, 'backtest', '/api/v1/screener/catalog')
 
         @app.get('/api/v1/backtests/catalog')
         async def catalog(request: Request, owner: str = Depends(identity)):

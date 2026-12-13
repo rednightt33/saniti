@@ -2719,7 +2719,7 @@ change yet.
 - **Lesson for new data:** sumber yang dipakai halaman (Vite) dan layanan Node dimuat dengan aturan yang sama di
   keduanya, dan tes konsumen menjalankan perintah image yang sebenarnya.
 
-### M250 — Backtest gagal `DATA_INTEGRITY` selama publisher berjalan: file ditimpa di kunci yang sama, manifest lama masih dilayani (2026-10-27)
+### M250 — Backtest gagal `DATA_INTEGRITY` selama publisher berjalan: file ditimpa di kunci yang sama, manifest lama masih dilayani (2026-10-27; fixed; checked on live logs 2026-12-12)
 
 - **Symptom:** E2E dev 2026-10-27 13:00:31 UTC berhenti di langkah pertama: katalog backtest dijawab 424
   `DATA_INTEGRITY` "IHSG price price has more than the 42106 bytes its manifest says." Diulang 13:07 UTC, setelah
@@ -2787,6 +2787,21 @@ change yet.
   berikutnya setelah grace. TEMPORARY sampai terverifikasi: E2E dan pengukuran backtest tetap di luar run publisher.
   Run 00:30 UTC 2026-10-28 crash di tahap perencanaan, sebelum cleanup dan sebelum tulis pertama (M263), jadi belum
   memverifikasi apa pun; cek di atas berlaku untuk run pertama dengan kode ini yang selesai.
+- **Checked 2026-12-12 (asked by the user: "Boleh cek apakah kedua masalah ini sudah solve", with M443):** the mechanism
+  is gone from the code and the readers saw no torn file in 30 days.
+  1. Code at `9d09b1d2`: `apps/terminal-publisher/publisher.py` `content_key` (`:990`), `store` (`:1890`),
+     `delete_replaced` (`:2908`, the previous publication's files deleted only `TERMINAL_DELETE_AFTER_SECONDS` after the
+     new `state.json`), `collect_garbage` (`:2983`, `GC_GRACE_SECONDS` 3600 at `:841`); its docstring
+     (`:166-176`): files before the manifest that names them, manifests and indexes before `state.json`, and an object
+     is never written again with other bytes.
+  2. Live runs on dev wrote while the pages and workers read: 2026-12-10 10:16 UTC 1,824 files, 10:58 UTC 3,421 files;
+     2026-12-11 10:15 UTC 1,874 files, 10:58 UTC 3,461 files; the daily cleanup logged `gc` deleted 0 (2026-12-10 and
+     -11 00:38-00:56 UTC, 2026-12-12 00:43 UTC).
+  3. Railway logs, 2026-11-12 to 2026-12-12 (the plan keeps 30 days): no `DATA_INTEGRITY` from the backtest-worker (103
+     `job_end` lines), edge-bff, edge-bff-live or terminal-api; the only two are the Screener's cross-check on waking,
+     another mechanism (M661).
+  So the status is FIXED. The B6 windows that followed from it (no deploy, manual run or restart during the publisher's
+  runs) stay: they also keep a restart off a running publisher (M443).
 - **Lesson for new data:** objek yang dirujuk metadata (sha256, ukuran) tidak ditimpa di kunci yang sama; kunci yang
   memuat hash isinya membuat setiap cache metadata aman.
 
@@ -8071,7 +8086,7 @@ in its staleness check.
   by the manual mode `overview` (AGENTS.md, after a large update, step 4; OVERVIEW_FORMULAS.md section 13).
 - **Lesson:** a cached output is keyed on the content of what it read, at least for the part of history that loaders
   still write; a file that refers to another file by position is rebuilt whenever that file's order changes.
-### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed)
+### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed; fixed at the user's request of 2026-12-12 in `f53aa135`, released on dev 2026-12-13 with EXEC-PG-EVICT (postgres-memory-cron `165ce66e`); tested by its author only)
 
 - **Symptom (found while planning EXEC-INDEX-GROUP-HISTORY stage 6, nothing broke):** a multi-hour job on
   orc-test-runner (the index and group fill, about 3 hours) would overlap the 13:45 UTC run of postgres-memory-cron.
@@ -8088,6 +8103,28 @@ in its staleness check.
   `idle in transaction`, or while a job holds a declared session lock (one advisory lock key that long jobs take);
   the refusal message names the session's application_name and start time.
 - **Status:** KNOWN, not fixed (user 2026-11-16: "Ya udah, masukin aja ke known error. Tidak usah diperbaiki."). Long jobs keep the mitigation: start them after a scheduled restart (09:45 / 20:45 WIB) or far from it, and make them resumable.
+- **Re-checked 2026-12-12 (asked by the user with M250):** still KNOWN, not fixed (the user's decision of 2026-11-16
+  stands). The publisher is exposed too, not only long backfills: besides its cron ticks (00:00-01:30 and 12:00-12:30
+  UTC, inside B6) it runs whenever a loader finishes (EXEC-PUBLISH-FLOW: telegram-monitor presses Run Now,
+  `apps/telegram-monitor/telegram_monitor.py:50-51`), for example 2026-12-11 at 10:03-10:15, 10:40-10:58, 11:10-11:20,
+  13:14-13:24, 23:01-23:14 and 23:24-23:36 UTC, and 2026-12-10 07:59-08:09 UTC (`done` lines). The restart's cron guard
+  sees only cron ticks (`restart_postgres.py` `crons_due`), not those runs, and its statement guard sees one instant; the
+  run of 13:14-13:24 UTC ended 21 minutes before the 13:45 UTC restart. If a restart cut a publisher run, the run fails
+  and the pages keep the previous publication whole (M250: `state.json` is written last and no object is overwritten);
+  the next run publishes. A cache eviction (register UD206, option 1) drops no connection, so it is not exposed; with
+  the scheduled restart turned off only the manual Telegram restart would remain, timed by a person.
+- **Solution (the user 2026-12-12, reversing "Tidak usah diperbaiki": "Should take into M443 to ensure that restart tidak
+  beririsan dengan trigger masalah M443. Tombol restart manual juga... Restart manual setelah that JOB besar selesai";
+  EXEC-PG-EVICT, `f53aa135`, on the branch):** the scheduled restart is gone (the cache is dropped instead, M660) and the
+  restart after a large update is replaced by the cache drop, so only the Telegram button restarts. Its guard reads the
+  work that pauses (`scripts/restart_postgres.py` `ACTIVITY_SQL`): a session idle in a transaction, a session holding an
+  advisory lock (the publisher's run lock, a loader's write lock, a backtest slot, `db_long_job`), a Stockbit round
+  RUNNING with a fresh heartbeat; it waits up to 60 minutes for them, then refuses with the reason. A reading role that
+  cannot see the other sessions (pgweb) is refused outright (`activity_unreadable`: it would see no job), and `--force`
+  no longer skips a job guard. Every `run_job.sh` job declares itself (`scripts/onboarding/declare_job.py` holds the
+  shared `db_long_job` for its life). Does not cover: a long job started outside `run_job.sh` that holds no advisory
+  lock and no open transaction (AGENTS.md now asks it to declare itself). Tested by its author only (ledger row
+  `errors/M443`).
 - **Lesson:** a guard that checks one instant cannot see work that pauses; work that must not be cut declares itself.
 
 ### M444 — The independent Feature 06 check refused an exact value: running float sums near zero (2026-11-15, fixed)
@@ -9238,7 +9275,353 @@ in its staleness check.
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
 
-### M654 — The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on the session branch `ce11faea`; fixed on the session branch, not deployed, tested by its author only)
+### M662 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; minor; fixed in `90f2ca93`, on dev since 2026-12-13: main `f662cf50` and the uploads of terminal-publisher `72a6fa0c`, idx-intraday-cron `6e554a75`, stockbit-updater `d32ac37b`, postgres-memory-cron `c97b0bc7`; tested by its author only)
+
+- **Symptom:** Railway logs of terminal-publisher, 2026-11-12 to 2026-12-12: `broker_behind_notify_failed` 58,
+  `basis_notify_failed` 36, `publication_notify_failed` 3, nearly all `attempt=1` with `URLError`; one "Basis harga
+  lawan data broker" notice failed all three attempts on 2026-12-03 23:17-23:18 UTC and was not sent.
+- **Root cause (suspected, not verified):** telegram-monitor sleeps when idle (its latest deployment `SLEEPING` on
+  2026-12-12) and the first call over the private network fails while it wakes; the publisher retries three times with
+  2, 4 and 8 s pauses (`apps/terminal-publisher/publisher.py:3653-3661`), and on 2026-12-03 the wake took longer. Check:
+  telegram-monitor's start times against the failures.
+- **Same mechanism elsewhere (not checked):** every service that calls telegram-monitor over the private network, among
+  them the loaders' completion notices that make telegram-monitor start the publisher (EXEC-PUBLISH-FLOW); a lost one
+  would leave the publication to the next run.
+- **Investigated 2026-12-13:**
+  - *Verified:* telegram-monitor sleeps about 10 minutes after its last request (`.railway/railway.ts`
+    `sleepApplication: true`; 2026-12-04 00:04:10 last request, 00:14:12 `Stopping Container`). A notice to it while it
+    sleeps fails at once and wakes it: 2026-12-12 00:43:20.528 `basis_notify_failed attempt=1 URLError`, 00:43:20.655
+    telegram-monitor `Starting Container`, 00:43:23 the second attempt sent. That is the pattern of the 95 first-attempt
+    failures: harmless, the second attempt passes.
+  - *Verified:* the one lost notice was different: on 2026-12-03 telegram-monitor started at 23:00:30 UTC, served its
+    last request at 23:04:43, and the publisher's three attempts at 23:17:14, 23:17:54 and 23:18:34 each waited about
+    30 s and failed (`URLError`), with no request served and no container start logged until 2026-12-04 00:04:02.
+  - *Suspected:* a request that arrives while Railway is putting the service to sleep (about 10 minutes after its last
+    request) is neither served nor wakes it; the publisher's retry window (3 attempts, 2-4 s apart plus their timeouts,
+    80 s in all) ended inside that transition. Check: the next lost notice's times against the service's stop line.
+  - *Verified, the important part:* the loaders' completion signals that start the publisher were never lost in 30
+    days: every price run (29), fixed-income run (62) and intraday request (21) that changed data has its
+    `terminal_publish_signal` row, all `TRIGGERED`.
+  - *General class:* every caller of a service that sleeps, over the private network: the publisher's notices, the
+    loaders' notices (price, fixed income, intraday, Stockbit), postgres-memory-cron's reports.
+  - *Fix options (asked, register UD209):* (a) telegram-monitor does not sleep (one setting covers every caller; about
+    105 MB awake, about $1 a month); (b) every caller retries over a window longer than a sleep transition (about 3
+    minutes, one shared rule in five places).
+- **Fix (EXEC-WAKE-FIXES, the user 2026-12-13: "(b) coba ulang ±3 menit di setiap pengirim?"), commit `90f2ca93`:**
+  every sender that sends once and ends tries again after each wait of one schedule, `NOTIFY_RETRY_DELAYS` (2, 4, 8,
+  15, 30, 60, 60 s: 179 s, 8 tries): `apps/terminal-publisher/publisher.py` `post_notify`, `apps/idx-price-cron/price_update.py`
+  `notify_telegram_monitor` (also the intraday job's monitoring notice), `apps/idx-price-cron/intraday_update.py`
+  `request_publication`, `apps/fixed-income-price-cron/fixed_income_update.py`, `apps/stockbit-updater/updater.py`
+  `notify`, `scripts/restart_postgres.py` `notify`. `TELEGRAM_NOTIFY_ATTEMPTS` is no longer read (the variable stays on
+  Railway, unused). A try that reached telegram-monitor before its answer was lost is not sent twice: telegram-monitor
+  keeps each (source, execution_id) once (`Telegram_Notification_Log` and `terminal_publish_signal`, `ON CONFLICT`).
+  `scripts/tests/test_notify_retry.py` locks the schedule in every sender, checks the loop waits it and stops after it,
+  and fails when a new file reads `TELEGRAM_NOTIFY_URL` without joining the senders or saying why not (the
+  feature-04-worker's outbox and the three queue alarms retry on their own; edge-bff's support relay answers a person
+  at once).
+  - *Covers:* every one-shot notice and publish request to telegram-monitor, today's and a new one (the test).
+  - *Does not cover:* a notice that still fails after 3 minutes (logged as before; the publish requests are also caught
+    by the 07:30 WIB safety run); a sender that holds a lock while it retries waits up to 3 minutes longer (the
+    publisher's `waiting` notice is sent while it holds its run lock; the next Run Now is skipped as a duplicate run
+    meanwhile).
+- **Status:** FIXED in `90f2ca93`, on dev since 2026-12-13 (RAILWAY_CHANGELOG 2026-12-13 EXEC-WAKE-FIXES: `main`
+  `f662cf50` for idx-price-cron and fixed-income-price-cron, the uploads of the publisher, idx-intraday-cron,
+  stockbit-updater and postgres-memory-cron).
+  Tested by its author only (ledger `errors/M662`).
+- **Lesson:** a caller of a service that sleeps needs a retry longer than that service's wake.
+
+### M661 — The Screener refused its first refresh after waking, twice: the price file disagreed with the per-ticker manifests (2026-12-12; found while checking M250; fixed in `1a5d9270`, on dev since 2026-12-13: terminal-api `1c6438ab`, screener-worker `06fa42cc` from `f662cf50`; tested by its author only)
+
+- **Symptom:** screener-worker logs: 2026-11-26 14:43 UTC `REFRESH_FAILED` `DATA_INTEGRITY` field `price`, mismatches
+  37 (publication 2026-11-26 12:06 UTC); 2026-11-28 09:13 UTC the same with 901 mismatches (price file from its disk
+  cache). Both on the first refresh after a wake (`start`, `refresh`, `REFRESH_FAILED`, then `swap` within five
+  minutes, `stop`); `retry_in_ms` 60000, `keeping_previous` false, so the Screener answered "not ready" for a minute or
+  two. No publisher run between 12:15 and 14:45 UTC on 2026-11-26.
+- **What the check is:** `apps/screener-worker/src/refresh.ts` `crossCheck` (`:537-549`) compares each ticker of the
+  cross-section price file (rows, last date) with terminal-api's `/manifest` of that ticker.
+- **Root cause (not verified):** a skew at start-up between the price file the worker loads and the per-ticker manifests
+  terminal-api serves; not M250 (no bytes differ from their announcement). Check that would confirm it: the first five
+  tickers the refusal names (its message) against that publication's `state.json` and terminal-api's manifest cache at
+  that minute, on the next occurrence.
+- **Investigated 2026-12-13 (the user: "selidiki M661 dan M662 dulu"):**
+  - *Verified:* the refusal of 2026-11-28 09:13:43 UTC named the publication of 2026-11-27 01:57:08 (its `published_at`,
+    the price file served from the worker's disk cache by that publication's sha256), although the publication of
+    2026-11-28 00:34:50 had been out for 8.5 hours; the retry at 09:14:35 named 00:34:50, downloaded the new price file and
+    passed. So terminal-api's `/state` answered an old publication while its `/manifest` answers were new: 901 of 951
+    tickers disagreed. terminal-api runs two processes (`apps/terminal-api/Dockerfile` `--workers 2`; its log starts
+    `server process [3]` and `[4]`), each with its own state and manifest cache (`apps/terminal-api/app/bucket.py`
+    `_fresh`, `:163-179`): `state.json` is read again at most every 60 s, and a read that fails keeps the previous state
+    silently (`:174-176`, no log), with the manifests cached under it. `state.json` and `manifest/{ticker}.json` are
+    fixed keys the publisher overwrites (M250 keeps content keys for data files only). The bucket does fail reads at
+    times: 6 of the Screener's 11 refusals in 30 days were downloads answered 408 (2026-11-14, -18 twice, -20, -25).
+  - *Suspected (not verifiable from the logs, the failure is not logged):* at 2026-11-28 09:13 one terminal-api process,
+    idle for hours, failed its `state.json` read and served the state it held; on 2026-11-26 14:43 (the publication
+    current, 37 mismatches) one process served manifests it had cached before the 12:06 publication for the same reason.
+    Check that would confirm: a log line on every failed `state.json` read (error class, the `finished_at` kept) and the
+    mismatched tickers in the Screener's refusal (its message is not in the log fields today).
+  - *Other first-refresh failures, other mechanisms (same symptom "Screener not ready for a minute"):* 408 from the bucket
+    on 6 refreshes (retried after 60 s); `ThreadStopped` on 3 (2026-12-06 twice, 2026-12-10: the worker was stopped for
+    sleep while a refresh ran).
+  - *General class:* any reader that combines two terminal-api answers read at different moments or by different
+    processes (`/state` with `/manifest`, `/xsection`, `/bundle`) can see two publications; the Screener checks it and
+    refuses, the Backtest and the Terminal page check sha256 per file but not the publication across files.
+  - *Fix proposed (asked, register UD209):* in terminal-api, a failed `state.json` read is retried on the next request
+    and logged, never kept silently for 60 s; every `/manifest` answer carries the `finished_at` its process holds; the
+    Screener's cross-check treats a manifest of another publication as a skew (re-read `/state`, retry in seconds) and
+    logs the mismatched tickers.
+- **Fix (EXEC-WAKE-FIXES, the user 2026-12-13: "1. Perbaikan M661 seperti usulan di atas, setuju? OK"), commit
+  `1a5d9270`:**
+  - terminal-api `app/bucket.py` `_fresh`: a failed `state.json` read (or one that is not an object) is logged
+    (`state_read_failed`: the error class, the `finished_at` kept, `retry_in_s`) and read again after
+    `STATE_RETRY_SECONDS` (5 s), not after `manifest_cache_seconds` (60 s) or for as long as the reads fail silently;
+    `Bucket.publication()` names the publication the process holds.
+  - terminal-api `GET /manifest/{ticker}`: the answer carries `published_at`, the publication of the answering
+    process, which its cached manifest belongs to (the cache is cleared when it changes).
+  - screener-worker `src/refresh.ts` `crossCheck`: a manifest whose `published_at` is not the publication `/state`
+    named is a skew: those tickers are asked again (`SCREENER_DOWNLOAD_RETRIES` times, `SCREENER_RETRY_BASE_MS` x 2^k
+    apart; `refresh_skew` with `check` manifest, the publications seen and the first 20 tickers), then the refresh is
+    deferred (`refresh_deferred`, 15 s), never `DATA_INTEGRITY`. A disagreement within one publication stays
+    `DATA_INTEGRITY`, now with its tickers (first 50) in the log's `details`. A terminal-api before the fix answers no
+    `published_at`: the check is the one before.
+  - Tests: `apps/terminal-api/tests/test_state_read.py` (a failed read logged and retried within seconds, the manifests
+    of the new publication after it), `tests/test_api.py` (`published_at` on `/manifest`);
+    `apps/screener-worker/tests/refresh.test.ts` (manifests from a process on the previous publication: skew, deferred,
+    then loaded; a skew that ends within the quick retries loads in the same refresh; a real disagreement names its
+    tickers).
+  - *Covers:* the Screener's first refresh after a wake when the two terminal-api processes hold two publications, or
+    one process missed a `state.json` read; any reader of `/manifest` can now tell which publication an answer is.
+  - *Does not cover:* a manifest read while the publisher is writing (its new content under the old publication's
+    name until `state.json` is written; rare, the refresh fails once and is tried again after 60 s as before); the
+    Backtest and the Terminal page do not compare publications across answers (they check each file's sha256).
+- **Status:** FIXED in `1a5d9270`, on dev since 2026-12-13 (terminal-api `1c6438ab`, screener-worker `06fa42cc`;
+  RAILWAY_CHANGELOG 2026-12-13 EXEC-WAKE-FIXES). Tested by its author only (ledger `errors/M661`).
+- **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
+
+### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, released on dev 2026-12-13: the migration applied, postgres-memory-cron uploaded `165ce66e` with the schedule `15,45 * * * *`, telegram-monitor and telegram-trigger from `c2ef53be`; tested by its author only)
+
+- **Symptom:** the user 2026-12-12: "postgres stuck di 2GB.. apa penyebabnya?". Railway (railql, dev): Postgres memory
+  0.26 GB at 10:00 UTC, 0.95 GB at 10:02, 2.0 GB from 10:04 and 1.95-2.0 GB still at 10:33 UTC; the container limit
+  (`railway.memory.limit`) is 2.0 GB.
+- **Root cause (VERIFIED):**
+  1. The rise is the daily price chain: `idx-price-cron` and `fixed-income-price-cron` (both `0 10 * * *`) ran
+     10:01:20-10:03:02 UTC, then the `feature-01-worker` refreshed the queue they opened (1,718 log lines, 10:03-10:05),
+     then the terminal-publisher (publication 10:14:05). The memory rose between 10:02 and 10:04.
+  2. Nothing runs now: `scripts/restart_postgres.py` (check mode, 10:32 UTC): 0 client statements, 0 user runs, memory
+     1.98 GB. Postgres last started 2026-12-11 02:49 UTC (`pg_postmaster_start_time`, the scheduled restart of 09:45 WIB):
+     no crash and no memory kill since. `shared_buffers` 128 MB, `work_mem` 4 MB, the database 62 GB on disk.
+  3. So the 2 GB is the Linux page cache those reads and writes left behind, which Railway counts as the container's
+     memory (M319, M350); it stops at 2 GB because that is the limit, not because anything is held: Postgres's own
+     processes need 0.1-0.3 GB, and the cache is given back when new reads need room.
+  4. The same every day: 2026-12-11 2.0 GB from 10:00 to 13:36 UTC, then 0.75 GB at 13:38 with no restart (no "ready"
+     line, the same checkpointer pid) and no log line of any service between 13:33 and 13:40; and 2.0 GB from about 23:00
+     to 01:00 UTC after the night's recovery crons and the publisher's 00:43 run.
+  5. The scheduled restart misses the plateau: it runs at 09:45 and 20:45 WIB (02:45 and 13:45 UTC) and restarts only
+     at 0.8 GB or more. On 2026-12-11 the 20:45 run came 9 minutes after the memory fell by itself and logged
+     `skipped memory_low 0.75 GB`; on 2026-12-12 the 09:45 run logged `skipped memory_low 0.40 GB`. No time inside the
+     plateaus passes the restart's own guards (no other cron within 45 minutes, outside B6): in the evening the crons at
+     10:00, 10:30 and 11:00 UTC and the publisher's 12:00 and 12:30 UTC runs, then B6 to 13:20 UTC, leave nothing before
+     13:20 UTC; at night the crons at 23:00 and 00:00 UTC, the publisher's 00:00-01:30 runs and B6 to 01:45 UTC leave
+     nothing before about 02:15 UTC. The plateaus end by themselves at about those times.
+- **Suspected (not verified):** why the memory falls by itself about 3.5 hours later with no event: the kernel ages the
+  unread cache out of the part Railway counts. Check: the cgroup's memory.stat (active and inactive file) before and
+  after a fall, which Railway does not expose to us.
+- **Generalised:** any scheduled read or write on a database much larger than its container (62 GB against 2 GB) fills
+  the cache to the limit: the daily chain, the night's recovery chain, the publisher, and every future cross-asset or
+  macro load. A restart at fixed clock times frees it only when a time falls inside a plateau.
+- **Cost (estimate):** about 1.7 GB above rest for about 3.5 hours in the evening and 2 hours at night: about 10 GB-hours
+  a day, 0.4 GB-month a month, about $4 a month at $10 per GB-month.
+- **Not a fault for the pages:** no refusal or slow answer was traced to it; a full cache speeds the next reads.
+- **Explored 2026-12-12 (UD206 stages 1 and 2, the user's go "Ok go buat dua Postgres uji dan jalankan tahap 1 dan
+  2"):** two test Postgres services in dev on made-up data (3.1 GB, 9.5 M rows), 2 GB limit like the market Postgres;
+  `pgtest-plain` on the market Postgres's own image, `pgtest-flanger` on the Flanger image (RAILWAY_CHANGELOG 2026-12-12).
+  Each figure below is the container's cgroup `memory.current` printed by the test script, and Railway's
+  `railway.memory.usage` agreed at one-minute steps.
+  1. The container (verified): the script runs as root, cgroup v2 with its own namespace (`memory.max` 1,999,998,976),
+     `/sys/fs/cgroup` and `/proc/sys` mounted read-only, no CAP_SYS_ADMIN (CapEff `800405fb`), `/proc/meminfo` shows the
+     shared host (380 GB, 98 GB cached): the server is shared, not a VM of our own.
+  2. Method 1, `posix_fadvise(DONTNEED)` on every file of the data directory (`dd iflag=nocache count=0`, 1,288 files):
+     WORKS. 1,888 → 74 MB (Railway) in 1.2 s at 11:08 UTC; Postgres online, the same start time before and after.
+  3. Method 2, `memory.reclaim`: REFUSED, `Read-only file system` (11:15 UTC); memory stayed 1.88 GB.
+  4. Method 4, `drop_caches`: REFUSED, `Read-only file system` (11:22 UTC); it would act on the whole shared host anyway.
+  5. Method 3, Flanger (it uses method 1 itself, `backend="fadvise"`): after the first full read it waited while the disk
+     and memory were busy, then evicted 1.84 GB: 1,906 → 206 MB from 11:04 to 11:08 UTC, 3.8 % of it read again; CPU
+     about 0.006 of a core. After the same table was read again (11:33 and 11:45 UTC) it counted it as re-read (88-97 %)
+     and held it: 1.72-1.73 GB for over 10 minutes, then falling about 8 MB a minute (1.62 GB at 12:02 UTC).
+  6. Method 1 through SQL, the route that changes nothing on the Postgres service: a function `evict_file_cache()` owned
+     by the superuser, `SECURITY DEFINER`, running one fixed command over `current_setting('data_directory')` with
+     `COPY ... TO PROGRAM`, executable only by a non-superuser role: 1,907 → 224 MB in 1.4 s (11:58 UTC), Postgres online;
+     the role itself was refused `COPY ... TO PROGRAM` and `pg_read_file`.
+  7. Side findings: (a) a global `sync` before the eviction took 82 s and 28 s although our files were clean: it waits for
+     the whole shared host, so an eviction must not call it (fadvise skips dirty pages; they are clean minutes after a
+     job); (b) 60 s after the SQL eviction of 11:58 the memory was back at 1.89 GB with 164 MB dirty while no statement
+     ran: suspected autovacuum of the freshly loaded table (by elimination; the check, `pg_stat_activity` during the
+     refill, was not run), so an eviction must wait until no client statement and no autovacuum worker is active;
+     (c) a full read of the 3.1 GB table took 49 s right after an eviction against 31-40 s otherwise, and the first row
+     0.03 s; (d) the cache did not fall by itself during any 3-minute hold; (e) a hand-made start command on a Railway
+     Postgres loses Railway's support for it, and the test's own wrapper twice stopped Postgres before its shutdown
+     finished (recovery at start): another reason not to change the market Postgres's start command or image.
+- **Status:** OPEN, the choice of the user (register UD206). The market Postgres is unchanged. Moving the restart's clock
+  times would not help (no allowed time inside the plateaus); the test showed that method 1 works on Railway and that
+  methods 2 and 4 cannot.
+- **Solution (built 2026-12-12, EXEC-PG-EVICT; the user: "Go bangun opsi A, restart terjadwal dimatikan"), in
+  `f53aa135`, on the branch:** at the layer that owns the mechanism, the database: `public.evict_file_cache()` (migration
+  `20261212_050`) drops the page cache of the whole data directory (derived from `data_directory`, no list of tables),
+  refusing while a statement, an autovacuum worker or a declared job runs. postgres-memory-cron calls it at :15 and :45
+  when memory is 0.5 GB or more and every guard passes (B6, other crons ±45 minutes, running work), and on Run Now; the
+  scheduled restart is removed. Covers every job that leaves cache (the daily and night chains, the publisher, ad hoc
+  broker rounds and backfills, future cross-asset and macro loads) without naming any. Does not cover: Postgres's own
+  memory (0.1-0.3 GB), cache refilled by reads after the drop (the working set comes back as it is used), and the
+  windows the guards keep (B6 and ±45 minutes of the other crons: the evening chain's cache goes at 20:45 WIB at the
+  latest). Tested by its author only (ledger row `errors/M660`); not on the market database until the user confirms the
+  migration and the upload.
+- **Lesson:** a memory figure at a container's limit with no running statement is cache, not a leak; read the limit,
+  the statements and the start time before acting. A cleanup tied to clock times must be checked against when the work
+  it follows actually ends.
+
+### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed in `f49dae76`, on the beta: the broker-pnl-worker uploaded 2026-12-12 10:11 UTC, deployment `c9da1658`, SLEEPING when idle, read on Railway 16:40 UTC; tested by its author only)
+
+- **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
+  0.27-0.33 GB from the service's start on 2026-12-06 to 2026-12-07 07:00 UTC, 0.49-0.65 GB since; 7-day average 0.35 GB.
+  Its `http` log events per UTC day, 2026-12-06 to 12-11: 103, 327, 72, 0, 2, 0 (the last a Leaderboard group on
+  2026-12-10 15:58 UTC). The sums of 0.99-1.02 GB are two containers counted together during a deploy.
+- **Root cause (VERIFIED):**
+  1. By design the worker loads its whole data at start and at every publication, not per request
+     (`apps/broker-pnl-worker/README.md` "Refresh and memory"): its log of 2026-12-11 10:59 UTC: Broker P&L days 88.5 MB
+     (204 days), snapshot 23.2 MB, 1.49 M price rows, rss 500 MB; `leaderboard_refresh` 312 days, 175.1 MB.
+  2. The jump of about 0.2 GB on 2026-12-07 07:00-08:00 UTC is the Leaderboard module added to this worker
+     (RAILWAY_CHANGELOG 2026-12-07, `400f0a41`: `leaderboard_refresh` 300 days, 135.5 MB): the worker now serves two pages.
+  3. It never sleeps: `.railway/railway.ts` declares it without `sleepApplication` ("no sleep (it polls /state every 60
+     s)"), and its poll (`src/publication.ts:148`, `setInterval` every 60 s, never paused) is outbound traffic, which keeps
+     a Railway service awake. The screener-worker and the backtest-worker sleep when idle (EXEC-U4-WORKERS, 2026-11-02:
+     `sleepApplication: true`, `SCREENER_IDLE_POLL_S` 300 pauses the poll): the screener-worker's memory series has no
+     value in most hours of 2026-12-08 to 12-11 (asleep) and 1.0-1.8 GB when woken.
+- **Generalised:** any service that holds a dataset in memory and polls on a timer is billed for its whole memory every
+  hour, whatever its traffic. Same mechanism: the broker-pnl-worker (open), the screener-worker and the backtest-worker
+  (closed by EXEC-U4-WORKERS), and any future in-memory worker (cross-asset or macro data). Not the same: terminal-api,
+  edge-bff and Postgres, which serve every page and the AI and must stay up.
+- **Why the worker exists (EXEC-BROKER-PNL BP-SVC, the user 2026-12-05: "Jalankan servis opsi C"):** the presets (20D,
+  1M, 3M, 6M, YTD without a filter) come from files the publisher writes from the `Feature_09_*` tables and need no
+  worker. A Custom range (any start and end, up to 63 sessions) and a broker or behaviour filter cannot be prepared in
+  advance; computed in PostgreSQL by terminal-api they took 0.27-3.5 s an aggregate and 13.6 s a 3-month Custom range,
+  and a load test of 20 filters at once had 9 of 20 refused (429). The worker answers from memory in 9-93 ms and 0.6 s
+  (README "Measured").
+- **Correction (2026-12-11, verified):** the live site does not use this worker. edge-bff-live has no
+  `BROKER_PNL_WORKER_URL` or `BROKER_PNL_WORKER_KEY` (variable names read), Railway shows no network flow from it to the
+  worker, its Broker P&L reads terminal-api (`app/broker_pnl.py` upstream without a worker URL) and its Leaderboard tab is
+  beta-only (`app/principal.py BETA_ONLY_PAGES`; the user 2026-12-07: "cukup di beta dulu"). RAILWAY_CHANGELOG 2026-12-08
+  ("It shares ... broker-pnl-worker") said otherwise; corrected in its entry of 2026-12-11. A worker of its own for the
+  live site is register UD204.
+- **Solution (`f49dae76`; the user 2026-12-11 "jalankan ini" for the three steps of UD203):**
+  1. *Sleep when idle, woken when a page opens.* `apps/broker-pnl-worker/src/demand.ts`: a part (Broker P&L,
+     Leaderboard) not asked for `BROKER_PNL_IDLE_POLL_S` (default 300) stops polling `/state`, so the service sends
+     nothing and Railway can sleep it (`.railway/railway.ts` `sleepApplication: true`, declared, applied with the
+     deploy); not asked for `BROKER_PNL_IDLE_DROP_S` (default 900) it drops its data. edge-bff's page index sends
+     `POST /v1/warm {part}` in the background, once a minute per part (`app/wake.py Warmer`, `app/pages.py opened`), so the
+     worker wakes and loads while the person reads the page's default view, which needs no worker. A worker answer asked
+     while it loads is 503 `WARMING` with `Retry-After` (`app/terminal_access.py`, a wait of at most 60 s); both pages keep
+     the read as loading, say the figures are being prepared and ask again after the wait, at most 8 times
+     (`shared/warming.ts`).
+  2. *Data per page (cara 1) and one ticker table (cara 2).* Neither part loads at start; each loads on its first ask.
+     A broker day keeps `Uint16Array` ticker ids into one process table instead of a name list and a map per day. Cara 3
+     (merge the parts both pages hold) reduced to cara 2: the two parts hold different rows (Broker P&L: net lots and
+     prices per side; Leaderboard: buy and sell values per broker) and different spans (204 and 312 days), so the only
+     common part was the ticker list.
+  3. *Whole-rupiah values (cara 4).* The agent checked rather than assumed: the Leaderboard's buy and sell values are
+     kept as two 48-bit integer arrays (16 + 32 bits) only when every value of that day is a whole rupiah from 0 to below
+     2^48, checked per day at load; a day with any other value keeps Float64 (`days_float` in the log). The answers
+     read the values through `bvAt`/`svAt` and are equal either way (`tests/leaderboard.test.ts`: a day with 0.5 or
+     2^48 + 2 kept as floats, the answers equal the restatement).
+- **Measured (local bench, `tests/bench/bench.ts`, the synthetic market, production glibc settings):** both parts held
+  709 MB before, 628 MB after (Leaderboard values 175 → 145 MB); no page asked yet 91 MB; the Broker P&L page only 410 MB
+  (loaded in 5.9 s); both 653 MB (the Leaderboard part in 4.7 s); asleep 0. On Railway the saving is the sleep: the
+  worker's 0.5 GB is held only while one of the two pages is in use. On Railway the load reads every file from the bucket: the worker's start of 2026-12-08 (deployment `2828d612`, both parts at once) loaded the Leaderboard in 29.2 s and the Broker P&L in 31.1 s (its days 18.7 s, the prices 8.2 s, the build 2.8 s); the local times serve the files from the same machine. A sleeping service starts in 1-3 s
+  (RAILWAY_CHANGELOG 2026-11-02), so the first worker answer after a quiet spell waits about 30 s, mostly the load,
+  whether the service slept or stayed awake and dropped its data (corrected 2026-12-12: the report of 2026-12-11 gave the
+  local 5.9 s).
+- **Tests:** worker `npm test` 43 passed (`tests/demand.test.ts` 5: ready before any data, each part on its own ask,
+  the poll paused when idle with no outbound call, resumed, the data dropped and loaded again, `IDLE_POLL_S=0` as before;
+  `leaderboard.test.ts` 3 new); edge-bff `test_wake.py`, `test_broker_pnl.py`, `test_leaderboard.py`,
+  `test_terminal_access.py` 73 passed (the warm call per part and its minute, no warm without a worker, `WARMING` for a
+  wait of 5 s, not for 600 s or none) and 272 more in the files that use the changed modules; the pages' vitest
+  `warming.test.ts` (Broker P&L 4, Leaderboard 4: loading kept, asked again after the wait, a Retry stops the old timer,
+  a failure after 8 tries or another refusal shown at once), suites 164 and 94 passed.
+- **Deployed (2026-12-12, the user: "Ok go push main dan upload worker, kunci biarkan"; RAILWAY_CHANGELOG 2026-12-12):**
+  `main` `955d006b` → `6c01b79f` (edge-bff, the beta, `f030c161`), `sleepApplication: true` set on the worker, the
+  worker's CLI upload `c9da1658`. Checked on Railway the same hour: the worker started with no part loaded
+  (`idle_poll_s` 300, `idle_drop_s` 900, no outbound call until asked); the Broker P&L index served to the admin made
+  edge-bff send `POST /v1/warm` (log `downstream_warm` SENT, 0.3 s; the worker's `/v1/warm` 200 in 185 ms) and the part
+  loaded in 35.5 s (204 days read from the bucket in 18.2 s, 1.49 M price rows in 14.6 s, the build 1.7 s; rss 283 MB);
+  a Broker filter (3M, `YP-D`) asked meanwhile was answered 503 `WARMING` with `Retry-After: 5` three times, then 200
+  (849 rows). The Leaderboard index sent its warm (0.1 s) and its part loaded in 27.0 s (312 days, all 312 kept as
+  48-bit whole numbers, 0 as floats; rss 412 MB with both parts, against 0.42-0.52 GB all day before); a broker group
+  (`f|sel||AKYP|all`) asked meanwhile was answered `WARMING` six times, then 200 (1.86 MB). The idle sleep, checked the same hour: both parts paused their poll after their idle time (`broker_pnl_poll_paused`
+  10:21:18 UTC, idle 340 s; `leaderboard_poll_paused` 10:22:18, idle 352 s), the worker sent nothing more, and Railway
+  stopped it at 10:26:43 (status SLEEPING), about 5 minutes after its last outbound call, before the 15-minute drop.
+  Woken from sleep by the Broker P&L index at 10:26:54: edge-bff's warm call waited for the start (`downstream_wake`
+  WOKEN, 3 attempts, 7.1 s; the worker started at 10:26:59), the part loaded in 34.2 s (rss 256 MB), and a Broker filter
+  asked from the first second was answered `WARMING` seven times, then 200 at 46.9 s after the page opened: the 8th of
+  the 9 asks a page makes (UD207).
+- **Open part (register UD207):** the pages ask again at most 8 times, each after the worker's 5 s (`shared/warming.ts`
+  `WARM_TRIES`; its comment says "about three minutes", which is wrong: about 40 s), while the load measured 27.0-35.5 s
+  plus the 1-3 s start of a sleeping service; a filter asked in the first seconds after a quiet spell has a margin of a few
+  seconds, which the growing number of days (the Broker P&L's year to date) uses up, and then shows Try again once.
+  Measured from sleep the same day: the figures came at 46.9 s, on the 8th of the 9 asks (the first ask waits for the
+  start, 7-9 s, then 8 more 5 s apart: about 52 s in all).
+- **Open part fixed (UD207, EXEC-WAKE-FIXES, the user 2026-12-13: "UD207 percepat pemuatan" and "UD207 dengan unduhan
+  paralel plus cache di volume kecil, setuju? ... OK"):** (A) the pages wait for a warming worker up to 2 minutes, counted
+  in time (`apps/edge-bff/shared/warming.ts` `WARM_WAIT_MS`, the comment corrected), commit `c62ae761`; (B) the worker
+  reads its days and the price file at the same time and takes the days already on its disk cache without a grant
+  (`src/publication.ts`, `src/leaderboard.ts`, `src/server.ts`), commit `414de0cf`, with `BROKER_PNL_CACHE_DIR` on a
+  1 GB volume (400 MB budget) and `BROKER_PNL_DOWNLOAD_CONCURRENCY` 16 to be set at the upload. Measured locally
+  (README "UD207"): the Broker P&L load peak rises from 611 to about 900-980 MB at the bench's size (about 2.5 times dev;
+  an estimated 550-600 MB on dev, as high as the Leaderboard's load peak already was), under the 1 GB limit; the speed on
+  Railway is measured after the upload. On dev since 2026-12-13: the beta edge-bff `510f839b` (`main` `f662cf50`) and the
+  worker `fa9100a8` with the volume `broker-pnl-worker-cache` at `/cache`; the load from sleep and its memory peak are read
+  the next time the page opens after a sleep. Tested by its author only (ledger `errors/M656-UD207`).
+- **Status:** FIXED in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`, the worker `c9da1658`); the live site does
+  not use the worker. Tested by its author only (ledger `errors/M656`). Its open part UD207: fixed in `c62ae761` and
+  `414de0cf`, on the beta since 2026-12-13.
+- **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
+  or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
+  for its page.
+
+### M655 — A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open (2026-12-11; reported by the user; measured on the beta `0dffd22f`; fixed in `933c7edd`, on the beta since 2026-12-11 (`82b891bf`); tested by its author only)
+
+- **Symptom:** the user 2026-12-11 (register UD202): with "3 tab terminal, 1 sektor analisis, 1 broker P&L, leaderboard,
+  overview", a tab already loaded showed the loading ring again when clicked in the tab strip, "Instead of page langsung
+  terbuka". On the beta `0dffd22f` (scratchpad `hint3/many.js`): 7 tabs walked in the strip from the first to the last,
+  7 of 7 clicks reloaded their page (170-292 ms with the ring); 4 frames were kept. With 2 or 3 tabs nothing reloaded
+  (26-71 ms), also after 4 minutes on one tab with another browser tab in front (`stay.js`).
+- **Root cause (VERIFIED, `apps/edge-bff/shared/workspace-tabs.ts` before the fix):** decision 4 of
+  EXEC-WORKSPACE-TABS (the user 2026-12-10, "4 tab tetap termuat; sisanya istirahat dan dimuat ulang saat diklik") as
+  built: `KEPT_LOADED` 4, `loaded()` keeps the active tab and the 3 used last, and `syncFrames` removes every other
+  frame. A walk through more than 4 tabs always reaches the one used longest ago, which had lost its page. Not a
+  defect of the code against the decision: the decision's count did not fit the user's way of working.
+- **Generalised:** any cap on kept pages that is smaller than the number of tabs makes a round of the strip reload every
+  tab once the round is longer than the cap; the count treated a Terminal (about 39-41 MB of JS heap) and a light page
+  (Sector 2 MB, Broker P&L 6, Leaderboard 3, Overview 1) alike. Same mechanism: every framed page (Terminal, Screener,
+  Radar, Backtest, Broker P&L, Sector, Leaderboard, Overview, Watchlist, Corporate Actions). Not the same mechanism: a
+  press on the left menu reloads the page in the active tab (`static/edge-app.js:546` → `model.navigate`, a new
+  address), kept as is by the user's choice (UD202, "menu kiri pilih (B)"); a tab not opened since a browser reload loads at its first click (a
+  restored workspace loads only its active tab, by design).
+- **Fix (`933c7edd`, the user's choice "Kita go with option A"):** `KEPT_LOADED = MAX_TABS` (8): every open tab keeps
+  its page; the rule follows `MAX_TABS` if that ever changes. The cost was measured first: 7 pages loaded and hidden for
+  180 s sent 0 requests and opened no websocket (`idle.js`), so the kept pages add no server load; each reload avoided
+  saves 10-13 requests (mostly 304). The memory is the user's browser's: 7 pages together 131 MB of JS heap; the worst
+  case, 8 Terminals, about 320 MB.
+- **Tests:** `screener/tests/page/workspace-tabs.test.ts` "decision 4 (UD202)" (every tab with a page kept at
+  `MAX_TABS`, a New tab never), 24 passed; `tests/test_workspace_tabs_browser.py` (5 frames kept, the Screener tab used
+  longest ago keeps its frame and is not loaded again when clicked), 2 passed. With `KEPT_LOADED` set back to 4 both
+  fail (the browser test at the wait for 5 frames, the constants test).
+- **Status:** FIXED in `933c7edd`, on the beta since 2026-12-11 (`main` `82b891bf`, edge-bff deployment `17609f02`;
+  the user's case of 7 tabs walked there: 0 of 7 reloaded, 22-45 ms a switch, 7 frames kept); the live site still runs
+  `37ef9a05` (no tabs there). Tested by its author only (ledger `errors/M655`). The left-menu part of UD202: the user 2026-12-11 "menu
+  kiri pilih (B)", kept as is (a press on the menu opens its page in the active tab).
+- **Lesson:** a limit chosen for memory is checked against the way the user works (here, 7 tabs) before it is built,
+  and measured for what it saves: a count of kept pages that saves no server cost only trades the browser's memory for
+  the user's wait.
+
+### M654 — The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on `ce11faea`, before the push of `main`; fixed in `31c6e4c1` and `01861faa`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 
 - **Symptom:** the full edge-bff suite on `ce11faea` (job 149905621632: 1 failed, 1,388 passed) failed
   `tests/test_visual.py::test_typing_while_an_answer_arrives_keeps_focus` three times in a row (with its two reruns):
@@ -9265,14 +9648,14 @@ in its staleness check.
   answer each time: the box is empty right after Send; a refused send gives back `question + "\n" + draft`; an accepted
   one keeps what was typed while it was held (fails on the code before and on the first fix, passes on this one).
   `test_submit_error_keyboard_disabled_controls_and_resizing` (a refused send keeps its question) still passes.
-- **Status:** FIXED on the session branch, not deployed (the push of `main` the user confirmed carries it), tested by
-  its author only (ledger `errors/M654`).
+- **Status:** FIXED (`31c6e4c1`, `01861faa`), on the beta since 2026-12-11 (`main` `2b6c51a4`, edge-bff deployment
+  `635dc5ff`); the live site still runs `37ef9a05`. Tested by its author only (ledger `errors/M654`).
 - **Lesson:** an input is cleared at the send by what was sent, and given back on a refusal, never cleared by the
   arrival of an answer; a fix judged by the end state of one race must also be checked for what the user sees during
   it. A test that fails one run in ten is a race in the product until shown otherwise; reproduce it by holding
   the answer, not by rerunning.
 
-### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed in `077747c4` and `2be40f19` on the session branch, not deployed, tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 7 and the page's half of item 5 fixed in `077747c4` and `2be40f19`, on the beta since 2026-12-11 (`2b6c51a4`); item 4 (terminal-api `1577ce14`) and the publisher's half of item 5 (terminal-publisher `f61ee753`) uploaded from `2b6c51a4` on 2026-12-11, register UD201, the publisher's files written by its first run after it; tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)
 
 - **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
   practice dari sisi load data."
@@ -9408,15 +9791,63 @@ in its staleness check.
      not the suites that walk every route or open the shell for another feature. Lesson applied from now: a change of a
      response header runs `test_two_users_every_route.py` and `test_contract_requirements.py`; a change of how the shell
      starts waits for the full edge-bff suite in CI before a push of `main` is asked.
-- **Status:** FIXED on the session branch (`077747c4`), not deployed (`main` waits for the user's confirmation; the
-  push reaches the beta's edge-bff and, through terminal-api and terminal-publisher, the live site's logos and the
-  published Corporate Actions files); tested by its author only (ledger `errors/M653`).
+- **UD199 (b), the first reads of the Screener, the Backtest and the Terminal (the user 2026-12-11: "Go with option
+  B"; built in `0be09280`, on the beta since 2026-12-11 (`0dffd22f`)):**
+  - *Verified before the build (the beta, `perf/audit_after_all_2.log`):* the Backtest asked its catalog 32 ms after its
+    document arrived and the Screener's catalog only after that answer (a chain of two); the Terminal asked its four
+    reference lists 130-170 ms after its document; the Screener its five start reads about 40 ms after.
+  - *General class:* any page frame whose script asks, at every start, an answer at an address it knows without any state;
+    the page-file indexes were the first case (items 1-2), these three pages the next; a later page (macro, cross-asset)
+    is the same.
+  - *Fix (edge-bff, the layer that writes the document):* one registry of first reads
+    (`app/shell_files.py` `first_read`), filled beside the routes (`PageFiles.routes` for every index, `app/backtest.py`,
+    `app/screener.py`, `main.py` beside the Terminal relay); the frame's document names each one only to a session that
+    holds every capability its route requires, read from the route's own `auth.need` dependencies (`needs_of`;
+    `principal.py` tags them), never written a second time.
+  - *A trap measured first (Chromium, scratchpad `hint2/`):* a hint is not used by a request that carries its own
+    `If-None-Match`: two requests. The Screener sent one for its catalog and universe; it now asks a plain GET (the
+    browser revalidates its copy, UD200) and reads the answer's ETag to know whether its own kept copy is current
+    (`screener/src/api/live.ts` `conditional`). Cost: when the browser's copy is gone but the page's is not, the
+    catalog is downloaded again once.
+  - *Not covered:* reads whose address depends on the page's state (`/bundle` of the shown ticker, a POST; the drawings
+    of the shown ticker); the frame's document still waits for the session (UD199 (a), not chosen).
+  - *Tests:* `tests/test_first_reads.py` (every registered read has a route that requires a capability; a holder gets
+    only what it may read; each list is what the page's source asks at its start; in Chromium each of the Screener's
+    reads is asked once, by the hint, and the test fails with the hints off). Tested by its author only (ledger
+    `feature/first-read-hints`, to check).
+  - *Measured on the beta `0dffd22f` (the admin's session, `perf/audit.js`, `perf/audit_hints.log` against
+    `audit_after_all_2.log`):* the frame's document of the Screener, the Backtest and the Terminal names its reads only
+    for a session that may read them (none for a visitor). The first read now starts 3-6 ms after the frame's document
+    ends (before: the Screener 41-49 ms, the Backtest 32-43 ms and its second catalog after the first, the Terminal
+    169-203 ms); the read is done, counted from the end of the document, Screener 141 and 100 ms (first visit, reload;
+    before 195 and 139), Backtest 225 and 107 (272 and 132), Terminal 216 and 187 (361 and 2,827). The frame's document
+    takes about 10 ms longer (84-105 ms against 73-98: the session is read before it is written). Each read is asked
+    once, by the hint (scratchpad `hint3/dbg.js`, 50 seconds on the Screener). Right after the deploy the Screener's
+    catalog answered 503 five times in 25 seconds (edge-bff starting, the known SCREENER_NOT_READY wait) and the page's
+    own retry took it to 200: not a result of the hints.
+- **Status:** FIXED (`077747c4`, `2be40f19`). Items 1, 2, 7 and the page's half of item 5 on the beta since 2026-12-11
+  (`main` `2b6c51a4`, edge-bff deployment `635dc5ff`). The record before the push said `main` would also carry
+  terminal-api and terminal-publisher; it does not: both are CLI uploads (RAILWAY_CHANGELOG 2026-12-10, F6 step 1), not
+  GitHub-connected, so item 4 (logos kept in terminal-api) and the publisher's half of item 5 (the files
+  `corp_actions-recent` and `-older`) waited for their upload with the user's go (register UD201). Until then the beta's
+  page asked for the recent part, got 404 and drew from the whole file as before (checked on the beta: the page shows
+  its 73 events, one 404 in the console). **Uploaded 2026-12-11** (the user: "Gas", then "Go with option B, Setelah itu,
+  upload terminal API dan terminal publisher"): terminal-api `1577ce14` and terminal-publisher `f61ee753`, both from
+  `2b6c51a4`, SUCCESS (RAILWAY_CHANGELOG 2026-12-11). Item 4 runs on both sites (terminal-api serves both; the logos read
+  through the beta answered 200). The publisher's half of item 5 takes effect at its next scheduled run, 00:00 UTC
+  2026-12-12; the check that the beta's page then reads its recent part without the 404 was the open part (register
+  UD201). **Checked 2026-12-12 10:20 UTC** (publication of 2026-12-12 10:14:05; the publisher's runs of 00:43 and 10:14 UTC
+  wrote the parts): the beta's index lists `corp_actions-events` (544,913 bytes), `corp_actions-recent` (38,632) and
+  `corp_actions-older` (510,368), each read through the beta 200 with its sha256; in Chromium with the admin's session the
+  page asked `/api/v1/corp_actions/file/corp_actions-recent` (200), then `corp_actions-older` (200), no 404, and drew its
+  73 events with no error shown. Done. The live site still runs `37ef9a05`. Tested by its author only (ledger
+  `errors/M653`).
 - **Lesson for new data (Part D):** a file that grows with history (a later event or macro history) is published with
   the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
   can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is
   named by its content.
 
-### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510` on the session branch, not on `main`; tested by its author only)
+### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 
 - **Symptom:** six failed jobs on `ae33353c` (runs 48740499106, 48740496098, 48740499174, 48740496116): `edge-bff` and
   `edge-bff-pages` twice each (`tests/early-read.test.ts(25,58): error TS2591: Cannot find name 'process'`), and
@@ -9434,8 +9865,8 @@ in its staleness check.
 - **Fix:** the test reads the process through `globalThis` (no Node types needed); the pointer is `main.py:952`. Run
   before the commit: `tsc --noEmit` on the six touched pages (clean), the Sector test (4 passed), the pointer test
   (2 passed).
-- **Status:** FIXED on the session branch (`6ad19510`), not on `main`: `main` stays red on these two tests until the next
-  push the user confirms.
+- **Status:** FIXED (`6ad19510`), on `main` and the beta since 2026-12-11 (`2b6c51a4`); CI on `main` `2b6c51a4` green
+  on both tests. Tested by its author only (ledger `errors/M652`).
 - **Lesson:** for a changed page run its CI command (`npm run build`), not only vitest; after adding or removing lines in
   a file a document cites by line (`grep -rn "<file>:[0-9]" *.md`), run the test that reads those pointers.
 
@@ -9497,7 +9928,8 @@ in its staleness check.
     the paid plan and after it ends), `tests/test_auth_flows.py` (none while MFA is pending); the shell's browser tests
     (`test_c2web_browser.py`, `test_auth_pages.py`, `test_c2_e2e_people.py`, 18 passed).
   - C (cause 3) is not built: it needs an identity to ask terminal-api at start (register UD197).
-  - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen).
+  - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen). Addressed later by M655 (UD202 option
+    A, `933c7edd`, on the beta since 2026-12-11): every open tab keeps its page.
 - **Status:** A and B FIXED, on the beta since 2026-12-11 (`ae33353c`, edge-bff `7f778cd5`), tested by their author only;
   measured again there: warm Leaderboard 0.85-0.96 s, Sector 0.86-0.95 s, Broker P&L 1.08-1.10 s (before and after in
   PAGE_PERFORMANCE.md section 5). C not built: the user 2026-12-11 chose option 3 ("C opsi 3 ok"), weighed again after A and B are measured on the beta (UD197).
@@ -10317,6 +10749,22 @@ in its staleness check.
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
 - **Status:** OPEN (flaky). Owner: the next session touching the Terminal visitor tests; trigger: its next red.
+- **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
+  tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
+  timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's
+  `div.dialog.locked-dialog` still visible), at `tests/test_live_terminal_locked.py:74`. The commit changed the Broker
+  P&L and Leaderboard warm path (`app/wake.py`, `app/pages.py` `opened`, only for those two families), not the shell's
+  dialog or the Terminal page. The deploy is not affected (the beta deploys without waiting for CI). Asked the user
+  2026-12-12: re-run the job to confirm, and whether to take the investigation (the check named above) now.
+  The user 2026-12-12: "Ok jalankan ulang job CI-nya, M611 nanti saja": the job re-run the same day (job 150591999615,
+  rerun requested 201); the investigation deferred, trigger: the user's go or the next red after it. The re-run
+  (attempt 2) passed: run 48961647757 completed `success` at 11:24 UTC, every job green, so `6c01b79f` is green and the
+  failure is the flaky test again, not the commit.
+- **Recurred again 2026-12-13 (the deferral's trigger, "the next red after it"):** CI on `main` at `c2ef53be` (run
+  49084501727, job 150986808657, edge-bff "Backend tests"): the same test at `tests/test_live_terminal_locked.py:74`,
+  `Locator.wait_for: Timeout 5000ms exceeded` after its reruns (1 failed, 1,447 passed). The commit changed nothing under
+  `apps/edge-bff` (EXEC-PG-EVICT: telegram-monitor, telegram-trigger, scripts and records; edge-bff's deployment was
+  SKIPPED). The job was re-run the same day; the investigation is asked again (register UD208).
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
@@ -15218,3 +15666,81 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   are kept, stamped with the page's identity, when the user's own session ends (401), and dropped only on
   `USER_CHANGED` (another login) or another page's `cleared` broadcast.
 - **Status:** FIXED, deployed 2026-11-16 on dev (`main` `637b0b96`: edge-bff `150686f9`, market-ai-orc `33aaffad` SUCCESS; terminal-api `5d339996` then private-only `80bec768` SUCCESS, public domain removed). Harmless with one user before that. History: fixed on branch `claude/pensive-feynman-4ahfe3` (merge `31f0bf01`), then its fix round (merge `34cfcc13`). (One current status since 2026-11-19, re-check R1-45, M503.)
+
+### M657 — The EDGE pages showed the same thing in different ways: sort marks, selected states, windows, number formats, search-field focus (2026-12-12; asked by the user; mapped from the code and the beta; on the beta in `4fe507c8`, EXEC-UI-CONSISTENCY; the live site unchanged)
+
+- **Symptom:** the user 2026-12-11: "banyak di antara modul-modul yang in terms of how we display the interaction, itu
+  tidak konsisten antara satu dengan yang lain" (sort ▼ vs ↓, scatter clicks that do something or nothing, tickers shown
+  two ways); 2026-12-12: the selected treemap tile drawn with a thick dark frame and a dark box around a focused search
+  field ("Search index or group", Overview Market map). The map of 2026-12-12 (code of 10 modules, a crawl of 89,163
+  clickable elements on the beta): 6 sort styles, about 50 selected looks over 11 chart types, 4 expand-window frames, 41
+  search fields with 7 focus looks, a number formatter per page.
+- **Root cause (VERIFIED):** shared components existed but each page wrote its own version, and no test refused a copy:
+  `shared/table-sort.ts` was imported only by the Terminal's Institutional vs Retail window (the Leaderboard kept its own
+  copy in `model.ts`); every page had its own `pct`/`rp`/`price`; every page built its own window frame; the Overview and
+  the Radar overrode the design system's field-focus tokens with an unlayered `:root{--focus-border:var(--text-3);
+  --focus-shadow:none}` (`overview.css:454`, `radar.css:787`), the Screener had five cascading focus rules, the Terminal
+  outlined every focused input, the Sector's window searches had no focus state.
+- **Generalised:** any page behaviour the design system names once but each page implements again drifts, on every page
+  and on the next one added. Same mechanism: sorting, number formats, windows, legends, selected states, focus. Not the
+  same: a page's own data or layout, which is the page's to decide.
+- **Solution:** shared modules `shared/fmt.ts` (rule 7, one cached
+  `Intl.NumberFormat` per decimals), `shared/expand-window.ts`+`.css`, `shared/legend.ts`+`.css`, and
+  `shared/table-sort.ts` used by every sortable table; each page moved onto them (Leaderboard, Broker P&L, Sector,
+  Overview, Watchlist, Radar, Corporate Actions, Screener, Backtest; the Terminal only for its search fields, the user's
+  answer "Kolom cari saja"); selected treemap tiles a shadow only; click popovers replaced by the selection and an "Open
+  TICK in Terminal" button in the panel title; field focus rule 8 everywhere. The guard
+  `apps/edge-bff/tests/test_ui_consistency.py` refuses a page copy of the sort rule, the number formats or the window
+  frame, a page override of the focus tokens, a dark line on a focused field and a dark border on a selected tile. The
+  standards: `CHART_INTERACTIONS.md` C6a, `UI_TABLES_LAYOUT.md` T5 and L6, design system rules 2 and 7.
+- **Status:** on the beta since 2026-12-12 (`4fe507c8`, edge-bff `483835a7` SUCCESS 16:30:58 UTC); the live site unchanged (`37ef9a05`); tested by its authors only (unit tests, every page's look checks, a focus probe on the
+  beta's real data through a local preview); RECHECK.md row `feature/ui-consistency`.
+- **Found after the deploy (CI "Backend tests" red on `152950b7`, `test_image_imports.py`):** the broker-pnl-worker loads
+  `apps/edge-bff/broker_pnl/src/model.ts`, which now imports `shared/fmt.ts`, and its Dockerfile did not copy that file:
+  an upload from this code would have failed to start. The running worker (uploaded 10:11 UTC, before the change) was not
+  affected; the worker is not GitHub-connected, so nothing deployed it. Fixed: the Dockerfile copies `shared/fmt.ts`
+  (the image check passes for every Dockerfile). A page module a worker imports takes only files its Dockerfile copies;
+  the image check is the guard.
+- **Lesson for new data:** none (a page change).
+
+### M658 — Leaderboard: no underline under the selected tab, a black outline around a clicked sector, cards and windows of different widths (2026-12-12; reported by the user; on the beta in `ee0a1a3d` (fix `e449e25b`), EXEC-UI-ENHANCE-BATCH)
+
+- **Symptom:** the user 2026-12-12 (screenshots): the tabs Flow / Participants / Nego + Cash Transaction showed no
+  underline under the selected one ("Saya nggak tahu kenapa ini missing"); a sector clicked in the Foreign sector rotation
+  window drew a black box around its row; the chart of four chart+table windows was much narrower than Non-regular value
+  per session's (measured 398 against 556 px), and the page's cards were 451, 453 or 459 px wide.
+- **Root cause (VERIFIED in the browser on the beta):**
+  1. Underline: the design system draws it 1 px below the tab (`.tabs button::after{bottom:-1px}`) inside a tab bar that
+     scrolls sideways (`.tabs{overflow-x:auto}`): the scroll box clips it (computed style present, no pixel painted; with
+     `bottom:0` it shows).
+  2. Outline: the sector row is an SVG `g` with `tabindex`; Chrome draws its own focus outline (`auto 5px`, near black) on
+     a clicked SVG element; the page's rule (`.dbl .sr:focus-visible`) did not reach the window's rows, and no general rule
+     covered SVG items.
+  3. Widths: `leaderboard.css:271` gave four windows (`.fw-spnet`, `.fw-spcons`, `.fw-b4`, `.fw-b5`) a table column as wide
+     as its content; Participants laid its cards on 2fr + 1fr instead of three equal columns.
+- **Generalised:** (1) any page with design-system tabs in a scrolling tab bar; (2) any focusable SVG chart item on any
+  page; (3) any window or grid that gives one panel its own split. Not the same: the Terminal (its own sheet).
+- **Solution:** the canonical layer and every copy (`edge-canonical.css` of the design system, admin, broker_pnl,
+  corp_actions, leaderboard, sector; the embedded state layers of backtest, overview, radar, screener, watchlist): the
+  underline inside the tab (`bottom:0`); `svg :is([tabindex],[role="button"]):focus{outline:none}` and the grey keyboard
+  ring on `:focus-visible` (decision 13). Leaderboard: the special split removed (every window splits as `.fw-c`),
+  Participants on three equal columns. Guarded by the Leaderboard look check U5 (underline painted, cards one width,
+  window chart columns one width, a clicked sector without an outline).
+- **Status:** on the beta in `ee0a1a3d` (2026-12-12); tested by its author only; RECHECK.md row `feature/ui-enhance-batch`.
+- **Lesson for new data:** none (a page change).
+
+### M659 — A gesture probe on the beta saved a test trend line to the admin account's MAPI drawings (2026-12-12; found by its author the same hour; removed, read back empty; EXEC-TERMINAL-SMOOTH-NAV)
+
+- **Symptom:** while testing the Terminal's smooth navigation on the beta's data (the local build behind the scratchpad
+  proxy, signed in as the admin), two probes drew a trend line with Alt+T and dragged it to prove the chart does not move.
+  The Terminal saves every finished drawing gesture to the account (`drawings.ts` settle → `repo.save`), so the admin's
+  `edge_bff.terminal_drawings` got a set MAPI/chart (created 21:40:44 UTC by the probe, revision 8).
+- **Root cause (VERIFIED from the set's `created_at`, the drawings API and `drawings.ts:221-233`):** the probe ran a
+  writing gesture against the real account; the read-only rule for probes covered clicks, not drawing gestures, and the
+  probe's local `importJSON('[]')` does not reach the account.
+- **Solution:** the set was deleted through the account API (`DELETE /api/v1/terminal/drawings/MAPI/chart`, 204) and read
+  back empty (`{"sets":[]}`); the set did not exist before the probe (its `created_at` is the probe's run), so nothing of
+  the user's was lost. The drawing steps moved to `verification/terminal_api/terminal_look/smooth_nav.mjs` N10, which
+  runs on the stand-in server (`serve.mjs`: drawings kept in memory).
+- **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
+  setting; a gesture that saves runs on the stand-in server. Status: closed.

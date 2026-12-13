@@ -18,7 +18,11 @@
       then the swap, all-or-nothing: any failure keeps the previous snapshot serving and logs refresh_failed.
    Old days (a Custom range before the presets' window) are read on demand by OldDays from the same publication's index
    and kept in a least-recently-used cache of BROKER_PNL_OLD_DAYS days (a day leaving the presets' window, as YTD
-   restarts in January, moves there). */
+   restarts in January, moves there).
+   UD203 (demand.ts): with BROKER_PNL_IDLE_POLL_S above 0 the first load waits for the first request that names the
+   Broker P&L (touch), rule 1's poll runs only while requests come, and the snapshot is let go after
+   BROKER_PNL_IDLE_DROP_S without one (phase idle; logs broker_pnl_poll_paused, broker_pnl_poll_resumed,
+   broker_pnl_released). */
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { DataError } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -31,6 +35,7 @@ import type { BrokerRegistry, Closes, DayRecord, Meta, RawDay } from './data.ts'
 import { Scratch, buildPreset } from './figures.ts';
 import { baseSnapshot, snapshotBytes } from './book.ts';
 import type { Snapshot } from './book.ts';
+import { Demand } from './demand.ts';
 
 export const POLL_MS = 60_000;
 export const BACKOFF_MAX_STEPS = 4;              // 60 s, 120 s, 240 s, 480 s, 960 s at most
@@ -54,14 +59,29 @@ export const inlineDays = (client: TerminalClient): RawReader => files => Promis
 }));
 /** Reads broker days (grant, download, check, keep as DayRecords on the process's broker table). */
 export class DayReader {
-  private api: TerminalApi; private raw: RawReader; private reg: BrokerRegistry;
-  constructor(api: TerminalApi, raw: RawReader, reg: BrokerRegistry) { this.api = api; this.raw = raw; this.reg = reg }
+  private api: TerminalApi; private raw: RawReader; private reg: BrokerRegistry; private has?: (sha256: string) => Promise<boolean>;
+  /** UD207: the days the last read() took from the disk cache without a grant (the refresh log's days_from_disk). */
+  fromDisk = 0;
+  /** `has` (UD207, EXEC-WAKE-FIXES): whether a file is in the disk cache by sha256 (BROKER_PNL_CACHE_DIR); such a day is
+      read without a grant (the reading client takes it from the disk by its sha256, checked again). */
+  constructor(api: TerminalApi, raw: RawReader, reg: BrokerRegistry, has?: (sha256: string) => Promise<boolean>) { this.api = api; this.raw = raw; this.reg = reg; this.has = has }
   async read(files: (IndexEntry & { name: string })[], stop?: () => void): Promise<DayRecord[]> {
+    this.fromDisk = 0;
     if (!files.length) return [];
+    const onDisk = new Set<string>();
+    if (this.has) for (const f of files) if (await this.has(f.sha256)) onDisk.add(f.name);
     const want = new Map(files.map(f => [f.name, f]));
-    const urls = await this.api.grant('xsection', files.map(f => f.name), n => want.get(n));
-    stop?.();
-    const got = new Map((await this.raw(files.map(f => ({ ...(urls.get(f.name) as Granted), name: f.name })))).map(r => [r.name, r]));
+    const readWith = async (skip: Set<string>) => {
+      const ask = files.filter(f => !skip.has(f.name)).map(f => f.name);
+      const urls = ask.length ? await this.api.grant('xsection', ask, n => want.get(n)) : new Map<string, Granted>();
+      stop?.();
+      return this.raw(files.map(f => skip.has(f.name) ? { name: f.name, url: '', sha256: f.sha256, bytes: f.bytes } : { ...(urls.get(f.name) as Granted), name: f.name }));
+    };
+    let raw: RawDay[];
+    try { raw = await readWith(onDisk); this.fromDisk = onDisk.size }
+    // a disk copy that fails its check again is dropped by the client: read every day once more, each granted
+    catch (e) { if (!onDisk.size) throw e; raw = await readWith(new Set()) }
+    const got = new Map(raw.map(r => [r.name, r]));
     stop?.();
     return files.map(f => dayFromRaw(got.get(f.name) as RawDay, this.reg));
   }
@@ -136,21 +156,47 @@ export interface RefreshOptions {
   /** the price file's closes (production: closesInThread) */
   closes(file: Granted): Promise<Closes>;
   onSnapshot(s: Snapshot, held: Snapshot | null): void;
+  /** UD203: when the Broker P&L is asked for (absent: loaded at start, polled all day, never let go) */
+  demand?: Demand;
 }
-export type Phase = 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
+/** idle (UD203): nothing held, no request asked for it lately; the next request loads it */
+export type Phase = 'idle' | 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
 
 export class Refresher {
   private o: RefreshOptions; private running = false; private timer: NodeJS.Timeout | null = null;
-  private failedFor: string | null = null; private failures = 0; private retryAt = 0;
-  held: Held | null = null; phase: Phase = 'loading'; lastError: { code: string | null; message: string } | null = null;
-  constructor(o: RefreshOptions) { this.o = o }
+  private failedFor: string | null = null; private failures = 0; private retryAt = 0; private paused = false;
+  held: Held | null = null; phase: Phase; lastError: { code: string | null; message: string } | null = null;
+  readonly demand: Demand;
+  constructor(o: RefreshOptions) { this.o = o; this.demand = o.demand ?? new Demand(0, 0); this.phase = this.demand.lazy ? 'idle' : 'loading' }
 
-  start(): void { void this.tick(); this.timer = setInterval(() => void this.tick(), POLL_MS); this.timer.unref?.() }
+  /** Polls every POLL_MS (UD203: only while the Broker P&L is asked for; a lazy part loads on its first request). */
+  start(): void { if (!this.demand.lazy) void this.tick(); this.timer = setInterval(() => this.poll(), POLL_MS); this.timer.unref?.() }
   stop(): void { if (this.timer) clearInterval(this.timer); this.timer = null }
+  /** UD203: a request names the Broker P&L: a part idle or never loaded polls (and so loads) at once */
+  touch(): void {
+    const was = this.demand.touch();
+    if (was && this.paused) { this.paused = false; log('info', 'broker_pnl_poll_resumed', {}) }
+    if (was || !this.held) void this.tick();
+  }
+  /** The timer's turn: let the snapshot go when it expired (UD203), poll while asked for, else pause (logged once). */
+  poll(): void {
+    if (this.demand.expired() && this.held && !this.running) { this.release(); return }
+    if (this.demand.active()) { void this.tick(); return }
+    if (!this.paused && this.demand.lastUsed) { this.paused = true; log('info', 'broker_pnl_poll_paused', { idle_s: this.demand.idleFor() }) }
+  }
+  /** UD203: the snapshot let go (its days, closes and presets); the next request loads the publication again. */
+  release(): void {
+    const h = this.held;
+    if (!h || this.running) return;
+    this.held = null; this.phase = 'idle';
+    const memoryBytes = h.snap.memory.reduce((n, v) => n + (v?.rec.bytes ?? 0), 0);
+    log('info', 'broker_pnl_released', { sid: h.snap.sid, idle_s: this.demand.idleFor(), memory_bytes: memoryBytes, snapshot_bytes: snapshotBytes(h.snap), rss: process.memoryUsage().rss });
+  }
   /** One poll (never two at once). */
   async tick(): Promise<void> {
     if (this.running) return;
     this.running = true;
+    if (!this.held && this.phase === 'idle') this.phase = 'loading';
     try { await this.refresh() } catch (e) { log('error', 'refresh_crashed', errorFields(e, true)) } finally { this.running = false }
   }
 
@@ -206,18 +252,25 @@ export class Refresher {
         const rec = mine && mine.sha256 === e.sha256 ? mine : this.o.oldDays.peek(e.name, e.sha256);
         if (rec) loaded.set(d, rec); else toRead.push(e);
       }
-      const tr = performance.now();
-      for (const rec of await this.o.reader.read(toRead.sort((x, y) => (x.name < y.name ? 1 : -1)))) loaded.set(rec.date, rec);
-      Object.assign(fields, { days: need.length, days_carried: need.length - toRead.length, days_read: toRead.length, days_bytes: toRead.reduce((s, e) => s + e.bytes, 0), days_ms: Math.round(performance.now() - tr) });
-      // the closes
-      let closes: Closes;
-      if (this.held && held && held.priceSha === priceEntry.sha256) closes = this.held.closes;
-      else {
+      // UD207 (EXEC-WAKE-FIXES, the user 2026-12-13): the days and the closes are read at the same time (each its own
+      // thread; before, one after the other: days 16.8 s then price 15.3 s on 2026-12-12)
+      const readDays = async () => {
+        const tr = performance.now();
+        for (const rec of await this.o.reader.read(toRead.sort((x, y) => (x.name < y.name ? 1 : -1)))) loaded.set(rec.date, rec);
+        Object.assign(fields, { days: need.length, days_carried: need.length - toRead.length, days_read: toRead.length, days_from_disk: this.o.reader.fromDisk,
+          days_bytes: toRead.reduce((s, e) => s + e.bytes, 0), days_ms: Math.round(performance.now() - tr) });
+      };
+      const readCloses = async (): Promise<Closes> => {
+        if (this.held && held && held.priceSha === priceEntry.sha256) return this.held.closes;
         const tp = performance.now();
         const g = await this.o.api.grant('xsection', [PRICE], n => (n === PRICE ? priceEntry : undefined));
-        closes = await this.o.closes(g.get(PRICE) as Granted);
-        Object.assign(fields, { price_rows: closes.rows, price_ms: Math.round(performance.now() - tp) });
-      }
+        const c = await this.o.closes(g.get(PRICE) as Granted);
+        Object.assign(fields, { price_rows: c.rows, price_ms: Math.round(performance.now() - tp) });
+        return c;
+      };
+      const tl = performance.now();
+      const [, closes] = await Promise.all([readDays(), readCloses()]);
+      fields.load_ms = Math.round(performance.now() - tl);
       // build: the axis, then the presets, one event-loop turn apart (the held snapshot keeps answering meanwhile)
       const tb = performance.now();
       const snap = baseSnapshot({ sid, finished_at: st.finished_at, meta, metaSha: metaEntry.sha256, priceSha: priceEntry.sha256, closes, days: loaded,
