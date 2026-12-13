@@ -1669,7 +1669,9 @@ pojok, kanan atas scatter 1M × 5D, kanan bawah tabel) — `EDGE_mockup_sector_r
 kuadran, sektor terpilih besar dan tebal dengan ekor kuat, lainnya pudar), bukan opsi 2; saham yang diklik di tabel hanya
 ditandai di tabel, peta menandai pilihan hanya untuk sektor yang diklik di peta ("Kuadran hanya untuk selected state apabila
 kita mengklik sector on the map"); peta rotasi hanya berisi sektor, tanpa titik saham ("purely sektor kuadran saja"); sahamnya ada di
-tabel bawah; (b) baris tabel paling banyak dua
+tabel bawah; label titik tidak boleh tumpang tindih (diletakkan di salah satu dari delapan posisi yang kosong, yang
+terpilih dulu, dengan halo putih) dan sektor yang tidak terpilih dibuat lebih pudar ("Gimana caranya agar tulisan tidak
+tumpang tindih"; berlaku untuk semua scatter jendela Sector); (b) baris tabel paling banyak dua
 baris teks; (c) setiap chart kuadran punya judul sumbu X dan Y ("kalau dia quadrant, jangan lupa tambahkan Y dan X axis
 title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konfirmasi.
 
