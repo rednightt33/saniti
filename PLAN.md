@@ -1606,3 +1606,14 @@ dulu, lalu acuannya dipilih user.
   elemen dalam 13.395 kelompok di 10 modul dan setiap tab Sector dan Leaderboard; 8.795 kelompok diklik di beta, 929
   diwakili kelompok sejenis, 569 tidak diklik karena mengubah data, 380 tidak terjangkau, 2.722 belum diklik (batas 400
   klik per tab, 30 per jendela). Halaman peta dikirim ke user di chat; tidak disimpan di Git (berisi data pasar).
+
+## BROKER-SEAT-GROUPS — kelompok kursi broker per ticker sebagai alat analisis di Terminal (disetujui 2026-12-13; belum ada rencana eksekusi)
+
+User 2026-12-13, setelah riset `verification/research/algo_pick/` (FUTURE_PLAN.md MM-DETECT): "B" atas pilihan "Simpan
+sebagai alat analisis, bukan sinyal: tampilkan kelompok kursi setiap ticker dan aktivitasnya di Terminal (misalnya lewat
+FL57) sebagai konteks, tanpa klaim beli atau jual". Dasar: di 54 ticker, kelompok 1-5 kursi (broker × jenis investor)
+yang dipilih dari swing I61 mingguan membeli setelah swing low dan menjual setelah swing high (residual net, 10 sesi
+sesudah swing; set B 89/116 dan set C 90/122 swing uji benar), tetapi tidak satu pun aturan harian (entry dini, penyaring
+konfirmasi) mengalahkan pembanding. Terbuka (ditanyakan ke user sebelum rencana eksekusi): bentuk tampilan (FL57 "Algo
+pick", panel kanan, atau Broker Inventory), cara kelompok dihitung dan diperbarui (publisher atau worker), dan tahap
+rilis (lab di beta).
