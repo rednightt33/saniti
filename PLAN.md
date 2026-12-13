@@ -1653,12 +1653,15 @@ analisis lainnya"):
 12. "Enlarge table" = seluruh panel kanan menjadi tabel, tanpa sisa chart; tombolnya menjadi "Show chart" untuk
    mengembalikannya (user 2026-12-13: "enlarge table maksudnya adalah panel kanan entirely di full kan table tanpa ada sisa
    chart"). Jendela tanpa chart tidak menampilkan tombol itu.
+13. Kotak pencarian saat fokus tanpa garis tepi hitam: hanya bayangan, standar fokus EDGE (`--focus-border` transparan,
+   `--focus-shadow`; user 2026-12-13: "seharusnya tidak ada border hitam"). Slope chart Rank change berukuran standar seperti
+   kartunya (tinggi baris tetap), tidak direntang setinggi jendela (user: "dibuat standardized saja in terms of di ukurannya").
 
 Overview disetujui user 2026-12-13 ("Aigh G save ya"). Mockup tab Relative strength (Relative return, Rank change, Weekly
 excess return, Sector drill-down, Sector · stocks): `EDGE_mockup_sector_rs_windows.html`. User 2026-12-13: "Semua oke
 kecuali rank change. Rank change di sub panel di sebelah kiri kita bisa pakai rank change spt non expand. Sebelah kanan kita
-pakai table saja" → Rank change: kiri slope chart kartu (`cards/rs.ts` rsB), kanan tabel saham saja (v2 dikirim, menunggu
-konfirmasi).
+pakai table saja" → Rank change: kiri slope chart kartu (`cards/rs.ts` rsB), kanan tabel saham saja. Disetujui user
+2026-12-13 ("Sudah Ok"); versi final tab Overview dan Relative strength dikirim.
 
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
