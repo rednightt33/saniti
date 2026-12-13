@@ -8980,6 +8980,22 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M674 — CI red on `main` `31e12954` (look-ahead gate, screener-worker job): the Screener guide's line pointers after this session's merge of `main` (found 2026-12-14; fixed on the branch, not on `main` yet; tested by its author only)
+
+- **Symptom:** after the push of `main` `4b3f1fa7` → `31e12954` (the beta deploy of EXEC-IDX-REDIS-PILOT tahap 1) the
+  workflow "Backtest look-ahead gate", job `screener-worker`, failed in `tests/onboarding_pointers.test.ts`: 58 pointers of
+  `SCREENER_ONBOARDING.md` named no single file (`publisher.py:NNN`) or a line that no longer holds their symbol
+  (run `49150547406`). The other jobs and workflows of that commit passed; nothing that runs was affected (a document).
+- **Verified cause:** at the merge of `main` `4b3f1fa7` (2026-12-13) this session resolved the guide's conflict by taking
+  `main`'s copy whole. That copy writes the publisher as `publisher.py:NNN`, while this branch had added a second file of
+  that name (`verification/idx_redis_pilot/fanout_bench/publisher.py`), which makes the short name ambiguous, and this
+  branch's publisher changes moved the cited lines; the pointer test was not among the tests run after the merge.
+- **Class:** any document a test reads whose conflict is resolved by taking one side (the guide, the generated records):
+  its test belongs to the merge's targeted tests. A new file that shares a cited file's name breaks every short pointer.
+- **Solution:** the pointers rewritten from the check's own messages (full path, the symbol's line), 25 lines; the test
+  passes locally (2 of 2). It reaches `main` with the next push of `main`, which waits for the user's confirmation.
+- **Lesson:** after resolving a conflict, run the tests that read the resolved files, not only those of the code.
+
 ### M673 — Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag (found 2026-12-13 on `main` `4b3f1fa7`; fixed on the branch in `5386da09`, not deployed, tested by its author only; UD232 = A)
 
 - **Symptom:** `verification/terminal_api/terminal_look/look_check11.mjs` fails its UD188 item "inv Y axis (d1440)" and
