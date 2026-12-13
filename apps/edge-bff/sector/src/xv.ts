@@ -309,7 +309,9 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   const xs = pts0.flatMap(p => [p.x, ...(p.tail || []).map(t => t[0])]).concat(o.cx ?? []), ys = pts0.flatMap(p => [p.y, ...(p.tail || []).map(t => t[1])]).concat(o.cy ?? []);
   if (!xs.length) { box.querySelector(':scope > svg')?.remove(); return }
   let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const px = (x1 - x0) * 0.08 || 0.5, py = (y1 - y0) * 0.08 || 0.5;
+  const px = (x1 - x0) * 0.08 || 0.5;
+  // a chart with quadrant names keeps a band of QB px free of dots at its top and bottom for them (the full view)
+  const QB = o.quads ? 20 : 0, ph = Math.max(80, H - 44 - 12), py = ((y1 - y0) || 1) * (0.08 + QB / Math.max(40, ph - 2 * QB));
   const F: Win = { x0: x0 - px, x1: x1 + px, y0: y0 - py, y1: y1 + py };
   const z = scatterView(o.id, `${o.key}|${F.x0.toFixed(4)}|${F.x1.toFixed(4)}|${F.y0.toFixed(4)}|${F.y1.toFixed(4)}`, F);
   const P = { L: 70, T: 12, R: Wd - 16, B: H - 44 };
@@ -327,7 +329,10 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     if (X(cx) >= P.L && X(cx) <= P.R) s += `<line x1="${X(cx)}" x2="${X(cx)}" y1="${P.T}" y2="${P.B}" stroke="var(--chart-base)"/>`;
     if (Y(cy) >= P.T && Y(cy) <= P.B) s += `<line x1="${P.L}" x2="${P.R}" y1="${Y(cy)}" y2="${Y(cy)}" stroke="var(--chart-base)"/>`;
     s += `<text x="${(P.L + P.R) / 2}" y="${H - 6}" text-anchor="middle" class="xv-axt">${esc(o.xt)}</text><text transform="translate(14 ${(P.T + P.B) / 2}) rotate(-90)" text-anchor="middle" class="xv-axt">${esc(o.yt)}</text>`;
-    if (o.quads) s += `<text x="${P.R - 6}" y="${P.T + 14}" text-anchor="end" class="xv-ql q1">${esc(o.quads[0])}</text><text x="${P.R - 6}" y="${P.B - 8}" text-anchor="end" class="xv-ql q2">${esc(o.quads[1])}</text><text x="${P.L + 6}" y="${P.B - 8}" class="xv-ql q3">${esc(o.quads[2])}</text><text x="${P.L + 6}" y="${P.T + 14}" class="xv-ql q4">${esc(o.quads[3])}</text>`;
+    const qbox: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    if (o.quads) { const qw = (t: string) => t.length * 7.6 + 4;
+      s += `<text x="${P.R - 6}" y="${P.T + 14}" text-anchor="end" class="xv-ql q1">${esc(o.quads[0])}</text><text x="${P.R - 6}" y="${P.B - 8}" text-anchor="end" class="xv-ql q2">${esc(o.quads[1])}</text><text x="${P.L + 6}" y="${P.B - 8}" class="xv-ql q3">${esc(o.quads[2])}</text><text x="${P.L + 6}" y="${P.T + 14}" class="xv-ql q4">${esc(o.quads[3])}</text>`;
+      qbox.push({ x0: P.R - 6 - qw(o.quads[0]), y0: P.T + 2, x1: P.R, y1: P.T + 18 }, { x0: P.R - 6 - qw(o.quads[1]), y0: P.B - 20, x1: P.R, y1: P.B }, { x0: P.L, y0: P.B - 20, x1: P.L + 6 + qw(o.quads[2]), y1: P.B }, { x0: P.L, y0: P.T + 2, x1: P.L + 6 + qw(o.quads[3]), y1: P.T + 18 }) }
     s += `<g clip-path="url(#${cid})">`;
     const hit = (p: XPoint) => lgOn(x, p.lg);
     for (const p of pts.filter(q => q.tail)) { const op = (p.tailOp ?? 0.5) * (x.hl ? (hit(p) ? 1.6 : 0.2) : 1); let d = ''; p.tail!.forEach((t, i) => (d += (i ? 'L' : 'M') + X(t[0]).toFixed(1) + ' ' + Y(t[1]).toFixed(1))); d += 'L' + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1);
@@ -342,7 +347,7 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     }
     if (sel) { const sx = X(sel.x), sy = Y(sel.y), r = Math.max(5.5, sel.r);
       if (sx >= P.L - 1 && sx <= P.R + 1 && sy >= P.T - 1 && sy <= P.B + 1) { s += `<g class="selo"><circle cx="${sx}" cy="${sy}" r="${r}" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/></g>`; labs.push({ x: sx, y: sy, r, text: sel.label || sel.n, strong: true, w: (sel.label || sel.n).length * 6.6 + 2 }); labP.push({ ...sel, lc: 'var(--text)', strong: true }); dots.push({ p: sel, x: sx, y: sy }) } }
-    M.placeLabels(labs, { x0: P.L + 2, y0: P.T + 2, x1: P.R - 2, y1: P.B - 2 }).forEach(l => (s += `<text x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" class="ax xv-lbl" style="fill:${labP[l.i].lc || 'var(--text-2)'};font-weight:${labP[l.i].strong ? 700 : 500}">${esc(labs[l.i].text)}</text>`));
+    M.placeLabels(labs, { x0: P.L + 2, y0: P.T + 2, x1: P.R - 2, y1: P.B - 2 }, qbox).forEach(l => (s += `<text x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" class="ax xv-lbl" style="fill:${labP[l.i].lc || 'var(--text-2)'};font-weight:${labP[l.i].strong ? 700 : 500}">${esc(labs[l.i].text)}</text>`));
     s += '</g>';
     box.querySelector(':scope > svg')?.remove();
     box.insertAdjacentHTML('afterbegin', `<svg width="${Wd}" height="${H}" aria-hidden="true">${s}</svg>`);
@@ -446,4 +451,15 @@ export function closesAll(f: StocksFile, dates: string[]): Map<string, N[]> {
   const ix = new Map(f.dates.map((d, i) => [d, i])), at = dates.map(d => ix.get(d)), m = new Map<string, N[]>();
   f.ticker.forEach((t, k) => { const row = f.close[k] || []; m.set(t, at.map(i => (i == null ? null : row[i] ?? null))) });
   CLOSES.set(f, { dates, m }); return m;
+}
+
+/** the chosen sectors' stocks: each one's closes, with the file's state for the note under the table */
+export function stocksOf(x: XV, names: string[]) {
+  const out: { t: string; n: string; sec: string; ind: string; c: N[]; w: N }[] = [], notes: string[] = [], files: Record<string, StocksFile> = {};
+  for (const sec of names) {
+    const s = x.stocks(sec), f = fileOf(s), note = stocksNote(s); if (note) notes.push(note); if (!f) continue;
+    files[sec] = f; const cm = closesAll(f, x.D.dates), dr = dayRows(x.D, sec);
+    f.ticker.forEach(t => out.push({ t, n: nameOf(x.D, t), sec, ind: dr.get(t)?.ind || '—', c: cm.get(t) || [], w: dr.get(t)?.w ?? null }));
+  }
+  return { list: out, note: notes[0] || null, files };
 }

@@ -18,7 +18,7 @@ export const rotQ = (q: M.Quad | null) => (q ? `<span class="rq" style="--c:${QC
 const weekly = (E: number) => Array.from({ length: 52 }, (_, j) => E - 5 * (51 - j)).filter(i => i >= 0);
 const minK = (c: Ctx) => { const K = calc(c.D), tw = c.S.rotT, wk = weekly(c.D.E); return wk.find(i => c.D.names.every(nm => K.rot[nm].mom[i - 5 * tw] != null)) ?? c.D.E };
 /** the map's date: the weekly point the viewer clicked on the IHSG strip, else the page's date */
-function mapDate(c: Ctx): number {
+export function mapDate(c: Ctx): number {
   const D = c.D, wk = weekly(D.E), mn = minK(c);
   if (!c.S.rotK) return D.E;
   // a date before the strip's first week is its first week, never the page's date (the same "never silently replaced")

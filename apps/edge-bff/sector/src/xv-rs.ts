@@ -12,9 +12,8 @@ import { allStocks, calc, shown } from './ctx.ts';
 import { compare } from './cards/rs.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, choose, closesAll, colOf, dayRows, fileOf, legend, lineChart, nameOf, PC, railWire, seg, stocksNote, sw, table, tdNum, tdText, tdTicker, XC, type XDef, type XSeries, type XV } from './xv.ts';
+import { addTo, choose, closesAll, colOf, legend, lineChart, PC, railWire, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XDef, type XSeries, type XV } from './xv.ts';
 import { startOf } from './xv-ov.ts';
-import type { StocksFile } from './types.ts';
 
 type N = M.N;
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -22,16 +21,6 @@ const pctS = (v: number) => M.pct(v, 1), ppS = (v: number) => M.pp(v, 1);
 const dl = (D: M.Data, i: number) => M.dateIn(D.dates[i], D.ref);
 const chg = (v: N) => (fin(v) ? (v > 0 ? '▲ ' + v : v < 0 ? '▼ ' + -v : '—') : '—');
 const tdChg = (v: N) => `<td class="${fin(v) && v !== 0 ? (v > 0 ? 'up' : 'down') : ''}">${chg(v)}</td>`;
-/** the chosen sectors' stocks: each one's closes, with the file's state for the note under the table */
-function stocksOf(x: XV, names: string[]) {
-  const out: { t: string; n: string; sec: string; ind: string; c: N[]; w: N }[] = [], notes: string[] = [], files: Record<string, StocksFile> = {};
-  for (const sec of names) {
-    const s = x.stocks(sec), f = fileOf(s), note = stocksNote(s); if (note) notes.push(note); if (!f) continue;
-    files[sec] = f; const cm = closesAll(f, x.D.dates), dr = dayRows(x.D, sec);
-    f.ticker.forEach(t => out.push({ t, n: nameOf(x.D, t), sec, ind: dr.get(t)?.ind || '—', c: cm.get(t) || [], w: dr.get(t)?.w ?? null }));
-  }
-  return { list: out, note: notes[0] || null, files };
-}
 /** the legend's click: a compared sector's × removes it, a toggle flips its flag */
 function lgClick(x: XV, on: (id: string) => boolean) {
   x.el.lg.onclick = e => { const b = (e.target as Element).closest('[data-lg]') as HTMLElement | null; if (b && on(b.dataset.lg as string)) x.draw() };

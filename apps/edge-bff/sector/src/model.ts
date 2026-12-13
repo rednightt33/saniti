@@ -546,11 +546,12 @@ export function closesOn(f: StocksFile, dates: string[], t: string): N[] {
 }
 /** label placement (CHART_INTERACTIONS.md C10, the user 2026-12-13 "agar tulisan tidak tumpang tindih"): the chosen labels
     first, then the larger dots; each takes the first of eight places around its dot that touches no placed label and no
-    other dot inside `bounds`; a chosen label always shows (on its right), another with no free place is left out */
+    other dot inside `bounds` and none of the `fixed` boxes (a chart's own names, such as its quadrants); a chosen label
+    always shows (on its right), another with no free place is left out */
 export interface LabelIn { x: number; y: number; r: number; text: string; strong: boolean; w: number }
 export interface LabelOut { i: number; x: number; y: number }
-export function placeLabels(items: LabelIn[], bounds: { x0: number; y0: number; x1: number; y1: number }): LabelOut[] {
-  const placed: { x0: number; y0: number; x1: number; y1: number }[] = [], out: LabelOut[] = [];
+export function placeLabels(items: LabelIn[], bounds: { x0: number; y0: number; x1: number; y1: number }, fixed: { x0: number; y0: number; x1: number; y1: number }[] = []): LabelOut[] {
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = [...fixed], out: LabelOut[] = [];
   const dots = items.map(d => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
   const hit = (b: typeof placed[0], list: typeof placed) => list.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
   items.map((d, i) => ({ d, i })).sort((a, b) => Number(b.d.strong) - Number(a.d.strong) || b.d.r - a.d.r).forEach(({ d, i }) => {
