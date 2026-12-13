@@ -1712,7 +1712,18 @@ EMA200), `sector-stocks-<indeks>` (per sektor, dibaca sesuai kebutuhan: close ha
   close semua saham (11 file, sekitar 0,7 MB terkompresi, perkiraan).
 - Tidak ada: EMA20 (keputusan kontrak C1: hanya EMA50/EMA200); market cap.
 
-### Rencana implementasi (usulan, menunggu keputusan SW1–SW6 dan go)
+### Keputusan user 2026-12-13 (SW, register EXEC-MU-ACCOUNTS "Pending decisions")
+
+- SW1 "A --> siapkan port nanti utk updoate ke MCAP": kontribusi terhadap keranjang EDGE berbobot nilai transaksi 20 hari, dengan
+  riwayat bobot per saham dari publisher; basis bobot dibuat bisa diganti (nama basis dan labelnya ditulis di file, halaman
+  membacanya), sehingga market cap (EXEC-MCAP) nanti cukup basis baru tanpa mengubah halaman.
+- SW2 "1": EMA50/EMA200 saja (kontrak C1 tetap), opsi EMA20 di mockup Breadth dihapus saat dibangun.
+- SW3 "1": tabel saham Breadth vs price mengikuti tanggal halaman.
+- SW5 "1": legend spotlight (C16) di jendela Sector dulu.
+- SW6 "2": satu kali deploy beta setelah semua tab selesai.
+- Masih terbuka: SW4 (pilihan "Tile size" Market map) dan go pembangunan.
+
+### Rencana implementasi (usulan; SW1–SW3, SW5, SW6 diputuskan; menunggu SW4 dan go)
 
 1. Persiapan: amandemen `verification/sector_analysis/CONTRACT.md` (data jendela), keputusan dicatat di EXEC (eksekusi baru).
 2. Mesin jendela bersama di `apps/edge-bff/sector/src`: tata letak kiri|kanan dan chart|tabel dengan pembatas, Enlarge table,
