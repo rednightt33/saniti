@@ -375,7 +375,7 @@ periode, maksimal 1 tahun", lalu "1A Rentang tanggal "dari–sampai"", "2 A — 
   ulang Feature 01/04/06, koreksi harga, atau isi ulang bar intraday lama. Sesudahnya jalankan publisher mode manual
   `overview`: variabel `TERMINAL_PUBLISH_MODE=overview` (`--skip-deploys`), upload CLI kode yang sedang berjalan,
   Run Now, lalu kembalikan ke `daily` dan upload lagi. Tanpa upload, Run Now menjalankan deployment lama dengan
-  variabel lamanya (mode `daily`, ERRORS M663). Kedua upload adalah deploy: perlu konfirmasi user (AGENTS.md, langkah
+  variabel lamanya (mode `daily`, ERRORS M671). Kedua upload adalah deploy: perlu konfirmasi user (AGENTS.md, langkah
   sesudah update besar).
 
 ---

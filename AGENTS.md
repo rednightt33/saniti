@@ -468,7 +468,7 @@ After a large update and its reader checks:
    republish the Overview with the manual mode: `TERMINAL_PUBLISH_MODE=overview` on terminal-publisher
    (`--skip-deploys`), a CLI upload of the commit the publisher already runs (`git archive`, so no undeployed change
    ships), Run Now, then `daily` again and a second upload (no run). Run Now starts the latest deployment with its own
-   variables: without the upload it runs `daily` (ERRORS M663). Both uploads are deploys: the user's confirmation for
+   variables: without the upload it runs `daily` (ERRORS M671). Both uploads are deploys: the user's confirmation for
    each (section "Deploys"). It reads about 1.2 GB of Feature 04, so step 1 follows it.
 
 Before a deploy of `market-ai-orc` or a Postgres restart, check that no user run is active (`edge_bff.jobs` QUEUED,
