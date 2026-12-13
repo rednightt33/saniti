@@ -8967,7 +8967,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M664 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit answers most broker-summary requests empty (2026-12-13; investigating; nothing written)
+### M664 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit answers broker summaries asynchronously and the updater never asks again for the same address (2026-12-13; root cause found; nothing written)
 
 - **Symptom:** round `5950b830` (Run Now 11:01 UTC, the user's new token, planned 21 dates 13 Nov - 11 Dec, 909 symbols)
   FAILED at 11:06 UTC: `ValueError: Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER`
@@ -8982,8 +8982,22 @@ in its staleness check.
 - **Suspected (not verified):** Stockbit changed the endpoint (a parameter the web page now sends), or now limits these
   answers by account, plan or client. Check: the request the Stockbit web page sends for a broker summary of BBCA on one
   date (DevTools, Network, its URL and query), against `fetch_symbol_once`'s parameters.
-- **Not a fault of the round's checks:** an empty answer is refused rather than stored as a day with no trades.
-- **Status:** OPEN, investigating; the updater is idle (FAILED row, nothing running).
+- **Root cause (VERIFIED 2026-12-13 11:25-11:40 UTC, read-only asks):** the Stockbit web page now asks
+  `https://exodus.api.stockbit.com/marketdetectors/{symbol}?from=&to=&transaction_type=&market_board=&investor_type=&limit=`
+  (the user's DevTools capture: host `exodus.api.stockbit.com`, not `exodus.stockbit.com`, and no `_` parameter). The
+  answer is prepared asynchronously: the first ask of an address answers 200 with `from`/`to` empty and no brokers, and
+  the same address asked again answers the full summary once it is ready, then keeps answering it: BMRI 20 Nov after 3 s
+  (57 buyers), TLKM 11 Dec after 8 s (45), FUJI 13 Nov after 64 s (8), ASII 4 Dec after 65 s (35); BBCA 11 Dec empty twice,
+  then 55 and 55. The updater adds `_=<time in ns>` to every ask (`broker_import.py` `fetch_symbol_once`), so each ask is
+  a new address that is never ready, and it retries three times within seconds; the old host answered empty on every ask
+  tried (BBCA 10 Nov, 13 Nov, 11 Dec; TLKM, FUJI).
+- **General class:** any source that answers "not ready yet" with a successful but empty body: a client that treats the
+  first answer as final, or busts the source's cache, never gets the data; the same holds for the IHSG and event
+  endpoints of the same host if they move to the same scheme.
+- **Not a fault of the round's checks:** an empty answer is refused rather than stored as a day with no trades (an
+  answer naming the day with empty lists is a day with no trades; one with `from`/`to` empty is "not ready").
+- **Status:** OPEN, root cause found; a fix proposed to the user (the host the web page uses, no `_`, ask every address
+  once then collect the ready ones, bounded wait); the updater is idle (FAILED row, nothing running).
 
 ### M663 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch; tested by its author only)
 
