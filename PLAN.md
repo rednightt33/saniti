@@ -1689,7 +1689,43 @@ chart, garis lain dan item legend lain memudar, tanpa pill/bayangan; diterapkan 
 **Final** (user 2026-12-13: "finalize all sub panel"): semua mockup jendela expand Sector Analysis final — Cumulative return,
 Overview (Momentum, Sector × horizon, Market map), Relative strength (5), Rotation (4), Pair matrix (4), Breadth (5). Langkah
 berikutnya: pembangunan di aplikasi (`apps/edge-bff/sector`), menunggu go user; yang perlu dicek dulu: data publisher Sector untuk
-bobot dan kontribusi per saham, rotasi dan EMA per saham. (b) baris tabel paling banyak dua
+bobot dan kontribusi per saham, rotasi dan EMA per saham.
+Mockup final disimpan di repo: `verification/sector/mockups/` (6 file jendela + `EDGE_options_legend_hover.html`; angka contoh,
+bukan data pasar). User 2026-12-13: "Yes, feel free to do so. Kemudian cek data publisher kita apakah datanya sudah ready.
+Kemudian propose implementation plan ke saya."
+
+### Cek data publisher Sector (2026-12-13, dari `apps/terminal-publisher/sector.py`, `verification/sector_analysis/CONTRACT.md` §3, `SECTOR_FORMULAS.md`)
+
+File yang sudah ada: `sector-meta` (saham, sektor, industri, 20 tanggal), `sector-series` (300 sesi: IHSG, LQ45, 11 indeks
+sektor; breadth per kelompok: anggota, di atas EMA50/EMA200, naik/tetap/turun; level dan anggota tiap industri),
+`sector-day-<tanggal>` (20 tanggal terbaru: tiap saham close, volume, return 1D/1W/1M/3M, bobot, status/jarak/sejak EMA50 dan
+EMA200), `sector-stocks-<indeks>` (per sektor, dibaca sesuai kebutuhan: close harian 300 sesi tiap saham).
+
+- Siap tanpa perubahan publisher: return saham dan sektor di rentang mana pun sampai 300 sesi (1Y = 252), horizon 1D–1Y, peringkat
+  dan perubahan peringkat, return mingguan, garis saham, rotasi per saham (rumus kartu dari close vs IHSG), beta dan korelasi per
+  saham, rasio pasangan dan pitanya, breadth per kelompok EMA50/EMA200 300 sesi, naik/tetap/turun, status EMA per saham pada
+  tanggal halaman, peta pasar per industri, RS rating saham 1W/1M/3M (file harian berisi semua saham).
+- Sebagian: (1) **bobot** hanya ada di 20 file harian dan basisnya **nilai transaksi rata-rata 20 hari** (keputusan D1), bukan
+  bobot indeks resmi IDX (free-float market cap; market cap belum ada di database, EXEC-MCAP menunggu go) → "kontribusi" yang
+  jumlahnya sama dengan return sektor hanya benar untuk keranjang EDGE berbobot nilai transaksi, dan bobot di awal rentang lama
+  tidak tersedia; (2) status EMA per saham hanya pada 20 tanggal pilihan, bukan di ujung zoom chart; (3) RS rating saham YTD perlu
+  close semua saham (11 file, sekitar 0,7 MB terkompresi, perkiraan).
+- Tidak ada: EMA20 (keputusan kontrak C1: hanya EMA50/EMA200); market cap.
+
+### Rencana implementasi (usulan, menunggu keputusan SW1–SW6 dan go)
+
+1. Persiapan: amandemen `verification/sector_analysis/CONTRACT.md` (data jendela), keputusan dicatat di EXEC (eksekusi baru).
+2. Mesin jendela bersama di `apps/edge-bff/sector/src`: tata letak kiri|kanan dan chart|tabel dengan pembatas, Enlarge table,
+   ukuran sesuai isi di tengah layar, rail `.fw-k`, tabel (sort multi, Clear sort biru, tanpa tarik kolom, header ≤ 2 baris),
+   chart di atas `shared/chart-zoom.ts` (C15) + regangkan sumbu + sumbu kanan + label tanpa tumpang tindih + legend spotlight (C16);
+   menggantikan `windows.ts` (jendela lama dengan "How to read").
+3. Overview (Cumulative return, Momentum, Sector × horizon, Market map) → 4. Relative strength (5) → 5. Rotation (4) →
+   6. Pair matrix (4) → 7. Breadth (5); tiap kelompok dengan uji model (kontribusi, rotasi saham, beta, RS rating) dan look check.
+8. (Bila SW1 = A) publisher: riwayat bobot per saham di `sector-stocks-*` (300 sesi, dibawa dari publikasi sebelumnya seperti
+   close), tes, `SECTOR_FORMULAS.md`; perubahan hanya menambah field (aman untuk situs live yang membaca file yang sama).
+9. Catatan: `SECTOR_FORMULAS.md` (angka baru), tabel kepatuhan CHART_INTERACTIONS/UI_TABLES_LAYOUT, `PAGE_PERFORMANCE.md`
+   (ukur waktu buka jendela), baris `to_check` di ledger RECHECK; deploy beta dengan konfirmasi user; live hanya bila diminta.
+ (b) baris tabel paling banyak dua
 baris teks; (c) setiap chart kuadran punya judul sumbu X dan Y ("kalau dia quadrant, jangan lupa tambahkan Y dan X axis
 title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konfirmasi.
 

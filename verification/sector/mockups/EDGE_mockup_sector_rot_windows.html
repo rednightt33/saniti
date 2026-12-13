@@ -1,0 +1,1244 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>EDGE · Sector Analysis · Rotation — jendela expand</title><style>/* =====================================================================
+   EDGE / Market Lab — Design Spec v1  (sumber: EDGE v6, screener.html)
+   ---------------------------------------------------------------------
+   Cara pakai
+   1. Pasang file ini paling awal (sebelum CSS halaman) + font Inter:
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+      <link rel="stylesheet" href="edge-design-spec.css">
+   2. Elemen polos (table, button, input, select, h1–h3, a) langsung
+      ikut gaya EDGE lewat layer "edge-base".
+   3. Komponen siap pakai: .card .btn .seg .tabs .pill .tog .inp .field
+      .tbl .kpi .kv .dialog .note .eyebrow .empty .switch
+   4. Mode gelap: <html class="dark"> atau <html data-theme="dark">.
+   Urutan layer: edge-base < edge-components < edge-utilities, jadi CSS
+   halaman (di luar layer) selalu menang tanpa perlu !important.
+   ===================================================================== */
+
+@layer edge-tokens, edge-base, edge-components, edge-utilities;
+
+/* ---------------------------------------------------------------------
+   1. TOKENS
+   --------------------------------------------------------------------- */
+@layer edge-tokens {
+:root{
+  /* Permukaan */
+  --bg:#fafafa;            /* latar halaman */
+  --surface:#ffffff;       /* kartu, tabel, input */
+  --surface-2:#f7f7f7;     /* hover baris tabel, kbd */
+  --hover:#f3f3f3;         /* hover tombol/menu */
+  --sel:#efefef;           /* item terpilih (seg, tab, pill netral) */
+  --border:#eaeaea;        /* semua garis 1px */
+  --border-2:#dcdcdc;      /* garis saat hover */
+
+  /* Teks */
+  --text:#171717;          /* utama, angka penting */
+  --text-2:#4d4d4d;        /* sekunder, label tombol */
+  --text-3:#8f8f8f;        /* keterangan, header tabel */
+
+  /* Semantik pasar (IDX: hijau naik, merah turun) */
+  --green:#087f5b;  --green-bg:rgba(8,153,129,.10);   /* teks naik / pill positif */
+  --red:#d62839;    --red-bg:rgba(242,54,69,.09);     /* teks turun / pill negatif */
+  --up:#089981;     --down:#f23645;                  /* candle, bar, garis chart */
+  --blue:#0070f3;   --blue-bg:rgba(0,112,243,.08);    /* fokus, link, nilai Custom */
+  --amber:#b45309;  --amber-bg:rgba(245,166,35,.14);  /* peringatan */
+  --violet:#7928ca; --navy:#17348c;                  /* aksen chart, broker lokal */
+
+  /* Seri chart (urutan tetap) */
+  --c1:#0070f3; --c2:#7928ca; --c3:#f5a623; --c4:#089981; --c5:#e5484d; --c6:#17348c;
+
+  /* Tipografi */
+  --sans:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --fs-2xs:10.5px;  /* label kecil uppercase, badge */
+  --fs-xs:11px;     /* pill, catatan kecil */
+  --fs-sm:11.5px;   /* label field, note */
+  --fs-12:12px;     /* tombol kecil, sel tabel padat */
+  --fs-md:12.5px;   /* tabel, seg, menu */
+  --fs-base:13px;   /* teks body default */
+  --fs-lg:14px;     /* judul kartu */
+  --fs-xl:15px;     /* judul dialog */
+  --fs-2xl:18px;    /* angka KPI besar */
+  --fs-3xl:22px;    /* judul halaman (h1) */
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600; --fw-bold:700;
+  --lh-base:1.5; --lh-tight:1.35;
+  --ls-caps:.05em;  /* letter-spacing teks uppercase */
+  --ls-title:-.01em;
+
+  /* Jarak (kelipatan 2/4) */
+  --s-1:2px; --s-2:4px; --s-3:6px; --s-4:8px; --s-5:10px; --s-6:12px;
+  --s-7:14px; --s-8:16px; --s-9:20px; --s-10:24px; --s-11:32px;
+
+  /* Radius */
+  --r-xs:4px;   /* kbd, input kecil */
+  --r-sm:6px;   /* item menu, tombol di dalam seg, ikon kecil */
+  --r-md:8px;   /* tombol, input, seg, search */
+  --r-lg:10px;  /* popover, kartu kecil */
+  --r-xl:12px;  /* kartu / panel */
+  --r-2xl:14px; /* dialog */
+  --r-pill:999px;
+
+  /* Ukuran kontrol */
+  --h-xs:22px;  /* seg kecil */
+  --h-sm:28px;  /* tombol kecil */
+  --h-md:32px;  /* tombol, input, select, tab */
+  --h-th:36px;  /* header tabel */
+  --h-row:44px; /* baris tabel normal (padat: 36px) */
+  --h-top:52px; /* top bar */
+
+  /* Bayangan & fokus */
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 8px 20px -8px rgba(0,0,0,.22);          /* hover tombol/kartu */
+  --shadow-lg:0 12px 40px -12px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.06);   /* popover, dialog */
+  --ring:0 0 0 3px var(--blue-bg);
+
+  /* Lapisan */
+  --z-sticky:40; --z-pop:60; --z-modal:80; --z-toast:99;
+  color-scheme:light;
+}
+:root.dark,:root[data-theme="dark"]{
+  --bg:#0a0a0a; --surface:#111111; --surface-2:#161616; --hover:#1c1c1c; --sel:#232323;
+  --border:#262626; --border-2:#333333;
+  --text:#ededed; --text-2:#b4b4b4; --text-3:#7c7c7c;
+  --green:#3ecf8e; --green-bg:rgba(62,207,142,.12); --red:#ff6369; --red-bg:rgba(255,99,105,.12);
+  --blue:#52a8ff; --blue-bg:rgba(82,168,255,.12); --amber:#f5b041; --amber-bg:rgba(245,176,65,.14);
+  --violet:#bf7af0; --navy:#7d9bff;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px -8px rgba(0,0,0,.7);
+  --shadow-lg:0 16px 48px -12px rgba(0,0,0,.8),0 0 0 1px #2a2a2a;
+  color-scheme:dark;
+}
+}
+
+/* ---------------------------------------------------------------------
+   2. BASE — elemen HTML polos langsung bergaya EDGE
+   --------------------------------------------------------------------- */
+@layer edge-base {
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1{margin:0;font-size:var(--fs-3xl);font-weight:var(--fw-semibold);letter-spacing:var(--ls-title);line-height:1.25}
+h2{margin:0;font-size:var(--fs-xl);font-weight:var(--fw-semibold);line-height:1.3}
+h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-semibold);line-height:1.35}
+p{margin:0}
+small{font-size:var(--fs-sm);color:var(--text-3)}
+a{color:var(--blue);font-weight:var(--fw-medium);text-decoration:none}
+a:hover{text-decoration:underline}
+hr{border:0;border-top:1px solid var(--border);margin:var(--s-6) 0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+::selection{background:var(--blue-bg)}
+
+/* tombol polos = tombol sekunder */
+button{font:inherit;color:inherit;cursor:pointer;height:var(--h-md);padding:0 var(--s-6);border-radius:var(--r-md);
+  border:1px solid var(--border);background:var(--surface);font-weight:var(--fw-medium);
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--s-3);white-space:nowrap}
+button:hover:not(:disabled){border-color:transparent;box-shadow:var(--shadow)}
+button:disabled{cursor:not-allowed;opacity:.45}
+
+/* input polos */
+input:where([type="text"],[type="number"],[type="search"],[type="email"],[type="password"],[type="date"],:not([type])),select,textarea{
+  font:inherit;color:var(--text);height:var(--h-md);min-width:0;border:1px solid var(--border);border-radius:var(--r-md);
+  background:var(--surface);padding:0 var(--s-5);font-size:var(--fs-base);outline:none}
+textarea{height:auto;padding:var(--s-4) var(--s-5);resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+input[type="checkbox"],input[type="radio"],input[type="range"]{accent-color:var(--text)}
+label{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-medium)}
+
+/* tabel polos */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-md);background:var(--surface)}
+th{height:var(--h-th);padding:0 var(--s-5);text-align:right;font-weight:var(--fw-medium);color:var(--text-3);
+  border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface)}
+td{height:var(--h-row);padding:0 var(--s-5);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover td{background:var(--surface-2)}
+caption{caption-side:top;text-align:left;padding:0 0 var(--s-4);font-weight:var(--fw-semibold)}
+kbd{font:var(--fw-medium) var(--fs-2xs) var(--sans);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 5px;color:var(--text-3);background:var(--surface-2)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--hover);border-radius:var(--r-xs);padding:1px 4px}
+}
+
+/* ---------------------------------------------------------------------
+   3. KOMPONEN
+   --------------------------------------------------------------------- */
+@layer edge-components {
+/* Kartu / panel: border 1px, radius 12, tanpa bayangan */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);min-width:0}
+.card-h{display:flex;align-items:center;gap:var(--s-4);padding:var(--s-7) var(--s-8) var(--s-5)}
+.card-h h3,.card-h strong{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.card-b{padding:0 var(--s-8) var(--s-8)}
+.card-f{display:flex;gap:var(--s-4);justify-content:flex-end;padding:var(--s-6) var(--s-8);border-top:1px solid var(--border)}
+
+/* Teks pendukung */
+.eyebrow{display:block;font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--text-3);text-transform:uppercase;letter-spacing:var(--ls-caps)}
+.note{font-size:var(--fs-sm);color:var(--text-3);line-height:var(--lh-tight)}
+
+/* Tombol */
+.btn{height:var(--h-md);padding:0 var(--s-6);border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);color:var(--text);
+  font-weight:var(--fw-medium);font-size:var(--fs-base);display:inline-flex;align-items:center;justify-content:center;gap:var(--s-3);white-space:nowrap}
+.btn:hover:not(:disabled){border-color:transparent;box-shadow:var(--shadow)}
+.btn.primary{background:var(--text);color:var(--surface);border-color:var(--text)}
+.btn.ghost{border-color:transparent;background:none;box-shadow:none}
+.btn.ghost:hover:not(:disabled){background:var(--hover);box-shadow:none}
+.btn.danger{color:var(--red)}
+.btn.sm{height:var(--h-sm);padding:0 9px;font-size:var(--fs-12)}
+.btn.block{width:100%}
+.iconbtn{width:var(--h-md);height:var(--h-md);padding:0;border:0;background:none;border-radius:var(--r-md);display:inline-grid;place-items:center;color:var(--text-2);box-shadow:none}
+.iconbtn.sm{width:26px;height:26px;border-radius:var(--r-sm)}
+.iconbtn:hover:not(:disabled){background:var(--hover);color:var(--text);box-shadow:none}
+
+/* Segmented control (pilihan 2–5) */
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:var(--r-md);padding:2px;gap:2px;background:var(--surface)}
+.seg button{height:26px;padding:0 var(--s-5);border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:var(--fs-md);font-weight:var(--fw-medium);color:var(--text-2)}
+.seg button:hover{color:var(--text);box-shadow:none}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--sel);color:var(--text)}
+.seg.sm button{height:var(--h-xs);padding:0 var(--s-4);font-size:var(--fs-sm)}
+
+/* Tabs (navigasi antar-view) */
+.tabs{display:flex;flex-wrap:wrap;gap:2px}
+.tabs button{height:var(--h-md);padding:0 var(--s-6);border:0;border-radius:7px;background:none;box-shadow:none;font-weight:var(--fw-medium);color:var(--text-2)}
+.tabs button:hover{color:var(--text);background:var(--hover);box-shadow:none}
+.tabs button.on,.tabs button[aria-selected="true"]{background:var(--sel);color:var(--text)}
+
+/* Pill (status/angka) dan Tog (chip filter yang bisa diklik) */
+.pill{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 var(--s-4);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-semibold);background:var(--sel);color:var(--text-2);white-space:nowrap}
+.pill.pos{background:var(--green-bg);color:var(--green)}
+.pill.neg{background:var(--red-bg);color:var(--red)}
+.pill.warn{background:var(--amber-bg);color:var(--amber)}
+.pill.info{background:var(--blue-bg);color:var(--blue)}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tog{height:26px;padding:0 var(--s-5);border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);box-shadow:none;font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text-2)}
+.tog:hover:not(:disabled){border-color:var(--border-2);box-shadow:none;color:var(--text)}
+.tog.on,.tog[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--surface)}
+
+/* Field (label + input) */
+.field{display:grid;gap:var(--s-2)}
+.field>span,.field>label{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-medium)}
+.field small{font-size:var(--fs-2xs);color:var(--text-3)}
+.inp,.sel{height:var(--h-md);width:100%;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:0 var(--s-5);font-size:var(--fs-base);outline:none;min-width:0}
+.inp.sm,.sel.sm{height:var(--h-sm);font-size:var(--fs-12);padding:0 var(--s-4)}
+.inp:focus,.sel:focus,.inp.is-focus,.sel.is-focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+.inp.custom{border-color:var(--blue);color:var(--blue);font-weight:var(--fw-semibold)}  /* nilai ≠ default */
+.inp.custom:focus,.inp.custom.is-focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}  /* saat fokus: border abu seperti input lain, teks tetap biru */
+
+/* Tabel data */
+.tbl-wrap{overflow:auto;border-radius:inherit}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-md)}
+.tbl th{position:sticky;top:0;z-index:2;height:var(--h-th);padding:0 var(--s-5);background:var(--surface);font-weight:var(--fw-medium);color:var(--text-3);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl th.sort{cursor:pointer;user-select:none}
+.tbl th.sort:hover{color:var(--text)}
+.tbl td{height:var(--h-row);padding:0 var(--s-5);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl th.l,.tbl td.l,.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl.compact td{height:var(--h-th)}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover td{background:var(--surface-2)}
+.tbl tbody tr.sel td{background:var(--blue-bg)}
+.tbl tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.tbl .sym{font-weight:var(--fw-semibold);color:var(--text)}
+.tbl .sub{display:block;font-size:var(--fs-xs);color:var(--text-3);max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.tbl td.miss{color:var(--text-3);background:repeating-linear-gradient(135deg,transparent 0 6px,var(--surface-2) 6px 7px)}
+
+/* KPI & baris label–nilai */
+.kpi{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-4) var(--s-5)}
+.kpi span{display:block;font-size:var(--fs-xs);color:var(--text-3)}
+.kpi b{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.kpi.lg b{font-size:var(--fs-2xl)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-4);padding:var(--s-3) 0;font-size:var(--fs-md);color:var(--text-2);border-bottom:1px solid var(--border)}
+.kv:last-child{border-bottom:0}
+.kv b{color:var(--text);font-weight:var(--fw-medium)}
+
+/* Popover, dialog, toast */
+.pop{position:absolute;z-index:var(--z-pop);min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:var(--s-3)}
+.menu-item{width:100%;height:auto;white-space:normal;line-height:var(--lh-tight);display:flex;align-items:center;gap:var(--s-4);padding:7px var(--s-4);border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:var(--fs-md);font-weight:var(--fw-regular);text-align:left;justify-content:flex-start}
+.menu-item:hover{background:var(--hover);box-shadow:none}
+.menu-title{font-size:var(--fs-2xs);font-weight:var(--fw-bold);color:var(--text-3);text-transform:uppercase;letter-spacing:var(--ls-caps);padding:var(--s-3) var(--s-4) var(--s-2)}
+.backdrop{position:fixed;inset:0;z-index:var(--z-modal);background:rgba(0,0,0,.32);display:grid;place-items:center;padding:var(--s-9)}
+.dialog{width:min(520px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-2xl);box-shadow:var(--shadow-lg)}
+.dialog-head{padding:var(--s-8) 18px var(--s-6);border-bottom:1px solid var(--border)}
+.dialog-head strong{display:block;font-size:var(--fs-xl);font-weight:var(--fw-semibold)}
+.dialog-body{padding:var(--s-8) 18px;overflow:auto;display:grid;gap:var(--s-7)}
+.dialog-foot{display:flex;justify-content:flex-end;gap:var(--s-4);padding:var(--s-6) 18px;border-top:1px solid var(--border)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:var(--z-toast);background:var(--text);color:var(--surface);border-radius:var(--r-pill);padding:var(--s-4) var(--s-7);font-size:var(--fs-md);box-shadow:var(--shadow-lg)}
+
+/* Lain-lain */
+.switch{position:relative;width:32px;height:18px;padding:0;border:0;border-radius:var(--r-pill);background:var(--border-2);box-shadow:none;flex:0 0 auto}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}
+.switch.on{background:var(--text)} .switch.on::after{left:16px}
+.empty{padding:36px var(--s-9);text-align:center;color:var(--text-3)}
+.empty strong{display:block;color:var(--text);font-size:var(--fs-lg);margin-bottom:var(--s-2)}
+}
+
+/* ---------------------------------------------------------------------
+   4. UTILITAS
+   --------------------------------------------------------------------- */
+@layer edge-utilities {
+.up{color:var(--green)} .down{color:var(--red)} .muted{color:var(--text-3)} .strong{color:var(--text);font-weight:var(--fw-semibold)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.custom-val{color:var(--blue);font-weight:var(--fw-semibold)}  /* parameter yang diubah dari default */
+.row{display:flex;align-items:center;gap:var(--s-4)} .stack{display:grid;gap:var(--s-4)} .grow{flex:1;min-width:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+
+/* =====================================================================
+   v1.1 — PERLUASAN: skala warna, tema aksen, palet chart, katalog button
+   v1.2 — State fokus input: border abu (--focus-border) + bayangan (--focus-shadow)
+   ---------------------------------------------------------------------
+   Semua bersifat TAMBAHAN (opt-in). Tanpa atribut/kelas baru, tampilan
+   halaman lama sama persis dengan v1.
+   Pilihan global (pasang di <html>):
+     data-accent="blue|green|violet|navy"   warna tombol .primary, .tog.on, .switch.on
+     data-market="tv|cb"                    pasangan naik/turun: TradingView / ramah buta warna
+     data-palette="cb|muted"                seri chart --c1…--c6 (boleh di elemen mana pun)
+   Button = gaya × warna × ukuran, bebas dikombinasikan:
+     <button class="btn solid tone-blue lg">
+     gaya  : solid | soft | outline | ghost | link
+     warna : tone-blue | tone-green | tone-red | tone-amber | tone-violet | tone-navy  (kosong = netral)
+     ukuran: xs | sm | (default) | lg | xl      bentuk: round | icon
+     state : loading | disabled | aria-busy
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   5. TOKEN TAMBAHAN
+   --------------------------------------------------------------------- */
+@layer edge-tokens {
+:root{
+  /* Skala warna 50–900 (tetap di terang & gelap; dipakai untuk solid, ilustrasi, heatmap) */
+  --gray-50:#fafafa; --gray-100:#f3f3f3; --gray-200:#eaeaea; --gray-300:#dcdcdc; --gray-400:#bdbdbd;
+  --gray-500:#8f8f8f; --gray-600:#6b6b6b; --gray-700:#4d4d4d; --gray-800:#2e2e2e; --gray-900:#171717;
+
+  --blue-50:#eef6ff; --blue-100:#d9eaff; --blue-200:#b8d8ff; --blue-300:#86bdff; --blue-400:#4a9bff;
+  --blue-500:#0070f3; --blue-600:#005fd1; --blue-700:#004cab; --blue-800:#003b86; --blue-900:#002b63;
+
+  --green-50:#e8f8f4; --green-100:#c6efe5; --green-200:#93e0cd; --green-300:#5ccbb0; --green-400:#26b194;
+  --green-500:#089981; --green-600:#087f5b; --green-700:#076a4d; --green-800:#07523d; --green-900:#063d2e;
+
+  --red-50:#fff0f1; --red-100:#ffdde0; --red-200:#ffbcc2; --red-300:#ff8e98; --red-400:#f85d6b;
+  --red-500:#f23645; --red-600:#d62839; --red-700:#b01e2e; --red-800:#8a1724; --red-900:#65111b;
+
+  --amber-50:#fff8eb; --amber-100:#ffecc7; --amber-200:#ffd98f; --amber-300:#fbc157; --amber-400:#f5a623;
+  --amber-500:#d9890e; --amber-600:#b45309; --amber-700:#8f4108; --amber-800:#6e3207; --amber-900:#502406;
+
+  --violet-50:#f6efff; --violet-100:#ebdcff; --violet-200:#d9bdfb; --violet-300:#c096f2; --violet-400:#a46be4;
+  --violet-500:#8a43d6; --violet-600:#7928ca; --violet-700:#621fa6; --violet-800:#4c1a82; --violet-900:#38145f;
+
+  --navy-50:#eef2fc; --navy-100:#dbe3f8; --navy-200:#b9c8f0; --navy-300:#8fa5e0; --navy-400:#5c7bd0;
+  --navy-500:#2a4bb5; --navy-600:#17348c; --navy-700:#122b75; --navy-800:#0e215a; --navy-900:#0a1740;
+
+  /* Alias semantik (ikut tema) */
+  --success:var(--green); --danger:var(--red); --warning:var(--amber); --info:var(--blue);
+  --violet-bg:rgba(121,40,202,.09); --navy-bg:rgba(23,52,140,.09);
+  --up-bg:rgba(8,153,129,.18); --down-bg:rgba(242,54,69,.18);  /* volume bar, area chart */
+
+  /* Aksen: warna tombol .primary & kontrol aktif. Default = hitam/putih (v1) */
+  --accent:var(--text); --accent-fg:var(--surface); --accent-hover:color-mix(in srgb,var(--text) 82%,var(--surface));
+
+  /* Animasi kontrol */
+  --dur:.12s; --ease:cubic-bezier(.2,.6,.2,1);
+
+  /* v1.2 — State fokus input/select/textarea: border abu tipis + bayangan lembut (menggantikan cincin biru).
+     --fk = pengali bayangan (gelap = 3 supaya tetap terlihat di latar hitam) */
+  --fk:1;
+  --focus-border:color-mix(in srgb,var(--text) 38%,transparent);
+  --focus-shadow:0 1px 2px rgba(0,0,0,calc(.06*var(--fk))),0 6px 14px -4px rgba(0,0,0,calc(.14*var(--fk)));
+}
+:root.dark,:root[data-theme="dark"]{
+  --fk:3;
+  --violet-bg:rgba(191,122,240,.13); --navy-bg:rgba(125,155,255,.13);
+  --up-bg:rgba(8,153,129,.28); --down-bg:rgba(242,54,69,.28);
+}
+
+/* Aksen — pasang data-accent di <html> atau pembungkus mana pun */
+[data-accent="blue"]  {--accent:var(--blue-600);  --accent-fg:#fff; --accent-hover:var(--blue-700)}
+[data-accent="green"] {--accent:var(--green-600); --accent-fg:#fff; --accent-hover:var(--green-700)}
+[data-accent="violet"]{--accent:var(--violet-600);--accent-fg:#fff; --accent-hover:var(--violet-700)}
+[data-accent="navy"]  {--accent:var(--navy-600);  --accent-fg:#fff; --accent-hover:var(--navy-700)}
+
+/* Seri chart alternatif — boleh di elemen mana pun */
+[data-palette="cb"]   {--c1:#0072b2; --c2:#e69f00; --c3:#009e73; --c4:#cc79a7; --c5:#d55e00; --c6:#56b4e9}  /* Okabe–Ito, aman buta warna */
+[data-palette="muted"]{--c1:#4c78a8; --c2:#f58518; --c3:#54a24b; --c4:#b279a2; --c5:#e45756; --c6:#72b7b2}  /* redup, cocok untuk banyak seri */
+
+/* Pasangan naik/turun alternatif — pasang di <html> saja */
+:root[data-market="tv"]{--up:#26a69a; --down:#ef5350; --green:#12857a; --green-bg:rgba(38,166,154,.12); --red:#d6403f; --red-bg:rgba(239,83,80,.10);
+  --up-bg:rgba(38,166,154,.20); --down-bg:rgba(239,83,80,.20)}
+:root.dark[data-market="tv"]{--green:#4dd0c4; --green-bg:rgba(77,208,196,.13); --red:#ff7a77; --red-bg:rgba(255,122,119,.13)}
+:root[data-market="cb"]{--up:#0072b2; --down:#e69f00; --green:#0a63a0; --green-bg:rgba(0,114,178,.10); --red:#a85d00; --red-bg:rgba(230,159,0,.15);
+  --up-bg:rgba(0,114,178,.20); --down-bg:rgba(230,159,0,.24)}
+:root.dark[data-market="cb"]{--green:#56b4e9; --green-bg:rgba(86,180,233,.14); --red:#f0b030; --red-bg:rgba(240,176,48,.14)}
+}
+
+/* ---------------------------------------------------------------------
+   6. BUTTON — katalog (menambah, tidak mengganti .btn v1)
+   --------------------------------------------------------------------- */
+@keyframes edge-spin{to{transform:rotate(360deg)}}
+
+@layer edge-components {
+/* .primary kini mengikuti --accent (default tetap hitam/putih) */
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+[data-accent] .btn.primary:hover:not(:disabled),[data-accent].btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+[data-accent] .tog.on,[data-accent] .tog[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+[data-accent] .switch.on{background:var(--accent)}
+
+/* Variabel warna per tombol (netral = default) */
+.btn{--bc:var(--text); --bc-hover:color-mix(in srgb,var(--text) 82%,var(--surface)); --bc-fg:var(--surface);
+  --bc-ink:var(--text); --bc-line:var(--border-2);
+  --bc-soft:color-mix(in srgb,var(--bc-ink) 8%,transparent); --bc-soft-2:color-mix(in srgb,var(--bc-ink) 15%,transparent);
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),color var(--dur) var(--ease)}
+.btn.tone-blue  {--bc:var(--blue-600);  --bc-hover:var(--blue-700);  --bc-fg:#fff; --bc-ink:var(--blue);  --bc-line:color-mix(in srgb,var(--blue) 45%,transparent)}
+.btn.tone-green {--bc:var(--green-600); --bc-hover:var(--green-700); --bc-fg:#fff; --bc-ink:var(--green); --bc-line:color-mix(in srgb,var(--green) 45%,transparent)}
+.btn.tone-red   {--bc:var(--red-600);   --bc-hover:var(--red-700);   --bc-fg:#fff; --bc-ink:var(--red);   --bc-line:color-mix(in srgb,var(--red) 45%,transparent)}
+.btn.tone-amber {--bc:var(--amber-600); --bc-hover:var(--amber-700); --bc-fg:#fff; --bc-ink:var(--amber); --bc-line:color-mix(in srgb,var(--amber) 45%,transparent)}
+.btn.tone-violet{--bc:var(--violet-600);--bc-hover:var(--violet-700);--bc-fg:#fff; --bc-ink:var(--violet);--bc-line:color-mix(in srgb,var(--violet) 45%,transparent)}
+.btn.tone-navy  {--bc:var(--navy-600);  --bc-hover:var(--navy-700);  --bc-fg:#fff; --bc-ink:var(--navy);  --bc-line:color-mix(in srgb,var(--navy) 45%,transparent)}
+
+/* Gaya */
+.btn.solid{background:var(--bc);color:var(--bc-fg);border-color:var(--bc)}
+.btn.solid:is(:hover:not(:disabled),.is-hover){background:var(--bc-hover);border-color:var(--bc-hover);box-shadow:var(--shadow)}
+.btn.soft{background:var(--bc-soft);color:var(--bc-ink);border-color:transparent}
+.btn.soft:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft-2);border-color:transparent;box-shadow:none}
+.btn.outline{background:transparent;color:var(--bc-ink);border-color:var(--bc-line)}
+.btn.outline:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft);border-color:var(--bc-line);box-shadow:none}
+.btn.ghost{color:var(--bc-ink)}
+.btn.ghost:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft);box-shadow:none}
+.btn.link{height:auto;padding:0 1px;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;color:var(--bc-ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--bc-ink) 35%,transparent)}
+.btn.link:is(:hover:not(:disabled),.is-hover){border:0;box-shadow:none;text-decoration-color:currentColor}
+
+/* State umum (kelas .is-* hanya untuk dokumentasi / uji visual) */
+.btn:is(:active:not(:disabled),.is-active){transform:translateY(.5px);filter:brightness(.96)}
+.btn.is-focus{outline:2px solid var(--blue);outline-offset:2px}
+.btn.loading,.btn[aria-busy="true"]{pointer-events:none;opacity:.78}
+.btn.loading::before,.btn[aria-busy="true"]::before{content:"";width:12px;height:12px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:edge-spin .7s linear infinite}
+
+/* Ukuran & bentuk */
+.btn.xs{height:24px;padding:0 7px;font-size:var(--fs-sm);border-radius:var(--r-sm);gap:var(--s-2)}
+.btn.lg{height:40px;padding:0 var(--s-8);font-size:var(--fs-lg)}
+.btn.xl{height:48px;padding:0 var(--s-10);font-size:var(--fs-xl);border-radius:var(--r-lg)}
+.btn.round{border-radius:var(--r-pill)}
+.btn.icon{width:var(--h-md);padding:0}
+.btn.icon.xs{width:24px} .btn.icon.sm{width:var(--h-sm)} .btn.icon.lg{width:40px} .btn.icon.xl{width:48px}
+.btn svg{width:1.15em;height:1.15em;flex:none}
+.btn .kbd,.btn kbd{margin-left:var(--s-2);background:color-mix(in srgb,currentColor 10%,transparent);border-color:color-mix(in srgb,currentColor 18%,transparent);color:inherit;opacity:.8}
+
+/* Transisi halus untuk perubahan state fokus input (v1.2) */
+.inp,.sel{transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+
+/* Grup tombol */
+.btn-group{display:inline-flex;vertical-align:middle}
+.btn-group>.btn{border-radius:0;position:relative}
+.btn-group>.btn+.btn{margin-left:-1px}
+.btn-group>.btn:first-child{border-radius:var(--r-md) 0 0 var(--r-md)}
+.btn-group>.btn:last-child{border-radius:0 var(--r-md) var(--r-md) 0}
+.btn-group>.btn:only-child{border-radius:var(--r-md)}
+.btn-group>.btn:is(:hover,:focus-visible,.on){z-index:1}
+.btn-group>.btn.on{background:var(--sel);border-color:var(--border-2)}
+}
+/* =====================================================================
+   EDGE Design System — canonical layer (after spec-v1.2.css)
+   ---------------------------------------------------------------------
+   User decisions 2026-11-18 ("v1.2, contoh pola disesuaikan token, 11 usulan setuju, go"):
+   spec v1.2 is the base; where EDGE's pages differ, this layer holds the ONE version a new page uses.
+   Load order:  Inter  →  spec-v1.2.css  →  edge-canonical.css  →  the page's own CSS (unlayered, wins).
+   Every value is a spec token; the few new tokens below are the state layer of the Overview and Radar
+   pages (apps/edge-bff/overview/src/styles/overview.css:448-463), which these decisions adopt.
+   ===================================================================== */
+
+@layer edge-canonical {
+
+/* ---- tokens added by the state layer (decision 1: spec v1.2 + the Overview/Radar state layer) ---- */
+:root{
+  --focus-border:transparent; --focus-shadow:var(--shadow);                 /* decision 8 (changed 2026-11-26): the Terminal's selected state */
+  --shadow-sm:0 1px 2px rgba(0,0,0,.06),0 2px 8px -2px rgba(0,0,0,.10);
+  --pick:color-mix(in srgb,var(--blue) 6%,var(--surface));                /* selected table row */
+  --pick-hover:color-mix(in srgb,var(--blue) 9%,var(--surface));
+  --raise:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border-2);            /* decision 3: the selected segment */
+  --h-row:36px;                                                           /* decision 6: dense rows are the standard */
+}
+:root.dark,:root[data-theme="dark"]{--shadow-sm:0 1px 2px rgba(0,0,0,.45),0 2px 8px -2px rgba(0,0,0,.55)}
+
+/* ---- decision 12 (the user 2026-11-27, UD73 "4A": every EDGE page): text reads at least 4.5:1 ----
+   --text-3, the grey of labels, table heads and notes, reads 4.5:1 or more on every surface token it sits on (--surface,
+   --bg, --surface-2, --hover, --sel): light #8f8f8f (3.23:1 on white) → #6b6b6b (--gray-600, 5.33 on white, 4.63 on
+   --sel); dark #7c7c7c (3.77:1 on --sel) → #8a8a8a (5.47 on --surface, 4.55 on --sel). A tag's text on its own tint
+   (.pill.pos/.neg/.warn/.info, the signal matrix) takes the tag ink, a shade of its hue that reads 4.5:1 on the tint over
+   --surface, --bg and --surface-2; --green and --red stay the colours of every up and down figure. Dark tags already
+   read 4.6:1 or more, so their ink is the hue itself. */
+:root{--text-3:#6b6b6b;--green-tag:#087855;--red-tag:#c92535;--blue-tag:#0064d8;--amber-tag:#ad5009}
+:root.dark,:root[data-theme="dark"]{--text-3:#8a8a8a;--green-tag:var(--green);--red-tag:var(--red);--blue-tag:var(--blue);--amber-tag:var(--amber)}
+:root[data-market]{--green-tag:var(--green);--red-tag:var(--red)}   /* an opt-in up/down pair keeps its own hue */
+.pill.pos{color:var(--green-tag)} .pill.neg{color:var(--red-tag)} .pill.warn{color:var(--amber-tag)} .pill.info{color:var(--blue-tag)}
+
+/* ---- decision 13 (the user 2026-11-27, UD75 "1a", scope "1A": every EDGE page): the focus ring ----
+   A focus reached with a mouse, a pen or a finger shows no ring; a focus reached with the keyboard shows one neutral
+   grey ring, 2 px, never blue. --focus-ring is its colour: transparent while the last input was a pointer
+   (data-modality="pointer" on <html>, written by apps/edge-bff/shared/focus-modality.ts, the shell's static/edge-boot.js),
+   --text-3 otherwise; a page's own focus mark draws with var(--focus-ring) too (an outline or an inset box-shadow), so a
+   button given the focus back after a window closed with the mouse shows nothing. A field (a text input, a select, a
+   textarea) never takes the ring, opened with the mouse or reached with Tab: it keeps decision 8's selected state. */
+:root{--focus-ring:var(--text-3)}
+:root[data-modality="pointer"]{--focus-ring:transparent}
+/* a focusable chart item (an SVG element with tabindex or role=button) shows no browser outline when clicked; reached with
+   the keyboard it shows the one grey ring (decision 13; UI-ENHANCE-BATCH item 3, ERRORS M658: Chrome drew its own 5 px
+   black outline around a clicked sector of the Leaderboard's Foreign sector rotation window) */
+svg :is([tabindex],[role="button"]):focus{outline:none}
+svg :is([tabindex],[role="button"]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-1px}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+:is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image]),select,textarea):focus-visible{outline:none}
+.btn.is-focus{outline:2px solid var(--text-3);outline-offset:2px}   /* the drawn state of the showcase */
+
+/* ---- decision 14 (the user 2026-11-27, UD72 "3A": every EDGE page): touch hit areas ----
+   On a touch screen the small shared controls take at least 44 × 44 px to tap, an invisible box around them (::after;
+   ::before on the switch, whose ::after is its knob), so nothing moves and nothing changes look. The box grows from the
+   control's middle to 44 px; --hit-x and --hit-y cap how far it reaches past each side, so that where two controls stand
+   closer than 44 px each stops halfway (a segmented control's buttons grow up and down only). A page's own small
+   control takes the class .hit, and a row of them sets --hit-x / --hit-y to half its gaps. */
+@media (pointer:coarse){
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit){position:relative}
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit)::after,.switch::before{content:"";position:absolute;
+    top:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));bottom:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));
+    left:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)));right:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)))}
+  .seg{--hit-x:0px}
+}
+
+/* ---- decision 3: segmented control — the selected button is raised white on a grey track ---- */
+.seg{background:var(--surface-2)}
+.seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{
+  background:var(--surface);color:var(--text);box-shadow:var(--raise)}
+
+/* ---- decision 4: tabs are underline tabs (40px, 2px ink bar under the selected one, optional count) ---- */
+.tabs{display:flex;flex-wrap:nowrap;gap:var(--s-7);align-items:stretch;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{position:relative;height:40px;padding:0 var(--s-1);border:0;border-radius:0;background:none;box-shadow:none;
+  color:var(--text-2);font-weight:var(--fw-medium);gap:var(--s-4);flex:none}
+.tabs button:hover{background:none;color:var(--text);box-shadow:none}
+.tabs button.on,.tabs button[aria-selected="true"]{background:none;color:var(--text);font-weight:var(--fw-semibold)}
+/* the underline sits inside the tab (bottom:0): 1 px below it, a tab bar that scrolls sideways cut it off (ERRORS M658) */
+.tabs button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:transparent;transition:background var(--dur) var(--ease)}
+.tabs button.on::after,.tabs button[aria-selected="true"]::after{background:var(--text)}
+.tabs button:focus-visible{outline-offset:-2px}
+.cnt{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:20px;padding:0 var(--s-3);border-radius:var(--r-pill);
+  background:var(--sel);color:var(--text-2);font-size:var(--fs-xs);font-weight:var(--fw-semibold)}
+.tabs button.on .cnt,.tabs button[aria-selected="true"] .cnt{background:var(--text);color:var(--surface)}
+
+/* ---- decision 2: the selected state is .on (+ aria-pressed / aria-selected); tables mark it too ---- */
+.tbl tbody tr.on td{background:var(--pick)}
+.tbl tbody tr.on:hover td{background:var(--pick-hover)}
+.tbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+
+/* ---- decision 8 (the user 2026-11-26, VISUAL-STATES: "Acuan selected state ... seperti terminal"): a field being filled
+   takes the Terminal's selected state, its border line gone and the soft shadow (--shadow), no ring ---- */
+input:focus,select:focus,textarea:focus,.inp:focus,.sel:focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+
+/* ---- a trigger whose menu is open (any element with aria-haspopup) ---- */
+[aria-haspopup][aria-expanded="true"],[aria-haspopup][aria-expanded="true"]:hover:not(:disabled){background:var(--sel);border-color:transparent;box-shadow:var(--shadow-sm)}
+
+/* ---- decision 10: the primary button is ink; a button that RUNS something may turn green when it can run ---- */
+.btn.primary.ready{background:var(--green-600);border-color:var(--green-600);color:#fff}
+.btn.primary.ready:hover:not(:disabled){background:var(--green-700);border-color:var(--green-700)}
+.btn kbd{margin-left:var(--s-2)}
+@media (hover:none),(max-width:640px){.btn kbd{display:none}}
+
+/* ---- decision 9: icons are the 16px sprite, stroke 1.6 (icons.svg) ---- */
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic-sm{width:14px;height:14px}
+.ic.filled{fill:currentColor}
+
+/* ---- page header (title, one-line purpose, data-date pills, actions) ---- */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-6);flex-wrap:wrap;margin-bottom:var(--s-8)}
+.head p{margin-top:var(--s-1);color:var(--text-3)}
+.head .actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-4)}
+/* decision 5: data-date pills — prices green (.pill.pos), broker data amber (.pill.warn), each with .dot */
+
+/* ---- card header: title (+ stacked subtitle), "Period" label + segmented on the right ---- */
+.card-h .ttl{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 140px}
+.card-h .ttl-s{font-size:var(--fs-12);color:var(--text-3);line-height:16px;font-weight:var(--fw-regular)}
+.card-h .pctl{flex:none;display:flex;align-items:center;gap:var(--s-4);margin-left:auto}
+.card-h .plab{flex:none;color:var(--text-3);font-size:var(--fs-12)}
+.card-h .grow{flex:1}
+.card-h .hint{color:var(--text-3);font-size:var(--fs-12)}
+
+/* ---- KPI tile (label, purpose line, value, change, 64×26 sparkline) ---- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--s-8)}
+.ktile{position:relative;min-height:84px;padding:var(--s-5) var(--s-7);display:flex;flex-direction:column;justify-content:space-between;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);outline:none}
+.ktile:is(:hover,:focus-visible){background:var(--surface-2);border-color:var(--border-2)}
+.ktile:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.ktile .lb{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);font-size:var(--fs-xs);color:var(--text-3);font-weight:var(--fw-medium);line-height:20px}
+.ktile .ksub{font-size:var(--fs-xs);color:var(--text-3);line-height:16px}
+.ktile .v{font-size:var(--fs-2xl);font-weight:var(--fw-semibold);line-height:22px}
+.ktile .s{font-size:var(--fs-12);line-height:16px;color:var(--text-3)}
+.ktile .s b{font-weight:var(--fw-medium)}
+.ktile svg.sp{position:absolute;right:var(--s-7);bottom:var(--s-5)}
+.adbar{display:flex;height:5px;border-radius:3px;overflow:hidden;gap:1px;margin:2px 0 1px}
+.adbar i{display:block;height:100%}
+
+/* ---- tooltips: two kinds ----
+   .ttip  ink box, white text: a hint on a tile, badge or icon (Overview .ktt)
+   .ctip  surface card: the hover read-out of a chart, one row per series (Overview .cv .tip) */
+.ttip{position:fixed;z-index:var(--z-toast);pointer-events:none;width:max-content;max-width:260px;padding:var(--s-4) var(--s-5);border-radius:var(--r-md);
+  background:var(--gray-900);color:#fff;box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.45}
+.ttip[hidden],.ctip[hidden]{display:none}
+.ttip .t{display:block;font-weight:var(--fw-semibold);margin-bottom:var(--s-2)}
+.ttip .r{display:flex;justify-content:space-between;gap:var(--s-8)}
+.ttip .r span{color:#bdbdbd}
+.ttip .r b{font-weight:var(--fw-medium);white-space:nowrap}
+.ttip .up{color:#3ecf8e} .ttip .down{color:#ff6369}
+.ctip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.5}
+.ctip .d{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:2px}
+.ctip .r{display:flex;align-items:center;gap:var(--s-3)}
+.ctip .r i{width:8px;height:8px;border-radius:2px;flex:none}
+.ctip .r span{flex:1;color:var(--text-2)}
+.ctip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
+
+/* ---- chart surfaces (hand-made SVG): grid, base line, axis labels, crosshair ---- */
+:root{--chart-grid:#f0f0f0;--chart-base:#c4c4c4}
+:root.dark,:root[data-theme="dark"]{--chart-grid:#1f1f1f;--chart-base:#4a4a4a}
+.ax{font-size:var(--fs-2xs);fill:var(--text-3);font-variant-numeric:tabular-nums}
+.xh{stroke:var(--text-3);stroke-width:1}
+
+/* ---- horizontal value bars (ranking, foreign net buy/sell) ---- */
+.hbars{display:grid;gap:var(--s-3)}
+.hbar{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;align-items:center;gap:var(--s-4);font-size:var(--fs-12)}
+.hbar .trk{height:8px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.hbar .trk i{display:block;height:100%;border-radius:2px}
+.hbar .val{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---- floating window (Terminal ⤢ windows: Broker summary 880×520, Broker inventory 720×560) ---- */
+.win{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);overflow:hidden;display:flex;flex-direction:column}
+.win-h{display:flex;align-items:center;gap:var(--s-5);padding:var(--s-5) var(--s-7);border-bottom:1px solid var(--border)}
+.win-h strong{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.win-h small{color:var(--text-3);font-size:var(--fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-h .acts{margin-left:auto;display:flex;gap:var(--s-1)}
+.win-b{padding:var(--s-6) var(--s-7) var(--s-7);overflow:auto}
+.win-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-4);margin-bottom:var(--s-5)}
+
+/* ---- right panel card (320px side panels of Terminal / Screener / Backtest) ---- */
+.side{width:320px;display:grid;gap:var(--s-6)}
+.side .card-h{padding:var(--s-6) var(--s-7) var(--s-3)}
+.side .card-b{padding:0 var(--s-7) var(--s-7)}
+
+/* ---- day-count boxes ("k of N days", streaks) and the one-row heat strip ---- */
+.kofn{display:grid;grid-auto-flow:column;grid-auto-columns:9px;gap:2px;align-items:end}
+.kofn .col{display:grid;gap:2px}
+.kofn i{display:block;width:9px;height:9px;border-radius:1.5px;background:var(--sel)}
+.kofn i.on{background:var(--up)} .kofn i.neg{background:var(--down)}
+.heat{display:flex;gap:2px}
+.heat i{display:block;width:11px;height:19px;border-radius:2px}
+
+/* ---- signal matrix (one row per stock, Strong / Neutral / Weak cells) ---- */
+.mx{display:grid;grid-template-columns:72px repeat(var(--mx-cols,5),minmax(0,1fr));gap:var(--s-2);font-size:var(--fs-xs);align-items:center}
+.mx .h{color:var(--text-3);text-align:center;font-weight:var(--fw-medium)}
+.mx .c{height:22px;border-radius:var(--r-xs);display:grid;place-items:center;font-weight:var(--fw-semibold)}
+.mx .c.s{background:var(--green-bg);color:var(--green-tag)} .mx .c.w{background:var(--red-bg);color:var(--red-tag)} .mx .c.n{background:var(--sel);color:var(--text-3)}
+
+/* ---- event timeline (dot on a rule, title, small grey meta) ---- */
+.tl{position:relative;padding-left:var(--s-8)}
+.tl::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:1px;background:var(--border)}
+.tl .e{position:relative;padding:var(--s-3) 0;font-size:var(--fs-12)}
+.tl .e::before{content:"";position:absolute;left:calc(-1 * var(--s-8));top:11px;width:9px;height:9px;border-radius:50%;background:var(--surface);border:2px solid var(--text-3)}
+.tl .e.pos::before{border-color:var(--up)} .tl .e.neg::before{border-color:var(--down)} .tl .e.info::before{border-color:var(--blue)}
+.tl .e small{display:block;color:var(--text-3);font-size:var(--fs-xs)}
+
+/* ---- scrollbars: thin, neutral, theme-aware ---- */
+*::-webkit-scrollbar{width:4px;height:4px}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text-3) 40%,transparent);border-radius:999px}
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans,Inter,system-ui,sans-serif);margin:0}
+.pg{padding:22px 28px 60px;max-width:1500px}h1{font-size:20px;margin:0 0 6px}.lead{color:var(--text-2);font-size:13px;line-height:1.55;max-width:1200px;margin:4px 0}
+.lead li{margin:2px 0}.lead kbd{font:11px var(--sans);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface)}
+.stage{position:relative;margin-top:14px}
+.win{position:relative;width:100%;height:820px;min-width:900px;min-height:560px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden}
+.win[hidden]{display:none}
+.wh{display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border);cursor:grab;user-select:none}.wh:active{cursor:grabbing}.wh b{font-size:16px}.wh #sub{font-size:13px;color:var(--text-3)}
+.sp{flex:1}.x{font:inherit;font-size:18px;line-height:1;color:var(--text-2);background:none;border:0;border-radius:6px;width:28px;height:28px;cursor:pointer}.x:hover{background:var(--hover)}
+.fw-k{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 18px;border-bottom:1px solid var(--border)}.fw-k .g{display:flex;align-items:center;gap:8px}.plab{font-size:var(--fs-12);color:var(--text-3)}
+.fw-k .seg button{cursor:pointer}.fw-k .seg button.on{background:var(--text);color:var(--surface);box-shadow:none}
+.wb{flex:1;display:grid;grid-template-columns:var(--lw,400px) 7px minmax(0,1fr);min-height:0}
+.gut{position:relative;z-index:3;outline:none;touch-action:none}.gut::after{content:"";position:absolute;background:var(--border)}
+.gut.v{cursor:col-resize}.gut.v::after{left:3px;top:0;bottom:0;width:1px}
+.gut.h{cursor:row-resize}.gut.h::after{top:3px;left:0;right:0;height:1px}
+.gut:hover::after,.gut.drag::after,.gut:focus-visible::after{background:var(--accent)}.gut.v:hover::after,.gut.v.drag::after,.gut.v:focus-visible::after{left:2px;width:3px}.gut.h:hover::after,.gut.h.drag::after,.gut.h:focus-visible::after{top:2px;height:3px}
+.gut .grip{position:absolute;inset:0;margin:auto;width:3px;height:28px;border-radius:2px;background:var(--text-3);opacity:0;transition:opacity .12s}.gut.h .grip{width:28px;height:3px}.gut:hover .grip,.gut.drag .grip{opacity:.55}
+.st{display:flex;flex-direction:column;min-width:0;min-height:0}.sth{display:flex;align-items:baseline;gap:8px;padding:12px 16px 8px;font-size:13px}.sth span{color:var(--text-3);font-size:12px}
+.rt{display:grid;grid-template-rows:var(--chh,1fr) 7px minmax(0,1fr);min-height:0;min-width:0}
+.ch{display:flex;flex-direction:column;min-height:0}.chh,.tbh{display:flex;align-items:center;gap:10px;padding:10px 16px 4px;font-size:13px;min-height:30px}.chh span,.tbh span.n{color:var(--text-3);font-size:12px}
+.lgw{display:flex;gap:14px;flex-wrap:wrap;padding:2px 16px 0}.lgc{font:inherit;font-size:12.5px;color:var(--text-2);background:none;border:0;padding:2px 0;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.lgc:hover{color:var(--text)}.lgc[aria-pressed=false]{opacity:.45;text-decoration:line-through}.lgc i{width:10px;height:10px;border-radius:2px;display:inline-block}.lgc i.d{border-top:2px dashed var(--text-3);height:0;width:12px;border-radius:0}.lgc .rm{margin-left:2px;color:var(--text-3)}
+#cv{flex:1;min-height:0;position:relative;overflow:hidden;outline:none;cursor:crosshair;touch-action:none}#cv.pan{cursor:grabbing}#cv:focus-visible{box-shadow:none}#cv.kf{box-shadow:inset 0 0 0 2px var(--blue-200,#bfdbfe)}
+#cv svg{position:absolute;inset:0}.ax{font-size:10.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);padding:7px 9px;font-size:12px;min-width:170px;z-index:4;font-variant-numeric:tabular-nums}.tip[hidden]{display:none}
+.tip .d{color:var(--text-3);margin-bottom:4px}.tip .r{display:flex;align-items:center;gap:7px;line-height:1.6}.tip .r i{width:9px;height:9px;border-radius:2px}.tip .r i.dd{border-top:2px dashed var(--text-3);height:0;border-radius:0}.tip .r b{margin-left:auto;font-weight:600;padding-left:12px}
+.tb{display:flex;flex-direction:column;min-height:0;min-width:0}.srch{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:0 8px;height:28px}.srch input{border:0;outline:0;font:inherit;font-size:12.5px;width:170px;background:transparent;color:var(--text)}.srch:focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}.srch input:focus{box-shadow:none;border:0}
+.tnote{padding:0 16px 4px;font-size:12px;color:var(--text-2)}.tnote[hidden]{display:none}.lnk{font:inherit;font-size:12px;font-weight:var(--fw-medium);color:var(--blue);background:none;border:0;padding:0;cursor:pointer}
+.tw{flex:1;overflow:auto;min-height:0;position:relative}
+.tw table{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-content;min-width:100%}
+.tw th,.tw td{height:36px;padding:0 9px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.tw th{position:sticky;top:0;z-index:2;background:var(--surface);color:var(--text-3);font-weight:500;line-height:1.25;white-space:normal;height:40px;cursor:pointer;user-select:none;vertical-align:middle}
+.tw th:hover{color:var(--text)}.tw th.on{color:var(--text);font-weight:600}.tw th .ar{font-size:10px;margin-left:3px}.tw th .ar sup{font-size:9px}
+.tw th.l,.tw td.l{text-align:left}.tw th:first-child,.tw td:first-child{padding-left:16px}.tw th:last-child,.tw td:last-child{padding-right:16px}
+.tw tbody tr{cursor:pointer}.tw tbody tr:hover td{background:var(--hover)}.tw tbody tr.on td{background:var(--pick,#eef4ff)}.tw tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.tw tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tw tfoot td{color:var(--text-2);position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);border-bottom:0}
+.stk tbody td{height:44px}.stk td.l b{font-weight:600}.stk td.l small{display:block;color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis}.stk td.c b{font-weight:700}
+.sw{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}.sw.dd{border-top:2px dashed var(--text-3);height:0;background:none!important}
+.pk{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
+.crg{position:absolute;top:0;width:2px;margin-left:-1px;background:var(--accent);pointer-events:none;z-index:5}.crg[hidden]{display:none}
+.tw.rz,.tw.rz *{cursor:col-resize!important}
+.up{color:var(--up,#087855)}.dn{color:var(--down,#c92535)}
+.ft{border-top:1px solid var(--border);padding:8px 16px;font-size:12px;color:var(--text-2);line-height:1.45}
+.corner{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:6;background:linear-gradient(135deg,transparent 50%,var(--text-3) 50%,var(--text-3) 56%,transparent 56%,transparent 68%,var(--text-3) 68%,var(--text-3) 74%,transparent 74%)}
+.reopen[hidden]{display:none}
+.empty{padding:16px;color:var(--text-3);font-size:12.5px}
+#rz[hidden]{display:none}
+.rt.tfull{grid-template-rows:minmax(0,1fr)}.rt.tfull>.ch,.rt.tfull>#g2{display:none}
+.lgc{transition:opacity .12s,color .12s}.lgc:hover{color:var(--text);background:none;box-shadow:none}.lgc.dim{opacity:.4}
+.wsw{margin:10px 0 0}.wsw button{height:28px;font-size:13px;cursor:pointer}
+.ql{font-size:11px;fill:var(--text-3);font-weight:500}
+.gl{font-size:11px;fill:var(--text-2);font-weight:600;cursor:zoom-in}.gl.on{fill:var(--text);text-decoration:underline}.gl.hv{fill:var(--text)}
+.tw th.hot{color:var(--text);box-shadow:inset 0 -2px 0 var(--text)}
+.tw table.hm td.hc{border:1px solid var(--surface);background-clip:padding-box!important;border-radius:4px;cursor:pointer}
+.tw table.hm tbody td{border-bottom-color:transparent}
+.tw td.hid,.tw th[data-k="__h"]{padding:0!important;width:0;border:0}
+.fw-k .dd select{height:28px;font-size:var(--fs-12);width:auto;max-width:220px}
+.rt.tonly{grid-template-rows:minmax(0,1fr)}.rt.tonly>#ch,.rt.tonly>#g2{display:none}
+.st.map>.sth,.st.map>#n1,.st.map>#tw1{display:none}.st.map>#ch{flex:1;min-height:0}
+.tw td.hcol{background:var(--surface-2)}
+#rz[hidden],.btn[hidden]{display:none}
+.stage{position:static;margin:0}.win{position:fixed;z-index:10;min-width:0}
+.wsw{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:11;box-shadow:var(--shadow)}
+.tw table.tree td.sec{font-weight:600}.tw table.tree td.ind{padding-left:34px;color:var(--text-2)}.tw table.tree tr.on td.ind{color:var(--text)}.car{display:inline-block;width:14px;color:var(--text-3)}
+.tw td.bar{display:flex;align-items:center;gap:8px;justify-content:flex-end}.tw td.bar .bt{position:relative;flex:1;height:10px;background:var(--surface-2);border-radius:3px}.tw td.bar .bt i{position:absolute;top:0;bottom:0;border-radius:3px}.tw td.bar b{min-width:58px;text-align:right;font-weight:600}
+.rs{display:inline-block;min-width:26px;padding:1px 5px;border-radius:4px;background:var(--surface-2);font-weight:600}
+.slope.rbw .lb{font-size:12px;fill:var(--text-2)}.slope.rbw .lb.b{fill:var(--text);font-weight:700}.slope.rbw .hd{font-size:10.5px;fill:var(--text-3);font-weight:600}
+.slope.rbw .u{fill:var(--green);font-weight:600}.slope.rbw .d{fill:var(--red);font-weight:600}.slope.rbw .n{fill:var(--text-3)}
+.slope.rbw .sl{cursor:pointer;outline:none}.slope.rbw .sl .bg{fill:transparent}.slope.rbw .sl:focus-visible .bg{fill:var(--surface-2)}
+.slope.rbw svg:has(.sl:hover) .sl:not(:hover):not(.pk){opacity:.3}.slope.rbw .sl:hover line:not(.hln){stroke-width:2.6}.slope.rbw .sl:hover .lb{font-weight:600;fill:var(--text)}
+.slope.rbw svg:not(:has(.sl:hover)) .sl:not(.pk){opacity:.45}
+.slope.rbw .sl .rk{opacity:0;pointer-events:none}.slope.rbw .sl .rk circle{fill:var(--rc)}.slope.rbw .sl .rk text{fill:#fff;font-size:10px;font-weight:700;text-anchor:middle}.slope.rbw .sl:hover .rk,.slope.rbw .sl.pk .rk{opacity:1}.slope.rbw .sl:hover circle.e,.slope.rbw .sl.pk circle.e{opacity:0}
+.lgd2{display:flex;gap:14px;padding:6px 16px 10px;font-size:12px;color:var(--text-2)}.lgd2 i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.slope.rbw{padding:4px 0 0}.slope.rbw svg{display:block;margin:0 auto}
+.qt{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--qc)}.qt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--qc)}
+.mut{color:var(--text-3)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+#tw1 .cmp{display:grid;grid-template-columns:repeat(4,96px);gap:8px;padding:6px 16px 4px;justify-content:start}
+#tw1 .cpi{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--border);border-radius:6px;padding:6px 2px;cursor:pointer;min-width:0;background:var(--surface);outline:none}
+#tw1 .cpi:hover{background:var(--surface-2)}#tw1 .cpi.on2{border-color:var(--text);box-shadow:inset 0 0 0 .5px var(--text)}#tw1 .cpi:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#tw1 .cpi svg{width:56px;height:56px}#tw1 .cpi b{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#tw1 .cpi span{font-size:11px;white-space:nowrap}
+.tw td.nw{white-space:nowrap}
+.axt{font-size:11.5px;fill:var(--text-2);font-weight:600}
+.ql.q{text-transform:uppercase;font-weight:700;letter-spacing:.05em;font-size:11px}
+.lbl{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+#tw1 table.pmx{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:11.5px;margin:4px 16px 0 16px;width:auto;min-width:0}
+#tw1 table.pmx th{position:static;height:30px;padding:0 4px;font-weight:500;color:var(--text-3);text-align:center;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0}
+#tw1 table.pmx th.l{text-align:left;padding-left:0}#tw1 table.pmx th.ha,#tw1 table.pmx th.hb{color:var(--text);font-weight:700}
+#tw1 table.pmx td.mc{height:30px;padding:0;text-align:center;border:1px solid var(--surface);background-clip:padding-box;border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums}
+#tw1 table.pmx td.mc.on{box-shadow:0 3px 8px rgba(0,0,0,.32);position:relative;z-index:1;font-weight:700}
+#tw1 table.pmx td.mc:hover{outline:1.5px solid var(--text-2);outline-offset:-1px}
+.sd{display:inline-block;min-width:18px;padding:0 4px;border-radius:4px;background:var(--surface-2);font-size:11px;text-align:center}
+.tw td.bar .bt s.half,.stk3 s.half{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--text-2)}
+#tw1 .adr{display:flex;flex-direction:column;gap:2px;padding:4px 16px 0;width:420px}
+#tw1 .ar2{display:grid;grid-template-columns:128px 1fr 44px;align-items:center;gap:10px;height:30px;padding:0 6px;border-radius:6px;cursor:pointer;outline:none;font-size:12.5px}
+#tw1 .ar2:hover{background:var(--hover)}#tw1 .ar2.on{background:var(--pick,#eef4ff);box-shadow:inset 3px 0 0 var(--text)}#tw1 .ar2:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#tw1 .ar2 .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tw1 .ar2 b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.stk3{position:relative;display:flex;height:16px;border-radius:3px;overflow:visible;background:var(--surface-2)}.stk3 i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10.5px;color:#fff;overflow:hidden}
+.stk3 i.u{background:var(--up);border-radius:3px 0 0 3px}.stk3 i.f{background:var(--gray-300,#d4d4d4);color:var(--text-2)}.stk3 i.d{background:var(--down);border-radius:0 3px 3px 0}
+</style></head><body><div class="pg">
+<h1>Sector Analysis · Rotation — jendela expand</h1>
+<ul class="lead">
+<li>Empat jendela tab Rotation mengikuti daftar yang dikunci: tanpa KPI dan "How to read", jendela di tengah seukuran isinya, pembatas kiri↔kanan bisa ditarik, lebar kolom tidak bisa ditarik, sort (<kbd>Shift</kbd> = ke-2/3) dengan Clear sort biru, rail filter seperti Leaderboard, kotak search tanpa border hitam, Enlarge table = panel kanan penuh tabel.</li>
+<li><b>Rotation map</b> dan <b>Stock momentum quadrant</b>: scatter dengan zoom halus, geser, <kbd>Ctrl</kbd>+kotak, regangkan sumbu; yang terpilih tampil opsi 2; tabel bawah hanya berisi yang terlihat. <b>Direction and speed</b>: kiri ubin kompas seperti kartunya (ukuran standar), kanan tabel. <b>Rotation detail</b>: kiri tabel sektor, kanan tabel saham.</li>
+<li>Kiri: klik = pilih sektor, <kbd>Ctrl</kbd>+klik = tambah pembanding. <i>Angka contoh, bukan data pasar.</i></li></ul>
+<div class="wsw seg" id="wsw"><button data-w="rm" class="on">Rotation map</button><button data-w="ds">Direction and speed</button><button data-w="rt">Rotation detail</button><button data-w="rq">Stock momentum quadrant</button></div>
+<button class="btn sm reopen" id="reopen" hidden>Open window</button>
+<div class="stage"><div class="win" id="win" role="dialog">
+ <div class="wh" id="wh"><b id="wt"></b><span id="sub"></span><span class="sp"></span><button class="x" id="cls" aria-label="Close">×</button></div>
+ <div class="wc fw-k" id="rail"></div>
+ <div class="wb" id="wb">
+  <aside class="st" id="st"><div class="sth"><b id="lt"></b><span id="sts"></span></div><div class="tnote" id="n1" hidden></div><div class="tw" id="tw1"><table id="t1"></table></div></aside>
+  <div class="gut v" id="g1" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize · double-click to reset"><span class="grip"></span></div>
+  <section class="rt" id="rt">
+   <div class="ch" id="ch"><div class="chh"><b id="cht"></b><span id="chs"></span><span class="sp"></span><button class="btn sm" id="rz" hidden>Reset zoom</button></div><div class="lgw" id="lg"></div><div id="cv" tabindex="0"><div class="tip" id="tip" hidden></div></div></div>
+   <div class="gut h" id="g2" role="separator" aria-orientation="horizontal" tabindex="0" title="Drag to resize · double-click to reset"><span class="grip"></span></div>
+   <div class="tb"><div class="tbh"><b id="tbt"></b><span class="n" id="tbs"></span><span class="sp"></span><label class="srch">⌕<input id="q" type="search" placeholder="Search ticker or name"></label><button class="btn sm" id="big">Enlarge table</button></div>
+    <div class="tnote" id="n2" hidden></div><div class="tw" id="tw2"><table id="t2"></table></div></div>
+  </section>
+ </div><div class="corner" id="corner" title="Resize window"></div>
+</div></div></div>
+<script>
+const $ = s => document.querySelector(s);
+/* ===================== sample data (one year of sectors, stocks and IHSG) ===================== */
+let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const G = () => { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()) };
+const T = 253, MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SEC = [
+ ['Energy', .34, 1.2, 'ADRO Alamtri Resources|Coal;PGAS Perusahaan Gas Negara|Oil & Gas;PTBA Bukit Asam|Coal;ITMG Indo Tambangraya Megah|Coal;MEDC Medco Energi Internasional|Oil & Gas;AKRA AKR Corporindo|Oil & Gas;HRUM Harum Energy|Coal;INDY Indika Energy|Coal;ELSA Elnusa|Oil & Gas Services;ENRG Energi Mega Persada|Oil & Gas;BUMI Bumi Resources|Coal;DSSA Dian Swastatika Sentosa|Coal;RAJA Rukun Raharja|Oil & Gas;RUIS Radiant Utama Interinsco|Oil & Gas Services;APEX Apexindo Pratama Duta|Oil & Gas Services;GEMS Golden Energy Mines|Coal;TOBA TBS Energi Utama|Coal;PGEO Pertamina Geothermal|Alternative energy;KEEN Kencana Energi Lestari|Alternative energy'],
+ ['Basic Materials', .2, 1.3, 'ANTM Aneka Tambang|Metals;INCO Vale Indonesia|Metals;MDKA Merdeka Copper Gold|Metals;TINS Timah|Metals;INKP Indah Kiat Pulp & Paper|Paper;TKIM Pabrik Kertas Tjiwi Kimia|Paper;SMGR Semen Indonesia|Cement;INTP Indocement Tunggal Prakarsa|Cement;BRPT Barito Pacific|Chemicals;TPIA Chandra Asri Pacific|Chemicals;NCKL Trimegah Bangun Persada|Metals;AMMN Amman Mineral|Metals'],
+ ['Infrastructures', .1, .9, 'TLKM Telkom Indonesia|Telecom;ISAT Indosat|Telecom;EXCL XLSmart Telecom|Telecom;JSMR Jasa Marga|Toll roads;TOWR Sarana Menara Nusantara|Towers;TBIG Tower Bersama|Towers;MTEL Dayamitra Telekomunikasi|Towers;CMNP Citra Marga Nusaphala|Toll roads'],
+ ['Financials', .05, .8, 'BBCA Bank Central Asia|Banks;BBRI Bank Rakyat Indonesia|Banks;BMRI Bank Mandiri|Banks;BBNI Bank Negara Indonesia|Banks;BRIS Bank Syariah Indonesia|Banks;ARTO Bank Jago|Banks;BBTN Bank Tabungan Negara|Banks;PNBN Bank Pan Indonesia|Banks;BFIN BFI Finance|Multifinance;ADMF Adira Dinamika|Multifinance'],
+ ['Industrials', -.02, .9, 'ASII Astra International|Conglomerate;UNTR United Tractors|Heavy equipment;HEXA Hexindo Adiperkasa|Heavy equipment;IMPC Impack Pratama|Building products;SCCO Supreme Cable|Electrical;KBLI KMI Wire & Cable|Electrical'],
+ ['Consumer Non-Cyclicals', -.06, .7, 'ICBP Indofood CBP|Food;INDF Indofood Sukses Makmur|Food;UNVR Unilever Indonesia|Household;MYOR Mayora Indah|Food;CPIN Charoen Pokphand|Poultry;JPFA Japfa Comfeed|Poultry;GGRM Gudang Garam|Tobacco;HMSP HM Sampoerna|Tobacco;AMRT Sumber Alfaria Trijaya|Retail;MIDI Midi Utama|Retail'],
+ ['Transportation & Logistic', -.1, 1.1, 'BIRD Blue Bird|Land transport;ASSA Adi Sarana Armada|Logistics;SMDR Samudera Indonesia|Shipping;TMAS Temas|Shipping;GIAA Garuda Indonesia|Airlines'],
+ ['Healthcare', -.14, .9, 'KLBF Kalbe Farma|Pharma;MIKA Mitra Keluarga|Hospitals;HEAL Medikaloka Hermina|Hospitals;SIDO Sido Muncul|Pharma;SILO Siloam Hospitals|Hospitals'],
+ ['Consumer Cyclicals', -.2, 1.0, 'MAPI Mitra Adiperkasa|Retail;ACES Aspirasi Hidup Indonesia|Retail;ERAA Erajaya Swasembada|Retail;MNCN Media Nusantara Citra|Media;SCMA Surya Citra Media|Media;LPPF Matahari Department Store|Retail'],
+ ['Properties & Real Estate', -.28, 1.1, 'BSDE Bumi Serpong Damai|Developers;CTRA Ciputra Development|Developers;PWON Pakuwon Jati|Developers;SMRA Summarecon Agung|Developers;ASRI Alam Sutera Realty|Developers'],
+ ['Technology', -.42, 1.7, 'GOTO GoTo Gojek Tokopedia|Internet;BUKA Bukalapak|Internet;EMTK Elang Mahkota Teknologi|Internet;DCII DCI Indonesia|Data centres;MTDL Metrodata Electronics|IT services']];
+const SECTORS = SEC.map(([n, mu, vol, list]) => {
+  const f = [0]; for (let i = 1; i < T; i++) f.push(mu / 252 + vol / 100 * G());
+  const stocks = list.split(';').map(s => { const [tn, ind] = s.split('|'), t = tn.slice(0, 4), name = tn.slice(5), beta = .6 + R() * .8, lv = [100];
+    for (let i = 1; i < T; i++) lv.push(lv[i - 1] * (1 + beta * f[i] + 1.4 / 100 * G()));
+    return { t, name, ind, sec: n, lv, cap: Math.exp(G() * .9 + 3), px: Math.round(Math.exp(5 + R() * 4.5) / 5) * 5, val: 20 + R() * 380 } });
+  const lv = []; for (let i = 0; i < T; i++) lv.push(stocks.reduce((s, k) => s + k.cap * k.lv[i] / 100, 0));
+  const k0 = lv[0]; for (let i = 0; i < T; i++) lv[i] = lv[i] / k0 * 100;
+  return { n, stocks, lv } });
+const IH = { n: 'IHSG', lv: (() => { const a = []; for (let i = 0; i < T; i++) a.push(SECTORS.reduce((s, x) => s + x.lv[i] * x.stocks.reduce((q, k) => q + k.cap, 0), 0)); const k0 = a[0]; return a.map(v => v / k0 * 100) })() };
+const ALLST = SECTORS.flatMap(s => s.stocks), byT = Object.fromEntries(ALLST.map(k => [k.t, k]));
+const HZ = [['1D', 1], ['1W', 5], ['1M', 21], ['3M', 63], ['6M', 126], ['YTD', 237], ['1Y', 252]], hzN = h => HZ.find(x => x[0] === h)[1];
+const ret = (lv, h) => (lv[T - 1] / lv[T - 1 - h] - 1) * 100;
+const SHORT = n => n.replace('Consumer ', 'Cons. ').replace('Transportation & Logistic', 'Transport').replace('Properties & Real Estate', 'Property').replace('Basic Materials', 'Basic Mat.').replace('Infrastructures', 'Infra');
+const fp = (v, d = 1) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d), uc = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const XC = ['#e11d48', '#0891b2', '#65a30d', '#c026d3'], PC = ['#0070f3', '#f59e0b', '#7c3aed', '#089981'];
+const sec = n => SECTORS.find(s => s.n === n);
+// the Sector Analysis heat steps (sector/src/ui.ts step/heat): c = v / cap × 3, the strongest step from 3, the middle from 1.5
+const UPS = [['var(--green-300)', 'var(--gray-900)'], ['var(--green-500)', '#fff'], ['var(--green-600)', '#fff']], DNS = [['var(--red-300)', 'var(--gray-900)'], ['var(--red-500)', '#fff'], ['var(--red-600)', '#fff']];
+const heat = (v, cap) => { if (v == null) return ''; const c = Math.round(v * 10) / 10 / (cap || 1) * 3; if (!c) return 'background:var(--gray-200);color:var(--gray-900)'; const k = Math.abs(c) >= 3 ? 2 : Math.abs(c) >= 1.5 ? 1 : 0, [bg, fg] = (c > 0 ? UPS : DNS)[k]; return `background:${bg};color:${fg}` };
+
+/* ===================== shared parts: the table, the chart view, the splitters, the window ===================== */
+function sorted(rows, keys, def, cols) { const ks = keys.length ? keys : def;
+  return rows.slice().sort((x, y) => { for (const { k, d } of ks) { const c = cols.find(c => c.k === k), a = x[k], b = y[k]; const v = c && c.txt ? String(a).localeCompare(String(b)) : (a ?? -1e18) - (b ?? -1e18); if (v) return v * d } return 0 }) }
+function sortClick(keys, k, shift, cols) { const c = cols.find(c => c.k === k), d0 = c.txt ? 1 : -1, i = keys.findIndex(x => x.k === k);
+  if (!shift) return i === 0 && keys.length === 1 ? [{ k, d: -keys[0].d }] : [{ k, d: d0 }];
+  if (i < 0) return keys.length < 3 ? [...keys, { k, d: d0 }] : keys;
+  return keys[i].d === d0 ? keys.map((x, j) => j === i ? { k, d: -d0 } : x) : keys.filter((_, j) => j !== i) }
+/* a table: o = { cols, rows(), key, def, onRow(k, ctrl), onPeek(k), trCls(r), foot(), onHead(k) } */
+/* a header is at most two lines, broken only where its label says (<br>); its column is at least as wide as its longest
+   line with room for the sort mark, so no header wraps to a third line and every header sits in the middle of its band
+   (the user 2026-12-13: a header of three lines was not in the middle) */
+const HCTX = document.createElement('canvas').getContext('2d');
+const headW = label => { HCTX.font = '600 12.5px Inter, system-ui, sans-serif'; return Math.max(...String(label).replace(/­/g, '').split(/<br\s*\/?>/).map(t => HCTX.measureText(t.replace(/<[^>]+>/g, '')).width)) };
+function Table(id, o) {
+  const tw = $('#tw' + id), tb = $('#t' + id), nt = $('#n' + id), widths = o.cols.map(c => c.w); let keys = [], shown = [];
+  tw.querySelectorAll('.crg').forEach(x => x.remove()); const guide = document.createElement('div'); guide.className = 'crg'; guide.hidden = true; tw.appendChild(guide);
+  tb.className = o.cls || '';
+  function draw() {
+    shown = o.nosort ? o.rows() : sorted(o.rows(), keys, o.def, o.cols); const ks = keys.length ? keys : o.def;
+    o.cols.forEach((c, i) => { if (c.hidden || o.nosort && false) return; const lab = typeof c.label === 'function' ? c.label() : c.label; widths[i] = Math.max(c.w, Math.ceil(headW(lab)) + 18 + (i === 0 || i === o.cols.length - 1 ? 7 : 0) + (o.nosort ? 0 : 18)) });
+    const th = c => { if (c.hidden) return `<th data-k="${c.k}" aria-hidden="true"></th>`; if (o.nosort) return `<th class="${c.l ? 'l' : ''}" style="cursor:default">${typeof c.label === 'function' ? c.label() : c.label}</th>`; const i = ks.findIndex(x => x.k === c.k); return `<th class="${c.l ? 'l' : ''}${i >= 0 ? ' on' : ''}${c.hot && c.hot() ? ' hot' : ''}" style="white-space:nowrap" data-k="${c.k}" tabindex="0" aria-sort="${i >= 0 ? (ks[i].d > 0 ? 'ascending' : 'descending') : 'none'}">${typeof c.label === 'function' ? c.label() : c.label}${i >= 0 ? `<span class="ar">${ks[i].d > 0 ? '▲' : '▼'}${ks.length > 1 ? `<sup>${i + 1}</sup>` : ''}</span>` : ''}</th>` };
+    const tr = r => `<tr data-k="${r[o.key]}" tabindex="0" class="${o.trCls ? o.trCls(r) : ''}">${o.cols.map(c => c.html(r)).join('')}</tr>`;
+    tb.innerHTML = `<colgroup>${widths.map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${o.cols.map(th).join('')}</tr></thead><tbody>${shown.map(tr).join('') || `<tr><td colspan="${o.cols.length}" class="l empty">${o.empty ? o.empty() : 'Nothing to list'}</td></tr>`}</tbody>${o.foot ? `<tfoot>${o.foot().map(r => `<tr>${o.cols.map(c => c.html(r)).join('')}</tr>`).join('')}</tfoot>` : ''}`;
+    nt.hidden = !keys.length; if (keys.length) nt.innerHTML = `Sorted by ${keys.map(x => { const c = o.cols.find(c => c.k === x.k); return (c.name || (typeof c.label === 'function' ? c.label() : c.label)).replace(/<[^>]+>/g, ' ').replace('­', '') + (x.d > 0 ? ' ▲' : ' ▼') }).join(', then ')} · <button class="lnk" data-clr>Clear sort</button>`;
+  }
+  let rz = null;
+  const edge = () => null;  // column widths are fixed in the Sector windows (the user 2026-12-13: "disable this function")
+  const place = i => { const th = tw.querySelectorAll('th')[i], tr = tw.getBoundingClientRect(), r = th.getBoundingClientRect(); guide.style.left = (r.right - tr.left + tw.scrollLeft) + 'px'; guide.style.top = tw.scrollTop + 'px'; guide.style.height = tw.clientHeight + 'px'; guide.hidden = false };
+  tw.onpointermove = e => { if (rz) { const w = Math.max(44, rz.w + e.clientX - rz.x); widths[rz.i] = w; tw.querySelectorAll('col')[rz.i].style.width = w + 'px'; place(rz.i); return }
+    const h = edge(e); tw.classList.toggle('rz', !!h); if (h) place(h.i); else guide.hidden = true;
+    const tr = e.target.closest('tbody tr[data-k]'); o.onPeek && o.onPeek(tr && !h ? tr.dataset.k : null) };
+  tw.onpointerleave = () => { if (!rz) { guide.hidden = true; tw.classList.remove('rz'); o.onPeek && o.onPeek(null) } };
+  tw.onpointerdown = e => { const h = edge(e); if (!h) return; e.preventDefault(); tw.setPointerCapture(e.pointerId); rz = { i: h.i, x: e.clientX, w: widths[h.i] } };
+  tw.onpointerup = () => { if (rz) setTimeout(() => (rz = null), 0) };
+  tw.ondblclick = e => { const h = edge(e); if (h) { widths[h.i] = o.cols[h.i].w; draw() } };
+  tw.onclick = e => { if (rz || tw.classList.contains('rz')) return;
+    if (e.target.closest('[data-clr]')) { keys = []; return draw() }
+    const th = e.target.closest('th'); if (th && !o.nosort) { keys = sortClick(keys, th.dataset.k, e.shiftKey, o.cols); o.onHead && o.onHead(th.dataset.k); return draw() }
+    const td = e.target.closest('td[data-c]'), tr = e.target.closest('tbody tr[data-k]'); if (tr) o.onRow(tr.dataset.k, e.ctrlKey || e.metaKey, td ? td.dataset.c : null) };
+  tw.onkeydown = e => { const tr = e.target.closest('tbody tr[data-k]'), th = e.target.closest('th');
+    if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); keys = sortClick(keys, th.dataset.k, e.shiftKey, o.cols); draw(); tw.querySelector(`th[data-k="${th.dataset.k}"]`).focus() }
+    if (!tr) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const k = tr.dataset.k; o.onRow(k, e.ctrlKey || e.metaKey); tw.querySelector(`tr[data-k="${CSS.escape(k)}"]`)?.focus() }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); (e.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling)?.focus() } };
+  return { draw, shown: () => shown, reveal: k => tw.querySelector(`tr[data-k="${CSS.escape(k)}"]`)?.scrollIntoView({ block: 'nearest' }) };
+}
+/* a chart view with the smooth glide (C15): o = { P, full(), draw(V, hov, box), click(p, ctrl), end(), lockY, yFit(V), yDown, minX, minY, axes } */
+function View(el, o) {
+  const S = { v: null, t: null, vx: 0, raf: 0, last: 0, hov: null, box: null, drag: null, ax: null, yMan: false, inF: false };
+  const pw = () => el.clientWidth - o.P.L - o.P.R, ph = () => el.clientHeight - o.P.T - o.P.B;
+  const dx = x => S.v.x0 + (x - o.P.L) / pw() * (S.v.x1 - S.v.x0), dy = y => o.yDown ? S.v.y0 + (y - o.P.T) / ph() * (S.v.y1 - S.v.y0) : S.v.y1 - (y - o.P.T) / ph() * (S.v.y1 - S.v.y0);
+  const clamp = t => { const F = o.full(); const w = Math.min(F.x1 - F.x0, Math.max(o.minX, t.x1 - t.x0)), x0 = Math.min(Math.max(F.x0, t.x0), F.x1 - w);
+    if (o.lockY) return { x0, x1: x0 + w, y0: t.y0, y1: t.y1 };
+    const h = Math.min(F.y1 - F.y0, Math.max(o.minY, t.y1 - t.y0)), y0 = Math.min(Math.max(F.y0, t.y0), F.y1 - h); return { x0, x1: x0 + w, y0, y1: y0 + h } };
+  const fit = t => (o.lockY && !S.yMan ? { ...t, ...o.yFit(t) } : t);
+  function paint() { S.inF = true; o.draw(S.v, S.box ? null : S.hov, S.box); S.inF = false; const F = o.full(); $('#rz').hidden = !(S.t.x0 > F.x0 + 1e-6 || S.t.x1 < F.x1 - 1e-6 || (!o.lockY && (S.t.y0 > F.y0 + 1e-6 || S.t.y1 < F.y1 - 1e-6)) || S.yMan) }
+  function frame(now) { const dt = Math.min(50, now - S.last); S.last = now; S.raf = 0;
+    if (Math.abs(S.vx) > 1e-9 || Math.abs(S.vy || 0) > 1e-9) { const t = { x0: S.t.x0 + S.vx * dt, x1: S.t.x1 + S.vx * dt, y0: S.t.y0 + (S.vy || 0) * dt, y1: S.t.y1 + (S.vy || 0) * dt }; S.t = fit(clamp(t)); const d = Math.exp(-4.5 * dt / 1000); S.vx *= d; S.vy = (S.vy || 0) * d; if (Math.abs(S.vx) < 1e-6 * (S.t.x1 - S.t.x0)) S.vx = 0; if (Math.abs(S.vy) < 1e-6 * (S.t.y1 - S.t.y0)) S.vy = 0 }
+    if (o.lockY && !S.yMan) S.t = fit(S.t);
+    const k = 1 - Math.exp(-dt / 70), ky = o.lockY ? 1 - Math.exp(-dt / 50) : k;
+    S.v = { x0: S.v.x0 + (S.t.x0 - S.v.x0) * k, x1: S.v.x1 + (S.t.x1 - S.v.x1) * k, y0: S.v.y0 + (S.t.y0 - S.v.y0) * ky, y1: S.v.y1 + (S.t.y1 - S.v.y1) * ky };
+    const e = Math.max(Math.abs(S.t.x0 - S.v.x0), Math.abs(S.t.x1 - S.v.x1)) / (S.t.x1 - S.t.x0) + Math.max(Math.abs(S.t.y0 - S.v.y0), Math.abs(S.t.y1 - S.v.y1)) / (S.t.y1 - S.t.y0);
+    if (e > .001 || S.vx || S.vy) { el.dataset.glide = '1'; paint(); S.raf = requestAnimationFrame(frame) } else { S.v = { ...S.t }; delete el.dataset.glide; paint(); o.end && o.end() } }
+  const kick = () => { if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(frame) } };
+  const goTo = t => { S.vx = S.vy = 0; S.t = fit(clamp(t)); kick() };
+  const api = { goTo, kick, reset: () => { S.yMan = false; goTo(o.full()) }, init: () => { S.yMan = false; S.F = o.full(); S.t = fit(S.F); S.v = { ...S.t }; paint(); o.end && o.end() }, redraw: () => { if (S.v) { const F = o.full(); if (S.F && !S.yMan && Math.abs(S.t.x0 - S.F.x0) + Math.abs(S.t.x1 - S.F.x1) + Math.abs(S.t.y0 - S.F.y0) + Math.abs(S.t.y1 - S.F.y1) < 1e-6 && (F.x1 !== S.F.x1 || F.y1 !== S.F.y1)) { S.t = fit(F); S.v = { ...S.t }; S.F = F; paint(); o.end && o.end(); return } S.F = F; if (o.lockY && !S.yMan) { S.t = fit(S.t); kick() } paint() } }, get v() { return S.v }, get t() { return S.t }, dx, dy, pw, ph };
+  el.onwheel = e => { e.preventDefault(); const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = S.t;
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const d = (e.shiftKey ? e.deltaY : e.deltaX) / pw() * (t.x1 - t.x0); return goTo({ ...t, x0: t.x0 + d, x1: t.x1 + d }) }
+    const f = e.ctrlKey ? Math.exp(Math.max(-25, Math.min(25, e.deltaY)) * .01) : Math.pow(1.18, Math.max(-300, Math.min(300, e.deltaY)) / 100);
+    const cx = t.x0 + (x - o.P.L) / pw() * (t.x1 - t.x0), cy = o.yDown ? t.y0 + (y - o.P.T) / ph() * (t.y1 - t.y0) : t.y1 - (y - o.P.T) / ph() * (t.y1 - t.y0);
+    const n = { x0: cx - (cx - t.x0) * f, x1: cx + (t.x1 - cx) * f, y0: t.y0, y1: t.y1 }; if (!o.lockY || S.yMan) { n.y0 = cy - (cy - t.y0) * f; n.y1 = cy + (t.y1 - cy) * f } goTo(n) };
+  el.onpointerdown = e => { if (e.button) return; el.setPointerCapture(e.pointerId); el.focus({ preventScroll: true }); const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (o.axes && x < o.P.L) { S.ax = { k: 'y', p0: y, t0: { ...S.t } }; return }
+    if (o.axes && y > el.clientHeight - o.P.B && x < el.clientWidth - o.P.R) { S.ax = { k: 'x', p0: x, t0: { ...S.t } }; return }
+    if (e.ctrlKey || e.metaKey) { S.box = { x0: x, y0: y, x1: x, y1: y }; return }
+    S.drag = { x0: x, y0: y, x: x, y: y, t0: { ...S.t }, tm: performance.now(), vx: 0, vy: 0, moved: false, ctrl: e.ctrlKey }; S.vx = S.vy = 0 };
+  el.onpointermove = e => { const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    el.style.cursor = o.axes && x < o.P.L ? 'ns-resize' : o.axes && y > el.clientHeight - o.P.B && x < el.clientWidth - o.P.R ? 'ew-resize' : S.drag && S.drag.moved ? 'grabbing' : '';
+    if (S.ax) { const t0 = S.ax.t0; S.hov = null;
+      if (S.ax.k === 'y') { S.yMan = true; const f = Math.exp((S.ax.p0 - y) / 160), c = (t0.y0 + t0.y1) / 2, h = (t0.y1 - t0.y0) / 2 / f; S.t = { ...S.t, y0: c - h, y1: c + h } }
+      else { const f = Math.exp((x - S.ax.p0) / 200), c = (t0.x0 + t0.x1) / 2, h = (t0.x1 - t0.x0) / 2 / f; S.t = fit(clamp({ ...S.t, x0: c - h, x1: c + h })) }
+      S.v = { ...S.t }; return paint() }
+    if (S.box) { S.box.x1 = x; S.box.y1 = y; return paint() }
+    if (S.drag) { const d = S.drag; if (Math.hypot(x - d.x0, y - d.y0) > 3) d.moved = true;
+      const now = performance.now(), dt = now - d.tm, kx = (d.t0.x1 - d.t0.x0) / pw(), ky = (d.t0.y1 - d.t0.y0) / ph() * (o.yDown ? 1 : -1);
+      if (dt > 0) { d.vx = .6 * ((d.x - x) * kx / dt) + .4 * d.vx; d.vy = .6 * ((d.y - y) * ky / dt) + .4 * d.vy } d.tm = now; d.x = x; d.y = y;
+      if (d.moved) { const mx = (d.x0 - x) * kx, my = (o.lockY && !S.yMan) ? 0 : (d.y0 - y) * ky; S.t = fit(clamp({ x0: d.t0.x0 + mx, x1: d.t0.x1 + mx, y0: d.t0.y0 + my, y1: d.t0.y1 + my })); S.v = { ...S.t }; S.hov = null; return paint() } }
+    S.hov = { x, y }; paint() };
+  el.onpointerup = e => { if (S.ax) { S.ax = null; o.end && o.end(); return }
+    if (S.box) { const b = S.box; S.box = null; if (Math.abs(b.x1 - b.x0) >= 8) { const a = dx(Math.min(b.x0, b.x1)), c = dx(Math.max(b.x0, b.x1)); const n = { ...S.t, x0: a, x1: c };
+        if ((!o.lockY || S.yMan) && Math.abs(b.y1 - b.y0) >= 8) { const p = dy(b.y0), q = dy(b.y1); n.y0 = Math.min(p, q); n.y1 = Math.max(p, q) } goTo(n) } else paint(); return }
+    if (S.drag) { const d = S.drag; S.drag = null; el.style.cursor = ''; if (!d.moved) { o.click && o.click(S.hov || { x: d.x0, y: d.y0 }, e.ctrlKey || e.metaKey); return }
+      if (performance.now() - d.tm < 80) { S.vx = d.vx; S.vy = (o.lockY && !S.yMan) ? 0 : d.vy; kick() } else o.end && o.end() } };
+  el.onpointerleave = () => { if (!S.drag && !S.box && !S.ax) { S.hov = null; paint() } };
+  el.ondblclick = e => { const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (o.axes && x < o.P.L) { S.yMan = false; goTo(o.full()); return } if (o.axes && y > el.clientHeight - o.P.B) { goTo({ ...S.t, x0: o.full().x0, x1: o.full().x1 }); return } api.reset() };
+  el.onkeydown = e => { const t = S.t, w = t.x1 - t.x0, c = (t.x0 + t.x1) / 2;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') goTo({ ...t, x0: t.x0 + (e.key === 'ArrowLeft' ? -.1 : .1) * w, x1: t.x1 + (e.key === 'ArrowLeft' ? -.1 : .1) * w });
+    else if (e.key === '+' || e.key === '=') goTo({ ...t, x0: c - w * .4, x1: c + w * .4 }); else if (e.key === '-') goTo({ ...t, x0: c - w * .6, x1: c + w * .6 }); else if (e.key === '0') api.reset(); else return; e.preventDefault() };
+  $('#rz').onclick = api.reset;
+  return api;
+}
+let svg = null;
+function svgSet(o) { const cv = $('#cv'); if (!svg || !svg.isConnected) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); cv.prepend(svg) } svg.setAttribute('width', cv.clientWidth); svg.setAttribute('height', cv.clientHeight); svg.innerHTML = o }
+function tip(hov, html) { const t = $('#tip'), cv = $('#cv'); if (!hov || !html) { t.hidden = true; return } t.innerHTML = html; t.hidden = false; const W = cv.clientWidth, H = cv.clientHeight, tw = t.offsetWidth, th = t.offsetHeight; t.style.left = (hov.x + 16 + tw > W ? hov.x - tw - 16 : hov.x + 16) + 'px'; t.style.top = Math.min(H - th - 4, Math.max(4, hov.y - th / 2)) + 'px' }
+const chipX = (x, y, txt) => `<rect x="${x - 32}" y="${y}" width="64" height="17" rx="3" fill="var(--text)"/><text x="${x}" y="${y + 12}" text-anchor="middle" style="fill:var(--surface);font-size:10.5px">${txt}</text>`;
+const chipY = (L, y, txt) => `<rect x="2" y="${y - 9}" width="${L - 6}" height="17" rx="3" fill="var(--text)"/><text x="${L - 6}" y="${y + 3.5}" text-anchor="end" style="fill:var(--surface);font-size:10.5px">${txt}</text>`;
+const niceStep = (span, px, min = 38) => { const raw = span / Math.max(1, px / min), p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw) };
+/* labels that never overlap (the user 2026-12-13: "agar tulisan tidak tumpang tindih"): the chosen ones are placed first,
+   then the larger dots; each tries eight places around its dot and takes the first that touches no placed label and no
+   dot; a chosen label always shows (on its right if no place is free), another one with no free place is left out and
+   reads on hover. A white halo keeps a label readable over the lines. items: { x, y, r, text, strong, color } */
+function placeLabels(items, bounds) {
+  const placed = [], dots = items.map(d => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
+  const hit = (b, list) => list.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+  let out = '';
+  items.map((d, i) => ({ d, i })).sort((a, b) => (b.d.strong - a.d.strong) || (b.d.r - a.d.r)).forEach(({ d, i }) => {
+    const w = d.text.length * (d.strong ? 6.6 : 6.1) + 2, h = 13, g = d.r + 4;
+    const cand = [[g, -h / 2], [-g - w, -h / 2], [-w / 2, -g - h], [-w / 2, g], [g * .7, -g * .7 - h], [g * .7, g * .7], [-g * .7 - w, -g * .7 - h], [-g * .7 - w, g * .7]];
+    const others = dots.filter((_, j) => j !== i);
+    let box = null;
+    for (const [dx, dy] of cand) { const b = { x0: d.x + dx, y0: d.y + dy, x1: d.x + dx + w, y1: d.y + dy + h }; if (b.x0 < bounds.x0 || b.x1 > bounds.x1 || b.y0 < bounds.y0 || b.y1 > bounds.y1) continue; if (!hit(b, placed) && !hit(b, others)) { box = b; break } }
+    if (!box && d.strong) box = { x0: d.x + g, y0: d.y - h / 2, x1: d.x + g + w, y1: d.y + h / 2 };
+    if (!box) return;
+    placed.push(box);
+    out += `<text x="${box.x0.toFixed(1)}" y="${(box.y0 + 10).toFixed(1)}" class="ax lbl" style="fill:${d.color};font-weight:${d.strong ? 700 : 500}">${d.text}</text>`;
+  });
+  return out;
+}
+/* legend hover = option 8, the standard (the user 2026-12-13: "8 aja"): pointing at a legend item draws its series thicker
+   on the chart and fades the other series and the other legend items; leaving the legend restores everything */
+let HL = null;
+function lgHit(name, kind, color) {
+  if (!HL) return true;
+  const [id, text] = HL, t = text.replace(/×/g, '').replace(/\s*\(.*\)\s*$/, '').replace(/ index$/, '').trim(), nm = String(name || '');
+  if (id === 'sz' || id === 'stk') return true;
+  if (id === 'ih' || /^IHSG/.test(t)) return kind === 'ih' || nm === 'IHSG';
+  if (id === 'm') return kind === 'ih';
+  if (id === 'b') return kind === 'thin';
+  if (id === 'u') return color === 'var(--up)';
+  if (id === 'd') return color === 'var(--down)';
+  if (id === 'o' || id === 'other') return kind === 'other' || kind === 'peek' || color === '#cfd3d8';
+  if (id === 'all') return nm === 'All stocks';
+  if (id === 'r') return kind === 'sel';
+  if (id === 'sel' && kind === 'sel') return true;
+  if (id.startsWith('p:')) return nm === id.slice(2);
+  return nm === t || (typeof SHORT === 'function' && SHORT(nm) === t) || (id === 's' && kind === 'sel');
+}
+(function () {
+  const lg = document.getElementById('lg'); if (!lg) return;
+  const set = b => { const v = b ? [b.dataset.lg, b.textContent] : null; if (JSON.stringify(v) === JSON.stringify(HL)) return; HL = v;
+    lg.querySelectorAll('.lgc').forEach(x => x.classList.toggle('dim', !!b && x !== b));
+    if (typeof CUR !== 'undefined' && CUR) { CUR.view ? CUR.view.redraw() : CUR.redraw && CUR.redraw() } else if (typeof draw === 'function') draw() };
+  lg.addEventListener('mouseover', e => set(e.target.closest('[data-lg]')));
+  lg.addEventListener('mouseleave', () => set(null));
+})();
+function legend(items) { const h = items.map(it => `<button class="lgc" type="button" data-lg="${it.id}" aria-pressed="${it.on !== false}"><i class="${it.dash ? 'd' : ''}" style="${it.dash ? '' : 'background:' + it.c}"></i>${it.t}${it.rm ? '<span class="rm">×</span>' : ''}</button>`).join(''); const lg = $('#lg'); if (lg._h !== h) { lg._h = h; lg.innerHTML = h; if (HL) lg.querySelectorAll('.lgc').forEach(x => x.classList.toggle('dim', x.dataset.lg !== HL[0])) } }
+const segH = (key, opts, on) => `<div class="seg sm" data-rail="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}">${t}</button>`).join('')}</div>`;
+const grp = (lab, h) => `<span class="g"><span class="plab">${lab}</span>${h}</span>`;
+
+/* splitters (left|right, chart/table) and the window */
+const wb = $('#wb'), rt = $('#rt'); let lw = 0, chh = null;
+const defLW = () => Math.max(340, Math.min([...$('#t1').querySelectorAll('col')].reduce((q, c) => q + (parseFloat(c.style.width) || 0), 0) + 4, wb.clientWidth - 487));
+const setLW = v => { lw = Math.max(340, Math.min(wb.clientWidth - 480, v)); wb.style.setProperty('--lw', lw + 'px'); $('#g1').setAttribute('aria-valuenow', Math.round(lw)) };
+const setCH = v => { const H = rt.clientHeight - 7; chh = Math.max(150, Math.min(H - 120, v)); rt.style.setProperty('--chh', chh + 'px'); 0 };
+function splitter(g, get, set, axis, def) {
+  g.onpointerdown = e => { e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); const p0 = axis === 'x' ? e.clientX : e.clientY, v0 = get();
+    g.onpointermove = ev => { set(v0 + (axis === 'x' ? ev.clientX : ev.clientY) - p0); onSize() }; g.onpointerup = () => { g.classList.remove('drag'); g.onpointermove = null } };
+  g.ondblclick = () => { set(def()); onSize() };
+  g.onkeydown = e => { const k = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (k) { e.preventDefault(); set(get() + k * (e.shiftKey ? 60 : 16)); onSize() } };
+}
+splitter($('#g1'), () => lw, setLW, 'x', defLW);
+splitter($('#g2'), () => chh ?? (rt.clientHeight - 7) / 2, setCH, 'y', () => (rt.clientHeight - 7) / 2);
+/* Enlarge table: the table fills the whole right panel, no chart left (the user 2026-12-13); again = the chart back */
+$('#big').onclick = () => { const on = rt.classList.toggle('tfull'); $('#big').textContent = on ? 'Show chart' : 'Enlarge table'; $('#big').setAttribute('aria-pressed', on); onSize() };
+let sizeRaf = 0, CUR = null; function onSize() { if (sizeRaf) return; sizeRaf = requestAnimationFrame(() => { sizeRaf = 0; CUR && (CUR.view ? CUR.view.redraw() : CUR.redraw && CUR.redraw()) }) }
+new ResizeObserver(onSize).observe($('#cv'));
+const win = $('#win'); let wx = 0, wy = 0;
+$('#wh').onpointerdown = e => { if (e.target.closest('button')) return; const x0 = e.clientX - wx, y0 = e.clientY - wy, h = $('#wh'); h.setPointerCapture(e.pointerId);
+  h.onpointermove = ev => { wx = ev.clientX - x0; wy = ev.clientY - y0; win.style.transform = `translate(${wx}px,${wy}px)` }; h.onpointerup = () => (h.onpointermove = null) };
+$('#wh').ondblclick = () => { wx = wy = 0; win.style.transform = '' };
+$('#corner').onpointerdown = e => { e.preventDefault(); const c = $('#corner'); c.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, w0 = win.offsetWidth, h0 = win.offsetHeight;
+  c.onpointermove = ev => { win.style.width = Math.max(900, w0 + ev.clientX - x0) + 'px'; win.style.height = Math.max(560, h0 + ev.clientY - y0) + 'px'; setLW(lw); if (chh) setCH(chh) }; c.onpointerup = () => (c.onpointermove = null) };
+const close = () => { win.hidden = true; $('#reopen').hidden = false }, open = () => { win.hidden = false; $('#reopen').hidden = true; onSize() };
+$('#cls').onclick = close; $('#reopen').onclick = open; addEventListener('keydown', e => { if (e.key === 'Escape' && !win.hidden && document.activeElement !== $('#q')) close() });
+
+/* ===================== shared for the Rotation windows ===================== */
+const DATES = (() => { const a = []; let d = new Date(Date.UTC(2026, 11, 11)); while (a.length < T) { const w = d.getUTCDay(); if (w && w < 6) a.unshift(new Date(d)); d = new Date(d - 864e5) } return a })();
+const dl = i => String(DATES[i].getUTCDate()).padStart(2, '0') + ' ' + MON[DATES[i].getUTCMonth()];
+const rAt = (lv, a, b) => (lv[b] / lv[a] - 1) * 100;
+const E = T - 1;
+/* the rotation map's formula (sector/src/model.ts rotation): relative strength = 100 × (series / IHSG) / its 20-session
+   mean; momentum = 100 × relative strength / its value 5 sessions earlier */
+function rotation(lv, bench, mean = 20, lag = 5) {
+  const r = lv.map((v, i) => v / bench[i]), rs = [], mom = [];
+  for (let i = 0; i < r.length; i++) { if (i < mean - 1) { rs.push(null); continue } let s = 0; for (let k = i - mean + 1; k <= i; k++) s += r[k]; rs.push(100 * r[i] / (s / mean)) }
+  for (let i = 0; i < r.length; i++) mom.push(i >= lag && rs[i] != null && rs[i - lag] != null ? 100 * rs[i] / rs[i - lag] : null);
+  return { rs, mom };
+}
+const quad = (x, m) => x == null || m == null ? null : x >= 100 ? (m >= 100 ? 'Leading' : 'Weakening') : m >= 100 ? 'Improving' : 'Lagging';
+const QC = { Leading: 'var(--up)', Weakening: 'var(--amber-500,#d97706)', Lagging: 'var(--down)', Improving: 'var(--blue)' };
+const QBG = { Leading: 'rgba(8,153,129,.06)', Weakening: 'rgba(217,119,6,.06)', Lagging: 'rgba(242,54,69,.05)', Improving: 'rgba(0,112,243,.05)' };
+const qTag = q => q ? `<span class="qt" style="--qc:${QC[q]}">${q}</span>` : '—';
+const move = (g, i, lb) => { const a = g.rs[i], b = g.rs[i - lb], c = g.mom[i], d = g.mom[i - lb]; if ([a, b, c, d].some(v => v == null)) return null; const dx = a - b, dy = c - d; return { dx, dy, deg: (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, sp: Math.hypot(dx, dy) } };
+const HEADINGS = ['Strength up', 'Both up', 'Momentum up', 'Turning up', 'Strength down', 'Both down', 'Momentum down', 'Rolling over'];
+const heading = d => HEADINGS[Math.floor((((d % 360) + 360 + 22.5) % 360) / 45)];
+const angC = deg => deg < 90 ? 'var(--up)' : deg < 180 ? 'var(--blue)' : deg < 270 ? 'var(--down)' : 'var(--amber-400,#f59e0b)';
+const ROT = new Map(); const rot = x => { const k = x.t || x.n; if (!ROT.has(k)) ROT.set(k, rotation(x.lv, IH.lv)); return ROT.get(k) };
+const sCols = S => n => n === S.sel ? 'var(--text)' : S.extra.includes(n) ? XC[S.extra.indexOf(n)] : null;
+function addTo(S, n) { if (n === S.sel) return; const i = S.extra.indexOf(n); if (i >= 0) S.extra.splice(i, 1); else { if (S.extra.length >= 4) S.extra.shift(); S.extra.push(n) } }
+const rails = (S, onChange) => { $('#rail').onclick = e => { const b = e.target.closest('[data-rail] button'); if (!b) return; const k = b.parentNode.dataset.rail; S[k] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b) }); onChange(k) } };
+const tickCol = (w = 150) => ({ k: 't', l: 1, txt: 1, label: 'Ticker · name', w, html: x => `<td class="l"><b>${x.t}</b><small>${x.k.name}</small></td>` });
+const secCol = S => ({ k: 's', l: 1, txt: 1, label: 'Sector', w: 92, html: x => `<td class="l"><i class="sw" style="background:${sCols(S)(x.k.sec) || '#c9c9c9'}"></i>${SHORT(x.k.sec)}</td>` });
+const numCol = (k, label, w, f, name, tone = true) => ({ k, label, name, w, html: x => `<td class="${tone ? uc(x[k]) : ''}">${x[k] == null ? '—' : f(x[k])}</td>` });
+const qCol = (k, label, w = 96, name) => ({ k, l: 1, txt: 1, label, name, w, html: x => `<td class="l">${qTag(x[k])}</td>` });
+const qf = (S, rows) => { const q = S.q.trim().toUpperCase(); return rows.filter(x => !q || x.t.includes(q) || x.k.name.toUpperCase().includes(q)) };
+const n2 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+/* a scatter window chart with the smooth view and the selection drawn as opsi 2 (C6a): o = { pts(), sel(), cx, cy, xl, yl,
+   quads, fmtX, fmtY, click(p, ctrl), end(V), legend() } */
+function ScatterChart(o) {
+  // a quadrant chart names both axes (the user 2026-12-13: "kalau dia quadrant, jangan lupa tambahkan Y dan X axis title")
+  const P = { L: o.yt ? 68 : 52, T: 12, R: 16, B: o.xt ? 44 : 26 };
+  let near = null;
+  const full = () => { const p = o.pts(); const xs = p.flatMap(q => [q.x, ...(q.tail || []).map(t => t[0])]).concat(o.cx ?? []), ys = p.flatMap(q => [q.y, ...(q.tail || []).map(t => t[1])]).concat(o.cy ?? []);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); const px = (x1 - x0) * .08 || .5, py = (y1 - y0) * .08 || .5; return { x0: x0 - px, x1: x1 + px, y0: y0 - py, y1: y1 + py } };
+  function draw(V, hov, box) {
+    const cv = $('#cv'), W = cv.clientWidth, H = cv.clientHeight, pw = W - P.L - P.R, ph = H - P.T - P.B; if (pw < 40) return;
+    const X = v => P.L + (v - V.x0) / (V.x1 - V.x0) * pw, Y = v => P.T + (1 - (v - V.y0) / (V.y1 - V.y0)) * ph, cx = o.cx ?? 0, cy = o.cy ?? 0;
+    let s = `<defs><clipPath id="cp"><rect x="${P.L}" y="${P.T}" width="${pw}" height="${ph}"/></clipPath></defs><g clip-path="url(#cp)">`;
+    if (o.quads) { const qx = Math.max(P.L, Math.min(P.L + pw, X(cx))), qy = Math.max(P.T, Math.min(P.T + ph, Y(cy)));
+      s += `<rect x="${qx}" y="${P.T}" width="${P.L + pw - qx}" height="${qy - P.T}" fill="${QBG.Leading}"/><rect x="${qx}" y="${qy}" width="${P.L + pw - qx}" height="${P.T + ph - qy}" fill="${QBG.Weakening}"/><rect x="${P.L}" y="${qy}" width="${qx - P.L}" height="${P.T + ph - qy}" fill="${QBG.Lagging}"/><rect x="${P.L}" y="${P.T}" width="${qx - P.L}" height="${qy - P.T}" fill="${QBG.Improving}"/>` }
+    s += '</g>';
+    const sx = niceStep(V.x1 - V.x0, pw, 70), sy = niceStep(V.y1 - V.y0, ph);
+    for (let t = Math.ceil(V.x0 / sx) * sx; t <= V.x1; t += sx) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${P.T}" y2="${P.T + ph}" stroke="${Math.abs(t - cx) < 1e-9 ? 'var(--text-3)' : 'var(--border)'}" stroke-opacity=".7"/><text x="${X(t)}" y="${P.T + ph + 16}" text-anchor="middle" class="ax">${o.fmtX(t, sx)}</text>`;
+    for (let t = Math.ceil(V.y0 / sy) * sy; t <= V.y1; t += sy) s += `<line x1="${P.L}" x2="${P.L + pw}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t - cy) < 1e-9 ? 'var(--text-3)' : 'var(--border)'}" stroke-opacity=".7"/><text x="${P.L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax">${o.fmtY(t, sy)}</text>`;
+    if (X(cx) >= P.L && X(cx) <= P.L + pw) s += `<line x1="${X(cx)}" x2="${X(cx)}" y1="${P.T}" y2="${P.T + ph}" stroke="var(--text-3)"/>`;
+    if (Y(cy) >= P.T && Y(cy) <= P.T + ph) s += `<line x1="${P.L}" x2="${P.L + pw}" y1="${Y(cy)}" y2="${Y(cy)}" stroke="var(--text-3)"/>`;
+    if (o.xt) s += `<text x="${P.L + pw / 2}" y="${H - 6}" text-anchor="middle" class="axt">${o.xt}</text>`;
+    if (o.yt) s += `<text transform="translate(14 ${P.T + ph / 2}) rotate(-90)" text-anchor="middle" class="axt">${o.yt}</text>`;
+    if (o.quads) s += `<text x="${P.L + pw - 6}" y="${P.T + 14}" text-anchor="end" class="ql q" style="fill:${QC.Leading}">${o.quads[0]}</text><text x="${P.L + pw - 6}" y="${P.T + ph - 8}" text-anchor="end" class="ql q" style="fill:${QC.Weakening}">${o.quads[1]}</text><text x="${P.L + 6}" y="${P.T + ph - 8}" class="ql q" style="fill:${QC.Lagging}">${o.quads[2]}</text><text x="${P.L + 6}" y="${P.T + 14}" class="ql q" style="fill:${QC.Improving}">${o.quads[3]}</text>`;
+    s += '<g clip-path="url(#cp)">';
+    const pts = o.pts(), sel = o.sel(); near = null; let nd = 12;
+    if (hov) for (const p of pts) { if (p.hidden) continue; const d = Math.hypot(X(p.x) - hov.x, Y(p.y) - hov.y); if (d < Math.max(nd, (p.r || 4) + 3)) { nd = d; near = p } }
+    const pHit = p => lgHit(p.kind === 'sec' ? p.n : (p.k ? p.k.sec : p.n), p.kind === 'sec' ? (p.strong ? 'sel' : 'other') : p.kind, p.color);
+    for (const p of pts.filter(p => p.tail && !p.hidden)) { const c = p.color || '#b8bec6', hk = pHit(p); let d = ''; p.tail.forEach((t, i) => d += (i ? 'L' : 'M') + X(t[0]).toFixed(1) + ' ' + Y(t[1]).toFixed(1)); d += 'L' + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1);
+      const to = (p.tailOp ?? (p.strong ? .9 : .55)) * (HL ? (hk ? 1.4 : .2) : 1); s += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${p.strong ? 2 : 1.1}" stroke-opacity="${to}"/>` + p.tail.map(t => `<circle cx="${X(t[0])}" cy="${Y(t[1])}" r="${p.strong ? 2.4 : 1.6}" fill="${c}" fill-opacity="${to}"/>`).join('') }
+    // the selected point is drawn once, in ink at its own size (opsi 2): its coloured dot and label are not drawn under it
+    const selPt = sel && pts.find(p => p.n === sel.n);
+    const labs = [];
+    for (const p of pts) { if (p.hidden || p === selPt) continue; const pk = p === near || p.peek, hp = pHit(p);
+      s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r || 4}" fill="${p.fill || p.color || '#c3c8d0'}" fill-opacity="${(p.op ?? 1) * (HL ? (hp ? 1.5 : .18) : 1)}" stroke="${pk ? 'var(--text-2)' : p.stroke || 'var(--surface)'}" stroke-width="${pk ? 1.6 : p.sw || 1.2}"/>`;
+      if (p.label && (!HL || hp)) labs.push({ x: X(p.x), y: Y(p.y), r: p.r || 4, text: p.label, strong: !!p.strong, color: p.lc || 'var(--text-2)' }) }
+    s += placeLabels(labs, { x0: P.L + 2, y0: P.T + 2, x1: P.L + pw - 2, y1: P.T + ph - 2 });
+    const selIn = sel && inV(V, sel.x, sel.y);  // a selection outside the view draws no guide and no chip
+    if (selIn) { const sx2 = X(sel.x), sy2 = Y(sel.y), rr = Math.max(5.5, (selPt && selPt.r) || sel.r || 6);
+      s += `<line x1="${sx2}" x2="${sx2}" y1="${sy2 + rr + 1}" y2="${P.T + ph}" stroke="var(--text)" stroke-dasharray="3 3"/><line x1="${P.L}" x2="${sx2 - rr - 1}" y1="${sy2}" y2="${sy2}" stroke="var(--text)" stroke-dasharray="3 3"/><circle cx="${sx2}" cy="${sy2}" r="${rr}" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/><text x="${sx2 + rr + 4}" y="${sy2 - 6}" class="ax" style="fill:var(--text);font-weight:700">${sel.label || sel.n}</text>` }
+    s += '</g>';
+    if (!hov && selIn) s += chipX(X(sel.x), P.T + ph + 4, o.fmtX(sel.x)) + chipY(P.L, Y(sel.y), o.fmtY(sel.y));
+    if (hov) { const gx = near ? X(near.x) : hov.x, gy = near ? Y(near.y) : hov.y, vx = near ? near.x : V.x0 + (hov.x - P.L) / pw * (V.x1 - V.x0), vy = near ? near.y : V.y0 + (1 - (hov.y - P.T) / ph) * (V.y1 - V.y0), rr = near ? (near.r || 4) + 2 : 0;
+      s += `<line x1="${gx}" x2="${gx}" y1="${near ? gy + rr : P.T}" y2="${P.T + ph}" stroke="var(--text-3)" stroke-dasharray="3 3"/><line x1="${P.L}" x2="${near ? gx - rr : P.L + pw}" y1="${gy}" y2="${gy}" stroke="var(--text-3)" stroke-dasharray="3 3"/>` + chipX(gx, P.T + ph + 4, o.fmtX(vx)) + chipY(P.L, gy, o.fmtY(vy));
+      tip(hov, near ? o.tip(near) : '') } else tip(null);
+    if (box) s += `<rect x="${Math.min(box.x0, box.x1)}" y="${Math.min(box.y0, box.y1)}" width="${Math.abs(box.x1 - box.x0)}" height="${Math.abs(box.y1 - box.y0)}" fill="rgba(0,112,243,.08)" stroke="var(--accent)"/>`;
+    svgSet(s); legend(o.legend());
+  }
+  const view = View($('#cv'), { P, full, draw, axes: true, minX: .2, minY: .2,
+    click: (p, ctrl) => { if (near) o.click(near, ctrl) },
+    end: () => { const V = view.v, F = full(); o.end(V.x0 > F.x0 + 1e-6 || V.x1 < F.x1 - 1e-6 || V.y0 > F.y0 + 1e-6 || V.y1 < F.y1 - 1e-6 ? V : null) } });
+  $('#cv').addEventListener('keydown', e => { if (e.key === 'Escape' && o.clear && o.clear()) { e.stopPropagation(); view.redraw() } });
+  return view;
+}
+const inV = (V, x, y) => !V || (x >= V.x0 && x <= V.x1 && y >= V.y0 && y <= V.y1);
+
+/* =========================================================================================
+   1. Rotation map — sectors on relative strength × momentum with their weekly tails, the chosen sector's stocks
+   ========================================================================================= */
+function WinRM() {
+  const S = { tw: 4, show: 'all', sel: 'Energy', extra: [], pick: null, peekS: null, peekT: null, q: '', inView: null };
+  const col = sCols(S), chosen = () => [S.sel, ...S.extra];
+  const tail = g => Array.from({ length: S.tw }, (_, j) => [g.rs[E - 5 * (S.tw - j)], g.mom[E - 5 * (S.tw - j)]]);
+  /* the card's own selected state (the user 2026-12-13: no opsi 2 on the rotation map): every dot in its quadrant's colour;
+     the chosen sector(s) full, larger, labelled bold, their tail strong; the others faded; a selected stock gets a dark ring */
+  const view = ScatterChart({ cx: 100, cy: 100, quads: ['Leading', 'Weakening', 'Lagging', 'Improving'], xt: 'Relative strength (100 = moving with IHSG)', yt: 'Momentum (100 = steady)', fmtX: v => v.toFixed(1), fmtY: v => v.toFixed(1),
+    pts: () => { const out = [];
+      SECTORS.forEach(s => { const g = rot(s), on = chosen().includes(s.n), pk = s.n === S.peekS, c = QC[quad(g.rs[E], g.mom[E])]; out.push({ kind: 'sec', n: s.n, x: g.rs[E], y: g.mom[E], r: on ? 9 : 6, color: c, fill: c, op: on || pk ? 1 : .28, stroke: 'var(--surface)', sw: on ? 2 : 1, label: SHORT(s.n), lc: on ? 'var(--text)' : pk ? 'var(--text-2)' : '#b3b9c2', strong: on, tail: tail(g), tailOp: on ? .95 : pk ? .55 : .1 })  /* the unselected sectors muted: faint dot, faint tail, light label (the user 2026-12-13) */ });
+      // the map holds the sectors only (the user 2026-12-13: "purely sektor kuadran saja"); their stocks are in the table below
+      return out },
+    sel: () => null,
+    tip: p => { const q = quad(p.x, p.y); return `<div class="d">${p.kind === 'sec' ? p.n : `${p.n} · ${p.k.name} · ${SHORT(p.k.sec)}`}</div><div class="r">Relative strength<b>${p.x.toFixed(2)}</b></div><div class="r">Momentum<b>${p.y.toFixed(2)}</b></div><div class="r">Quadrant<b style="color:${QC[q]}">${q}</b></div><div class="d" style="margin:4px 0 0">${p.kind === 'sec' ? 'Click = choose · Ctrl+click = compare' : 'Click = find it in the table'}</div>` },
+    click: (p, ctrl) => { if (p.kind === 'sec') ctrl ? add(p.n) : choose(p.n); else { S.pick = S.pick === p.n ? null : p.n; T2.draw(); T2.reveal(p.n) } },
+    clear: () => { if (!S.pick) return false; S.pick = null; T2.draw(); return true },
+    end: V => { S.inView = V; T2.draw(); head() },
+    legend: () => [{ id: 'sel', c: qcOf(S.sel), t: SHORT(S.sel) }, ...S.extra.map(n => ({ id: 'x:' + n, c: qcOf(n), t: SHORT(n), rm: 1 })), { id: 'o', c: '#d1d5db', t: 'Other sectors (faded)' }] });
+  const qcOf = n => { const g = rot(sec(n)); return QC[quad(g.rs[E], g.mom[E])] };
+  let selCache = null; const selPts = () => { const out = []; SECTORS.forEach(s => { const g = rot(s); out.push({ kind: 'sec', n: s.n, x: g.rs[E], y: g.mom[E], r: 7, label: SHORT(s.n) }) }); chosen().forEach(n => sec(n).stocks.forEach(k => { const g = rot(k); out.push({ kind: 'stk', n: k.t, k, x: g.rs[E], y: g.mom[E], r: 4, label: k.t }) })); return out };
+  const T1 = Table(1, { key: 'n', def: [{ k: 'sp', d: -1 }], cols: [
+      { k: 'n', l: 1, txt: 1, label: 'Sector', w: 122, html: x => `<td class="l"><i class="sw" style="background:${col(x.n) || '#c9c9c9'}"></i>${SHORT(x.n)}</td>` },
+      qCol('q', 'Quadrant', 96), numCol('rs', 'Relative<br>strength', 72, v => v.toFixed(2), 'Relative strength', false), numCol('mom', 'Momentum', 78, v => v.toFixed(2), 'Momentum', false),
+      { k: 'hd', l: 1, txt: 1, label: () => `Heading<br>${S.tw}W`, name: 'Heading', w: 104, html: x => `<td class="l">${x.hd}</td>` }, numCol('sp', () => `Speed<br>${S.tw}W`, 64, v => v.toFixed(2), 'Speed', false)],
+    rows: () => SECTORS.map(s => { const g = rot(s), m = move(g, E, 5 * S.tw); return { n: s.n, q: quad(g.rs[E], g.mom[E]), rs: g.rs[E], mom: g.mom[E], hd: m ? heading(m.deg) : '—', sp: m ? m.sp : null } }),
+    trCls: x => x.n === S.sel ? 'on' : '', onRow: (n, ctrl) => ctrl ? add(n) : choose(n), onPeek: n => { if (S.peekS !== n) { S.peekS = n; view.redraw() } } });
+  const T2 = Table(2, { key: 't', cls: 'stk', def: [{ k: 'sp', d: -1 }], empty: () => S.q ? `No stock matches "${S.q}"` : 'No stock', cols: [tickCol(), secCol(S),
+      qCol('q', 'Quadrant'), qCol('q0', () => `Quadrant<br>${S.tw}W ago`, 96, 'Quadrant before'), numCol('rs', 'Relative<br>strength', 72, v => v.toFixed(2), 'Relative strength', false), numCol('mom', 'Momentum', 78, v => v.toFixed(2), 'Momentum', false),
+      { k: 'hd', l: 1, txt: 1, label: 'Heading', w: 104, html: x => `<td class="l">${x.hd}</td>` }, numCol('sp', 'Speed', 60, v => v.toFixed(2), 'Speed', false)],
+    rows: () => qf(S, chosen().flatMap(n => sec(n).stocks).map(k => { const g = rot(k), m = move(g, E, 5 * S.tw); return { k, t: k.t, q: quad(g.rs[E], g.mom[E]), q0: quad(g.rs[E - 5 * S.tw], g.mom[E - 5 * S.tw]), rs: g.rs[E], mom: g.mom[E], hd: m ? heading(m.deg) : '—', sp: m ? m.sp : null } })),
+    trCls: x => x.t === S.pick ? 'on' : '', onRow: t => { S.pick = S.pick === t ? null : t; T2.draw() }, onPeek: t => { if (S.peekT !== t) { S.peekT = t; view.redraw() } } });
+  const head = () => { const all = chosen().reduce((q, n) => q + sec(n).stocks.length, 0); $('#tbt').textContent = `Stocks in ${chosen().map(SHORT).join(' + ')}`; $('#tbs').textContent = `${T2.shown().length} of ${all} · the stocks of the sector(s) chosen on the map`; $('#chs').textContent = `across = relative strength · up = momentum · tail ${S.tw}W · ${dl(E)}` };
+  function choose(n) { if (n === S.sel) return; S.extra = S.extra.filter(x => x !== n); S.sel = n; S.pick = null; after(true) }
+  function add(n) { addTo(S, n); after(true) }
+  function after(refit) { T1.draw(); T2.draw(); head(); refit ? view.reset() : view.redraw() }
+  $('#rail').innerHTML = grp('Tail', segH('tw', [['2', '2W'], ['4', '4W'], ['8', '8W']], String(S.tw)));
+  rails(S, () => { S.inView = null; after(true) });
+  $('#lg').onclick = e => { const b = e.target.closest('[data-lg]'); if (b && b.dataset.lg.startsWith('x:')) add(b.dataset.lg.slice(2)) };
+  $('#q').oninput = e => { S.q = e.target.value; T2.draw(); head() };
+  $('#wt').textContent = 'Rotation map'; $('#lt').textContent = 'Sectors on the map'; $('#sts').textContent = 'Ctrl+click adds a sector'; $('#cht').textContent = 'Relative strength × momentum vs IHSG'; $('#sub').textContent = 'Sectors on the map, their stocks in the table · 11 Dec 2026';
+  T1.draw(); T2.draw(); head(); view.init();
+  return { view };
+}
+
+/* =========================================================================================
+   2. Direction and speed — the card's compass tiles (left, standard size), the stocks' moves (right, table only)
+   ========================================================================================= */
+function WinRDS() {
+  const S = { nw: 1, sort: 'sp', sel: 'Energy', extra: [], pick: null, q: '' };
+  $('#rt').classList.add('tonly');
+  const chosen = () => [S.sel, ...S.extra];
+  function draw() {
+    const v = SECTORS.map(s => { const g = rot(s), m = move(g, E, 5 * S.nw); return { n: s.n, m, q: quad(g.rs[E], g.mom[E]) } }).filter(x => x.m);
+    const mx = Math.max(...v.map(x => x.m.sp)) || 1; v.sort((p, q) => S.sort === 'sp' ? q.m.sp - p.m.sp : p.m.deg - q.m.deg);
+    $('#tw1').innerHTML = `<div class="cmp">${v.map(x => { const L2 = 10 + 22 * x.m.sp / mx, c = angC(x.m.deg), a0 = x.m.deg * Math.PI / 180, ex = 40 + L2 * Math.cos(a0), ey = 40 - L2 * Math.sin(a0), xi = S.extra.indexOf(x.n), on = x.n === S.sel || xi >= 0;
+      return `<div class="cpi${on ? ' on2' : ''}" data-n="${x.n}" role="button" tabindex="0" aria-pressed="${on}" title="${SHORT(x.n)} · ${x.q}\nDirection ${x.m.deg.toFixed(0)}° (${heading(x.m.deg)}) · speed ${x.m.sp.toFixed(2)} over ${S.nw}W\nClick = choose · Ctrl+click = compare"${xi >= 0 ? ` style="border-color:${XC[xi]};box-shadow:inset 0 0 0 .5px ${XC[xi]}"` : ''}><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="var(--surface-2)" stroke="var(--border)"/><line x1="6" x2="74" y1="40" y2="40" stroke="var(--border)"/><line x1="40" x2="40" y1="6" y2="74" stroke="var(--border)"/><line x1="40" y1="40" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4" fill="${c}"/></svg><b>${SHORT(x.n)}</b><span style="color:${QC[x.q]}">${x.m.deg.toFixed(0)}°</span></div>` }).join('')}</div><div class="lgd2"><span>Arrow = the move on the map; length = speed; 0° = strength rising, 90° = momentum rising</span></div>`;
+  }
+  const T2 = Table(2, { key: 't', cls: 'stk', def: [{ k: 'sp', d: -1 }], empty: () => S.q ? `No stock matches "${S.q}"` : 'No stock', cols: [tickCol(), secCol(S),
+      numCol('deg', 'Direction', 72, v => v.toFixed(0) + '°', 'Direction', false), { k: 'hd', l: 1, txt: 1, label: 'Heading', w: 104, html: x => `<td class="l"><i class="dot" style="background:${x.deg == null ? '#ccc' : angC(x.deg)}"></i>${x.hd}</td>` },
+      numCol('sp', 'Speed', 60, v => v.toFixed(2), 'Speed', false), numCol('dx', 'Δ strength', 76, n2), numCol('dy', 'Δ momentum', 86, n2), qCol('q', 'Quadrant')],
+    rows: () => qf(S, chosen().flatMap(n => sec(n).stocks).map(k => { const g = rot(k), m = move(g, E, 5 * S.nw); return { k, t: k.t, deg: m ? m.deg : null, hd: m ? heading(m.deg) : '—', sp: m ? m.sp : null, dx: m ? m.dx : null, dy: m ? m.dy : null, q: quad(g.rs[E], g.mom[E]) } })),
+    trCls: x => x.t === S.pick ? 'on' : '', onRow: t => { S.pick = S.pick === t ? null : t; T2.draw() } });
+  const head = () => { $('#tbt').textContent = `Stocks in ${chosen().map(SHORT).join(' + ')}`; $('#tbs').textContent = `${T2.shown().length} · the move over ${S.nw === 1 ? 'the week' : S.nw + ' weeks'} to ${dl(E)}`; $('#sts').textContent = `over ${S.nw}W to ${dl(E)} · click = choose · Ctrl+click = compare` };
+  function after() { draw(); T2.draw(); head() }
+  $('#tw1').onclick = e => { const t = e.target.closest('.cpi'); if (!t) return; const n = t.dataset.n; if (e.ctrlKey || e.metaKey) addTo(S, n); else { if (n === S.sel) return; S.extra = S.extra.filter(x => x !== n); S.sel = n; S.pick = null } after() };
+  $('#tw1').onkeydown = e => { const t = e.target.closest('.cpi'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: e.ctrlKey })) } };
+  $('#tw1').onpointermove = $('#tw1').onpointerleave = $('#tw1').onpointerdown = $('#tw1').ondblclick = null;
+  $('#rail').innerHTML = grp('Window', segH('nw', [['1', '1W'], ['2', '2W'], ['4', '4W']], String(S.nw))) + grp('Sort', segH('sort', [['ang', 'Angle'], ['sp', 'Speed']], S.sort));
+  rails(S, after);
+  $('#q').oninput = e => { S.q = e.target.value; T2.draw(); head() };
+  $('#wt').textContent = 'Rotation direction and speed'; $('#lt').textContent = 'Sectors'; $('#sub').textContent = 'The move on the rotation map · 0–90° = strengthening · 11 Dec 2026';
+  after();
+  return { view: null, leftW: 470, redraw: draw };
+}
+
+/* =========================================================================================
+   3. Rotation detail — the sectors' quadrant now, before, speed and last change (left table), the stocks (right table)
+   ========================================================================================= */
+function WinRT() {
+  const S = { pk: 5, sel: 'Energy', extra: [], pick: null, q: '' };
+  $('#rt').classList.add('tonly');
+  const col = sCols(S), chosen = () => [S.sel, ...S.extra];
+  const lastChange = g => { const qn = quad(g.rs[E], g.mom[E]); for (let i = E - 1; i > E - 120; i--) { const q = quad(g.rs[i], g.mom[i]); if (q && q !== qn) return { i: i + 1, from: q } } return null };
+  const row = (x, g) => { const lc = lastChange(g), m = move(g, E, S.pk); return { q: quad(g.rs[E], g.mom[E]), q0: quad(g.rs[E - S.pk], g.mom[E - S.pk]), sp: m ? m.sp : null, li: lc ? lc.i : -1, from: lc ? lc.from : null } };
+  const lastHtml = x => x.li < 0 ? '<td class="l">—</td>' : `<td class="l nw">${dl(x.li)} <span class="mut">from</span> ${qTag(x.from)}</td>`;
+  const lab = () => ({ 5: '5D', 10: '10D', 21: '1M' })[S.pk];
+  const T1 = Table(1, { key: 'n', def: [{ k: 'sp', d: -1 }], cols: [
+      { k: 'n', l: 1, txt: 1, label: 'Sector', w: 122, html: x => `<td class="l"><i class="sw" style="background:${col(x.n) || '#c9c9c9'}"></i>${SHORT(x.n)}</td>` },
+      qCol('q', 'Current<br>quadrant', 96, 'Current quadrant'), qCol('q0', () => `Previous<br>(${lab()} ago)`, 96, 'Previous'), numCol('sp', 'Speed', 60, v => v.toFixed(2), 'Speed', false),
+      { k: 'li', label: 'Last change', l: 1, w: 200, html: lastHtml }],
+    rows: () => SECTORS.map(s => ({ n: s.n, ...row(s, rot(s)) })),
+    trCls: x => x.n === S.sel ? 'on' : '', onRow: (n, ctrl) => { if (ctrl) addTo(S, n); else { if (n === S.sel) return; S.extra = S.extra.filter(x => x !== n); S.sel = n; S.pick = null } after() } });
+  const T2 = Table(2, { key: 't', cls: 'stk', def: [{ k: 'sp', d: -1 }], empty: () => S.q ? `No stock matches "${S.q}"` : 'No stock', cols: [tickCol(), secCol(S),
+      qCol('q', 'Current<br>quadrant', 96, 'Current quadrant'), qCol('q0', () => `Previous<br>(${lab()} ago)`, 96, 'Previous'), numCol('sp', 'Speed', 60, v => v.toFixed(2), 'Speed', false),
+      { k: 'li', label: 'Last change', l: 1, w: 200, html: lastHtml }, numCol('r', () => `Return<br>${lab()}`, 70, v => fp(v) + '%', 'Return')],
+    rows: () => qf(S, chosen().flatMap(n => sec(n).stocks).map(k => ({ k, t: k.t, ...row(k, rot(k)), r: rAt(k.lv, E - S.pk, E) }))),
+    trCls: x => x.t === S.pick ? 'on' : '', onRow: t => { S.pick = S.pick === t ? null : t; T2.draw() } });
+  const head = () => { $('#tbt').textContent = `Stocks in ${chosen().map(SHORT).join(' + ')}`; $('#tbs').textContent = `${T2.shown().length} · quadrant now vs ${lab()} ago · speed = distance moved on the map in ${S.pk} sessions` };
+  function after() { T1.draw(); T2.draw(); head() }
+  $('#rail').innerHTML = grp('Previous', segH('pk', [['5', '5D ago'], ['10', '10D ago'], ['21', '1M ago']], String(S.pk)));
+  rails(S, after);
+  $('#q').oninput = e => { S.q = e.target.value; T2.draw(); head() };
+  $('#wt').textContent = 'Rotation detail'; $('#lt').textContent = 'Quadrant now and before'; $('#sts').textContent = 'click = choose · Ctrl+click adds'; $('#sub').textContent = 'Quadrant changes of the sectors and their stocks · 11 Dec 2026';
+  after();
+  return { view: null };
+}
+
+/* =========================================================================================
+   4. Stock momentum quadrant — the chosen sector's stocks on 1M × 5D return vs a benchmark, size = weight
+   ========================================================================================= */
+function WinRQ() {
+  const S = { bm: 'ihsg', sel: 'Energy', extra: [], pick: null, peekT: null, q: '', inView: null };
+  const col = sCols(S), chosen = () => [S.sel, ...S.extra];
+  const bmR = (k, n) => S.bm === 'ihsg' ? rAt(IH.lv, E - n, E) : rAt(sec(k.sec).lv, E - n, E);
+  const bn = () => S.bm === 'ihsg' ? 'IHSG' : 'sector index';
+  const pt = k => ({ x: rAt(k.lv, E - 21, E) - bmR(k, 21), y: rAt(k.lv, E - 5, E) - bmR(k, 5) });
+  const wts = () => { const m = {}; chosen().forEach(n => { const s = sec(n), tot = s.stocks.reduce((q, k) => q + k.cap * k.lv[E], 0); s.stocks.forEach(k => (m[k.t] = k.cap * k.lv[E] / tot)) }); return m };
+  const view = ScatterChart({ cx: 0, cy: 0, quads: ['Up on both', '1M up, 5D down', 'Down on both', '5D up, 1M down'], get xt() { return `1M return − ${bn()} (pp)` }, get yt() { return `5D return − ${bn()} (pp)` }, fmtX: (v, st) => fp(v, st && st < 1 ? 1 : 1) + ' pp', fmtY: (v, st) => fp(v, 1) + ' pp',
+    pts: () => { const w = wts(); return chosen().flatMap(n => sec(n).stocks.map(k => { const p = pt(k), c = n === S.sel ? (p.y >= 0 ? 'var(--up)' : 'var(--down)') : col(n); return { kind: 'stk', n: k.t, k, ...p, r: 4 + Math.sqrt(w[k.t]) * 16, color: c, op: .75, label: w[k.t] > .06 || k.t === S.peekT ? k.t : '', peek: k.t === S.peekT } })) },
+    sel: () => { if (!S.pick) return null; const k = byT[S.pick]; return { n: k.t, label: k.t, ...pt(k), r: 7 } },
+    tip: p => `<div class="d">${p.n} · ${p.k.name} · ${SHORT(p.k.sec)}</div><div class="r">1M vs ${bn()}<b class="${uc(p.x)}">${fp(p.x)} pp</b></div><div class="r">5D vs ${bn()}<b class="${uc(p.y)}">${fp(p.y)} pp</b></div><div class="d" style="margin:4px 0 0">Click = select (again or Esc clears)</div>`,
+    click: p => { S.pick = S.pick === p.n ? null : p.n; view.redraw(); T2.draw(); T2.reveal(p.n) },
+    clear: () => { if (!S.pick) return false; S.pick = null; T2.draw(); return true },
+    end: V => { S.inView = V; T2.draw(); head() },
+    legend: () => [{ id: 'u', c: 'var(--up)', t: `5D above ${bn()}` }, { id: 'd', c: 'var(--down)', t: `5D below ${bn()}` }, ...S.extra.map((n, i) => ({ id: 'x:' + n, c: XC[i], t: SHORT(n), rm: 1 })), { id: 'sz', c: '#d4d4d4', t: 'size = weight' }] });
+  const T1 = Table(1, { key: 'n', def: [{ k: 'ub', d: -1 }], cols: [
+      { k: 'n', l: 1, txt: 1, label: 'Sector', w: 122, html: x => `<td class="l"><i class="sw" style="background:${col(x.n) || '#c9c9c9'}"></i>${SHORT(x.n)}</td>` },
+      { k: 'ub', label: 'Up on<br>both', name: 'Up on both', w: 60, html: x => `<td class="up">${x.ub}</td>` }, { k: 'u5', label: '5D up<br>only', name: '5D up only', w: 58, html: x => `<td>${x.u5}</td>` },
+      { k: 'u1', label: '1M up<br>only', name: '1M up only', w: 58, html: x => `<td>${x.u1}</td>` }, { k: 'db', label: 'Down on<br>both', name: 'Down on both', w: 64, html: x => `<td class="dn">${x.db}</td>` },
+      numCol('r5', '5D vs<br>IHSG', 70, v => fp(v) + ' pp', '5D vs IHSG')],
+    rows: () => SECTORS.map(s => { const ps = s.stocks.map(k => pt(k)); return { n: s.n, ub: ps.filter(p => p.x >= 0 && p.y >= 0).length, u5: ps.filter(p => p.x < 0 && p.y >= 0).length, u1: ps.filter(p => p.x >= 0 && p.y < 0).length, db: ps.filter(p => p.x < 0 && p.y < 0).length, r5: rAt(s.lv, E - 5, E) - rAt(IH.lv, E - 5, E) } }),
+    trCls: x => x.n === S.sel ? 'on' : '', onRow: (n, ctrl) => { if (ctrl) addTo(S, n); else { if (n === S.sel) return; S.extra = S.extra.filter(x => x !== n); S.sel = n; S.pick = null } after(true) } });
+  const T2 = Table(2, { key: 't', cls: 'stk', def: [{ k: 'y', d: -1 }], empty: () => S.q ? `No stock matches "${S.q}"` : 'No stock in the chart’s view', cols: [tickCol(), secCol(S),
+      { k: 'c', l: 1, txt: 1, label: 'Corner', w: 116, html: x => `<td class="l">${x.c}</td>` },
+      numCol('x', () => `1M vs<br>${bn()}`, 84, v => fp(v) + ' pp', '1M vs benchmark'), numCol('y', () => `5D vs<br>${bn()}`, 84, v => fp(v) + ' pp', '5D vs benchmark'),
+      numCol('r1', 'Return<br>1M', 70, v => fp(v) + '%', 'Return 1M'), numCol('r5', 'Return<br>5D', 70, v => fp(v) + '%', 'Return 5D'), { k: 'w', label: 'Weight', w: 64, html: x => `<td>${(x.w * 100).toFixed(1)}%</td>` }],
+    rows: () => { const w = wts(); return qf(S, chosen().flatMap(n => sec(n).stocks).map(k => { const p = pt(k); return { k, t: k.t, ...p, c: p.x >= 0 && p.y >= 0 ? 'Up on both' : p.x < 0 && p.y < 0 ? 'Down on both' : p.y >= 0 ? '5D up, 1M down' : '1M up, 5D down', r1: rAt(k.lv, E - 21, E), r5: rAt(k.lv, E - 5, E), w: w[k.t] } }).filter(x => inV(S.inView, x.x, x.y))) },
+    trCls: x => x.t === S.pick ? 'on' : '', onRow: t => { S.pick = S.pick === t ? null : t; view.redraw(); T2.draw() }, onPeek: t => { if (S.peekT !== t) { S.peekT = t; view.redraw() } } });
+  const head = () => { const all = chosen().reduce((q, n) => q + sec(n).stocks.length, 0); $('#tbt').textContent = `Stocks in ${chosen().map(SHORT).join(' + ')}`; $('#tbs').textContent = S.inView ? `${T2.shown().length} of ${all} in the chart's view` : `${T2.shown().length} of ${all}`; $('#chs').textContent = `across = 1M − ${bn()}, up = 5D − ${bn()} (pp) · size = weight`; $('#wt').textContent = `${SHORT(S.sel)} · stock momentum quadrant` };
+  function after(refit) { T1.draw(); T2.draw(); head(); refit ? view.reset() : view.redraw() }
+  $('#rail').innerHTML = grp('Relative to', segH('bm', [['ihsg', 'IHSG'], ['sec', 'Sector index']], S.bm));
+  rails(S, () => { S.inView = null; after(true) });
+  $('#lg').onclick = e => { const b = e.target.closest('[data-lg]'); if (b && b.dataset.lg.startsWith('x:')) { addTo(S, b.dataset.lg.slice(2)); after(true) } };
+  $('#q').oninput = e => { S.q = e.target.value; T2.draw(); head() };
+  $('#lt').textContent = 'Stocks per corner'; $('#sts').textContent = 'click = choose · Ctrl+click adds a sector'; $('#cht').textContent = 'Stocks on 1M × 5D'; $('#sub').textContent = 'The stocks of the chosen sector(s) · 11 Dec 2026';
+  T1.draw(); T2.draw(); head(); view.init();
+  return { view };
+}
+
+/* the window switcher (one window at a time, as on the page) */
+const WINS = { rm: WinRM, ds: WinRDS, rt: WinRT, rq: WinRQ };
+/* the window opens in the middle of the screen, as large as its content needs (not one size for all) and never larger
+   than the screen: the left table whole, the right side its table's width (a chart side at least 560 px) */
+function fitWin() {
+  const top = 64, vw = innerWidth - 40, vh = innerHeight - top - 16;
+  const nat = t => { t.style.minWidth = '0'; const w = t.offsetWidth, tw = t.parentNode; t.style.minWidth = ''; return w + 40 };  // + room for a vertical scrollbar
+  const nl = CUR && CUR.leftW ? CUR.leftW : Math.max(340, nat($('#t1'))), nr = Math.max(CUR && CUR.view ? 640 : 0, nat($('#t2')));
+  const w = Math.min(vw, nl + 7 + nr);
+  // a window with no chart is as tall as its content needs too (left content or the table, whichever is taller), so no
+  // blank band is left below; a chart window keeps the full height for its chart
+  let h = Math.min(vh, 900);
+  if ($('#rt').classList.contains('tonly')) { const chrome = win.offsetHeight - $('#wb').offsetHeight, left = [...$('#tw1').children].reduce((q, c) => q + (c.classList.contains('crg') ? 0 : c.offsetHeight), 0) + $('#st .sth').offsetHeight + 8, right = $('#t2').offsetHeight + $('#rt .tbh').offsetHeight + ($('#n2').hidden ? 0 : $('#n2').offsetHeight) + 12; h = Math.min(vh, Math.max(420, chrome + Math.max(left, right) + 4)) }
+  win.style.width = w + 'px'; win.style.height = h + 'px'; win.style.left = Math.round((innerWidth - w) / 2) + 'px'; win.style.top = Math.round(top + (vh - h) / 2) + 'px'; wx = wy = 0; win.style.transform = '';
+  setLW(Math.min(nl, w - 7 - 480)); chh = null; rt.style.removeProperty('--chh'); onSize(); if (CUR && CUR.relayout) requestAnimationFrame(CUR.relayout);
+}
+function openWin(id) { if (!$('#t1')) { $('#tw1').innerHTML = '<table id="t1"></table>'; } $('#tw1').onclick = $('#tw1').onkeydown = null; $('#rt').classList.remove('tonly', 'tfull'); $('#big').hidden = false; $('#st').classList.remove('map'); if ($('#ch').parentNode !== $('#rt')) $('#rt').insertBefore($('#ch'), $('#g2')); $('#q').value = ''; $('#tip').hidden = true; if (svg) svg.innerHTML = ''; wb.style.removeProperty('--lw'); setLW(defLW()); chh = null; rt.style.removeProperty('--chh'); $('#big').textContent = 'Enlarge table'; CUR = WINS[id](); CUR.id = id; $('#big').hidden = $('#rt').classList.contains('tonly'); requestAnimationFrame(fitWin) }
+$('#wsw').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#wsw').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); open(); openWin(b.dataset.w) };
+openWin(new URLSearchParams(location.search).get('w') || 'rm');
+document.querySelectorAll('#wsw button').forEach(x => x.classList.toggle('on', x.dataset.w === (new URLSearchParams(location.search).get('w') || 'rm')));
+
+/* the chart's focus ring shows only when it was reached with Tab, never after a click (the user 2026-12-13: a black border appeared on click) */
+addEventListener('keyup', e => { if (e.key !== 'Tab') return; const cv = document.getElementById('cv'); if (cv) cv.classList.toggle('kf', document.activeElement === cv) });
+document.addEventListener('pointerdown', () => { const cv = document.getElementById('cv'); if (cv) cv.classList.remove('kf') }, true);
+</script>
+</body></html>

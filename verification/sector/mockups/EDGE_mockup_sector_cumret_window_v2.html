@@ -1,0 +1,1013 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>EDGE · Sector Analysis · Cumulative return — jendela expand interaktif</title><style>/* =====================================================================
+   EDGE / Market Lab — Design Spec v1  (sumber: EDGE v6, screener.html)
+   ---------------------------------------------------------------------
+   Cara pakai
+   1. Pasang file ini paling awal (sebelum CSS halaman) + font Inter:
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+      <link rel="stylesheet" href="edge-design-spec.css">
+   2. Elemen polos (table, button, input, select, h1–h3, a) langsung
+      ikut gaya EDGE lewat layer "edge-base".
+   3. Komponen siap pakai: .card .btn .seg .tabs .pill .tog .inp .field
+      .tbl .kpi .kv .dialog .note .eyebrow .empty .switch
+   4. Mode gelap: <html class="dark"> atau <html data-theme="dark">.
+   Urutan layer: edge-base < edge-components < edge-utilities, jadi CSS
+   halaman (di luar layer) selalu menang tanpa perlu !important.
+   ===================================================================== */
+
+@layer edge-tokens, edge-base, edge-components, edge-utilities;
+
+/* ---------------------------------------------------------------------
+   1. TOKENS
+   --------------------------------------------------------------------- */
+@layer edge-tokens {
+:root{
+  /* Permukaan */
+  --bg:#fafafa;            /* latar halaman */
+  --surface:#ffffff;       /* kartu, tabel, input */
+  --surface-2:#f7f7f7;     /* hover baris tabel, kbd */
+  --hover:#f3f3f3;         /* hover tombol/menu */
+  --sel:#efefef;           /* item terpilih (seg, tab, pill netral) */
+  --border:#eaeaea;        /* semua garis 1px */
+  --border-2:#dcdcdc;      /* garis saat hover */
+
+  /* Teks */
+  --text:#171717;          /* utama, angka penting */
+  --text-2:#4d4d4d;        /* sekunder, label tombol */
+  --text-3:#8f8f8f;        /* keterangan, header tabel */
+
+  /* Semantik pasar (IDX: hijau naik, merah turun) */
+  --green:#087f5b;  --green-bg:rgba(8,153,129,.10);   /* teks naik / pill positif */
+  --red:#d62839;    --red-bg:rgba(242,54,69,.09);     /* teks turun / pill negatif */
+  --up:#089981;     --down:#f23645;                  /* candle, bar, garis chart */
+  --blue:#0070f3;   --blue-bg:rgba(0,112,243,.08);    /* fokus, link, nilai Custom */
+  --amber:#b45309;  --amber-bg:rgba(245,166,35,.14);  /* peringatan */
+  --violet:#7928ca; --navy:#17348c;                  /* aksen chart, broker lokal */
+
+  /* Seri chart (urutan tetap) */
+  --c1:#0070f3; --c2:#7928ca; --c3:#f5a623; --c4:#089981; --c5:#e5484d; --c6:#17348c;
+
+  /* Tipografi */
+  --sans:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --fs-2xs:10.5px;  /* label kecil uppercase, badge */
+  --fs-xs:11px;     /* pill, catatan kecil */
+  --fs-sm:11.5px;   /* label field, note */
+  --fs-12:12px;     /* tombol kecil, sel tabel padat */
+  --fs-md:12.5px;   /* tabel, seg, menu */
+  --fs-base:13px;   /* teks body default */
+  --fs-lg:14px;     /* judul kartu */
+  --fs-xl:15px;     /* judul dialog */
+  --fs-2xl:18px;    /* angka KPI besar */
+  --fs-3xl:22px;    /* judul halaman (h1) */
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600; --fw-bold:700;
+  --lh-base:1.5; --lh-tight:1.35;
+  --ls-caps:.05em;  /* letter-spacing teks uppercase */
+  --ls-title:-.01em;
+
+  /* Jarak (kelipatan 2/4) */
+  --s-1:2px; --s-2:4px; --s-3:6px; --s-4:8px; --s-5:10px; --s-6:12px;
+  --s-7:14px; --s-8:16px; --s-9:20px; --s-10:24px; --s-11:32px;
+
+  /* Radius */
+  --r-xs:4px;   /* kbd, input kecil */
+  --r-sm:6px;   /* item menu, tombol di dalam seg, ikon kecil */
+  --r-md:8px;   /* tombol, input, seg, search */
+  --r-lg:10px;  /* popover, kartu kecil */
+  --r-xl:12px;  /* kartu / panel */
+  --r-2xl:14px; /* dialog */
+  --r-pill:999px;
+
+  /* Ukuran kontrol */
+  --h-xs:22px;  /* seg kecil */
+  --h-sm:28px;  /* tombol kecil */
+  --h-md:32px;  /* tombol, input, select, tab */
+  --h-th:36px;  /* header tabel */
+  --h-row:44px; /* baris tabel normal (padat: 36px) */
+  --h-top:52px; /* top bar */
+
+  /* Bayangan & fokus */
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 8px 20px -8px rgba(0,0,0,.22);          /* hover tombol/kartu */
+  --shadow-lg:0 12px 40px -12px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.06);   /* popover, dialog */
+  --ring:0 0 0 3px var(--blue-bg);
+
+  /* Lapisan */
+  --z-sticky:40; --z-pop:60; --z-modal:80; --z-toast:99;
+  color-scheme:light;
+}
+:root.dark,:root[data-theme="dark"]{
+  --bg:#0a0a0a; --surface:#111111; --surface-2:#161616; --hover:#1c1c1c; --sel:#232323;
+  --border:#262626; --border-2:#333333;
+  --text:#ededed; --text-2:#b4b4b4; --text-3:#7c7c7c;
+  --green:#3ecf8e; --green-bg:rgba(62,207,142,.12); --red:#ff6369; --red-bg:rgba(255,99,105,.12);
+  --blue:#52a8ff; --blue-bg:rgba(82,168,255,.12); --amber:#f5b041; --amber-bg:rgba(245,176,65,.14);
+  --violet:#bf7af0; --navy:#7d9bff;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px -8px rgba(0,0,0,.7);
+  --shadow-lg:0 16px 48px -12px rgba(0,0,0,.8),0 0 0 1px #2a2a2a;
+  color-scheme:dark;
+}
+}
+
+/* ---------------------------------------------------------------------
+   2. BASE — elemen HTML polos langsung bergaya EDGE
+   --------------------------------------------------------------------- */
+@layer edge-base {
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1{margin:0;font-size:var(--fs-3xl);font-weight:var(--fw-semibold);letter-spacing:var(--ls-title);line-height:1.25}
+h2{margin:0;font-size:var(--fs-xl);font-weight:var(--fw-semibold);line-height:1.3}
+h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-semibold);line-height:1.35}
+p{margin:0}
+small{font-size:var(--fs-sm);color:var(--text-3)}
+a{color:var(--blue);font-weight:var(--fw-medium);text-decoration:none}
+a:hover{text-decoration:underline}
+hr{border:0;border-top:1px solid var(--border);margin:var(--s-6) 0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+::selection{background:var(--blue-bg)}
+
+/* tombol polos = tombol sekunder */
+button{font:inherit;color:inherit;cursor:pointer;height:var(--h-md);padding:0 var(--s-6);border-radius:var(--r-md);
+  border:1px solid var(--border);background:var(--surface);font-weight:var(--fw-medium);
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--s-3);white-space:nowrap}
+button:hover:not(:disabled){border-color:transparent;box-shadow:var(--shadow)}
+button:disabled{cursor:not-allowed;opacity:.45}
+
+/* input polos */
+input:where([type="text"],[type="number"],[type="search"],[type="email"],[type="password"],[type="date"],:not([type])),select,textarea{
+  font:inherit;color:var(--text);height:var(--h-md);min-width:0;border:1px solid var(--border);border-radius:var(--r-md);
+  background:var(--surface);padding:0 var(--s-5);font-size:var(--fs-base);outline:none}
+textarea{height:auto;padding:var(--s-4) var(--s-5);resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+input[type="checkbox"],input[type="radio"],input[type="range"]{accent-color:var(--text)}
+label{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-medium)}
+
+/* tabel polos */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-md);background:var(--surface)}
+th{height:var(--h-th);padding:0 var(--s-5);text-align:right;font-weight:var(--fw-medium);color:var(--text-3);
+  border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface)}
+td{height:var(--h-row);padding:0 var(--s-5);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover td{background:var(--surface-2)}
+caption{caption-side:top;text-align:left;padding:0 0 var(--s-4);font-weight:var(--fw-semibold)}
+kbd{font:var(--fw-medium) var(--fs-2xs) var(--sans);border:1px solid var(--border);border-radius:var(--r-xs);padding:1px 5px;color:var(--text-3);background:var(--surface-2)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--hover);border-radius:var(--r-xs);padding:1px 4px}
+}
+
+/* ---------------------------------------------------------------------
+   3. KOMPONEN
+   --------------------------------------------------------------------- */
+@layer edge-components {
+/* Kartu / panel: border 1px, radius 12, tanpa bayangan */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);min-width:0}
+.card-h{display:flex;align-items:center;gap:var(--s-4);padding:var(--s-7) var(--s-8) var(--s-5)}
+.card-h h3,.card-h strong{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.card-b{padding:0 var(--s-8) var(--s-8)}
+.card-f{display:flex;gap:var(--s-4);justify-content:flex-end;padding:var(--s-6) var(--s-8);border-top:1px solid var(--border)}
+
+/* Teks pendukung */
+.eyebrow{display:block;font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--text-3);text-transform:uppercase;letter-spacing:var(--ls-caps)}
+.note{font-size:var(--fs-sm);color:var(--text-3);line-height:var(--lh-tight)}
+
+/* Tombol */
+.btn{height:var(--h-md);padding:0 var(--s-6);border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);color:var(--text);
+  font-weight:var(--fw-medium);font-size:var(--fs-base);display:inline-flex;align-items:center;justify-content:center;gap:var(--s-3);white-space:nowrap}
+.btn:hover:not(:disabled){border-color:transparent;box-shadow:var(--shadow)}
+.btn.primary{background:var(--text);color:var(--surface);border-color:var(--text)}
+.btn.ghost{border-color:transparent;background:none;box-shadow:none}
+.btn.ghost:hover:not(:disabled){background:var(--hover);box-shadow:none}
+.btn.danger{color:var(--red)}
+.btn.sm{height:var(--h-sm);padding:0 9px;font-size:var(--fs-12)}
+.btn.block{width:100%}
+.iconbtn{width:var(--h-md);height:var(--h-md);padding:0;border:0;background:none;border-radius:var(--r-md);display:inline-grid;place-items:center;color:var(--text-2);box-shadow:none}
+.iconbtn.sm{width:26px;height:26px;border-radius:var(--r-sm)}
+.iconbtn:hover:not(:disabled){background:var(--hover);color:var(--text);box-shadow:none}
+
+/* Segmented control (pilihan 2–5) */
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:var(--r-md);padding:2px;gap:2px;background:var(--surface)}
+.seg button{height:26px;padding:0 var(--s-5);border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:var(--fs-md);font-weight:var(--fw-medium);color:var(--text-2)}
+.seg button:hover{color:var(--text);box-shadow:none}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--sel);color:var(--text)}
+.seg.sm button{height:var(--h-xs);padding:0 var(--s-4);font-size:var(--fs-sm)}
+
+/* Tabs (navigasi antar-view) */
+.tabs{display:flex;flex-wrap:wrap;gap:2px}
+.tabs button{height:var(--h-md);padding:0 var(--s-6);border:0;border-radius:7px;background:none;box-shadow:none;font-weight:var(--fw-medium);color:var(--text-2)}
+.tabs button:hover{color:var(--text);background:var(--hover);box-shadow:none}
+.tabs button.on,.tabs button[aria-selected="true"]{background:var(--sel);color:var(--text)}
+
+/* Pill (status/angka) dan Tog (chip filter yang bisa diklik) */
+.pill{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 var(--s-4);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-semibold);background:var(--sel);color:var(--text-2);white-space:nowrap}
+.pill.pos{background:var(--green-bg);color:var(--green)}
+.pill.neg{background:var(--red-bg);color:var(--red)}
+.pill.warn{background:var(--amber-bg);color:var(--amber)}
+.pill.info{background:var(--blue-bg);color:var(--blue)}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tog{height:26px;padding:0 var(--s-5);border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);box-shadow:none;font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text-2)}
+.tog:hover:not(:disabled){border-color:var(--border-2);box-shadow:none;color:var(--text)}
+.tog.on,.tog[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--surface)}
+
+/* Field (label + input) */
+.field{display:grid;gap:var(--s-2)}
+.field>span,.field>label{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-medium)}
+.field small{font-size:var(--fs-2xs);color:var(--text-3)}
+.inp,.sel{height:var(--h-md);width:100%;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:0 var(--s-5);font-size:var(--fs-base);outline:none;min-width:0}
+.inp.sm,.sel.sm{height:var(--h-sm);font-size:var(--fs-12);padding:0 var(--s-4)}
+.inp:focus,.sel:focus,.inp.is-focus,.sel.is-focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+.inp.custom{border-color:var(--blue);color:var(--blue);font-weight:var(--fw-semibold)}  /* nilai ≠ default */
+.inp.custom:focus,.inp.custom.is-focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}  /* saat fokus: border abu seperti input lain, teks tetap biru */
+
+/* Tabel data */
+.tbl-wrap{overflow:auto;border-radius:inherit}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-md)}
+.tbl th{position:sticky;top:0;z-index:2;height:var(--h-th);padding:0 var(--s-5);background:var(--surface);font-weight:var(--fw-medium);color:var(--text-3);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl th.sort{cursor:pointer;user-select:none}
+.tbl th.sort:hover{color:var(--text)}
+.tbl td{height:var(--h-row);padding:0 var(--s-5);text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl th.l,.tbl td.l,.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl.compact td{height:var(--h-th)}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover td{background:var(--surface-2)}
+.tbl tbody tr.sel td{background:var(--blue-bg)}
+.tbl tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.tbl .sym{font-weight:var(--fw-semibold);color:var(--text)}
+.tbl .sub{display:block;font-size:var(--fs-xs);color:var(--text-3);max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.tbl td.miss{color:var(--text-3);background:repeating-linear-gradient(135deg,transparent 0 6px,var(--surface-2) 6px 7px)}
+
+/* KPI & baris label–nilai */
+.kpi{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-4) var(--s-5)}
+.kpi span{display:block;font-size:var(--fs-xs);color:var(--text-3)}
+.kpi b{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.kpi.lg b{font-size:var(--fs-2xl)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-4);padding:var(--s-3) 0;font-size:var(--fs-md);color:var(--text-2);border-bottom:1px solid var(--border)}
+.kv:last-child{border-bottom:0}
+.kv b{color:var(--text);font-weight:var(--fw-medium)}
+
+/* Popover, dialog, toast */
+.pop{position:absolute;z-index:var(--z-pop);min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:var(--s-3)}
+.menu-item{width:100%;height:auto;white-space:normal;line-height:var(--lh-tight);display:flex;align-items:center;gap:var(--s-4);padding:7px var(--s-4);border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:var(--fs-md);font-weight:var(--fw-regular);text-align:left;justify-content:flex-start}
+.menu-item:hover{background:var(--hover);box-shadow:none}
+.menu-title{font-size:var(--fs-2xs);font-weight:var(--fw-bold);color:var(--text-3);text-transform:uppercase;letter-spacing:var(--ls-caps);padding:var(--s-3) var(--s-4) var(--s-2)}
+.backdrop{position:fixed;inset:0;z-index:var(--z-modal);background:rgba(0,0,0,.32);display:grid;place-items:center;padding:var(--s-9)}
+.dialog{width:min(520px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-2xl);box-shadow:var(--shadow-lg)}
+.dialog-head{padding:var(--s-8) 18px var(--s-6);border-bottom:1px solid var(--border)}
+.dialog-head strong{display:block;font-size:var(--fs-xl);font-weight:var(--fw-semibold)}
+.dialog-body{padding:var(--s-8) 18px;overflow:auto;display:grid;gap:var(--s-7)}
+.dialog-foot{display:flex;justify-content:flex-end;gap:var(--s-4);padding:var(--s-6) 18px;border-top:1px solid var(--border)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:var(--z-toast);background:var(--text);color:var(--surface);border-radius:var(--r-pill);padding:var(--s-4) var(--s-7);font-size:var(--fs-md);box-shadow:var(--shadow-lg)}
+
+/* Lain-lain */
+.switch{position:relative;width:32px;height:18px;padding:0;border:0;border-radius:var(--r-pill);background:var(--border-2);box-shadow:none;flex:0 0 auto}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}
+.switch.on{background:var(--text)} .switch.on::after{left:16px}
+.empty{padding:36px var(--s-9);text-align:center;color:var(--text-3)}
+.empty strong{display:block;color:var(--text);font-size:var(--fs-lg);margin-bottom:var(--s-2)}
+}
+
+/* ---------------------------------------------------------------------
+   4. UTILITAS
+   --------------------------------------------------------------------- */
+@layer edge-utilities {
+.up{color:var(--green)} .down{color:var(--red)} .muted{color:var(--text-3)} .strong{color:var(--text);font-weight:var(--fw-semibold)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.custom-val{color:var(--blue);font-weight:var(--fw-semibold)}  /* parameter yang diubah dari default */
+.row{display:flex;align-items:center;gap:var(--s-4)} .stack{display:grid;gap:var(--s-4)} .grow{flex:1;min-width:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+
+/* =====================================================================
+   v1.1 — PERLUASAN: skala warna, tema aksen, palet chart, katalog button
+   v1.2 — State fokus input: border abu (--focus-border) + bayangan (--focus-shadow)
+   ---------------------------------------------------------------------
+   Semua bersifat TAMBAHAN (opt-in). Tanpa atribut/kelas baru, tampilan
+   halaman lama sama persis dengan v1.
+   Pilihan global (pasang di <html>):
+     data-accent="blue|green|violet|navy"   warna tombol .primary, .tog.on, .switch.on
+     data-market="tv|cb"                    pasangan naik/turun: TradingView / ramah buta warna
+     data-palette="cb|muted"                seri chart --c1…--c6 (boleh di elemen mana pun)
+   Button = gaya × warna × ukuran, bebas dikombinasikan:
+     <button class="btn solid tone-blue lg">
+     gaya  : solid | soft | outline | ghost | link
+     warna : tone-blue | tone-green | tone-red | tone-amber | tone-violet | tone-navy  (kosong = netral)
+     ukuran: xs | sm | (default) | lg | xl      bentuk: round | icon
+     state : loading | disabled | aria-busy
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   5. TOKEN TAMBAHAN
+   --------------------------------------------------------------------- */
+@layer edge-tokens {
+:root{
+  /* Skala warna 50–900 (tetap di terang & gelap; dipakai untuk solid, ilustrasi, heatmap) */
+  --gray-50:#fafafa; --gray-100:#f3f3f3; --gray-200:#eaeaea; --gray-300:#dcdcdc; --gray-400:#bdbdbd;
+  --gray-500:#8f8f8f; --gray-600:#6b6b6b; --gray-700:#4d4d4d; --gray-800:#2e2e2e; --gray-900:#171717;
+
+  --blue-50:#eef6ff; --blue-100:#d9eaff; --blue-200:#b8d8ff; --blue-300:#86bdff; --blue-400:#4a9bff;
+  --blue-500:#0070f3; --blue-600:#005fd1; --blue-700:#004cab; --blue-800:#003b86; --blue-900:#002b63;
+
+  --green-50:#e8f8f4; --green-100:#c6efe5; --green-200:#93e0cd; --green-300:#5ccbb0; --green-400:#26b194;
+  --green-500:#089981; --green-600:#087f5b; --green-700:#076a4d; --green-800:#07523d; --green-900:#063d2e;
+
+  --red-50:#fff0f1; --red-100:#ffdde0; --red-200:#ffbcc2; --red-300:#ff8e98; --red-400:#f85d6b;
+  --red-500:#f23645; --red-600:#d62839; --red-700:#b01e2e; --red-800:#8a1724; --red-900:#65111b;
+
+  --amber-50:#fff8eb; --amber-100:#ffecc7; --amber-200:#ffd98f; --amber-300:#fbc157; --amber-400:#f5a623;
+  --amber-500:#d9890e; --amber-600:#b45309; --amber-700:#8f4108; --amber-800:#6e3207; --amber-900:#502406;
+
+  --violet-50:#f6efff; --violet-100:#ebdcff; --violet-200:#d9bdfb; --violet-300:#c096f2; --violet-400:#a46be4;
+  --violet-500:#8a43d6; --violet-600:#7928ca; --violet-700:#621fa6; --violet-800:#4c1a82; --violet-900:#38145f;
+
+  --navy-50:#eef2fc; --navy-100:#dbe3f8; --navy-200:#b9c8f0; --navy-300:#8fa5e0; --navy-400:#5c7bd0;
+  --navy-500:#2a4bb5; --navy-600:#17348c; --navy-700:#122b75; --navy-800:#0e215a; --navy-900:#0a1740;
+
+  /* Alias semantik (ikut tema) */
+  --success:var(--green); --danger:var(--red); --warning:var(--amber); --info:var(--blue);
+  --violet-bg:rgba(121,40,202,.09); --navy-bg:rgba(23,52,140,.09);
+  --up-bg:rgba(8,153,129,.18); --down-bg:rgba(242,54,69,.18);  /* volume bar, area chart */
+
+  /* Aksen: warna tombol .primary & kontrol aktif. Default = hitam/putih (v1) */
+  --accent:var(--text); --accent-fg:var(--surface); --accent-hover:color-mix(in srgb,var(--text) 82%,var(--surface));
+
+  /* Animasi kontrol */
+  --dur:.12s; --ease:cubic-bezier(.2,.6,.2,1);
+
+  /* v1.2 — State fokus input/select/textarea: border abu tipis + bayangan lembut (menggantikan cincin biru).
+     --fk = pengali bayangan (gelap = 3 supaya tetap terlihat di latar hitam) */
+  --fk:1;
+  --focus-border:color-mix(in srgb,var(--text) 38%,transparent);
+  --focus-shadow:0 1px 2px rgba(0,0,0,calc(.06*var(--fk))),0 6px 14px -4px rgba(0,0,0,calc(.14*var(--fk)));
+}
+:root.dark,:root[data-theme="dark"]{
+  --fk:3;
+  --violet-bg:rgba(191,122,240,.13); --navy-bg:rgba(125,155,255,.13);
+  --up-bg:rgba(8,153,129,.28); --down-bg:rgba(242,54,69,.28);
+}
+
+/* Aksen — pasang data-accent di <html> atau pembungkus mana pun */
+[data-accent="blue"]  {--accent:var(--blue-600);  --accent-fg:#fff; --accent-hover:var(--blue-700)}
+[data-accent="green"] {--accent:var(--green-600); --accent-fg:#fff; --accent-hover:var(--green-700)}
+[data-accent="violet"]{--accent:var(--violet-600);--accent-fg:#fff; --accent-hover:var(--violet-700)}
+[data-accent="navy"]  {--accent:var(--navy-600);  --accent-fg:#fff; --accent-hover:var(--navy-700)}
+
+/* Seri chart alternatif — boleh di elemen mana pun */
+[data-palette="cb"]   {--c1:#0072b2; --c2:#e69f00; --c3:#009e73; --c4:#cc79a7; --c5:#d55e00; --c6:#56b4e9}  /* Okabe–Ito, aman buta warna */
+[data-palette="muted"]{--c1:#4c78a8; --c2:#f58518; --c3:#54a24b; --c4:#b279a2; --c5:#e45756; --c6:#72b7b2}  /* redup, cocok untuk banyak seri */
+
+/* Pasangan naik/turun alternatif — pasang di <html> saja */
+:root[data-market="tv"]{--up:#26a69a; --down:#ef5350; --green:#12857a; --green-bg:rgba(38,166,154,.12); --red:#d6403f; --red-bg:rgba(239,83,80,.10);
+  --up-bg:rgba(38,166,154,.20); --down-bg:rgba(239,83,80,.20)}
+:root.dark[data-market="tv"]{--green:#4dd0c4; --green-bg:rgba(77,208,196,.13); --red:#ff7a77; --red-bg:rgba(255,122,119,.13)}
+:root[data-market="cb"]{--up:#0072b2; --down:#e69f00; --green:#0a63a0; --green-bg:rgba(0,114,178,.10); --red:#a85d00; --red-bg:rgba(230,159,0,.15);
+  --up-bg:rgba(0,114,178,.20); --down-bg:rgba(230,159,0,.24)}
+:root.dark[data-market="cb"]{--green:#56b4e9; --green-bg:rgba(86,180,233,.14); --red:#f0b030; --red-bg:rgba(240,176,48,.14)}
+}
+
+/* ---------------------------------------------------------------------
+   6. BUTTON — katalog (menambah, tidak mengganti .btn v1)
+   --------------------------------------------------------------------- */
+@keyframes edge-spin{to{transform:rotate(360deg)}}
+
+@layer edge-components {
+/* .primary kini mengikuti --accent (default tetap hitam/putih) */
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+[data-accent] .btn.primary:hover:not(:disabled),[data-accent].btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+[data-accent] .tog.on,[data-accent] .tog[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+[data-accent] .switch.on{background:var(--accent)}
+
+/* Variabel warna per tombol (netral = default) */
+.btn{--bc:var(--text); --bc-hover:color-mix(in srgb,var(--text) 82%,var(--surface)); --bc-fg:var(--surface);
+  --bc-ink:var(--text); --bc-line:var(--border-2);
+  --bc-soft:color-mix(in srgb,var(--bc-ink) 8%,transparent); --bc-soft-2:color-mix(in srgb,var(--bc-ink) 15%,transparent);
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),color var(--dur) var(--ease)}
+.btn.tone-blue  {--bc:var(--blue-600);  --bc-hover:var(--blue-700);  --bc-fg:#fff; --bc-ink:var(--blue);  --bc-line:color-mix(in srgb,var(--blue) 45%,transparent)}
+.btn.tone-green {--bc:var(--green-600); --bc-hover:var(--green-700); --bc-fg:#fff; --bc-ink:var(--green); --bc-line:color-mix(in srgb,var(--green) 45%,transparent)}
+.btn.tone-red   {--bc:var(--red-600);   --bc-hover:var(--red-700);   --bc-fg:#fff; --bc-ink:var(--red);   --bc-line:color-mix(in srgb,var(--red) 45%,transparent)}
+.btn.tone-amber {--bc:var(--amber-600); --bc-hover:var(--amber-700); --bc-fg:#fff; --bc-ink:var(--amber); --bc-line:color-mix(in srgb,var(--amber) 45%,transparent)}
+.btn.tone-violet{--bc:var(--violet-600);--bc-hover:var(--violet-700);--bc-fg:#fff; --bc-ink:var(--violet);--bc-line:color-mix(in srgb,var(--violet) 45%,transparent)}
+.btn.tone-navy  {--bc:var(--navy-600);  --bc-hover:var(--navy-700);  --bc-fg:#fff; --bc-ink:var(--navy);  --bc-line:color-mix(in srgb,var(--navy) 45%,transparent)}
+
+/* Gaya */
+.btn.solid{background:var(--bc);color:var(--bc-fg);border-color:var(--bc)}
+.btn.solid:is(:hover:not(:disabled),.is-hover){background:var(--bc-hover);border-color:var(--bc-hover);box-shadow:var(--shadow)}
+.btn.soft{background:var(--bc-soft);color:var(--bc-ink);border-color:transparent}
+.btn.soft:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft-2);border-color:transparent;box-shadow:none}
+.btn.outline{background:transparent;color:var(--bc-ink);border-color:var(--bc-line)}
+.btn.outline:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft);border-color:var(--bc-line);box-shadow:none}
+.btn.ghost{color:var(--bc-ink)}
+.btn.ghost:is(:hover:not(:disabled),.is-hover){background:var(--bc-soft);box-shadow:none}
+.btn.link{height:auto;padding:0 1px;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;color:var(--bc-ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--bc-ink) 35%,transparent)}
+.btn.link:is(:hover:not(:disabled),.is-hover){border:0;box-shadow:none;text-decoration-color:currentColor}
+
+/* State umum (kelas .is-* hanya untuk dokumentasi / uji visual) */
+.btn:is(:active:not(:disabled),.is-active){transform:translateY(.5px);filter:brightness(.96)}
+.btn.is-focus{outline:2px solid var(--blue);outline-offset:2px}
+.btn.loading,.btn[aria-busy="true"]{pointer-events:none;opacity:.78}
+.btn.loading::before,.btn[aria-busy="true"]::before{content:"";width:12px;height:12px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:edge-spin .7s linear infinite}
+
+/* Ukuran & bentuk */
+.btn.xs{height:24px;padding:0 7px;font-size:var(--fs-sm);border-radius:var(--r-sm);gap:var(--s-2)}
+.btn.lg{height:40px;padding:0 var(--s-8);font-size:var(--fs-lg)}
+.btn.xl{height:48px;padding:0 var(--s-10);font-size:var(--fs-xl);border-radius:var(--r-lg)}
+.btn.round{border-radius:var(--r-pill)}
+.btn.icon{width:var(--h-md);padding:0}
+.btn.icon.xs{width:24px} .btn.icon.sm{width:var(--h-sm)} .btn.icon.lg{width:40px} .btn.icon.xl{width:48px}
+.btn svg{width:1.15em;height:1.15em;flex:none}
+.btn .kbd,.btn kbd{margin-left:var(--s-2);background:color-mix(in srgb,currentColor 10%,transparent);border-color:color-mix(in srgb,currentColor 18%,transparent);color:inherit;opacity:.8}
+
+/* Transisi halus untuk perubahan state fokus input (v1.2) */
+.inp,.sel{transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+
+/* Grup tombol */
+.btn-group{display:inline-flex;vertical-align:middle}
+.btn-group>.btn{border-radius:0;position:relative}
+.btn-group>.btn+.btn{margin-left:-1px}
+.btn-group>.btn:first-child{border-radius:var(--r-md) 0 0 var(--r-md)}
+.btn-group>.btn:last-child{border-radius:0 var(--r-md) var(--r-md) 0}
+.btn-group>.btn:only-child{border-radius:var(--r-md)}
+.btn-group>.btn:is(:hover,:focus-visible,.on){z-index:1}
+.btn-group>.btn.on{background:var(--sel);border-color:var(--border-2)}
+}
+/* =====================================================================
+   EDGE Design System — canonical layer (after spec-v1.2.css)
+   ---------------------------------------------------------------------
+   User decisions 2026-11-18 ("v1.2, contoh pola disesuaikan token, 11 usulan setuju, go"):
+   spec v1.2 is the base; where EDGE's pages differ, this layer holds the ONE version a new page uses.
+   Load order:  Inter  →  spec-v1.2.css  →  edge-canonical.css  →  the page's own CSS (unlayered, wins).
+   Every value is a spec token; the few new tokens below are the state layer of the Overview and Radar
+   pages (apps/edge-bff/overview/src/styles/overview.css:448-463), which these decisions adopt.
+   ===================================================================== */
+
+@layer edge-canonical {
+
+/* ---- tokens added by the state layer (decision 1: spec v1.2 + the Overview/Radar state layer) ---- */
+:root{
+  --focus-border:transparent; --focus-shadow:var(--shadow);                 /* decision 8 (changed 2026-11-26): the Terminal's selected state */
+  --shadow-sm:0 1px 2px rgba(0,0,0,.06),0 2px 8px -2px rgba(0,0,0,.10);
+  --pick:color-mix(in srgb,var(--blue) 6%,var(--surface));                /* selected table row */
+  --pick-hover:color-mix(in srgb,var(--blue) 9%,var(--surface));
+  --raise:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border-2);            /* decision 3: the selected segment */
+  --h-row:36px;                                                           /* decision 6: dense rows are the standard */
+}
+:root.dark,:root[data-theme="dark"]{--shadow-sm:0 1px 2px rgba(0,0,0,.45),0 2px 8px -2px rgba(0,0,0,.55)}
+
+/* ---- decision 12 (the user 2026-11-27, UD73 "4A": every EDGE page): text reads at least 4.5:1 ----
+   --text-3, the grey of labels, table heads and notes, reads 4.5:1 or more on every surface token it sits on (--surface,
+   --bg, --surface-2, --hover, --sel): light #8f8f8f (3.23:1 on white) → #6b6b6b (--gray-600, 5.33 on white, 4.63 on
+   --sel); dark #7c7c7c (3.77:1 on --sel) → #8a8a8a (5.47 on --surface, 4.55 on --sel). A tag's text on its own tint
+   (.pill.pos/.neg/.warn/.info, the signal matrix) takes the tag ink, a shade of its hue that reads 4.5:1 on the tint over
+   --surface, --bg and --surface-2; --green and --red stay the colours of every up and down figure. Dark tags already
+   read 4.6:1 or more, so their ink is the hue itself. */
+:root{--text-3:#6b6b6b;--green-tag:#087855;--red-tag:#c92535;--blue-tag:#0064d8;--amber-tag:#ad5009}
+:root.dark,:root[data-theme="dark"]{--text-3:#8a8a8a;--green-tag:var(--green);--red-tag:var(--red);--blue-tag:var(--blue);--amber-tag:var(--amber)}
+:root[data-market]{--green-tag:var(--green);--red-tag:var(--red)}   /* an opt-in up/down pair keeps its own hue */
+.pill.pos{color:var(--green-tag)} .pill.neg{color:var(--red-tag)} .pill.warn{color:var(--amber-tag)} .pill.info{color:var(--blue-tag)}
+
+/* ---- decision 13 (the user 2026-11-27, UD75 "1a", scope "1A": every EDGE page): the focus ring ----
+   A focus reached with a mouse, a pen or a finger shows no ring; a focus reached with the keyboard shows one neutral
+   grey ring, 2 px, never blue. --focus-ring is its colour: transparent while the last input was a pointer
+   (data-modality="pointer" on <html>, written by apps/edge-bff/shared/focus-modality.ts, the shell's static/edge-boot.js),
+   --text-3 otherwise; a page's own focus mark draws with var(--focus-ring) too (an outline or an inset box-shadow), so a
+   button given the focus back after a window closed with the mouse shows nothing. A field (a text input, a select, a
+   textarea) never takes the ring, opened with the mouse or reached with Tab: it keeps decision 8's selected state. */
+:root{--focus-ring:var(--text-3)}
+:root[data-modality="pointer"]{--focus-ring:transparent}
+/* a focusable chart item (an SVG element with tabindex or role=button) shows no browser outline when clicked; reached with
+   the keyboard it shows the one grey ring (decision 13; UI-ENHANCE-BATCH item 3, ERRORS M658: Chrome drew its own 5 px
+   black outline around a clicked sector of the Leaderboard's Foreign sector rotation window) */
+svg :is([tabindex],[role="button"]):focus{outline:none}
+svg :is([tabindex],[role="button"]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-1px}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+:is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image]),select,textarea):focus-visible{outline:none}
+.btn.is-focus{outline:2px solid var(--text-3);outline-offset:2px}   /* the drawn state of the showcase */
+
+/* ---- decision 14 (the user 2026-11-27, UD72 "3A": every EDGE page): touch hit areas ----
+   On a touch screen the small shared controls take at least 44 × 44 px to tap, an invisible box around them (::after;
+   ::before on the switch, whose ::after is its knob), so nothing moves and nothing changes look. The box grows from the
+   control's middle to 44 px; --hit-x and --hit-y cap how far it reaches past each side, so that where two controls stand
+   closer than 44 px each stops halfway (a segmented control's buttons grow up and down only). A page's own small
+   control takes the class .hit, and a row of them sets --hit-x / --hit-y to half its gaps. */
+@media (pointer:coarse){
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit){position:relative}
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit)::after,.switch::before{content:"";position:absolute;
+    top:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));bottom:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));
+    left:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)));right:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)))}
+  .seg{--hit-x:0px}
+}
+
+/* ---- decision 3: segmented control — the selected button is raised white on a grey track ---- */
+.seg{background:var(--surface-2)}
+.seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{
+  background:var(--surface);color:var(--text);box-shadow:var(--raise)}
+
+/* ---- decision 4: tabs are underline tabs (40px, 2px ink bar under the selected one, optional count) ---- */
+.tabs{display:flex;flex-wrap:nowrap;gap:var(--s-7);align-items:stretch;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{position:relative;height:40px;padding:0 var(--s-1);border:0;border-radius:0;background:none;box-shadow:none;
+  color:var(--text-2);font-weight:var(--fw-medium);gap:var(--s-4);flex:none}
+.tabs button:hover{background:none;color:var(--text);box-shadow:none}
+.tabs button.on,.tabs button[aria-selected="true"]{background:none;color:var(--text);font-weight:var(--fw-semibold)}
+/* the underline sits inside the tab (bottom:0): 1 px below it, a tab bar that scrolls sideways cut it off (ERRORS M658) */
+.tabs button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:transparent;transition:background var(--dur) var(--ease)}
+.tabs button.on::after,.tabs button[aria-selected="true"]::after{background:var(--text)}
+.tabs button:focus-visible{outline-offset:-2px}
+.cnt{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:20px;padding:0 var(--s-3);border-radius:var(--r-pill);
+  background:var(--sel);color:var(--text-2);font-size:var(--fs-xs);font-weight:var(--fw-semibold)}
+.tabs button.on .cnt,.tabs button[aria-selected="true"] .cnt{background:var(--text);color:var(--surface)}
+
+/* ---- decision 2: the selected state is .on (+ aria-pressed / aria-selected); tables mark it too ---- */
+.tbl tbody tr.on td{background:var(--pick)}
+.tbl tbody tr.on:hover td{background:var(--pick-hover)}
+.tbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+
+/* ---- decision 8 (the user 2026-11-26, VISUAL-STATES: "Acuan selected state ... seperti terminal"): a field being filled
+   takes the Terminal's selected state, its border line gone and the soft shadow (--shadow), no ring ---- */
+input:focus,select:focus,textarea:focus,.inp:focus,.sel:focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+
+/* ---- a trigger whose menu is open (any element with aria-haspopup) ---- */
+[aria-haspopup][aria-expanded="true"],[aria-haspopup][aria-expanded="true"]:hover:not(:disabled){background:var(--sel);border-color:transparent;box-shadow:var(--shadow-sm)}
+
+/* ---- decision 10: the primary button is ink; a button that RUNS something may turn green when it can run ---- */
+.btn.primary.ready{background:var(--green-600);border-color:var(--green-600);color:#fff}
+.btn.primary.ready:hover:not(:disabled){background:var(--green-700);border-color:var(--green-700)}
+.btn kbd{margin-left:var(--s-2)}
+@media (hover:none),(max-width:640px){.btn kbd{display:none}}
+
+/* ---- decision 9: icons are the 16px sprite, stroke 1.6 (icons.svg) ---- */
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic-sm{width:14px;height:14px}
+.ic.filled{fill:currentColor}
+
+/* ---- page header (title, one-line purpose, data-date pills, actions) ---- */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-6);flex-wrap:wrap;margin-bottom:var(--s-8)}
+.head p{margin-top:var(--s-1);color:var(--text-3)}
+.head .actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-4)}
+/* decision 5: data-date pills — prices green (.pill.pos), broker data amber (.pill.warn), each with .dot */
+
+/* ---- card header: title (+ stacked subtitle), "Period" label + segmented on the right ---- */
+.card-h .ttl{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 140px}
+.card-h .ttl-s{font-size:var(--fs-12);color:var(--text-3);line-height:16px;font-weight:var(--fw-regular)}
+.card-h .pctl{flex:none;display:flex;align-items:center;gap:var(--s-4);margin-left:auto}
+.card-h .plab{flex:none;color:var(--text-3);font-size:var(--fs-12)}
+.card-h .grow{flex:1}
+.card-h .hint{color:var(--text-3);font-size:var(--fs-12)}
+
+/* ---- KPI tile (label, purpose line, value, change, 64×26 sparkline) ---- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--s-8)}
+.ktile{position:relative;min-height:84px;padding:var(--s-5) var(--s-7);display:flex;flex-direction:column;justify-content:space-between;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);outline:none}
+.ktile:is(:hover,:focus-visible){background:var(--surface-2);border-color:var(--border-2)}
+.ktile:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.ktile .lb{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);font-size:var(--fs-xs);color:var(--text-3);font-weight:var(--fw-medium);line-height:20px}
+.ktile .ksub{font-size:var(--fs-xs);color:var(--text-3);line-height:16px}
+.ktile .v{font-size:var(--fs-2xl);font-weight:var(--fw-semibold);line-height:22px}
+.ktile .s{font-size:var(--fs-12);line-height:16px;color:var(--text-3)}
+.ktile .s b{font-weight:var(--fw-medium)}
+.ktile svg.sp{position:absolute;right:var(--s-7);bottom:var(--s-5)}
+.adbar{display:flex;height:5px;border-radius:3px;overflow:hidden;gap:1px;margin:2px 0 1px}
+.adbar i{display:block;height:100%}
+
+/* ---- tooltips: two kinds ----
+   .ttip  ink box, white text: a hint on a tile, badge or icon (Overview .ktt)
+   .ctip  surface card: the hover read-out of a chart, one row per series (Overview .cv .tip) */
+.ttip{position:fixed;z-index:var(--z-toast);pointer-events:none;width:max-content;max-width:260px;padding:var(--s-4) var(--s-5);border-radius:var(--r-md);
+  background:var(--gray-900);color:#fff;box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.45}
+.ttip[hidden],.ctip[hidden]{display:none}
+.ttip .t{display:block;font-weight:var(--fw-semibold);margin-bottom:var(--s-2)}
+.ttip .r{display:flex;justify-content:space-between;gap:var(--s-8)}
+.ttip .r span{color:#bdbdbd}
+.ttip .r b{font-weight:var(--fw-medium);white-space:nowrap}
+.ttip .up{color:#3ecf8e} .ttip .down{color:#ff6369}
+.ctip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.5}
+.ctip .d{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:2px}
+.ctip .r{display:flex;align-items:center;gap:var(--s-3)}
+.ctip .r i{width:8px;height:8px;border-radius:2px;flex:none}
+.ctip .r span{flex:1;color:var(--text-2)}
+.ctip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
+
+/* ---- chart surfaces (hand-made SVG): grid, base line, axis labels, crosshair ---- */
+:root{--chart-grid:#f0f0f0;--chart-base:#c4c4c4}
+:root.dark,:root[data-theme="dark"]{--chart-grid:#1f1f1f;--chart-base:#4a4a4a}
+.ax{font-size:var(--fs-2xs);fill:var(--text-3);font-variant-numeric:tabular-nums}
+.xh{stroke:var(--text-3);stroke-width:1}
+
+/* ---- horizontal value bars (ranking, foreign net buy/sell) ---- */
+.hbars{display:grid;gap:var(--s-3)}
+.hbar{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;align-items:center;gap:var(--s-4);font-size:var(--fs-12)}
+.hbar .trk{height:8px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.hbar .trk i{display:block;height:100%;border-radius:2px}
+.hbar .val{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---- floating window (Terminal ⤢ windows: Broker summary 880×520, Broker inventory 720×560) ---- */
+.win{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);overflow:hidden;display:flex;flex-direction:column}
+.win-h{display:flex;align-items:center;gap:var(--s-5);padding:var(--s-5) var(--s-7);border-bottom:1px solid var(--border)}
+.win-h strong{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
+.win-h small{color:var(--text-3);font-size:var(--fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-h .acts{margin-left:auto;display:flex;gap:var(--s-1)}
+.win-b{padding:var(--s-6) var(--s-7) var(--s-7);overflow:auto}
+.win-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-4);margin-bottom:var(--s-5)}
+
+/* ---- right panel card (320px side panels of Terminal / Screener / Backtest) ---- */
+.side{width:320px;display:grid;gap:var(--s-6)}
+.side .card-h{padding:var(--s-6) var(--s-7) var(--s-3)}
+.side .card-b{padding:0 var(--s-7) var(--s-7)}
+
+/* ---- day-count boxes ("k of N days", streaks) and the one-row heat strip ---- */
+.kofn{display:grid;grid-auto-flow:column;grid-auto-columns:9px;gap:2px;align-items:end}
+.kofn .col{display:grid;gap:2px}
+.kofn i{display:block;width:9px;height:9px;border-radius:1.5px;background:var(--sel)}
+.kofn i.on{background:var(--up)} .kofn i.neg{background:var(--down)}
+.heat{display:flex;gap:2px}
+.heat i{display:block;width:11px;height:19px;border-radius:2px}
+
+/* ---- signal matrix (one row per stock, Strong / Neutral / Weak cells) ---- */
+.mx{display:grid;grid-template-columns:72px repeat(var(--mx-cols,5),minmax(0,1fr));gap:var(--s-2);font-size:var(--fs-xs);align-items:center}
+.mx .h{color:var(--text-3);text-align:center;font-weight:var(--fw-medium)}
+.mx .c{height:22px;border-radius:var(--r-xs);display:grid;place-items:center;font-weight:var(--fw-semibold)}
+.mx .c.s{background:var(--green-bg);color:var(--green-tag)} .mx .c.w{background:var(--red-bg);color:var(--red-tag)} .mx .c.n{background:var(--sel);color:var(--text-3)}
+
+/* ---- event timeline (dot on a rule, title, small grey meta) ---- */
+.tl{position:relative;padding-left:var(--s-8)}
+.tl::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:1px;background:var(--border)}
+.tl .e{position:relative;padding:var(--s-3) 0;font-size:var(--fs-12)}
+.tl .e::before{content:"";position:absolute;left:calc(-1 * var(--s-8));top:11px;width:9px;height:9px;border-radius:50%;background:var(--surface);border:2px solid var(--text-3)}
+.tl .e.pos::before{border-color:var(--up)} .tl .e.neg::before{border-color:var(--down)} .tl .e.info::before{border-color:var(--blue)}
+.tl .e small{display:block;color:var(--text-3);font-size:var(--fs-xs)}
+
+/* ---- scrollbars: thin, neutral, theme-aware ---- */
+*::-webkit-scrollbar{width:4px;height:4px}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text-3) 40%,transparent);border-radius:999px}
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans,Inter,system-ui,sans-serif);margin:0}
+.pg{padding:22px 28px 60px;max-width:1500px}h1{font-size:20px;margin:0 0 6px}.lead{color:var(--text-2);font-size:13px;line-height:1.55;max-width:1200px;margin:4px 0}
+.lead li{margin:2px 0}.lead kbd{font:11px var(--sans);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface)}
+.stage{position:relative;margin-top:14px}
+.win{position:relative;width:100%;height:820px;min-width:900px;min-height:560px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden}
+.win[hidden]{display:none}
+.wh{display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border);cursor:grab;user-select:none}.wh:active{cursor:grabbing}.wh b{font-size:16px}.wh #sub{font-size:13px;color:var(--text-3)}
+.sp{flex:1}.x{font:inherit;font-size:18px;line-height:1;color:var(--text-2);background:none;border:0;border-radius:6px;width:28px;height:28px;cursor:pointer}.x:hover{background:var(--hover)}
+.fw-k{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 18px;border-bottom:1px solid var(--border)}.fw-k .g{display:flex;align-items:center;gap:8px}.plab{font-size:var(--fs-12);color:var(--text-3)}
+.fw-k .seg button{cursor:pointer}.fw-k .seg button.on{background:var(--text);color:var(--surface);box-shadow:none}
+.wb{flex:1;display:grid;grid-template-columns:var(--lw,400px) 7px minmax(0,1fr);min-height:0}
+.gut{position:relative;z-index:3;outline:none;touch-action:none}.gut::after{content:"";position:absolute;background:var(--border)}
+.gut.v{cursor:col-resize}.gut.v::after{left:3px;top:0;bottom:0;width:1px}
+.gut.h{cursor:row-resize}.gut.h::after{top:3px;left:0;right:0;height:1px}
+.gut:hover::after,.gut.drag::after,.gut:focus-visible::after{background:var(--accent)}.gut.v:hover::after,.gut.v.drag::after,.gut.v:focus-visible::after{left:2px;width:3px}.gut.h:hover::after,.gut.h.drag::after,.gut.h:focus-visible::after{top:2px;height:3px}
+.gut .grip{position:absolute;inset:0;margin:auto;width:3px;height:28px;border-radius:2px;background:var(--text-3);opacity:0;transition:opacity .12s}.gut.h .grip{width:28px;height:3px}.gut:hover .grip,.gut.drag .grip{opacity:.55}
+.st{display:flex;flex-direction:column;min-width:0;min-height:0}.sth{display:flex;align-items:baseline;gap:8px;padding:12px 16px 8px;font-size:13px}.sth span{color:var(--text-3);font-size:12px}
+.rt{display:grid;grid-template-rows:var(--chh,1fr) 7px minmax(0,1fr);min-height:0;min-width:0}
+.ch{display:flex;flex-direction:column;min-height:0}.chh,.tbh{display:flex;align-items:center;gap:10px;padding:10px 16px 4px;font-size:13px;min-height:30px}.chh span,.tbh span.n{color:var(--text-3);font-size:12px}
+.lgw{display:flex;gap:14px;flex-wrap:wrap;padding:2px 16px 0}.lgc{font:inherit;font-size:12.5px;color:var(--text-2);background:none;border:0;padding:2px 0;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.lgc:hover{color:var(--text)}.lgc[aria-pressed=false]{opacity:.45;text-decoration:line-through}.lgc i{width:10px;height:10px;border-radius:2px;display:inline-block}.lgc i.d{border-top:2px dashed var(--text-3);height:0;width:12px;border-radius:0}.lgc .rm{margin-left:2px;color:var(--text-3)}
+#cv{flex:1;min-height:0;position:relative;overflow:hidden;outline:none;cursor:crosshair;touch-action:none}#cv.pan{cursor:grabbing}#cv:focus-visible{box-shadow:none}#cv.kf{box-shadow:inset 0 0 0 2px var(--blue-200,#bfdbfe)}
+#cv svg{position:absolute;inset:0}.ax{font-size:10.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);padding:7px 9px;font-size:12px;min-width:170px;z-index:4;font-variant-numeric:tabular-nums}.tip[hidden]{display:none}
+.tip .d{color:var(--text-3);margin-bottom:4px}.tip .r{display:flex;align-items:center;gap:7px;line-height:1.6}.tip .r i{width:9px;height:9px;border-radius:2px}.tip .r i.dd{border-top:2px dashed var(--text-3);height:0;border-radius:0}.tip .r b{margin-left:auto;font-weight:600;padding-left:12px}
+.tb{display:flex;flex-direction:column;min-height:0;min-width:0}.srch{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:0 8px;height:28px}.srch input{border:0;outline:0;font:inherit;font-size:12.5px;width:170px;background:transparent;color:var(--text)}.srch:focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}.srch input:focus{box-shadow:none;border:0}
+.tnote{padding:0 16px 4px;font-size:12px;color:var(--text-2)}.tnote[hidden]{display:none}.lnk{font:inherit;font-size:12px;font-weight:var(--fw-medium);color:var(--blue);background:none;border:0;padding:0;cursor:pointer}
+.tw{flex:1;overflow:auto;min-height:0;position:relative}
+.tw table{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-content;min-width:100%}
+.tw th,.tw td{height:36px;padding:0 9px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.tw th{position:sticky;top:0;z-index:2;background:var(--surface);color:var(--text-3);font-weight:500;line-height:1.25;white-space:normal;height:40px;cursor:pointer;user-select:none;vertical-align:middle}
+.tw th:hover{color:var(--text)}.tw th.on{color:var(--text);font-weight:600}.tw th .ar{font-size:10px;margin-left:3px}.tw th .ar sup{font-size:9px}
+.tw th.l,.tw td.l{text-align:left}.tw th:first-child,.tw td:first-child{padding-left:16px}.tw th:last-child,.tw td:last-child{padding-right:16px}
+.tw tbody tr{cursor:pointer}.tw tbody tr:hover td{background:var(--hover)}.tw tbody tr.on td{background:var(--pick,#eef4ff)}.tw tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.tw tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tw tfoot td{color:var(--text-2);position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);border-bottom:0}
+.stk tbody td{height:44px}.stk td.l b{font-weight:600}.stk td.l small{display:block;color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis}.stk td.c b{font-weight:700}
+.sw{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}.sw.dd{border-top:2px dashed var(--text-3);height:0;background:none!important}
+.pk{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
+.crg{position:absolute;top:0;width:2px;margin-left:-1px;background:var(--accent);pointer-events:none;z-index:5}.crg[hidden]{display:none}
+.tw.rz,.tw.rz *{cursor:col-resize!important}
+.up{color:var(--up,#087855)}.dn{color:var(--down,#c92535)}
+.ft{border-top:1px solid var(--border);padding:8px 16px;font-size:12px;color:var(--text-2);line-height:1.45}
+.corner{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:6;background:linear-gradient(135deg,transparent 50%,var(--text-3) 50%,var(--text-3) 56%,transparent 56%,transparent 68%,var(--text-3) 68%,var(--text-3) 74%,transparent 74%)}
+.reopen[hidden]{display:none}
+.empty{padding:16px;color:var(--text-3);font-size:12.5px}
+#rz[hidden]{display:none}
+.rt.tfull{grid-template-rows:minmax(0,1fr)}.rt.tfull>.ch,.rt.tfull>#g2{display:none}
+.lgc{transition:opacity .12s,color .12s}.lgc:hover{color:var(--text);background:none;box-shadow:none}.lgc.dim{opacity:.4}
+</style></head><body><div class="pg">
+<h1>Sector Analysis · Overview · Cumulative return — jendela expand (interaktif penuh)</h1>
+<ul class="lead">
+<li><b>Tabel Period statistics</b>: klik = ganti sektor utama; <kbd>Ctrl</kbd>+klik = tambah/hapus sektor sebagai series pembanding (maks. 4).</li>
+<li><b>Sumbu</b>: tahan klik kiri di sumbu Y lalu tarik naik/turun = chart membesar/mengecil secara vertikal; di sumbu tanggal tarik kiri/kanan = rentang menyempit/melebar; klik dua kali di sumbu = kembali otomatis.</li>
+<li><b>Pembatas kiri ↔ kanan</b> dan <b>chart ↔ tabel</b> bisa ditarik; klik dua kali pembatas = ukuran awal; tombol <kbd>←</kbd><kbd>→</kbd>/<kbd>↑</kbd><kbd>↓</kbd> saat pembatas difokus.</li>
+<li><b>Chart</b>: scroll = zoom (smooth), tarik = geser (bisa dilempar), <kbd>Ctrl</kbd>+tarik = kotak zoom, klik dua kali = reset. Hover = garis bantu + chip tanggal/nilai. Klik garis abu-abu = pilih sektor itu.</li>
+<li>Saat di-zoom, <b>kedua tabel menghitung ulang untuk rentang yang terlihat</b> (return, kontribusi, bobot di awal rentang) — seperti tabel Leaderboard yang mengikuti zoom.</li>
+<li><b>Tabel</b>: klik header = sort, <kbd>Shift</kbd>+klik = sort ke-2/ke-3; tarik tepi kolom (di mana saja sepanjang kolom) = lebar kolom; klik baris saham = garisnya muncul di chart (hover = pratinjau). Judul jendela bisa ditarik, sudut kanan bawah = ubah ukuran jendela.</li>
+<li><i>Angka contoh, bukan data pasar.</i></li></ul>
+<button class="btn sm reopen" id="reopen" hidden>Open Cumulative return</button>
+<div class="stage"><div class="win" id="win" role="dialog" aria-label="Cumulative return">
+ <div class="wh" id="wh"><b>Cumulative return</b><span id="sub"></span><span class="sp"></span><button class="x" id="cls" aria-label="Close">×</button></div>
+ <div class="wc fw-k"><span class="g"><span class="plab">Period</span><div class="seg sm" id="per"></div></span>
+  <span class="g"><span class="plab">Show</span><div class="seg sm" id="mode"><button data-v="ret" class="on">Return %</button><button data-v="ex">vs IHSG (pp)</button></div></span></div>
+ <div class="wb" id="wb">
+  <aside class="st"><div class="sth"><b>Period statistics</b><span id="sts"></span></div>
+   <div class="tnote" id="n1" hidden></div><div class="tw" id="tw1"><table class="stt" id="t1"></table></div></aside>
+  <div class="gut v" id="g1" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize · double-click to reset"><span class="grip"></span></div>
+  <section class="rt" id="rt">
+   <div class="ch"><div class="chh"><b id="cht"></b><span id="chs"></span><span class="sp"></span><button class="btn sm" id="rz" hidden>Reset zoom</button></div><div class="lgw" id="lg"></div><div id="cv" tabindex="0" aria-label="Cumulative return chart"><div class="tip" id="tip" hidden></div></div></div>
+   <div class="gut h" id="g2" role="separator" aria-orientation="horizontal" tabindex="0" title="Drag to resize · double-click to reset"><span class="grip"></span></div>
+   <div class="tb"><div class="tbh"><b id="tbt"></b><span class="n" id="tbs"></span><span class="sp"></span><label class="srch">⌕<input id="q" type="search" placeholder="Search ticker or name"></label><button class="btn sm" id="big">Enlarge table</button></div>
+    <div class="tnote" id="n2" hidden></div><div class="tw" id="tw2"><table class="stk" id="t2"></table></div></div>
+  </section>
+ </div><div class="corner" id="corner" title="Resize window"></div>
+</div></div></div>
+<script>
+const $ = s => document.querySelector(s);
+let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const G = () => { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()) };
+const T = 253, MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DATES = (() => { const a = []; let d = new Date(Date.UTC(2026, 11, 11)); while (a.length < T) { const w = d.getUTCDay(); if (w && w < 6) a.unshift(new Date(d)); d = new Date(d - 864e5) } return a })();
+const dl = i => String(DATES[i].getUTCDate()).padStart(2, '0') + ' ' + MON[DATES[i].getUTCMonth()];
+const dly = i => dl(i) + ' ' + DATES[i].getUTCFullYear();
+const SEC = [
+ ['Energy', .34, 1.2, 'ADRO Alamtri Resources|Coal;PGAS Perusahaan Gas Negara|Oil & Gas;PTBA Bukit Asam|Coal;ITMG Indo Tambangraya Megah|Coal;MEDC Medco Energi Internasional|Oil & Gas;AKRA AKR Corporindo|Oil & Gas;HRUM Harum Energy|Coal;INDY Indika Energy|Coal;ELSA Elnusa|Oil & Gas Services;ENRG Energi Mega Persada|Oil & Gas;BUMI Bumi Resources|Coal;DSSA Dian Swastatika Sentosa|Coal;RAJA Rukun Raharja|Oil & Gas'],
+ ['Basic Materials', .2, 1.3, 'ANTM Aneka Tambang|Metals;INCO Vale Indonesia|Metals;MDKA Merdeka Copper Gold|Metals;TINS Timah|Metals;INKP Indah Kiat Pulp & Paper|Paper;TKIM Pabrik Kertas Tjiwi Kimia|Paper;SMGR Semen Indonesia|Cement;INTP Indocement Tunggal Prakarsa|Cement;BRPT Barito Pacific|Chemicals;TPIA Chandra Asri Pacific|Chemicals'],
+ ['Infrastructures', .1, .9, 'TLKM Telkom Indonesia|Telecom;ISAT Indosat|Telecom;EXCL XLSmart Telecom|Telecom;JSMR Jasa Marga|Toll roads;TOWR Sarana Menara Nusantara|Towers;TBIG Tower Bersama|Towers;PGEO Pertamina Geothermal|Utilities;MTEL Dayamitra Telekomunikasi|Towers'],
+ ['Financials', .05, .8, 'BBCA Bank Central Asia|Banks;BBRI Bank Rakyat Indonesia|Banks;BMRI Bank Mandiri|Banks;BBNI Bank Negara Indonesia|Banks;BRIS Bank Syariah Indonesia|Banks;ARTO Bank Jago|Banks;BBTN Bank Tabungan Negara|Banks;PNBN Bank Pan Indonesia|Banks'],
+ ['Industrials', -.02, .9, 'ASII Astra International|Conglomerate;UNTR United Tractors|Heavy equipment;HEXA Hexindo Adiperkasa|Heavy equipment;IMPC Impack Pratama|Building products;SCCO Supreme Cable|Electrical'],
+ ['Consumer Non-Cyclicals', -.06, .7, 'ICBP Indofood CBP|Food;INDF Indofood Sukses Makmur|Food;UNVR Unilever Indonesia|Household;MYOR Mayora Indah|Food;CPIN Charoen Pokphand|Poultry;JPFA Japfa Comfeed|Poultry;GGRM Gudang Garam|Tobacco;HMSP HM Sampoerna|Tobacco;AMRT Sumber Alfaria Trijaya|Retail'],
+ ['Transportation & Logistic', -.1, 1.1, 'BIRD Blue Bird|Land transport;ASSA Adi Sarana Armada|Logistics;SMDR Samudera Indonesia|Shipping;TMAS Temas|Shipping;GIAA Garuda Indonesia|Airlines'],
+ ['Healthcare', -.14, .9, 'KLBF Kalbe Farma|Pharma;MIKA Mitra Keluarga|Hospitals;HEAL Medikaloka Hermina|Hospitals;SIDO Sido Muncul|Pharma;SILO Siloam Hospitals|Hospitals'],
+ ['Consumer Cyclicals', -.2, 1.0, 'MAPI Mitra Adiperkasa|Retail;ACES Aspirasi Hidup Indonesia|Retail;ERAA Erajaya Swasembada|Retail;MNCN Media Nusantara Citra|Media;SCMA Surya Citra Media|Media;LPPF Matahari Department Store|Retail'],
+ ['Properties & Real Estate', -.28, 1.1, 'BSDE Bumi Serpong Damai|Developers;CTRA Ciputra Development|Developers;PWON Pakuwon Jati|Developers;SMRA Summarecon Agung|Developers;ASRI Alam Sutera Realty|Developers'],
+ ['Technology', -.42, 1.7, 'GOTO GoTo Gojek Tokopedia|Internet;BUKA Bukalapak|Internet;EMTK Elang Mahkota Teknologi|Internet;DCII DCI Indonesia|Data centres;MTDL Metrodata Electronics|IT services']];
+const SECTORS = SEC.map(([n, mu, vol, list]) => {
+  const f = [0]; for (let i = 1; i < T; i++) f.push(mu / 252 + vol / 100 * G());
+  const stocks = list.split(';').map(s => { const [tn, ind] = s.split('|'), t = tn.slice(0, 4), name = tn.slice(5), beta = .6 + R() * .8, lv = [100];
+    for (let i = 1; i < T; i++) lv.push(lv[i - 1] * (1 + beta * f[i] + 1.4 / 100 * G()));
+    return { t, name, ind, lv, cap: Math.exp(G() * .9 + 3), px: Math.round(Math.exp(5 + R() * 4.5) / 5) * 5, val: (20 + R() * 380).toFixed(1) } });
+  const lv = []; for (let i = 0; i < T; i++) lv.push(stocks.reduce((s, k) => s + k.cap * k.lv[i] / 100, 0));
+  const k0 = lv[0]; for (let i = 0; i < T; i++) lv[i] = lv[i] / k0 * 100;
+  return { n, stocks, lv } });
+const IH = { n: 'IHSG', lv: (() => { const a = []; for (let i = 0; i < T; i++) a.push(SECTORS.reduce((s, x) => s + x.lv[i] * x.stocks.reduce((q, k) => q + k.cap, 0), 0)); const k0 = a[0]; return a.map(v => v / k0 * 100) })() };
+const SHORT = n => n.replace('Consumer ', 'Cons. ').replace('Transportation & Logistic', 'Transport').replace('Properties & Real Estate', 'Property').replace('Basic Materials', 'Basic Mat.').replace('Infrastructures', 'Infra');
+const fp = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d), uc = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const PER = [['1M', 21], ['3M', 63], ['6M', 126], ['YTD', 237], ['1Y', 252]];
+const PC = ['#0070f3', '#f59e0b', '#7c3aed', '#089981'], XC = ['#e11d48', '#0891b2', '#65a30d', '#c026d3'];
+const S = { per: '3M', mode: 'ret', sel: 'Energy', picks: [], extra: [], yMan: null, peekS: null, peekT: null, hide: { other: false, ih: false }, q: '',
+  sort1: [], sort2: [], v: { a: 0, b: 0 }, tgt: { a: 0, b: 0 }, y: null, ty: null, vel: 0, raf: 0, last: 0 };
+const lo = () => T - 1 - PER.find(p => p[0] === S.per)[1], hi = T - 1;
+const sec = () => SECTORS.find(s => s.n === S.sel);
+const view = () => [Math.max(lo(), Math.round(S.v.a)), Math.min(hi, Math.round(S.v.b))];
+const ret = (lv, a, b) => (lv[b] / lv[a] - 1) * 100;
+
+/* ---------- stats (left) ---------- */
+function secStats(s, a, b) {
+  let pk = -1e9, dd = 0, up = 0, best = [-1e9, a], worst = [1e9, a];
+  for (let i = a; i <= b; i++) { pk = Math.max(pk, s.lv[i]); dd = Math.min(dd, (s.lv[i] / pk - 1) * 100); if (i > a) { const r = ret(s.lv, i - 1, i); if (r > 0) up++; if (r > best[0]) best = [r, i]; if (r < worst[0]) worst = [r, i] } }
+  const r = ret(s.lv, a, b), su = s.stocks ? s.stocks.filter(k => k.lv[b] > k.lv[a]).length : null;
+  return { n: s.n, r, ex: r - ret(IH.lv, a, b), dd, up: b > a ? up / (b - a) * 100 : 0, best, worst, su, sn: s.stocks ? s.stocks.length : null };
+}
+const C1 = [{ k: 'n', l: 1, label: 'Sector', w: 118, txt: 1 }, { k: 'r', label: 'Return', w: 70 }, { k: 'ex', label: 'vs IHSG', w: 74 }, { k: 'dd', label: 'Max DD', w: 66 }, { k: 'up', label: 'Up days', w: 64 }, { k: 'su', label: 'Stocks up', w: 74 }, { k: 'bb', label: 'Best day', w: 96 }, { k: 'ww', label: 'Worst day', w: 96 }];
+const C2 = [{ k: 't', l: 1, label: 'Ticker · name', w: 190, txt: 1 }, { k: 'ind', l: 1, label: 'Industry', w: 120, txt: 1 }, { k: 'close', label: 'Close', w: 78 }, { k: 'd1', label: '1D', w: 62 }, { k: 'r', label: 'Return in view', w: 78 }, { k: 'c', label: 'Contri­bution', w: 96 }, { k: 'w', label: 'Weight', w: 68 }, { k: 'val', label: 'Value 20D avg', w: 84 }, { k: 'vs', label: 'vs sector', w: 76 }];
+const W1 = C1.map(c => c.w), W2 = C2.map(c => c.w);
+function sorted(rows, keys, def, cols) {
+  const ks = keys.length ? keys : def;
+  return rows.slice().sort((x, y) => { for (const { k, d } of ks) { const c = cols.find(c => c.k === k), a = x[k], b = y[k]; const v = c && c.txt ? String(a).localeCompare(String(b)) : (a ?? -1e18) - (b ?? -1e18); if (v) return v * d } return 0 });
+}
+function head(cols, widths, keys, def, extra = {}) {
+  const ks = keys.length ? keys : def;
+  return `<colgroup>${widths.map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${cols.map(c => { const i = ks.findIndex(x => x.k === c.k);
+    const lab = extra[c.k] ?? c.label; return `<th class="${c.l ? 'l' : ''}${i >= 0 ? ' on' : ''}" data-k="${c.k}" tabindex="0" aria-sort="${i >= 0 ? (ks[i].d > 0 ? 'ascending' : 'descending') : 'none'}">${lab}${i >= 0 ? `<span class="ar">${ks[i].d > 0 ? '▲' : '▼'}${ks.length > 1 ? `<sup>${i + 1}</sup>` : ''}</span>` : ''}</th>` }).join('')}</tr></thead>`;
+}
+function sortClick(keys, k, shift, cols) {
+  const c = cols.find(c => c.k === k), d0 = c.txt ? 1 : -1, i = keys.findIndex(x => x.k === k);
+  if (!shift) return i === 0 && keys.length === 1 ? [{ k, d: -keys[0].d }] : [{ k, d: d0 }];
+  if (i < 0) return keys.length < 3 ? [...keys, { k, d: d0 }] : keys;
+  return keys[i].d === d0 ? keys.map((x, j) => j === i ? { k, d: -d0 } : x) : keys.filter((_, j) => j !== i);
+}
+function note(el, keys, cols, id) {
+  el.hidden = !keys.length; if (!keys.length) return;
+  el.innerHTML = `Sorted by ${keys.map(x => cols.find(c => c.k === x.k).label.replace('­', '') + (x.d > 0 ? ' ▲' : ' ▼')).join(', then ')} · <button class="lnk" data-clr="${id}">Clear sort</button>`;
+}
+function drawT1() {
+  const [a, b] = view(), rows = sorted(SECTORS.map(s => secStats(s, a, b)).map(x => ({ ...x, bb: x.best[0], ww: x.worst[0] })), S.sort1, [{ k: 'r', d: -1 }], C1), ih = secStats(IH, a, b);
+  const td = x => `<td class="l"><i class="sw${x.n === 'IHSG' ? ' dd' : ''}" style="background:${x.n === S.sel ? 'var(--text)' : S.extra.includes(x.n) ? XC[S.extra.indexOf(x.n)] : '#c9c9c9'}"></i>${SHORT(x.n)}</td><td class="${uc(x.r)}">${fp(x.r)}%</td><td class="${x.n === 'IHSG' ? '' : uc(x.ex)}">${x.n === 'IHSG' ? '—' : fp(x.ex) + ' pp'}</td><td>${fp(x.dd)}%</td><td>${x.up.toFixed(0)}%</td><td>${x.su == null ? '—' : x.su + ' of ' + x.sn}</td><td class="up">${fp(x.best[0])}% <small style="color:var(--text-3)">${dl(x.best[1])}</small></td><td class="dn">${fp(x.worst[0])}% <small style="color:var(--text-3)">${dl(x.worst[1])}</small></td>`;
+  $('#t1').innerHTML = head(C1, W1, S.sort1, [{ k: 'r', d: -1 }]) + `<tbody>${rows.map(x => `<tr data-n="${x.n}" tabindex="0" class="${x.n === S.sel ? 'on' : ''}" aria-selected="${x.n === S.sel || S.extra.includes(x.n)}">${td(x)}</tr>`).join('')}</tbody><tfoot><tr>${td(ih)}</tr></tfoot>`;
+  $('#sts').textContent = `in view · ${dl(a)} – ${dl(b)} · Ctrl+click adds a sector`; note($('#n1'), S.sort1, C1, 1);
+}
+function stockRows() {
+  const [a, b] = view(), s = sec(), tot = s.stocks.reduce((q, k) => q + k.cap * k.lv[a], 0), sr = ret(s.lv, a, b);
+  return s.stocks.map(k => { const w = k.cap * k.lv[a] / tot * 100, r = ret(k.lv, a, b); return { k, t: k.t, ind: k.ind, close: k.px * k.lv[b] / k.lv[T - 1], d1: ret(k.lv, b - 1, b), r, c: r * w / 100, w, val: +k.val, vs: r - sr } });
+}
+function drawT2() {
+  const [a, b] = view(), q = S.q.trim().toUpperCase(), all = stockRows(), rows = sorted(all.filter(x => !q || x.t.includes(q) || x.k.name.toUpperCase().includes(q)), S.sort2, [{ k: 'c', d: -1 }], C2);
+  $('#t2').innerHTML = head(C2, W2, S.sort2, [{ k: 'c', d: -1 }], { close: `Close<br>${dl(b)}`, r: 'Return<br>in view' }) + `<tbody>${rows.map(x => { const pi = S.picks.indexOf(x.t);
+    return `<tr data-t="${x.t}" tabindex="0" class="${pi >= 0 ? 'on' : ''}"><td class="l"><b>${pi >= 0 ? `<i class="pk" style="background:${PC[pi]}"></i>` : ''}${x.t}</b><small>${x.k.name}</small></td><td class="l">${x.ind}</td><td>${Math.round(x.close).toLocaleString('en-US')}</td><td class="${uc(x.d1)}">${fp(x.d1)}%</td><td class="${uc(x.r)}">${fp(x.r)}%</td><td class="c ${uc(x.c)}"><b>${fp(x.c, 2)} pp</b></td><td>${x.w.toFixed(1)}%</td><td>Rp ${x.val.toFixed(1)}B</td><td class="${uc(x.vs)}">${fp(x.vs)} pp</td></tr>` }).join('') || `<tr><td colspan="9" class="l empty">No stock matches "${S.q}"</td></tr>`}</tbody>`;
+  $('#tbt').textContent = `Stocks in ${S.sel}`; $('#tbs').textContent = `${rows.length} of ${all.length} · in view ${dl(a)} – ${dl(b)}`; note($('#n2'), S.sort2, C2, 2);
+}
+function tables() { drawT1(); drawT2() }
+
+/* ---------- chart ---------- */
+const P = { L: 52, T: 10, R: 70, B: 24 };
+const cv = $('#cv'); let svg = null, hov = null;
+function series() {
+  const out = [], base = S.mode === 'ex' ? IH.lv : null, a0 = Math.round(Math.max(lo(), S.v.a));
+  const mk = (n, lv, kind, color) => ({ n, kind, color, y: i => ret(lv, a0, i) - (base ? ret(base, a0, i) : 0) });
+  if (!S.hide.other) SECTORS.filter(s => s.n !== S.sel && !S.extra.includes(s.n)).forEach(s => out.push(mk(s.n, s.lv, s.n === S.peekS ? 'peek' : 'other')));
+  S.extra.forEach((n, i) => out.push(mk(n, SECTORS.find(s => s.n === n).lv, 'xs', XC[i])));
+  if (!S.hide.ih) out.push(mk('IHSG', IH.lv, 'ih'));
+  sec().stocks.filter(k => S.picks.includes(k.t) || k.t === S.peekT).forEach(k => out.push(mk(k.t, k.lv, S.picks.includes(k.t) ? 'pick' : 'peekT', PC[S.picks.indexOf(k.t)] || 'var(--text-3)')));
+  out.push(mk(S.sel, sec().lv, 'sel'));
+  return out;
+}
+function yFit(ser) { const a = Math.max(lo(), Math.floor(S.v.a)), b = Math.min(hi, Math.ceil(S.v.b)); let mn = 0, mx = 0; for (const s of ser) for (let i = a; i <= b; i++) { const v = s.y(i); if (v < mn) mn = v; if (v > mx) mx = v } const p = (mx - mn) * .06 + .3; return { a: mn - p, b: mx + p } }
+function draw() {
+  const W = cv.clientWidth, H = cv.clientHeight, ser = series(); if (W < 50 || H < 50) return;
+  S.ty = S.yMan ? { ...S.yMan } : yFit(ser); if (!S.y) S.y = { ...S.ty };
+  const pw = W - P.L - P.R, ph = H - P.T - P.B, sp = S.v.b - S.v.a;
+  const X = i => P.L + (i - S.v.a) / sp * pw, Y = v => P.T + (1 - (v - S.y.a) / (S.y.b - S.y.a)) * ph;
+  const ia = Math.max(lo(), Math.floor(S.v.a)), ib = Math.min(hi, Math.ceil(S.v.b));
+  let o = `<defs><clipPath id="cp"><rect x="${P.L}" y="0" width="${pw}" height="${H - P.B}"/></clipPath></defs>`;
+  const st = [1, 2, 2.5, 5, 10, 20, 25, 50].find(s => (S.y.b - S.y.a) / s <= ph / 38) || 100;
+  for (let t = Math.ceil(S.y.a / st) * st; t <= S.y.b; t += st) o += `<line x1="${P.L}" x2="${W - P.R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t) < 1e-9 ? 'var(--text-3)' : 'var(--border)'}" stroke-width="1"/><text x="${P.L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax">${fp(t, st < 1 ? 1 : 0)}${S.mode === 'ex' ? '' : '%'}</text>`;
+  const step = Math.max(1, Math.ceil(sp / Math.max(1, pw / 90)));
+  for (let i = Math.ceil(ia / step) * step; i <= ib; i += step) { const x = X(i); if (x > P.L + 20 && x < W - P.R - 20) o += `<text x="${x}" y="${H - 7}" text-anchor="middle" class="ax">${dl(i)}</text>` }
+  o += '<g clip-path="url(#cp)">';
+  const sty = { other: 'stroke="#d4d4d4" stroke-width="1.1"', peek: 'stroke="#6b7280" stroke-width="2"', ih: 'stroke="var(--text-3)" stroke-width="1.4" stroke-dasharray="4 3"', pick: 'stroke-width="1.7"', peekT: 'stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="3 3"', sel: 'stroke="var(--text)" stroke-width="2.4"', xs: 'stroke-width="1.9"' };
+  const order = ['other', 'peek', 'ih', 'xs', 'peekT', 'pick', 'sel'];
+  for (const k of order) for (const s of ser.filter(s => s.kind === k)) { let d = ''; for (let i = ia; i <= ib; i++) d += (i === ia ? 'M' : 'L') + X(i).toFixed(1) + ' ' + Y(s.y(i)).toFixed(1); const hit = lgHit(s.n, k === 'sel' ? 'sel' : k === 'ih' ? 'ih' : k === 'other' || k === 'peek' ? 'other' : k, s.color); o += `<path d="${d}" fill="none" ${sty[k]}${k === 'pick' || k === 'xs' ? ` stroke="${s.color}"` : ''}${HL ? (hit ? ' style="stroke-width:3px"' : ' stroke-opacity=".14"') : ''}/>` }
+  o += '</g>';
+  const lab = ser.filter(s => s.kind !== 'other'); const ys = lab.map(s => ({ s, y: Y(s.y(ib)) })).sort((p, q) => p.y - q.y);
+  for (let i = 1; i < ys.length; i++) ys[i].y = Math.max(ys[i].y, ys[i - 1].y + 12);
+  ys.forEach(({ s, y }) => o += `<text x="${W - P.R + 6}" y="${y + 3.5}" class="ax" style="font-weight:${s.kind === 'sel' ? 700 : 600};fill:${s.kind === 'sel' ? 'var(--text)' : s.kind === 'pick' || s.kind === 'xs' ? s.color : 'var(--text-3)'}">${SHORT(s.n).slice(0, 11)}</text>`);
+  if (hov) { const i = Math.min(ib, Math.max(ia, Math.round(S.v.a + (hov.x - P.L) / pw * sp))), x = X(i);
+    o += `<line x1="${x}" x2="${x}" y1="${P.T}" y2="${H - P.B}" stroke="var(--text-3)" stroke-dasharray="3 3"/><line x1="${P.L}" x2="${W - P.R}" y1="${hov.y}" y2="${hov.y}" stroke="var(--text-3)" stroke-dasharray="3 3"/>`;
+    const v = S.y.a + (1 - (hov.y - P.T) / ph) * (S.y.b - S.y.a);
+    o += `<rect x="${x - 30}" y="${H - P.B + 3}" width="60" height="17" rx="3" fill="var(--text)"/><text x="${x}" y="${H - 7.5}" text-anchor="middle" style="fill:var(--surface);font-size:10.5px">${dl(i)}</text>`;
+    o += `<rect x="2" y="${hov.y - 9}" width="${P.L - 6}" height="17" rx="3" fill="var(--text)"/><text x="${P.L - 6}" y="${hov.y + 3.5}" text-anchor="end" style="fill:var(--surface);font-size:10.5px">${fp(v)}</text>`;
+    ser.filter(s => s.kind === 'sel' || s.kind === 'pick' || s.kind === 'xs').forEach(s => o += `<circle cx="${x}" cy="${Y(s.y(i))}" r="3.5" fill="${s.kind === 'sel' ? 'var(--text)' : s.color}" stroke="var(--surface)" stroke-width="1.5"/>`);
+    let near = null, nd = 7; ser.filter(s => s.kind === 'other' || s.kind === 'peek').forEach(s => { const d = Math.abs(Y(s.y(i)) - hov.y); if (d < nd) { nd = d; near = s } });
+    hov.near = near ? near.n : null; if (near) o += `<circle cx="${x}" cy="${Y(near.y(i))}" r="3.5" fill="#6b7280"/>`;
+    const tip = $('#tip'), list = ser.filter(s => s.kind !== 'other' || s.n === hov.near).sort((p, q) => q.y(i) - p.y(i));
+    tip.innerHTML = `<div class="d">${dly(i)} · since ${dl(Math.round(Math.max(lo(), S.v.a)))}</div>` + list.map(s => `<div class="r"><i class="${s.kind === 'ih' ? 'dd' : ''}" style="background:${s.kind === 'sel' ? 'var(--text)' : s.kind === 'pick' || s.kind === 'xs' ? s.color : s.kind === 'ih' ? 'none' : '#9ca3af'}"></i>${SHORT(s.n)}<b class="${uc(s.y(i))}">${fp(s.y(i))}${S.mode === 'ex' ? ' pp' : '%'}</b></div>`).join('') + (hov.near ? '<div class="d" style="margin:4px 0 0">Click to select ' + SHORT(hov.near) + '</div>' : '');
+    tip.hidden = false; const tw = tip.offsetWidth, th = tip.offsetHeight; tip.style.left = (hov.x + 16 + tw > W ? hov.x - tw - 16 : hov.x + 16) + 'px'; tip.style.top = Math.min(H - th - 4, Math.max(4, hov.y - th / 2)) + 'px';
+  } else $('#tip').hidden = true;
+  if (box) o += `<rect x="${Math.min(box.x0, box.x1)}" y="${P.T}" width="${Math.abs(box.x1 - box.x0)}" height="${ph}" fill="rgba(0,112,243,.08)" stroke="var(--accent)" stroke-width="1"/>`;
+  if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); cv.prepend(svg) }
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.innerHTML = o;
+  const zoomed = S.tgt.a > lo() + .5 || S.tgt.b < hi - .5 || !!S.yMan; $('#rz').hidden = !zoomed;
+  { const [va, vb] = view(); $('#chs').textContent = `rebased at ${dl(va)} · in view ${dl(va)} – ${dl(vb)}` }
+  $('#sub').textContent = `${S.sel} vs IHSG and the other sectors · ${S.per} · ${dly(lo())} – ${dly(hi)}`;
+  $('#cht').textContent = S.mode === 'ex' ? 'Return minus IHSG' : 'Cumulative return';
+  legend();
+  if (!S.raf && !inFrame && (Math.abs(S.ty.a - S.y.a) > .005 || Math.abs(S.ty.b - S.y.b) > .005)) kick();
+}
+/* legend hover = option 8, the standard (the user 2026-12-13: "8 aja"): pointing at a legend item draws its series thicker
+   on the chart and fades the other series and the other legend items; leaving the legend restores everything */
+let HL = null;
+function lgHit(name, kind, color) {
+  if (!HL) return true;
+  const [id, text] = HL, t = text.replace(/×/g, '').replace(/\s*\(.*\)\s*$/, '').replace(/ index$/, '').trim(), nm = String(name || '');
+  if (id === 'sz' || id === 'stk') return true;
+  if (id === 'ih' || /^IHSG/.test(t)) return kind === 'ih' || nm === 'IHSG';
+  if (id === 'm') return kind === 'ih';
+  if (id === 'b') return kind === 'thin';
+  if (id === 'u') return color === 'var(--up)';
+  if (id === 'd') return color === 'var(--down)';
+  if (id === 'o' || id === 'other') return kind === 'other' || kind === 'peek' || color === '#cfd3d8';
+  if (id === 'all') return nm === 'All stocks';
+  if (id === 'r') return kind === 'sel';
+  if (id === 'sel' && kind === 'sel') return true;
+  if (id.startsWith('p:')) return nm === id.slice(2);
+  return nm === t || (typeof SHORT === 'function' && SHORT(nm) === t) || (id === 's' && kind === 'sel');
+}
+(function () {
+  const lg = document.getElementById('lg'); if (!lg) return;
+  const set = b => { const v = b ? [b.dataset.lg, b.textContent] : null; if (JSON.stringify(v) === JSON.stringify(HL)) return; HL = v;
+    lg.querySelectorAll('.lgc').forEach(x => x.classList.toggle('dim', !!b && x !== b));
+    if (false) { CUR.view ? CUR.view.redraw() : CUR.redraw && CUR.redraw() } else if (typeof draw === 'function') draw() };
+  lg.addEventListener('mouseover', e => set(e.target.closest('[data-lg]')));
+  lg.addEventListener('mouseleave', () => set(null));
+})();
+function legend() {
+  const chip = (id, c, t, on, dash, rm) => `<button class="lgc" type="button" data-lg="${id}" aria-pressed="${on}"><i class="${dash ? 'd' : ''}" style="${dash ? '' : 'background:' + c}"></i>${t}${rm ? '<span class="rm">×</span>' : ''}</button>`;
+  const h = chip('sel', 'var(--text)', S.sel, true) + chip('ih', '', 'IHSG', !S.hide.ih, true) + chip('other', '#d4d4d4', 'Other sectors', !S.hide.other) + S.extra.map((n, i) => chip('x:' + n, XC[i], SHORT(n), true, false, true)).join('') + S.picks.map((t, i) => chip('p:' + t, PC[i], t, true, false, true)).join('');
+  const lg = $('#lg'); if (lg._h !== h) { lg._h = h; lg.innerHTML = h; if (HL) lg.querySelectorAll('.lgc').forEach(x => x.classList.toggle('dim', x.dataset.lg !== HL[0])) }
+}
+/* glide (C15): view and value axis chase their targets; a throw keeps moving with friction */
+const TAU = 70, YTAU = 50, FR = 4.5;
+function clampT() { const L = lo(), Hh = hi; let sp = Math.min(Hh - L, Math.max(5, S.tgt.b - S.tgt.a)); let a = Math.min(Math.max(L, S.tgt.a), Hh - sp); S.tgt = { a, b: a + sp } }
+function kick() { if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(frame) } }
+let inFrame = false;
+function frame(t) {
+  const dt = Math.min(50, t - S.last); S.last = t; S.raf = 0;
+  if (Math.abs(S.vel) > .0005) { S.tgt.a += S.vel * dt; S.tgt.b += S.vel * dt; S.vel *= Math.exp(-FR * dt / 1000); clampT(); if (S.tgt.a <= lo() || S.tgt.b >= hi) S.vel = 0 } else S.vel = 0;
+  const k = 1 - Math.exp(-dt / TAU), ky = 1 - Math.exp(-dt / YTAU);
+  S.v.a += (S.tgt.a - S.v.a) * k; S.v.b += (S.tgt.b - S.v.b) * k;
+  if (S.ty) { S.y.a += (S.ty.a - S.y.a) * ky; S.y.b += (S.ty.b - S.y.b) * ky }
+  inFrame = true; draw(); inFrame = false;
+  const moving = S.vel || Math.abs(S.tgt.a - S.v.a) > .002 || Math.abs(S.tgt.b - S.v.b) > .002 || (S.ty && (Math.abs(S.ty.a - S.y.a) > .005 || Math.abs(S.ty.b - S.y.b) > .005));
+  if (moving) { cv.dataset.glide = '1'; S.raf = requestAnimationFrame(frame) }
+  else { S.v = { ...S.tgt }; S.y = { ...S.ty }; delete cv.dataset.glide; inFrame = true; draw(); inFrame = false; tables() }
+}
+function goTo(a, b) { S.vel = 0; S.tgt = { a, b }; clampT(); kick() }
+const reset = () => { S.yMan = null; goTo(lo(), hi) };
+const idxAt = x => S.v.a + (x - P.L) / (cv.clientWidth - P.L - P.R) * (S.v.b - S.v.a);
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left, sp = S.tgt.b - S.tgt.a, pw = cv.clientWidth - P.L - P.R;
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const d = (e.shiftKey ? e.deltaY : e.deltaX) / pw * sp; S.tgt.a += d; S.tgt.b += d; clampT(); S.vel = 0; return kick() }
+  const f = e.ctrlKey ? Math.exp(Math.max(-25, Math.min(25, e.deltaY)) * .01) : Math.pow(1.18, Math.max(-300, Math.min(300, e.deltaY)) / 100), c = S.tgt.a + (x - P.L) / pw * sp;
+  S.vel = 0; S.tgt = { a: c - (c - S.tgt.a) * f, b: c + (S.tgt.b - c) * f }; clampT(); kick() }, { passive: false });
+let drag = null, box = null, ax = null;
+cv.addEventListener('pointerdown', e => { if (e.button) return; cv.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect(), x = e.clientX - r.left;
+  const y = e.clientY - r.top, W = cv.clientWidth, H = cv.clientHeight;
+  if (x < P.L) { ax = { k: 'y', p0: y, r0: { ...(S.yMan || S.y) } }; return }
+  if (y > H - P.B && x < W - P.R) { ax = { k: 'x', p0: x, a: S.tgt.a, b: S.tgt.b }; return }
+  if (e.ctrlKey || e.metaKey) { box = { x0: x, x1: x }; return } drag = { x0: x, x: x, a: S.tgt.a, b: S.tgt.b, t: performance.now(), v: 0, moved: false }; S.vel = 0 });
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (ax) { hov = null;
+    if (ax.k === 'y') { const f = Math.exp((ax.p0 - y) / 160), c = (ax.r0.a + ax.r0.b) / 2, h = (ax.r0.b - ax.r0.a) / 2 / f; S.yMan = { a: c - h, b: c + h }; S.y = { ...S.yMan } }
+    else { const f = Math.exp((x - ax.p0) / 200), c = (ax.a + ax.b) / 2, h = (ax.b - ax.a) / 2 / f; S.tgt = { a: c - h, b: c + h }; clampT(); S.v = { ...S.tgt } }
+    return draw() }
+  cv.style.cursor = x < P.L ? 'ns-resize' : (y > cv.clientHeight - P.B && x < cv.clientWidth - P.R) ? 'ew-resize' : '';
+  if (box) { box.x1 = x; hov = null; return draw() }
+  if (drag) { const pw = cv.clientWidth - P.L - P.R, d = (drag.x0 - x) / pw * (drag.b - drag.a); if (Math.abs(x - drag.x0) > 3) { drag.moved = true; cv.classList.add('pan') }
+    const now = performance.now(), dtt = now - drag.t; if (dtt > 0) drag.v = .6 * ((drag.x - x) / pw * (drag.b - drag.a) / dtt) + .4 * drag.v; drag.t = now; drag.x = x;
+    if (drag.moved) { S.tgt = { a: drag.a + d, b: drag.b + d }; clampT(); hov = null; S.v = { ...S.tgt }; kick(); return } }
+  hov = { x, y: Math.min(cv.clientHeight - P.B, Math.max(P.T, y)) }; draw() });
+cv.addEventListener('pointerup', e => { cv.classList.remove('pan'); if (ax) { const k = ax.k; ax = null; if (k === 'x') tables(); return }
+  if (box) { const a = idxAt(Math.min(box.x0, box.x1)), b = idxAt(Math.max(box.x0, box.x1)); const w = Math.abs(box.x1 - box.x0); box = null; if (w >= 8) goTo(a, b); else draw(); return }
+  if (drag) { const d = drag; drag = null; if (!d.moved) { if (hov && hov.near) select(hov.near); return } if (performance.now() - d.t < 80) { S.vel = d.v; kick() } else kick() } });
+cv.addEventListener('pointerleave', () => { if (!drag && !box) { hov = null; draw() } });
+cv.addEventListener('dblclick', e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left; if (x < P.L) { S.yMan = null; draw(); kick(); return } S.yMan = null; reset() });
+cv.addEventListener('keydown', e => { const sp = S.tgt.b - S.tgt.a, c = (S.tgt.a + S.tgt.b) / 2;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = (e.key === 'ArrowLeft' ? -1 : 1) * sp * .1; goTo(S.tgt.a + d, S.tgt.b + d) }
+  else if (e.key === '+' || e.key === '=') goTo(c - sp * .4, c + sp * .4); else if (e.key === '-') goTo(c - sp * .6, c + sp * .6); else if (e.key === '0') reset(); else return; e.preventDefault() });
+$('#rz').onclick = reset;
+$('#lg').onclick = e => { const b = e.target.closest('[data-lg]'); if (!b) return; const id = b.dataset.lg;
+  if (id === 'ih' || id === 'other') S.hide[id] = !S.hide[id]; else if (id.startsWith('p:')) S.picks = S.picks.filter(t => t !== id.slice(2)); else if (id.startsWith('x:')) S.extra = S.extra.filter(n => n !== id.slice(2)); else return; draw(); tables() };
+
+/* ---------- selections ---------- */
+function addSector(n) { if (!SECTORS.some(s => s.n === n) || n === S.sel) return; const i = S.extra.indexOf(n); if (i >= 0) S.extra.splice(i, 1); else { if (S.extra.length >= 4) S.extra.shift(); S.extra.push(n) } draw(); drawT1() }
+function select(n) { if (!SECTORS.some(s => s.n === n) || n === S.sel) return; S.extra = S.extra.filter(x => x !== n); S.sel = n; S.picks = []; S.peekS = null; S.q = ''; $('#q').value = ''; draw(); tables() }
+function togglePick(t) { const i = S.picks.indexOf(t); if (i >= 0) S.picks.splice(i, 1); else { if (S.picks.length >= 4) S.picks.shift(); S.picks.push(t) } draw(); drawT2() }
+function bindTable(id, onRow, onPeek, cols, widths, key, redraw) {
+  const tw = $('#tw' + id), guide = document.createElement('div'); guide.className = 'crg'; guide.hidden = true; tw.appendChild(guide);
+  let rz = null;
+  const edge = e => { const ths = [...tw.querySelectorAll('th')]; for (let i = 0; i < ths.length; i++) { const r = ths[i].getBoundingClientRect(); if (Math.abs(e.clientX - r.right) <= 5) return { i, r } } return null };
+  tw.addEventListener('pointermove', e => { if (rz) { const w = Math.max(48, rz.w + e.clientX - rz.x); widths[rz.i] = w; tw.querySelectorAll('col')[rz.i].style.width = w + 'px'; place(rz.i); return }
+    const h = edge(e); tw.classList.toggle('rz', !!h); if (h) place(h.i); else guide.hidden = true;
+    const tr = e.target.closest('tbody tr[data-n],tbody tr[data-t]'); onPeek(tr && !h ? (tr.dataset.n || tr.dataset.t) : null) });
+  const place = i => { const th = tw.querySelectorAll('th')[i], tr = tw.getBoundingClientRect(), r = th.getBoundingClientRect(); guide.style.left = (r.right - tr.left + tw.scrollLeft) + 'px'; guide.style.top = tw.scrollTop + 'px'; guide.style.height = tw.clientHeight + 'px'; guide.hidden = false };
+  tw.addEventListener('pointerleave', () => { if (!rz) { guide.hidden = true; tw.classList.remove('rz'); onPeek(null) } });
+  tw.addEventListener('pointerdown', e => { const h = edge(e); if (!h) return; e.preventDefault(); tw.setPointerCapture(e.pointerId); rz = { i: h.i, x: e.clientX, w: widths[h.i] } });
+  tw.addEventListener('pointerup', () => { if (rz) { rz.done = performance.now(); setTimeout(() => (rz = null), 0) } });
+  tw.addEventListener('dblclick', e => { const h = edge(e); if (h) { widths[h.i] = cols[h.i].w; redraw() } });
+  tw.addEventListener('click', e => { if (rz || tw.classList.contains('rz')) return; const th = e.target.closest('th');
+    if (th) { S[key] = sortClick(S[key], th.dataset.k, e.shiftKey, cols); return redraw() }
+    const tr = e.target.closest('tbody tr[data-n],tbody tr[data-t]'); if (tr) onRow(tr.dataset.n || tr.dataset.t, e.ctrlKey || e.metaKey) });
+  tw.addEventListener('keydown', e => { const tr = e.target.closest('tbody tr'), th = e.target.closest('th');
+    if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); S[key] = sortClick(S[key], th.dataset.k, e.shiftKey, cols); redraw(); tw.querySelector(`th[data-k="${th.dataset.k}"]`).focus() }
+    if (!tr) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const k = tr.dataset.n || tr.dataset.t; onRow(k, e.ctrlKey || e.metaKey); tw.querySelector(`tr[data-${tr.dataset.n ? 'n' : 't'}="${k}"]`)?.focus() }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); (e.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling)?.focus() } });
+}
+bindTable(1, (n, ctrl) => (ctrl ? addSector(n) : select(n)), n => { if (S.peekS !== n) { S.peekS = n === S.sel ? null : n; draw() } }, C1, W1, 'sort1', drawT1);
+bindTable(2, t => togglePick(t), t => { if (S.peekT !== t) { S.peekT = S.picks.includes(t) ? null : t; draw() } }, C2, W2, 'sort2', drawT2);
+document.addEventListener('click', e => { const c = e.target.closest('[data-clr]'); if (!c) return; S['sort' + c.dataset.clr] = []; c.dataset.clr === '1' ? drawT1() : drawT2() });
+$('#q').oninput = e => { S.q = e.target.value; drawT2() };
+$('#q').onkeydown = e => { if (e.key === 'Escape' && S.q) { e.stopPropagation(); e.target.value = S.q = ''; drawT2() } };
+
+/* ---------- controls ---------- */
+$('#per').innerHTML = PER.map(([p]) => `<button data-v="${p}" class="${p === S.per ? 'on' : ''}">${p}</button>`).join('');
+$('#per').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.per = b.dataset.v; $('#per').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); goTo(lo(), hi) };
+$('#mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.v; $('#mode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); kick() };
+
+/* ---------- splitters: left|right and chart/table (drag, arrows, double-click resets) ---------- */
+const wb = $('#wb'), rt = $('#rt'); const DEF = { get lw() { return Math.max(340, (wb.clientWidth - 7) * .9 / 2.1) } };
+let lw = 0, chh = null;
+const setLW = v => { lw = Math.max(340, Math.min(wb.clientWidth - 480, v)); wb.style.setProperty('--lw', lw + 'px'); $('#g1').setAttribute('aria-valuenow', Math.round(lw)) };
+const setCH = v => { const H = rt.clientHeight - 7; chh = Math.max(150, Math.min(H - 120, v)); rt.style.setProperty('--chh', chh + 'px'); $('#g2').setAttribute('aria-valuenow', Math.round(chh)); 0 };
+function splitter(g, get, set, axis, def) {
+  g.addEventListener('pointerdown', e => { e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); const p0 = axis === 'x' ? e.clientX : e.clientY, v0 = get();
+    const mv = ev => { set(v0 + (axis === 'x' ? ev.clientX : ev.clientY) - p0); onSize() }, up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up) };
+    g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up) });
+  g.addEventListener('dblclick', () => { set(def()); onSize() });
+  g.addEventListener('keydown', e => { const k = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (k) { e.preventDefault(); set(get() + k * (e.shiftKey ? 60 : 16)); onSize() } if (e.key === 'Home') { set(def()); onSize() } });
+}
+splitter($('#g1'), () => lw, setLW, 'x', () => DEF.lw);
+splitter($('#g2'), () => chh ?? (rt.clientHeight - 7) / 2, setCH, 'y', () => (rt.clientHeight - 7) / 2);
+/* Enlarge table: the table fills the whole right panel, no chart left (the user 2026-12-13); again = the chart back */
+$('#big').onclick = () => { const on = rt.classList.toggle('tfull'); $('#big').textContent = on ? 'Show chart' : 'Enlarge table'; $('#big').setAttribute('aria-pressed', on); onSize() };
+let sizeRaf = 0; function onSize() { if (sizeRaf) return; sizeRaf = requestAnimationFrame(() => { sizeRaf = 0; draw() }) }
+new ResizeObserver(onSize).observe(cv);
+
+/* ---------- the window: moved by its title band, resized from its corner, closed by × or Escape ---------- */
+const win = $('#win'); let wx = 0, wy = 0;
+$('#wh').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const x0 = e.clientX - wx, y0 = e.clientY - wy; $('#wh').setPointerCapture(e.pointerId);
+  const mv = ev => { wx = ev.clientX - x0; wy = ev.clientY - y0; win.style.transform = `translate(${wx}px,${wy}px)` }, up = () => { $('#wh').removeEventListener('pointermove', mv) };
+  $('#wh').addEventListener('pointermove', mv); $('#wh').addEventListener('pointerup', up, { once: true }) });
+$('#wh').addEventListener('dblclick', () => { wx = wy = 0; win.style.transform = '' });
+$('#corner').addEventListener('pointerdown', e => { e.preventDefault(); const c = $('#corner'); c.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, w0 = win.offsetWidth, h0 = win.offsetHeight;
+  const mv = ev => { win.style.width = Math.max(900, w0 + ev.clientX - x0) + 'px'; win.style.height = Math.max(560, h0 + ev.clientY - y0) + 'px'; setLW(lw); if (chh) setCH(chh) };
+  c.addEventListener('pointermove', mv); c.addEventListener('pointerup', () => c.removeEventListener('pointermove', mv), { once: true }) });
+const close = () => { win.hidden = true; $('#reopen').hidden = false }, open = () => { win.hidden = false; $('#reopen').hidden = true; onSize(); $('#cv').focus() };
+$('#cls').onclick = close; $('#reopen').onclick = open; addEventListener('keydown', e => { if (e.key === 'Escape' && !win.hidden) close() });
+
+S.v = { a: lo(), b: hi }; S.tgt = { ...S.v }; setLW(DEF.lw); draw(); tables();
+
+/* the chart's focus ring shows only when it was reached with Tab, never after a click (the user 2026-12-13: a black border appeared on click) */
+addEventListener('keyup', e => { if (e.key !== 'Tab') return; const cv = document.getElementById('cv'); if (cv) cv.classList.toggle('kf', document.activeElement === cv) });
+document.addEventListener('pointerdown', () => { const cv = document.getElementById('cv'); if (cv) cv.classList.remove('kf') }, true);
+</script>
+</body></html>
