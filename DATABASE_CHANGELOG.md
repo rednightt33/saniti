@@ -1,5 +1,26 @@
 # Database changelog
 
+## 2026-12-14 — EXEC-IDX-REDIS-PILOT 1.3 and 1.11: the live worker's read-only role and login, and `price_scale_break`, applied on dev
+
+The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, step 1 of the beta deploy of tahap 1).
+
+- **Migrations** (orc-test-runner, `scripts/onboarding/migration_job.py`, both files in order): DRYRUN job `6d1c86f4`
+  (both bodies OK, rolled back), APPLY job `39dd1b47`:
+  - `20261210_100_idx_live_reader.sql` (sha256 `81c33711…`): NOLOGIN role `idx_live_reader`, SELECT on
+    `IDX_Stock_Universe`, `Price_Stock_Indonesia_IDX` and `price_stock_idx_intraday` only; its own check passed (no
+    other relation readable, PUBLIC grants counted).
+  - `20261211_100_price_scale_break.sql` (sha256 `f11dac5f…`; its header corrected before the apply: idx-intraday-cron is
+    not held, the user's "UD203 ya", register UD221): table `public.price_scale_break`, one `Table_Catalog` row and 11
+    `Column_Catalog` rows. Expand-only: the live site's older code never reads it.
+  - Probes: as `idx_live_reader` 951 universe rows and BBCA's daily prices to 2026-12-11; `Table_Catalog` refused
+    (`InsufficientPrivilege`); `price_scale_break` 0 rows.
+- **Login** `idx_redis_worker_login` (job `b22edc2d`, `scripts/provision_idx_redis_worker_login.py`; its password is the
+  worker's Railway variable, passed to the job as a reference, never printed): member of `idx_live_reader` only, LOGIN,
+  connection limit 3, `default_transaction_read_only=on`, `statement_timeout=30s`; the script's check: it reaches exactly
+  3 relations. Read back with pgweb.
+- **Not yet:** `DATABASE_SCHEMA.md` is refreshed after the market hours of 2026-12-14 (`scripts/sync_database_schema.py`
+  reads the large tables; not run before the open).
+
 ## 2026-12-13 — EXEC-PG-EVICT: `public.evict_file_cache()` (migration 20261212_050), applied on dev
 
 - **The user's words (2026-12-13):** "Ok" to the three-step release asked with context (the migration, `main` for

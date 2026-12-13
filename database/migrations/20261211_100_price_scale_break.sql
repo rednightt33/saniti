@@ -3,8 +3,9 @@
 -- TradingView answers each day (price_update.check_scale_breaks). A split, bonus share or rights issue that TradingView
 -- applies to its history leaves the stored bars before it on another scale (ERRORS D22); the check names the ratio and
 -- the newest bar on the old scale. terminal-publisher lists the open breaks in the daily "Basis harga lawan data broker"
--- Telegram (publisher.basis_attention); idx-intraday-cron holds the stock's intraday bars until it is pulled again
--- (UPDATE_TABLE.md part C). Expand-only: older code never reads it.
+-- Telegram (publisher.basis_attention), and the stock's history is pulled again with the user's go (UPDATE_TABLE.md
+-- part C); idx-intraday-cron is not held (the user's "UD203 ya", notify only: EXEC.md register UD221). Expand-only:
+-- older code never reads it.
 -- Rollback: DROP TABLE public.price_scale_break; DELETE the catalog rows below.
 BEGIN;
 
