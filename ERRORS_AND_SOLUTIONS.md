@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M673 — Terminal Broker inventory: dragging its Y axis no longer changes the scale both ways, and a double-click does not give it back (found 2026-12-13 on `main` `4b3f1fa7`; OPEN, cause not verified; asked as UD232)
+### M673 — Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag (found 2026-12-13 on `main` `4b3f1fa7`; fixed on the branch in `5386da09`, not deployed, tested by its author only; UD232 = A)
 
 - **Symptom:** `verification/terminal_api/terminal_look/look_check11.mjs` fails its UD188 item "inv Y axis (d1440)" and
   "(d1152)": "a drag down and up both change the scale, a double-click gives it back"; the axis labels read
@@ -8999,9 +8999,26 @@ in its staleness check.
   So it is not the check reading too early. The panel's default is `home` with `IZ.autoNow` as its y range
   (`apps/edge-bff/terminal/src/app/broker.ts`, its `dateZoom` call; `apps/edge-bff/shared/chart-zoom.ts` `ondblclick`).
   Which of the two does not hold has not been read yet.
+- **Verified cause (2026-12-14, a probe on the built Terminal):** the double-click reaches the panel and the shared
+  module starts a glide back to the default, but the glide is dropped on its first frame: the module keeps the window
+  object it saw last (`apps/edge-bff/shared/chart-zoom.ts`, the glide's `ref`), and a different object counts as new data
+  that stops a glide (`gl.z()`). The inventory panel puts a new window object in place on each drawing while it follows
+  the chart (`apps/edge-bff/terminal/src/app/broker.ts`, `IZ.z = { ...IZ.base, ... }`); a drag works because it writes to
+  the current object directly. A second double-click worked (the reference had caught up): `−6M −4M −2M 0` then `−5M 0`.
+  The rule "a new window object stops the glide" is right for a glide already running, wrong for one started after the
+  object changed.
+- **Class:** every chart of the shared module (`dateZoom`, `scatterZoom`) whose page replaces its window object between
+  gestures: the Terminal's right panels, the Sector windows, Overview, Broker P&L, Leaderboard; any glide (a double-click,
+  the reset, a wheel step, a Ctrl box, a throw) as its first gesture after such a drawing. Not this class: the
+  lightweight-charts charts (`shared/smooth-nav.ts`, their own view).
+- **Solution (`5386da09`, the module's layer):** `glideTo` and `glideThrow` take the window the chart holds now (`g.z()`)
+  before they set their target, so a glide started after a new window object runs on it; a glide already running still
+  stops for new data. Checked: the probe (the first double-click gives `−5M 0` back), `look_check11.mjs` PASS (its UD188
+  inventory items at 1440 and 1152 included), vitest Terminal 1,359 and the Sector, Overview, Leaderboard, Broker P&L and
+  Radar suites pass (the backtest suite's 8 failures are the same without this change in this container).
 - **Class:** every value axis of a Terminal panel that is dragged by hand and given back by a double-click (Broker
   inventory, Institutional vs Retail, the Flow panes) once the smooth axis owns its scale.
-- **Status:** OPEN; not this session's change and not touched by it; the user asked whether to bisect and fix (UD232).
+- **Status:** fixed on the branch in `5386da09`, not deployed (a push of `main` deploys the beta: the user's confirmation), tested by its author only.
 
 ### M672 — The Terminal's live candle check failed on every run three days after its data, whatever the code (found 2026-12-13; fixed in `9c6c3b2f`, on the beta since 2026-12-14 (`31e12954`), tested by its author only)
 

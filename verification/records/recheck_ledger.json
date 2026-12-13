@@ -22295,6 +22295,31 @@
    "author_test": "live_check.mjs on the merged build 2026-12-13 (real BBRI/IHSG data in the scratchpad, not in Git): PASS, rebuild 64 ms daily and 30 ms 15M; with Playwright's clock instead, the timing marks were empty (rejected)",
    "recheck_action": "Run live_check.mjs on a fresh build today and on a day later than three days after the data: both PASS; check that the timing marks (buildMs) are reported; look for another check that serves fixed-date data through an endpoint filtered by the page's own clock.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M668"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-SMOOTH-ALL",
+   "runs_on": "branch",
+   "key": "errors/M673",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: panel kanan (smooth, CHART_INTERACTIONS C15)",
+   "finding_id": "M673",
+   "title": "Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag",
+   "finding": "ERRORS M673 symptom: look_check11.mjs UD188 'inv Y axis' (d1440, d1152) on main 4b3f1fa7: after a drag down and a drag up of the Broker inventory's Y axis, a double-click left the scale as the drag left it (ticks '-6M -4M -2M 0' instead of the first '-5M 0'); the Institutional vs Retail and Foreign x Domestic axes gave it back.",
+   "errors": [
+    "M673"
+   ],
+   "fix_commits": [
+    "5386da09"
+   ],
+   "fix_note": "apps/edge-bff/shared/chart-zoom.ts glideTo and glideThrow: g.z() before the target",
+   "author_test": "probe on the built Terminal (scratchpad m673/probe.mjs): first double-click -5M 0; look_check11.mjs PASS; vitest Terminal 1359 and Sector, Overview, Leaderboard, Broker P&L, Radar pass",
+   "recheck_action": "Repeat the drag down, drag up and double-click on the Broker inventory Y axis on a fresh build (look_check11 UD188 inv items) and on every other chart of dateZoom and scatterZoom (Sector windows XW checks, Overview, Broker P&L, Leaderboard): the first glide after a redraw reaches its target; a glide running when new data arrives still stops.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M668"
   }
  ]
 }
