@@ -20,6 +20,8 @@ import { $, $$, esc, na, scrollCues, sortLine, sortTh, sortWire, tipHide } from 
 import { W } from './words.ts';
 import { fitTouch } from './touch.ts';
 import { closeExpandWindow, expandWindowOpen, openExpandWindow } from '../../shared/expand-window.ts';
+import { openXv } from './xv.ts';
+import { XV_WINDOWS } from './xv-all.ts';
 
 export interface WindowHost {
   ctx(S: State, win: boolean, redraw: () => void): Ctx & { alive: boolean };
@@ -33,6 +35,9 @@ export const windowOpen = () => expandWindowOpen();
    file lays out what the window shows in its body and lays it out again on each size (UI_TABLES_LAYOUT.md L3). A control
    a card puts in its title row for the window (`data-tool`, "Open TICK in Terminal") goes to the frame's tools slot. */
 export function openWindow(card: Card, page: Ctx, host: WindowHost, from: HTMLElement | null) {
+  // EXEC-SECTOR-WINDOWS (go user 2026-12-13): a card with a window of the final mockups opens it (xv.ts); the others keep this one
+  const xd = XV_WINDOWS[card.id];
+  if (xd) { openXv(xd, page, host, from, card.id); return }
   const S = cloneState(page.S); S.dS = []; S.dQ = '';
   // side by side from 1096 px, the frame of a 1152 px screen beside the 56 px rail (user 2026-11-27, UD80 "oke dgn
   // rekomendasi"; was 1100, so every window of a 1152 screen stacked: check 2 OV2-2)

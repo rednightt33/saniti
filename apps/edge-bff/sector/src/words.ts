@@ -444,5 +444,23 @@ export const W = {
     dists: (a: string, b: string) => `Close vs EMA50 ${a} · EMA200 ${b}`,
     foot: (lab: string) => `Distance = close vs EMA · status uses ${lab}, the “% above” of Breadth vs price · ${tap('click', 'tap')} a stock to open it in the Terminal`,
   },
+  /* EXEC-SECTOR-WINDOWS (go user 2026-12-13): the expand windows (xv*.ts) */
+  xv: {
+    drag: tap('Drag to resize · double-click for the first size', 'Drag to resize · double-tap for the first size'),
+    enlarge: 'Enlarge table', showChart: 'Show chart',
+    clickLine: tap('Click = choose · Ctrl or Cmd click = compare', 'Tap = choose'),
+    zoomIndustry: tap('Click = zoom into the industry · Ctrl or Cmd click = add', 'Tap = zoom into the industry'),
+    noStocks: 'The stocks of this sector are not published yet.',
+    exampleStocks: 'The stocks are not part of the example. Sign in or upgrade to see them.',
+    ctrlAdds: tap('click = choose · Ctrl or Cmd click = compare', 'tap = choose'),
+    cellAdds: tap('click a cell = sector + horizon · Ctrl or Cmd click adds', 'tap a cell = sector + horizon'),
+    indAdds: tap('click = show · Ctrl or Cmd click adds an industry', 'tap = show'),
+    inView: (n: number, all: number) => `${n} of ${all} in the chart's view`,
+    nOf: (n: number, all: number) => `${n} of ${all}`,
+    basket: (lab: string, r: string, ix: string) => `Basket weighted by ${lab}: ${r} · official index ${ix}`,
+    dayWeights: (d: string) => `weights of ${d} (the history comes with the next publication)`,
+    pick: tap('Click = select · again or Esc clears', 'Tap = select · again clears'),
+    show: 'Show', period: 'Period', lt: { stats: 'Period statistics' },
+  },
 };
 export const fmtDate = dateLabel;

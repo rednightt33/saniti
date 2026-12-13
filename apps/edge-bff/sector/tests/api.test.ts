@@ -31,7 +31,8 @@ describe('the files in the contract\'s shapes (CONTRACT section 3; made-up fixtu
     expect(Object.keys(series.industry[meta.industries[0].name]).sort()).toEqual(['level', 'members']);
     expect(Object.keys(day.stocks).sort()).toEqual(['above_ema200', 'above_ema50', 'close', 'd_ema200', 'd_ema50', 'days200', 'days50', 'i', 'r1d', 'r1m', 'r3m', 'r5d', 'since200', 'since50', 'volume', 'weight']);
     const st = F.files['sector-stocks-idxfinance'];
-    expect(Object.keys(st).sort()).toEqual(['close', 'dates', 'schema', 'sector', 'ticker']);
+    // CONTRACT 3.4 amended (EXEC-SECTOR-WINDOWS SW1 A): each member's weight share per date, its raw weight and the basis
+    expect(Object.keys(st).sort()).toEqual(['close', 'dates', 'raw_weight', 'schema', 'sector', 'ticker', 'weight', 'weight_basis', 'weight_fn', 'weight_label']);
     for (const name of Object.keys(F.files)) expect(name).toMatch(/^[a-z0-9][a-z0-9_-]{0,31}$/);   // terminal-api's name rule (3.4 amended)
   });
 });

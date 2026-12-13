@@ -509,3 +509,63 @@ export function makeData(meta: Meta, series: Series, day: Day): Data {
     industries: sec => indOf.get(sec) || [],
   };
 }
+
+/* ===================== EXEC-SECTOR-WINDOWS: a sector's basket and each stock's contribution =====================
+   SECTOR_FORMULAS.md section 3 (the user 2026-12-13, "SW1 A"): over the sessions a..b of the series, a stock's weight at the
+   start is its share of the sector's weight on session a (CONTRACT 3.4 `weight`), renormalised over the members with a
+   close on a and on b; the basket return is the sum of share x return and a stock's contribution its share x return, so
+   the contributions add up to the basket return. A file without the shares (an older publication) takes the day file's
+   weights of the page's date instead (`from` = 'day'), and the page says so. */
+export interface Contribution { t: string; s: number; r: number; c: number }
+export interface Basket { rows: Map<string, Contribution>; ret: N; from: 'history' | 'day' | 'none' }
+export function basket(f: StocksFile, dates: string[], a: number, b: number, dayWeight?: (t: string) => N): Basket {
+  const ix = new Map(f.dates.map((d, i) => [d, i])), ia = ix.get(dates[a]), ib = ix.get(dates[b]);
+  const rows = new Map<string, Contribution>();
+  if (ia == null || ib == null) return { rows, ret: null, from: 'none' };
+  const hist = Array.isArray(f.weight) && f.weight.length === f.ticker.length;
+  const from: Basket['from'] = hist ? 'history' : dayWeight ? 'day' : 'none';
+  const parts: { t: string; w: number; r: number }[] = [];
+  f.ticker.forEach((t, k) => {
+    const c = f.close[k], p0 = c?.[ia], p1 = c?.[ib];
+    if (!fin(p0) || !fin(p1) || p0 <= 0) return;
+    const w = hist ? f.weight![k]?.[ia] : dayWeight ? dayWeight(t) : null;
+    if (!fin(w) || w <= 0) return;
+    parts.push({ t, w, r: (p1 / p0 - 1) * 100 });
+  });
+  const tot = parts.reduce((q, x) => q + x.w, 0);
+  if (!tot) return { rows, ret: null, from };
+  let ret = 0;
+  for (const x of parts) { const s = (x.w / tot) * 100, c = (s * x.r) / 100; ret += c; rows.set(x.t, { t: x.t, s, r: x.r, c }) }
+  return { rows, ret, from };
+}
+/** a stock's closes on the series dates (the sector file's dates may be the same publication's: aligned by date) */
+export function closesOn(f: StocksFile, dates: string[], t: string): N[] {
+  const k = f.ticker.indexOf(t); if (k < 0) return dates.map(() => null);
+  const ix = new Map(f.dates.map((d, i) => [d, i])), row = f.close[k] || [];
+  return dates.map(d => { const i = ix.get(d); return i == null ? null : row[i] ?? null });
+}
+/** label placement (CHART_INTERACTIONS.md C10, the user 2026-12-13 "agar tulisan tidak tumpang tindih"): the chosen labels
+    first, then the larger dots; each takes the first of eight places around its dot that touches no placed label and no
+    other dot inside `bounds`; a chosen label always shows (on its right), another with no free place is left out */
+export interface LabelIn { x: number; y: number; r: number; text: string; strong: boolean; w: number }
+export interface LabelOut { i: number; x: number; y: number }
+export function placeLabels(items: LabelIn[], bounds: { x0: number; y0: number; x1: number; y1: number }): LabelOut[] {
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = [], out: LabelOut[] = [];
+  const dots = items.map(d => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
+  const hit = (b: typeof placed[0], list: typeof placed) => list.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+  items.map((d, i) => ({ d, i })).sort((a, b) => Number(b.d.strong) - Number(a.d.strong) || b.d.r - a.d.r).forEach(({ d, i }) => {
+    const w = d.w, h = 13, g = d.r + 4;
+    const cand: [number, number][] = [[g, -h / 2], [-g - w, -h / 2], [-w / 2, -g - h], [-w / 2, g], [g * 0.7, -g * 0.7 - h], [g * 0.7, g * 0.7], [-g * 0.7 - w, -g * 0.7 - h], [-g * 0.7 - w, g * 0.7]];
+    const others = dots.filter((_, j) => j !== i);
+    let box = null as typeof placed[0] | null;
+    for (const [dx, dy] of cand) {
+      const b = { x0: d.x + dx, y0: d.y + dy, x1: d.x + dx + w, y1: d.y + dy + h };
+      if (b.x0 < bounds.x0 || b.x1 > bounds.x1 || b.y0 < bounds.y0 || b.y1 > bounds.y1) continue;
+      if (!hit(b, placed) && !hit(b, others)) { box = b; break }
+    }
+    if (!box && d.strong) box = { x0: d.x + g, y0: d.y - h / 2, x1: d.x + g + w, y1: d.y + h / 2 };
+    if (!box) return;
+    placed.push(box); out.push({ i, x: box.x0, y: box.y0 + 10 });
+  });
+  return out;
+}

@@ -98,7 +98,12 @@ export function buildFiles(src) {
   }
   for (const x of sectors) {
     const ms = S.filter(s => s.sec === x.name);
-    files[`sector-stocks-${x.index.toLowerCase()}`] = { schema: 1, sector: x.name, dates: D, ticker: ms.map(s => s.t), close: ms.map(s => s.close) };
+    // EXEC-SECTOR-WINDOWS (CONTRACT 3.4 as amended 2026-12-13): each member's weight and its share of the sector's weight per date
+    const tot = D.map((_, i) => ms.reduce((q, s) => q + (s.w[i] > 0 ? s.w[i] : 0), 0));
+    files[`sector-stocks-${x.index.toLowerCase()}`] = { schema: 1, sector: x.name, dates: D, ticker: ms.map(s => s.t), close: ms.map(s => s.close),
+      weight_basis: 'adv20_value', weight_label: src.weightLabel || '20-day average traded value', weight_fn: 'fixture',
+      raw_weight: ms.map(s => s.w.map(w => (w > 0 ? Math.round(w) : null))),
+      weight: ms.map(s => s.w.map((w, i) => (w > 0 && tot[i] ? Math.round(w / tot[i] * 1e5) / 1e3 : null))) };
   }
   const index = { finished_at: 'fixture', files: {} };
   for (const [name, doc] of Object.entries(files)) {
