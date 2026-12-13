@@ -167,11 +167,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Kotak pesan: teks yang diketik sebelum server menerima pertanyaan | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: tab yang sudah dibuka tidak dimuat ulang saat diklik di strip | EXEC-WORKSPACE-TABS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker tidur saat sepi, bangun saat halaman dibuka | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Memori Postgres: cache dibuang tiap 30 menit tanpa restart | EXEC-PG-EVICT | 1 | 0 | 0 | 1 | 0 | 0 |
-| Memori Postgres: restart tidak memotong job yang sedang berjalan | EXEC-PG-EVICT | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener: bangun tidur tanpa terbitan campur | EXEC-WAKE-FIXES | 1 | 0 | 0 | 1 | 0 | 0 |
-| Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 0 | 1 | 0 | 0 |
+| Memori Postgres: cache dibuang tiap 30 menit tanpa restart | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
+| Memori Postgres: restart tidak memotong job yang sedang berjalan | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: bangun tidur tanpa terbitan campur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1071,31 +1071,31 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M660` | Postgres memory sits at its 2 GB limit for hours after the daily price chain, and the scheduled restart misses it | `f53aa135` | branch | M660 | 0 |
+| `errors/M660` | Postgres memory sits at its 2 GB limit for hours after the daily price chain, and the scheduled restart misses it | `f53aa135` | beta | M660 | 0 |
 
 ### Memori Postgres: restart tidak memotong job yang sedang berjalan (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M443` | The Postgres restart can fall between two statements of a long job | `f53aa135` | branch | M443 | 0 |
+| `errors/M443` | The Postgres restart can fall between two statements of a long job | `f53aa135` | beta | M443 | 0 |
 
 ### Screener: bangun tidur tanpa terbitan campur (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M661` | The Screener refused its first refresh after waking: the price file disagreed with the per-ticker manifests | `1a5d9270` | branch | M661 | 0 |
+| `errors/M661` | The Screener refused its first refresh after waking: the price file disagreed with the per-ticker manifests | `1a5d9270` | beta | M661 | 0 |
 
 ### Notifikasi Telegram saat telegram-monitor tidur (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M662` | The publisher's Telegram notices fail while telegram-monitor sleeps; one notice was lost | `90f2ca93` | branch | M662 | 0 |
+| `errors/M662` | The publisher's Telegram notices fail while telegram-monitor sleeps; one notice was lost | `90f2ca93` | beta | M662 | 0 |
 
 ### Broker P&L dan Leaderboard: worker bangun lebih cepat (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M656-UD207` | A filter asked right after a quiet spell waits longer than the pages' retries (8 x 5 s) while the woken worker loads 34-47 s | `c62ae761`, `414de0cf` | branch | M656 | 0 |
+| `errors/M656-UD207` | A filter asked right after a quiet spell waits longer than the pages' retries (8 x 5 s) while the woken worker loads 34-47 s | `c62ae761`, `414de0cf` | beta | M656 | 0 |
 
 ## Hitungan per status
 

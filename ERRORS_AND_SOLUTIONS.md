@@ -8967,7 +8967,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M662 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; minor; fixed in `90f2ca93`, on the branch; tested by its author only)
+### M662 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; minor; fixed in `90f2ca93`, on dev since 2026-12-13: main `f662cf50` and the uploads of terminal-publisher `72a6fa0c`, idx-intraday-cron `6e554a75`, stockbit-updater `d32ac37b`, postgres-memory-cron `c97b0bc7`; tested by its author only)
 
 - **Symptom:** Railway logs of terminal-publisher, 2026-11-12 to 2026-12-12: `broker_behind_notify_failed` 58,
   `basis_notify_failed` 36, `publication_notify_failed` 3, nearly all `attempt=1` with `URLError`; one "Basis harga
@@ -9016,12 +9016,13 @@ in its staleness check.
     by the 07:30 WIB safety run); a sender that holds a lock while it retries waits up to 3 minutes longer (the
     publisher's `waiting` notice is sent while it holds its run lock; the next Run Now is skipped as a duplicate run
     meanwhile).
-- **Status:** FIXED in `90f2ca93`, on the branch (not deployed: the publisher, terminal-api, the price, fixed-income,
-  intraday and Stockbit loaders and postgres-memory-cron each deploy on their own, asked with the user's confirmation).
+- **Status:** FIXED in `90f2ca93`, on dev since 2026-12-13 (RAILWAY_CHANGELOG 2026-12-13 EXEC-WAKE-FIXES: `main`
+  `f662cf50` for idx-price-cron and fixed-income-price-cron, the uploads of the publisher, idx-intraday-cron,
+  stockbit-updater and postgres-memory-cron).
   Tested by its author only (ledger `errors/M662`).
 - **Lesson:** a caller of a service that sleeps needs a retry longer than that service's wake.
 
-### M661 — The Screener refused its first refresh after waking, twice: the price file disagreed with the per-ticker manifests (2026-12-12; found while checking M250; fixed in `1a5d9270`, on the branch; tested by its author only)
+### M661 — The Screener refused its first refresh after waking, twice: the price file disagreed with the per-ticker manifests (2026-12-12; found while checking M250; fixed in `1a5d9270`, on dev since 2026-12-13: terminal-api `1c6438ab`, screener-worker `06fa42cc` from `f662cf50`; tested by its author only)
 
 - **Symptom:** screener-worker logs: 2026-11-26 14:43 UTC `REFRESH_FAILED` `DATA_INTEGRITY` field `price`, mismatches
   37 (publication 2026-11-26 12:06 UTC); 2026-11-28 09:13 UTC the same with 901 mismatches (price file from its disk
@@ -9084,8 +9085,8 @@ in its staleness check.
   - *Does not cover:* a manifest read while the publisher is writing (its new content under the old publication's
     name until `state.json` is written; rare, the refresh fails once and is tried again after 60 s as before); the
     Backtest and the Terminal page do not compare publications across answers (they check each file's sha256).
-- **Status:** FIXED in `1a5d9270`, on the branch (not deployed: terminal-api and screener-worker, asked with the user's
-  confirmation). Tested by its author only (ledger `errors/M661`).
+- **Status:** FIXED in `1a5d9270`, on dev since 2026-12-13 (terminal-api `1c6438ab`, screener-worker `06fa42cc`;
+  RAILWAY_CHANGELOG 2026-12-13 EXEC-WAKE-FIXES). Tested by its author only (ledger `errors/M661`).
 - **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
 
 ### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, released on dev 2026-12-13: the migration applied, postgres-memory-cron uploaded `165ce66e` with the schedule `15,45 * * * *`, telegram-monitor and telegram-trigger from `c2ef53be`; tested by its author only)
@@ -9266,11 +9267,12 @@ in its staleness check.
   1 GB volume (400 MB budget) and `BROKER_PNL_DOWNLOAD_CONCURRENCY` 16 to be set at the upload. Measured locally
   (README "UD207"): the Broker P&L load peak rises from 611 to about 900-980 MB at the bench's size (about 2.5 times dev;
   an estimated 550-600 MB on dev, as high as the Leaderboard's load peak already was), under the 1 GB limit; the speed on
-  Railway is measured after the upload. Not deployed: edge-bff (the pages) and the worker's upload with the volume, each
-  asked with the user's confirmation. Tested by its author only (ledger `errors/M656-UD207`).
+  Railway is measured after the upload. On dev since 2026-12-13: the beta edge-bff `510f839b` (`main` `f662cf50`) and the
+  worker `fa9100a8` with the volume `broker-pnl-worker-cache` at `/cache`; the load from sleep and its memory peak are read
+  the next time the page opens after a sleep. Tested by its author only (ledger `errors/M656-UD207`).
 - **Status:** FIXED in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`, the worker `c9da1658`); the live site does
   not use the worker. Tested by its author only (ledger `errors/M656`). Its open part UD207: fixed in `c62ae761` and
-  `414de0cf`, on the branch.
+  `414de0cf`, on the beta since 2026-12-13.
 - **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
   or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
   for its page.
