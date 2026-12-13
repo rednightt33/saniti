@@ -1644,3 +1644,8 @@ K2, K0+K1, K0+K2; holding 5 dan 10 hari); aturan per saham lolos bila minimal 20
 bertahan di 2024-2026 (5 hari -2,0%, 10 hari -0,7%). Terbuka (ditanyakan ke user sebelum rencana eksekusi): tempat
 menghitung (worker Railway atau job di db-ops-runner), sumber data agregat (IDX_Broker_Summary langsung atau Feature 05),
 desain tabel (kejadian sinyal, statistik aturan per kalibrasi, buku aturan, sinyal harian) dan uji mundur tahap 1.
+Nama metode (user 2026-12-13, nama diusulkan agent): **BSPA (Broker Strength × Price Action)**. Prinsip yang user minta
+dicatat (2026-12-13): "setiap ticker punya kriteria broker strength-nya masing-masing" — untuk setiap ticker semua
+kombinasi (kelompok broker × jenis investor × kondisi K1/K2/K0+K1/K0+K2 × filter SMA × holding) dijembrengkan, lalu
+yang forward return-nya baik, win rate-nya baik dan sampelnya cukup menjadi kriteria Broker Strength ticker itu (contoh
+user: BBCA mungkin cocok dengan Institusi-Asing K0 atau K1); tidak ada satu kriteria untuk semua saham.
