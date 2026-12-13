@@ -1662,6 +1662,10 @@ excess return, Sector drill-down, Sector · stocks): `EDGE_mockup_sector_rs_wind
 kecuali rank change. Rank change di sub panel di sebelah kiri kita bisa pakai rank change spt non expand. Sebelah kanan kita
 pakai table saja" → Rank change: kiri slope chart kartu (`cards/rs.ts` rsB), kanan tabel saham saja. Disetujui user
 2026-12-13 ("Sudah Ok"); versi final tab Overview dan Relative strength dikirim.
+Tab Rotation (user 2026-12-13: "move to next tab which rotation"): Rotation map (kiri tabel sektor, kanan atas peta rotasi
+dengan ekor mingguan + titik saham sektor terpilih, kanan bawah tabel saham), Direction and speed (kiri ubin kompas kartu,
+kanan tabel), Rotation detail (kiri tabel sektor, kanan tabel saham), Stock momentum quadrant (kiri hitungan saham per
+pojok, kanan atas scatter 1M × 5D, kanan bawah tabel) — `EDGE_mockup_sector_rot_windows.html` (dikirim, menunggu konfirmasi).
 
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
