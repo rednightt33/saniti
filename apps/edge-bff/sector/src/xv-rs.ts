@@ -9,10 +9,10 @@
    - Sector · stocks: the sectors (left), the chosen sector's stock lines against its index and the market (chart), the stocks. */
 import * as M from './model.ts';
 import { allStocks, calc, shown } from './ctx.ts';
-import { compare } from './cards/rs.ts';
+import { compare, relSpan, weeks } from './cards/rs.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, choose, closesAll, colOf, legend, lineChart, PC, railWire, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XDef, type XSeries, type XV } from './xv.ts';
+import { addTo, choose, closesAll, colOf, customOpt, legend, lineChart, PC, railWire, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XSeries, type XV } from './xv.ts';
 import { startOf } from './xv-ov.ts';
 
 type N = M.N;
@@ -31,15 +31,17 @@ const stkSec = (D: M.Data, st: { sel: string; extra: string[] }) => ({ k: 'sec',
 /* ===================== Relative return ===================== */
 export const raWin: XDef = { mode: 'chart', open(x) {
   const D = x.D, mo = D.P('1M'), q3 = D.P('3M'), WN = [3, 5, 10, mo, q3];
-  const st = { n: WN.includes(x.c.S.rsN) ? x.c.S.rsN : 5, base: x.c.S.rsB === 'abs' ? 'abs' : 'rel', sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekS: null as string | null, hideOther: false, a: 0, b: 0 };
-  const lo = () => Math.max(0, D.E - st.n), reset = () => { st.a = lo(); st.b = D.E };
+  // SW7 A: the card's Custom range (cards/rs.ts relSpan) as the window's "Custom" choice, chosen
+  const rs0 = relSpan(x.c), cr: XCustom | null = rs0.custom ? { b: rs0.b, e: rs0.e, label: M.rangeLabel(D.dates[rs0.b], D.dates[rs0.e], D.ref) } : null;
+  const st = { n: WN.includes(x.c.S.rsN) ? x.c.S.rsN : 5, c: !!cr, base: x.c.S.rsB === 'abs' ? 'abs' : 'rel', sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekS: null as string | null, hideOther: false, a: 0, b: 0 };
+  const lo = () => (st.c && cr ? cr.b : Math.max(0, D.E - st.n)), hi = () => (st.c && cr ? cr.e : D.E), reset = () => { st.a = lo(); st.b = hi() };
   reset();
-  railWire(x, (k, v) => { if (k === 'n') { st.n = +v; reset() } else st.base = v; x.draw() });
+  railWire(x, (k, v) => { if (k === 'n') { st.c = v === 'C'; if (!st.c) st.n = +v; reset() } else st.base = v; x.draw() });
   lgClick(x, id => { if (id === 'other') st.hideOther = !st.hideOther; else if (id === 'p') st.pick = null; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else return false; return true });
   return () => {
     const rel = st.base === 'rel', unit = (v: number) => (rel ? M.pp(v, 1) : M.pct(v, 1)), ihR = M.retAt(D.IH, st.a, st.b);
     const val = (a: N[]): N => { const r = M.retAt(a, st.a, st.b); return rel ? M.minus(r, ihR) : r };
-    x.el.rail.innerHTML = seg('n', 'Window', [[3, '3D'], [5, '5D'], [10, '10D'], [mo, '1M'], [q3, '3M']].map(([v, t]) => [String(v), String(t)] as [string, string]), String(st.n)) + seg('base', W.xv.show, [['rel', W.vs(D.market)], ['abs', 'Absolute']], st.base);
+    x.el.rail.innerHTML = seg('n', 'Window', [...[[3, '3D'], [5, '5D'], [10, '10D'], [mo, '1M'], [q3, '3M']].map(([v, t]) => [String(v), String(t)] as [string, string]), ...customOpt(cr)], st.c ? 'C' : String(st.n)) + seg('base', W.xv.show, [['rel', W.vs(D.market)], ['abs', 'Absolute']], st.base);
     x.win.setTitle(W.rsA.title, `Sector return ${rel ? W.vs(D.market) : ''} · ${M.dateIn(D.dates[D.E], D.ref)}`.replace('  ', ' '));
     const all = allStocks(x.c), ups = (n: string) => { if (all.state !== 'ready') return null; const f = all.files[n]; if (!f) return null; let u = 0, k = 0; for (const c of closesAll(f, D.dates).values()) { if (!fin(c[st.a]) || !fin(c[st.b])) continue; k++; if ((c[st.b] as number) > (c[st.a] as number)) u++ } return { u, k } };
     const secRows = D.names.map(n => { const u = ups(n); return { n, v: val(D.sec(n)), up: u ? u.u : null, sn: u ? u.k : null, rk: 0 } });
@@ -57,7 +59,7 @@ export const raWin: XDef = { mode: 'chart', open(x) {
     const chosen = [st.sel, ...st.extra], S2 = stocksOf(x, chosen), pickC = st.pick ? S2.list.find(s => s.t === st.pick)?.c : null;
     x.el.cht.textContent = 'Path over the window'; x.el.chs.textContent = `${rel ? `return − ${D.market}` : 'return'} since ${dl(D, st.a)}`;
     legend(x, [{ id: 'sel', t: D.short(st.sel) }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), ...(st.pick ? [{ id: 'p', t: st.pick, c: PC[0], rm: true }] : []), ...(rel ? [] : [{ id: 'ih', t: D.market, dash: true }]), { id: 'other', t: 'Other sectors', c: 'var(--sx-dim)', on: !st.hideOther }]);
-    lineChart(x, x.el.cv, { id: 'xv-ra', key: `${st.n}|${st.base}`, dates: D.dates, lo: lo(), hi: D.E, rebase: true, bench: rel ? D.IH : null, fmt: v => M.axPct(v),
+    lineChart(x, x.el.cv, { id: 'xv-ra', key: `${st.c ? 'C' : st.n}|${st.base}`, dates: D.dates, lo: lo(), hi: hi(), rebase: true, bench: rel ? D.IH : null, fmt: v => M.axPct(v),
       series: () => { const out: XSeries[] = [];
         if (!st.hideOther) D.names.filter(n => !chosen.includes(n)).forEach(n => out.push({ n, label: D.short(n), a: D.sec(n), kind: n === st.peekS ? 'peek' : 'other', lg: 'other' }));
         if (!rel) out.push({ n: D.market, a: D.IH, kind: 'ih', lg: 'ih' });
@@ -82,15 +84,17 @@ export const raWin: XDef = { mode: 'chart', open(x) {
 /* ===================== Rank change ===================== */
 export const rbWin: XDef = { mode: 'table', leftW: 500, open(x) {
   const D = x.D, mo = D.P('1M'), q3 = D.P('3M'), NN = [3, 5, 10, mo], KK = [5, 10, mo, q3], k0 = D.E - compare(x.c).i;
-  const st = { n: NN.includes(x.c.S.rsN) ? x.c.S.rsN : 5, k: KK.includes(k0) ? k0 : 5, sel: shown(x.c), extra: [] as string[], pick: null as string | null };
-  railWire(x, (k, v) => { (st as any)[k] = +v; x.draw() });
+  // SW7 A: the card's Custom compare date (cards/rs.ts compare) as the window's "Custom" choice, chosen
+  const cp = compare(x.c), cr: XCustom | null = cp.custom ? { b: cp.i, e: D.E, label: M.dateLabel(D.dates[cp.i], true, true) } : null;
+  const st = { n: NN.includes(x.c.S.rsN) ? x.c.S.rsN : 5, k: KK.includes(k0) ? k0 : 5, kc: !!cr, sel: shown(x.c), extra: [] as string[], pick: null as string | null };
+  railWire(x, (k, v) => { if (k === 'k') { st.kc = v === 'C'; if (!st.kc) st.k = +v } else st.n = +v; x.draw() });
   const lb = x.el.lb;
   lb.onclick = e => { const g = (e.target as Element).closest('.sl') as HTMLElement | null; if (!g) return; const n = g.dataset.n as string; if (e.ctrlKey || e.metaKey) addTo(st, n); else if (choose(st, n)) st.pick = null; x.draw() };
   lb.onkeydown = e => { const g = (e.target as Element).closest('.sl') as HTMLElement | null; if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey })) } };
   return () => {
-    const K = calc(D), E = D.E, P0 = Math.max(st.n, E - st.k), a = K.rankAt(st.n, P0), b = K.rankAt(st.n, E);
+    const K = calc(D), E = D.E, P0 = Math.max(st.n, st.kc && cr ? cr.b : E - st.k), a = K.rankAt(st.n, P0), b = K.rankAt(st.n, E);
     x.el.rail.innerHTML = seg('n', 'Rank by', [[3, '3D'], [5, '5D'], [10, '10D'], [mo, '1M']].map(([v, t]) => [String(v), String(t)] as [string, string]), String(st.n))
-      + seg('k', 'Compare with', [[5, '5D ago'], [10, '10D ago'], [mo, '1M ago'], [q3, '3M ago']].map(([v, t]) => [String(v), String(t)] as [string, string]), String(st.k));
+      + seg('k', 'Compare with', [...[[5, '5D ago'], [10, '10D ago'], [mo, '1M ago'], [q3, '3M ago']].map(([v, t]) => [String(v), String(t)] as [string, string]), ...customOpt(cr)], st.kc ? 'C' : String(st.k));
     x.win.setTitle(W.rsB.title, `Sector rank by return ${W.vs(D.market)} · ${M.dateIn(D.dates[E], D.ref)}`);
     x.el.lt.textContent = 'Rank then → now'; x.el.ls.textContent = `rank by ${st.n}D return ${W.vs(D.market)} · ${W.xv.ctrlAdds}`;
     // the card's slope chart at its own size (cards/rs.ts rsB; the user 2026-12-13: "dibuat standardized saja in terms of di ukurannya")
@@ -126,12 +130,14 @@ export const rbWin: XDef = { mode: 'table', leftW: 500, open(x) {
 
 /* ===================== Weekly excess return ===================== */
 export const rwWin: XDef = { mode: 'table', open(x) {
-  const D = x.D, st = { w: ['4', '8', '12'].includes(x.c.S.rsWn) ? +x.c.S.rsWn : 8, base: 'rel', sel: shown(x.c), extra: [] as string[], week: null as number | null, pick: null as string | null };
-  railWire(x, (k, v) => { if (k === 'w') { st.w = +v; st.week = null; x.fitted = false } else st.base = v; x.draw() });
+  // SW7 A: the card's Custom weeks (cards/rs.ts weeks) as the window's "Custom" choice, chosen
+  const D = x.D, cw = weeks(x.c), cr: XCustom | null = cw.custom && cw.K.length ? { b: cw.K[0] - 5, e: cw.e1, label: M.rangeLabel(D.dates[cw.K[0] - 5], D.dates[cw.e1], D.ref) } : null;
+  const st = { w: ['4', '8', '12'].includes(x.c.S.rsWn) ? +x.c.S.rsWn : 8, wc: !!cr, base: 'rel', sel: shown(x.c), extra: [] as string[], week: null as number | null, pick: null as string | null };
+  railWire(x, (k, v) => { if (k === 'w') { st.wc = v === 'C'; if (!st.wc) st.w = +v; st.week = null; x.fitted = false } else st.base = v; x.draw() });
   return () => {
-    const rel = st.base === 'rel', K = M.weekEnds(D.E, st.w), wv = (a: N[], e: number): N => { const r = M.ret(a, e, 5); return rel ? M.minus(r, M.ret(D.IH, e, 5)) : r };
+    const rel = st.base === 'rel', K = st.wc && cr ? cw.K : M.weekEnds(D.E, st.w), wv = (a: N[], e: number): N => { const r = M.ret(a, e, 5); return rel ? M.minus(r, M.ret(D.IH, e, 5)) : r };
     const fmt = (v: number) => (rel ? M.ppx(v, 1) : M.pct(v, 1)), wl = (e: number) => esc(dl(D, e)).replace(' ', '<br>');
-    x.el.rail.innerHTML = seg('w', 'Weeks', [['4', '4'], ['8', '8'], ['12', '12']], String(st.w)) + seg('base', W.xv.show, [['rel', `${W.vs(D.market)} (pp)`], ['abs', 'Return %']], st.base);
+    x.el.rail.innerHTML = seg('w', 'Weeks', [['4', '4'], ['8', '8'], ['12', '12'], ...customOpt(cr)], st.wc ? 'C' : String(st.w)) + seg('base', W.xv.show, [['rel', `${W.vs(D.market)} (pp)`], ['abs', 'Return %']], st.base);
     x.win.setTitle(W.rsW.title, `Sectors and their stocks week by week · ${M.dateIn(D.dates[D.E], D.ref)}`);
     const avg = (v: N[]) => { const q = v.filter(fin); return q.length ? q.reduce((s, y) => s + y, 0) / q.length : null };
     const secRows = D.names.map(n => { const r: any = { n }; K.forEach(e => (r['w' + e] = wv(D.sec(n), e))); const v = K.map(e => r['w' + e]); r.avg = avg(v); r.ah = v.filter(q => fin(q) && q > 0).length; return r });
@@ -199,14 +205,16 @@ export const rdWin: XDef = { mode: 'table', open(x) {
 /* ===================== Sector · stocks ===================== */
 export const rlWin: XDef = { mode: 'chart', open(x) {
   const D = x.D, PP = ['1M', '3M', '6M', 'YTD'];
-  const st = { p: PP.includes(x.c.S.rsLw) ? x.c.S.rsLw : '3M', show: 'top', sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekT: null as string | null, a: 0, b: 0 };
-  const lo = () => startOf(D, st.p), reset = () => { st.a = lo(); st.b = D.E };
+  // SW7 A: the card's Custom range (calc().span) as the window's "Custom" choice, chosen
+  const cs = x.c.S.rsLw === 'C' ? calc(D).span('C', x.c.S.rsLr) : null, cr: XCustom | null = cs?.custom ? { b: cs.b, e: cs.e, label: M.rangeLabel(D.dates[cs.b], D.dates[cs.e], D.ref) } : null;
+  const st = { p: cr ? 'C' : PP.includes(x.c.S.rsLw) ? x.c.S.rsLw : '3M', show: 'top', sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekT: null as string | null, a: 0, b: 0 };
+  const lo = () => (st.p === 'C' && cr ? cr.b : startOf(D, st.p)), hi = () => (st.p === 'C' && cr ? cr.e : D.E), reset = () => { st.a = lo(); st.b = hi() };
   reset();
   railWire(x, (k, v) => { (st as any)[k] = v; if (k === 'p') reset(); x.draw() });
   lgClick(x, id => { if (id.startsWith('x:')) { addTo(st, id.slice(2)); return true } return false });
   return () => {
     const ihR = M.retAt(D.IH, st.a, st.b), all = allStocks(x.c);
-    x.el.rail.innerHTML = seg('p', 'Since', PP.map(p => [p, p] as [string, string]), st.p) + seg('show', 'Stocks', [['top', '10 largest'], ['all', 'All']], st.show);
+    x.el.rail.innerHTML = seg('p', 'Since', [...PP.map(p => [p, p] as [string, string]), ...customOpt(cr)], st.p) + seg('show', 'Stocks', [['top', '10 largest'], ['all', 'All']], st.show);
     x.win.setTitle(`${D.short(st.sel)} · stocks`, `The sector's stocks against its index and ${D.market} · ${M.dateIn(D.dates[D.E], D.ref)}`);
     const best = (n: string) => { if (all.state !== 'ready' || !all.files[n]) return null; let bt: string | null = null, bv = -Infinity; for (const [t, c] of closesAll(all.files[n], D.dates)) { const r = M.retAt(c, st.a, st.b); if (fin(r) && r > bv) { bv = r; bt = t } } return bt ? { t: bt, r: bv } : null };
     x.el.lt.textContent = 'Sectors'; x.el.ls.textContent = `in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)} · ${W.xv.ctrlAdds}`;
@@ -221,7 +229,7 @@ export const rlWin: XDef = { mode: 'chart', open(x) {
     const top = new Set(ord.slice(0, 2).map(s => s.t)), bot = new Set(ord.length > 3 ? ord.slice(-2).map(s => s.t) : []);
     x.el.cht.textContent = 'Stock lines'; x.el.chs.textContent = `return since ${dl(D, st.a)}`;
     legend(x, [{ id: 's', t: `${D.short(st.sel)} index`, c: PC[0] }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'ih', t: D.market, dash: true }, { id: 'u', t: 'top 2', c: 'var(--up)' }, { id: 'd', t: 'bottom 2', c: 'var(--down)' }, { id: 'o', t: 'other stocks', c: '#cfd3d8' }]);
-    lineChart(x, x.el.cv, { id: 'xv-rl', key: `${st.p}|${st.show}|${st.sel}`, dates: D.dates, lo: lo(), hi: D.E, rebase: true, fmt: v => M.axPct(v),
+    lineChart(x, x.el.cv, { id: 'xv-rl', key: `${st.p}|${st.show}|${st.sel}`, dates: D.dates, lo: lo(), hi: hi(), rebase: true, fmt: v => M.axPct(v),
       series: () => { const out: XSeries[] = list.map(s => { const tp = top.has(s.t), bt = bot.has(s.t), pk = s.t === st.pick, pe = s.t === st.peekT;
           return { n: s.t, a: s.c, kind: pk ? 'hi' : 'thin', tag: tp || bt || pk || pe, color: pk ? 'var(--text)' : pe ? '#6b7280' : tp ? 'var(--up)' : bt ? 'var(--down)' : '#cfd3d8', lg: tp ? 'u' : bt ? 'd' : 'o' } as XSeries });
         out.sort((p, q) => Number(p.color === '#cfd3d8' ? 0 : 1) - Number(q.color === '#cfd3d8' ? 0 : 1));

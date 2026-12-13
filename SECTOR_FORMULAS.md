@@ -343,6 +343,10 @@ yang sama dengan kartunya (seri, file harian, file saham per sektor); yang baru:
   ("Basket weighted by …: x · official index y"). File lama tanpa riwayat bobot memakai bobot tanggal halaman dan berkata begitu.
   *Contoh ilustrasi (bukan data):* tiga saham berbobot 50/30/20 % dengan return +4 %, −2 %, +1 % → kontribusi +2,00 pp,
   −0,60 pp, +0,20 pp; keranjang +1,60 %. Contoh dengan angka nyata ditambahkan setelah publisher menulis riwayat bobot di beta.
+- **Rentang Custom kartu** (keputusan SW7 A, 2026-12-13): kartu yang sedang memakai rentang Custom membuka jendelanya pada
+  rentang itu (pilihan "Custom" terpilih di rail; Rank change: tanggal pembanding; Breadth heatmap table: kolom "Up <rentang>"),
+  dihitung dengan fungsi kartu yang sama (`relSpan`, `compare`, `weeks`, `rankBy`, `adPeriod`, `rangeOn`, `customSpan`), jadi
+  angkanya sama dengan kartu.
 - **Tabel mengikuti zoom:** zoom grafik tanggal → semua angka "in view" dihitung ulang untuk sesi yang terlihat (return,
   kontribusi, statistik periode); zoom scatter → tabel hanya memuat titik yang terlihat ("x of y in the chart's view").
 - **Stocks up** (Relative return): jumlah saham sektor yang penutupan akhirnya di atas penutupan awal tampilan (file saham

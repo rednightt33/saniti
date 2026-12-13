@@ -577,8 +577,12 @@ export function addTo(st: { sel: string; extra: string[] }, n: string) {
 export function choose(st: { sel: string; extra: string[] }, n: string) { if (n === st.sel) return false; st.extra = st.extra.filter(q => q !== n); st.sel = n; return true }
 export const colOf = (st: { sel: string; extra: string[] }, n: string) => (n === st.sel ? 'var(--text)' : st.extra.includes(n) ? XC[st.extra.indexOf(n)] : null);
 /** a segmented control of the rail (data-rail, its value in data-v) */
-export const seg = (key: string, label: string, opts: [string, string][], on: string) =>
-  `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-rail="${esc(key)}">${opts.map(([v, t]) => `<button type="button" data-v="${esc(v)}"${v === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t)}</button>`).join('')}</div></span>`;
+export const seg = (key: string, label: string, opts: ([string, string] | [string, string, string])[], on: string) =>
+  `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-rail="${esc(key)}">${opts.map(([v, t, tip]) => `<button type="button" data-v="${esc(v)}"${tip ? ` title="${esc(tip)}"` : ''}${v === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t)}</button>`).join('')}</div></span>`;
+/** SW7 A (the user 2026-12-13: "A - jalankan"): a card on a Custom range opens its window on that range, as a "Custom" choice
+    of the window's rail, chosen; `cr` the range as the card resolves it (null: the card is on a preset, no such choice) */
+export interface XCustom { b: number; e: number; label: string }
+export const customOpt = (cr: XCustom | null): [string, string, string][] => (cr ? [['C', W.range.custom, cr.label]] : []);
 export function railWire(x: XV, set: (k: string, v: string) => void) {
   x.el.rail.onclick = e => { const b = (e.target as Element).closest('[data-rail] button') as HTMLElement | null; if (!b) return; const k = (b.parentElement as HTMLElement).dataset.rail as string;
     $$('button', b.parentElement as HTMLElement).forEach(q => { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', String(q === b)) }); set(k, b.dataset.v as string) };

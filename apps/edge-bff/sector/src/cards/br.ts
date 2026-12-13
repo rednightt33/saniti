@@ -50,7 +50,7 @@ export function rangeOn(c: Ctx, r: M.Range | null, dflt: string): { sp: CRange |
   return { sp: s ? { b: s.base, e: s.last, label: M.rangeLabel(D.dates[s.base], D.dates[s.last], D.ref), sessions: s.n } : null, note };
 }
 /** the stocks' returns over a range once every sector file is in (ready), or the state that holds the card back */
-function rangeRet(c: Ctx, sp: CRange): { state: 'ready'; ret: Map<string, M.N> } | { state: 'loading' | 'missing' | 'error' } {
+export function rangeRet(c: Ctx, sp: CRange): { state: 'ready'; ret: Map<string, M.N> } | { state: 'loading' | 'missing' | 'error' } {
   const all = allStocks(c);
   return all.state === 'ready' ? { state: 'ready', ret: stockReturns(c.D, all.files, sp.b, sp.e) } : all;
 }

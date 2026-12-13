@@ -16914,7 +16914,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | SW4 | (answered 2026-12-13: "2 biarkan": the toggle stays; both choices read the one weight basis until market cap) Sector windows: Market map "Tile size: Weight / Value traded" is one basis today (weight = 20-day traded value): drop the toggle, or keep it for market cap later | 2026-12-13 with context | Market map | before the Overview windows |
   | SW5 | (answered 2026-12-13: "SW5 1": the Sector windows only for now) Legend spotlight (C16): the Sector windows only now, or every EDGE legend (shared/legend.ts) now | 2026-12-13 with context | the legend standard's reach | before the Sector windows build |
   | SW6 | (answered 2026-12-13: "Sw6 2": one beta deploy when all are built; the go for the build given 2026-12-13: "Boleh") Sector windows: deploy to the beta per tab group, or once when all are built; and the go for the build | 2026-12-13 with context | the build | now |
-  | SW7 | (asked 2026-12-13) Sector windows and a card's Custom range. What it is: the earlier decision UD83-UD84 (check v11 V11) made the windows of Relative return, Stretched pairs and Advancers and decliners open on their card's Custom range; the final mockups' rails (SW decisions, "Boleh") hold presets only, and the new windows open on the card's preset (a date chart's zoom covers any range). Options: (A) a window opens on its card's Custom range when the card is on one (the range as the chart's view, or a "Custom" choice in a table window's rail), for every card with a Custom range; (B) the windows keep the mockups' presets only and the window part of check v11 V11 is retired | 2026-12-13 with context | the window part of check v11 V11 (it fails until answered); nothing else of the build | before the beta deploy of EXEC-SECTOR-WINDOWS |
+  | SW7 | (answered 2026-12-13: "A - jalankan": a window opens on its card's Custom range; built the same day) Sector windows and a card's Custom range. What it is: the earlier decision UD83-UD84 (check v11 V11) made the windows of Relative return, Stretched pairs and Advancers and decliners open on their card's Custom range; the final mockups' rails (SW decisions, "Boleh") hold presets only, and the new windows open on the card's preset (a date chart's zoom covers any range). Options: (A) a window opens on its card's Custom range when the card is on one (the range as the chart's view, or a "Custom" choice in a table window's rail), for every card with a Custom range; (B) the windows keep the mockups' presets only and the window part of check v11 V11 is retired | 2026-12-13 with context | the window part of check v11 V11 (it fails until answered); nothing else of the build | before the beta deploy of EXEC-SECTOR-WINDOWS |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -21191,8 +21191,11 @@ implementation plan ke saya"; keputusan "SW1 A --> siapkan port nanti utk updoat
   atau dipensiunkan dengan alasan di berkasnya (check2 RP2-1; round2 2 sebagian, 3 dan 4 bagian jendela, 5, 6, 7, 9).
   Ledger RECHECK: `feature/sector-windows` (`to_check`).
 - **Bagian terbuka (pemilik dan pemicu, AGENTS "Findings and fixes" aturan 1 dan 3):**
-  (a) SW7 (rentang Custom kartu di jendela): ditanyakan 2026-12-13, register di atas; langkah jendela check v11 V11 gagal
-  sampai dijawab. (b) Pengukuran waktu di ukuran nyata (PAGE_PERFORMANCE aturan 5): `windows.mjs` dengan `CHECK_BASE` di beta;
+  (a) SW7 dijawab 2026-12-13 ("A - jalankan") dan dibangun: kartu yang sedang memakai rentang Custom membuka jendelanya pada
+  rentang itu, sebagai pilihan "Custom" yang terpilih di rail (Cumulative return, Relative return, Rank change: tanggal
+  pembanding, Weekly excess, Sector · stocks, Pair matrix spread, Pair ratio, Beta, Stretched pairs, Breadth vs price,
+  Advancers and decliners) atau kolom "Up <rentang>" di Breadth heatmap table; rentang dihitung dengan fungsi kartu itu
+  sendiri; v11 V11 ditulis ulang untuk jendela baru dan lulus, `windows.mjs` XW-13 memeriksa kesebelas jendela dan kolom itu. (b) Pengukuran waktu di ukuran nyata (PAGE_PERFORMANCE aturan 5): `windows.mjs` dengan `CHECK_BASE` di beta;
   pemicu: deploy beta EXEC-SECTOR-WINDOWS mencapai SUCCESS; pemilik: agen deploy itu. (c) Contoh angka nyata kontribusi di
   SECTOR_FORMULAS.md 8.8: pemicu: run publisher pertama setelah deploy yang menulis riwayat bobot; pemilik: agen deploy itu.
 

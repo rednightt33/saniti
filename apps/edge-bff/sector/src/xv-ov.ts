@@ -10,7 +10,7 @@ import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, choose, colOf, dayRows, fileOf, legend, lineChart, PC, railWire, scatterChart, seg, stocksNote, table, tdNum, tdText, tdTicker, sw, treemap, wrapText, XC, type XDef, type XPoint, type XSeries, type XTile, type XGroup, type XV } from './xv.ts';
+import { addTo, choose, colOf, customOpt, dayRows, fileOf, legend, lineChart, PC, railWire, scatterChart, seg, stocksNote, table, tdNum, tdText, tdTicker, sw, treemap, wrapText, XC, type XDef, type XPoint, type XSeries, type XTile, type XGroup, type XV, type XCustom } from './xv.ts';
 
 type N = M.N;
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -23,8 +23,10 @@ const tkName = (D: M.Data, t: string) => D.rows.find(r => r.t === t)?.n || '';
 
 /* ===================== Cumulative return ===================== */
 export const rcWin: XDef = { mode: 'chart', open(x) {
-  const D = x.D, st = { per: ['1M', '3M', '6M', 'YTD', '1Y'].includes(x.c.S.rcW) ? x.c.S.rcW : '3M', mode: 'ret', sel: shown(x.c), extra: [] as string[], picks: [] as string[], peekS: null as string | null, peekT: null as string | null, hideIh: false, hideOther: false, a: 0, b: 0 };
-  const lo = () => startOf(D, st.per), hi = () => D.E;
+  // SW7 A: the card's Custom range (its own span, calc().span) is the window's "Custom" choice, chosen
+  const D = x.D, cs = x.c.S.rcW === 'C' ? calc(D).span('C', x.c.S.rcR) : null, cr: XCustom | null = cs?.custom ? { b: cs.b, e: cs.e, label: M.rangeLabel(D.dates[cs.b], D.dates[cs.e], D.ref) } : null;
+  const st = { per: cr ? 'C' : ['1M', '3M', '6M', 'YTD', '1Y'].includes(x.c.S.rcW) ? x.c.S.rcW : '3M', mode: 'ret', sel: shown(x.c), extra: [] as string[], picks: [] as string[], peekS: null as string | null, peekT: null as string | null, hideIh: false, hideOther: false, a: 0, b: 0 };
+  const lo = () => (st.per === 'C' && cr ? cr.b : startOf(D, st.per)), hi = () => (st.per === 'C' && cr ? cr.e : D.E);
   const reset = () => { st.a = lo(); st.b = hi() };
   reset();
   railWire(x, (k, v) => { if (k === 'per') { st.per = v; reset() } else st.mode = v; x.draw() });
@@ -32,7 +34,7 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
     if (id === 'ih') st.hideIh = !st.hideIh; else if (id === 'other') st.hideOther = !st.hideOther; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else if (id.startsWith('p:')) st.picks = st.picks.filter(t => t !== id.slice(2)); else return; x.draw() };
   return () => {
     const IH = D.IH, rr = (a: N[]) => M.retAt(a, st.a, st.b);
-    x.el.rail.innerHTML = seg('per', W.xv.period, [['1M', '1M'], ['3M', '3M'], ['6M', '6M'], ['YTD', 'YTD'], ['1Y', '1Y']], st.per) + seg('mode', W.xv.show, [['ret', 'Return %'], ['ex', `vs ${D.market} (pp)`]], st.mode);
+    x.el.rail.innerHTML = seg('per', W.xv.period, [['1M', '1M'], ['3M', '3M'], ['6M', '6M'], ['YTD', 'YTD'], ['1Y', '1Y'], ...customOpt(cr)], st.per) + seg('mode', W.xv.show, [['ret', 'Return %'], ['ex', `vs ${D.market} (pp)`]], st.mode);
     x.win.setTitle(W.rc.title, `${D.short(st.sel)} vs ${D.market} and the other sectors · ${M.rangeLabel(D.dates[lo()], D.dates[hi()], D.ref)}`);
     // left: the sectors over the view
     x.el.lt.textContent = W.xv.lt.stats; x.el.ls.textContent = `in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)} · ${W.xv.ctrlAdds}`;

@@ -3,7 +3,7 @@
    lines and rows of at most two lines (XW-2, XW-3; PLAN.md SECTOR-SUBPANEL-WINDOWS 8); equal gaps (XW-4, UI_TABLES_LAYOUT
    T1, L3); a view change keeps the elements within its budget (XW-5, PAGE_PERFORMANCE rule 3 and section 1); Enlarge table
    (XW-6, item 4); a phone stacks the panels (XW-7, L1); a long list draws what is in view (XW-8, rule 4); cues, the legend
-   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
+   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
 
    Usage: npm run build:fixture && node tests/look/windows.mjs   (CHECK_BASE, CHECK_ONLY as tests/look/v11.mjs). */
 import { createRequire } from 'node:module';
@@ -204,6 +204,26 @@ await step('XW-12 the Rotation map window plots the sectors only; a stock clicke
   await page.locator('.xvw .xv-tw tbody tr[data-k]').first().click(); await settle(300);
   const m = await page.evaluate(() => ({ on: document.querySelectorAll('.xvw .xv-tw tbody tr.on').length, selo: document.querySelectorAll('.xvw .xv-cv .selo').length }));
   if (m.on !== 1 || m.selo) bad.push(`after a stock pick: ${JSON.stringify(m)}`);
+  must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-13: a card on a Custom range opens its window on it (SW7 A, the user 2026-12-13: "A - jalankan") ---------- */
+await step('XW-13 every card on a Custom range opens its window on it: the rail\'s Custom choice chosen, named by the range', async () => {
+  const R = { a: '2026-08-03', b: '2026-10-30' };
+  const S = { rcW: 'C', rcR: R, rsAc: true, rsAr: R, rbK: 'C', rbD: '2026-10-20', rsWn: 'C', rsWr: R, rsLw: 'C', rsLr: R, pqP: 'C', pqR: R, prP: 'C', prR: R, btW: 'C', btR: R, stH: 'C', stR: R, bhP: 'C', bhR: R, adH: 'C', adR: R, btU: R };
+  await ctx?.close(); ctx = await browser.newContext({ viewport: { width: 1384, height: 900 }, deviceScaleFactor: 1 });
+  page = await ctx.newPage(); errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
+  await page.goto(BASE + '#' + encodeURIComponent(JSON.stringify(S)), { waitUntil: 'load' }); await page.waitForSelector('body[data-ready="1"]', { timeout: 15000 });
+  const bad = [];
+  for (const [t, card, rail] of [['ov', 'rcCard', 'per'], ['rs', 'rsA', 'n'], ['rs', 'rsB', 'k'], ['rs', 'rsW', 'w'], ['rs', 'rsL', 'p'], ['pm', 'pmM', 'hz'], ['pm', 'pmR', 'p'], ['pm', 'pmT', 'w'], ['pm', 'pmS', 'hz'], ['br', 'brH', 'p'], ['br', 'brN', 'h']]) {
+    await tab(t); await win(card);
+    const b = await page.evaluate(r => { const x = document.querySelector(`.xvw [data-rail=${r}] button.on[data-v=C]`); return x ? x.getAttribute('title') : null }, rail);
+    if (!b) bad.push(`${card}: Custom not chosen`);
+    await closeWin();
+  }
+  await tab('br'); await win('brT'); await settle(1200);
+  const h = await page.$$eval('.xvw .xv-lb thead th', t => t.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  if (!h.some(x => /^Up ?\d/.test(x))) bad.push(`brT: no "Up <range>" column (${h.join(' | ')})`);
   must(!bad.length, bad.join(' | '));
 });
 

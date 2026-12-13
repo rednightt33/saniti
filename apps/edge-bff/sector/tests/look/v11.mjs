@@ -141,23 +141,21 @@ for (const w of WIDTHS) for (const theme of w === 1440 ? ['light', 'dark'] : ['l
 for (const w of [1440, 390]) await step(`V11 the windows of the three cards follow their Custom range (${w})`, async () => {
   await open(w); const bad = [];
   await tab('rs'); await pickRange('[data-slot=rsA] [data-seg=n] [data-v=C]');
-  await page.locator('[data-card=rsA] .fwx').first().click(); await settle(700);
-  let h = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()));
-  if (!h.includes('Custom') || h.at(-1) !== 'Rank Custom') bad.push(`rsA window: ${h}`);
-  if (await page.locator('.swin [data-seg=n] button.on[data-v=C]').count() !== 1) bad.push('rsA window: Custom not on');
-  await page.keyboard.press('Escape'); await settle(250);
-  await tab('pm'); await pickRange('[data-slot=pmS] [data-seg=h] [data-v=C]');
-  await page.locator('[data-card=pmS] .fwx').first().click(); await settle(700);
-  h = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()));
-  const hl = await page.$$eval('.swin .fw-tb thead th.hc', t => t.map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()));
-  if (JSON.stringify(h) !== JSON.stringify(['Pair', 'Spread 1D', 'Spread 3D', 'Spread 1W', 'Spread 2W', 'Spread 1M', 'Spread 3M', 'Spread Custom']) || JSON.stringify(hl) !== '["Spread Custom"]') bad.push(`pmS window: ${h} / marked ${hl}`);
+  // EXEC-SECTOR-WINDOWS, SW7 A (the user 2026-12-13: "A - jalankan"): the window of the final mockup opens on its card's Custom
+  // range as its rail's "Custom" choice, chosen, named by the card's own label
+  const onC = async (rail, what) => { const b = page.locator(`.xvw [data-rail=${rail}] button.on[data-v=C]`); if (await b.count() !== 1) { bad.push(`${what} window: Custom not on`); return null } return sp(await b.getAttribute('title') || '') };
+  await page.locator('[data-card=rsA] .fwx').first().click(); await settle(900);
+  await onC('n', 'rsA'); await page.keyboard.press('Escape'); await settle(250);
+  await tab('pm'); const pm = await pickRange('[data-slot=pmS] [data-seg=h] [data-v=C]');
+  await page.locator('[data-card=pmS] .fwx').first().click(); await settle(900);
+  const tl = await onC('hz', 'pmS'), gh = sp(await page.locator('.xvw .xv-lb thead th').nth(1).textContent());
+  if (tl && !gh.includes(tl)) bad.push(`pmS window: the gap column "${gh}" is not over "${tl}"`);
+  if (tl && !tl.includes(pm.split(' · ')[0].split(' – ')[1] || '')) bad.push(`pmS window: "${tl}" is not the card's range "${pm}"`);
   await page.keyboard.press('Escape'); await settle(250);
   await tab('br'); const msg = await pickRange('[data-slot=brN] [data-seg=h] [data-v=C]');
-  await page.locator('[data-card=brN] .fwx').first().click(); await settle(900);
-  const t = sp(await page.locator('.swin .fw-dt b').first().textContent()), rows = await page.locator('.swin .fw-tb tbody tr[data-i], .swin .fw-tb tbody tr:not(.fw-qn)').count();
-  if (!t.includes(msg.split(' · ')[0]) || rows < 10) bad.push(`brN window: "${t}", ${rows} rows`);
-  h = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼]\d*$/, '').replace(/\u00a0/g, ' ').trim()));
-  if (!h.includes(`Change ${msg.split(' · ')[0]}`)) bad.push(`brN window headers ${h}`);
+  await page.locator('[data-card=brN] .fwx').first().click(); await settle(1500);
+  const bl = await onC('h', 'brN'), t = sp(await page.locator('.xvw .xv-tbs').textContent()), rows = await page.locator('.xvw .xv-tw tbody tr[data-k]').count();
+  if (!bl || !t.includes(`over ${msg.split(' · ')[0]}`) || rows < 5) bad.push(`brN window: "${t}" (Custom ${bl}), ${rows} rows`);
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bad.push('the page scrolls sideways');
   await shot(`v11-brN-window-${w}`);
   must(!bad.length, bad.join(' | '));
