@@ -21193,3 +21193,64 @@ It covers the three steps asked: (1) push `main` (edge-bff beta, screener-worker
 fixed-income-price-cron); (2) uploads of terminal-api, terminal-publisher, idx-intraday-cron, stockbit-updater and
 postgres-memory-cron; (3) broker-pnl-worker: a 1 GB volume at `/cache`, `BROKER_PNL_CACHE_DIR=/cache`,
 `BROKER_PNL_CACHE_DIR_BYTES=400000000`, `BROKER_PNL_DOWNLOAD_CONCURRENCY=16`, and its upload.
+
+## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M664, M663) (plan and tests approved 2026-12-13)
+
+**The user's words, 2026-12-13:** "Coba saja kamu cek menggunakan kontainer sendiri instead of menggunakan railway kita.
+Setelah kamu fix atau sure dengan jawabannya, baru kita exercise. Termasuk juga event. dan corporate action yang saat ini
+juga ditarik."; after the verified root cause and the proposal: "Oke, buat implementation plan dan lakukan tes dulu 1-3
+sebelum kita rubah script stock bit runner." Reading: the plan and tests 1-3 now, from this session's container, without
+writing to the database and without changing `apps/stockbit-updater/broker_import.py`; the change of the updater, its
+upload and the round each wait for the user's go.
+
+**Why (ERRORS M664, verified):** Stockbit answers `GET /marketdetectors/{symbol}` (the importer's per-symbol broker
+summary, 6 asks per symbol and date: 5,454 a date, about 131,000 for the 24-session gap) about 2 times per 30 seconds per
+account and every other ask "200" with no data. `GET /order-trade/broker/activity` (per broker, date, investor type and
+board, every symbol: value, lot, average price, frequency) answered all 672 filters of 2026-11-09 in 108 s at 2 at a time
+and matched the 22,733 stored rows (value and frequency on every row; 5 RDTX rows on today's post-split basis, as the
+per-symbol endpoint answers today too). Events, corporate actions, insider and stock lists use other endpoints, which
+answered in full.
+
+**Plan (the updater's fetch layer only; the upload, the checks of `upload_day`, VERIFY, Features, INDEX unchanged):**
+1. A per-date fetch by broker: the broker directory (`/findata-view/marketdetectors/brokers`, paged until short), then
+   every broker x {DOMESTIC, FOREIGN} x {REGULER, NEGO, TUNAI}, paged by 1,000, at most `BROKER_ACTIVITY_WORKERS` (2) at a
+   time. An answer whose `from`/`to` is not the date is "not answered" (throttled), asked again after 5, 10, 20, 40, 60 s;
+   still not answered = the date stops with the filter named (never stored as no trades). An answer naming the date with
+   empty lists is a filter with no trades.
+2. The same row checks as the per-symbol fetch: broker code `[A-Z0-9]{2}`, identity (symbol, broker, date) of every row,
+   no conflicting duplicate per filter and side, no negative value, lot, frequency or average, whole frequencies, the
+   missing average on a positive trade as an issue, the per-symbol buy/sell imbalance as an issue.
+3. Rows kept to the round's symbols (`symbols()`, M663's window) plus, with `BROKER_LONG_CODES`, every non-four-letter code
+   traded that date (as today); a payload per symbol in the shape `upload_day` reads (`rows`, `issues`, `filters`,
+   `checked_at`), so `upload_day`, `compare_day` and the cache stay as they are; `discover_long` and `cross_check` (the
+   long codes' second source) become the same source and are dropped.
+4. M663 (`edecb9e4`): the price-date window starts at the newest broker date.
+5. Tests: the fake-Stockbit tests below move into `apps/stockbit-updater/test_broker_import.py`; VERIFY on Railway reads
+   one stored date.
+
+**Tests before the updater is changed (this container, read-only, prototype `verification/stockbit_activity/`):**
+1. Automated tests with a fake Stockbit: throttled-then-answered, never answered, paging, a filter with no trades,
+   conflicting duplicates, identity mismatch, negatives, fractional frequency, symbols outside the round, long codes, the
+   payload shape `upload_day` reads.
+2. VERIFY 2026-11-09 against `IDX_Broker_Summary`, all 15 columns, both ways, with `compare_day`'s exact comparison.
+3. Two dates not yet stored (2026-11-10 and 2026-12-11) fetched without writing: rows, brokers and symbols against the
+   median of the 20 stored dates before them (`broker_summary_date_quality`'s rule: 5 x MAD, at least 10%), the buy and
+   sell totals per symbol, and each symbol's Regular buy lots x 100 against its price-table volume.
+
+**Results 2026-12-13 (this container, read-only; prototype `verification/stockbit_activity/activity_fetch.py`):**
+1. Test 1, fake Stockbit (`test_activity_fetch.py`): 14 passed (throttled then answered, never answered named, no-trade
+   filter, paging, outside the round dropped, long codes kept, identity, negatives, fractional frequency, non-number,
+   duplicates, issues, broker directory pages).
+2. Test 2, VERIFY 2026-11-09 (`live_check.py verify`): 674 asks in 139 s at 2 at a time, 0 throttled; 22,733 fetched =
+   22,733 stored, 0 missing, 0 new; 191 rows differ only in an average's last digits (at most 1e-12 relative: two float
+   computations of the same quotient, e.g. 32.00000000000001 against 32); 5 rows differ for real, all RDTX, lots x20 and
+   averages /20: the split 1:20 ex 2026-11-24, which the per-symbol endpoint answers today too. So `compare_day`'s exact
+   rule needs an average tolerance (1e-12 relative) once the fetch changes, or VERIFY of a stored date reports them.
+3. Test 3, dates not stored (`live_check.py new`): 2026-11-10: 23,005 rows (median of the 20 stored dates before 24,939.5,
+   allowed 4,245), 88 brokers (89), 867 four-letter symbols (866), 362 long codes, 0 buy/sell imbalance, Regular buy lots x
+   100 equal to the price-table volume for 818 of 860 symbols, the other 42 within float noise (e.g. BRPT 364,401,599.99999998
+   against 364,401,600) except BMAS (54,200 against a volume of 55,588.09 in the price table); 0 throttled, 122 s.
+   2026-12-11: 21,003 rows, 89 brokers, 861 symbols, 261 long codes, 0 imbalance, volume equal for 817 of 859, the rest
+   float noise; 0 throttled, 117 s. Both within the date-quality rule. Symbols outside the round dropped: MKNT, BUAT (no
+   price rows).
+Waiting: the user's go to change `apps/stockbit-updater/broker_import.py` (plan items 1-5), its upload and the round.
