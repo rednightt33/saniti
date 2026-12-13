@@ -473,7 +473,7 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     yt.out.filter(t => t >= z.y0 && t <= z.y1).forEach(t => (s += `<line x1="${P.L}" x2="${P.R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--chart-grid)"/><text x="${P.L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax" data-ax="y">${esc(o.fy(t))}</text>`));
     if (X(cx) >= P.L && X(cx) <= P.R) s += `<line x1="${X(cx)}" x2="${X(cx)}" y1="${P.T}" y2="${P.B}" stroke="var(--chart-base)"/>`;
     if (Y(cy) >= P.T && Y(cy) <= P.B) s += `<line x1="${P.L}" x2="${P.R}" y1="${Y(cy)}" y2="${Y(cy)}" stroke="var(--chart-base)"/>`;
-    s += `<text x="${(P.L + P.R) / 2}" y="${H - 6}" text-anchor="middle" class="xv-axt">${esc(o.xt)}</text><text transform="translate(14 ${(P.T + P.B) / 2}) rotate(-90)" text-anchor="middle" class="xv-axt">${esc(o.yt)}</text>`;
+    s += `<text x="${(P.L + P.R) / 2}" y="${H - 10}" text-anchor="middle" class="xv-axt">${esc(o.xt)}</text><text transform="translate(14 ${(P.T + P.B) / 2}) rotate(-90)" text-anchor="middle" class="xv-axt">${esc(o.yt)}</text>`;
     const qbox: { x0: number; y0: number; x1: number; y1: number }[] = [];
     if (o.quads) { const qw = (t: string) => t.length * 7.6 + 4;
       s += `<text x="${P.R - 6}" y="${P.T + 14}" text-anchor="end" class="xv-ql q1">${esc(o.quads[0])}</text><text x="${P.R - 6}" y="${P.B - 8}" text-anchor="end" class="xv-ql q2">${esc(o.quads[1])}</text><text x="${P.L + 6}" y="${P.B - 8}" class="xv-ql q3">${esc(o.quads[2])}</text><text x="${P.L + 6}" y="${P.T + 14}" class="xv-ql q4">${esc(o.quads[3])}</text>`;

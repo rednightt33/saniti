@@ -133,40 +133,15 @@ await step('1 heat: the steps are the same colours in the light and the dark the
 
 /* ---------- 2 the seven windows end level ---------- */
 const FIT = [['ov', 'rcCard', '.ovx-cr'], ['ov', 'mmCard', '.ovx-cv'], ['ov', 'hxCard', '.hm-s'], ['rs', 'rsA', '.dvb'], ['rs', 'rsB', '.slope'], ['rs', 'rsW', '.rsw-s'], ['rs', 'rsL', '.rlc']];
-for (const w of [1440, 1280, 1152]) for (const theme of ['light', 'dark']) await step(`2 the seven side-by-side windows end level at ${w} (${theme})`, async () => {
-  await open(w, theme); const bad = [];
-  for (const [t, card, grow] of FIT) {
-    await tab(t); await win(card, w, `-${theme}`);
-    const m = await page.evaluate(g => {
-      const fw = document.querySelector('.swin'), l = fw.querySelector('.fw-l'), r = fw.querySelector('.fw-r'), tw = r.querySelector('.fw-tw');
-      const rows = [...tw.querySelectorAll('tbody tr:not([hidden])')], last = rows[rows.length - 1].getBoundingClientRect().bottom, lg = l.querySelector(':scope > .lgd');
-      const lb = (lg || l.lastElementChild).getBoundingClientRect().bottom, pane = r.getBoundingClientRect().bottom, gr = l.querySelector(g).getBoundingClientRect();
-      return { stk: fw.classList.contains('stk'), last, lb, pane, scroll: tw.scrollHeight - tw.clientHeight, grow: gr.height, min: parseFloat(getComputedStyle(l.querySelector(g)).minHeight) || 0, svg: [...l.querySelectorAll('[data-chart] > svg')].map(s => s.getBoundingClientRect().bottom - s.parentElement.getBoundingClientRect().bottom) };
-    }, grow);
-    // from 1096 px a window is side by side (UD80); at 1152 one whose detail table needs more room than beside its card
-    // stacks by the D15 rule (layout()), and is then right only when nothing scrolls sideways
-    if (m.stk) {
-      const side = w >= 1280 ? 0 : await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.swin .fw-tw, .swin .tbl-wrap')].map(x => x.scrollWidth - x.clientWidth)));
-      if (w >= 1280 || side > 1) bad.push(`${card}: stacked${side > 1 ? `, ${side} px sideways` : ''}`);
-      await closeWin(); continue;
-    }
-    if (Math.abs(m.last - m.lb) > 16) bad.push(`${card}: table ends ${Math.round(m.last)}, card ends ${Math.round(m.lb)}`);
-    if (m.pane - m.last > 16) bad.push(`${card}: ${Math.round(m.pane - m.last)} px under the table`);
-    if (m.scroll > 1) bad.push(`${card}: the table scrolls ${m.scroll} px`);
-    if (m.grow + 1 < m.min) bad.push(`${card}: chart ${Math.round(m.grow)} < its least ${m.min}`);
-    if (m.svg.some(x => x > 1)) bad.push(`${card}: chart drawn past its box`);
-    bad.push(...(await winFrame()).map(x => `${card}: ${x}`));
-    await closeWin();
-  }
-  must(!bad.length, bad.join(' | '));
-});
+/* 2 (the seven windows' card and detail table ending level) retired 2026-12-13: EXEC-SECTOR-WINDOWS replaced those windows with
+   the final mockups' (a list, a chart and a table in panels the viewer splits; each window sized to its content: windows.mjs
+   XW-1). The viewer's own height still holds: */
 await step('2 a window the viewer resized keeps the viewer\'s height', async () => {
-  await open(1440); await win('mmCard', 1440);
-  const h = await page.evaluate(() => { const fw = document.querySelector('.swin'); fw.style.height = '760px'; return fw.offsetHeight });
-  await page.locator('.swin [data-sel=x]').selectOption('1W'); await settle(500);
-  must(await page.evaluate(() => document.querySelector('.swin').offsetHeight) === h, 'the fit overrode the viewer\'s height');
+  await open(1440); await page.locator('[data-card=mmCard] .fwx').first().click(); await settle(900);
+  const h = await page.evaluate(() => { const fw = document.querySelector('.xvw'); fw.style.height = '760px'; return fw.offsetHeight });
+  await page.locator('.xvw [data-rail=X] button[data-v="1W"]').click(); await settle(500);
+  must(await page.evaluate(() => document.querySelector('.xvw').offsetHeight) === h, 'the fit overrode the viewer\'s height');
 });
-
 /* ---------- 3 Cumulative return ---------- */
 for (const w of WIDTHS) await step(`3 Cumulative return list: close rows, wide bars, the chart as tall as the list (${w})`, async () => {
   await open(w);
@@ -180,8 +155,7 @@ for (const w of WIDTHS) await step(`3 Cumulative return list: close rows, wide b
     if (!m.one && (Math.abs(m.bt - m.ct) > 2 || Math.abs(m.bb - m.cb) > 2)) throw new Error(`${what}: chart ${Math.round(m.ct)}-${Math.round(m.cb)}, list ${Math.round(m.bt)}-${Math.round(m.bb)}`);
     if (m.bar < 100) throw new Error(`${what}: bars ${Math.round(m.bar)} px`);
   };
-  await chk('[data-slot=rcCard]', 'card');
-  await win('rcCard', w); await chk('.swin [data-card=rcCard]', 'window');
+  await chk('[data-slot=rcCard]', 'card');   // the window (EXEC-SECTOR-WINDOWS) has its own list, chart and table: windows.mjs
 });
 
 /* ---------- 4 the stock momentum quadrant ---------- */
@@ -197,48 +171,15 @@ for (const w of WIDTHS) await step(`4 stock momentum quadrant: no legend, the x-
     if (m.gap < 6 || m.next < 4) throw new Error(`${what}: the x-axis title is ${Math.round(Math.min(m.gap, m.next))} px from the edge`);
   };
   await chk('[data-slot=rotC]', 'card');
-  await win('rotC', w); await chk('.swin [data-card=rotC]', 'window');
+  // the window of the final mockup keeps its legend above the chart (approved 2026-12-13); its x-axis title stays clear of the edge
+  await page.locator('[data-card=rotC] .fwx').first().click(); await settle(900);
+  const g = await page.evaluate(() => { const cv = document.querySelector('.xvw .xv-cv'), t = [...cv.querySelectorAll('text.xv-axt')].find(x => !x.getAttribute('transform')); return cv.getBoundingClientRect().bottom - t.getBoundingClientRect().bottom });
+  if (g < 6) throw new Error(`window: the x-axis title is ${Math.round(g)} px from the edge`);
 });
 
 /* ---------- 5 Rotation detail window (C1) ---------- */
-for (const w of [1440, 1280, 1152]) await step(`5 Rotation detail window: one band, one row grid, Ctrl adds, Clear, All columns (${w})`, async () => {
-  await open(w); await tab('rot'); await win('rotB', w);
-  const m = await page.evaluate(() => {
-    const fw = document.querySelector('.swin'), lb = fw.querySelector('.c1-band').getBoundingClientRect(), rb = fw.querySelector('.fw-dh').getBoundingClientRect();
-    const lh = fw.querySelector('.c1-list thead th').getBoundingClientRect(), rh = fw.querySelector('.fw-tb thead th').getBoundingClientRect();
-    const lr = [...fw.querySelectorAll('.c1-list tbody tr')].slice(0, 4).map(x => x.getBoundingClientRect()), rr = [...fw.querySelectorAll('.fw-tb tbody tr')].slice(0, 4).map(x => x.getBoundingClientRect());
-    const list = fw.querySelector('.c1-list'), ctl = fw.querySelector('.fw-l > .card-h');
-    return { lb: [lb.top, lb.height], rb: [rb.top, rb.height], lh: [lh.top, lh.height], rh: [rh.top, rh.height], lr: lr.map(x => [x.top, x.height]), rr: rr.map(x => [x.top, x.height]), side: list.scrollWidth - list.clientWidth, prev: !!ctl.querySelector('[data-seg=p]'), ctlTop: ctl.getBoundingClientRect().bottom <= Math.min(lb.top, rb.top) + 1 };
-  });
-  const near = (a, b, d = 1) => Math.abs(a - b) <= d;
-  must(near(m.lb[0], m.rb[0]) && near(m.lb[1], 52) && near(m.rb[1], 52), `bands ${m.lb} vs ${m.rb}`);
-  must(near(m.lh[0], m.rh[0]) && near(m.lh[1], m.rh[1]), `headers ${m.lh} vs ${m.rh}`);
-  m.rr.forEach((r, k) => must(near(r[0], m.lr[k][0]) && near(r[1], 36) && near(m.lr[k][1], 36), `row ${k}: ${m.lr[k]} vs ${r}`));
-  must(m.side <= 1, `the list scrolls sideways ${m.side} px`);
-  must(m.prev && m.ctlTop, 'the Previous control is not in the row above both sides');
-  const names = await page.$$eval('.swin .c1-list tbody tr', t => t.map(x => x.dataset.n));
-  await page.locator(`.swin .c1-list tbody tr[data-n="${names[0]}"]`).click(); await settle();
-  await page.locator(`.swin .c1-list tbody tr[data-n="${names[2]}"]`).click({ modifiers: ['Control'] }); await settle();
-  must(await page.locator('.swin .c1-list tbody tr.on').count() === 2, 'Ctrl click did not add');
-  const sub = await page.locator('.swin .fw-dt span').first().textContent();
-  must(await page.$$eval('.swin .fw-tb tbody tr[data-i], .swin .fw-tb tbody tr:not(.fw-qn)', r => r.length) >= 1 && /,/.test(sub), `the changes of two sectors: "${sub}"`);
-  await page.click('.swin [data-clear]'); await settle();
-  must(await page.locator('.swin .c1-list tbody tr.on').count() === 1, 'Clear did not return to one');
-  await page.click('.swin .fw-dh [data-seg=rv] [data-v=all]'); await settle();
-  const heads = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()));
-  must(heads.length === 5 && heads[1] === 'Current quadrant' && /^Previous/.test(heads[2]), `All columns: ${heads}`);
-  const bad = await winFrame(); must(!bad.length, bad.join(' | '));
-});
-for (const w of [390, 360]) await step(`5 Rotation detail window on a phone: a row of sector chips above (${w})`, async () => {
-  await open(w, 'light', { touch: true }); await tab('rot');
-  await page.locator('[data-card=rotB] .fwx').tap(); await settle(700);
-  const m = await page.evaluate(() => { const fw = document.querySelector('.swin'), c = fw.querySelector('.c1-chips'), b = c.querySelector('.c1-chip').getBoundingClientRect(); return { shown: getComputedStyle(c).display !== 'none', list: getComputedStyle(fw.querySelector('.c1-l')).display, h: b.height, above: c.getBoundingClientRect().bottom <= fw.querySelector('.fw-r').getBoundingClientRect().top + 1 } });
-  must(m.shown && m.list === 'none' && m.h >= 32 && m.above, JSON.stringify(m));
-  await page.locator('.swin .c1-chip').nth(3).tap(); await settle();
-  must(await page.locator('.swin .c1-chip.on').count() === 1, 'a chip did not choose its sector');
-  const bad = await winFrame(); must(!bad.length, bad.join(' | '));
-});
-
+/* 5 (the Rotation detail window's C1 band, row grid, Clear and chips) retired 2026-12-13: EXEC-SECTOR-WINDOWS replaced it with the
+   final mockup's (quadrants now and before, the stocks beside them); its steps: check2 RP2-3, windows.mjs XW-1 to XW-7. */
 /* ---------- 6 Stretched pairs window ---------- */
 /* 6 (the Stretched pairs window of "Spread across horizons") and 7 (the Drill-down and Beta windows' two tables on one column
    grid) retired 2026-12-13: EXEC-SECTOR-WINDOWS replaced those windows with the final mockups' (pairs and their stocks;
