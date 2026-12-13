@@ -1,0 +1,91 @@
+ticker  version window                    group  seats  train_t  train_right  test_swings  test_score  test_right  test_p
+  GZCO      RAW BEFORE TP-D SF-D IN-D MK-D XL-D      5    3.600        1.000            5      -0.038       0.400   0.712
+  GZCO      RAW  AFTER PD-D AK-F YU-D DX-D BK-F      5    3.696        0.857            5       0.039       0.600   0.236
+  GZCO RESIDUAL BEFORE                     AO-D      1    2.128        0.714            5       0.211       0.800   0.018
+  GZCO RESIDUAL  AFTER      AR-D IN-D HD-D AK-F      4    2.545        0.714            5       0.266       0.800   0.029
+  BBKP      RAW BEFORE SF-D IN-D ID-D DX-F RO-D      5    3.529        1.000            4       0.038       0.750   0.048
+  BBKP      RAW  AFTER YB-D GR-D YP-D MI-D CD-D      5    3.695        1.000            4      -0.160       0.000   0.906
+  BBKP RESIDUAL BEFORE DX-F IH-D YP-F IU-D GI-D      5    4.896        1.000            4       0.716       1.000   0.040
+  BBKP RESIDUAL  AFTER      DX-F YP-F MI-D MU-D      4    5.797        1.000            4       0.151       1.000   0.354
+  TKIM      RAW BEFORE TP-D HP-D YB-D SH-D AF-D      5    8.451        1.000            7       0.097       1.000   0.076
+  TKIM      RAW  AFTER DR-D ZP-F TP-D SA-D EP-D      5    2.446        0.727            7      -0.028       0.571   0.620
+  TKIM RESIDUAL BEFORE TP-D OK-D CG-F CD-D AF-D      5    9.408        1.000            7       0.107       1.000   0.046
+  TKIM RESIDUAL  AFTER RO-D EP-D TP-D RG-D FS-D      5    3.877        1.000            7      -0.055       0.714   0.927
+  ISAT      RAW BEFORE AT-D ID-D AG-D MU-D ES-D      5    5.414        1.000            8       0.013       1.000   0.022
+  ISAT      RAW  AFTER OD-D PD-D NI-D TP-F PD-F      5    4.197        1.000            8      -0.271       0.250   0.868
+  ISAT RESIDUAL BEFORE AT-D MI-D CD-D MU-D RS-D      5    3.902        0.800            8       0.024       0.500   0.028
+  ISAT RESIDUAL  AFTER           SS-D AT-D ES-D      3    2.891        0.800            8       0.022       0.625   0.103
+  TPIA      RAW BEFORE YP-D FZ-D HD-D SA-D AG-D      5    3.362        0.929            6       0.125       0.833   0.179
+  TPIA      RAW  AFTER RX-F PD-D YU-F KK-D AZ-D      5    3.799        0.786            6      -0.215       0.333   0.864
+  TPIA RESIDUAL BEFORE LH-D IN-D HD-D DB-F SA-D      5    4.780        0.786            6       0.082       0.833   0.036
+  TPIA RESIDUAL  AFTER                RG-D MU-D      2    3.003        0.857            6       0.003       0.833   0.114
+  HRTA      RAW BEFORE CC-D PC-D XC-D CD-D MU-D      5    5.088        0.929            7      -0.081       0.286   0.627
+  HRTA      RAW  AFTER XC-D ES-D TF-D RG-D AT-D      5    2.737        0.643            7      -0.033       0.429   0.772
+  HRTA RESIDUAL BEFORE CC-D CD-D LS-D XC-D MU-D      5    4.492        0.857            7      -0.722       0.143   0.994
+  HRTA RESIDUAL  AFTER CD-D HD-F RG-D TP-F ES-D      5    5.419        0.929            7       0.002       0.571   0.396
+  SSIA      RAW BEFORE LG-D ES-D YP-D OD-D AG-D      5    4.554        1.000            6       0.193       0.667   0.216
+  SSIA      RAW  AFTER KS-D CC-D ES-D HP-D AT-D      5    2.095        0.615            6       0.691       0.500   0.019
+  SSIA RESIDUAL BEFORE                     OD-F      1    5.069        1.000            6       0.724       0.833   0.002
+  SSIA RESIDUAL  AFTER AR-D YP-F AT-D KS-D ES-D      5    5.331        1.000            6       0.008       1.000   0.168
+  INKP      RAW BEFORE AG-D IP-D IH-D ES-D MU-D      5    8.264        1.000            7       0.122       1.000   0.044
+  INKP      RAW  AFTER IN-D PD-F CD-D SH-D KK-F      5    3.324        0.818            7      -0.007       0.429   0.707
+  INKP RESIDUAL BEFORE                     HD-F      1    4.047        1.000            7      -0.000       0.714   0.739
+  INKP RESIDUAL  AFTER AF-D SH-D IP-D QA-D ID-D      5    3.132        0.909            7       0.005       0.714   0.068
+  ERAA      RAW BEFORE PF-D II-D PG-D SF-D PC-D      5    7.070        1.000            7       0.014       0.714   0.072
+  ERAA      RAW  AFTER                     IU-D      1    1.978        0.533            7       0.000       0.714   0.424
+  ERAA RESIDUAL BEFORE DR-D SH-D YB-D PF-D PO-D      5    2.914        0.733            7       0.164       0.714   0.080
+  ERAA RESIDUAL  AFTER      SF-D HD-F RB-D IU-D      4    4.960        0.933            7       0.001       0.714   0.364
+  PTPP      RAW BEFORE IP-D ES-D RO-D DX-D OK-D      5    3.914        0.846            6      -0.034       0.500   0.731
+  PTPP      RAW  AFTER KK-D ZP-D YP-F BK-F YJ-D      5    3.629        1.000            6       0.338       0.667   0.010
+  PTPP RESIDUAL BEFORE DX-D FZ-D ES-D OK-D PC-D      5    3.396        0.846            6      -0.039       0.333   0.844
+  PTPP RESIDUAL  AFTER                ID-D GR-F      2    2.724        0.769            6       0.003       0.667   0.062
+  SCMA      RAW BEFORE PG-D AG-D IP-D LS-D BS-D      5    4.025        1.000            7       0.031       1.000   0.036
+  SCMA      RAW  AFTER                     TF-D      1    2.587        0.818            7       0.000       0.143   0.482
+  SCMA RESIDUAL BEFORE NI-D PD-D AN-D MG-D CG-F      5    3.163        0.818            7      -0.362       0.429   0.584
+  SCMA RESIDUAL  AFTER                     HD-F      1    8.146        1.000            7      -0.000       0.429   0.781
+  LPKR      RAW BEFORE AT-D SS-D ZR-D AG-D OK-D      5    6.364        1.000            5       0.024       0.600   0.222
+  LPKR      RAW  AFTER YB-D CC-F SA-D AZ-D RG-D      5    3.073        0.786            5       0.689       1.000   0.020
+  LPKR RESIDUAL BEFORE DB-F ZR-D XC-D SS-D SF-D      5    5.401        1.000            5      -0.091       0.600   0.866
+  LPKR RESIDUAL  AFTER                     HD-F      1    4.152        0.857            5       0.000       0.800   0.192
+  SMDR      RAW BEFORE DH-D RF-D SS-D CP-D RO-D      5    2.318        1.000            6      -0.009       0.333   0.522
+  SMDR      RAW  AFTER NI-D OD-D ZP-F RO-D ZP-D      5    3.118        0.818            6      -0.102       0.333   0.740
+  SMDR RESIDUAL BEFORE CC-D IU-D IF-D HP-D HD-F      5    5.675        1.000            6       0.665       0.833   0.008
+  SMDR RESIDUAL  AFTER XA-D AZ-D YU-D LG-D ID-D      5    4.086        1.000            6       0.498       1.000   0.036
+  INCO      RAW BEFORE RO-D OK-D PS-D BS-D MU-D      5    4.545        0.846            7       0.003       0.714   0.428
+  INCO      RAW  AFTER                NI-F SA-D      2    2.747        0.692            7      -0.089       0.429   0.928
+  INCO RESIDUAL BEFORE TP-F OK-D MU-D PP-D SQ-F      5    7.021        1.000            7       0.029       0.571   0.326
+  INCO RESIDUAL  AFTER                     HD-F      1    5.605        1.000            7       0.000       0.714   0.306
+  SRTG      RAW BEFORE EP-D DR-D IF-D SQ-D TP-D      5    3.643        0.917            5       0.093       0.600   0.212
+  SRTG      RAW  AFTER LG-D DH-D YB-D MI-D TF-D      5    3.286        0.750            5      -0.017       0.400   0.558
+  SRTG RESIDUAL BEFORE AI-D HP-D IF-D FS-D GA-D      5    3.117        0.833            5       2.571       1.000   0.004
+  SRTG RESIDUAL  AFTER                ES-D GA-D      2    7.701        1.000            5       0.008       1.000   0.037
+  SSMS      RAW BEFORE TP-D PS-D RG-D MI-D IF-D      5    3.757        0.867            4       0.178       0.500   0.004
+  SSMS      RAW  AFTER                RO-D TP-F      2    2.640        0.733            4      -0.014       0.000   0.880
+  SSMS RESIDUAL BEFORE                MI-D EL-D      2    3.765        0.800            4       0.005       1.000   0.030
+  SSMS RESIDUAL  AFTER NI-D TP-F RO-D HD-F PG-D      5    4.926        0.933            4       0.263       0.750   0.034
+  PNLF      RAW BEFORE RS-D LS-D AG-D SS-D AG-F      5    7.179        1.000            5      -0.118       0.400   0.878
+  PNLF      RAW  AFTER PD-D CC-D FS-D IU-D XL-D      5    3.573        0.909            5       0.033       0.600   0.394
+  PNLF RESIDUAL BEFORE PO-D AG-D AG-F TF-D HD-F      5    4.213        0.909            5       0.099       0.800   0.160
+  PNLF RESIDUAL  AFTER SA-D OD-F TP-F AT-D IP-D      5    3.325        0.818            5       0.087       0.800   0.316
+  ADRO      RAW BEFORE           RO-D IH-D LG-F      3    6.265        1.000            7      -0.000       0.571   0.500
+  ADRO      RAW  AFTER PD-D BB-F YU-D RB-D RX-D      5    3.775        0.846            7       0.045       0.571   0.410
+  ADRO RESIDUAL BEFORE      AI-F IN-D IH-D LG-F      4    5.137        0.923            7       0.023       0.857   0.195
+  ADRO RESIDUAL  AFTER           GI-D JB-D XA-F      3    5.310        1.000            7       0.001       0.714   0.112
+  MAPI      RAW BEFORE           IP-D AD-D HD-F      3    3.040        1.000            6      -0.006       0.500   0.806
+  MAPI      RAW  AFTER CS-D BK-F HP-D RX-D AG-F      5    3.633        0.846            6       0.140       0.667   0.246
+  MAPI RESIDUAL BEFORE                KS-D AD-D      2    3.318        0.846            6      -0.002       0.667   0.576
+  MAPI RESIDUAL  AFTER KS-D HP-D HD-F MU-D PC-D      5    5.380        0.923            6       0.006       0.833   0.087
+  SMRA      RAW BEFORE YP-D KK-D CP-D SS-D FZ-D      5    5.387        0.875            7       0.192       0.857   0.338
+  SMRA      RAW  AFTER HP-D RB-D PG-D AG-D AR-D      5    3.469        0.812            7      -0.059       0.429   0.864
+  SMRA RESIDUAL BEFORE                     HD-F      1    3.645        0.750            7      -0.000       0.571   0.436
+  SMRA RESIDUAL  AFTER AG-D RB-D HP-D ES-D AT-D      5    5.006        0.938            7      -0.007       0.429   0.536
+
+pooled over tickers (chance: test_score > 0 in half, p <= 0.10 in a tenth):
+                 tickers  score_pos   p10  right  median_p
+version  window
+RAW      AFTER        20       0.45  0.15   0.45      0.59
+         BEFORE       20       0.65  0.35   0.66      0.22
+RESIDUAL AFTER        20       0.85  0.35   0.76      0.14
+         BEFORE       20       0.65  0.50   0.71      0.12
+
+seats picked (broker-investor) in >= 3 ticker groups: {'HD': 15, 'TP': 13, 'AG': 13, 'ES': 12, 'MU': 10, 'RO': 9, 'AT': 9, 'PD': 8, 'YP': 8, 'HP': 8, 'CD': 7, 'IN': 6, 'DX': 6, 'MI': 6, 'SA': 6, 'OK': 6, 'RG': 6, 'SS': 6, 'CC': 6, 'IP': 6, 'SF': 5, 'ID': 5, 'YB': 5, 'IU': 5, 'OD': 5, 'NI': 5, 'LG': 5, 'YU': 4, 'IH': 4, 'SH': 4, 'ZP': 4, 'KK': 4, 'PC': 4, 'XC': 4, 'TF': 4, 'KS': 4, 'PG': 4, 'RB': 4, 'IF': 4, 'BK': 3, 'AR': 3, 'AF': 3, 'DR': 3, 'EP': 3, 'FS': 3, 'FZ': 3, 'RX': 3, 'AZ': 3, 'LS': 3}

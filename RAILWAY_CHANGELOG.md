@@ -15,6 +15,8 @@
   PSAB, TINS, DKFT, BWPT, EMTK, DEWA, BKSL, MEDC, MDKA, HRUM; about 2.4 million broker rows, read-only). Postgres memory
   over the 6 hours: low 0.10 GB (a restart in between), 2.00 GB after the read. A restart is due again (asked of the
   user, Telegram).
+- **Then:** a third read of 20 tickers (GZCO, BBKP, TKIM, ISAT, TPIA, HRTA, SSIA, INKP, ERAA, PTPP, SCMA, LPKR, SMDR,
+  INCO, SRTG, SSMS, PNLF, ADRO, MAPI, SMRA; about 2.6 million broker rows, read-only). A restart is due (asked of the user).
 
 ## 2026-12-12 — The beta on `68328e04`: the Terminal's smooth navigation (EXEC-TERMINAL-SMOOTH-NAV, CHART_INTERACTIONS.md C15); the live site unchanged
 

@@ -5,5 +5,6 @@
                W1START      76     14.0 0.039 -0.012  -0.020 -0.185     5.250 -0.879
 EVERY DAY, 20 sessions   19148      NaN 0.428  0.023  -0.012    NaN       NaN    NaN
 ENTRY came 35 sessions (median) before the SMI crossed back above -40 (the indicator's confirmation); 100% came before it
+FILTER (CONFIRM with the group buying, R10 > 0): 52 trades, win 0.346, avg -0.0486, median -0.0650 | CONFIRM with R10 <= 0: 19 trades, win 0.579, avg +0.0620, median +0.0421 | difference -0.1105, chance p = 0.9006
 ENTRY per ticker: ANTM 10/+0.021, BIPI 5/-0.060, BNBR 1/-0.346, BRMS 5/-0.132, BULL 11/-0.027, COCO 11/-0.037, ENRG 12/+0.087, GPRA 14/+0.022, INDY 14/-0.013, ITMA 13/+0.033, KPIG 18/-0.085, OASA 6/+0.021, PTRO 7/+0.245, WIFI 2/-0.093
 groups of the last year built: {'INDY': (2026, 'IH-D HD-F'), 'BULL': (2026, 'PG-D KK-D SF-D DH-D AI-D'), 'ANTM': (2026, 'DD-D AN-D RB-D BQ-F IT-D'), 'BRMS': (2026, 'KK-F GA-D ES-D ZR-D KS-D'), 'PTRO': (2026, 'TP-F RB-D YU-F PC-D YP-F'), 'WIFI': (2026, 'ID-D'), 'ENRG': (2026, 'AR-D ES-D BR-D LS-D PO-D'), 'BIPI': (2026, 'ID-D BK-F GA-D GI-D CC-D'), 'BNBR': (2026, 'TF-D FS-D CD-D AZ-D BK-F'), 'OASA': (2026, 'XL-D TP-D SQ-D MU-D BR-D'), 'COCO': (2026, 'RO-D IF-D TF-D BK-F YU-D'), 'KPIG': (2026, 'IP-D HD-D MU-D AN-D'), 'ITMA': (2026, 'LG-D XC-D YJ-D BK-F'), 'GPRA': (2026, 'IF-D CP-D YU-D LG-D SA-D')}

@@ -53,3 +53,9 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   swings right, Fisher p < 0.001). The daily ENTRY rule does not: set A -0.1% per trade (win 23%), set B +2.5% (win 23%)
   against the indicator's own confirmation entry +4.3% (set B); entries come about 35 sessions before the confirmation
   and the stop at the episode's low is hit often.
+- Set C (20 more untouched tickers: GZCO BBKP TKIM ISAT TPIA HRTA SSIA INKP ERAA PTPP SCMA LPKR SMDR INCO SRTG SSMS PNLF
+  ADRO MAPI SMRA), `swing_results/daily_C_2026-12-13.txt`, `seat_greedy_C_2026-12-13.txt`: the swing pattern replicates
+  again (17 of 20 above zero, 90 of 122 test swings right, Fisher p 0.0006); the FILTER locked before the run fails in
+  every set (CONFIRM with the group buying vs not: A -4.9% vs +6.2%, B +4.1% vs +4.8%, C -1.9% vs +2.6% per trade); the
+  daily ENTRY +0.7% (C). The group's behaviour at the swings is real, but read at the swing; neither rule turns it into
+  a forward signal.

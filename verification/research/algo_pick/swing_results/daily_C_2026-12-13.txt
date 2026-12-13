@@ -1,0 +1,10 @@
+=== set C: 20 tickers, 2021-2026; watchlist (W2) on 23.8% of ticker-days ===
+                  rule  trades  tickers   win    avg  median  worst  avg_days    sum
+                 ENTRY     261     20.0 0.203  0.007  -0.034 -0.454    24.575  1.794
+               CONFIRM     135     20.0 0.385 -0.002  -0.062 -0.417    41.311 -0.255
+               W1START     144     20.0 0.028 -0.018  -0.016 -0.112     4.972 -2.616
+EVERY DAY, 20 sessions   27736      NaN 0.423  0.001  -0.017    NaN       NaN    NaN
+ENTRY came 32 sessions (median) before the SMI crossed back above -40 (the indicator's confirmation); 100% came before it
+FILTER (CONFIRM with the group buying, R10 > 0): 84 trades, win 0.310, avg -0.0185, median -0.0745 | CONFIRM with R10 <= 0: 51 trades, win 0.510, avg +0.0255, median +0.0211 | difference -0.0440, chance p = 0.8644
+ENTRY per ticker: ADRO 7/-0.023, BBKP 16/-0.044, ERAA 16/+0.063, GZCO 7/+0.015, HRTA 6/+0.216, INCO 17/-0.007, INKP 8/+0.058, ISAT 9/-0.010, LPKR 36/-0.018, MAPI 9/-0.006, PNLF 10/-0.022, PTPP 16/+0.005, SCMA 18/+0.012, SMDR 13/+0.003, SMRA 9/-0.007, SRTG 10/-0.004, SSIA 12/+0.202, SSMS 15/-0.047, TKIM 14/+0.028, TPIA 13/-0.109
+groups of the last year built: {'GZCO': (2026, 'IN-D AR-D HD-D'), 'BBKP': (2026, 'DX-F'), 'TKIM': (2026, 'RO-D YP-F'), 'ISAT': (2026, 'OK-D IH-D PD-F SQ-F AT-D'), 'TPIA': (2026, 'RG-D MU-D'), 'HRTA': (2026, 'ES-D RG-D RO-D'), 'SSIA': (2026, 'AR-D HD-F YP-F'), 'INKP': (2026, 'AF-D SH-D IP-D KK-F QA-D'), 'ERAA': (2026, 'SF-D RB-D IU-D'), 'PTPP': (2026, 'ID-D GR-F'), 'SCMA': (2026, 'ZR-D'), 'LPKR': (2026, 'DB-F'), 'SMDR': (2026, 'XA-D AZ-D ZP-D YU-D ID-D'), 'INCO': (2026, 'CC-F RB-D ES-D OK-D IN-D'), 'SRTG': (2026, 'ES-D GA-D'), 'SSMS': (2026, 'NI-D AR-D XC-D BR-D RF-D'), 'PNLF': (2026, 'OD-F SA-D CD-D IH-D BS-D'), 'ADRO': (2026, 'GI-D XA-F'), 'MAPI': (2026, 'KS-D HP-D AD-D PC-D MU-D'), 'SMRA': (2026, 'GR-D HP-D AT-D AF-D RB-D')}
