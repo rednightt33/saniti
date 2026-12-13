@@ -1481,3 +1481,14 @@ dan design system; satu komponen bersama per dimensi di `apps/edge-bff/shared/` 
 jendela, tooltip, format angka, state kosong/memuat); tes penjaga yang gagal bila sebuah modul menulis versinya sendiri
 (seperti `tests/test_storage_registry.py`); migrasi per modul dengan cek tampilan terukur dan batas PAGE_PERFORMANCE.md.
 Usulan acuan per dimensi dan pertanyaannya: register EXEC.md UD205.
+
+## ALGO-PICK-TECH — temuan teknikal INDY disimpan untuk diuji di saham lain (riset 2026-12-13)
+
+User 2026-12-13: "Ya sudah untuk indy technical indikatornya kita save dulu untuk kita ekspor nanti. Dan kita akan tes pada
+saham-saham lain nanti." Riset FL57 Algo pick (`verification/research/algo_pick/`, hanya baca dev lewat pgweb, belum ada
+fitur): di INDY, XGBoost dengan fitur teknikal saja mengalahkan kebetulan (walk-forward 2021-2026, 17 trade, menang 71%,
+rata-rata +6,7%, uji geser p < 0,001; ANTM dan BULL tidak). Hari sinyalnya (`indy_technical.py`): ADX sekitar 12 (sepi),
+harga dekat EMA50, IHSG di atas EMA50, RSI 46-54; pohon dangkal: harga dalam 34% dari tertinggi 52 minggu. Tidak stabil
+(2023: 1 dari 9 berhasil). Aturan user EMA50 + ADX > 40 + DI naik di INDY: 6 trade, rata-rata -15%. Belum diputuskan:
+saham mana yang diuji berikutnya dan bentuk ekspornya (indikator, preset Screener, atau kondisi Backtest). Pemicu: user
+meminta uji di saham lain.

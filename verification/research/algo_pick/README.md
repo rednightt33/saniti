@@ -12,3 +12,5 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   20-session embargo, fixed hyperparameters; signal = a probability in the top 20% of the training predictions;
   `p_hit` = chance test that shifts the signal series round the test period (keeps its clustering), 2,000 shifts.
 - `results_2026-12-13.txt`: the run. Summary in the conversation of 2026-12-13.
+- `indy_technical.py DATA_DIR`: what the technical-only XGBoost read on INDY (ADX about 12, price near EMA50, IHSG above
+  its EMA50); kept for a test on other stocks (FUTURE_PLAN.md ALGO-PICK-TECH).
