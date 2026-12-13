@@ -240,74 +240,10 @@ for (const w of [390, 360]) await step(`5 Rotation detail window on a phone: a r
 });
 
 /* ---------- 6 Stretched pairs window ---------- */
-for (const w of [1440, 1152, 390]) await step(`6 Stretched pairs window: only Spread across horizons, driven by the card's controls (${w})`, async () => {
-  await open(w); await tab('pm'); await win('pmS', w);
-  must(!(await page.locator('.swin .fw-l table').count()), 'the window still shows the top table');
-  const heads = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼]\d*$/, '').trim()));
-  must(JSON.stringify(heads) === JSON.stringify(['Pair', 'Spread 1D', 'Spread 3D', 'Spread 1W', 'Spread 2W', 'Spread 1M', 'Spread 3M']), `headers ${heads}`);
-  const rows = () => page.$$eval('.swin .fw-tb tbody tr:not(.fw-qn):not([hidden])', t => t.map(r => [...r.children].map(c => c.textContent)));
-  must((await rows()).length === 7, 'Top 7 does not show 7 rows');
-  await page.click('.swin [data-seg=n] [data-v=all]'); await settle();
-  const all = (await rows()).length; must(all > 7, `All shows ${all} rows`);
-  await page.click('.swin [data-seg=h] [data-v="3D"]'); await settle();
-  const v = (await rows()).map(r => Math.abs(parseFloat(r[2].replace('−', '-'))));
-  must(v.every((x, i) => !i || v[i - 1] + 1e-9 >= x), 'not ranked by |Spread 3D|');
-  must((await page.$$eval('.swin .fw-tb thead th.hc', t => t.map(x => x.textContent)))[0].startsWith('Spread 3D'), 'the ranking column is not marked');
-  await page.click('.swin [data-seg=f] [data-v=up]'); await settle();
-  must((await rows()).every(r => !r[2].startsWith('−')), 'Leader still ahead keeps a pair behind over 3D');
-  const bad = await winFrame(); must(!bad.length, bad.join(' | '));
-});
-
+/* 6 (the Stretched pairs window of "Spread across horizons") and 7 (the Drill-down and Beta windows' two tables on one column
+   grid) retired 2026-12-13: EXEC-SECTOR-WINDOWS replaced those windows with the final mockups' (pairs and their stocks;
+   sectors and their stocks side by side); their steps are in tests/look/windows.mjs. */
 /* ---------- 7 drill-down and Beta: one column grid ---------- */
-for (const w of [1440, 1280, 1152, 390]) await step(`7 drill-down and Beta windows: the two tables share their column edges (${w})`, async () => {
-  await open(w); const bad = [];
-  for (const [t, card, open2] of [['rs', 'rsD', false], ['rs', 'rsD', true], ['pm', 'pmT', false]]) {
-    await tab(t); await win(card, w, open2 ? '-open' : '');
-    if (open2) { await page.click('.swin [data-all]'); await settle(500) }
-    const m = await page.evaluate(() => {
-      const e = t => [...t.querySelector('thead tr').children].flatMap(c => { const b = c.getBoundingClientRect(); return [b.left, b.right] });
-      const top = document.querySelector('.swin .fw-l table'), bot = document.querySelector('.swin .fw-tb');
-      // check 2 OV2-1: a cell clipped by its scroller's edge counts too, not only an ellipsis. A window is allowed a
-      // clipped column only when it is as wide as the screen allows (its margin, 24 px a side) and its scroller fades
-      // at that edge (the cue: nothing silently cut)
-      // since the label column wraps (the limit at 1152 px, user 2026-11-27 "Bereskan batas yang masih ada") a clipped
-      // column is allowed only on a phone, where the scroller cues it
-      const fw = document.querySelector('.swin'), full = innerWidth < 640 && fw.getBoundingClientRect().width >= innerWidth - 48 - 2, clipped = [];
-      for (const sc of [top.parentElement, bot.parentElement]) {
-        const r = sc.getBoundingClientRect(), right = r.left + sc.clientLeft + sc.clientWidth;
-        const cueR = sc.classList.contains('xs-r'), cueL = sc.classList.contains('xs-l') || sc.classList.contains('xs-sl');
-        for (const x of sc.querySelectorAll('thead th, tbody tr:not([hidden]) td')) {
-          if (getComputedStyle(x).position === 'sticky') continue;
-          const b = x.getBoundingClientRect(); if (!b.width) continue;
-          if (b.right > right + 0.5 && !(full && cueR)) clipped.push(`"${x.textContent.trim().slice(0, 12)}" past the right edge by ${Math.round(b.right - right)} px${full ? '' : ' (the window could grow)'}${cueR ? '' : ', no cue'}`);
-          if (b.left < r.left - 0.5 && !(full && cueL)) clipped.push(`"${x.textContent.trim().slice(0, 12)}" past the left edge`);
-        }
-      }
-      const own = [...document.querySelectorAll('.swin td, .swin th')].filter(x => getComputedStyle(x).overflow !== 'visible' && x.scrollWidth > x.clientWidth + 1).length;
-      return { top: e(top), bot: e(bot), cut: [...document.querySelectorAll('.swin td, .swin th')].filter(x => getComputedStyle(x).textOverflow === 'ellipsis' && x.scrollWidth > x.clientWidth + 1).length + own, clipped: [...new Set(clipped)], gut: [top.parentElement.clientWidth, bot.parentElement.clientWidth], full };
-    });
-    const off = m.bot.filter(x => !m.top.some(y => Math.abs(x - y) <= 1));
-    if (off.length) bad.push(`${card}${open2 ? ' open' : ''}: ${off.length} edges off the grid`);
-    if (m.cut) bad.push(`${card}: ${m.cut} cells cut`);
-    if (m.clipped.length) bad.push(`${card}${open2 ? ' open' : ''}: ${m.clipped.length} cells clipped: ${m.clipped.slice(0, 3).join('; ')}`);
-    // check 2 RP2-4: on a shared edge the texts of both tables start (left) or end (right) at the same x
-    const pads = await page.evaluate(() => {
-      const cells = t => [...t.querySelector('thead tr').children].filter(c => !c.classList.contains('al-fill')).map(c => { const b = c.getBoundingClientRect(), s = getComputedStyle(c); return { l: b.left, r: b.right, il: b.left + parseFloat(s.paddingLeft), ir: b.right - parseFloat(s.paddingRight) } });
-      const a = cells(document.querySelector('.swin .fw-l table')), b = cells(document.querySelector('.swin .fw-tb')), out = [];
-      for (const x of b) for (const y of a) {
-        if (Math.abs(x.r - y.r) <= 1 && Math.abs(x.ir - y.ir) > 1) out.push(`right ${Math.round(x.ir - y.ir)}`);
-        if (Math.abs(x.l - y.l) <= 1 && Math.abs(x.il - y.il) > 1) out.push(`left ${Math.round(x.il - y.il)}`);
-      }
-      return out;
-    });
-    if (pads.length) bad.push(`${card}: texts off on shared edges (${pads.slice(0, 4).join(', ')})`);
-    if (m.gut[0] !== m.gut[1]) bad.push(`${card}: scrollers ${m.gut[0]} vs ${m.gut[1]} px`);
-    bad.push(...(await winFrame()).map(x => `${card}: ${x}`));
-    await closeWin();
-  }
-  must(!bad.length, bad.join(' | '));
-});
-
 /* ---------- 8 pair unselect ---------- */
 await step('8 the pair matrix opens with no pair chosen; a second click on a cell, a name, a pair or a Beta row unselects', async () => {
   await open(1440); await tab('pm');
@@ -331,41 +267,18 @@ await step('8 the pair matrix opens with no pair chosen; a second click on a cel
   const br = page.locator('[data-card=pmT] tbody tr').nth(2); await br.click(); await settle();
   must(await page.locator('[data-card=pmT] tbody tr.on').count() >= 1, 'a Beta row did not choose');
   await page.locator(`[data-card=pmT] tbody tr[data-n="${await br.getAttribute('data-n')}"]`).click(); await settle(); await none('the same Beta row again');
-  // the Stretched pairs window: a row chosen there and again
+  // the Stretched pairs window (EXEC-SECTOR-WINDOWS): a pair chosen there, and again: back to the automatic pair, nothing marked
   await win('pmS', 1440);
-  await page.locator('.swin .fw-tb tbody tr[data-i]').first().click(); await settle();
-  must(await page.locator('.swin .fw-tb tbody tr.on').count() === 1, 'a window row did not choose');
-  await page.locator('.swin .fw-tb tbody tr[data-i]').first().click(); await settle();
-  must(!(await page.locator('.swin .fw-tb tbody tr.on').count()), 'the same window row again did not unselect');
+  must(/^Automatic pair/.test(await page.textContent('.xvw .xv-tbt')) && !(await page.locator('.xvw .xv-lb tbody tr.on').count()), 'the window does not open on the automatic pair');
+  await page.locator('.xvw .xv-lb tbody tr[data-k]').nth(2).click(); await settle();
+  must(await page.locator('.xvw .xv-lb tbody tr.on').count() === 1 && !/^Automatic/.test(await page.textContent('.xvw .xv-tbt')), 'a window row did not choose');
+  await page.locator('.xvw .xv-lb tbody tr.on').click(); await settle();
+  must(!(await page.locator('.xvw .xv-lb tbody tr.on').count()) && /^Automatic pair/.test(await page.textContent('.xvw .xv-tbt')), 'the same window row again did not return to the automatic pair');
 });
 
 /* ---------- 9 Rotation map ---------- */
-for (const w of [1440, 1280, 1152]) for (const theme of ['light', 'dark']) await step(`9 Rotation map window: the Map with its strip and readings, the Timeline over the whole window (${w} ${theme})`, async () => {
-  await open(w, theme); await tab('rot'); await win('rotA', w, `-map-${theme}`);
-  const m = await page.evaluate(() => {
-    const fw = document.querySelector('.swin'), s = fw.querySelector('[data-strip]').getBoundingClientRect(), p = fw.querySelector('.rrg').getBoundingClientRect(), r = fw.querySelector('.fw-r');
-    return { strip: s.height, above: s.bottom <= p.top + 1, ratio: p.width / p.height, readings: !!r && !r.hidden && r.getBoundingClientRect().width > 300, side: !fw.classList.contains('stk') };
-  });
-  must(m.strip > 60 && m.above, `the strip ${JSON.stringify(m)}`);
-  must(m.readings, 'the readings table is not on the right');
-  if (m.side) must(m.ratio >= 1.3, `the plot is ${m.ratio.toFixed(2)}:1 (the prototype's is wide)`);
-  await page.click('.swin [data-seg=v] [data-v=tl]'); await settle(700);
-  if (SHOTS) await page.screenshot({ path: join(SHOTS, `rotA-timeline-${theme}-${w}.png`) });
-  const t = await page.evaluate(() => {
-    const fw = document.querySelector('.swin'), r = fw.querySelector('.fw-r'), f = fw.querySelector('.fw-f'), box = fw.querySelector('.rrg');
-    const cells = [...box.querySelectorAll('.tlr rect')].slice(0, 52).map(x => x.getBoundingClientRect());
-    const strip = fw.querySelector('[data-strip] svg path:nth-of-type(2)'), d = strip?.getAttribute('d') || '', x0 = parseFloat(d.slice(1)), sb = fw.querySelector('[data-strip]').getBoundingClientRect();
-    const rows = [...box.querySelectorAll('.tlr')].map(g => g.getBoundingClientRect().bottom), dates = [...box.querySelectorAll('svg > text.ax')].map(x => x.getBoundingClientRect());
-    return { hidden: (!r || r.hidden || getComputedStyle(r).display === 'none') && (!f || getComputedStyle(f).display === 'none'), w: box.getBoundingClientRect().width, fw: fw.querySelector('.fw-c').getBoundingClientRect().width, sq: cells.map(c => c.width - c.height), x0: sb.left + x0, c0: cells[0].left + cells[0].width / 2, below: dates.every(x => x.top >= Math.max(...rows) - 1), dates: dates.map(x => [x.left, x.right]) };
-  });
-  must(t.hidden, 'the readings or their footer still show with the Timeline');
-  must(t.w > t.fw - 80, `the Timeline is ${Math.round(t.w)} px of ${Math.round(t.fw)}`);
-  must(t.sq.every(x => Math.abs(x) <= 0.6), 'cells are not square');
-  must(Math.abs(t.x0 - t.c0) <= 1, `the strip starts at ${t.x0.toFixed(1)}, the first week's column at ${t.c0.toFixed(1)}`);
-  must(t.below, 'the dates are not under the grid');
-  for (let i = 1; i < t.dates.length; i++) for (let j = 0; j < i; j++) { const p = t.dates[i], q = t.dates[j]; must(!(p[0] < q[1] - 0.5 && q[0] < p[1] - 0.5), 'labels under the grid overlap') }
-  const bad = await winFrame(); must(!bad.length, bad.join(' | '));
-});
+/* 9 (the Rotation map window with its strip, readings and Timeline) retired 2026-12-13: EXEC-SECTOR-WINDOWS replaced it with
+   the final mockup's map of the sectors (tests/look/windows.mjs XW-12); the card's Timeline on a phone stays below. */
 for (const w of [390, 360]) await step(`9 Rotation map on a phone: the Timeline's names and labels are whole (${w})`, async () => {
   await open(w); await tab('rot');
   await page.click('[data-card=rotA] [data-seg=v] [data-v=tl]'); await settle(600);

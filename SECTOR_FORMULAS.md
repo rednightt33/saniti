@@ -331,6 +331,40 @@ sama dengan periode tetapnya, hanya sesinya diganti rentang itu:
   terakhir dari file saham memberi hitungan 1W yang persis sama dengan `r5d` file harian di kesebelas sektor; IHSG (all)
   kurang 7 saham, yaitu saham "Other" yang punya `r5d`.
 
+### 8.8 Jendela expand (EXEC-SECTOR-WINDOWS, go user 2026-12-13)
+
+Tombol expand di setiap kartu membuka jendela dari mockup final (`verification/sector/mockups/`). Jendela menghitung dari file
+yang sama dengan kartunya (seri, file harian, file saham per sektor); yang baru:
+
+- **Bobot dan kontribusi saham** (Cumulative return, Relative return, Market map, Sector · stocks, jendela pasangan): keranjang
+  bagian 3. Bobot awal sᵢ = bobot saham pada sesi awal tampilan (`weight` di file saham, riwayat per tanggal) dibagi jumlah
+  bobot anggota yang punya harga di awal dan akhir tampilan. Return keranjang = Σ sᵢ × rᵢ; kontribusi saham = sᵢ × rᵢ (pp).
+  Jumlah kontribusi = return keranjang, yang bisa berbeda dari indeks resmi IDX; jendela menulis keduanya berdampingan
+  ("Basket weighted by …: x · official index y"). File lama tanpa riwayat bobot memakai bobot tanggal halaman dan berkata begitu.
+  *Contoh ilustrasi (bukan data):* tiga saham berbobot 50/30/20 % dengan return +4 %, −2 %, +1 % → kontribusi +2,00 pp,
+  −0,60 pp, +0,20 pp; keranjang +1,60 %. Contoh dengan angka nyata ditambahkan setelah publisher menulis riwayat bobot di beta.
+- **Tabel mengikuti zoom:** zoom grafik tanggal → semua angka "in view" dihitung ulang untuk sesi yang terlihat (return,
+  kontribusi, statistik periode); zoom scatter → tabel hanya memuat titik yang terlihat ("x of y in the chart's view").
+- **Stocks up** (Relative return): jumlah saham sektor yang penutupan akhirnya di atas penutupan awal tampilan (file saham
+  semua sektor; selama belum lengkap tampil "…").
+- **Peringkat dalam sektor** (Rank change): urutan return n hari setiap saham di antara saham sektornya, pada tanggal pembanding
+  dan tanggal halaman; "Change" = peringkat lalu − peringkat kini.
+- **RS rating** (Sector drill-down): 1–99 = round(1 + 98 × (N−1−k) / (N−1)) atas return periode − IHSG, k = urutan dari terbesar
+  (`M.rate`, sama dengan kartu); sektor dibanding sektor, industri dibanding industri (indeks industri bagian 6), saham
+  dibanding semua saham hari itu. Return saham 1W/1M/3M dari file harian (5/20/60 sesi, sama dengan kartu); YTD dari file saham
+  semua sektor.
+- **Rotasi saham** (Rotation map, Direction and speed, Rotation detail): rumus relative strength dan momentum bagian 8.3
+  diterapkan pada penutupan saham terhadap IHSG; arah, kecepatan, kuadran lalu dan "Last change" sama seperti untuk sektor.
+- **Kuadran momentum saham:** x = return 1M saham − acuan, y = return 5D saham − acuan (acuan IHSG atau indeks sektornya sendiri),
+  dari file harian; ukuran titik = bobot saham di sektornya.
+- **Share of the spread / gap** (jendela pasangan): kontribusi keranjang sisi A dihitung positif, sisi B negatif; jumlahnya =
+  selisih return kedua keranjang. "Pasangan otomatis" = pasangan yang rasionya paling jauh dari rata-rata 60 sesinya (sama
+  dengan kartu); klik kedua pada pasangan terpilih kembali ke pasangan otomatis (UD79 1A).
+- **Beta dan korelasi** (jendela Beta): beta dan korelasi return harian n sesi terhadap acuan (sama dengan kartu); Δ beta = beta
+  kini − beta n sesi sebelumnya; alpha = return − beta × return acuan.
+- **Breadth vs price:** garis = % saham di atas EMA (bagian 4); status EMA, jarak, "Since" dan "Days" setiap saham dari file
+  harian pada tanggal halaman (keputusan SW3 1); return saham mengikuti tampilan. Hanya EMA50 dan EMA200 (SW2 1, kontrak C1).
+
 ## 9. Kapan file diperbarui
 
 - `feature-04-worker` menyelesaikan run Feature 04 harian (sekitar 17:05 WIB), lalu menghitung ulang Feature 08 untuk 5

@@ -3,7 +3,7 @@
    lines and rows of at most two lines (XW-2, XW-3; PLAN.md SECTOR-SUBPANEL-WINDOWS 8); equal gaps (XW-4, UI_TABLES_LAYOUT
    T1, L3); a view change keeps the elements within its budget (XW-5, PAGE_PERFORMANCE rule 3 and section 1); Enlarge table
    (XW-6, item 4); a phone stacks the panels (XW-7, L1); a long list draws what is in view (XW-8, rule 4); cues, the legend
-   spotlight (C16) and Esc (XW-9 to XW-11). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
+   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
 
    Usage: npm run build:fixture && node tests/look/windows.mjs   (CHECK_BASE, CHECK_ONLY as tests/look/v11.mjs). */
 import { createRequire } from 'node:module';
@@ -193,6 +193,17 @@ await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend
   if (!(await page.locator('.xvw').count())) bad.push('Esc with a search closed the window');
   await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(400);
   if (await page.locator('.xvw').count()) bad.push('Esc in an empty search did not close the window');
+  must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-12: the Rotation map window plots the sectors only, in the card's own selected state ---------- */
+await step('XW-12 the Rotation map window plots the sectors only; a stock clicked in its table is marked there only', async () => {
+  await open(1440); await tab('rot'); await win('rotA'); const bad = [];
+  const n = await page.evaluate(() => ({ dots: document.querySelectorAll('.xvw .xv-cv svg > g circle[data-tip]').length, sectors: document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]').length }));
+  if (n.dots !== n.sectors) bad.push(`${n.dots} dots for ${n.sectors} sectors`);
+  await page.locator('.xvw .xv-tw tbody tr[data-k]').first().click(); await settle(300);
+  const m = await page.evaluate(() => ({ on: document.querySelectorAll('.xvw .xv-tw tbody tr.on').length, selo: document.querySelectorAll('.xvw .xv-cv .selo').length }));
+  if (m.on !== 1 || m.selo) bad.push(`after a stock pick: ${JSON.stringify(m)}`);
   must(!bad.length, bad.join(' | '));
 });
 

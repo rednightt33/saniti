@@ -543,7 +543,7 @@ export function treemap(x: XV, box: HTMLElement, o: { id: string; key: string; a
       s += `<rect x="${x0 + 0.5}" y="${y0 + 0.5}" width="${Math.max(0, w - 1)}" height="${Math.max(0, h - 1)}" fill="none" stroke="var(--surface)" stroke-width="3"/>`;
       // the group's name on as many lines as its band holds (the layout sizes the band for them: MX2-9), never past its edge
       if (th > 10 && w > 30) { const ls = wrapText(g.n, w - 12, Math.max(1, Math.floor((th - 3) / 13)));
-        s += `<text class="xv-gl${g.on ? ' on' : ''}" opacity="${g.dim ? 0.4 : 1}" data-gw="${(w - 12).toFixed(1)}">${ls.map((l, i) => `<tspan x="${x0 + 6}" y="${y0 + 12 + 13 * i}">${esc(l)}</tspan>`).join('')}</text>` } }
+        s += `<text class="xv-gl${g.on ? ' on' : ''}" opacity="${g.dim ? 0.4 : 1}" data-gw="${(w - 12).toFixed(1)}" data-gh="${h.toFixed(1)}">${ls.map((l, i) => `<tspan x="${x0 + 6}" y="${y0 + 12 + 13 * i}">${esc(l)}</tspan>`).join('')}</text>` } }
     box.querySelector(':scope > svg')?.remove();
     box.insertAdjacentHTML('afterbegin', `<svg width="${Wd}" height="${H}" aria-hidden="true">${s}</svg>`);
   };

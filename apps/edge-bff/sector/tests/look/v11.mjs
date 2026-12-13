@@ -267,7 +267,8 @@ for (const theme of ['light', 'dark']) await step(`V13 every IHSG row is an unho
   for (const [tb, card] of [['ov', 'rcCard'], ['ov', 'mmCard'], ['br', 'brT']]) {
     await tab(tb); await page.locator(`[data-card=${card}] .fwx`).first().click(); await settle(700); await page.mouse.move(2, 2); await settle(150);
     const w = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.swin .fw-tb tbody tr')], ih = rows.find(r => r.classList.contains('ih')), o = rows.find(r => !r.classList.contains('ih') && !r.classList.contains('on'));
+      // EXEC-SECTOR-WINDOWS: the market row is the foot of the window's left table
+      const ih = document.querySelector('.xvw .xv-lb tfoot tr'), o = [...document.querySelectorAll('.xvw .xv-lb tbody tr')].find(r => !r.classList.contains('on'));
       return ih && o ? { a: [...ih.children].map(c => getComputedStyle(c).backgroundColor), b: getComputedStyle(o.children[1]).backgroundColor, w: +getComputedStyle(ih.children[0]).fontWeight } : null;
     });
     if (!w) bad.push(`${card} window: no market row`);

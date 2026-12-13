@@ -216,19 +216,17 @@ await step('MX-7 the header is off while only an error shows', async () => {
   await open(1440, 'light', '?fail=1'); await page.waitForTimeout(800);
   must(await page.locator('#datebtn').isDisabled() && await page.locator('#termbtn').isDisabled(), 'the date or Terminal button looks live');
 });
-await step('OR-11 RP-11 a stacked window shows its detail rows', async () => {
+// EXEC-SECTOR-WINDOWS (2026-12-13): the window of the final mockup; its table's rows show as it opens
+await step('OR-11 RP-11 a window shows its table rows as it opens (the Drill-down window)', async () => {
   await open(1440); await tab('rs');
-  await page.locator('[data-card=rsD] .fwx').click(); await settle();
-  // rows inside the window as it opens (its detail table, under the card's own part)
+  await page.locator('[data-card=rsD] .fwx').click(); await settle(900);
   const rows = await page.evaluate(() => {
-    const fw = document.querySelector('.swin').getBoundingClientRect(), c = document.querySelector('.swin .fw-c').getBoundingClientRect(), tw = document.querySelector('.swin .fw-tw').getBoundingClientRect();
-    const top = Math.max(fw.top, c.top, tw.top), bottom = Math.min(fw.bottom, c.bottom, tw.bottom);
-    return [...document.querySelectorAll('.swin .fw-tw tbody tr')].filter(x => { const b = x.getBoundingClientRect(); return !x.hidden && b.top >= top - 1 && b.bottom <= bottom + 1 }).length;
+    const fw = document.querySelector('.xvw').getBoundingClientRect(), tw = document.querySelector('.xvw .xv-tw').getBoundingClientRect(), top = Math.max(fw.top, tw.top), bottom = Math.min(fw.bottom, tw.bottom);
+    return [...document.querySelectorAll('.xvw .xv-tw tbody tr[data-k]')].filter(x => { const b = x.getBoundingClientRect(); return b.top >= top - 1 && b.bottom <= bottom + 1 }).length;
   });
   must(rows >= 6, `${rows} stock rows visible`);
   await page.keyboard.press('Escape');
 });
-
 await step('OR-2 BD-4 the drill-down fits at 1440 px and the heatmap table at 1152 px', async () => {
   await open(1440); await tab('rs');
   const [a, b] = await page.locator('[data-card=rsD] .tbl-wrap').evaluate(x => [x.scrollWidth, x.clientWidth]);
@@ -287,9 +285,10 @@ await step('MX-8 a phone\'s Rotation detail window says tap, and no map it does 
   await page.goto(BASE, { waitUntil: 'load' }); await page.waitForSelector('body[data-ready="1"]');
   await tab('rot');
   await page.locator('[data-card=rotB] .fwx').tap(); await settle();
-  const t = await page.locator('.swin [data-card=rotB] .lgd').textContent();
-  must(!/on the map|Ctrl|Click/.test(t), `the window reads "${t}"`);
-  const f = await page.locator('.swin .fw-f').evaluate(x => getComputedStyle(x.parentElement).overflowY);
+  // EXEC-SECTOR-WINDOWS: the new window's hints are its panels' subtitles; on a phone they say tap, and its body scrolls as one
+  const t = (await page.$$eval('.xvw .xv-ls, .xvw .xv-tbs, .xvw .xv-chs', e => e.map(x => x.textContent))).join(' · ');
+  must(!/on the map|Ctrl|Click|click/.test(t), `the window reads "${t}"`);
+  const f = await page.locator('.xvw .xv-wb').evaluate(x => getComputedStyle(x).overflowY);
   must(f === 'auto', 'the phone window does not scroll as one');
 });
 

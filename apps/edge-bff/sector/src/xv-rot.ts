@@ -80,7 +80,7 @@ export const dsWin: XDef = { mode: 'table', leftW: 470, open(x) {
   return () => {
     const K = calc(D), E = mapDate(x.c), LB = 5 * st.nw, chosen = [st.sel, ...st.extra];
     x.el.rail.innerHTML = seg('nw', 'Window', [['1', '1W'], ['2', '2W'], ['4', '4W']], String(st.nw)) + seg('sort', 'Sort', [['ang', 'Angle'], ['sp', 'Speed']], st.sort);
-    x.win.setTitle(W.rotD.title, `The move on the rotation map · 0–90° = strengthening · ${dl(D, E)}`);
+    x.win.setTitle(W.rotD.title, `The move in relative strength × momentum · 0–90° = strengthening · ${dl(D, E)}`);
     x.el.lt.textContent = 'Sectors'; x.el.ls.textContent = `over ${st.nw}W to ${dl(D, E)} · ${W.xv.ctrlAdds}`;
     const v = D.names.map(n => ({ n, m: M.move(K.rot[n], E, LB), q: K.q[n][E] ?? null })).filter(q => q.m) as { n: string; m: NonNullable<ReturnType<typeof M.move>>; q: M.Quad | null }[];
     const mx = Math.max(0, ...v.map(q => q.m.sp)) || 1; v.sort((p, q) => (st.sort === 'sp' ? q.m.sp - p.m.sp : p.m.deg - q.m.deg));
@@ -119,7 +119,7 @@ export const rtWin: XDef = { mode: 'table', open(x) {
       on: r => r.n === st.sel, onRow: (n, e) => { (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); x.draw() } });
     const S2 = stocksOf(x, chosen);
     const rows = S2.list.map(s => { const g = rotOf(s.c, D.IH), q = g.rs.map((v, i) => M.quad(v, g.mom[i])), m = M.move(g, E, st.pk); return { ...s, q: q[E], q0: q[E - st.pk] ?? null, sp: m ? m.sp : null, ...lastChange(q, E), r: M.ret(s.c, E, st.pk) } });
-    x.el.tbt.textContent = `Stocks in ${chosen.map(n => D.short(n)).join(' + ')}`; x.el.tbs.textContent = S2.note || `${rows.length} · quadrant now vs ${lab} ago · speed = distance moved on the map in ${st.pk} sessions`;
+    x.el.tbt.textContent = `Stocks in ${chosen.map(n => D.short(n)).join(' + ')}`; x.el.tbs.textContent = S2.note || `${rows.length} · quadrant now vs ${lab} ago · speed = distance moved in relative strength × momentum in ${st.pk} sessions`;
     table(x, x.el.tw, { id: 'rt-r', key: r => r.t, def: { k: 'sp', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || W.win.noRows,
       cols: [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: tick }, stkSec(D, st),
         { k: 'q', label: 'Current<br>quadrant', name: 'Current quadrant', w: 104, l: true, txt: true, html: r => tdQ(r.q) }, { k: 'q0', label: () => `Previous<br>(${lab} ago)`, name: 'Previous', w: 104, l: true, txt: true, html: r => tdQ(r.q0) },
