@@ -8967,37 +8967,42 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M664 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit answers broker summaries asynchronously and the updater never asks again for the same address (2026-12-13; root cause found; nothing written)
+### M664 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit now limits the per-symbol broker summary to about 2 asks per 30 seconds and answers the rest "200" with no data (2026-12-13; root cause verified; nothing written)
 
 - **Symptom:** round `5950b830` (Run Now 11:01 UTC, the user's new token, planned 21 dates 13 Nov - 11 Dec, 909 symbols)
   FAILED at 11:06 UTC: `ValueError: Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER`
   (`apps/stockbit-updater/broker_import.py:154-156`). No broker row written (`broker_dates` 0, `IDX_Broker_Summary` still
   to 9 Nov); the date's import status stays `fetching`.
-- **Verified (read-only requests to Stockbit from this session with the same token, 11:08-11:15 UTC):** the token is
-  accepted (the broker directory answers 112 brokers). `GET /marketdetectors/{symbol}` answers 200 "Successfully retrieved"
-  but most answers carry `from`/`to` empty and 0 brokers: BBCA and TLKM on 9 Nov, 13 Nov, 20 Nov, 1 Dec and 11 Dec all
-  empty; BBCA 13 Nov empty three times, then 61 buyers on the fourth ask; BBCA 13 Nov foreign 23 buyers; FUJI 13 Nov,
-  which stopped the round, answered 8 buyers when asked again. With 5 s between asks, BBCA 11 Dec was empty 8 times of 8.
-  The round of 9 Nov 2026 loaded 22,733 rows with the same code.
-- **Suspected (not verified):** Stockbit changed the endpoint (a parameter the web page now sends), or now limits these
-  answers by account, plan or client. Check: the request the Stockbit web page sends for a broker summary of BBCA on one
-  date (DevTools, Network, its URL and query), against `fetch_symbol_once`'s parameters.
-- **Root cause (VERIFIED 2026-12-13 11:25-11:40 UTC, read-only asks):** the Stockbit web page now asks
-  `https://exodus.api.stockbit.com/marketdetectors/{symbol}?from=&to=&transaction_type=&market_board=&investor_type=&limit=`
-  (the user's DevTools capture: host `exodus.api.stockbit.com`, not `exodus.stockbit.com`, and no `_` parameter). The
-  answer is prepared asynchronously: the first ask of an address answers 200 with `from`/`to` empty and no brokers, and
-  the same address asked again answers the full summary once it is ready, then keeps answering it: BMRI 20 Nov after 3 s
-  (57 buyers), TLKM 11 Dec after 8 s (45), FUJI 13 Nov after 64 s (8), ASII 4 Dec after 65 s (35); BBCA 11 Dec empty twice,
-  then 55 and 55. The updater adds `_=<time in ns>` to every ask (`broker_import.py` `fetch_symbol_once`), so each ask is
-  a new address that is never ready, and it retries three times within seconds; the old host answered empty on every ask
-  tried (BBCA 10 Nov, 13 Nov, 11 Dec; TLKM, FUJI).
-- **General class:** any source that answers "not ready yet" with a successful but empty body: a client that treats the
-  first answer as final, or busts the source's cache, never gets the data; the same holds for the IHSG and event
-  endpoints of the same host if they move to the same scheme.
-- **Not a fault of the round's checks:** an empty answer is refused rather than stored as a day with no trades (an
-  answer naming the day with empty lists is a day with no trades; one with `from`/`to` empty is "not ready").
-- **Status:** OPEN, root cause found; a fix proposed to the user (the host the web page uses, no `_`, ask every address
-  once then collect the ready ones, bounded wait); the updater is idle (FAILED row, nothing running).
+- **Root cause (VERIFIED 2026-12-13 11:40-12:20 UTC from this session's container, read-only asks, the same token):**
+  `GET /marketdetectors/{symbol}` (the per-symbol broker summary the importer asks 6 times per symbol and date) answers
+  at most about 2 asks per 30 seconds per account: after 30, 60 or 90 s without asking, exactly the first 2 asks are filled
+  and the rest answer 200 "Successfully retrieved" with `from`/`to` empty and no brokers; after 15 s, none. 12 asks after
+  150 s idle: 2 filled, 10 empty. No status code, header (`cache-control: max-age=1`, no rate-limit header) or message
+  tells an empty answer from a filled one. The headers of a browser, the web page's exact query (NET, ALL, limit 25) and
+  the host (`exodus.api.stockbit.com`, which the web page now uses, or `exodus.stockbit.com`) change nothing.
+- **Earlier readings corrected:** the notes of 11:25 UTC ("answers prepared asynchronously; the first ask is empty and the
+  same address fills later") and "the old host answers empty" were wrong: an address filled once answered empty on all of
+  its next 5 asks; a fresh address can fill on its first ask; every observation fits the limit (filled asks were the first
+  after a pause).
+- **Only this endpoint:** while it was limited, `/corpaction/{slug}` (480 dividends of 2026), `/insider/company/majorholder`
+  (50 movements a page), `/emitten/catalog` (20 groups), the broker directory (112) and `/order-trade/broker/activity`
+  answered in full on both hosts. The event, insider and stock-list steps of a round are not affected.
+- **Same data from the other side:** `/order-trade/broker/activity` (per broker, one date, one investor type and board,
+  every symbol with value, lot, average price and frequency, 1,000 a page; the user's IHSG daily script's endpoint) gave
+  20 of 20 asks back to back, and with 2 asks at a time all 672 filters of 2026-11-09 (112 brokers x 2 x 3) in 108 s.
+  Compared with the 22,733 stored rows of 2026-11-09: every row found, buy and sell value and frequency equal on every row;
+  lots and average price differ on 5 RDTX rows by a factor 20, the stock split 1:20 ex 2026-11-24 (Stockbit corpaction):
+  both endpoints answer today on the post-split basis (`/marketdetectors/RDTX` 9 Nov, AZ: 480 lots, 603.33; stored 24
+  lots, 12,066.67, fetched on 9 Nov), so the difference is the day of the fetch, not the endpoint. 9 further rows (PLAS,
+  Nego) are a symbol outside the round's universe (no price, no universe row). With 4 asks at a time 117 of 672 answered
+  empty: this endpoint is limited too, far higher.
+- **General class:** a source that throttles by answering success with an empty body; a loader that cannot tell "throttled"
+  from "no data" either stores wrong zeros or stops; the per-symbol design needs 909 x 6 asks per date (131,000 for this
+  gap), which at 4 a minute would take weeks.
+- **Not a fault of the round's checks:** an empty answer is refused rather than stored as a day with no trades.
+- **Status:** OPEN, root cause verified; a fix proposed to the user (read by broker through `/order-trade/broker/activity`,
+  rows kept to the round's symbol universe, the same checks, an empty answer asked again slowly within a bound); the
+  updater is idle (FAILED row, nothing running).
 
 ### M663 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch; tested by its author only)
 
