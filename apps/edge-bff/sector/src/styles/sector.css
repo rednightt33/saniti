@@ -685,7 +685,7 @@ g.dt{cursor:pointer}
 /* Rank change's slope chart in its window: the card's (cards/rs.ts rsB) at one size, the chosen and compared lines on */
 .xv-slope .lb{font-size:12px;fill:var(--text-2)}.xv-slope .lb.b{fill:var(--text);font-weight:var(--fw-bold)}.xv-slope .hd{font-size:10.5px;fill:var(--text-3);font-weight:var(--fw-semibold)}
 .xv-slope .u{fill:var(--green);font-weight:var(--fw-semibold)}.xv-slope .d{fill:var(--red);font-weight:var(--fw-semibold)}.xv-slope .n{fill:var(--text-3)}
-.xv-slope .sl{cursor:pointer;outline:none;transition:opacity .12s ease}.xv-slope .sl .bg{fill:transparent}.xv-slope .sl:focus-visible .bg{fill:var(--surface-2)}
+.xv-slope .sl{cursor:pointer;transition:opacity .12s ease}.xv-slope .sl .bg{fill:transparent}.xv-slope .sl:focus-visible .bg{fill:var(--surface-2)}
 .xv-slope svg:has(.sl:hover) .sl:not(:hover):not(.pk){opacity:.3}.xv-slope .sl:hover line:not(.hln){stroke-width:2.6}.xv-slope .sl:hover .lb{font-weight:var(--fw-semibold);fill:var(--text)}
 .xv-slope svg:not(:has(.sl:hover)) .sl:not(.pk){opacity:.45}
 .xv-slope .sl .rk{opacity:0;pointer-events:none}.xv-slope .sl .rk circle{fill:var(--rc)}.xv-slope .sl .rk text{fill:#fff;font-size:10px;font-weight:var(--fw-bold);text-anchor:middle}
