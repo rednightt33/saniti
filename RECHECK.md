@@ -82,7 +82,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak | `feature/smooth-all` | Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles | `8404d989`, `2fccf0c7` | beta |
 | Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher | `feature/sector-windows` | The 22 Sector Analysis expand windows of the final mockups, and the publisher's weight history | `424146d3`, `e1500506`, `39d3bc9e`, `399283a7`, `db9341c6`, `ca2f0e4c`, `1abba293`, `6eb60074`, `e98a2c75`, `8edadde5`, `947942d8`, `c111ad73`, `45fe5b5d` | beta |
 
-## Menunggu uji ulang: 472 item
+## Menunggu uji ulang: 473 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -168,7 +168,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 4 | 0 | 4 | 0 | 0 | 0 |
-| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 7 | 0 | 7 | 0 | 0 | 0 |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 8 | 0 | 7 | 1 | 0 | 0 |
 | Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 2 | 0 | 0 | 0 |
 | EDGE: waktu muat halaman (shell dan halaman berbingkai) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes halaman dan penunjuk baris | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -1034,7 +1034,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M647` | With the tabs: a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address query, a new tab read tickers unasked | `a7088265` | beta | M647 | 0 |
 | `errors/M648` | After a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened | `690e6ba4` | beta | M648 | 0 |
 
-### Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) (7)
+### Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -1045,6 +1045,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M667` | The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL) | `9e4edac4`, `e603a06c` | beta | M667 | 0 |
 | `errors/M670` | A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar | `9bfddace` | beta | M670 | 0 |
 | `errors/M672` | The Terminal's live candle check failed on every run three days after its data, whatever the code | `9c6c3b2f` | beta | M672 | 0 |
+| `errors/M674` | CI red on main 31e12954: SCREENER_ONBOARDING.md's line pointers after the merge | `6d96dcad` | branch | M674 | 0 |
 
 ### Terminal: panel kanan (crosshair) (2)
 
@@ -1129,7 +1130,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 472 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 473 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1139,7 +1140,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 56 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **851** |
+| **Total** | | **852** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

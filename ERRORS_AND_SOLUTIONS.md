@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M674 — CI red on `main` `31e12954` (look-ahead gate, screener-worker job): the Screener guide's line pointers after this session's merge of `main` (found 2026-12-14; fixed on the branch, not on `main` yet; tested by its author only)
+### M674 — CI red on `main` `31e12954` (look-ahead gate, screener-worker job): the Screener guide's line pointers after this session's merge of `main` (found 2026-12-14; fixed on the branch in `6d96dcad`, not deployed, tested by its author only)
 
 - **Symptom:** after the push of `main` `4b3f1fa7` → `31e12954` (the beta deploy of EXEC-IDX-REDIS-PILOT tahap 1) the
   workflow "Backtest look-ahead gate", job `screener-worker`, failed in `tests/onboarding_pointers.test.ts`: 58 pointers of
