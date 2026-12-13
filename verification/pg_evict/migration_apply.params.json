@@ -1,0 +1,23 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261212_050_evict_file_cache.sql"
+ ],
+ "probes": [
+  [
+   "function",
+   null,
+   "SELECT p.prosecdef, pg_get_userbyid(p.proowner), p.proconfig::text, has_function_privilege('public', p.oid, 'EXECUTE') AS public_exec FROM pg_proc p WHERE p.oid = to_regprocedure('public.evict_file_cache()')"
+  ],
+  [
+   "reader_cannot_call",
+   null,
+   "SELECT r.rolname, has_function_privilege(r.rolname, 'public.evict_file_cache()', 'EXECUTE') FROM pg_roles r WHERE r.rolname IN ('market_ai_sql_reader','pgweb','terminal_publisher') ORDER BY 1"
+  ],
+  [
+   "data_directory_shape",
+   null,
+   "SELECT current_setting('data_directory') ~ '^/[A-Za-z0-9_./-]+$'"
+  ]
+ ]
+}
