@@ -21186,3 +21186,10 @@ menguji ketiganya di cabang; setiap deploy (push `main`, upload, volume baru) de
    `BROKER_PNL_DOWNLOAD_CONCURRENCY=16`; then the load time from sleep and the memory peak read on Railway.
 4. Every fix tested by its author only (ledger `errors/M661`, `errors/M662`, `errors/M656-UD207`); a re-check only with
    the user's approval (AGENTS.md rule 8).
+
+**Deploy go 2026-12-13, the user: "Ok, deploy"** (after the before/after of UD207 was explained: the wait from a sleeping
+worker about 47 s -> an estimated 20-25 s, the load peak about 370 -> 550-600 MB, held about 412 -> 470-520 MB, 0 asleep).
+It covers the three steps asked: (1) push `main` (edge-bff beta, screener-worker, idx-price-cron,
+fixed-income-price-cron); (2) uploads of terminal-api, terminal-publisher, idx-intraday-cron, stockbit-updater and
+postgres-memory-cron; (3) broker-pnl-worker: a 1 GB volume at `/cache`, `BROKER_PNL_CACHE_DIR=/cache`,
+`BROKER_PNL_CACHE_DIR_BYTES=400000000`, `BROKER_PNL_DOWNLOAD_CONCURRENCY=16`, and its upload.
