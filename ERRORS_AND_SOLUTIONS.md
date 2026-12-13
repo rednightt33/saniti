@@ -8990,6 +8990,15 @@ in its staleness check.
 - **Cause (suspected, not verified):** main's smooth axes changed after UD188 was checked (EXEC-TERMINAL-SMOOTH-NAV
   `b5dd2bfc`, EXEC-SMOOTH-ALL `8404d989`, `2fccf0c7` "an auto-fitted value axis narrows as fast as it widens"). The check
   that would confirm it: the same look check on the commits before and after each of them.
+- **Checked after the user's pointer (2026-12-13: "Ya, cara halaman sudah dibuat berbeda. Kau bisa refer ke page
+  interaction bagian smooth"):** CHART_INTERACTIONS.md C15 says a double-click on an axis glides it back to its
+  default (C5), and that the look checks wait for the glide. The check already waits for it after the double-click
+  (`glideDone`); waiting for it, and then 1.5 s more, before the first reading changed nothing: the first reading stays
+  `−5M 0`, and after the double-click the axis keeps the scale the drag up left (`−6M −4M −2M 0`, the same as before
+  the double-click). The Institutional vs Retail and Foreign × Domestic panels, through the same helper, give it back.
+  So it is not the check reading too early. The panel's default is `home` with `IZ.autoNow` as its y range
+  (`apps/edge-bff/terminal/src/app/broker.ts`, its `dateZoom` call; `apps/edge-bff/shared/chart-zoom.ts` `ondblclick`).
+  Which of the two does not hold has not been read yet.
 - **Class:** every value axis of a Terminal panel that is dragged by hand and given back by a double-click (Broker
   inventory, Institutional vs Retail, the Flow panes) once the smooth axis owns its scale.
 - **Status:** OPEN; not this session's change and not touched by it; the user asked whether to bisect and fix (UD232).
