@@ -1677,7 +1677,11 @@ kanan atas rasio A ÷ B dengan pita ±2σ, kanan bawah saham), Beta and correlat
 korelasi saham, kanan bawah saham), Stretched pairs (kiri tabel pasangan, kanan tabel saham) —
 `EDGE_mockup_sector_pm_windows.html`. User 2026-12-13: header tabel yang tiga baris tidak di tengah → header paling banyak dua
 baris, hanya dipecah di tempat yang ditulis, kolomnya selebar baris header terpanjang + tanda sort (berlaku semua tabel jendela
-Sector). v2 dikirim, menunggu konfirmasi. (b) baris tabel paling banyak dua
+Sector). Disetujui user ("Ok lanjut breadth").
+Tab Breadth: Breadth vs price (kiri tabel sektor, kanan atas % di atas EMA dengan IHSG di sumbu kanan, kanan bawah status saham),
+Breadth heatmap table (kiri heatmap kartu, kanan tabel saham biasa), Breadth by sector (kiri batang per sektor, kanan tabel),
+Advancers and decliners (kiri batang naik/tetap/turun kartu, kanan tabel), Stock detail (kiri hitungan per sektor, kanan tabel
+saham vs EMA) — `EDGE_mockup_sector_br_windows.html` (dikirim, menunggu konfirmasi). (b) baris tabel paling banyak dua
 baris teks; (c) setiap chart kuadran punya judul sumbu X dan Y ("kalau dia quadrant, jangan lupa tambahkan Y dan X axis
 title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konfirmasi.
 
