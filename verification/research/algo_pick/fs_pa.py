@@ -68,7 +68,7 @@ def one(d, t, cls):
         for cname, cm in [('BASE (no BS)', np.ones(n, bool))] + list(conds.items()):
             m = base & cm
             for i in np.where(m)[0]:
-                rows.append((t, fl, cname, idx[i].year, *[out[k][i] for k in ('f5', 'f10', 'f20', 'pa_exit')]))
+                rows.append((t, fl, cname, idx[i].year, *[out[k][i] for k in ('f5', 'f10', 'f20', 'pa_exit')], idx[i]))
     return rows
 
 
@@ -78,7 +78,7 @@ if __name__ == '__main__':
     for arg in sys.argv[2:]:
         s, ts = arg.split(':')
         for t in ts.split(','): rows += [(s, *r) for r in one(d, t, cls)]
-    R = pd.DataFrame(rows, columns=['set', 'ticker', 'filter', 'cond', 'year', 'f5', 'f10', 'f20', 'pa_exit'])
+    R = pd.DataFrame(rows, columns=['set', 'ticker', 'filter', 'cond', 'year', 'f5', 'f10', 'f20', 'pa_exit', 'date'])
     R.to_pickle(f'{d}/../pa_rows.pkl')
     M = ['f5', 'f10', 'f20', 'pa_exit']
     agg = R.groupby(['filter', 'cond'])[M].agg(['count', 'mean', 'median', lambda x: (x > 0).mean()])
