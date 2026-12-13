@@ -40,3 +40,9 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   found in train held their sign in 72% (test p <= 0.10: 35%, chance 10%), mostly retail and mixed brokers buying into
   lows and selling into highs (a contrarian style that moves with the price into the swing); after a swing (before the
   indicator confirms) the found brokers held 42%.
+- `fs_seat_greedy.py DATA_DIR SWINGS_DIR TICKER...` (the user's "B": seats picked one by one, grown greedily to at most 5;
+  RAW net vs RESIDUAL net with the price reaction removed; `swing_results/seat_greedy_2026-12-13.txt`, `seat_greedy.csv`).
+  RESIDUAL AFTER (buying in the 10 sessions after a swing low, selling after a swing high, before I61 confirms): test
+  score above zero in 11 of 14 tickers, p <= 0.10 in 4 (INDY, BULL, BRMS, GPRA; chance 1.4), 70 of 87 test swings right,
+  Fisher p 0.018 over the 14 tickers (0.07 after the four versions tried). RESIDUAL BEFORE fails (5 of 14), which
+  confirms the BEFORE effect was the price reaction. A candidate, not a proof.
