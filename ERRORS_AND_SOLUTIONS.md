@@ -10839,6 +10839,12 @@ in its staleness check.
   `Locator.wait_for: Timeout 5000ms exceeded` after its reruns (1 failed, 1,447 passed). The commit changed nothing under
   `apps/edge-bff` (EXEC-PG-EVICT: telegram-monitor, telegram-trigger, scripts and records; edge-bff's deployment was
   SKIPPED). The job was re-run the same day; the investigation is asked again (register UD208).
+- **Recurred 2026-12-14:** CI on `main` at `31e12954` (the beta deploy of EXEC-IDX-REDIS-PILOT tahap 1; run 49150547464,
+  job 151196197136, edge-bff "Backend tests"): `test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
+  timed out waiting for the sign-in dialog to close (10 s), beside `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`
+  (M510's family: the "Add bookmark" button of the phone history not visible in 5 s). The commit's edge-bff changes are
+  the live-price gateway and the Terminal's live code, which a visitor never opens (the live right is the owner's); the
+  shell's history was not touched. Re-run of the failed job (attempt 2, job 151206550327): success. UD208 stays asked.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
