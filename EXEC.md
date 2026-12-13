@@ -21170,3 +21170,19 @@ menguji ketiganya di cabang; setiap deploy (push `main`, upload, volume baru) de
    postgres-memory-cron) mencoba ulang dalam jendela sekitar 3 menit dengan satu aturan jeda yang sama, dikunci tes.
 3. **UD207:** broker-pnl-worker mengunduh lebih banyak file sekaligus dan menyimpan file berkunci isi (sha256) di disk
    volume kecil, sehingga saat bangun membacanya dari disk; diukur sebelum dan sesudah.
+
+**Status 2026-12-13 (built on the branch; each deploy asked):**
+1. M661: commit `1a5d9270`. terminal-api reads a failed `state.json` again after 5 s and logs `state_read_failed`;
+   `/manifest` names `published_at`; the Screener counts a manifest of another publication as a skew (deferred, never
+   `DATA_INTEGRITY`) and logs the tickers of a real disagreement. Waiting: terminal-api and screener-worker deployed.
+2. M662 (b): commit `90f2ca93`. Six one-shot senders retry over 179 s with `NOTIFY_RETRY_DELAYS`;
+   `scripts/tests/test_notify_retry.py` locks it. Waiting: the publisher, idx-price-cron, idx-intraday-cron,
+   fixed-income-price-cron, stockbit-updater and postgres-memory-cron deployed (each its own way).
+3. UD207: commits `c62ae761` (the pages wait up to 2 minutes, counted in time) and `414de0cf` (the worker reads days and
+   prices together and takes days on its disk cache without a grant). Measured locally (apps/broker-pnl-worker/README.md
+   "UD207"): the Broker P&L load peak 611 MB -> about 900-980 MB at the bench's size, about 550-600 MB estimated on dev,
+   under the 1 GB limit. Waiting: edge-bff (the pages) and the worker's upload with a new 1 GB volume
+   (`broker-pnl-worker-cache` at `/cache`), `BROKER_PNL_CACHE_DIR=/cache`, `BROKER_PNL_CACHE_DIR_BYTES=400000000`,
+   `BROKER_PNL_DOWNLOAD_CONCURRENCY=16`; then the load time from sleep and the memory peak read on Railway.
+4. Every fix tested by its author only (ledger `errors/M661`, `errors/M662`, `errors/M656-UD207`); a re-check only with
+   the user's approval (AGENTS.md rule 8).

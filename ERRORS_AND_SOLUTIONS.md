@@ -9258,9 +9258,19 @@ in its staleness check.
   seconds, which the growing number of days (the Broker P&L's year to date) uses up, and then shows Try again once.
   Measured from sleep the same day: the figures came at 46.9 s, on the 8th of the 9 asks (the first ask waits for the
   start, 7-9 s, then 8 more 5 s apart: about 52 s in all).
+- **Open part fixed (UD207, EXEC-WAKE-FIXES, the user 2026-12-13: "UD207 percepat pemuatan" and "UD207 dengan unduhan
+  paralel plus cache di volume kecil, setuju? ... OK"):** (A) the pages wait for a warming worker up to 2 minutes, counted
+  in time (`apps/edge-bff/shared/warming.ts` `WARM_WAIT_MS`, the comment corrected), commit `c62ae761`; (B) the worker
+  reads its days and the price file at the same time and takes the days already on its disk cache without a grant
+  (`src/publication.ts`, `src/leaderboard.ts`, `src/server.ts`), commit `414de0cf`, with `BROKER_PNL_CACHE_DIR` on a
+  1 GB volume (400 MB budget) and `BROKER_PNL_DOWNLOAD_CONCURRENCY` 16 to be set at the upload. Measured locally
+  (README "UD207"): the Broker P&L load peak rises from 611 to about 900-980 MB at the bench's size (about 2.5 times dev;
+  an estimated 550-600 MB on dev, as high as the Leaderboard's load peak already was), under the 1 GB limit; the speed on
+  Railway is measured after the upload. Not deployed: edge-bff (the pages) and the worker's upload with the volume, each
+  asked with the user's confirmation. Tested by its author only (ledger `errors/M656-UD207`).
 - **Status:** FIXED in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`, the worker `c9da1658`); the live site does
-  not use the worker. Tested by its author only (ledger `errors/M656`). Open: UD207 (the pages' wait against the measured
-  load).
+  not use the worker. Tested by its author only (ledger `errors/M656`). Its open part UD207: fixed in `c62ae761` and
+  `414de0cf`, on the branch.
 - **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
   or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
   for its page.

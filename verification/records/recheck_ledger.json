@@ -21891,6 +21891,32 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M662",
    "tested_out_by": "",
    "from": "fix"
+  },
+  {
+   "key": "errors/M656-UD207",
+   "execution": "EXEC-WAKE-FIXES",
+   "area": "Broker P&L dan Leaderboard: worker bangun lebih cepat",
+   "run": "",
+   "finding_id": "M656-UD207",
+   "title": "A filter asked right after a quiet spell waits longer than the pages' retries (8 x 5 s) while the woken worker loads 34-47 s",
+   "finding": "ERRORS M656, open part (register UD207): the pages ask a warming worker again at most 8 times, 5 s apart (about 40 s; the comment said about three minutes), while the Broker P&L part loaded in 34.2-35.5 s and, woken from sleep, a filter's figures came at 46.9 s on the 8th of the 9 asks. Check: that the pages wait up to 2 minutes counted in time; that the worker reads its days and price file together and, with BROKER_PNL_CACHE_DIR on its volume, reads days already on disk without a grant (days_from_disk in the refresh logs), a damaged disk copy downloaded again; the load time from sleep and the memory peak on Railway against the 1 GB limit; that the worker still sleeps with a volume attached; that the Broker P&L and Leaderboard figures are the same.",
+   "errors": [
+    "M656"
+   ],
+   "fix_commits": [
+    "c62ae761",
+    "414de0cf"
+   ],
+   "fix_note": "apps/edge-bff/shared/warming.ts WARM_WAIT_MS (pages: broker_pnl/src/state.ts, leaderboard/src/ctx.ts); apps/broker-pnl-worker/src/publication.ts (days and closes together, DayReader disk), src/leaderboard.ts (LbRefresher disk), src/server.ts (onDisk); settings at the upload: BROKER_PNL_CACHE_DIR=/cache on a 1 GB volume, BROKER_PNL_CACHE_DIR_BYTES=400000000, BROKER_PNL_DOWNLOAD_CONCURRENCY=16",
+   "runs_on": "branch",
+   "author_test": "By its author only: broker-pnl-worker 44 tests passed (a new test: a second worker on the same cache folder reads every day from disk with no grant and builds the same snapshot; a damaged disk copy is granted again); broker_pnl and leaderboard warming tests 4 + 4 passed; scripts/tests 187 passed; the bench (README UD207) for the memory. Not on Railway yet.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-WAKE-FIXES",
+   "recheck": [],
+   "recheck_action": "Reproduce: open the Broker P&L page after the worker slept and pick a Broker filter at once; measure the time to its figures and the worker's memory peak; look for the same short wait in other pages that read a sleeping worker.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M656; apps/broker-pnl-worker/README.md UD207",
+   "tested_out_by": "",
+   "from": "fix"
   }
  ]
 }
