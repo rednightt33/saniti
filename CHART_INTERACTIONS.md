@@ -188,6 +188,22 @@ breadth). Where it holds now: the Sector Analysis expand windows (EXEC-SECTOR-WI
 `legend`, guarded by `tests/look/windows.mjs` XW-10); the other legends (`shared/legend.ts`, Opsi 1 grey fill today) follow
 on the user's word (SW5 1: "the Sector windows only for now").
 
+**C17. Live movement.** A mark that follows a live price moves to its new value by a glide of 250 ms that slows at its
+end (cubic ease-out; the user 2026-12-11, of ten movements shown side by side: "Opsi 2 ya"), never by a jump, a bounce
+past the value or a flash. Only the drawing glides: the figures beside it (the axis label, the legend, the indicators,
+the statistics) read the real value at once, and on the way the mark stays between its old and its new value (a wick
+never ends inside its body). A new bar grows from its open. The mark jumps instead when the viewer asked for less
+motion (`prefers-reduced-motion: reduce`), when the tab is hidden, and for a bar that is not the newest. The duration is
+one constant (`GLIDE_MS`, `apps/edge-bff/terminal/src/data/liveMotion.ts`); a frame of the glide takes at most 8 ms.
+
+**C18. Countdown to the candle's close.** While the newest candle is live, the time until it stops changing stands under
+its price on the axis, in one box with it and in its colour (the user 2026-12-11, with a picture: "boleh tambahkan juga
+detik ... ini detik to candle close"): `53:35` below an hour, `05:53:35` from an hour on, one step a second. It counts to
+the bar's end on the exchange's clock, which the data source gives (the worker's `end_s`, from the exchange's trading
+hours), plus the feed's delay, so it reaches zero when the candle on the screen is final. It follows the label as the
+price glides (C17). There is none for a closed candle, for a candle whose end or delay is not known, and for a candle the
+feed's bar does not end (a weekly or monthly candle). A second of it draws no candle again and takes at most 8 ms.
+
 ## 3. How a chart uses the module
 
 ```ts
@@ -213,7 +229,13 @@ A new or changed chart adds browser steps to its page's look check for C1-C5 at 
 `apps/edge-bff/sector/tests/look/zoom_hover.mjs` A1-A10, run on seven charts in light and dark), and C6-C8 where they apply
 (`verification/terminal_api/terminal_look/look_check11.mjs`, the UD188 block; Broker P&L `tests/look/check.mjs` DS1,
 DS2, ZA1; Leaderboard ZA1). The module's arithmetic has unit tests (`apps/edge-bff/sector/tests/chart-zoom.test.ts`).
-A failure is fixed or reported to the user, never skipped.
+
+C17 is measured frame by frame by `verification/terminal_api/terminal_look/live_check.mjs` (the glide's frames, its
+length, the slowest frame, every drawn value between the old and the new one, the axis label on the real price, no
+glide under reduced motion, a new candle growing from its open); its arithmetic has unit tests
+(`apps/edge-bff/terminal/tests/data/live_motion.test.ts`). C18 is measured there too (the text against the bar's end and
+the delay, one box with the price label read from the pixels, none for a closed bar or a bar without an end, the cost
+of a second). A failure is fixed or reported to the user, never skipped.
 
 ## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY; 2026-12-13 EXEC-SMOOTH-ALL: C15 smooth on every chart that zooms, C6a opsi 2 on every scatter with a selection)
 
@@ -268,6 +290,10 @@ scrolling it into view (Broker P&L card, Leaderboard, Sector scatters); no selec
 Terminal's inventory panel; the Institutional vs Retail window's broker rows do not mark the chart; the Broker P&L stock
 window marks a picked day in its lots pane only; the Terminal main chart and its Flow Timeline are two charts, so their
 shared line breaks at the Flow header.
+
+C17 (live movement) and C18 (the countdown) hold on the Terminal's main price chart: the newest candle, its volume bar and the main line
+(2026-12-11, on the session branch with the IDX Redis pilot, not deployed). No other chart of EDGE follows a live price
+yet; one that does takes the rule and the constant from the same file.
 
 ## 6. Changing this standard
 

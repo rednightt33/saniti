@@ -1,5 +1,25 @@
 # Database changelog
 
+## 2026-12-14 — EXEC-IDX-REDIS-PILOT 1.3 and 1.11: the live worker's read-only role and login, and `price_scale_break`, applied on dev
+
+The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, step 1 of the beta deploy of tahap 1).
+
+- **Migrations** (orc-test-runner, `scripts/onboarding/migration_job.py`, both files in order): DRYRUN job `6d1c86f4`
+  (both bodies OK, rolled back), APPLY job `39dd1b47`:
+  - `20261210_100_idx_live_reader.sql` (sha256 `81c33711…`): NOLOGIN role `idx_live_reader`, SELECT on
+    `IDX_Stock_Universe`, `Price_Stock_Indonesia_IDX` and `price_stock_idx_intraday` only; its own check passed (no
+    other relation readable, PUBLIC grants counted).
+  - `20261211_100_price_scale_break.sql` (sha256 `f11dac5f…`; its header corrected before the apply: idx-intraday-cron is
+    not held, the user's "UD203 ya", register UD221): table `public.price_scale_break`, one `Table_Catalog` row and 11
+    `Column_Catalog` rows. Expand-only: the live site's older code never reads it.
+  - Probes: as `idx_live_reader` 951 universe rows and BBCA's daily prices to 2026-12-11; `Table_Catalog` refused
+    (`InsufficientPrivilege`); `price_scale_break` 0 rows.
+- **Login** `idx_redis_worker_login` (job `b22edc2d`, `scripts/provision_idx_redis_worker_login.py`; its password is the
+  worker's Railway variable, passed to the job as a reference, never printed): member of `idx_live_reader` only, LOGIN,
+  connection limit 3, `default_transaction_read_only=on`, `statement_timeout=30s`; the script's check: it reaches exactly
+  3 relations. Read back with pgweb.
+- **Not yet:** `DATABASE_SCHEMA.md` is refreshed after the market hours of 2026-12-14 (`scripts/sync_database_schema.py`
+  reads the large tables; not run before the open).
 ## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M663, M664, M665), Features, INDEX, events, stock lists and Radar refreshed
 
 - **Source:** Stockbit `/order-trade/broker/activity` (every broker x Domestic/Foreign x Regular/Nego/Tunai per date),
@@ -40,6 +60,51 @@
   `to_regprocedure('public.evict_file_cache()')` present with its comment. Not called by the jobs (no cache dropped yet).
   Expand only: neither site's code reads it. `DATABASE_SCHEMA.md` lists tables only, so it does not change. Postgres
   memory 0.11 GB before and after; not a large write (no restart). `APPLIED.sha256` has the line.
+
+## 2026-12-11 — Re-pull after a corporate action: PPGL, PSSI, BMAS, RDTX (daily and intraday prices, Feature 01/04), dev
+
+User go 2026-12-11: "PSSI, BMAS dan PPGL di tarik ulang sesuai prosedur apabila harga break. --> execute setelah ini"
+(UD219), "UD205 OK" (RDTX), "UD204: bar 5m/15m di luar jangkauan TradingView --> kali faktor. Catat"; the plan with its
+window (17:30-19:00 WIB) answered "Ok". Procedure: `UPDATE_TABLE.md` C2. ERRORS D22, M668. Jobs on orc-test-runner
+(`RAILWAY_CHANGELOG.md` 2026-12-11), each after a dry run.
+
+- **Daily prices** (`Price_Stock_Indonesia_IDX`; source TradingView, `verification/price_gap_0917/jobs/price_job.py`
+  part B, 17:41 WIB): every stored row replaced with TradingView's candle of the same date after the per-stock pattern
+  check (one constant ratio up to the action, 1 after; no stored date absent in TradingView; no new date).
+
+  | Stock | Rows | Old ratio (stored ÷ TradingView) | Old scale until |
+  |---|---|---|---|
+  | PPGL | 1,466 | 1.666667 | 2026-09-04 |
+  | PSSI | 2,160 | 1.033334 | 2026-11-05 |
+  | BMAS | 1,983 | 1.025611 | 2026-11-23 |
+  | RDTX | 1,560 | 20 | 2026-11-23 |
+
+  Two days were written by the M313 rule (the stored candle ÷ the stock's main ratio; user 2026-10-31 for PBSA), because
+  TradingView's daily candle of that day is adjusted twice while its intraday bars of the day are not: PSSI 2026-11-02
+  (stored ratio 1.06778) and BMAS 2026-11-18 (1.051877).
+- **Feature 01 daily:** recomputed by `feature-01-worker` from its queue; queue DONE for all 7,169 rows by 17:58 WIB;
+  rows = price rows per stock, `close` equal on every row.
+- **Feature 04 daily:** the four queue rows ended `REPAIR_REQUIRED` in the worker (ERRORS D26), then
+  `verification/universe_63/f04_job.py` with `claim_repair` (the worker stayed up): 1,466 + 2,160 + 1,983 + 1,560 rows
+  written from the reference calculation, 7 checkpoints each, the chain equal to the reference on every row; queue 907
+  DONE. Rows = price rows per stock, `close` equal on every row.
+- **Intraday bars** (`price_stock_idx_intraday`; `verification/price_gap_0917/jobs/intraday_job.py`, 17:55 WIB): 16 of
+  16 series (4 stocks × 5m, 15m, 1h, 4h) on verdict `rescale`, none refused, 0 invalid bars. 72,402 bars changed:
+  68,732 written as TradingView gives them and 3,670 5m/15m bars older than TradingView's reach multiplied (prices ×
+  factor, volume ÷ factor; factors 0.6, 0.967741, 0.975029, 0.05, each measured from the series' own old bars, every one
+  of which agreed on open, high, low, close and volume). PPGL's bars since 2026-09-04, which the loader had refused
+  (`SCALE_CHANGED`), are stored again. Each series one transaction, read back in it.
+- **Intraday Feature 01/04:** the loader's own step (`intraday_features.run_queue`) in the same run: 16 series full,
+  75,852 rows of each Feature, 0 failed; `intraday_feature_queue` all DONE.
+- **Read back the same evening (read-only, pgweb and TradingView):**
+  - daily: stored ÷ TradingView = 1 on every date of the four stocks except the two M313 days;
+  - intraday: every bar TradingView gives equals the stored one (16 series, 0 differences); 1h and 4h whole;
+  - the multiplied bars: the last 5m/15m bar of each of their 495 sessions closes exactly at that day's daily close
+    (8 series, ratio 1.000000 on all).
+- **Publication:** the scheduled terminal-publisher run republishes the changed price years and the intraday series
+  (`intraday_publish_change`); the Market Overview is republished by hand (UD230, `RAILWAY_CHANGELOG.md`).
+- Evidence stays outside Git (real market data): the job logs of the runner deployments named in
+  `RAILWAY_CHANGELOG.md`.
 
 ## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 3: the timeframe capabilities and limits (migrations 20261207_051 and 20261210_050), applied on dev
 

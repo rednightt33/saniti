@@ -1,0 +1,264 @@
+/* EXEC-IDX-REDIS-PILOT tahap 1, 1.5 (the user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"): the chart
+   follows the live prices (data/liveFeed.ts, edge-bff's stream of the Redis the idx-redis-worker writes from TradingView,
+   10 minutes behind the exchange) while it is open.
+
+   - A candle the chart has: a live change is written in place (data/liveCandles.ts planCandles): its candle, its line
+     point (Price or Return) and its volume bar, with lightweight-charts' update() (historical for an earlier candle),
+     and the legend when it shows that candle. No rebuild, no download.
+   - How it moves (the user 2026-12-11: "Opsi 2 ya"; CHART_INTERACTIONS.md C17, data/liveMotion.ts): the newest candle
+     glides to its new values in GLIDE_MS and a new candle grows from its open; the page's own values are the real ones
+     at once and the axis label reads the real price (ctx.liveReal). An earlier candle, a hidden tab and a viewer who
+     asked for reduced motion get the jump.
+   - A candle the chart does not have (a new bar of an intraday timeframe, a new session): the page is built again in place
+     on the files it read (main.ts liveRebuild, data/live.ts `reuse`), with the view kept. It waits while the user is in the
+     middle of something a build would lose: a press, a dialog or menu, a field with the focus, an armed drawing tool
+     (ctx.busyHooks), any input in the last QUIET_MS.
+   - D-2: the price indicators, Statistics (IHSG of Relative performance with it) and the added assets follow at most once
+     per FOLLOW_MS, in idle time. The Flow Timeline, Broker activity, the Bandar detector, the Flow indicators and Events
+     stay on the published broker data.
+   - Storage wins: a live bar of the newest stored candle or an older one is never drawn (planCandles).
+   - Solution B (ERRORS M667): the live bars are drawn only while they join the stored candles (data/liveFeed.ts
+     joinPart); a bar after a hole in the feed is not drawn or built and the badge says "Live off · ..." (nothing joins)
+     or "Live stopped at ..." (UD226 a: the bars before the hole stay).
+   - The badge: "Live · 10 min delay · updated HH:MM:SS WIB" (paused: "Live data paused · last update ..."), top right of
+     the chart (an intraday chart's note keeps its first part, "15M history from ...", before it). */
+import type { Ctx } from './context';
+import { lifeId, onDispose } from './life';
+import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
+import { badgeText, planCandles, volumePoint, type CandleChange } from '../data/liveCandles';
+import { between, closesIn, countdownText, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../data/liveMotion';
+import type { Timeframe } from '../data/timeframe';
+
+export const FOLLOW_MS = 3000;            // the indicators, Statistics and the added assets: at most once per FOLLOW_MS
+export const QUIET_MS = 1500;             // a build for a new candle waits until the page has had no input for this long
+export const REBUILD_GAP_MS = 15_000;     // at most one build for new candles per REBUILD_GAP_MS (never a loop of builds)
+const BUSY_RETRY_MS = 1000;
+let lastRebuild = 0;                      // the page's clock at the last build for new candles (kept across the builds)
+let newestSeen: { id: string; key: string } | null = null;   // the newest candle of the last build (a newer one grows in)
+/** what a build in place would close or drop now: a dialog, a menu, a list, the ticker search */
+const OPEN_LAYER = '.idlg-back:not([hidden]), .gp-backdrop, .cs-pop:not([hidden]), [role="dialog"]:not([hidden]):not(.fw), [role="menu"]:not([hidden]), [role="listbox"]:not([hidden])';
+
+/** `rebuild` builds the page again with the live candles (main.ts liveRebuild): false when it could not (the page stays) */
+export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
+  const live = ctx.M.live;
+  if (!live || ctx.M.mode !== 'live') return;
+  const life = lifeId(), gone = () => life !== lifeId();
+  const { SYMBOL, ohlc, volume, lineData, closes, idxByTime } = ctx;
+  const tf = (ctx.M.tf || 'D') as Timeframe;
+  const frame = { keys:ctx.dates, at:idxByTime, tf, storedLast:live.storedLast, offset:live.offset, ...(live.daily ? { daily:live.daily } : {}) };
+
+  /* ---- a candle in place ---- */
+  const same = (i: number, k: CandleChange) => { const b = ohlc[i], v = volume[i];
+    return b.open === k.o && b.high === k.h && b.low === k.l && b.close === k.c && v.value === (k.v ?? 0) && !!v.none === (k.v == null) };
+  /* ---- how it moves (C17): the newest candle glides to its real values; `glide` is the one on its way ---- */
+  let glide: { i: number; from: Shape; to: Shape; at: number } | null = null, raf = 0;
+  let onWay: [number, number][] = [];                                       // [value drawn now, its real value] (ctx.liveReal)
+  ctx.liveReal = v => realOf(v, onWay);
+  const still = () => document.visibilityState === 'hidden' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const realShape = (i: number): Shape => ({ o:ohlc[i].open, h:ohlc[i].high, l:ohlc[i].low, c:ohlc[i].close, v:volume[i].value });
+  const returnOf = (c: number) => (c / (lineData[0].value || 1) - 1) * 100;
+  /** the candle `i` on the chart as `s`: the real candle (`s` null), or the newest one on its way */
+  function paint(i: number, s: Shape | null) {
+    const b = ohlc[i], vol = volume[i], old = i < ctx.N - 1, r = s || realShape(i);
+    ctx.candle.update({ time:b.time, open:r.o, high:r.h, low:r.l, close:r.c }, old);
+    ctx.volumeSeries.update({ time:b.time, value:r.v, color:vol.color }, old);
+    if (ctx.displayMode !== 'return') { ctx.mainLine.update({ time:b.time, value:r.c }, old); onWay = s ? [[s.c, b.close]] : []; return }
+    if (i === 0) { ctx.updateMainDisplay(); onWay = []; return }             // the Return line's base changed: the whole line
+    const real = +returnOf(b.close).toFixed(2), drawn = s ? offGrid(returnOf(s.c), real) : real;
+    ctx.mainLine.update({ time:b.time, value:drawn }, old);
+    onWay = s ? [[s.c, b.close], [drawn, real]] : [];
+  }
+  function step(now: number) {
+    raf = 0;
+    if (gone() || !glide) return;
+    const t0 = performance.now(), k = (now - glide.at) / GLIDE_MS, done = k >= 1 || still();
+    paint(glide.i, done ? null : between(glide.from, glide.to, k));
+    probe.glide.frames++; probe.glide.maxMs = Math.max(probe.glide.maxMs, performance.now() - t0);
+    if (done) { glide = null; probe.glide.ended++ } else raf = requestAnimationFrame(step);
+  }
+  /** the newest candle sets out from `from` to its real values (the arrays hold them already) */
+  function setOut(i: number, from: Shape) {
+    glide = { i, from, to:realShape(i), at:performance.now() };
+    probe.glide.started++;
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+  onDispose(() => { if (raf) cancelAnimationFrame(raf); raf = 0; glide = null; onWay = [] });
+  function setCandle(k: CandleChange): boolean {
+    const i = k.i, b = ohlc[i];
+    if (!b || same(i, k)) return false;
+    // where the candle is drawn now: on its way (a change during a glide sets out from there), else its values
+    const from = glide && glide.i === i ? between(glide.from, glide.to, (performance.now() - glide.at) / GLIDE_MS) : realShape(i);
+    b.open = k.o; b.high = k.h; b.low = k.l; b.close = k.c;
+    closes[i] = k.c; lineData[i].value = k.c;
+    const vp = volumePoint({ d:b.time, o:k.o, c:k.c, v:k.v }), vol = volume[i];
+    vol.value = vp.value; vol.color = vp.color;
+    if (vp.none) vol.none = true; else delete vol.none;
+    const glides = i === ctx.N - 1 && !still() && !(ctx.displayMode === 'return' && i === 0);
+    if (glides) setOut(i, from);
+    else { if (glide && glide.i === i) glide = null; paint(i, null) }
+    return true;
+  }
+  /* the live check (verification/terminal_api/terminal_look/live_check.mjs) reads the newest candles, the view and the
+     cost of each change in place from here; nothing on the page reads it */
+  const probe = (window as any).__terminalLive = { draws:0, ms:0, n:() => ctx.N, range:() => ctx.chart.timeScale().getVisibleLogicalRange(),
+    glide:{ started:0, ended:0, frames:0, maxMs:0 }, close:{ ticks:0, maxMs:0, text:() => closeText, y:() => closeLabels.map(l => l.view.visible() ? l.y() : null) }, shown:() => ctx.candle.dataByIndex(ctx.N - 1), label:(v: number) => ctx.candle.priceFormatter().format(v),
+    candles:(k = 3) => ohlc.slice(-k).map((b, j) => ({ ...b, v:volume[ohlc.length - Math.min(k, ohlc.length) + j].value })) };
+  /** the candles of these bars of the chart's ticker, drawn; the first candle drawn again (Infinity: none) */
+  const keyOf = (b: LiveBar) => liveKey(b, live.offset);
+  /** solution B: the ticker's live bars that join the stored candles now and why the rest do not (the whole chain) */
+  const join = () => joinPart(live.storedLast, liveFeed.store.bars(live.tf, SYMBOL), keyOf);
+  function draw(bars: LiveBar[]): number {
+    const t0 = performance.now(), j = join();
+    if (j.refusal) {                                                       // only the bars up to the hole (UD226 a)
+      const ok = new Set(j.joined.map(b => b.b));
+      bars = bars.filter(b => keyOf(b) <= live.storedLast || ok.has(b.b));
+      if (!bars.length) return Infinity;                                   // the chart stays as it is, no build
+    }
+    const plan = planCandles(bars, frame);
+    let from = Infinity;
+    for (const k of plan.changes) if (setCandle(k)) from = Math.min(from, k.i);
+    if (Number.isFinite(from) && ctx.lastTipIdx >= from) ctx.repaintTip?.();
+    if (plan.rebuild) askRebuild();
+    if (Number.isFinite(from)) { probe.draws++; probe.ms = performance.now() - t0 }
+    return from;
+  }
+
+  /* ---- the parts that follow (D-2), at most once per FOLLOW_MS, in idle time ---- */
+  let pend = { from:Infinity, ihsg:false, assets:new Set<string>() }, timer: ReturnType<typeof setTimeout> | null = null, last = 0;
+  const idle = (fn: () => void) => typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout:1000 }) : setTimeout(fn, 0);
+  const follow = () => {
+    if (timer || gone()) return;
+    timer = setTimeout(() => idle(() => {
+      timer = null;
+      if (gone()) return;
+      last = Date.now();
+      const p = pend; pend = { from:Infinity, ihsg:false, assets:new Set() };
+      if (Number.isFinite(p.from)) ctx.liveIndicators?.(p.from);
+      if (Number.isFinite(p.from) || p.ihsg) ctx.liveStats?.(Number.isFinite(p.from) ? p.from : ctx.N, p.ihsg);
+      p.assets.forEach(t => ctx.liveAsset?.(t));
+    }), Math.max(0, last + FOLLOW_MS - Date.now()));
+  };
+  onDispose(() => { if (timer) clearTimeout(timer); timer = null });
+
+  /* ---- a new candle: the page is built again, once the user is not in the middle of something ---- */
+  let lastInput = 0, pressed = false, asked = false, retry: ReturnType<typeof setTimeout> | null = null;
+  const input = () => { lastInput = Date.now() };
+  document.addEventListener('pointerdown', () => { pressed = true; input() }, true);
+  document.addEventListener('pointerup', () => { pressed = false; input() }, true);
+  document.addEventListener('pointercancel', () => { pressed = false }, true);
+  document.addEventListener('keydown', input, true);
+  document.addEventListener('wheel', input, { capture:true, passive:true });
+  const editing = () => { const a = document.activeElement as HTMLElement | null;
+    return !!a && (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable) };
+  const busy = () => pressed || Date.now() - lastInput < QUIET_MS || editing() || !!document.querySelector(OPEN_LAYER)
+    || document.visibilityState === 'hidden' || (ctx.busyHooks || []).some(fn => { try { return fn() } catch { return false } });
+  function askRebuild() { if (asked) return; asked = true; tryRebuild() }
+  function tryRebuild() {
+    retry = null;
+    if (gone()) return;
+    const wait = busy() ? BUSY_RETRY_MS : lastRebuild + REBUILD_GAP_MS - Date.now();
+    if (wait > 0) { retry = setTimeout(tryRebuild, Math.min(wait, REBUILD_GAP_MS)); return }
+    lastRebuild = Date.now();
+    rebuild().then(done => { if (!done && !gone()) asked = false }, () => { if (!gone()) asked = false });   // the next new bar asks again
+  }
+  onDispose(() => { if (retry) clearTimeout(retry); retry = null });
+
+  /* ---- the badge ---- */
+  const host = ctx.container.parentElement;
+  let own: HTMLElement | null = null;
+  const note = ctx.tfNote;
+  const baseText = note?.el.textContent || '';
+  function paintBadge() {
+    if (gone()) return;
+    const j = join(), lastJoined = j.joined[j.joined.length - 1];
+    const text = badgeText(liveFeed.state, SYMBOL, j.refusal, live.storedLast, lastJoined ? keyOf(lastJoined) : '');
+    if (note) {                                                            // an intraday chart: its note's head, then the badge
+      const t = text ? `${note.head} · ${text}` : baseText;
+      if (note.el.textContent !== t) note.el.textContent = t;
+      note.el.classList.toggle('live-note', !!text);
+      return;
+    }
+    if (!text) { own?.remove(); own = null; return }
+    if (!own) { own = document.createElement('div'); own.className = 'tf-note live-note'; host?.appendChild(own) }
+    if (own.textContent !== text) own.textContent = text;
+  }
+
+  /* ---- the countdown to the newest candle's close, a second label under its price on the axis ---- */
+  const LABEL_K = 1.5;                                                     // an axis label's height in font sizes (lightweight-charts)
+  class CloseLabel {
+    text = ''; req: (() => void) | null = null;
+    constructor(private series: any, private last: () => { value: number; color: string } | null) {}
+    y() { const s = this.last(), y = s ? this.series.priceToCoordinate(s.value) : null;
+      return y == null ? null : y + LABEL_K * (ctx.chart.options().layout.fontSize || 12) }
+    view = { coordinate:() => this.y() ?? 0, text:() => this.text, textColor:() => '#ffffff', backColor:() => this.last()?.color || '#089981',
+      visible:() => !!this.text && this.series.options().visible !== false && this.y() != null, tickVisible:() => false };
+    /* one block: the price label and the countdown are two labels of their own widths; the axis is filled in the label's
+       colour behind both, across its width, so they read as one box */
+    back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const y = this.y(); if (!this.view.visible() || y == null) return;
+      const fs = ctx.chart.options().layout.fontSize || 12, h = LABEL_K * fs, top = y - 1.5 * h, bottom = y + h / 2 + fs / 6;
+      t.useBitmapCoordinateSpace(({ context:c, bitmapSize, verticalPixelRatio:vy, horizontalPixelRatio:hx }: any) => {
+        c.fillStyle = this.view.backColor(); c.beginPath();
+        c.roundRect(0, Math.round(top * vy), bitmapSize.width, Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
+    attached(p: any) { this.req = p.requestUpdate }
+    detached() { this.req = null }
+    updateAllViews() {}
+    priceAxisViews() { return [this.view] }
+    priceAxisPaneViews() { return [this.back] }
+  }
+  const newest = (s: any) => ctx.N ? s.dataByIndex(ctx.N - 1) : null;
+  const closeLabels = [
+    new CloseLabel(ctx.candle, () => { const d = newest(ctx.candle), o = ctx.candle.options();
+      return d ? { value:d.close, color:d.close >= d.open ? o.upColor : o.downColor } : null }),
+    new CloseLabel(ctx.mainLine, () => { const d = newest(ctx.mainLine); return d ? { value:d.value, color:ctx.mainLine.options().color } : null }),
+  ];
+  ctx.candle.attachPrimitive(closeLabels[0]); ctx.mainLine.attachPrimitive(closeLabels[1]);
+  let closeText = '', closeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** the countdown's text now: only for the chart's own newest candle while it is live (a weekly or monthly candle ends
+      with its last session, which the feed's daily bar does not tell) */
+  function countdown() {
+    if (gone()) return;
+    const j = join().joined, b = j[j.length - 1];
+    const on = tf === live.tf && !!b && b.st === 'live' && keyOf(b) === ctx.dates[ctx.N - 1];
+    const s = on ? closesIn(b.e, liveFeed.state.delay[SYMBOL] ?? null, Date.now()) : null, text = s == null ? '' : countdownText(s);
+    if (text === closeText) return;
+    closeText = text;
+    for (const l of closeLabels) { l.text = text; l.req?.() }
+  }
+  const everySecond = () => { closeTimer = null; if (gone()) return; const t0 = performance.now(); countdown();
+    probe.close.ticks++; probe.close.maxMs = Math.max(probe.close.maxMs, performance.now() - t0);
+    closeTimer = setTimeout(everySecond, 1000 - Date.now() % 1000 + 5) };
+  // the labels go with the chart (life.ts removes it); detaching them here would ask the removed chart for one more paint
+  onDispose(() => { if (closeTimer) clearTimeout(closeTimer); closeTimer = null; for (const l of closeLabels) l.req = null });
+
+  /* ---- the feed ---- */
+  const offBars = liveFeed.onBars(bars => {
+    if (gone()) return;
+    const mine = bars.filter(b => b.tf === live.tf);
+    const chart = mine.filter(b => b.t === SYMBOL);
+    if (chart.length) {
+      const from = draw(chart);
+      if (Number.isFinite(from)) { pend.from = Math.min(pend.from, from); if (SYMBOL === 'IHSG') pend.ihsg = true; follow() }
+    }
+    for (const b of mine) if (b.t !== SYMBOL) {
+      if (b.t === 'IHSG') pend.ihsg = true;
+      pend.assets.add(b.t);
+      follow();
+    }
+    paintBadge(); countdown();
+  });
+  const offState = liveFeed.onState(() => { paintBadge(); countdown() });
+  onDispose(() => { offBars(); offState(); own?.remove() });
+
+  /* a candle that this build added grows from its open (C17): drawn flat before the chart's first paint */
+  const id = `${SYMBOL}|${tf}`, newestKey = ctx.dates[ctx.N - 1] || '', grows = !!newestSeen && newestSeen.id === id && newestKey > newestSeen.key
+    && newestKey > live.storedLast && !still() && !(ctx.displayMode === 'return' && ctx.N === 1);
+  newestSeen = { id, key:newestKey };
+  if (grows) { const i = ctx.N - 1, flat = flatAt(ohlc[i].open); paint(i, flat); setOut(i, flat) }
+
+  /* bars that came between the page's read of the stream and this build (the page waited for its data) */
+  const missed = liveFeed.store.bars(live.tf, SYMBOL);
+  if (missed.length) { const from = draw(missed); if (Number.isFinite(from)) { pend.from = from; follow() } }
+  for (const t of liveFeed.tickers()) if (t !== SYMBOL && liveFeed.store.bars(live.tf, t).length) { pend.assets.add(t); if (t === 'IHSG') pend.ihsg = true; follow() }
+  paintBadge();
+  everySecond();
+}
