@@ -22270,6 +22270,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M656; apps/broker-pnl-worker/README.md UD207",
    "tested_out_by": "",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "errors/M672",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "M672",
+   "title": "The Terminal's live candle check failed on every run three days after its data, whatever the code",
+   "finding": "ERRORS M672 symptom: verification/terminal_api/terminal_look/live_check.mjs passed on 2026-12-11 and failed on 2026-12-13 on the merged branch and on the commit before the merge: the daily chart showed the stored 2026-12-09 candle instead of the live 2026-12-10 one, and no live badge, because the page asks the stream for its last three days and the check's live data was older.",
+   "errors": [
+    "M672"
+   ],
+   "fix_commits": [
+    "9c6c3b2f"
+   ],
+   "fix_note": "verification/terminal_api/terminal_look/live_check.mjs: SHIFT and now(); each page's Date moved by addInitScript; the countdown's bar end from now()",
+   "author_test": "live_check.mjs on the merged build 2026-12-13 (real BBRI/IHSG data in the scratchpad, not in Git): PASS, rebuild 64 ms daily and 30 ms 15M; with Playwright's clock instead, the timing marks were empty (rejected)",
+   "recheck_action": "Run live_check.mjs on a fresh build today and on a day later than three days after the data: both PASS; check that the timing marks (buildMs) are reported; look for another check that serves fixed-date data through an endpoint filtered by the page's own clock.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M668"
   }
  ]
 }

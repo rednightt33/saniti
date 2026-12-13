@@ -8994,7 +8994,7 @@ in its staleness check.
   inventory, Institutional vs Retail, the Flow panes) once the smooth axis owns its scale.
 - **Status:** OPEN; not this session's change and not touched by it; the user asked whether to bisect and fix (UD232).
 
-### M672 — The Terminal's live candle check failed on every run three days after its data, whatever the code (found 2026-12-13; fixed on the branch in this commit, tested by its author only)
+### M672 — The Terminal's live candle check failed on every run three days after its data, whatever the code (found 2026-12-13; fixed on the branch in `9c6c3b2f`, tested by its author only)
 
 - **Symptom:** `verification/terminal_api/terminal_look/live_check.mjs` passed on 2026-12-11 and failed on 2026-12-13 on
   both the merged branch and the commit before the merge: "daily: the live session is the newest candle" got the stored
