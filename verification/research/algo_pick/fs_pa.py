@@ -22,6 +22,28 @@ W, N, COST, CAP = 50, 120, 0.004, 60
 HZ = (5, 10, 20)
 
 
+def supertrend_up(H, L, C, n=10, f=3.0):
+    """the Terminal's Supertrend direction (calc/indicators.ts: ATR by Wilder's average seeded with the mean of the first
+    n true ranges)"""
+    N = len(C); tr = np.r_[H[0] - L[0], np.maximum.reduce([H[1:] - L[1:], abs(H[1:] - C[:-1]), abs(L[1:] - C[:-1])])]
+    atr = np.full(N, np.nan)
+    if N > n:
+        atr[n - 1] = tr[:n].mean()
+        for i in range(n, N): atr[i] = (atr[i - 1] * (n - 1) + tr[i]) / n
+    up = np.zeros(N, bool); fu = fl = prev = None; d = 1
+    for i in range(N):
+        a = atr[i]
+        if np.isnan(a): continue
+        mid = (H[i] + L[i]) / 2; bu, bl = mid + f * a, mid - f * a
+        nfl = bl if fl is None or bl > fl or C[i - 1] < fl else fl
+        nfu = bu if fu is None or bu < fu or C[i - 1] > fu else fu
+        if prev is None: d = 1
+        elif prev == fu: d = 1 if C[i] > nfu else -1
+        else: d = -1 if C[i] < nfl else 1
+        fl, fu = nfl, nfu; prev = fl if d == 1 else fu; up[i] = d == 1
+    return up
+
+
 def band_lower(S):
     m = S.rolling(N).mean().shift(1); sd = S.rolling(N).std(ddof=0).shift(1)
     return m - sd
@@ -52,6 +74,17 @@ def one(d, t, cls):
     out['pa_exit'] = ex
     trig = np.r_[False, c[1:] > h[:-1]]
     sma = {f'SMA{k}': c > pd.Series(c).rolling(k).mean().values for k in (20, 50, 100, 200)}; sma['none'] = np.ones(n, bool)
+    # trend strength filters (the user 2026-12-13: "Sure, boleh ditambahkan"): ADX(14) >= 25 with +DI > -DI; SMA20 > SMA50 >
+    # SMA200; Kaufman efficiency ratio over 20 sessions >= 0.3; Supertrend (ATR 10, factor 3, calc/indicators.ts) pointing up
+    sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+    from research import adx as _adx
+    a_, pdi_, mdi_, _ = _adx(px)
+    sma['ADX25'] = ((a_ >= 25) & (pdi_ > mdi_)).fillna(False).values
+    m20, m50, m200 = (pd.Series(c).rolling(k).mean().values for k in (20, 50, 200))
+    sma['SMA_ALIGN'] = (m20 > m50) & (m50 > m200)
+    cs = pd.Series(c); er = (cs - cs.shift(20)).abs() / cs.diff().abs().rolling(20).sum()
+    sma['ER30'] = (er >= 0.3).fillna(False).values
+    sma['SUPERTREND'] = supertrend_up(h, l, c)
     period = (idx >= '2019-01-01')
     conds = {}
     for g, gl in (('inst', 'Institutional-heavy'), ('retail', 'Retail-heavy')):

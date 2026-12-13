@@ -8,7 +8,9 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 R = pd.read_pickle(sys.argv[1]); OUT = sys.argv[2]
-F = ['none', 'SMA20', 'SMA50', 'SMA100', 'SMA200']; FL = ['Tanpa filter', '> SMA20', '> SMA50', '> SMA100', '> SMA200']
+F = [f for f in ['none', 'SMA20', 'SMA50', 'SMA100', 'SMA200', 'ADX25', 'SMA_ALIGN', 'ER30', 'SUPERTREND'] if f in set(R['filter'])]
+FL = [{'none': 'Tanpa filter', 'SMA20': '> SMA20', 'SMA50': '> SMA50', 'SMA100': '> SMA100', 'SMA200': '> SMA200', 'ADX25': 'ADX≥25 & +DI>-DI',
+       'SMA_ALIGN': 'SMA20>50>200', 'ER30': 'ER20 ≥ 0,3', 'SUPERTREND': 'Supertrend naik'}[f] for f in F]
 CONDS = ['BASE (no BS)'] + [f'{g} {k}' for g in ['inst-F', 'inst-D', 'retail-F', 'retail-D'] for k in ['K1', 'K2', 'K0+K1', 'K0+K2']]
 NICE = {'BASE (no BS)': 'Pembanding (tanpa BS)'}
 for c in CONDS[1:]:
@@ -25,7 +27,9 @@ lines = [
     ('Data harian 2019 s.d. 2026-11-09 (broker summary dan harga dev, hanya dibaca). Sumber: verification/research/algo_pick/fs_pa.py.', A),
     ('', A),
     ('Pemicu (price action buy): close hari ini di atas high candle kemarin; beli di open besok.', A),
-    ('Filter tren: close di atas SMA 20 / 50 / 100 / 200 (diuji satu per satu), atau tanpa filter.', A),
+    ('Filter tren (diuji satu per satu): tanpa filter; close di atas SMA 20 / 50 / 100 / 200; ADX(14) >= 25 dan +DI > -DI; SMA20 > SMA50 > SMA200;', A),
+    ('  Efficiency Ratio Kaufman 20 hari >= 0,3; Supertrend (ATR 10, faktor 3) naik.', A),
+    ('Baris 2 setiap tab: kombinasi yang lolos kriteria user (>= 20 sinyal, menang > 60%, rata-rata >= 5%) untuk holding 5 dan 10 hari.', A),
     ('Broker Strength (BS): net beli Rupiah (beli - jual) 50 hari, semua papan (rumus FL56), 4 kombinasi: Institusi/Ritel × Asing/Domestik', A),
     ('  (klasifikasi broker terkini, IDX_Broker_Profile).', A),
     ('K1 = BS 5 hari lalu negatif, hari ini masih negatif tapi lebih tinggi (makin tidak negatif).', A),
@@ -58,7 +62,14 @@ for t in tickers:
     x = R[R.ticker == t]; ws = wb.create_sheet(t); st = x.set.iloc[0]
     ws.cell(1, 1, f'{t} · kelompok saham {st} · {x.year.min()}–{x.year.max()}').font = AT
     ws.column_dimensions['A'].width = 30
-    for j in range(5): ws.column_dimensions[get_column_letter(2 + j)].width = 14
+    ok = []
+    for hh in (5, 10):
+        for (cn, fl), v in x.groupby(['cond', 'filter'])[f'f{hh}']:
+            v = v.dropna()
+            if cn != 'BASE (no BS)' and len(v) >= 20 and (v > 0).mean() > 0.6 and v.mean() >= 0.05:
+                ok.append(f"{hh}h: {NICE[cn]} · {FL[F.index(fl)]} ({len(v)} sinyal, {(v > 0).mean():.0%}, {v.mean():+.1%})")
+    ws.cell(2, 1, 'Lolos kriteria: ' + ('; '.join(ok) if ok else 'tidak ada')).font = AB
+    for j in range(len(F)): ws.column_dimensions[get_column_letter(2 + j)].width = 14
     g = x.groupby(['cond', 'filter'])
     stats = {m: g[m].mean() for m in ('f5', 'f10', 'f20', 'pa_exit')}; cnt = g.size(); win = g.f20.apply(lambda s: (s.dropna() > 0).mean())
     r = 3; pos = {}
@@ -84,13 +95,13 @@ for t in tickers:
         r = block(ws, r, title, metric, PCT); src = pos[metric]; a0, a1 = src, src + len(CONDS) - 1
         for i, cnd in enumerate(CONDS[1:]):
             ws.cell(r + i, 1, NICE[cnd]).font = A
-            for j in range(5):
+            for j in range(len(F)):
                 col = get_column_letter(2 + j); cell = ws.cell(r + i, 2 + j)
                 look = f'INDEX(${col}${a0}:${col}${a1},MATCH($A{r + i},$A${a0}:$A${a1},0))'
                 cell.value = f'=IF(OR({look}="",${col}${a0}=""),"",{look}-${col}${a0})'
                 cell.number_format = PCT
                 n = int(cnt.get((cnd, F[j]), 0)); cell.font = AG if n < MIN_N else A
-        rng = f'B{r}:F{r + len(CONDS) - 2}'
+        rng = f'B{r}:{get_column_letter(1 + len(F))}{r + len(CONDS) - 2}'
         # colour only where the combination has at least MIN_N signals (looked up by name in the count block)
         nb0, nb1 = pos['n'], pos['n'] + len(CONDS) - 1
         enough = f'INDEX(B${nb0}:B${nb1},MATCH($A{r},$A${nb0}:$A${nb1},0))>={MIN_N}'
