@@ -10,7 +10,8 @@
    UD203: the files include leaderboard-day (history 312, the Leaderboard's days); BENCH_IDLE_POLL_S (default 0) is the
    worker's BROKER_PNL_IDLE_POLL_S: 0 loads both parts at start (the memory with both held, step memory_both), above 0
    each part loads on its own warm call (steps memory_lazy_idle, memory_broker_pnl_only, memory_both). BENCH_MEMORY_ONLY=1
-   stops after the memory steps.
+   stops after the memory steps. UD207: BENCH_CONCURRENCY (default 8) the downloads in flight, BENCH_CACHE_DIR the disk
+   cache folder (run twice with the same folder: the second run is a wake that reads its days from the disk).
 
    Prints one JSON line per step and a summary. Not part of npm test. */
 import { spawn } from 'node:child_process';
@@ -108,11 +109,13 @@ const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
 // ---- the worker, its own process ------------------------------------------------------------------------------------
 const env = { ...process.env, PORT: '18731', BROKER_PNL_WORKER_KEY: KEY, TERMINAL_URL: origin, TERMINAL_PROXY_KEY: PROXY, BROKER_PNL_FILE_ORIGIN: origin,
-  BROKER_PNL_DOWNLOAD_CONCURRENCY: '8', BROKER_PNL_DOWNLOAD_RETRIES: '2', BROKER_PNL_RETRY_BASE_MS: '250', BROKER_PNL_HTTP_TIMEOUT_MS: '60000',
+  BROKER_PNL_DOWNLOAD_CONCURRENCY: process.env.BENCH_CONCURRENCY ?? '8', BROKER_PNL_DOWNLOAD_RETRIES: '2', BROKER_PNL_RETRY_BASE_MS: '250', BROKER_PNL_HTTP_TIMEOUT_MS: '60000',
   BROKER_PNL_MAX_FILE_BYTES: '48000000', BROKER_PNL_MAX_INFLATED_BYTES: '200000000', BROKER_PNL_PRICE_HEAP_MB: '1024', BROKER_PNL_OLD_DAYS: '63',
   BROKER_PNL_QUEUE: '32', BROKER_PNL_OWNER_QUEUE: '8', BROKER_PNL_OWNER_INFLIGHT: '1', BROKER_PNL_RUNNING: '2', BROKER_PNL_CUSTOM_RUNNING: '1',
   BROKER_PNL_AGGREGATE_DEADLINE_MS: '20000', BROKER_PNL_CUSTOM_DEADLINE_MS: '60000', BROKER_PNL_AGGREGATE_CACHE: '256', BROKER_PNL_CUSTOM_CACHE: '2',
-  BROKER_PNL_MAX_REQUEST_BYTES: '16384', BROKER_PNL_IDLE_POLL_S: process.env.BENCH_IDLE_POLL_S ?? '0' };
+  BROKER_PNL_MAX_REQUEST_BYTES: '16384', BROKER_PNL_IDLE_POLL_S: process.env.BENCH_IDLE_POLL_S ?? '0',
+  // UD207: BENCH_CONCURRENCY (default 8) and BENCH_CACHE_DIR (the disk cache: a second run with the same folder is a wake)
+  ...(process.env.BENCH_CACHE_DIR ? { BROKER_PNL_CACHE_DIR: process.env.BENCH_CACHE_DIR, BROKER_PNL_CACHE_DIR_BYTES: '400000000' } : {}) };
 const started = performance.now();
 const child = spawn(process.execPath, [...(process.env.BENCH_NODE_FLAGS ?? '').split(' ').filter(Boolean), '--experimental-strip-types', '--no-warnings=ExperimentalWarning', 'src/server.ts'], { env, stdio: ['ignore', 'pipe', 'inherit'] });
 const lines: string[] = [];
@@ -134,10 +137,13 @@ const memoryStep = async (step: string, extra: Record<string, unknown> = {}) => 
   await new Promise(r => setTimeout(r, 1500));
   const h = (await get('/health')).body;
   say(step, { rss_mb: Math.round(h.rss / 1e6), memory_mb: h.memory, broker_pnl: h.phase,
-    leaderboard: h.leaderboard?.phase, leaderboard_mb: Math.round((h.leaderboard?.bytes ?? 0) / 1e6), leaderboard_days: h.leaderboard?.days, ...extra });
+    leaderboard: h.leaderboard?.phase, leaderboard_mb: Math.round((h.leaderboard?.bytes ?? 0) / 1e6), leaderboard_days: h.leaderboard?.days,
+    rss_peak_loading_mb: Math.round(stepPeak / 1e6), refresh: lines.map(l => JSON.parse(l)).filter(l => l.event === 'refresh').at(-1) ?? null, ...extra });
 };
 const warm = (part: string) => fetch(`${base}/v1/warm`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-broker-pnl-worker-key': KEY }, body: JSON.stringify({ part }) });
-const until = async (f: (h: any) => boolean) => { for (;;) { const h = (await get('/health')).body; if (h && f(h)) return h; await new Promise(r => setTimeout(r, 250)) } };
+// UD207: the RSS peak while a part loads (sampled every 250 ms), reported by the next memory step
+let stepPeak = 0;
+const until = async (f: (h: any) => boolean) => { stepPeak = 0; for (;;) { const h = (await get('/health')).body; if (h) stepPeak = Math.max(stepPeak, h.rss); if (h && f(h)) return h; await new Promise(r => setTimeout(r, 250)) } };
 if ((env.BROKER_PNL_IDLE_POLL_S ?? '0') !== '0') {
   await memoryStep('memory_lazy_idle');
   let t = performance.now(); await warm('broker_pnl'); await until(h => h.phase === 'ready');
