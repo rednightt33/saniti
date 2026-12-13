@@ -1655,8 +1655,10 @@ analisis lainnya"):
    chart"). Jendela tanpa chart tidak menampilkan tombol itu.
 
 Overview disetujui user 2026-12-13 ("Aigh G save ya"). Mockup tab Relative strength (Relative return, Rank change, Weekly
-excess return, Sector drill-down, Sector · stocks): `EDGE_mockup_sector_rs_windows.html` (dikirim 2026-12-13, menunggu
-konfirmasi user).
+excess return, Sector drill-down, Sector · stocks): `EDGE_mockup_sector_rs_windows.html`. User 2026-12-13: "Semua oke
+kecuali rank change. Rank change di sub panel di sebelah kiri kita bisa pakai rank change spt non expand. Sebelah kanan kita
+pakai table saja" → Rank change: kiri slope chart kartu (`cards/rs.ts` rsB), kanan tabel saham saja (v2 dikirim, menunggu
+konfirmasi).
 
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
