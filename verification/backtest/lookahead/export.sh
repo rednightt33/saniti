@@ -13,7 +13,7 @@ q() { curl -sS -m 280 -u "$PGWEB_AUTH" --data-urlencode "query=$1" "https://$PGW
 q "SELECT to_char(date,'YYYY-MM-DD') AS date, open, high, low, close, volume FROM \"Price_Stock_Indonesia_IDX\" WHERE ticker='$T' AND timeframe='Daily' AND date BETWEEN '$FROM' AND '$TO' ORDER BY date" > "$OUT/px.json"
 # year by year (the pgweb statement timeout), merged into one file
 python3 - "$OUT" "$T" "$FROM" "$TO" <<'PY'
-import json, os, subprocess, sys
+import json, os, subprocess, sys, time
 out, t, a, b = sys.argv[1:5]
 rows, cols = [], None
 for y in range(int(a[:4]), int(b[:4]) + 1):
@@ -21,9 +21,18 @@ for y in range(int(a[:4]), int(b[:4]) + 1):
     sql = (f'SELECT to_char("Date",\'YYYY-MM-DD\') AS trade_date, "Broker" AS broker, "Investor Type" AS investor_type, "Market Board" AS market_board, '
            f'"Buy Value" AS buy_value, "Sell Value" AS sell_value, "Buy Lots" AS buy_lots, "Sell Lots" AS sell_lots, buy_freq, sell_freq '
            f'FROM "IDX_Broker_Summary" WHERE "Symbol"=\'{t}\' AND "Date" BETWEEN \'{lo}\' AND \'{hi}\' ORDER BY 1, 2, 3, 4')
-    d = json.loads(subprocess.run(['curl', '-sS', '-m', '280', '-u', os.environ['PGWEB_AUTH'], '--data-urlencode', f'query={sql}',
-                                   f'https://{os.environ["PGWEB_HOST"]}/api/query'], capture_output=True, check=True).stdout)
-    if 'rows' not in d: sys.exit(f'{t} {y}: {d}')
+    # retried, and never shown with its arguments: they hold the credentials (2026-12-13, a failed call printed them)
+    d = None
+    for attempt in range(4):
+        r = subprocess.run(['curl', '-sS', '-m', '280', '-u', os.environ['PGWEB_AUTH'], '--data-urlencode', f'query={sql}',
+                            f'https://{os.environ["PGWEB_HOST"]}/api/query'], capture_output=True)
+        if r.returncode == 0:
+            try:
+                d = json.loads(r.stdout)
+                if 'rows' in d: break
+            except ValueError: pass
+        time.sleep(10 * (attempt + 1))
+    if not d or 'rows' not in d: sys.exit(f'{t} {y}: the query failed after 4 tries (curl exit {r.returncode})')
     cols = d['columns']; rows += d['rows'] or []
 json.dump({'columns': cols, 'rows': rows}, open(f'{out}/br.json', 'w'))
 print(t, len(rows), 'broker rows')
