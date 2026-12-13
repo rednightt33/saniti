@@ -190,6 +190,10 @@ class FakeBucket:
     def state(self):
         return self.state_doc
 
+    def publication(self):
+        """ERRORS M661: as Bucket.publication, the finished_at this process holds."""
+        return self.state_doc.get('finished_at') if isinstance(self.state_doc, dict) else None
+
     def page(self, family):
         """EXEC-RADAR R5, EXEC-OVERVIEW: as Bucket.page, from the same state document."""
         from app.bucket import page_index
@@ -240,6 +244,7 @@ def test_sign_in_then_manifest_and_files(env):
     assert sign_in(client).status_code == 200
     m = client.get(f'{API}/manifest/BBCA').json()
     assert m['datasets']['broker']['data_through'] == '2026-08-31' and 'key' not in m['datasets']['price']['years']['2026']
+    assert m['published_at'] == '2026-10-27T13:03:17Z', 'ERRORS M661: the publication the answering process holds'
     r = client.post(f'{API}/files', json={'ticker': 'BBCA', 'dataset': 'broker', 'years': [2025, 2026]}).json()
     assert [f['year'] for f in r['files']] == [2025, 2026] and r['expires_in_seconds'] == 120
     assert all('X-Amz-Expires=120' in f['url'] for f in r['files'])

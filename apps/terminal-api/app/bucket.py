@@ -3,6 +3,7 @@ out as short-lived presigned GET URLs for one exact key."""
 import gzip
 import hashlib
 import json
+import logging
 import re
 import threading
 import time
@@ -24,6 +25,11 @@ INTRADAY_TIMEFRAME = re.compile(r'^[0-9]{1,3}[mh]$')    # main.py BundleRequest.
 ISO_DATE = re.compile(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
 
 
+# ERRORS M661 (EXEC-WAKE-FIXES, the user 2026-12-13): a state.json read that fails is tried again after this many
+# seconds, not after manifest_cache_seconds: the old state was kept silently for a minute (or for as long as the reads
+# failed) and a process served an old publication beside a newer one in the other process
+STATE_RETRY_SECONDS = 5
+log = logging.getLogger('terminal-api')
 BODY_CACHE_BYTES = 16 * 1024 * 1024   # the small files kept by content per process (about 950 logos of 3-7 KB today)
 
 
@@ -170,8 +176,14 @@ class Bucket:
         self._checked = now
         try:
             state = json.loads(self.s3.get_object(Bucket=self.name, Key=f'{PREFIX}/state.json')['Body'].read())
+            if not isinstance(state, dict):
+                raise ValueError('state.json is not an object')
             version = state.get('finished_at')
-        except Exception:  # noqa: BLE001 - unreadable state: keep what is cached rather than fail every request
+        except Exception as e:  # noqa: BLE001 - unreadable state: keep what is cached rather than fail every request
+            # ERRORS M661: keep it, but say so and read again within seconds (not after cache_seconds)
+            self._checked = now - self.cache_seconds + STATE_RETRY_SECONDS
+            log.warning(json.dumps({'event': 'state_read_failed', 'error': type(e).__name__,
+                                    'kept_finished_at': self._version, 'retry_in_s': STATE_RETRY_SECONDS}))
             return
         self._state = state
         if version != self._version or len(self._cache) > MAX_CACHED:
@@ -207,6 +219,12 @@ class Bucket:
 
     def radar(self):
         return self.page('radar')
+
+    def publication(self):
+        """ERRORS M661: the publication (state.json `finished_at`) this process holds, which its cached manifests belong
+        to (the cache is cleared whenever it changes); None while state.json was never readable."""
+        self._fresh()
+        return self._version
 
     def manifest(self, ticker):
         self._fresh()

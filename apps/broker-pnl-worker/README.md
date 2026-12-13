@@ -139,6 +139,40 @@ ids); the Broker P&L days were already typed arrays. The largest saving is the s
 is in use. On Railway the load reads every file from the bucket: the worker's start of 2026-12-08 (deployment `2828d612`, both parts at once) loaded the Leaderboard in 29.2 s and the Broker P&L in 31.1 s (its days 18.7 s, the prices 8.2 s, the build 2.8 s); the local times serve the files from the same machine. A sleeping service starts in 1-3 s, so the wait after a quiet spell is
 mostly the load.
 
+UD207 (EXEC-WAKE-FIXES, the user 2026-12-13: "UD207 dengan unduhan paralel plus cache di volume kecil, setuju? ... OK";
+ERRORS M656, its open part): a woken worker loads faster in three ways.
+- The broker days and the price file are read at the same time (`src/publication.ts`; before, one after the other: on
+  Railway 2026-12-12 the days 16.8 s, then the prices 15.3 s, the build 1.3 s, 34.2 s in all). The refresh log names
+  `load_ms` (both together) beside `days_ms` and `price_ms`.
+- With `BROKER_PNL_CACHE_DIR` on a volume, every file read is kept on disk by its sha256 (terminal.ts DiskCache, checked
+  again each time it is read, least recently used out above `BROKER_PNL_CACHE_DIR_BYTES`); a day already on disk is read
+  without a grant (`DayReader`, `LbRefresher`; `days_from_disk` in the `refresh` and `leaderboard_refresh` log lines). A
+  disk copy that fails its check is dropped and every day of that read is granted and downloaded again. After a sleep only
+  the days and the price file the publisher wrote since are downloaded.
+- `BROKER_PNL_DOWNLOAD_CONCURRENCY` 16 (was 8): the downloads that remain (a cold start, a new publication) go two times
+  wider.
+
+Measured locally 2026-12-13 (`tests/bench/bench.ts`, `BENCH_MEMORY_ONLY=1 BENCH_IDLE_POLL_S=300`, production glibc
+settings; the files are served from the same machine, so the times show no network and only the memory is
+representative; `BENCH_CONCURRENCY`, `BENCH_CACHE_DIR` new):
+
+| | RSS peak while the Broker P&L loads | RSS peak while the Leaderboard loads | RSS, both held | days from disk |
+|---|---|---|---|---|
+| before (one after the other, 8 downloads) | 611 MB | 934 MB | 673 MB | |
+| days and prices together, 8 | 910 MB | 883 MB | 623 MB | |
+| together, 16 (two runs) | 902-915 MB | 954-1,012 MB | 669-671 MB | |
+| together, 16, disk cache, cold | 1,097 MB | 1,061 MB | 754 MB | 0 |
+| together, 16, disk cache, woken (two runs) | 918-985 MB | 986-1,078 MB | 782-795 MB | 223 of 223 |
+
+The bench holds about 2.5 times dev's broker-sides; on Railway the worker held 256 MB after the Broker P&L load and 412 MB
+with both (2026-12-12) against the bench's 418 and 673 MB (about 0.6 times). By that ratio the Broker P&L load peak rises
+from about 370 MB to about 550-600 MB on dev, the same height as the Leaderboard's load peak already had (about 570 MB),
+under the 1 GB limit; the RSS held with both parts may rise by about 60-110 MB (the bench's 623-671 to 754-795 MB with the
+disk cache; not yet explained, measured on Railway after the upload). Expected on Railway (estimate, measured after the
+upload): a wake with the files on disk loads in the price file's time (about 15 s when the publication is new, a few
+seconds when it is not) instead of 34 s. The disk cache holds 132 MB at the bench's size (223 + 312 days and the price
+file); `BROKER_PNL_CACHE_DIR_BYTES` 400 MB on a 1 GB volume.
+
 ## Configuration
 
 Every limit is required (no default; the two idle settings of UD203 are optional settings with defaults, as the
@@ -152,14 +186,14 @@ screener-worker's `SCREENER_IDLE_POLL_S`); a missing or invalid variable stops t
 | `TERMINAL_URL` | an http(s) origin, no path or credentials | `http://terminal-api.railway.internal:8080` |
 | `TERMINAL_PROXY_KEY` | at least 32 characters | a reference, never a value: `${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}`, the worker's own service account (UD132); never the gateway key `${{terminal-api.TERMINAL_PROXY_KEY}}` |
 | `BROKER_PNL_FILE_ORIGIN` | scheme://host[:port], `*.` allowed | the screener-worker's `SCREENER_FILE_ORIGIN` (`${{screener-worker.SCREENER_FILE_ORIGIN}}`) |
-| `BROKER_PNL_DOWNLOAD_CONCURRENCY` | at least 1 | 8 |
+| `BROKER_PNL_DOWNLOAD_CONCURRENCY` | at least 1 | 16 (UD207; 8 before) |
 | `BROKER_PNL_DOWNLOAD_RETRIES` | at least 0 | 2 |
 | `BROKER_PNL_RETRY_BASE_MS` | at least 0 | 250 |
 | `BROKER_PNL_HTTP_TIMEOUT_MS` | at least 1 | 60000 |
 | `BROKER_PNL_MAX_FILE_BYTES` | at least 1 | 24000000 (2 x the price file's 11.8 MB) |
 | `BROKER_PNL_MAX_INFLATED_BYTES` | at least 1 | 150000000 (2 x its 74 MB of JSON) |
 | `BROKER_PNL_PRICE_HEAP_MB` | at least 64 | 768 (the reading threads' heap) |
-| `BROKER_PNL_CACHE_DIR`, `_BYTES` | optional | not set (no volume; a start reads the files again) |
+| `BROKER_PNL_CACHE_DIR`, `_BYTES` | optional | UD207: `/cache` on the volume `broker-pnl-worker-cache` (1 GB), 400000000 (before: not set, every start read the files again) |
 | `BROKER_PNL_OLD_DAYS` | at least 0 | 63 (one 3-month range, about 27 MB) |
 | `BROKER_PNL_QUEUE` / `BROKER_PNL_OWNER_QUEUE` | at least 1; owner at most queue | 32 / 8 |
 | `BROKER_PNL_OWNER_INFLIGHT` | at least 1 | 1 |

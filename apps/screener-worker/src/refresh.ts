@@ -185,10 +185,14 @@ export class TerminalApi {
     return { url: j.url, sha256: sha, bytes };
   }
   /** GET /manifest/{ticker}: the rows and the newest last date of its yearly price files (null without price files). */
-  async manifest(ticker: string): Promise<{ rows: number; last: string } | null> {
+  /** ERRORS M661: `published_at` is the publication the answering terminal-api process holds (null from a terminal-api
+      before the fix, or one whose state.json was never readable): a manifest of another publication than /state named
+      is a skew, not a disagreement. */
+  async manifest(ticker: string): Promise<{ rows: number; last: string; published_at: string | null } | null> {
     const m = await this.call('GET', `/manifest/${encodeURIComponent(ticker)}`, undefined, `The manifest of ${ticker}`, ticker);
     const bad = (why: string) => new DataError('DATA_INTEGRITY', `terminal-api /manifest for ${ticker}: ${why}.`, ticker);
     if (m.ticker !== ticker || !m.datasets || typeof m.datasets !== 'object') throw bad(`not the manifest of ${ticker}`);
+    const published_at = typeof m.published_at === 'string' ? m.published_at : null;
     const years = m.datasets.price?.years;
     if (!years || typeof years !== 'object' || Array.isArray(years)) return null;
     let rows = 0, last = '';
@@ -196,7 +200,7 @@ export class TerminalApi {
       if (!f || !Number.isSafeInteger(f.rows) || typeof f.last !== 'string' || !isIsoDate(f.last)) throw bad(`the price file of ${y} has no rows or last date`);
       rows += f.rows; if (f.last > last) last = f.last;
     }
-    return last ? { rows, last } : null;
+    return last ? { rows, last, published_at } : null;
   }
 }
 /** P4: whether the broker days a refresh would hold are those the snapshot holds (the same names and sha256). */
@@ -405,7 +409,7 @@ export class Refresher {
       const { broker_days: builtDays, ...stats } = b.stats as Record<string, unknown> & { broker_days?: Record<string, unknown> };
       Object.assign(fields, stats); Object.assign(days, builtDays ?? {});
       const tc = performance.now();
-      await this.crossCheck(b.entries);
+      await this.crossCheck(b.entries, st);
       fields.check_ms = Math.round(performance.now() - tc);
       Object.assign(fields, await this.host.complete({ state: st, ref, files }));
       built = false;
@@ -536,15 +540,32 @@ export class Refresher {
       await sleep(this.api.retryBaseMs * 2 ** attempt);
     }
   }
-  /** Rule 5's cross-check: every ticker of the price file against its /manifest (rows and last date). */
-  private async crossCheck(entries: TickerEntry[]): Promise<void> {
-    const problems: string[] = [];
-    await Promise.all(entries.map(async e => {
-      const m = await this.api.manifest(e.t);
-      if (!m) problems.push(`${e.t}: no price files in its manifest`);
-      else if (m.rows !== e.rows || m.last !== e.last) problems.push(`${e.t}: the price file has ${e.rows} rows to ${e.last}, its manifest ${m.rows} rows to ${m.last}`);
-    }));
+  /** Rule 5's cross-check: every ticker of the price file against its /manifest (rows and last date). ERRORS M661
+      (EXEC-WAKE-FIXES, the user 2026-12-13): a manifest that names another publication than `st` (two terminal-api
+      processes holding two publications, or a run finishing between the reads) is a skew: those tickers are read again
+      SCREENER_DOWNLOAD_RETRIES times, SCREENER_RETRY_BASE_MS x 2^k apart, then the refresh is deferred (SKEW_RETRY_MS),
+      never refused. A disagreement within one publication is still DATA_INTEGRITY; its tickers go to the log fields. */
+  private async crossCheck(entries: TickerEntry[], st: PublicationState): Promise<void> {
+    let todo = entries, skewed: string[] = [], seen = new Set<string>();
+    const problems: string[] = [], tickers: string[] = [];
+    for (let attempt = 0; ; attempt++) {
+      skewed = []; seen = new Set();
+      await Promise.all(todo.map(async e => {
+        const m = await this.api.manifest(e.t);
+        if (m?.published_at && m.published_at !== st.finished_at) { skewed.push(e.t); seen.add(m.published_at); return }
+        if (!m) { problems.push(`${e.t}: no price files in its manifest`); tickers.push(e.t) }
+        else if (m.rows !== e.rows || m.last !== e.last) { problems.push(`${e.t}: the price file has ${e.rows} rows to ${e.last}, its manifest ${m.rows} rows to ${m.last}`); tickers.push(e.t) }
+      }));
+      if (!skewed.length || problems.length) break;
+      log('warn', 'refresh_skew', { attempt: attempt + 1, check: 'manifest', state_finished_at: st.finished_at, manifest_published_at: [...seen].sort(), tickers: skewed.length, first: skewed.sort().slice(0, 20) });
+      if (attempt >= this.api.retries) throw new Deferred(`${skewed.length} terminal-api /manifest answer(s) named the publication of ${[...seen].sort().join(', ')}, /state names ${st.finished_at}`);
+      await sleep(this.api.retryBaseMs * 2 ** attempt);
+      const again = new Set(skewed);
+      todo = entries.filter(e => again.has(e.t));
+    }
     if (problems.length)
-      throw new DataError('DATA_INTEGRITY', `${problems.length} ticker(s) of the price file disagree with their manifests: ${problems.slice(0, 5).join('; ')}${problems.length > 5 ? '; ...' : ''}.`, 'price', { mismatches: problems.length });
+      throw new DataError('DATA_INTEGRITY', `${problems.length} ticker(s) of the price file disagree with their manifests: ${problems.slice(0, 5).join('; ')}${problems.length > 5 ? '; ...' : ''}.`, 'price',
+        { mismatches: problems.length, tickers: tickers.sort().slice(0, 50), skewed: skewed.length });
   }
+
 }

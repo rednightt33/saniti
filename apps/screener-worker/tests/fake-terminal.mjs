@@ -266,8 +266,9 @@ export async function startFakeTerminal({ key, publication, ttl = 120, delayMs =
       }
       const man = /^\/api\/terminal\/v1\/manifest\/([^/]+)$/.exec(u.pathname);
       if (req.method === 'GET' && man) {
+        // ERRORS M661: published_at, the publication the answering process holds (stateFor picks it per request)
         const m = pub.manifests[decodeURIComponent(man[1])];
-        return m ? send(res, 200, m) : send(res, 404, { error: 'unknown_ticker', message: 'No published data.' });
+        return m ? send(res, 200, { ...m, published_at: pub.state.finished_at }) : send(res, 404, { error: 'unknown_ticker', message: 'No published data.' });
       }
       if (req.method === 'GET' && u.pathname === '/api/terminal/v1/reference/tickers') return send(res, 200, { url: presign(pub.refKey), expires_in_seconds: ttl, encoding: 'gzip json' });
       if (req.method === 'GET' && u.pathname === '/api/terminal/v1/reference/brokers') return pub.brokersRef

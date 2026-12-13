@@ -53,5 +53,7 @@ project token of this service only; revoke it in Project Settings → Tokens to 
 - Code: `apps/postgres-memory-cron/deploy.sh` (CLI upload; a push to `main` deploys nothing here). A cron service does
   not run on deploy, and a variable reaches it only through a new upload, not a redeploy (ERRORS M229).
 - Schedule: `EVICT_SCHEDULE` in `scripts/restart_postgres.py`, `railway.json` and `.railway/railway.ts` together
-  (`scripts/tests/test_restart_postgres.py` fails when they differ), then an upload.
+  (`scripts/tests/test_restart_postgres.py` fails when they differ), then set the service's cronSchedule itself
+  (Railway MCP `update-service` or the dashboard) and read it back: an upload does not change it (2026-12-13, the
+  upload `165ce66e` kept `45 2,13 * * *` until the service setting was changed).
 - Mode: `railway variable set PG_RESTART_MODE=apply -s postgres-memory-cron --skip-deploys`, then `deploy.sh`.

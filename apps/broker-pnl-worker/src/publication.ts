@@ -59,14 +59,29 @@ export const inlineDays = (client: TerminalClient): RawReader => files => Promis
 }));
 /** Reads broker days (grant, download, check, keep as DayRecords on the process's broker table). */
 export class DayReader {
-  private api: TerminalApi; private raw: RawReader; private reg: BrokerRegistry;
-  constructor(api: TerminalApi, raw: RawReader, reg: BrokerRegistry) { this.api = api; this.raw = raw; this.reg = reg }
+  private api: TerminalApi; private raw: RawReader; private reg: BrokerRegistry; private has?: (sha256: string) => Promise<boolean>;
+  /** UD207: the days the last read() took from the disk cache without a grant (the refresh log's days_from_disk). */
+  fromDisk = 0;
+  /** `has` (UD207, EXEC-WAKE-FIXES): whether a file is in the disk cache by sha256 (BROKER_PNL_CACHE_DIR); such a day is
+      read without a grant (the reading client takes it from the disk by its sha256, checked again). */
+  constructor(api: TerminalApi, raw: RawReader, reg: BrokerRegistry, has?: (sha256: string) => Promise<boolean>) { this.api = api; this.raw = raw; this.reg = reg; this.has = has }
   async read(files: (IndexEntry & { name: string })[], stop?: () => void): Promise<DayRecord[]> {
+    this.fromDisk = 0;
     if (!files.length) return [];
+    const onDisk = new Set<string>();
+    if (this.has) for (const f of files) if (await this.has(f.sha256)) onDisk.add(f.name);
     const want = new Map(files.map(f => [f.name, f]));
-    const urls = await this.api.grant('xsection', files.map(f => f.name), n => want.get(n));
-    stop?.();
-    const got = new Map((await this.raw(files.map(f => ({ ...(urls.get(f.name) as Granted), name: f.name })))).map(r => [r.name, r]));
+    const readWith = async (skip: Set<string>) => {
+      const ask = files.filter(f => !skip.has(f.name)).map(f => f.name);
+      const urls = ask.length ? await this.api.grant('xsection', ask, n => want.get(n)) : new Map<string, Granted>();
+      stop?.();
+      return this.raw(files.map(f => skip.has(f.name) ? { name: f.name, url: '', sha256: f.sha256, bytes: f.bytes } : { ...(urls.get(f.name) as Granted), name: f.name }));
+    };
+    let raw: RawDay[];
+    try { raw = await readWith(onDisk); this.fromDisk = onDisk.size }
+    // a disk copy that fails its check again is dropped by the client: read every day once more, each granted
+    catch (e) { if (!onDisk.size) throw e; raw = await readWith(new Set()) }
+    const got = new Map(raw.map(r => [r.name, r]));
     stop?.();
     return files.map(f => dayFromRaw(got.get(f.name) as RawDay, this.reg));
   }
@@ -237,18 +252,25 @@ export class Refresher {
         const rec = mine && mine.sha256 === e.sha256 ? mine : this.o.oldDays.peek(e.name, e.sha256);
         if (rec) loaded.set(d, rec); else toRead.push(e);
       }
-      const tr = performance.now();
-      for (const rec of await this.o.reader.read(toRead.sort((x, y) => (x.name < y.name ? 1 : -1)))) loaded.set(rec.date, rec);
-      Object.assign(fields, { days: need.length, days_carried: need.length - toRead.length, days_read: toRead.length, days_bytes: toRead.reduce((s, e) => s + e.bytes, 0), days_ms: Math.round(performance.now() - tr) });
-      // the closes
-      let closes: Closes;
-      if (this.held && held && held.priceSha === priceEntry.sha256) closes = this.held.closes;
-      else {
+      // UD207 (EXEC-WAKE-FIXES, the user 2026-12-13): the days and the closes are read at the same time (each its own
+      // thread; before, one after the other: days 16.8 s then price 15.3 s on 2026-12-12)
+      const readDays = async () => {
+        const tr = performance.now();
+        for (const rec of await this.o.reader.read(toRead.sort((x, y) => (x.name < y.name ? 1 : -1)))) loaded.set(rec.date, rec);
+        Object.assign(fields, { days: need.length, days_carried: need.length - toRead.length, days_read: toRead.length, days_from_disk: this.o.reader.fromDisk,
+          days_bytes: toRead.reduce((s, e) => s + e.bytes, 0), days_ms: Math.round(performance.now() - tr) });
+      };
+      const readCloses = async (): Promise<Closes> => {
+        if (this.held && held && held.priceSha === priceEntry.sha256) return this.held.closes;
         const tp = performance.now();
         const g = await this.o.api.grant('xsection', [PRICE], n => (n === PRICE ? priceEntry : undefined));
-        closes = await this.o.closes(g.get(PRICE) as Granted);
-        Object.assign(fields, { price_rows: closes.rows, price_ms: Math.round(performance.now() - tp) });
-      }
+        const c = await this.o.closes(g.get(PRICE) as Granted);
+        Object.assign(fields, { price_rows: c.rows, price_ms: Math.round(performance.now() - tp) });
+        return c;
+      };
+      const tl = performance.now();
+      const [, closes] = await Promise.all([readDays(), readCloses()]);
+      fields.load_ms = Math.round(performance.now() - tl);
       // build: the axis, then the presets, one event-loop turn apart (the held snapshot keeps answering meanwhile)
       const tb = performance.now();
       const snap = baseSnapshot({ sid, finished_at: st.finished_at, meta, metaSha: metaEntry.sha256, priceSha: priceEntry.sha256, closes, days: loaded,
