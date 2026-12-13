@@ -8967,6 +8967,25 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M665 — Railway redeploys the market Postgres by itself ("vuln-remediation") and cuts every connection; the Stockbit round of 2026-12-13 20:27 WIB stopped after 4 of 24 dates (2026-12-13; open)
+
+- **Symptom:** round `e604ce5d` (EXEC-STOCKBIT-ACTIVITY) committed 2026-11-10 … 11-13, fetched 11-16, then failed at
+  13:44:56 UTC: `AdminShutdown: terminating connection due to administrator command`, then `OperationalError: the
+  connection is closed` (`broker_import.py` `upload_day`, `self.pg.transaction()`).
+- **Root cause (VERIFIED):** Railway deployment `bda4c8fc` of service `Postgres` (`bb21a9f4`), created 13:44:19 UTC with
+  no creator and reason `vuln-remediation` (image `postgres-ssl:18` patched by Railway): `received fast shutdown request`
+  13:44:23, `database system is ready to accept connections` 13:44:26 (`pg_postmaster_start_time`). Not this project's
+  restart: postgres-memory-cron's 13:15 tick skipped (B6), no Telegram command in 3 hours. Railway did the same to
+  `Postgres-E8GM` at 08:52 UTC (`938482d6`).
+- **What held:** each broker date is one transaction: 11-10 … 11-13 whole, 11-16 not begun; 11-16's fetch was kept in the
+  checkpoint on the volume, so the round run again at 13:5x UTC continued from it.
+- **General class:** a platform-initiated restart of the database at any hour (B6, a publisher run, a round, a user's AI
+  run) interrupts every long job holding a connection; the jobs that commit per unit and resume from a checkpoint (the
+  updater, the publisher's content keys) recover by running again; a job without that loses its work.
+- **Open:** whether Railway notifies such a redeploy beforehand or lets it be scheduled (a project setting), and whether
+  the long jobs should reconnect and retry the unit once on `AdminShutdown` instead of failing the round. To ask.
+- **Status:** OPEN.
+
 ### M664 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit now limits the per-symbol broker summary to about 2 asks per 30 seconds and answers the rest "200" with no data (2026-12-13; root cause verified; nothing written)
 
 - **Symptom:** round `5950b830` (Run Now 11:01 UTC, the user's new token, planned 21 dates 13 Nov - 11 Dec, 909 symbols)
