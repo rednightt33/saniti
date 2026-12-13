@@ -19,3 +19,7 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   `idx_event_annotation` as a reference only). `mm_chart.py`: `charts/*_groups.png`. Run: `results_mm_2026-12-13.txt`.
   Open: BULL's seat II-D bought about 877 million lots net on the regular board in 2021-2022 with no visible sale on any
   board (its sellers AN, CP, FS, HD, XA); whether the shares left through off-exchange transfers is not in our data.
+- `mm_vocab.py DATA_DIR OUT_DIR TICKER...`: the vocabulary over 14 tickers (groups of 2021-2026, role labels, insider
+  overlap) and the point-in-time phase test (groups of year Y-1 label the phases of year Y, forward 20-session return
+  minus the ticker-year mean). Run: `results_vocab_2026-12-13.txt`, `vocab_2026-12-13.csv`, `phase_rows_2026-12-13.csv`;
+  charts `charts/*_groups.png` (phases shaded for the largest group that is not a retail herd).

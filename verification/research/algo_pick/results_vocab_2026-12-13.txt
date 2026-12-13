@@ -1,0 +1,108 @@
+done BULL 5 groups
+done INDY 6 groups
+done ANTM 6 groups
+done BRMS 7 groups
+done PTRO 6 groups
+done WIFI 5 groups
+done ENRG 9 groups
+done BIPI 6 groups
+done BNBR 4 groups
+done OASA 5 groups
+done COCO 6 groups
+done KPIG 7 groups
+done ITMA 4 groups
+done GPRA 4 groups
+
+=== THETA 0.005; groups of 2021-2026 with share >= 5% ===
+ticker                  role                                                                                                                                                           group  seats  share  net_share  spread   pull  lot_per_trade  two_sided  foreign_share  pull_rp_per_1pct_bn  pull_lots_per_1pct  insider_seats  insider_p
+  ANTM                 mixed                                                                                                AF-D CC-D ES-D LG-D NI-D OD-D PD-D PG-D SQ-D XC-D XL-D YP-D ZP-D     13  0.405     -0.005   0.002 -0.218          0.752      0.874          0.000               15.157           58821.420              0        NaN
+  ANTM foreign institutional                                                                                                                              AK-F BB-F BK-F CC-F TP-F YU-F ZP-F      7  0.207      0.006   0.005  0.256          1.185      0.716          1.000               16.538           75864.537              0        NaN
+  ANTM domestic large player                                                        AI-D AZ-D BQ-D CD-D CP-D DH-D DR-D EP-D FS-D GR-D IF-D KK-D LS-D MG-F PF-D RF-D RO-D TP-D XA-D YJ-D YU-D     21  0.205     -0.004   0.007 -0.095          1.310      0.854          0.001                9.876           39822.740              0        NaN
+  ANTM domestic large player                                                                                 AO-D AT-D CG-F CS-D CS-F DX-F HD-D IN-D IP-D KI-D MG-D MI-D MK-D OD-F SH-D YB-D     16  0.116      0.002  -0.004  0.014          1.635      0.846          0.108                5.704           26686.340              0        NaN
+  BIPI           retail herd                                                                       AT-D CC-D DH-D DR-D EP-D GR-D KK-D NI-D OD-D PD-D PF-D PG-D RS-D SQ-D SS-D XC-D XL-D YP-D     18  0.298      0.015  -0.003 -0.072          0.430      0.902          0.000                1.642          157810.447              0        NaN
+  BIPI domestic large player                                                                                      AN-D BR-D CP-D DP-F DX-D FS-D HD-D II-F IN-D KK-F MI-D TS-D XA-D YJ-D YU-F     15  0.288     -0.233   0.006 -0.045          2.465      0.554          0.059                0.932          107797.000              8      0.001
+  BIPI domestic large player                                                                                      AG-D AO-D BQ-D CS-F FZ-D GA-D HP-D ID-D IH-D II-D IU-D LS-D RO-D RX-D SH-D     15  0.162      0.218   0.251 -0.043          2.497      0.252          0.006                8.490          659274.622              4      0.345
+  BIPI                 mixed                                                                                      AI-D AZ-D BB-D BB-F ES-D IF-D KI-D LG-D MG-D MU-D RF-D TP-D YB-D YU-D ZP-D     15  0.144      0.000   0.006  0.058          0.989      0.858          0.008                1.354          103557.067              3      0.625
+  BIPI foreign institutional                                                                                                                                             AK-F BK-F CC-F ZP-F      4  0.096     -0.000  -0.000  0.107          0.975      0.704          1.000                1.315          130214.400              0        NaN
+  BNBR                 mixed                                                                                 AT-D CC-D CD-D DH-D DR-D EP-D GR-D KK-D NI-D OD-D PD-D SQ-D XC-D XL-D YP-D YP-F     16  0.505      0.026   0.005 -0.033          0.728      0.923          0.001                0.154           23375.975              4      0.413
+  BNBR domestic large player                AI-D AN-D AR-D BQ-D BS-D CP-D DP-F FZ-D HD-D HP-D KI-F KK-F LS-D MG-D MI-D OK-D PG-D RB-D RG-D RO-D SF-D SH-D SS-D TF-D XA-D YB-D YJ-D YU-F ZP-D     29  0.268     -0.017   0.011  0.009          1.467      0.905          0.114                0.118           21745.256              6      0.583
+  BNBR foreign institutional                                                                                                                    AG-D AK-F BK-F BR-D CC-F IN-D PF-D PO-D ZP-F      9  0.125     -0.007   0.001  0.008          1.581      0.793          0.862                0.230           35363.460              1      0.886
+  BNBR domestic large player                                                             AO-D AZ-D CS-F DX-D ES-D FS-D GI-D ID-D IF-D IF-F IH-D II-D IU-D KI-D LG-D MK-D PC-D RF-D TP-D YU-D     20  0.082     -0.004  -0.024  0.014          1.808      0.787          0.081                0.113           18367.262              4      0.630
+  BRMS                 mixed                                                                            BQ-D CC-D DR-D EP-D GR-D HP-D JB-D KI-D LG-D NI-D OD-D PD-D SQ-D XA-D XC-D XL-D YP-D     17  0.431     -0.011   0.008 -0.138          0.730      0.883          0.000                2.823          148747.983              6      0.030
+  BRMS foreign institutional                                                                                                     AK-F BB-F BK-F CC-F CS-F KZ-F RB-D RX-F SS-D TP-F YU-F ZP-F     12  0.250      0.033   0.005  0.147          1.063      0.751          0.986                4.499          166909.890              3      0.305
+  BRMS domestic large player                                                                                                                    AZ-D CP-D DP-F KK-D MI-D YB-D YJ-D YU-D ZP-D      9  0.136     -0.010   0.013 -0.007          1.398      0.827          0.009                2.603           97341.244              2      0.451
+  BULL                 mixed                AG-D AI-D AT-D AZ-D BB-D BB-F CC-D CD-D DH-D DR-D DX-D EP-D GR-D KK-D LG-D MG-D NI-D OD-D PC-D PD-D RF-D SQ-D TP-D XC-D XL-D YB-D YP-D YU-D ZP-D     29  0.384      0.021   0.000 -0.034          0.431      0.916          0.001                1.816           76413.480              7      0.831
+  BULL domestic large player                                                                                           AN-D AO-D BR-D CP-D CS-F FS-D HD-D II-F IN-D KI-D TS-D XA-D YJ-D YU-F     14  0.315     -0.269   0.123 -0.027          2.407      0.532          0.054                0.883           61016.033             10      0.000
+  BULL domestic large player                                                                            BQ-D DU-D FZ-D HP-D IF-D IH-D II-D IU-D LH-D LS-D MK-D PO-D PS-D RO-D SA-D SF-D SH-D     17  0.175      0.257   0.157 -0.052          2.760      0.209          0.000               10.686          568007.650              3      0.932
+  BULL foreign institutional                                                                                                                                        AK-F BK-F CC-F TP-F ZP-F      5  0.098     -0.001   0.015  0.129          0.881      0.678          1.000                1.278           67133.109              0        NaN
+  COCO                 mixed                                                                                           BQ-D CC-D DH-D KK-D MU-D NI-D OD-D PD-D SQ-D XC-D XL-D YP-D YP-F YU-D     14  0.557      0.021   0.009 -0.187          0.773      0.916          0.001                0.011             762.472              0        NaN
+  COCO domestic large player                                                                                                                                   CP-D LG-D MG-D PC-D RF-D YB-D      6  0.182      0.003  -0.049  0.142          1.540      0.785          0.000                0.062            2188.800              3      0.046
+  COCO domestic large player                                                                                      AI-D AO-D AZ-D BF-D EP-D GR-D IF-D IN-D KI-D LS-D SA-D TP-D XA-D YJ-D ZP-D     15  0.112     -0.017  -0.009  0.080          1.449      0.776          0.000                0.016             815.283              4      0.183
+  COCO foreign institutional                                                                                                                                             AK-F BK-F CC-F ZP-F      4  0.097     -0.001   0.015 -0.003          1.847      0.775          1.000                0.229            7839.472              0        NaN
+  ENRG           retail herd                     AI-D AT-D AZ-D CC-D CD-D DH-D DR-D DX-D EP-D GR-D HP-D ID-D KI-D KK-D KZ-D LG-D LS-D NI-D OD-D PD-D RO-D SQ-D XA-D XC-D XL-D YB-D YP-D ZP-D     28  0.513     -0.003  -0.005 -0.101          0.709      0.905          0.000                1.083           37135.210              9      0.281
+  ENRG foreign institutional                                                                                                                                        AK-F BK-F CC-F TP-F ZP-F      5  0.183     -0.001   0.018  0.107          0.817      0.719          1.000                1.107           36112.322              2      0.398
+  ENRG domestic large player                                                                                      AN-D AR-D CP-D DU-D EL-D FS-D HD-D IH-D MK-D PC-D SA-D SH-D TS-D YJ-D ZR-D     15  0.100     -0.032  -0.349 -0.029          2.625      0.705          0.000                0.713           20537.823              1      0.994
+  GPRA                 mixed                                                                                                                    CC-D DH-D DR-D EP-D KK-D NI-D SQ-D XC-D XL-D      9  0.194      0.004   0.007 -0.069          0.610      0.825          0.000                0.049            5170.037              1      0.986
+  GPRA foreign institutional                                                                                                                                        AK-F BK-F CC-F TP-F ZP-F      5  0.084      0.001   0.002  0.047          1.474      0.621          1.000                0.074            6365.720              2      0.572
+  INDY                 mixed                                                                            AF-D AT-D AZ-D CC-D DR-D EP-D KK-D NI-D OD-D PD-D SQ-D TP-D XA-D XC-D XL-D YP-D YU-D     17  0.509      0.001   0.004 -0.128          0.860      0.896          0.000                2.431           11609.129              1      0.370
+  INDY foreign institutional                                                                                                                                             AK-F BK-F CC-F ZP-F      4  0.175     -0.003   0.002  0.143          1.210      0.677          1.000                1.705            8821.907              1      0.095
+  INDY domestic large player                                                                                                                                        AI-D CP-D DH-D GR-D LS-D      5  0.086      0.002   0.007 -0.068          1.372      0.759          0.000                0.827            4814.610              0        NaN
+  ITMA domestic large player                                                                                 AK-F BK-F BR-D CC-F CP-D FS-D HD-D HP-D II-F IN-D KI-D MU-D TS-D XA-D YJ-D ZP-F     16  0.871     -0.007   0.003  0.121          2.480      0.955          0.228                0.099            1021.962             11      0.000
+  ITMA                 mixed           AG-D AI-D AT-D AZ-D BF-D BQ-D CC-D CD-D DH-D DR-D DX-D EP-D GR-D IF-D KK-D LG-D MK-D NI-D OD-D PD-D RG-D SQ-D TP-D XC-D XL-D YB-D YP-D YP-F YU-D ZP-D     30  0.074     -0.009   0.009 -0.085          0.129      0.809          0.005                0.010             132.300              1      1.000
+  KPIG                 mixed                                                             AT-D BQ-D CC-D DH-D DR-D GR-D KK-D LS-D MG-D NI-D OD-D PD-D SQ-D TP-D XC-D XL-D YB-D YP-D YU-D ZP-D     20  0.543      0.001   0.011 -0.012          1.104      0.912          0.000                0.354           34530.300              3      0.680
+  KPIG foreign institutional                                                                                                                                                  CP-D EP-F FZ-F      3  0.145      0.000   0.011 -0.032          0.526      0.777          0.796                0.272           26282.400              2      0.064
+  KPIG foreign institutional                                                                                                                         AK-F BB-F BK-F CC-F HD-D TP-F YU-F ZP-F      8  0.113     -0.014  -0.033  0.065          1.527      0.644          0.983                0.432           37116.135              2      0.375
+  KPIG                 mixed                                                                                                                    AI-D DX-D EP-D FS-D FZ-D HP-D KI-D LG-D YP-F      9  0.088      0.003   0.025 -0.011          1.088      0.760          0.008                0.284           26063.713              2      0.440
+  KPIG                 mixed                                                                                                                                   AI-F AN-F AZ-D BR-D RX-F YJ-D      6  0.050     -0.005  -0.001 -0.009          1.926      0.719          0.510                0.380           36504.650              1      0.662
+  OASA           retail herd AI-D AO-D AT-D AZ-D BB-F BQ-D CC-D CD-D DH-D DX-D EP-D FZ-D GR-D IF-D IF-F IP-D IU-D KI-D KK-D LG-D NI-D OD-D PD-D SQ-D TF-D TP-D XC-D XL-D YB-D YP-D YU-D ZP-D     32  0.393      0.007  -0.008 -0.030          0.420      0.902          0.006                0.256            8901.939             10      0.606
+  OASA domestic large player                                                                                                                              BR-D FS-D HD-D HP-D II-F TS-D YJ-D      7  0.298      0.005   0.010 -0.022          3.143      0.795          0.150                0.786           42617.418              6      0.003
+  OASA                 mixed                                                                                                                                        AK-F BK-F CC-F CP-D ZP-F      5  0.163     -0.011  -0.025  0.048          1.385      0.659          0.589                0.488           23635.368              2      0.501
+  OASA domestic large player                                                                                           AG-D CS-F DR-D DU-D EL-D ID-D IN-D LS-D MG-D MK-D MU-D RF-D SA-D XA-D     14  0.118     -0.032  -0.088  0.025          2.197      0.691          0.004                0.082            2190.957              1      0.998
+  PTRO                 mixed                                                                                                AG-D CC-D DR-D KK-D NI-D OD-D PD-D SQ-D XA-D XC-D XL-D YP-D ZP-D     13  0.488      0.005   0.003 -0.165          0.775      0.895          0.000                0.802           14895.771              3      0.563
+  PTRO domestic large player                                                             AG-F AI-D AI-F AK-D BB-D BB-F CD-D DP-F HP-D IF-D IN-D KK-F LG-D PC-D PD-F RB-D SS-D TP-F YU-F ZP-F     20  0.125      0.002  -0.082  0.020          1.335      0.726          0.264                1.783           11267.250              4      0.678
+  PTRO foreign institutional                                                                                                                                                  AK-F BK-F CC-F      3  0.124      0.001  -0.014  0.091          1.113      0.702          1.000                0.984            9432.120              1      0.520
+  PTRO domestic large player                                                                                                                         AZ-D MG-D MI-D PO-D SF-D SH-D TP-D YU-D      8  0.110     -0.007   0.045  0.022          1.656      0.828          0.000                1.040            9870.000              2      0.547
+  PTRO domestic large player                                                                            AR-D BQ-D BR-D CP-D DP-D EP-D FS-D FZ-D GA-D HD-D IH-D IU-D KI-D MU-D PF-D PS-D RF-D     17  0.084     -0.002   0.022  0.007          1.501      0.866          0.000                0.427            7865.908              4      0.522
+  WIFI                 mixed                                    AI-D BB-D CC-D CP-D DH-D DR-D DX-D GR-D IF-D KK-D LG-D NI-D OD-D PD-D SQ-D SQ-F TP-D XA-D XC-D XC-F XL-D YP-D YP-F YU-D ZP-D     25  0.568      0.014  -0.002 -0.101          0.805      0.912          0.004                1.385           24096.945             10      0.434
+  WIFI foreign institutional                                                                                                                    AK-F BK-F CC-F FS-D KI-D MG-D RF-D TP-F ZP-F      9  0.208     -0.008   0.031  0.120          1.222      0.757          0.665                1.454           25023.504              4      0.434
+  WIFI                 mixed                          AG-D AN-D AT-D AZ-D BQ-D BR-D EP-D FZ-D HD-D HP-D IH-D IN-D IU-D LS-D MK-D PC-D PD-F PG-D PO-D RO-D SA-D SF-D SH-D TF-D TS-D YJ-D YU-F     27  0.141     -0.005   0.019 -0.005          1.117      0.898          0.019                1.017           10366.106              6      0.990
+
+=== roles: count and median measures (share >= 5%) ===
+                       share  spread   pull  lot_per_trade  two_sided  pull_rp_per_1pct_bn  groups
+role
+domestic large player  0.136   0.007  0.007          1.656      0.785                0.827      19
+foreign institutional  0.125   0.005  0.107          1.185      0.716                1.107      13
+mixed                  0.395   0.006 -0.051          0.790      0.889                0.645      16
+retail herd            0.393  -0.005 -0.072          0.430      0.902                1.083       3
+
+=== insider overlap: groups whose insider-seat count is above chance (p < 0.05) ===
+ticker                  role                                                                                group  seats  insider_seats  insider_base  insider_p
+  BULL domestic large player                AN-D AO-D BR-D CP-D CS-F FS-D HD-D II-F IN-D KI-D TS-D XA-D YJ-D YU-F     14             10        0.2857     0.0002
+  BRMS                 mixed BQ-D CC-D DR-D EP-D GR-D HP-D JB-D KI-D LG-D NI-D OD-D PD-D SQ-D XA-D XC-D XL-D YP-D     17              6        0.1630     0.0295
+  BIPI domestic large player           AN-D BR-D CP-D DP-F DX-D FS-D HD-D II-F IN-D KK-F MI-D TS-D XA-D YJ-D YU-F     15              8        0.2000     0.0012
+  OASA domestic large player                                                   BR-D FS-D HD-D HP-D II-F TS-D YJ-D      7              6        0.3125     0.0029
+  COCO domestic large player                                                        CP-D LG-D MG-D PC-D RF-D YB-D      6              3        0.1607     0.0463
+  ITMA domestic large player      AK-F BK-F BR-D CC-F CP-D FS-D HD-D HP-D II-F IN-D KI-D MU-D TS-D XA-D YJ-D ZP-F     16             11        0.2188     0.0000
+
+=== point in time: forward 20-session return after phase days, minus the same ticker-year mean ===
+                              ticker_years    days  excess_wavg  excess_median  share_positive  win_wavg
+role                  phase
+domestic large player ACC             39.0  1667.0       -0.005         -0.004           0.462     0.440
+                      DIST            35.0   651.0       -0.020         -0.027           0.343     0.478
+                      MARKUP          38.0  1133.0       -0.021         -0.053           0.237     0.469
+foreign institutional ACC             35.0  1213.0        0.029          0.013           0.629     0.438
+                      DIST            31.0   712.0       -0.042         -0.067           0.290     0.479
+                      MARKUP          37.0  1244.0       -0.024         -0.036           0.243     0.477
+mixed                 ACC             54.0  2876.0        0.021          0.023           0.648     0.434
+                      DIST            52.0  1308.0       -0.038         -0.065           0.250     0.420
+                      MARKUP          49.0  1076.0        0.017         -0.016           0.388     0.478
+retail herd           ACC             27.0  1254.0        0.013         -0.000           0.481     0.478
+                      DIST            22.0   791.0       -0.027         -0.072           0.318     0.537
+                      MARKUP          26.0   654.0       -0.033         -0.045           0.308     0.416
+
+all roles:
+        ticker_years    days  excess_wavg  excess_median  share_positive  win_wavg
+phase
+ACC            155.0  7010.0        0.015          0.010           0.568     0.444
+DIST           140.0  3462.0       -0.033         -0.066           0.293     0.470
+MARKUP         150.0  4107.0       -0.014         -0.033           0.300     0.465

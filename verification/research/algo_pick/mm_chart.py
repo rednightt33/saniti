@@ -10,6 +10,8 @@ for t in sys.argv[3:]:
     br, px = M.load(d, t); P = M.panels(br); m = P['V'].index >= '2021-01-01'; P = {k: v.loc[m] for k, v in P.items()}
     comms, *_ = M.svn(P['net'], P['V'])
     rows = sorted([(M.behaviour(P, px, c), c) for c in comms], key=lambda r: -r[0]['share'])[:4]
+    fig, ax = plt.subplots(2, 1, figsize=(13, 7.5), sharex=True, gridspec_kw={'height_ratios': [1.1, 1]})
+    c = px.close[px.index >= '2021-01-01']; ax[0].plot(c.index, c.values, color='#222', lw=1)
     # the phases (data up to each day) of the largest group that is not a retail herd, shaded on the price
     lead = next(((b, g) for b, g in rows if M.role(b) != 'retail herd'), None)
     if lead:
@@ -24,8 +26,6 @@ for t in sys.argv[3:]:
                     ax[0].axvspan(ix[i], ix[j], color=col, alpha=.55, lw=0, label=k if not any(l.get_label() == k for l in ax[0].patches) else None)
                     i = j + 1
                 else: i += 1
-    fig, ax = plt.subplots(2, 1, figsize=(13, 7.5), sharex=True, gridspec_kw={'height_ratios': [1.1, 1]})
-    c = px.close[px.index >= '2021-01-01']; ax[0].plot(c.index, c.values, color='#222', lw=1)
     ax[0].set_title(f'{t}: harga dan kelompok kursi (broker × jenis investor) yang ditemukan dari data broker saja, 2021–2026', fontsize=11, loc='left')
     try:
         j = json.load(open(f'{d}/insider.json')); ins = pd.DataFrame(j['rows'], columns=j['columns'])

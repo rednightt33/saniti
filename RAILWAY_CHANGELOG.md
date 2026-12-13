@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-13 — No deploy: research reads of dev through pgweb (FL57 algo pick, market maker detection); Postgres restart due
+
+- **The user's words (2026-12-13):** "coba ANTM, INDY BULL", "Pakai container kamu", "Lengkapi model dulu. Coba pick
+  saham2 lain agar kita punya vocab luas".
+- **Read (read-only role, SELECT only, `verification/backtest/lookahead/export.sh`):** daily prices and
+  `IDX_Broker_Summary` 2016-2026 of 14 tickers (ANTM, INDY, BULL, BRMS, PTRO, WIFI, ENRG, BIPI, BNBR, OASA, COCO, KPIG,
+  ITMA, GPRA; about 1.4 million broker rows), IHSG prices, the insider rows of `idx_event_annotation` for those tickers.
+  Nothing written; no service changed. Work in `verification/research/algo_pick/`.
+- **Postgres memory after the reads:** 1.99 GB of the 2 GB limit (Railway metrics, 2-hour average 0.47 GB). A restart
+  is due (AGENTS "Postgres memory after large updates"); `scripts/restart_postgres.py` could not run from the session
+  (no Railway CLI in the container), so it is asked of the user (Telegram "🔄 Restart Postgres"). Not restarted yet.
+
 ## 2026-12-12 — The beta on `68328e04`: the Terminal's smooth navigation (EXEC-TERMINAL-SMOOTH-NAV, CHART_INTERACTIONS.md C15); the live site unchanged
 
 - **The user's words (2026-12-12):** "Lihat MD terlampir, kita akan aplikasikan ini pertama-tama di terminal terlebih
