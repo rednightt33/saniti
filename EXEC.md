@@ -16909,9 +16909,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | SW1 | (answered 2026-12-13: "SW1 A --> siapkan port nanti utk updoate ke MCAP": the traded-value basket with weight history in the publisher, built so a market-cap basis plugs in later) Sector windows: basis of "Contribution" / "Share of the spread" (A traded-value basket with weight history added to the publisher; B day-file weights, approximate; C drop the columns; D wait for market cap) | 2026-12-13 with context | the stock tables of Cumulative return, Market map, Relative return, Pair matrix | before the Sector windows build |
   | SW2 | (answered 2026-12-13: "SW2 1": EMA50/EMA200 only, contract C1 kept) Sector windows: EMA20 in Breadth vs price and Stock detail (keep contract C1: EMA50/EMA200 only, or add EMA20 to the publisher) | 2026-12-13 with context | Breadth windows | before the Breadth windows |
   | SW3 | (answered 2026-12-13: "SW3 1": the table follows the page date) Sector windows: the Breadth vs price stock table follows the page date, not the end of the chart's zoom (per-stock EMA status exists only on the 20 picker dates) | 2026-12-13 with context | Breadth vs price | before the Breadth windows |
-  | SW4 | Sector windows: Market map "Tile size: Weight / Value traded" is one basis today (weight = 20-day traded value): drop the toggle, or keep it for market cap later | 2026-12-13 with context | Market map | before the Overview windows |
+  | SW4 | (answered 2026-12-13: "2 biarkan": the toggle stays; both choices read the one weight basis until market cap) Sector windows: Market map "Tile size: Weight / Value traded" is one basis today (weight = 20-day traded value): drop the toggle, or keep it for market cap later | 2026-12-13 with context | Market map | before the Overview windows |
   | SW5 | (answered 2026-12-13: "SW5 1": the Sector windows only for now) Legend spotlight (C16): the Sector windows only now, or every EDGE legend (shared/legend.ts) now | 2026-12-13 with context | the legend standard's reach | before the Sector windows build |
-  | SW6 | (answered 2026-12-13: "Sw6 2": one beta deploy when all are built; the go for the build asked again with SW4) Sector windows: deploy to the beta per tab group, or once when all are built; and the go for the build | 2026-12-13 with context | the build | now |
+  | SW6 | (answered 2026-12-13: "Sw6 2": one beta deploy when all are built; the go for the build given 2026-12-13: "Boleh") Sector windows: deploy to the beta per tab group, or once when all are built; and the go for the build | 2026-12-13 with context | the build | now |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -21156,3 +21156,23 @@ Tetap: penanda pilihan opsi 2 (C6a) dan pengecualian card Consistency vs strengt
 batang di luar lingkup (bisa diperluas nanti); label teks dekat titik ikut digambar di canvas, hover/klik/tautan tabel tetap.
 
 **Status:** dicatat 2026-12-13, belum dieksekusi; eksekusi menunggu go user.
+
+## EXEC-SECTOR-WINDOWS — jendela expand Sector Analysis yang interaktif, sesuai mockup final (go user 2026-12-13)
+
+User 2026-12-13: "setiap subpanel tersebut tidak represent atau tidak bisa membantu user ... tidak ada ticker yang di-show";
+"finalize all sub panel"; "Yes, feel free to do so. Kemudian cek data publisher kita apakah datanya sudah ready. Kemudian propose
+implementation plan ke saya"; keputusan "SW1 A --> siapkan port nanti utk updoate ke MCAP", "SW2 1", "SW3 1", "SW5 1", "Sw6 2",
+"2 biarkan" (SW4); go: "Boleh".
+
+- **Acuan:** mockup final `verification/sector/mockups/` dan daftar wajib PLAN.md SECTOR-SUBPANEL-WINDOWS (butir 1–13, aturan
+  CHART_INTERACTIONS C15, C6a, C16; UI_TABLES_LAYOUT).
+- **Keputusan:** SW1 A (kontribusi terhadap keranjang EDGE berbobot nilai transaksi 20 hari, riwayat bobot per saham dari
+  publisher, basis bisa diganti ke market cap tanpa mengubah halaman); SW2 1 (EMA50/EMA200 saja, kontrak C1); SW3 1 (tabel saham
+  Breadth vs price mengikuti tanggal halaman); SW4 2 (pilihan "Tile size" Market map tetap; kedua pilihan membaca basis bobot yang
+  sama sampai market cap); SW5 1 (legend spotlight di jendela Sector dulu); SW6 2 (satu deploy beta setelah semua selesai, dengan
+  konfirmasi user; live hanya bila diminta).
+- **Langkah:** (1) publisher: riwayat bobot di `sector-stocks-*` + kontrak §3.4 + SECTOR_FORMULAS; (2) mesin jendela di
+  `apps/edge-bff/sector/src` menggantikan `windows.ts`; (3) Overview, (4) Relative strength, (5) Rotation, (6) Pair matrix,
+  (7) Breadth; (8) uji, look check, catatan, ledger RECHECK; minta konfirmasi deploy beta.
+- **Status:** dibangun di cabang `claude/optimistic-maxwell-h5bpj6`.
+

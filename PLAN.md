@@ -1721,9 +1721,9 @@ EMA200), `sector-stocks-<indeks>` (per sektor, dibaca sesuai kebutuhan: close ha
 - SW3 "1": tabel saham Breadth vs price mengikuti tanggal halaman.
 - SW5 "1": legend spotlight (C16) di jendela Sector dulu.
 - SW6 "2": satu kali deploy beta setelah semua tab selesai.
-- Masih terbuka: SW4 (pilihan "Tile size" Market map) dan go pembangunan.
+- SW4 "2 biarkan": pilihan "Tile size" Market map tetap. Go: "Boleh" → eksekusi EXEC-SECTOR-WINDOWS (EXEC.md).
 
-### Rencana implementasi (usulan; SW1–SW3, SW5, SW6 diputuskan; menunggu SW4 dan go)
+### Rencana implementasi (dieksekusi: EXEC-SECTOR-WINDOWS)
 
 1. Persiapan: amandemen `verification/sector_analysis/CONTRACT.md` (data jendela), keputusan dicatat di EXEC (eksekusi baru).
 2. Mesin jendela bersama di `apps/edge-bff/sector/src`: tata letak kiri|kanan dan chart|tabel dengan pembatas, Enlarge table,
