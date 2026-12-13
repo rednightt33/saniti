@@ -30,3 +30,7 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   near a high, not the group's selling, explains it. B. No buy trigger beats taking every day (+0.94% per trade after
   0.4% cost, win 47.6%): T1 (the INDY finding, INDY left out) +0.29%, with ACC -1.43%; T2 breakout +0.23%, with ACC
   +0.51% (ACC adds p 0.042, not significant over three tests); T3 cost cross +0.64%, with ACC +0.52%.
+- `alpha_swings.py` (weekly swings of the Terminal's I61 Alpha Bullish Price Structure, a port of `structureRun`) and
+  `fs_swing_train.py DATA_DIR SWINGS_CSV TICKER` (training on those swings, not on every day; the user 2026-12-13):
+  `results_swing_train_INDY_2026-12-13.txt`, swings `charts/INDY_alpha_swings.csv`. `fs_algo.py` and `swings.py` are
+  earlier drafts (every day; a close zigzag) kept for reference.
