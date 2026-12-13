@@ -1675,7 +1675,9 @@ tumpang tindih"; berlaku untuk semua scatter jendela Sector); disetujui user ("O
 Tab Pair matrix: Sector pair matrix (kiri matriks kartu, kanan tabel saham kedua sektor), Pair ratio (kiri daftar pasangan,
 kanan atas rasio A ÷ B dengan pita ±2σ, kanan bawah saham), Beta and correlation (kiri tabel sektor, kanan atas scatter beta ×
 korelasi saham, kanan bawah saham), Stretched pairs (kiri tabel pasangan, kanan tabel saham) —
-`EDGE_mockup_sector_pm_windows.html` (dikirim, menunggu konfirmasi). (b) baris tabel paling banyak dua
+`EDGE_mockup_sector_pm_windows.html`. User 2026-12-13: header tabel yang tiga baris tidak di tengah → header paling banyak dua
+baris, hanya dipecah di tempat yang ditulis, kolomnya selebar baris header terpanjang + tanda sort (berlaku semua tabel jendela
+Sector). v2 dikirim, menunggu konfirmasi. (b) baris tabel paling banyak dua
 baris teks; (c) setiap chart kuadran punya judul sumbu X dan Y ("kalau dia quadrant, jangan lupa tambahkan Y dan X axis
 title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konfirmasi.
 
