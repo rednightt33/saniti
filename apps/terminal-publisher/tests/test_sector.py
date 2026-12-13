@@ -424,3 +424,39 @@ def test_the_page_documents_name_the_same_periods_as_the_overview_page():
     model = (ROOT / 'apps/edge-bff/overview/src/model.ts').read_text()
     assert re.search(r'export const YEAR = (\d+);', model).group(1) == str(sector.PERIODS['1Y'])
     assert sector.DAY_DATES == overview.DAY_DATES and sector.SERIES_SESSIONS == overview.SERIES_SESSIONS
+
+
+def test_the_sector_stock_files_hold_each_members_weight_share_with_its_basis(small):
+    """EXEC-SECTOR-WINDOWS (SW1 A): every member's share of its sector's weight on each series date, the basis and its
+    label (the port to market cap: a new basis is a new weight function, the files name it, the page reads the label)."""
+    _, conn, bucket = run()
+    f = files_of(bucket)[1]
+    fin, infra = f['sector-stocks-idxfinance'], f['sector-stocks-idxinfra']
+    assert fin['weight_basis'] == 'adv20_value' and fin['weight_label'] == '20-day average traded value'
+    assert fin['weight_fn'] == 'w-1' and len(fin['weight']) == 2 and len(fin['weight'][0]) == 10
+    assert fin['weight'][0][-1] == round(1.5e12 / 1.7e12 * 100, 3) and fin['weight'][1][-1] == round(2.0e11 / 1.7e12 * 100, 3)
+    assert all(abs(a + b - 100) < 0.01 for a, b in zip(*fin['weight']))
+    assert fin['raw_weight'][0][-1] == 1.5e12 and infra['weight'][0] == [100.0] * 10
+
+
+def test_a_daily_run_carries_the_weights_and_reads_only_the_recheck_window(small):
+    _, conn, bucket = run()
+    conn.ver[('f04', MARKET_DATES[-2])] = 1            # a change inside the recheck window: the files are built again
+    conn.asked.clear()
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')
+    read = [p[0] for s, p in conn.asked if s == sector.WEIGHT_SQL]
+    assert read and sorted(read) == sorted(MARKET_DATES[-overview.RECHECK_SESSIONS:])
+    fin = files_of(bucket)[1]['sector-stocks-idxfinance']
+    assert len(fin['weight'][0]) == 10 and None not in fin['weight'][0]          # the carried dates kept their shares
+
+
+def test_a_new_weight_basis_reads_the_weights_of_every_series_date_again(small):
+    """The port to market cap: a new weight function (WEIGHT_FN_SQL changes) carries no share of the old basis."""
+    _, conn, bucket = run()
+    conn.weight_fn, conn.basis = 'w-2', 'market_cap'
+    conn.asked.clear()
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')
+    read = [p[0] for s, p in conn.asked if s == sector.WEIGHT_SQL]
+    assert sorted(read) == MARKET_DATES[-10:]
+    fin = files_of(bucket)[1]['sector-stocks-idxfinance']
+    assert fin['weight_basis'] == 'market_cap' and fin['weight_label'] == 'market capitalisation' and fin['weight_fn'] == 'w-2'

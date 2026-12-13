@@ -1,6 +1,6 @@
 # Rumus Sector Analysis (dev)
 
-<!-- explained-for: sector.py=bb59669314930aa147da892b70c60077, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=25282caa1c9ce32ee23d0346ffd38a2e -->
+<!-- explained-for: sector.py=bdf8ed0af884afde94e3891a285fed39, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=25282caa1c9ce32ee23d0346ffd38a2e -->
 
 Dokumen ini menjelaskan **setiap angka halaman Sector Analysis** (tab "Sector Analysis" di EDGE) dengan bahasa
 sederhana dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah
@@ -101,6 +101,23 @@ Satu baris per tanggal pasar per kelompok:
   Rp 2,80 T, Banks Rp 2,74 T (97,7% dari Financials). BBCA sendiri Rp 1,10 T per hari.
 - Ganti ke market cap nanti = versi baru fungsi ini (nama basis baru), lalu hitung ulang semua tanggal (job backfill).
   Halaman membaca labelnya dari file, jadi halaman tidak berubah.
+- **Riwayat bobot per saham di file per sektor** (`sector-stocks-<indeks>`, EXEC-SECTOR-WINDOWS, keputusan user 13 Des
+  2026 "SW1 A --> siapkan port nanti utk updoate ke MCAP"): untuk tiap anggota dan tiap tanggal seri (300 sesi):
+  - `raw_weight` = `feature_08_weight` tanggal itu (Rp per hari untuk basis `adv20_value`);
+  - `weight` = **pangsa bobot di sektornya** = bobot saham ÷ jumlah bobot semua anggota sektor yang punya bobot tanggal
+    itu × 100, 3 desimal; kosong bila saham tidak punya bobot (tidak ada transaksi 20 sesi, saham baru). Contoh dengan
+    angka 25 Nov 2026: BBCA Rp 1,10 T dari Financials Rp 2,80 T per hari = **39,286%**.
+  - `weight_basis`, `weight_label` dan `weight_fn` (sidik jari fungsi bobot) ikut ditulis. Publisher membawa bobot dari
+    publikasi sebelumnya selama `weight_fn` sama, dan membaca ulang hanya tanggal yang belum ada plus 3 tanggal terbaru
+    (jendela koreksi). Bila fungsi bobot diganti (misalnya ke market cap), `weight_fn` berubah dan **semua 300 tanggal
+    dibaca ulang** otomatis: inilah "port" ke market cap, tanpa perubahan lain di publisher maupun halaman.
+  - Satu panggilan `feature_08_weight` per tanggal, 10–18 ms di dev (`verification/sector_analysis/db/EXPLAIN.md`): lari
+    pertama atau mode manual sekitar 300 panggilan (±5 detik), lari harian biasanya 3–4 panggilan.
+- **Kontribusi saham di jendela expand** (dipakai halaman, bukan file): untuk rentang dari sesi *a* sampai *b*, bobot
+  awal sᵢ = pangsa bobot saham pada sesi *a* (dinormalkan ulang ke saham yang punya close di *a* dan *b*); return keranjang
+  = Σ sᵢ × rᵢ; **kontribusi saham = sᵢ × rᵢ** (poin persen), sehingga jumlah kontribusi = return keranjang. Keranjang
+  ini memakai bobot nilai transaksi, jadi returnnya **bisa berbeda dari indeks sektor resmi IDX** (yang memakai market cap
+  free float); halaman menampilkan keduanya berdampingan dan menamai bobotnya dengan `weight_label`.
 
 ## 4. Breadth: saham di atas EMA50 dan EMA200
 
@@ -348,7 +365,7 @@ Ditulis oleh `scripts/sector_formulas_doc.py --write` dari kode di repo; jangan 
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `bb59669314930aa147da892b70c60077` |
+| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `bdf8ed0af884afde94e3891a285fed39` |
 | `refresh_feature_08_day` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `04c532e911d08570d5a4e49a4ce26510` |
 | `feature_08_weight` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `25282caa1c9ce32ee23d0346ffd38a2e` |
 
