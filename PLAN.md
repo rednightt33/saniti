@@ -1671,7 +1671,11 @@ ditandai di tabel, peta menandai pilihan hanya untuk sektor yang diklik di peta 
 kita mengklik sector on the map"); peta rotasi hanya berisi sektor, tanpa titik saham ("purely sektor kuadran saja"); sahamnya ada di
 tabel bawah; label titik tidak boleh tumpang tindih (diletakkan di salah satu dari delapan posisi yang kosong, yang
 terpilih dulu, dengan halo putih) dan sektor yang tidak terpilih dibuat lebih pudar ("Gimana caranya agar tulisan tidak
-tumpang tindih"; berlaku untuk semua scatter jendela Sector); (b) baris tabel paling banyak dua
+tumpang tindih"; berlaku untuk semua scatter jendela Sector); disetujui user ("Ok save").
+Tab Pair matrix: Sector pair matrix (kiri matriks kartu, kanan tabel saham kedua sektor), Pair ratio (kiri daftar pasangan,
+kanan atas rasio A ÷ B dengan pita ±2σ, kanan bawah saham), Beta and correlation (kiri tabel sektor, kanan atas scatter beta ×
+korelasi saham, kanan bawah saham), Stretched pairs (kiri tabel pasangan, kanan tabel saham) —
+`EDGE_mockup_sector_pm_windows.html` (dikirim, menunggu konfirmasi). (b) baris tabel paling banyak dua
 baris teks; (c) setiap chart kuadran punya judul sumbu X dan Y ("kalau dia quadrant, jangan lupa tambahkan Y dan X axis
 title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konfirmasi.
 
