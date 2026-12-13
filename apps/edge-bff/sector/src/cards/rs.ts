@@ -148,7 +148,7 @@ export const rsB: Card = {
 /* ===================== Weekly Excess Return (logic.js L250-269) ===================== */
 const MAX_WEEKS = 26;
 const weeksOf = (s: M.Span) => Math.min(MAX_WEEKS, Math.max(1, Math.floor(s.n / 5)));
-function weeks(c: Ctx): { K: number[]; e1: number; custom: boolean; note: string | null } {
+export function weeks(c: Ctx): { K: number[]; e1: number; custom: boolean; note: string | null } {
   const D = c.D, S = c.S;
   if (S.rsWn === 'C' && S.rsWr) {
     const { s, note } = customSpan(D, S.rsWr, '8W');

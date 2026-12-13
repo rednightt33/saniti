@@ -144,6 +144,11 @@ else shareLists(lists, chartColumn.getBoundingClientRect().height - headsAbove);
 Examples in the code: the Institutional vs Retail window (`apps/edge-bff/terminal/src/app/instRetail.ts`, `fitSide`) and
 the Foreign × Domestic window (`apps/edge-bff/terminal/src/app/popout.ts`, the map and its table).
 
+A table whose middle columns hold text (a sector, an industry, a quadrant) uses `gapExtrasLR` (`apps/edge-bff/sector/src/xv.ts`):
+a left-aligned column's slack widens the gap after it, a right-aligned one's the gap before it, a gap no column owns (a figure,
+then a text) keeps its padding; the text is measured line by line (`textWidth`: a block inside a cell by its text, a badge or a
+swatch by its box), in the table's own pixels while its window scales in. EXEC-SECTOR-WINDOWS, 2026-12-13.
+
 ## 4. Checks
 
 A new or changed table or window adds browser steps to its page's look check that measure, at two sizes and after a
@@ -164,7 +169,8 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
 | Broker P&L · page table and window tables | not measured | not measured | not measured | — |
 | Leaderboard · panel and window tables | not measured | not measured | not measured | —; T9 multiple |
-| Overview, Sector, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
+| Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | n/a (lists scroll inside, the window's rows whole by the header and row heights) | n/a | `tests/look/windows.mjs` XW-2 to XW-4, XW-8; T9 multiple |
+| Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
 
 "Not measured" is not a failure found, only a check not yet run. A table enters this list as measured the first time its
 page is changed after 2026-12-10, or when the user asks for a page-wide audit (the open item in `EXEC.md`,
