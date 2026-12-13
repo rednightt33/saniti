@@ -25,6 +25,8 @@ export default defineRailway(() => {
   const marketPythonSandboxData = volume("market-python-sandbox-data", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
   const postgresVolumeOz3T = volume("postgres-volume-Oz3T", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
   const marketWebGovernorData = volume("market-web-governor-data", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
+  // UD207 (EXEC-WAKE-FIXES, 2026-12-13): the broker-pnl-worker's file cache by sha256 (BROKER_PNL_CACHE_DIR=/cache)
+  const brokerPnlWorkerCache = volume("broker-pnl-worker-cache", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 1000 });
   const marketSqlDatasets = bucket("market-sql-datasets", { region: "sjc" });
   const marketAiConversationOutputs = bucket("market-ai-conversation-outputs", { region: "sjc" });
   const terminalDisplay = bucket("terminal-display", { region: "sin" });
@@ -265,7 +267,10 @@ export default defineRailway(() => {
     healthcheck: "/ready",
     healthcheckTimeout: 300,
     deploy: { restartPolicyType: "ALWAYS", sleepApplication: true, limitOverride: { containers: { memoryBytes: 1000000000 } } },
-    env: { BROKER_PNL_AGGREGATE_CACHE: preserve(), BROKER_PNL_AGGREGATE_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_CACHE: preserve(), BROKER_PNL_CUSTOM_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_RUNNING: preserve(), BROKER_PNL_DOWNLOAD_CONCURRENCY: preserve(), BROKER_PNL_DOWNLOAD_RETRIES: preserve(), BROKER_PNL_FILE_ORIGIN: preserve(), BROKER_PNL_HTTP_TIMEOUT_MS: preserve(), BROKER_PNL_MAX_FILE_BYTES: preserve(), BROKER_PNL_MAX_INFLATED_BYTES: preserve(), BROKER_PNL_MAX_REQUEST_BYTES: preserve(), BROKER_PNL_OLD_DAYS: preserve(), BROKER_PNL_OWNER_INFLIGHT: preserve(), BROKER_PNL_OWNER_QUEUE: preserve(), BROKER_PNL_PRICE_HEAP_MB: preserve(), BROKER_PNL_QUEUE: preserve(), BROKER_PNL_RETRY_BASE_MS: preserve(), BROKER_PNL_RUNNING: preserve(), BROKER_PNL_WORKER_KEY: preserve(), RAILWAY_DOCKERFILE_PATH: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
+    // UD207: the disk cache on its volume; RAILWAY_RUN_UID=0 lets the container (USER node) write the root-owned mount, as
+    // market-web-governor does
+    volumeMounts: { "/cache": brokerPnlWorkerCache },
+    env: { BROKER_PNL_AGGREGATE_CACHE: preserve(), BROKER_PNL_AGGREGATE_DEADLINE_MS: preserve(), BROKER_PNL_CACHE_DIR: preserve(), BROKER_PNL_CACHE_DIR_BYTES: preserve(), BROKER_PNL_CUSTOM_CACHE: preserve(), BROKER_PNL_CUSTOM_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_RUNNING: preserve(), BROKER_PNL_DOWNLOAD_CONCURRENCY: preserve(), BROKER_PNL_DOWNLOAD_RETRIES: preserve(), BROKER_PNL_FILE_ORIGIN: preserve(), BROKER_PNL_HTTP_TIMEOUT_MS: preserve(), BROKER_PNL_MAX_FILE_BYTES: preserve(), BROKER_PNL_MAX_INFLATED_BYTES: preserve(), BROKER_PNL_MAX_REQUEST_BYTES: preserve(), BROKER_PNL_OLD_DAYS: preserve(), BROKER_PNL_OWNER_INFLIGHT: preserve(), BROKER_PNL_OWNER_QUEUE: preserve(), BROKER_PNL_PRICE_HEAP_MB: preserve(), BROKER_PNL_QUEUE: preserve(), BROKER_PNL_RETRY_BASE_MS: preserve(), BROKER_PNL_RUNNING: preserve(), BROKER_PNL_WORKER_KEY: preserve(), RAILWAY_DOCKERFILE_PATH: preserve(), RAILWAY_RUN_UID: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
   // 2026-11-19 (EXEC-MU-ACCOUNTS, the live website of the agreed beta/live design): the service "edge-bff-live"
   // (3baa0d66-41ce-4986-9b56-93b4d13a4e10) exists empty, with the custom domain app.edgefinance.id (port 8080), created

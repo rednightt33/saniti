@@ -107,7 +107,11 @@ export function createWorker(d: Deps): Worker {
   const client = d.client ?? new TerminalClient({ ...cfg.terminal, log: (event, fields) => log('info', event, fields) });
   const threadOptions = { ...cfg.terminal };                    // no function in it: it crosses to the reading threads
   // the files are read in threads of their own in production; tests that bring their own client read them inline
-  const reg = new BrokerRegistry(), reader = new DayReader(api, d.client ? inlineDays(client) : daysInThread(threadOptions, L.price_heap_mb), reg);
+  // UD207: with BROKER_PNL_CACHE_DIR a day in the disk cache is read without a grant (the reading thread's client takes it
+  // from the same directory by its sha256)
+  const onDisk = cfg.terminal.cacheDir ? (sha256: string) => client.cached({ ticker: 'BROKER_DAY', generated_at: null, granted_at: 0, expires_in_seconds: null,
+    datasets: { price: { data_through: null, first_year: null, files: [{ url: '', sha256, bytes: 0 }] } } } as never) : undefined;
+  const reg = new BrokerRegistry(), reader = new DayReader(api, d.client ? inlineDays(client) : daysInThread(threadOptions, L.price_heap_mb), reg, onDisk);
   const oldDays = new OldDays(reader, L.old_days);
   const aggCache = new Lru<Packed>(L.aggregate_cache), customCache = new Lru<Packed>(L.custom_cache);
   const inflight = new Map<string, { done: Promise<unknown>; callers: number; leave(): void }>();
@@ -127,7 +131,7 @@ export function createWorker(d: Deps): Worker {
     if (n) log('info', 'cache_swept', { entries: n, rss: process.memoryUsage().rss });
   }, SWEEP_MS); sweeper.unref();
   const leaderboard = new LbRefresher({ api, read: d.client ? inlineLb(client) : lbInThread(threadOptions, L.price_heap_mb), reg: new BrokerRegistry(),
-    maxFileBytes: L.max_file_bytes, demand: demandOf(), onSnapshot: (_s, before) => { if (before) lbCache.dropPrefix(`${before.sid} `) } });
+    maxFileBytes: L.max_file_bytes, demand: demandOf(), has: onDisk, onSnapshot: (_s, before) => { if (before) lbCache.dropPrefix(`${before.sid} `) } });
   const lazy = refresher.demand.lazy;
   const partOf = (raw: unknown): 'broker_pnl' | 'leaderboard' => {
     const o = raw as Record<string, unknown> | null, part = o && typeof o === 'object' && !Array.isArray(o) ? o.part : undefined;

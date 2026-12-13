@@ -39,7 +39,7 @@ export const hooks = {
 };
 /** a read kept for the life of the page; `loud`: its arrival redraws the page (a drawing waits for it) */
 /** `warm`: how many times the worker answered "warming" (UD203, shared/warming.ts): the read stays busy and is asked again */
-type Load<T> = { v?: T; err?: PnlError; busy?: boolean; loud?: boolean; warm?: number };
+type Load<T> = { v?: T; err?: PnlError; busy?: boolean; loud?: boolean; warm?: number; waited?: number };
 const asErr = (err: unknown) => (err instanceof PnlError ? err : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0));
 
 export const S = {
@@ -179,9 +179,9 @@ function load<T>(map: Map<string, Load<T>>, key: string, get: () => Promise<T>, 
   const arrived = () => { if (x.loud) { S.version++; hooks.render(true) } else if (done) done(); else S.version++ };
   const ask = () => get().then(v => { x.v = v; x.busy = false; arrived() },
     err => {
-      const e = asErr(err), wait = warmDelay(e.code, e.retryAfter, x.warm ?? 0);
+      const e = asErr(err), wait = warmDelay(e.code, e.retryAfter, x.waited ?? 0);
       // UD203: the worker is waking or loading: the read stays busy, its waiting words say so, and it is asked again
-      if (wait !== null) { x.warm = (x.warm ?? 0) + 1; if (x.warm === 1) arrived(); setTimeout(() => { if (map.get(key) === x) void ask() }, wait); return }
+      if (wait !== null) { x.warm = (x.warm ?? 0) + 1; x.waited = (x.waited ?? 0) + wait; if (x.warm === 1) arrived(); setTimeout(() => { if (map.get(key) === x) void ask() }, wait); return }
       x.err = e; x.busy = false; arrived();
     });
   void ask();
@@ -217,10 +217,10 @@ function aggregate(ask: { period: string; investor: string; show: string; broker
     const F = { ...S.F };
     const send = () => S.api.aggregate(ask).then(a => { x.v = M.storedRows(a as AggregateAnswer, ask.investor, ask.show, S.u as M.Universe, F); x.busy = false; S.version++; hooks.render(true) },
       err => {
-        const e = asErr(err), wait = warmDelay(e.code, e.retryAfter, x.warm ?? 0);
+        const e = asErr(err), wait = warmDelay(e.code, e.retryAfter, x.waited ?? 0);
         // UD203: the worker is waking or loading: still busy ("being computed"), asked again after its wait while the
         // filter still asks for it
-        if (wait !== null) { x.warm = (x.warm ?? 0) + 1; setTimeout(() => { if (S.agg.get(key) === x) void send() }, wait); return }
+        if (wait !== null) { x.warm = (x.warm ?? 0) + 1; x.waited = (x.waited ?? 0) + wait; setTimeout(() => { if (S.agg.get(key) === x) void send() }, wait); return }
         x.busy = false; x.err = e;
         // terminal-api's queue was full: forget it and ask again after its wait (once the filter still asks for it)
         if (x.err.status === 429) setTimeout(() => { if (S.agg.get(key) === x) { S.agg.delete(key); hooks.render(true) } }, Math.min(30, x.err.retryAfter || 2) * 1000);

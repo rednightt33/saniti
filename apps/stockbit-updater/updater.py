@@ -234,13 +234,20 @@ def refresh_table_status() -> int:
     return len(names)
 
 
+# ERRORS M662 (EXEC-WAKE-FIXES, the user 2026-12-13: "(b) coba ulang ±3 menit di setiap pengirim"): telegram-monitor
+# sleeps when idle and a request can be lost while it wakes; the waits between tries cover about 3 minutes (179 s), the
+# same in every sender (scripts/tests/test_notify_retry.py). telegram-monitor keeps each execution_id once, so a try
+# that reached it before its answer was lost is not sent twice.
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)
+
+
 def notify(execution_id: str) -> None:
     url, secret = os.environ.get('TELEGRAM_NOTIFY_URL', '').strip(), os.environ.get('TELEGRAM_NOTIFY_SECRET', '').strip()
     if not url or not secret:
         emit('telegram_notify_skipped', reason='not_configured')
         return
     body = json.dumps({'source_table': 'Monitoring_Stockbit_Update', 'execution_id': execution_id}).encode()
-    for attempt in range(1, 5):
+    for attempt in range(1, len(NOTIFY_RETRY_DELAYS) + 2):
         try:
             req = Request(url, data=body, method='POST',
                           headers={'Content-Type': 'application/json', 'X-Notify-Secret': secret})
@@ -253,7 +260,9 @@ def notify(execution_id: str) -> None:
                 return
         except (URLError, TimeoutError, OSError) as exc:
             emit('telegram_notify_failed', attempt=attempt, error=type(exc).__name__)
-        time.sleep(2 ** attempt)
+        if attempt > len(NOTIFY_RETRY_DELAYS):
+            return
+        time.sleep(NOTIFY_RETRY_DELAYS[attempt - 1])
 
 
 def main() -> int:

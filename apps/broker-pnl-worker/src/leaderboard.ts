@@ -473,6 +473,8 @@ export function lbInThread(options: Record<string, unknown>, heapMb: number): Lb
 export type LbPhase = 'idle' | 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
 export interface LbRefreshOptions {
   api: TerminalApi; read: LbReader; reg: BrokerRegistry; maxFileBytes: number; onSnapshot?(s: LbSnap, before: LbSnap | null): void;
+  /** UD207: whether a file is in the disk cache by sha256 (BROKER_PNL_CACHE_DIR): such a day is read without a grant */
+  has?(sha256: string): Promise<boolean>;
   /** UD203 (demand.ts): when the Leaderboard is asked for (absent: loaded at start, polled all day, never let go) */
   demand?: Demand;
 }
@@ -555,10 +557,20 @@ export class LbRefresher {
         const e = days.get(d) as IndexEntry & { name: string }, r = mine.get(d);
         if (r && r.sha256 === e.sha256) keep.set(d, r); else toRead.push(e);
       }
+      let fromDisk = 0;
       if (toRead.length) {
         const want = new Map(toRead.map(f => [f.name, f]));
-        const urls = await this.o.api.grant('xsection', toRead.map(f => f.name), n => want.get(n));
-        for (const raw of await this.o.read(toRead.map(f => ({ ...(urls.get(f.name) as Granted), name: f.name })))) keep.set(raw.date, lbDayFromRaw(raw, this.o.reg));
+        const onDisk = new Set<string>();
+        if (this.o.has) for (const f of toRead) if (await this.o.has(f.sha256)) onDisk.add(f.name);
+        const readWith = async (skip: Set<string>) => {
+          const ask = toRead.filter(f => !skip.has(f.name)).map(f => f.name);
+          const urls = ask.length ? await this.o.api.grant('xsection', ask, n => want.get(n)) : new Map<string, Granted>();
+          return this.o.read(toRead.map(f => skip.has(f.name) ? { name: f.name, url: '', sha256: f.sha256, bytes: f.bytes } : { ...(urls.get(f.name) as Granted), name: f.name }));
+        };
+        let raws;
+        try { raws = await readWith(onDisk); fromDisk = onDisk.size }
+        catch (e) { if (!onDisk.size) throw e; raws = await readWith(new Set()) }   // a disk copy failed its check: grant all
+        for (const raw of raws) keep.set(raw.date, lbDayFromRaw(raw, this.o.reg));
       }
       const snap = lbSnapshot({ sid, finished_at: st.finished_at, meta, metaSha: entry.sha256, days: window.map(d => keep.get(d) as LbDayRec), reg: this.o.reg });
       this.held = snap;
@@ -566,7 +578,7 @@ export class LbRefresher {
       this.ok();
       // UD203 cara 4: the days held as 48-bit whole numbers and those kept as floats (a value not whole, or of Rp 281 T)
       const compact = snap.days.filter(d => d.bv === null).length;
-      log('info', 'leaderboard_refresh', { published_at: st.finished_at, sid, as_of: meta.broker_date, days: window.length, days_read: toRead.length,
+      log('info', 'leaderboard_refresh', { published_at: st.finished_at, sid, as_of: meta.broker_date, days: window.length, days_read: toRead.length, days_from_disk: fromDisk,
         days_compact: compact, days_float: snap.days.length - compact, tickers: TICKERS.size, bytes: lbSnapshotBytes(snap), ms: Math.round(performance.now() - t0), rss: process.memoryUsage().rss });
     } catch (e) {
       if (this.failedFor === st.finished_at) this.failures++; else { this.failedFor = st.finished_at; this.failures = 1 }

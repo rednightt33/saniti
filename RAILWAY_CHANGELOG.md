@@ -1,5 +1,36 @@
 # Railway changelog
 
+## 2026-12-13 — EXEC-WAKE-FIXES released on dev from `f662cf50`: terminal-api retries a failed state read and names its publication, the Screener counts another publication as a skew (M661); every one-shot notice retries for 3 minutes (M662); the broker-pnl-worker reads days and prices together from a 1 GB disk cache, the pages wait 2 minutes (UD207); the live site's own code unchanged
+
+- **The user's words (2026-12-13):** "Ok, deploy" (to the three steps asked with context, after "Jadi untuk UD 207, before
+  and after-nya apa?" was answered).
+- **Before:** `main` `c25f9ff3`; terminal-api `1577ce14`, terminal-publisher `f61ee753`, idx-intraday-cron `c7b31078`,
+  stockbit-updater `ddf407a9`, postgres-memory-cron `165ce66e`, broker-pnl-worker `c9da1658`. No deployment waiting or
+  building (10:18 UTC). Railway itself redeployed Postgres at 08:52 UTC (`938482d6`, reason `vuln-remediation`), not this
+  session.
+- **1. `main` fast-forwarded** `c25f9ff3` → `f662cf50` (10:18 UTC): `edge-bff` (the beta) on `f662cf50`, deployment `510f839b` SUCCESS,
+  screener-worker `06fa42cc` SUCCESS, idx-price-cron `32af62e7` SUCCESS, fixed-income-price-cron `b4966bd5` SUCCESS
+  (rollback: the previous SUCCESS deployment of each). The beta and the live site `/ready` 200.
+- **2. CLI uploads** from a clean `git archive f662cf50` (`railway up --path-as-root`, `RAILWAY_TOKEN` unset), one at a
+  time: terminal-api `1c6438ab` SUCCESS (rollback `1577ce14`; it serves the live site too: both `/ready` 200 after it),
+  terminal-publisher `72a6fa0c` SUCCESS (rollback `f61ee753`; a cron, no run started, none running), idx-intraday-cron
+  `6e554a75` (`deploy_intraday.sh`), stockbit-updater `d32ac37b` (`deploy.sh`; a cron, no round started),
+  postgres-memory-cron `c97b0bc7` (`deploy.sh`; schedule `15,45 * * * *` unchanged), each SUCCESS.
+- **3. broker-pnl-worker:** variables set without a redeploy (`BROKER_PNL_CACHE_DIR`, `BROKER_PNL_CACHE_DIR_BYTES`,
+  `BROKER_PNL_DOWNLOAD_CONCURRENCY` changed, `RAILWAY_RUN_UID` new: the image runs as `node` and the mount is root-owned,
+  as for market-web-governor; names only here), the volume `broker-pnl-worker-cache` (`627b09bf`, 1,000 MB, sfo) attached at
+  `/cache` (its redeploy `f8159cef`), then the upload `fa9100a8` SUCCESS from the Dockerfile's paths of `f662cf50`. Its start
+  line reads `cache_dir: true`, `cache_dir_bytes: 400000000`, `concurrency: 16`; `sleepApplication` stays on.
+- **`.railway/railway.ts`:** the volume, its mount and the two new variable names declared by hand, matched against the
+  live service read back (describe-service: the volume, the mount, 26 variable names); `railway config plan` could not
+  run in this session (the installed CLI is older than the IaC package needs).
+- **CI on `main` `f662cf50`:** screener-worker red: `tests/onboarding_pointers.test.ts`, the line pointers of
+  `SCREENER_ONBOARDING.md` into `publisher.py`, `bucket.py`, `main.py` and `refresh.ts` shifted by this change; the
+  pointers moved in the next commit (records only, no service deploys from it). The other 34 runs green; edge-bff's suite
+  read to its end afterwards.
+- **Waiting:** the woken worker's load time and memory peak, measured the next time the Broker P&L page opens after a
+  sleep (ERRORS M656, ledger `errors/M656-UD207`).
+
 ## 2026-12-13 — EXEC-PG-EVICT released on dev: the Postgres page cache dropped every 30 minutes without a restart; the scheduled restart off; telegram-monitor and telegram-trigger from `c2ef53be` (ERRORS M660, M443)
 
 - **The user's words (2026-12-13):** "Sync with main, check for conflicts, jika ada feel free to confirm. Jika tidak,

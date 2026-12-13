@@ -429,6 +429,13 @@ def restart(services):
             'seconds': round(time.monotonic() - started), 'sites_ready': ready, 'edge_bff_ready': worst_ready(ready)}
 
 
+# ERRORS M662 (EXEC-WAKE-FIXES, the user 2026-12-13: "(b) coba ulang ±3 menit di setiap pengirim"): telegram-monitor
+# sleeps when idle and a request can be lost while it wakes; the waits between tries cover about 3 minutes (179 s), the
+# same in every sender (scripts/tests/test_notify_retry.py). telegram-monitor keeps each execution_id once, so a try
+# that reached it before its answer was lost is not sent twice.
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)
+
+
 def notify(kind, run_id, event, details):
     """POST one fixed-shape message to telegram-monitor (source Postgres_Restart); never raises."""
     url, secret = os.environ.get('TELEGRAM_NOTIFY_URL'), os.environ.get('TELEGRAM_NOTIFY_SECRET')
@@ -436,14 +443,16 @@ def notify(kind, run_id, event, details):
         return 'not_configured'
     payload = {'source_table': SOURCE, 'execution_id': f'pg-restart-{kind}-{run_id}-{event}',
                'details': dict(details, kind=kind, event=event)}
-    for attempt in range(3):
+    last = None
+    for attempt in range(len(NOTIFY_RETRY_DELAYS) + 1):
         try:
             req = urllib.request.Request(url, json.dumps(payload).encode(), method='POST',
                                          headers={'Content-Type': 'application/json', 'X-Notify-Secret': secret})
             return json.loads(urllib.request.urlopen(req, timeout=20).read() or b'{}').get('status')
         except Exception as e:                       # noqa: BLE001
             last = type(e).__name__
-            time.sleep(2 * (attempt + 1))
+            if attempt < len(NOTIFY_RETRY_DELAYS):
+                time.sleep(NOTIFY_RETRY_DELAYS[attempt])
     print('PG_RESTART ' + json.dumps({'notify_failed': event, 'error': last}), flush=True)
     return 'failed'
 
