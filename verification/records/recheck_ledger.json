@@ -21767,6 +21767,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-TERMINAL-SMOOTH-NAV; CHART_INTERACTIONS.md C15; ERRORS M659",
    "from": "feature"
+  },
+  {
+   "key": "feature/smooth-all",
+   "execution": "EXEC-SMOOTH-ALL",
+   "area": "Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak",
+   "run": "",
+   "finding_id": "SMOOTH-ALL",
+   "title": "Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles",
+   "finding": "Check on the beta (CHART_INTERACTIONS.md C15, C6a; UI_TABLES_LAYOUT.md T10; the user 2026-12-13 \"1A 2A 3 ... 4A\"): on the Terminal's right-panel charts and windows, Market Overview (% Above EMA, Sector Performance now zoomable), Sector Analysis (Cumulative return, Momentum horizon vs horizon, Relative strength stocks, Rotation map, stock momentum quadrant, pair ratio, Breadth vs price), every Broker P&L chart (Depth vs size, inventory, Close and avg cost), every Leaderboard chart (scatters, per-session charts, the rank chart, cards and windows): the wheel zooms at the pointer in a glide (a fast wheel as far as its turns, Shift + wheel / a sideways swipe moves), a drag released while moving glides on and a slow release stays, Ctrl + drag zooms to a blue box, a double-click on an axis and Reset zoom glide back, nothing keeps moving or re-drawing once still (CPU idle), reduced motion jumps; a card drawn again mid-glide continues the glide and keeps its height; the selected dot of every scatter (Leaderboard f4, Broker P&L depth, Sector Momentum / Rotation map / stock momentum quadrant, the Terminal's Foreign x Domestic window) filled in ink with guides stopping at it and chips held; the Breadth heatmap table's cells are tiles 2 px apart as Sector x horizon, the first column on the card's edge, no sideways scroll; unchanged: the Terminal's double-click in the plot maximises, drawings and Alt+B keep the press, touch keeps the page's scroll.",
+   "errors": [],
+   "fix_commits": [
+    "8404d989"
+   ],
+   "fix_note": "shared/chart-zoom.ts, shared/smooth-nav.ts (moved), overview/src/app.ts, leaderboard/src/charts.ts, broker_pnl/src/lw.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, ui.ts, styles/sector.css, terminal fdMap.ts, popout.ts; the pages' look checks",
+   "runs_on": "branch",
+   "author_test": "By its author only: unit tests of every module (Sector 154 with 4 new, Overview 28, Leaderboard 97, Broker P&L 171, Terminal 1331); look checks Sector (all, a new C15 step), Overview, Leaderboard 44, Broker P&L 116; Terminal smooth_nav N1-N12, fling_check, look_check11 as the build without the change; the Foreign x Domestic window on the beta's data.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SMOOTH-ALL; CHART_INTERACTIONS.md C15, C6a; UI_TABLES_LAYOUT.md T10",
+   "from": "feature"
   }
  ]
 }
