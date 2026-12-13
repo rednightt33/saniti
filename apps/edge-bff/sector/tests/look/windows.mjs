@@ -1,0 +1,202 @@
+/* EXEC-SECTOR-WINDOWS (go user 2026-12-13): the expand windows of the final mockups (src/xv*.ts) as browser steps, on the
+   fixture build or CHECK_BASE: every card opens its window centred and inside the screen (XW-1); headers of at most two
+   lines and rows of at most two lines (XW-2, XW-3; PLAN.md SECTOR-SUBPANEL-WINDOWS 8); equal gaps (XW-4, UI_TABLES_LAYOUT
+   T1, L3); a view change keeps the elements within its budget (XW-5, PAGE_PERFORMANCE rule 3 and section 1); Enlarge table
+   (XW-6, item 4); a phone stacks the panels (XW-7, L1); a long list draws what is in view (XW-8, rule 4); cues, the legend
+   spotlight (C16) and Esc (XW-9 to XW-11). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
+
+   Usage: npm run build:fixture && node tests/look/windows.mjs   (CHECK_BASE, CHECK_ONLY as tests/look/v11.mjs). */
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = fileURLToPath(new URL('.', import.meta.url)), app = join(here, '..', '..');
+const playwright = (() => {
+  for (const f of [process.env.PLAYWRIGHT_MODULE_DIR, '/opt/node-tools/node_modules', import.meta.url].filter(Boolean)) {
+    try { return createRequire(f.startsWith('file:') ? f : join(f, 'noop.js'))('playwright') } catch { /* next */ }
+  }
+  throw new Error('windows: playwright not found (set PLAYWRIGHT_MODULE_DIR)');
+})();
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+function serve() {
+  const dist = join(app, 'dist-fixture'), fonts = join(app, '..', 'static', 'fonts');
+  if (!existsSync(join(dist, 'index.html'))) throw new Error('windows: run `npm run build:fixture` first');
+  return new Promise(ok => {
+    const srv = createServer((req, res) => {
+      const p = new URL(req.url, 'http://x').pathname, send = (c, t, b) => { res.writeHead(c, { 'content-type': t }); res.end(b) };
+      if (p.startsWith('/fonts/')) { const f = join(fonts, p.slice(7)); return existsSync(f) ? send(200, TYPES[extname(f)] || 'text/css', readFileSync(f)) : send(404, 'text/plain', '') }
+      if (p.startsWith('/favicon')) return send(200, 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+      if (p.startsWith('/sector-app/')) { let f = join(dist, p.slice(12) || 'index.html'); if (!existsSync(f) || f.endsWith('/')) f = join(dist, 'index.html'); return send(200, TYPES[extname(f)] || 'application/octet-stream', readFileSync(f)) }
+      send(404, 'text/plain', '');
+    }).listen(0, () => ok({ srv, base: `http://localhost:${srv.address().port}/sector-app/` }));
+  });
+}
+const local = process.env.CHECK_BASE ? null : await serve(), BASE = process.env.CHECK_BASE || local.base, FIXTURE = !process.env.CHECK_BASE;
+const ONLY = process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY) : null, SHOTS = process.env.SHOTS || '';
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+const browser = await playwright.chromium.launch();
+const fails = [], done = [];
+let ctx, page, errs = [];
+const WIDTHS = [1440, 1152, 390, 360];
+async function open(w, theme = 'light', o = {}) {
+  await ctx?.close();
+  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? (w === 1440 ? 900 : 800) : w === 390 ? 844 : 740 }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
+  await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
+  page = await ctx.newPage(); errs = [];
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
+  page.on('pageerror', e => errs.push(e.message));
+  const q = [theme === 'dark' ? 'theme=dark' : '', o.query || ''].filter(Boolean).join('&');
+  await page.goto(BASE + (q ? '?' + q : ''), { waitUntil: 'load' });
+  await page.waitForSelector('body[data-ready="1"]', { timeout: 15000 }); await page.evaluate(() => document.fonts.ready);
+}
+const step = async (name, fn) => {
+  if (ONLY && !ONLY.test(name)) return;
+  try { await fn(); if (errs.length) throw new Error('console: ' + errs.join(' | ')); done.push(`ok   ${name}`) } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); done.push(`FAIL ${name}`) }
+};
+const must = (ok, msg) => { if (!ok) throw new Error(msg) };
+const tab = async t => { await page.click(`#tabs [data-t="${t}"]`); await page.waitForTimeout(450) };
+const settle = (ms = 400) => page.waitForTimeout(ms);
+const TABS = ['ov', 'rs', 'rot', 'pm', 'br'];
+const cardsOf = t => page.$$eval(`.tabp[data-tab="${t}"] [data-card] .fwx`, b => b.map(x => x.dataset.fw));
+const win = async card => { await page.locator(`[data-card=${card}] .fwx`).first().click(); await settle(900); await page.mouse.move(2, 2); await settle(150) };
+const closeWin = async () => { await page.mouse.move(2, 2); const x = page.locator('.xvw .xw-x').first(); if (await x.count()) await x.click(); else await page.keyboard.press('Escape'); await settle(350) };
+const geo = () => page.evaluate(() => { const w = document.querySelector('.xvw'); if (!w) return null; const r = w.getBoundingClientRect(), wb = w.querySelector('.xv-wb').getBoundingClientRect();
+  return { l: r.left, t: r.top, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight, wbB: wb.bottom, side: document.documentElement.scrollWidth > innerWidth + 1, narrow: w.querySelector('.xv-wb').classList.contains('narrow') } });
+/* the median-row gaps of a table narrower than its box (UI_TABLES_LAYOUT T1): text columns read from the left, figures from the
+   right; a gap no column can widen (a figure, then a text) is left out, as the helper leaves it */
+const gapsOf = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(t => {
+  const box = t.parentElement, cols = [...t.querySelectorAll(':scope > colgroup > col')].map(c => parseFloat(c.style.width));
+  const ths = [...t.tHead.rows[0].cells], vis = ths.map((h, i) => [h, i]).filter(([h]) => !h.classList.contains('hid'));
+  const rows = [...t.tBodies[0].rows].filter(r => r.cells.length === ths.length && !r.querySelector('.xv-empty')); if (rows.length < 2 || t.offsetWidth > box.clientWidth + 1 || t.classList.contains('hm') || t.dataset.eq !== '1') return null;
+  const g = document.createRange(), tw = el => { const lines = [];   // the text line by line, a badge or a swatch as its box: as the page's helper (src/xv.ts textWidth)
+    const add = (l, t, r, b) => { if (r - l < 0.5) return; const q = lines.find(L => t < L.b - 1 && b > L.t + 1); if (q) { q.t = Math.min(q.t, t); q.b = Math.max(q.b, b); q.l = Math.min(q.l, l); q.r = Math.max(q.r, r) } else lines.push({ t, b, l, r }) };
+    const walk = n => { for (const c of n.childNodes) { if (c.nodeType === 3) { if (!c.textContent.trim()) continue; g.selectNodeContents(c); for (const r of g.getClientRects()) add(r.left, r.top, r.right, r.bottom); continue }
+      if (c.nodeType !== 1) continue; const d = getComputedStyle(c).display; if (d === 'none') continue; if (['inline', 'block', 'flex', 'grid', 'table', 'contents'].includes(d)) { walk(c); continue }
+      const r = c.getBoundingClientRect(), q = getComputedStyle(c); add(r.left - (parseFloat(q.marginLeft) || 0), r.top, r.right + (parseFloat(q.marginRight) || 0), r.bottom) } };
+    walk(el); return lines.reduce((w, L) => Math.max(w, L.r - L.l), 0) };
+  const med = vis.map(([, i]) => { const v = rows.map(r => tw(r.cells[i])).sort((a, b) => a - b); return v.length % 2 ? v[v.length >> 1] : (v[(v.length >> 1) - 1] + v[v.length >> 1]) / 2 });
+  const left = vis.map(([h]) => h.classList.contains('l')), r0 = rows[0], pad = c => { const s = getComputedStyle(c); return [parseFloat(s.paddingLeft), parseFloat(s.paddingRight)] };
+  const ends = vis.map(([, i], j) => { const c = r0.cells[i].getBoundingClientRect(), [pl, pr] = pad(r0.cells[i]); return left[j] ? [c.left + pl, c.left + pl + med[j]] : [c.right - pr - med[j], c.right - pr] });
+  const gaps = []; for (let j = 0; j < vis.length - 1; j++) if (left[j] || !left[j + 1]) gaps.push(+(ends[j + 1][0] - ends[j][1]).toFixed(1));
+  return { id: box.className + ' ' + (t.closest('.xv-l') ? 'left' : 'right'), gaps, spread: gaps.length > 1 ? Math.max(...gaps) - Math.min(...gaps) : 0, cols };
+}).filter(Boolean), sel);
+
+/* ---------- XW-1: every card opens its window of the final mockups, in the middle, inside the screen ---------- */
+for (const w of [1440, 1152]) await step(`XW-1 every card opens its new window, centred and inside the screen, nothing past its foot (${w})`, async () => {
+  await open(w); const bad = [];
+  for (const t of TABS) { await tab(t);
+    for (const c of await cardsOf(t)) { await win(c); const g = await geo();
+      if (!g) { bad.push(`${c}: no new window`); await closeWin(); continue }
+      if (g.l < -0.5 || g.t < -0.5 || g.l + g.w > g.vw + 0.5 || g.t + g.h > g.vh + 0.5) bad.push(`${c}: outside the screen ${JSON.stringify(g)}`);
+      if (Math.abs(g.l - (g.vw - g.w) / 2) > 1.5 || Math.abs(g.t - (g.vh - g.h) / 2) > 1.5) bad.push(`${c}: not centred (${g.l},${g.t})`);
+      if (g.wbB > g.t + g.h + 0.5) bad.push(`${c}: body past the window's foot`);
+      if (g.side) bad.push(`${c}: the page scrolls sideways`);
+      await closeWin() } }
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+/* ---------- XW-2/3: headers of at most two lines, never cut; rows of at most two lines ---------- */
+await step('XW-2 XW-3 every window table: headers of at most two lines and never cut, rows of at most two lines', async () => {
+  await open(1440); const bad = [];
+  for (const t of TABS) { await tab(t);
+    for (const c of await cardsOf(t)) { await win(c);
+      const m = await page.evaluate(() => { const out = [];
+        for (const th of document.querySelectorAll('.xvw .xv-t thead th:not(.hid)')) { const g = document.createRange(); g.selectNodeContents(th); const tops = new Set([...g.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top)));
+          if (tops.size > 2) out.push(`header "${th.textContent.trim()}" on ${tops.size} lines`); if (th.scrollWidth > th.clientWidth + 1) out.push(`header "${th.textContent.trim()}" cut`) }
+        for (const tr of document.querySelectorAll('.xvw .xv-t tbody tr:not(.xv-vsp)')) if (tr.offsetHeight > 40) { out.push(`a row ${tr.offsetHeight}px "${tr.textContent.trim().slice(0, 20)}"`); break }
+        return out });
+      bad.push(...m.map(x => `${c}: ${x}`)); await closeWin() } }
+  must(!bad.length, [...new Set(bad)].slice(0, 6).join(' | '));
+});
+
+/* ---------- XW-4: equal gaps (T1), at the first size and after a resize and a splitter drag (L3) ---------- */
+await step('XW-4 T1 equal gaps in the window tables narrower than their box, after a resize and a splitter drag too', async () => {
+  await open(1440); const bad = [];
+  const look = async (c, when) => { for (const g of await gapsOf('.xvw .xv-t')) if (g.spread > 1.5) bad.push(`${c} ${g.id} ${when}: gaps ${g.gaps}`) };
+  for (const [t, c] of [['ov', 'rcCard'], ['ov', 'hxCard'], ['rs', 'rsD'], ['rot', 'rotB'], ['pm', 'pmT'], ['br', 'brD']]) {
+    await tab(t); await win(c); await look(c, 'opened');
+    const gb = await page.locator('.xvw .xv-g.v').boundingBox(); await page.mouse.move(gb.x + 3, gb.y + 120); await page.mouse.down(); await page.mouse.move(gb.x - 60, gb.y + 120, { steps: 4 }); await page.mouse.up(); await settle(300);
+    await look(c, 'after a splitter drag'); await closeWin() }
+  await page.setViewportSize({ width: 1240, height: 820 }); await settle(300); await tab('rs'); await win('rsD'); await look('rsD', 'at 1240'); await closeWin();
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+/* ---------- XW-5: a view change keeps the elements and answers within its budget (PAGE_PERFORMANCE rule 3, section 1) ---------- */
+await step('XW-5 a row pick, a hover and a legend hover keep the tables and their rows; a pick paints within 100 ms', async () => {
+  await open(1440); await tab('ov'); await win('rcCard'); const bad = [];
+  await page.evaluate(() => { const q = s => document.querySelector(s); window.__n = { tb: q('.xvw .xv-tw table'), lb: q('.xvw .xv-lb table'), r2: q('.xvw .xv-tw tbody tr:nth-child(2)'), l2: q('.xvw .xv-lb tbody tr:nth-child(2)') } });
+  const ms = await page.evaluate(() => new Promise(ok => { const r = document.querySelector('.xvw .xv-tw tbody tr:nth-child(1)'), t0 = performance.now(); r.dispatchEvent(new MouseEvent('click', { bubbles: true })); requestAnimationFrame(() => ok(performance.now() - t0)) }));
+  if (ms > 100) bad.push(`a pick took ${ms.toFixed(0)} ms`);
+  await page.locator('.xvw .xv-lb tbody tr').nth(3).hover(); await settle(200); await page.locator('.xvw .xv-lg .lgc').nth(1).hover(); await settle(200); await page.mouse.move(2, 2); await settle(200);
+  const same = await page.evaluate(() => { const q = s => document.querySelector(s), n = window.__n; return { tb: n.tb === q('.xvw .xv-tw table'), lb: n.lb === q('.xvw .xv-lb table'), r2: n.r2 === q('.xvw .xv-tw tbody tr:nth-child(2)'), l2: n.l2 === q('.xvw .xv-lb tbody tr:nth-child(2)') } });
+  for (const [k, v] of Object.entries(same)) if (!v) bad.push(`${k} was rebuilt`);
+  must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-6: Enlarge table; a window without a chart has none ---------- */
+await step('XW-6 Enlarge table gives the table the whole right panel and comes back; a table-only window has no such button', async () => {
+  await open(1440); const bad = [];
+  await tab('ov'); await win('rcCard');
+  await page.click('.xvw .xv-big'); await settle(250);
+  let m = await page.evaluate(() => ({ ch: getComputedStyle(document.querySelector('.xvw .xv-ch')).display, b: document.querySelector('.xvw .xv-big').textContent, tw: document.querySelector('.xvw .xv-tb').getBoundingClientRect().height, r: document.querySelector('.xvw .xv-r').getBoundingClientRect().height }));
+  if (m.ch !== 'none' || !/Show chart/.test(m.b) || m.tw < m.r - 2) bad.push(`enlarged: ${JSON.stringify(m)}`);
+  await page.click('.xvw .xv-big'); await settle(250);
+  m = await page.evaluate(() => ({ ch: getComputedStyle(document.querySelector('.xvw .xv-ch')).display, b: document.querySelector('.xvw .xv-big').textContent }));
+  if (m.ch === 'none' || !/Enlarge/.test(m.b)) bad.push(`back: ${JSON.stringify(m)}`);
+  await closeWin(); await win('hxCard');
+  if (await page.locator('.xvw .xv-big:visible').count()) bad.push('Sector × horizon shows Enlarge table');
+  must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-7: a phone stacks the panels (L1) ---------- */
+for (const w of [390, 360]) await step(`XW-7 on a phone every window stacks its panels, the chart first, no sideways scroll (${w})`, async () => {
+  await open(w); const bad = [];
+  for (const t of TABS) { await tab(t);
+    for (const c of await cardsOf(t)) { await win(c); const g = await geo();
+      if (!g || !g.narrow) bad.push(`${c}: not stacked`); else if (g.side) bad.push(`${c}: sideways scroll`);
+      const o = await page.evaluate(() => { const ch = document.querySelector('.xvw .xv-ch'), l = document.querySelector('.xvw .xv-l'), shown = ch && getComputedStyle(ch).display !== 'none';
+        return { first: !shown || ch.getBoundingClientRect().top < l.getBoundingClientRect().top, cap: [...document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')].every(b => b.clientHeight <= 331) } });
+      if (!o.first) bad.push(`${c}: the chart is not first`); if (!o.cap) bad.push(`${c}: a list is not capped`);
+      await closeWin() } }
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
+
+/* ---------- XW-8: a long list draws the rows in view (PAGE_PERFORMANCE rule 4), keyboard and reveal past them ---------- */
+await step('XW-8 a long list draws only the rows in view and its margin; scrolling and the keyboard reach the last row', async () => {
+  await ctx?.close(); ctx = await browser.newContext({ viewport: { width: 1384, height: 900 }, deviceScaleFactor: 1 }); await ctx.addInitScript(() => { window.__XV_VIRT = 12 });
+  page = await ctx.newPage(); errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
+  await page.goto(BASE, { waitUntil: 'load' }); await page.waitForSelector('body[data-ready="1"]', { timeout: 15000 });
+  await tab('br'); await win('brH');
+  for (const k of [1, 2, 3, 4]) { await page.locator('.xvw .xv-lb tbody tr').nth(k).click({ modifiers: ['Control'] }); await settle(350) }
+  await settle(600); const bad = [];
+  let m = await page.evaluate(() => { const tw = document.querySelector('.xvw .xv-tw'); return { drawn: tw.querySelectorAll('tbody tr[data-k]').length, sp: tw.querySelectorAll('tbody tr.xv-vsp').length, all: +(document.querySelector('.xvw .xv-tbs').textContent.match(/of (\d+)/) || [])[1] } });
+  if (!(m.sp >= 1 && m.drawn < m.all)) bad.push(`not windowed: ${JSON.stringify(m)}`);
+  await page.evaluate(() => { const tw = document.querySelector('.xvw .xv-tw'); tw.scrollTop = tw.scrollHeight }); await settle(300);
+  m = await page.evaluate(() => { const tw = document.querySelector('.xvw .xv-tw'), rows = [...tw.querySelectorAll('tbody tr[data-k]')], last = rows.at(-1).getBoundingClientRect(), b = tw.getBoundingClientRect(); return { lastIn: last.bottom <= b.bottom + 1 && last.bottom > b.top, sp: tw.querySelector('tbody tr.xv-vsp:last-child') !== null } });
+  if (!m.lastIn || m.sp) bad.push(`the end is not drawn: ${JSON.stringify(m)}`);
+  must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-9/10/11: cues, spotlight, Esc ---------- */
+await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend spotlights; Esc clears the search, then closes', async () => {
+  await open(1152); const bad = [];
+  await tab('ov'); await win('hxCard');
+  const cue = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.classList.contains('xs-r')));
+  if (cue.some(x => !x)) bad.push('a sideways list without its cue');
+  await closeWin(); await win('rcCard');
+  await page.locator('.xvw .xv-lg .lgc').nth(1).hover(); await settle(200);
+  const sp = await page.evaluate(() => ({ dim: document.querySelectorAll('.xvw .xv-lg .lgc.dim').length, faded: [...document.querySelectorAll('.xvw .xv-cv path')].filter(p => +(p.getAttribute('stroke-opacity') || 1) < 0.3).length }));
+  if (!sp.dim || !sp.faded) bad.push(`no spotlight ${JSON.stringify(sp)}`);
+  await page.mouse.move(2, 2); await page.fill('.xvw .xv-q input', 'X'); await settle(200); await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(250);
+  if (!(await page.locator('.xvw').count())) bad.push('Esc with a search closed the window');
+  await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(400);
+  if (await page.locator('.xvw').count()) bad.push('Esc in an empty search did not close the window');
+  must(!bad.length, bad.join(' | '));
+});
+
+await browser.close(); local?.srv.close();
+console.log(done.join('\n'));
+if (fails.length) { console.log('\n' + fails.join('\n')); process.exit(1) }
+console.log(`\nwindows: ${done.length} steps passed`);

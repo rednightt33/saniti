@@ -465,6 +465,8 @@ export const W = {
     rsLine: (p: string, m: string) => `RS = 1–99 rank of the ${p} return vs ${m} among all stocks`,
     pairCell: tap('click a cell = open the pair (row = A, column = B)', 'tap a cell = open the pair (row = A, column = B)'),
     pairOpen: tap('Click = open this pair', 'Tap = open this pair'),
+    pairBack: tap('Click again = back to the automatic pair', 'Tap again = back to the automatic pair'),
+    autoPair: 'Automatic pair: ',
     pairLeader: tap('each pair reads its 1M leader first · click = open', 'each pair reads its 1M leader first · tap = open'),
     shareTip: 'Share of the spread = the stock\'s return × its weight at the start, A positive and B negative; the shares add up to the two baskets\' A − B',
     gapTip: (h: string) => `Share of the gap = the stock's return × its weight at the start, the leader positive and the laggard negative; the shares add up to the baskets' gap over ${h}`,

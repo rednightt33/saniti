@@ -10,7 +10,7 @@ import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, choose, colOf, dayRows, fileOf, legend, lineChart, PC, railWire, scatterChart, seg, stocksNote, table, tdNum, tdText, tdTicker, sw, treemap, XC, type XDef, type XPoint, type XSeries, type XTile, type XGroup, type XV } from './xv.ts';
+import { addTo, choose, colOf, dayRows, fileOf, legend, lineChart, PC, railWire, scatterChart, seg, stocksNote, table, tdNum, tdText, tdTicker, sw, treemap, wrapText, XC, type XDef, type XPoint, type XSeries, type XTile, type XGroup, type XV } from './xv.ts';
 
 type N = M.N;
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -213,7 +213,9 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
       const ar = Wd / Hh, g = new Map<string, M.Row[]>(); ms.forEach(r => { const k = r.ind || W.mk.unclassified, a = g.get(k) || []; a.push(r); g.set(k, a) });
       const groups = M.squarify([...g.entries()].map(([n, s]) => ({ v: s.reduce((p, r) => p + (r.w as number), 0), o: { n, s } })).sort((a, b) => b.v - a.v), 0, 0, ar, 1);
       const tiles: { r: M.Row; x: number; y: number; w: number; h: number; g: string }[] = [], gs: XGroup[] = [];
-      groups.forEach(b => { const top = Math.min(18 / Hh, b.h * 0.3); gs.push({ n: b.o.n, x: b.x, y: b.y, w: b.w, h: b.h, top });
+      // a group's band holds its name on the lines it needs, up to three where the group has room (check 2 MX2-9)
+      groups.forEach(b => { const px = (b.w / ar) * Wd - 12, room = Math.max(1, Math.min(3, Math.floor((b.h * Hh * 0.45) / 14))), need = wrapText(b.o.n, px, room).length;
+        const top = Math.min((need * 13 + 6) / Hh, b.h * 0.45); gs.push({ n: b.o.n, x: b.x, y: b.y, w: b.w, h: b.h, top });
         M.squarify(b.o.s.map(r => ({ v: r.w as number, o: r })).sort((p, q) => q.v - p.v), b.x, b.y + top, b.w, b.h - top).forEach(t => tiles.push({ r: t.o, x: t.x, y: t.y, w: t.w, h: t.h, g: b.o.n })) });
       st.lay = { ar, groups: gs, tiles }; st.lkey = lk;
     }

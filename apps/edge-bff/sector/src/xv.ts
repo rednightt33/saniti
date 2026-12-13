@@ -12,7 +12,7 @@
    The windows themselves (what each one shows) are in xv-ov.ts, xv-rs.ts, xv-rot.ts, xv-pm.ts and xv-br.ts. */
 import * as M from './model.ts';
 import { cloneState, type Ctx, type State, type StocksState } from './ctx.ts';
-import { $, $$, esc, sortLine, sortTh, sortWire, tipHide, tipShow } from './ui.ts';
+import { $, $$, esc, scrollCues, sortLine, sortTh, sortWire, tipHide, tipShow } from './ui.ts';
 import { W } from './words.ts';
 import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.ts';
 import { axHover, dateView, dateZoom, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type DWin, type Win, type Plot } from '../../shared/chart-zoom.ts';
@@ -44,6 +44,10 @@ export interface XV {
   sorts: Record<string, M.SortKey[]>;
   /** sizes the window to its content once, after the first drawing */
   fitted: boolean;
+  /** set while a repaint draws the chart only: the tables keep their rows (PAGE_PERFORMANCE rule 3) */
+  chartOnly: boolean;
+  /** the window's tables (their equal gaps run again on a resize) */
+  tables: Set<XTable>;
 }
 export interface XDef {
   /** 'chart': a chart above the right table; 'table': the right panel is the table only */
@@ -58,7 +62,7 @@ const vw = () => innerWidth, vh = () => innerHeight;
 export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean, redraw: () => void): Ctx & { alive: boolean } }, from: HTMLElement | null, title: string) {
   const S = cloneState(page.S);
   const win = openExpandWindow({ title, cls: 'xvw', width: Math.min(vw() - 48, 1400), height: Math.min(vh() - 48, 880), from, closeLabel: W.win.close,
-    keepEsc: '.xv-q input:not(:placeholder-shown)', onResize: () => x && x.repaint(), onClose: () => { if (c) c.alive = false; tipHide() } });
+    keepEsc: '.xv-q input:not(:placeholder-shown)', onResize: () => { if (x) { if ((vw() < 700) !== x.el.wb.classList.contains('narrow')) fit(def, x); x.repaint(); regapAll(x) } }, onClose: () => { if (c) c.alive = false; tipHide() } });
   win.body.innerHTML = `<div class="xv-rail fw-k"></div><div class="xv-wb">
     <aside class="xv-l"><div class="xv-h"><b class="xv-lt"></b><span class="xv-ls"></span></div><div class="xv-note" hidden></div><div class="xv-lb"></div></aside>
     <div class="xv-g v" role="separator" aria-orientation="vertical" tabindex="0" title="${esc(W.xv.drag)}"><span class="grip"></span></div>
@@ -76,14 +80,14 @@ export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean,
     tb: q('.xv-tb'), tbt: q('.xv-tbt'), tbs: q('.xv-tbs'), tn: q('.xv-tn'), tw: q('.xv-tw'), q: q('.xv-q input') as HTMLInputElement, big: q('.xv-big') as HTMLButtonElement };
   let render: () => void = () => {};
   let c: Ctx & { alive: boolean };
-  const x: XV = { c: null as any, get D() { return c.D }, el, win, q: '', hl: null, sorts: {}, fitted: false,
-    draw: () => { if (!c.alive) return; try { render() } catch (e) { console.error(e) } if (!x.fitted) { x.fitted = true; requestAnimationFrame(() => fit(def, x)) } },
-    repaint: () => { if (c.alive) x.draw() },
+  const x: XV = { c: null as any, get D() { return c.D }, el, win, q: '', hl: null, sorts: {}, fitted: false, chartOnly: false, tables: new Set(),
+    draw: () => { if (!c.alive) return; try { render() } catch (e) { console.error(e) } if (!x.fitted) { x.fitted = true; requestAnimationFrame(() => fit(def, x)) } requestAnimationFrame(() => c.alive && scrollCues(x.win.body)) },
+    repaint: () => { if (!c.alive) return; x.chartOnly = true; try { x.draw() } finally { x.chartOnly = false } },
     stocks: (s: string) => c.stocks(s) } as XV;
   c = host.ctx(S, true, () => x.draw()); x.c = c;
   splitters(x);
   el.q.oninput = () => { x.q = el.q.value.trim().toUpperCase(); x.draw() };
-  el.big.onclick = () => { const on = el.right.classList.toggle('tfull'); el.big.textContent = on ? W.xv.showChart : W.xv.enlarge; el.big.setAttribute('aria-pressed', String(on)); x.draw() };
+  el.big.onclick = () => { const on = el.right.classList.toggle('tfull'); el.big.textContent = on ? W.xv.showChart : W.xv.enlarge; el.big.setAttribute('aria-pressed', String(on)); x.draw(); regapAll(x) };
   legendHover(x);
   render = def.open(x);
   x.draw();
@@ -95,9 +99,18 @@ export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean,
     width (a chart side at least 640 px), never wider than the screen; a window without a chart as tall as its content */
 function fit(def: XDef, x: XV) {
   const { el, win } = x, w0 = win.el;
-  const nat = (box: HTMLElement) => { const t = box.querySelector('table') as HTMLTableElement | null; if (!t) return 0; const keep = t.style.minWidth; t.style.minWidth = '0'; t.style.width = 'max-content'; const w = t.offsetWidth; t.style.minWidth = keep; t.style.width = ''; return w + 40 };
-  const nl = def.leftW ?? Math.max(340, nat(el.lb)), nr = Math.max(def.mode === 'chart' ? 640 : 0, nat(el.tw));
-  const chrome = w0.offsetWidth - el.wb.offsetWidth;
+  // UI_TABLES_LAYOUT L1: below about 620 px the panels stack, the chart first, each list capped, the body scrolling
+  const narrow = vw() < 700; el.wb.classList.toggle('narrow', narrow);
+  if (narrow) { const w = vw() - 16, h = vh() - 16; Object.assign(w0.style, { width: w + 'px', height: h + 'px', left: '8px', top: '8px' }); el.wb.style.removeProperty('--lw'); x.draw(); return }
+  // a table's room: the width its columns need for equal gaps (XTable.need, UI_TABLES_LAYOUT T1), else as drawn; + a scrollbar
+  const nat = (box: HTMLElement) => { const xt = (box as any).__xt as XTable | undefined; if (xt?.need) return Math.ceil(xt.need) + 18; const t = box.querySelector('table') as HTMLTableElement | null; if (!t) return 0;
+    if (t.style.width) { const q = getComputedStyle(t); return t.offsetWidth + (parseFloat(q.marginLeft) || 0) + (parseFloat(q.marginRight) || 0) + 18 }   // a card visual of a set width (the pair matrix)
+    const keep = t.style.minWidth; t.style.minWidth = '0'; t.style.width = 'max-content'; const w = t.offsetWidth; t.style.minWidth = keep; t.style.width = ''; return w + 18 };
+  const chrome = w0.offsetWidth - el.wb.offsetWidth, nr = Math.max(def.mode === 'chart' ? 640 : 0, nat(el.tw));
+  let nl = def.leftW ?? Math.max(340, nat(el.lb));
+  // short of room for both, the left list gives up its equal gaps first (down to its natural width): the right side keeps its table
+  const lt = (el.lb as any).__xt as XTable | undefined, room = vw() - 48 - chrome - 9;
+  if (!def.leftW && lt?.nat && nl + nr > room) nl = Math.max(340, Math.ceil(lt.nat) + 18, room - nr);
   const w = Math.min(vw() - 48, nl + 7 + nr + chrome + 2);
   let h = Math.min(vh() - 48, 880);
   if (def.mode === 'table') {
@@ -110,17 +123,19 @@ function fit(def: XDef, x: XV) {
   w0.style.width = w + 'px'; w0.style.height = h + 'px';
   w0.style.left = Math.max(0, Math.round((vw() - w) / 2)) + 'px'; w0.style.top = Math.max(0, Math.round((vh() - h) / 2)) + 'px';
   el.wb.style.setProperty('--lw', Math.min(nl, w - chrome - 487) + 'px');
-  x.draw();
+  x.draw(); regapAll(x);
 }
 
+/** the equal gaps of every table of the window again (after the window or a panel changed size: UI_TABLES_LAYOUT L3) */
+const regapAll = (x: XV) => requestAnimationFrame(() => { x.tables.forEach(t => { if (t.el?.isConnected) t.regap(); else x.tables.delete(t) }); scrollCues(x.win.body) });
 /* the borders left|right and chart/table: drag, arrow keys, a double-click gives the first size back */
 function splitters(x: XV) {
   const { el } = x;
   const one = (g: HTMLElement, axis: 'x' | 'y', get: () => number, set: (v: number) => void, def: () => number) => {
     g.onpointerdown = e => { e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); const p0 = axis === 'x' ? e.clientX : e.clientY, v0 = get();
-      g.onpointermove = ev => { set(v0 + (axis === 'x' ? ev.clientX : ev.clientY) - p0); x.repaint() }; g.onpointerup = () => { g.classList.remove('drag'); g.onpointermove = null } };
-    g.ondblclick = () => { set(def()); x.repaint() };
-    g.onkeydown = e => { const k = ({ ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 } as Record<string, number>)[e.key]; if (k) { e.preventDefault(); set(get() + k * (e.shiftKey ? 60 : 16)); x.repaint() } };
+      g.onpointermove = ev => { set(v0 + (axis === 'x' ? ev.clientX : ev.clientY) - p0); x.repaint() }; g.onpointerup = () => { g.classList.remove('drag'); g.onpointermove = null; regapAll(x) } };
+    g.ondblclick = () => { set(def()); x.repaint(); regapAll(x) };
+    g.onkeydown = e => { const k = ({ ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 } as Record<string, number>)[e.key]; if (k) { e.preventDefault(); set(get() + k * (e.shiftKey ? 60 : 16)); x.repaint(); regapAll(x) } };
   };
   let lw0 = 0, chh: number | null = null;
   const lw = () => el.left.offsetWidth;
@@ -156,29 +171,159 @@ export interface XTableOpts<R = any> {
 let HC: CanvasRenderingContext2D | null | undefined;
 /** the width of a header's longest line (a header breaks only where its label says: <br>) */
 export const headW = (label: string) => { if (HC === undefined) HC = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'); if (!HC) return 60; HC.font = '600 12.5px Inter, system-ui, sans-serif'; return Math.max(...label.replace(/­/g, '').split(/<br\s*\/?>/).map(t => HC.measureText(t.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&amp;/g, '&')).width)) };
+/** UI_TABLES_LAYOUT T1 for a table whose text columns read from the left and whose figures read from the right: the extra
+    width of each column that makes the gaps of a typical row equal. A left-aligned column's slack is on its right (it
+    widens the gap after it), a right-aligned one's on its left (the gap before it); `w` the columns' widths, `med` each
+    column's median text width, `left` its alignment, `free` the width left over. A gap no column can widen (a figure
+    followed by a text) keeps its padding; whatever cannot even the gaps out goes to the last column. */
+export function gapExtrasLR(w: number[], med: number[], left: boolean[], free: number, pl: number[] = [], pr: number[] = []): number[] {
+  const n = w.length, extra = Array(n).fill(0) as number[];
+  if (n < 2 || free <= 0) { if (n) extra[n - 1] = Math.max(0, free); return extra }
+  const own = (g: number) => (!left[g + 1] ? g + 1 : left[g] ? g : -1);                 // the column that widens gap g
+  const G = [...Array(n - 1).keys()].filter(g => own(g) >= 0), base = G.map(g => gapAt(w, med, left, g, pl, pr));
+  if (!G.length) { extra[n - 1] = free; return extra }
+  // water-filling: the level T at which the gaps below it take up `free`
+  const srt = [...base].sort((a, b) => a - b); let T = srt[0], left2 = free;
+  for (let i = 0; i < srt.length; i++) { const next = i + 1 < srt.length ? srt[i + 1] : Infinity, cost = (next - srt[i]) * (i + 1);
+    if (cost >= left2) { T = srt[i] + left2 / (i + 1); left2 = 0; break } left2 -= cost; T = next }
+  G.forEach((g, i) => (extra[own(g)] += Math.max(0, T - base[i])));
+  const used = extra.reduce((q, v) => q + v, 0); if (free - used > 0.01) extra[n - 1] += free - used;
+  return extra;
+}
+/** the gap of a typical row between columns g and g + 1: from the end of g's text to the start of g + 1's (paddings `pl`, `pr`) */
+export function gapAt(w: number[], med: number[], left: boolean[], g: number, pl: number[] = [], pr: number[] = []): number {
+  const L = (i: number) => pl[i] || 0, R = (i: number) => pr[i] || 0;
+  return (left[g] ? w[g] - L(g) - med[g] : R(g)) + (left[g + 1] ? L(g + 1) : w[g + 1] - R(g + 1) - med[g + 1]);
+}
+/** the width a table needs for equal gaps: its columns' natural widths plus what lifts every gap a column can widen to the widest */
+export function equalWidth(w: number[], med: number[], left: boolean[], pl: number[] = [], pr: number[] = []): number {
+  const n = w.length, G = [...Array(Math.max(0, n - 1)).keys()].filter(g => !left[g + 1] || left[g]), gs = G.map(g => gapAt(w, med, left, g, pl, pr));
+  const top = gs.length ? Math.max(...gs) : 0;
+  return w.reduce((q, v) => q + v, 0) + gs.reduce((q, v) => q + (top - v), 0);
+}
+/** a text broken into at most `max` lines of `maxW` px (words kept whole; a word longer than a line, or what does not fit
+    in the last line, ends in "…"); `font` a canvas font */
+export function wrapText(t: string, maxW: number, max: number, font = '600 11px Inter, system-ui, sans-serif'): string[] {
+  if (HC === undefined) HC = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  const mw = (q: string) => { if (!HC) return q.length * 6.4; HC.font = font; return HC.measureText(q).width };
+  const fit = (q: string) => { if (mw(q) <= maxW) return q; while (q.length > 1 && mw(q + '…') > maxW) q = q.slice(0, -1); return q + '…' };
+  const out: string[] = []; let cur = '';
+  for (const wd of t.split(/\s+/)) { const nx = cur ? cur + ' ' + wd : wd; if (mw(nx) <= maxW) { cur = nx; continue } if (cur) out.push(cur); cur = wd; if (out.length === max) break }
+  if (out.length < max && cur) out.push(cur);
+  if (out.length > max) out.length = max;
+  const used = out.join(' ').split(/\s+/).length, all = t.split(/\s+/).length;
+  if (used < all && out.length) out[out.length - 1] = fit(out[out.length - 1] + ' ' + t.split(/\s+/).slice(used).join(' '));
+  return out.map(fit);
+}
+/** the width of a cell's text, line by line (a Range over each text node: a block inside the cell, such as a ticker's name
+    under it, is measured by its text, not by its box) */
+export function textWidth(el: Element): number {
+  // pieces on one line overlap vertically (a smaller font beside the figure sits a pixel lower), lines do not; a badge, a tag,
+  // a swatch or a button counts as its box with its margins, a block inside the cell by its own content
+  const g = document.createRange(), lines: { t: number; b: number; l: number; r: number }[] = [];
+  const add = (l: number, t: number, r: number, b: number) => { if (r - l < 0.5) return; const q = lines.find(L => t < L.b - 1 && b > L.t + 1);
+    if (q) { q.t = Math.min(q.t, t); q.b = Math.max(q.b, b); q.l = Math.min(q.l, l); q.r = Math.max(q.r, r) } else lines.push({ t, b, l, r }) };
+  const walk = (n: Node) => {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) { if (!c.textContent?.trim()) continue; g.selectNodeContents(c); for (const r of g.getClientRects()) add(r.left, r.top, r.right, r.bottom); continue }
+      if (c.nodeType !== 1) continue;
+      const e = c as HTMLElement, d = getComputedStyle(e).display;
+      if (d === 'none') continue;
+      if (d === 'inline' || d === 'block' || d === 'flex' || d === 'grid' || d === 'table' || d === 'contents') { walk(e); continue }
+      const r = e.getBoundingClientRect(), q = getComputedStyle(e); add(r.left - (parseFloat(q.marginLeft) || 0), r.top, r.right + (parseFloat(q.marginRight) || 0), r.bottom);
+    }
+  };
+  walk(el);
+  return lines.reduce((w, L) => Math.max(w, L.r - L.l), 0);
+}
+const VMARGIN = 30;
+/** the row count above which a table draws only the rows in view (PAGE_PERFORMANCE rule 4); a look check may lower it */
+const VIRT = () => ((globalThis as any).__XV_VIRT as number) || 160;
+/** a window's table. PAGE_PERFORMANCE rule 3: a view change keeps the table element and its rows; only the rows whose
+    content changed are replaced, the body is rebuilt when the rows' order or set changed, the whole table when its columns
+    did; a chart-only repaint (a hover, a legend, a splitter) leaves it alone. Rule 4: over 160 rows only the rows in view
+    (and a margin) are drawn. UI_TABLES_LAYOUT T1: the width left over goes into equal gaps (again after a resize). */
 export function table<R>(x: XV, box: HTMLElement, o: XTableOpts<R>) {
+  const prev = (box as any).__xt as XTable | undefined;
+  if (x.chartOnly && prev && prev.id === o.id) return prev;
   const keys = (x.sorts[o.id] = x.sorts[o.id] || []);
   const all = o.rows(), rows = o.nosort ? all : M.sortBy([...all], keys, o.def);
   const shown = o.search && x.q ? rows.filter(r => o.search!(r).toUpperCase().includes(x.q)) : rows;
   const lab = (c: XCol<R>) => (typeof c.label === 'function' ? c.label() : c.label);
-  const widths = o.cols.map((c, i) => (c.hidden ? 0 : Math.max(c.w, Math.ceil(headW(lab(c))) + 20 + (i === 0 || i === o.cols.length - 1 ? 8 : 0) + (o.nosort ? 0 : 22))));
+  // a header's need: its longest line, the cell's padding and the sort mark; the column's first width also its definition's
+  const need = o.cols.map((c, i) => (c.hidden ? 0 : Math.ceil(headW(lab(c))) + 20 + (i === 0 || i === o.cols.length - 1 ? 8 : 0) + (o.nosort ? 0 : 22)));
+  const widths = o.cols.map((c, i) => (c.hidden ? 0 : Math.max(c.w, need[i])));
   const th = (c: XCol<R>) => (c.hidden ? `<th class="hid" aria-hidden="true"></th>` : o.nosort ? `<th class="${c.l ? 'l' : ''}">${lab(c)}</th>` : sortTh(M.sortKeys(keys, o.def), c.k, lab(c), `${c.l ? 'l' : ''}${c.hot?.() ? ' hot' : ''}`, '', { def: o.def }));
   const tr = (r: R, ft = false) => `<tr${ft ? '' : ` data-k="${esc(o.key(r))}" tabindex="0" class="ck${o.on?.(r) ? ' on' : ''}"`}>${o.cols.map(c => (c.hidden ? '<td class="hid"></td>' : c.html(r))).join('')}</tr>`;
-  const keep = box.querySelector('.xv-tsc') as HTMLElement | null, top = keep ? keep.scrollTop : box.scrollTop;
-  box.innerHTML = `<table class="tbl padat xv-t ${o.cls || ''}"><colgroup>${widths.map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${o.cols.map(th).join('')}</tr></thead><tbody>${
-    shown.map(r => tr(r)).join('') || `<tr><td class="l xv-empty" colspan="${o.cols.length}">${esc(o.empty ? o.empty() : W.win.noRows)}</td></tr>`}</tbody>${o.foot ? `<tfoot>${o.foot().map(r => tr(r, true)).join('')}</tfoot>` : ''}</table>`;
+  const head = `<tr>${o.cols.map(th).join('')}</tr>`, cls = `tbl padat xv-t ${o.cls || ''}`, foot = o.foot ? o.foot().map(r => tr(r, true)).join('') : '';
+  const ks = shown.map(r => o.key(r)), html = shown.map(r => tr(r)), empty = `<tr><td class="l xv-empty" colspan="${o.cols.length}">${esc(o.empty ? o.empty() : W.win.noRows)}</td></tr>`;
+  const t: XTable = prev && prev.id === o.id && box.contains(prev.el) ? prev : { id: o.id, el: null as any, head: '', foot: '', cls: '', keys: [], html: [], i0: 0, i1: -1, rh: 36, widths: [], shown: [], reveal: () => {}, regap: () => {}, redraw: () => {}, o: null as any };
+  t.o = o as XTableOpts; t.shown = shown;
+  const virt = html.length > VIRT();
+  const range = () => { if (!virt) return [0, html.length - 1]; const top = box.scrollTop, hh = (t.el.tHead as HTMLElement)?.offsetHeight || 40, vh = box.clientHeight || 600;
+    const a = Math.max(0, Math.floor((top - hh) / t.rh) - VMARGIN), b = Math.min(html.length - 1, Math.ceil((top + vh) / t.rh) + VMARGIN); return [a, b] };
+  const body = () => { const tb = t.el.tBodies[0]; if (!html.length) { tb.innerHTML = empty; t.i0 = 0; t.i1 = -1; return }
+    const [a, b] = range(); t.i0 = a; t.i1 = b;
+    tb.innerHTML = (virt && a > 0 ? `<tr class="xv-vsp" aria-hidden="true"><td colspan="${o.cols.length}" style="height:${a * t.rh}px;padding:0;border:0"></td></tr>` : '') + html.slice(a, b + 1).join('')
+      + (virt && b < html.length - 1 ? `<tr class="xv-vsp" aria-hidden="true"><td colspan="${o.cols.length}" style="height:${(html.length - 1 - b) * t.rh}px;padding:0;border:0"></td></tr>` : '') };
+  const top = box.scrollTop;
+  if (!t.el || t.head !== head || t.cls !== cls || t.widths.join() !== widths.join()) {
+    box.innerHTML = `<table class="${cls}"><colgroup>${widths.map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead>${head}</thead><tbody></tbody>${o.foot ? `<tfoot>${foot}</tfoot>` : ''}</table>`;
+    t.el = box.firstElementChild as HTMLTableElement; t.head = head; t.cls = cls; t.widths = widths; t.foot = foot; t.keys = []; t.html = [];
+    if (!o.nosort) sortWire(box, keys, k => { x.sorts[o.id] = k; x.draw() }, { def: o.def, text: k => !!o.cols.find(c => c.k === k)?.txt, sel: 'th[data-k]' });
+  }
+  if (t.foot !== foot) { const tf = t.el.tFoot; if (tf) tf.innerHTML = foot; t.foot = foot }
+  let changed = false;
+  if (virt || t.keys.join('\u0001') !== ks.join('\u0001')) { body(); changed = true }
+  else { const tb = t.el.tBodies[0]; for (let i = 0; i < html.length; i++) if (t.html[i] !== html[i]) { const old = tb.rows[i]; if (old) { old.insertAdjacentHTML('afterend', html[i]); old.remove() } changed = true } if (!html.length && !tb.rows.length) tb.innerHTML = empty }
+  t.keys = ks; t.html = html;
   box.scrollTop = top;
-  if (o.note) { const t = sortLine(keys, k => (o.cols.find(c => c.k === k)?.name || lab(o.cols.find(c => c.k === k) as XCol<R>) || k).replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/­/g, '')); o.note.innerHTML = t; o.note.hidden = !t; $$('.rsr', o.note).forEach(b => (b.onclick = e => { e.stopPropagation(); x.sorts[o.id] = []; x.draw() })) }
-  if (!o.nosort) sortWire(box, keys, k => { x.sorts[o.id] = k; x.draw() }, { def: o.def, text: k => !!o.cols.find(c => c.k === k)?.txt, sel: 'th[data-k]' });
-  $$('tbody tr[data-k]', box).forEach(r => {
-    r.onclick = e => { const cell = (e.target as Element).closest('td[data-c]') as HTMLElement | null; if ((e.target as Element).closest('[data-term]')) return; o.onRow?.(r.dataset.k as string, e, cell ? cell.dataset.c as string : null) };
-    r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); o.onRow?.(r.dataset.k as string, e, null) }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); ((e.key === 'ArrowDown' ? r.nextElementSibling : r.previousElementSibling) as HTMLElement | null)?.focus() } };
-    if (o.onPeek) { r.onmouseenter = () => o.onPeek!(r.dataset.k as string); r.onmouseleave = () => o.onPeek!(null) }
-  });
-  $$('[data-term]', box).forEach(bt => (bt.onclick = e => { e.stopPropagation(); x.c.terminal(bt.dataset.term as string) }));
-  return { shown, reveal: (k: string) => (box.querySelector(`tr[data-k="${CSS.escape(k)}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }) };
+  if (!(box as any).__xt) {
+    // the rows' handlers are delegated to the box (the rows come and go), reading the table's latest options
+    box.onclick = e => { const tt = (box as any).__xt as XTable, el = e.target as Element, bt = el.closest('[data-term]') as HTMLElement | null;
+      if (bt) { e.stopPropagation(); x.c.terminal(bt.dataset.term as string); return }
+      const r = el.closest('tbody tr[data-k]') as HTMLElement | null; if (!r) return; const cell = el.closest('td[data-c]') as HTMLElement | null; tt.o.onRow?.(r.dataset.k as string, e, cell ? (cell.dataset.c as string) : null) };
+    box.onkeydown = e => { const tt = (box as any).__xt as XTable, r = (e.target as Element).closest('tbody tr[data-k]') as HTMLElement | null; if (!r || e.target !== r) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tt.o.onRow?.(r.dataset.k as string, e, null) }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const i = tt.keys.indexOf(r.dataset.k as string) + (e.key === 'ArrowDown' ? 1 : -1); if (i >= 0 && i < tt.keys.length) { tt.reveal(tt.keys[i]); (box.querySelector(`tr[data-k="${CSS.escape(tt.keys[i])}"]`) as HTMLElement | null)?.focus() } } };
+    let peek: string | null = null;
+    box.onmouseover = e => { const tt = (box as any).__xt as XTable; if (!tt.o.onPeek) return; const r = (e.target as Element).closest('tbody tr[data-k]') as HTMLElement | null, k = r ? (r.dataset.k as string) : null; if (k !== peek) { peek = k; tt.o.onPeek(k) } };
+    box.onmouseleave = () => { const tt = (box as any).__xt as XTable; if (peek !== null && tt.o.onPeek) { peek = null; tt.o.onPeek(null) } };
+    let raf = 0;
+    box.addEventListener('scroll', () => { const tt = (box as any).__xt as XTable; if (!tt.virt || raf) return; raf = requestAnimationFrame(() => { raf = 0; tt.redraw() }) }, { passive: true });
+  }
+  t.virt = virt;
+  t.redraw = () => { const [a, b] = range(); if (a !== t.i0 || b !== t.i1) { const s = box.scrollTop; body(); box.scrollTop = s } };
+  t.reveal = (k: string) => { const i = t.keys.indexOf(k); if (i < 0) return; if (virt) { const hh = (t.el.tHead as HTMLElement)?.offsetHeight || 40, y = hh + i * t.rh; if (y < box.scrollTop + hh || y + t.rh > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, y - box.clientHeight / 2); t.redraw() }
+    (box.querySelector(`tr[data-k="${CSS.escape(k)}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }) };
+  // T1: the slack of a table narrower than its box goes into equal gaps (measured on the drawn rows: their text, not their cells)
+  t.regap = () => {
+    // the columns' natural widths (their header's need, their widest cell), then the box's slack into equal gaps
+    const cols = [...t.el.querySelectorAll(':scope > colgroup > col')] as HTMLElement[], W0 = box.clientWidth;
+    if (!W0 || !cols.length) return;
+    const vis = o.cols.map((c, i) => [c, i] as const).filter(([c]) => !c.hidden);
+    const body = [...t.el.tBodies[0].rows].filter(r => !r.classList.contains('xv-vsp') && r.cells.length === o.cols.length).slice(0, 120), foot = t.el.tFoot ? [...t.el.tFoot.rows] : [];
+    if (!body.length) return;
+    // the window may still be scaling in as it opens: the text is measured in the table's own pixels
+    const sc = t.el.getBoundingClientRect().width / (t.el.offsetWidth || 1) || 1, tw = (el: Element) => textWidth(el) / sc;
+    const cs = vis.map(([, i]) => getComputedStyle(body[0].cells[i])), pl = cs.map(q => parseFloat(q.paddingLeft) || 0), pr = cs.map(q => parseFloat(q.paddingRight) || 0);
+    const med = vis.map(([, i]) => { const v = body.map(r => tw(r.cells[i])).sort((a, b) => a - b); return v.length % 2 ? v[v.length >> 1] : (v[(v.length >> 1) - 1] + v[v.length >> 1]) / 2 });
+    // each cell with its own padding (a tree's industry rows are indented more than its sector rows)
+    const padOf = new Map<string, number>(), pad = (c: HTMLTableCellElement) => { const k = c.className; let v = padOf.get(k); if (v == null) { const q = getComputedStyle(c); v = (parseFloat(q.paddingLeft) || 0) + (parseFloat(q.paddingRight) || 0); padOf.set(k, v) } return v };
+    const all = [...body, ...foot].filter(r => r.cells.length === o.cols.length);
+    const base = vis.map(([, i]) => Math.ceil(Math.max(need[i], Math.max(...all.map(r => tw(r.cells[i]) + pad(r.cells[i]))) + 1)));
+    const left = vis.map(([c]) => !!c.l), sum = base.reduce((q, v) => q + v, 0);
+    t.nat = sum; t.need = equalWidth(base, med, left, pl, pr); t.el.dataset.eq = W0 + 0.5 >= t.need ? '1' : '0';            // whether equal gaps fit (the look check reads it)
+    const ex = W0 - sum > 0.5 ? gapExtrasLR(base, med, left, W0 - sum, pl, pr) : base.map(() => 0);
+    vis.forEach(([, i], j) => (cols[i].style.width = (base[j] + ex[j]).toFixed(1) + 'px'));
+    t.el.style.width = Math.max(sum, Math.min(W0, sum + ex.reduce((q, v) => q + v, 0))).toFixed(1) + 'px';
+  };
+  if (changed || !(box as any).__xt) requestAnimationFrame(() => { if (t.el.isConnected) { const r0 = t.el.tBodies[0].rows[virt && t.i0 > 0 ? 1 : 0] as HTMLElement | undefined; if (r0 && r0.offsetHeight) t.rh = r0.offsetHeight; t.regap() } });
+  box.toggleAttribute('data-foot', !!o.foot); (box as any).__xt = t; x.tables.add(t);
+  if (o.note) { const tx = sortLine(keys, k => (o.cols.find(c => c.k === k)?.name || lab(o.cols.find(c => c.k === k) as XCol<R>) || k).replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/­/g, '')); if (o.note.innerHTML !== tx) { o.note.innerHTML = tx; o.note.hidden = !tx; $$('.rsr', o.note).forEach(bb => (bb.onclick = e => { e.stopPropagation(); x.sorts[o.id] = []; x.draw() })) } }
+  return t;
 }
+export interface XTable { need?: number; nat?: number; id: string; el: HTMLTableElement; head: string; foot: string; cls: string; keys: string[]; html: string[]; i0: number; i1: number; rh: number; widths: number[]; shown: any[]; virt?: boolean; o: XTableOpts; reveal(k: string): void; regap(): void; redraw(): void }
 /* cells */
 export const tdNum = (v: N | undefined, f: (v: number) => string, tone = true) => `<td class="${tone && fin(v) ? M.clsText(v, f(v)) : ''}">${fin(v) ? esc(f(v)) : '—'}</td>`;
 export const tdText = (t: string, cls = 'l') => `<td class="${cls}">${t}</td>`;
@@ -396,7 +541,9 @@ export function treemap(x: XV, box: HTMLElement, o: { id: string; key: string; a
       s += '</g>' }
     for (const g of o.groups()) { const x0 = X(g.x), y0 = Y(g.y), w = X(g.x + g.w) - x0, h = Y(g.y + g.h) - y0, th = Y(g.y + g.top) - y0;
       s += `<rect x="${x0 + 0.5}" y="${y0 + 0.5}" width="${Math.max(0, w - 1)}" height="${Math.max(0, h - 1)}" fill="none" stroke="var(--surface)" stroke-width="3"/>`;
-      if (th > 10 && w > 40) s += `<text x="${x0 + 6}" y="${y0 + Math.min(13, th - 3)}" class="xv-gl${g.on ? ' on' : ''}" opacity="${g.dim ? 0.4 : 1}">${esc(g.n)}</text>` }
+      // the group's name on as many lines as its band holds (the layout sizes the band for them: MX2-9), never past its edge
+      if (th > 10 && w > 30) { const ls = wrapText(g.n, w - 12, Math.max(1, Math.floor((th - 3) / 13)));
+        s += `<text class="xv-gl${g.on ? ' on' : ''}" opacity="${g.dim ? 0.4 : 1}" data-gw="${(w - 12).toFixed(1)}">${ls.map((l, i) => `<tspan x="${x0 + 6}" y="${y0 + 12 + 13 * i}">${esc(l)}</tspan>`).join('')}</text>` } }
     box.querySelector(':scope > svg')?.remove();
     box.insertAdjacentHTML('afterbegin', `<svg width="${Wd}" height="${H}" aria-hidden="true">${s}</svg>`);
   };
