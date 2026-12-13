@@ -83,7 +83,7 @@ export const rotA: Card = {
       // W4 (handoff v2 1B): the map draws for its zoom window, kept per card and per window until the date, the tail or
       // the readings change. A corner names the quadrant it lies in, so a zoomed window never names a quadrant it does not show
       scatter(box, { id: 'rot' + (c.win ? ':w' : ''), key: `${K}|${TW}|${T.map(t => t.nm + ':' + t.p.map(p => p[0] + ',' + p[1]).join(' ')).join(';')}`, F, plot: { L, R, T: Tp, B }, xBase: B + 16,
-        fx: v => v.toFixed(2), fy: v => v.toFixed(2), draw: (z, full) => {
+        fx: v => v.toFixed(2), fy: v => v.toFixed(2), sel: () => { const t = T.find(q => q.nm === S.pin); if (!t || sel.length) return null; const l = LST(t); return { x: l[0], y: l[1] } }, draw: (z, full) => {
       const X = (v: number) => L + ((v - z.x0) / (z.x1 - z.x0)) * (R - L), Y = (v: number) => B - ((v - z.y0) / (z.y1 - z.y0)) * (B - Tp);
       const cx = Math.max(L, Math.min(R, X(100))), cy = Math.max(Tp, Math.min(B, Y(100))), clip = plotClip({ L, R, T: Tp, B });
       const qOf = (x: number, y: number): M.Quad => (x >= 100 ? (y >= 100 ? 'Leading' : 'Weakening') : y >= 100 ? 'Improving' : 'Lagging'), named = new Set<string>();
@@ -404,7 +404,7 @@ export const rotC: Card = {
       // benchmark or the stocks' values change. At full view a stock beyond the axis range stays hollow at the edge; in a
       // zoomed window only the stocks inside it are drawn (the window is a view, never a filter: the table keeps them all)
       scatter(box, { id: 'rq' + (c.win ? ':w' : ''), key: `${nm}|${S.rotBm}|${st.map(x => x.t + x.x + ',' + x.y).join(';')}`, F, plot: { L, R, T, B }, xBase: B + 18,
-        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), draw: (z, full) => {
+        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), sel: () => { const q = S.rqT ? st.find(x => x.t === S.rqT) : null; return q ? { x: q.x, y: q.y } : null }, draw: (z, full) => {
       const { x0, x1, y0, y1 } = z, inW = (q: typeof st[0]) => q.x >= x0 - 1e-9 && q.x <= x1 + 1e-9 && q.y >= y0 - 1e-9 && q.y <= y1 + 1e-9;
       const vis = full ? st : st.filter(inW), rsBox = { l: R - 96, t: T, r: R, b: T + 30 };
       // the dots' band: the whole plot, or the plot less a 14 px strip (and the largest dot's radius) at its top and bottom,

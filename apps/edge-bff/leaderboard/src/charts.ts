@@ -4,7 +4,7 @@
    box and Reset zoom; the per-session charts of Participants and Nego + Cash zoom their sessions as every EDGE date chart
    (D-24 made p1 and b1 alike; C1207-E02: both now hover and zoom, the wheel zooms only inside the chart). A selection
    redraws only the selected stock's layer (PAGE_PERFORMANCE rule 3). */
-import { atAxis, axHover, wheelFactor, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { atAxis, axHover, chase, reducedMotion, wheelZoom, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
 import { cls, dDay, dShort, esc, fin, MINUS, rp, rpAxis } from './fmt.ts';
 import { legendHtml, wireLegend, type LegendItem } from '../../shared/legend.ts';
 import { squarify } from './model.ts';
@@ -376,7 +376,9 @@ export const distsSelect = () => { for (const [el, f] of [...DISTS]) { if (!el.i
       ticker and rank as a chip on the rank axis below the plot (no label above the plot).
     - A click selects the stock (its row in the window's table follows, T6): its dashed line and both chips stay; a drag
       picks a range of ranks for the table. */
-const DISTZ = new WeakMap<HTMLElement, { n: number; z0: number; z1: number }>();
+/* the rank chart's window per host, kept across its drawings, with its glide (C15): t0/t1 where the zoom goes, `paint` the
+   latest drawing's */
+const DISTZ = new WeakMap<HTMLElement, { n: number; z0: number; z1: number; t0?: number; t1?: number; raf?: number; last?: number; paint?: () => void }>();
 let DUID = 0;
 export function drawDist(host: HTMLElement, o: DistSpec) {
   host.innerHTML = '';
@@ -440,17 +442,33 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
   };
   svg.onpointerup = e => { const i = at(e); if (down !== null) { if (moved) o.range(Math.min(i, down), Math.max(i, down)); else o.pick(o.rows[i].t) } down = null; dr.setAttribute('visibility', 'hidden') };
   svg.onpointerleave = () => { if (down === null) { ax.hide(); mark(selI()) } };
+  /* C15 (smooth, the user 2026-12-13): the window glides to where the wheel or a reset sends it; each turn of the wheel adds
+     to that target, so a fast wheel zooms as far as its turns */
+  Z.paint = () => paint();
+  const step = () => {
+    Z.raf = 0; const t = performance.now(), dt = Math.min(64, Math.max(1, t - (Z.last ?? t))); Z.last = t;
+    if (Z.t0 === undefined || Z.t1 === undefined) return;
+    Z.z0 = chase(Z.z0, Z.t0, dt); Z.z1 = chase(Z.z1, Z.t1, dt);
+    const tol = (Z.t1 - Z.t0) * 1e-4, done = Math.abs(Z.z0 - Z.t0) < tol && Math.abs(Z.z1 - Z.t1) < tol;
+    if (done) { Z.z0 = Z.t0; Z.z1 = Z.t1; Z.t0 = Z.t1 = undefined; delete host.dataset.glide; host.dispatchEvent(new Event('glideend', { bubbles: true })) }
+    Z.paint?.();
+    if (!done) Z.raf = requestAnimationFrame(step);
+  };
+  const glide = (a: number, b: number) => {
+    if (reducedMotion()) { Z.z0 = a; Z.z1 = b; Z.t0 = Z.t1 = undefined; paint(); return }
+    Z.t0 = a; Z.t1 = b; host.dataset.glide = '1'; if (!Z.raf) { Z.last = performance.now(); Z.raf = requestAnimationFrame(step) }
+  };
   // the wheel zooms the ranks at the pointer (C2); the page never scrolls with it
   svg.addEventListener('wheel', e => {
     e.preventDefault();
-    const b = svg.getBoundingClientRect(), fr = Math.max(0, Math.min(1, (e.clientX - b.left - L) / iw)), span = Z.z1 - Z.z0;
-    const ns = Math.max(MIN, Math.min(n, span * wheelFactor(e))), c = Z.z0 + fr * span;
-    Z.z0 = c - fr * ns; Z.z1 = Z.z0 + ns;
-    if (Z.z0 < 0) { Z.z1 -= Z.z0; Z.z0 = 0 } if (Z.z1 > n) { Z.z0 = Math.max(0, Z.z0 - (Z.z1 - n)); Z.z1 = n }
-    paint(); hover(at(e), e.clientY - b.top);
+    const b = svg.getBoundingClientRect(), fr = Math.max(0, Math.min(1, (e.clientX - b.left - L) / iw)), a0 = Z.t0 ?? Z.z0, a1 = Z.t1 ?? Z.z1, span = a1 - a0;
+    const ns = Math.max(MIN, Math.min(n, span * wheelZoom(e))), c = a0 + fr * span;
+    let t0 = c - fr * ns, t1 = t0 + ns;
+    if (t0 < 0) { t1 -= t0; t0 = 0 } if (t1 > n) { t0 = Math.max(0, t0 - (t1 - n)); t1 = n }
+    glide(t0, t1); hover(at(e), e.clientY - b.top);
   }, { passive: false });
   // C5: the reset control, or a double-click on the rank axis, gives the whole universe back
-  const home = () => { Z.z0 = 0; Z.z1 = n; paint() };
+  const home = () => glide(0, n);
   rst.onclick = e => { e.stopPropagation(); home() };
   svg.addEventListener('dblclick', e => { if (e.clientY - svg.getBoundingClientRect().top > T + ih) home() });
   paint();

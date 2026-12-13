@@ -893,14 +893,16 @@ const UDT = (p, sel, joint = false) => p.evaluate(([sel, joint]) => { const mid 
     // the list box's bottom border is not a row's room: rows are read against its inner bottom
     const sc = t.closest('.ir-tscroll, .pw-scroll'), sr = sc.getBoundingClientRect(), ib = sr.bottom - (parseFloat(getComputedStyle(sc).borderBottomWidth) || 0), last = [...t.tBodies[0].rows].map(x => x.getBoundingClientRect()).filter(x => x.top < ib - 1).at(-1);
     out.push({ med, spread:med.length > 1 ? +(Math.max(...med) - Math.min(...med)).toFixed(1) : 0, cut:last ? +(last.bottom - ib).toFixed(1) : 0 }) } return out }, [sel, joint]);
+/* C15 smooth (shared/chart-zoom.ts): a zoom, a reset and a double-click glide; read once no chart says it still glides */
+const glideDone = p => p.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout:4000 }).then(() => p.waitForTimeout(60), () => {});
 const yDrag = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(), pl = (await p.evaluate(h => document.querySelector(h).dataset.plot, host)).split(',').map(Number);
   const ticks = () => p.evaluate(h => [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent).join(' '), host);
   const ax = sb.x + pl[0] - 12, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();
   await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); const t1 = await ticks();
   await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay - 140, { steps:8 }); await p.mouse.up(); const t2 = await ticks();
-  await p.mouse.dblclick(ax, ay); await p.waitForTimeout(150); return [t0, t1, t2, await ticks()] };
+  await p.mouse.dblclick(ax, ay); await p.waitForTimeout(150); await glideDone(p); return [t0, t1, t2, await ticks()] };
 const zoomIn = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(); await p.mouse.move(sb.x + sb.width * .55, sb.y + sb.height * .45);
-  for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(60) } await p.waitForTimeout(250) };
+  for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(60) } await p.waitForTimeout(250); await glideDone(p) };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud188 ' + nm + ' ' + e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '0') } });
@@ -943,7 +945,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
       return { shown:!!b && !b.hidden, icon:!!b?.querySelector('svg'), overName:!!br && q.some(r => r.left < br.right && r.right > br.left && r.top < br.bottom && r.bottom > br.top), abovePlot:br ? +(sr.top + pl[2] - br.bottom).toFixed(1) : null } }, host);
     U['z_' + k] = z;
     check(`UD188 ${k} zoom (${nm}): the refresh icon shows${k === 'fd' ? ', above the map, over no quadrant name' : ''}`, z.shown && z.icon && !z.overName && (k !== 'fd' || z.abovePlot >= 0), z);
-    await p.evaluate(h => document.querySelector(h + ' > .zrs').click(), host); await p.waitForTimeout(200);
+    await p.evaluate(h => document.querySelector(h + ' > .zrs').click(), host); await p.waitForTimeout(200); await glideDone(p);
     U['back_' + k] = await p.evaluate(h => document.querySelector(h + ' > .zrs').hidden, host);
     check(`UD188 ${k} refresh (${nm}): the icon gives the chart's view back and hides`, U['back_' + k], U['back_' + k]);
   }

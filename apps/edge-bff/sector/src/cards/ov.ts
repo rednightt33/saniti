@@ -129,7 +129,7 @@ export const mmCard: Card = {
       // W4 (handoff v2 1B): the chart draws for its zoom window; the window is kept per card and per window until the
       // horizons, the sectors or their values change
       scatter(box, { id: 'mm' + (c.win ? ':w' : ''), key: `${S.mmX}|${S.mmY}|${pts.map(p => p.f + p.x + ',' + p.y).join(';')}`, F, plot: { L, R, T, B: H - B },
-        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), draw: (z, full) => {
+        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), sel: () => { const q = pts.find(p => p.f === S.pin); return q ? { x: q.x, y: q.y } : null }, draw: (z, full) => {
       const { x0, x1, y0, y1 } = z;
       const X = (v: number) => L + ((v - x0) / (x1 - x0)) * (R - L), Y = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
       const ytk = axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 5)), xtk = axisTicks(x0, x1, Wd < 360 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 360 ? 3 : 5));

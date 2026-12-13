@@ -21032,6 +21032,51 @@ N1-N12 dan `fling_check.mjs` (toleransi kini setengah lebar candle) dengan data 
 live tidak berubah (`37ef9a05`). Diuji oleh pembuatnya saja (RECHECK.md, baris `feature/terminal-smooth-nav`). Pertanyaan
 terbuka ke user: klik 2x di area chart tetap memperbesar panel, atau diganti menjadi reset tampilan seperti panduan.
 
+## EXEC-SMOOTH-ALL — interaksi smooth untuk semua chart EDGE, opsi 2 jadi standar, heatmap Breadth seperti Sector × horizon (go user 2026-12-13)
+
+**Asal (user 2026-12-13, verbatim):** "Ini sudah alright, masukan ke page interaction MD.. juga untuk selected state opsi 2
+untuk scatterplot tadi juga masukan. lalu untuk modul terminal, seluruh panel sebelah kanan yang sifatnya chart, both
+expandable dan non bisa tambah interaksi ini? kita sebut interaksi ini smooth. Smooth ditambahkan juga pada: modul overview:
+1. setor performance --> tambah smooth dan page interaction zoom 2. % above EMA --> tambah smoth; module sector analysis
+tab: overview 1. panel cumulative return 2. panel horizon vs horizon; tab: relative strength 1. stocks; tab: rotation 1.
+rotation map 2. stock momentium quadrant; tab: pair matrix 1. health/ property; tab: breadh 1.brewadh vs price; module
+broker P&L --> semua chart; module leader board semua both expandable panel dan non expandable panel yang chart2nya fall
+sepert pada SS B; SS1 tidak ada grid horizontal putih, yang ada hanya horizontal grid putih. Rapihkan; feel free to confirm
+before proceed".
+
+**Jawaban user atas pertanyaan konfirmasi (2026-12-13, verbatim):** "1A 2A 3 - buat seperti module sector analysis - tab
+overview - panel sector x horizon 4A - leave as is seperti sekarang":
+- 1A: smooth (C15) dan selected state scatter opsi 2 (C6a) menjadi aturan standar CHART_INTERACTIONS.md untuk setiap chart
+  yang cocok; chart baru wajib ikut.
+- 2A: smooth dipasang di modul zoom bersama (`apps/edge-bff/shared/chart-zoom.ts`), sehingga setiap chart yang memakainya
+  ikut (termasuk yang tidak disebut); Overview Sector Performance mendapat zoom halaman lebih dulu; chart peringkat
+  Leaderboard (zoom sendiri) dan chart "Close and avg cost" Broker P&L (lightweight-charts, modul Terminal dipindah ke
+  folder bersama) ikut.
+- 3: tabel heatmap Breadth dibuat seperti panel Sector × horizon di tab Overview (sel berupa kotak membulat dengan jarak
+  putih yang rata ke semua arah).
+- 4A: klik 2x di area chart Terminal tetap memperbesar panel.
+
+**Yang dibangun (commit `8404d989`):** smooth di `shared/chart-zoom.ts` (zoom, kotak Ctrl, Reset dan klik 2x sumbu
+meluncur; lemparan meluncur; satu animasi per jendela tampilan, dibawa ke kotak baru saat kartu digambar ulang;
+`data-glide` selama bergerak); `shared/smooth-nav.ts` (dipindah dari Terminal) untuk "Close and avg cost" Broker P&L;
+zoom halaman + smooth di Overview Sector Performance; chart peringkat Leaderboard meluncur; opsi 2 di scatter Sector
+(Momentum, Rotation map, Stock momentum quadrant) dan jendela Foreign × Domestic Terminal; heatmap Breadth berbentuk kotak
+(UI_TABLES_LAYOUT T10); CHART_INTERACTIONS C15 dan C6a sebagai standar.
+
+**Cek (oleh pembuatnya):** unit test semua modul (Sector 154, Overview 28, Leaderboard 97, Broker P&L 171, Terminal 1331);
+look check Sector (zoom_hover 5 termasuk langkah C15 baru, select_hover, check1-3, round2, v11), Overview (select_hover
+dengan zoom Sector Performance, map_select), Leaderboard 44, Broker P&L 116; Terminal smooth_nav N1-N12, fling_check,
+look_check11 174 lulus (satu gagal dan berhenti di titik yang sama dengan build tanpa perubahan: data uji tanpa panel
+Broker inventory); jendela Foreign × Domestic dengan data beta (opsi 2 terukur).
+
+**Sumbu nilai setelah zoom (user 2026-12-13):** "Salah satu lagi ... alpha frequency analyzer ... Ketika saya zoom in, alpha
+frequency analyzer takes time untuk display high of the bar chart. Apakah memang visual ini karna smooth ini?" Jawaban: ya,
+sumbu nilai otomatis menyempit pelan (160 ms, angka panduan) sehingga batang panel indikator ±1,2 detik baru penuh (diukur di
+mockup `EDGE_mockup_axis_ABC.html`: 0 beta ±1.230 ms, A ±545, B ±545, C ±310). Pilihan user: **"B"** (cepat ke dua arah,
+50 ms): `shared/smooth-nav.ts` `Y_TAU_SHRINK` 160 → 50.
+
+**Status:** dibangun 2026-12-13 di branch; deploy beta menunggu konfirmasi user.
+
 ## EXEC-PG-EVICT — cache Postgres dibuang tiap 30 menit tanpa restart; restart terjadwal dimatikan; restart tidak memotong job (UD206, ERRORS M660, M443; go user 2026-12-12)
 
 **Kata user, 2026-12-12 (berurutan):** "Opsi 1, kenapa butuh cron tiap 30 menit dan butuh 1 lewat fungsi SQL? ...";
