@@ -23,7 +23,7 @@ import networkx as nx
 from scipy.stats import hypergeom
 warnings.filterwarnings('ignore')
 
-THETA = 0.01            # a seat's day state counts when its |net| is at least 1% of the day's traded value
+THETA = float(__import__('os').environ.get('MM_THETA', 0.005))   # a seat's day state counts when |net| >= this share of the day's value
 MIN_DAYS = 25           # a seat enters a window's test with at least this many B or S days
 FDR = 0.01
 
@@ -133,7 +133,46 @@ def behaviour(P, px, G):
         'timing': x.rolling(20).sum().corr(rng),                                            # < 0: buys low in the range, sells high
         'lot_per_trade': ((bl + sl) / gf) / (alll / allf) if gf else np.nan,                # against the stock's average
         'rp_for_1pct_bn': (0.01 / b) * adv.median() / 1e9 if b and b > 0 else np.nan,      # Rupiah (bn) of net that moves 1%
+        # on the days the group pulls (net >= 2% of the day's value and the price rises): Rupiah and lots per 1% rise
+        'pull_rp_per_1pct_bn': (n / (r * 100))[(x >= 0.02) & (r > 0.002)].median() / 1e9 if ((x >= 0.02) & (r > 0.002)).sum() >= 5 else np.nan,
+        'pull_lots_per_1pct': ((P['buy_lots'][g].sum(axis=1) - P['sell_lots'][g].sum(axis=1)) / (r * 100))[(x >= 0.02) & (r > 0.002)].median() if ((x >= 0.02) & (r > 0.002)).sum() >= 5 else np.nan,
+        'pull_days': int(((x >= 0.02) & (r > 0.002)).sum()),
+        # the share of the group's trading matched by its own other side the same day (volume made on both sides)
+        'two_sided': float(np.minimum(P['buy_value'][g].sum(axis=1), P['sell_value'][g].sum(axis=1)).sum() / ((bv + sv) / 2)) if bv + sv else np.nan,
+        'foreign_share': float((P['buy_value'][[s for s in g if s.endswith('-F')]].sum().sum() + P['sell_value'][[s for s in g if s.endswith('-F')]].sum().sum()) / (bv + sv)) if bv + sv else np.nan,
     }
+
+
+def role(b):
+    """a vocabulary label from the group's own measures (no broker names): heuristic, for reading only"""
+    if not b: return '-'
+    if b['lot_per_trade'] < 0.8 and b['spread'] < 0: return 'retail herd'
+    if b['foreign_share'] >= 0.6: return 'foreign institutional'
+    if b['lot_per_trade'] >= 1.3 and b['foreign_share'] < 0.4: return 'domestic large player'
+    return 'mixed'
+
+
+def rolling_pct(s, n=250):
+    a = s.values; out = np.full(len(a), np.nan)
+    for i in range(40, len(a)):
+        w = a[max(0, i - n):i]; w = w[~np.isnan(w)]
+        if len(w) >= 40 and not np.isnan(a[i]): out[i] = (w < a[i]).mean()
+    return pd.Series(out, index=s.index)
+
+
+def phases(P, px, g):
+    """each day's phase of one group, from data up to that day only: ACC (the group's 20-session net in the top 30% of
+    its own past, price up at most 5%), MARKUP (price up 10%+ over 20 sessions while the group is not selling), DIST
+    (the group's 20-session net in its bottom 30%, net selling, price in the top 40% of its 120-session range)"""
+    V = P['V']; n = P['net'][[s for s in g if s in P['net'].columns]].sum(axis=1)
+    adv = V.rolling(20, min_periods=10).mean().shift(1); f = n.rolling(20, min_periods=10).sum() / adv
+    pf = rolling_pct(f); c = px.close.reindex(V.index).ffill(); r20 = c.pct_change(20)
+    lo, hi = c.rolling(120, min_periods=40).min(), c.rolling(120, min_periods=40).max(); rng = (c - lo) / (hi - lo)
+    ph = pd.Series('', index=V.index)
+    ph[(pf >= 0.7) & (f > 0) & (r20 <= 0.05)] = 'ACC'
+    ph[(r20 >= 0.10) & (f >= 0)] = 'MARKUP'
+    ph[(pf <= 0.3) & (f < 0) & (rng >= 0.6)] = 'DIST'
+    return ph
 
 
 def plant(P, rng, a, p, joint=True, n=3):
