@@ -16,6 +16,8 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** C15: a chart's zoom and throw glide; wait until its host says the glide stopped (data-glide, shared/chart-zoom.ts) */
+const settle = (page, sel) => page.waitForFunction(s => !document.querySelector(s)?.dataset.glide, sel, { timeout: 4000 }).then(() => page.waitForTimeout(40), () => {});
 const here = fileURLToPath(new URL('.', import.meta.url)), app = join(here, '..', '..');
 const playwright = (() => {
   for (const f of [process.env.PLAYWRIGHT_MODULE_DIR, '/opt/node-tools/node_modules', import.meta.url].filter(Boolean)) {
@@ -87,7 +89,7 @@ for (const w of [1440, 390]) for (const theme of ['light', 'dark']) {
       const s0 = await page.evaluate(() => scrollY), x0 = marks(c0, 'x'), y0 = JSON.stringify(c0.yl.map(t => t.t));
       await page.mouse.move((p.L + p.R) * 0.5, (p.T + p.B) / 2);
       for (let k = 0; k < 4; k++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(60) }
-      await page.waitForTimeout(150);
+      await settle(page, CV);                       // C15: the zoom glides; read once it has stopped (data-glide)
       let c = await layer(page);
       if (marks(c, 'x') === x0) bad.push('the wheel did not zoom the dates');
       if (JSON.stringify(c.yl.map(t => t.t)) !== y0) bad.push('the wheel changed the value axis');
@@ -95,12 +97,12 @@ for (const w of [1440, 390]) for (const theme of ['light', 'dark']) {
       if (!c.rs) bad.push('no Reset zoom after zooming');
       if (SHOTS) await page.locator('.brp').screenshot({ path: join(SHOTS, `w4-above-ema-zoomed-${theme}.png`) });
       const xs = marks(c, 'x');
-      await page.keyboard.down('Shift'); await page.mouse.wheel(0, -120); await page.keyboard.up('Shift'); await page.waitForTimeout(150);
+      await page.keyboard.down('Shift'); await page.mouse.wheel(0, -120); await page.keyboard.up('Shift'); await settle(page, CV);
       if (marks(await layer(page), 'x') === xs) bad.push('Shift + wheel did not move the dates');
       const xd = marks(await layer(page), 'x'), cx = (p.L + p.R) / 2, cy = (p.T + p.B) / 2;
-      await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 120, cy, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(150);
+      await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 120, cy, { steps: 8 }); await page.mouse.up(); await settle(page, CV);   // a throw glides on
       if (marks(await layer(page), 'x') === xd) bad.push('the drag did not pan');
-      await page.locator(`${CV} > .zrs`).click(); await page.waitForTimeout(150);
+      await page.locator(`${CV} > .zrs`).click(); await settle(page, CV);
       c = await layer(page);
       if (c.rs) bad.push('Reset zoom stays after a reset');
       if (marks(c, 'x') !== x0) bad.push('the dates after the reset differ');
@@ -112,7 +114,16 @@ for (const w of [1440, 390]) for (const theme of ['light', 'dark']) {
     if (sr) { await page.mouse.move(sr.x + sr.width * 0.5, sr.y + sr.height * 0.4); await page.waitForTimeout(80); const sl = await page.evaluate(() => { const g = document.querySelector('.secp .cv svg g.axh'), t = document.querySelector('.secp .cv .ctip');
         return { dash: g ? [...g.querySelectorAll('line')].map(l => l.getAttribute('stroke-dasharray')) : [], chips: g ? g.querySelectorAll('text').length : 0, tip: !!t && !t.hidden, zrs: !!document.querySelector('.secp .cv .zrs') } });
       if (sl.dash.length !== 2 || sl.dash.some(d => d !== '3 3') || sl.chips !== 2 || !sl.tip) bad.push(`Sector Performance hover is not C1: ${JSON.stringify(sl)}`);
-      if (sl.zrs) bad.push('Sector Performance has a zoom control (not asked)') }
+      /* the user 2026-12-13 ("setor performance --> tambah smooth dan page interaction zoom"): the wheel zooms its dates in a
+         glide and Reset zoom shows; Reset gives the whole period back */
+      if (w === 1440) {
+        const xs0 = await page.evaluate(() => [...document.querySelectorAll('.secp .cv svg text[data-ax="x"]')].map(t => t.textContent).join('|'));
+        for (let k = 0; k < 3; k++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(60) } await settle(page, '.secp .cv');
+        const z1 = await page.evaluate(() => ({ x: [...document.querySelectorAll('.secp .cv svg text[data-ax="x"]')].map(t => t.textContent).join('|'), rs: !!document.querySelector('.secp .cv > .zrs:not([hidden])') }));
+        if (z1.x === xs0 || !z1.rs) bad.push(`Sector Performance: the wheel did not zoom its dates with Reset zoom shown: ${JSON.stringify(z1)}`);
+        if (z1.rs) { await page.locator('.secp .cv > .zrs').click(); await settle(page, '.secp .cv');
+          if ((await page.evaluate(() => [...document.querySelectorAll('.secp .cv svg text[data-ax="x"]')].map(t => t.textContent).join('|'))) !== xs0) bad.push('Sector Performance: the dates after Reset zoom differ') }
+      } }
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bad.push('the page scrolls sideways');
     if (errs.length) bad.push('console: ' + errs.join(' | '));
     if (bad.length) throw new Error(bad.join('; '));

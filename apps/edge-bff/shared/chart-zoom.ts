@@ -124,8 +124,100 @@ function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButto
   b.style.right = (h.right - s.left - p.R + (above ? 0 : 4)) + 'px';
 }
 const isMouse = (e: PointerEvent) => e.pointerType !== 'touch';
-let lastWheel = 0;
-const throttled = () => { const now = Date.now(); if (now - lastWheel < 8) return true; lastWheel = now; return false };
+
+/* ===================== C15: smooth (the user 2026-12-12, the smooth navigation guide; 2026-12-13 "2A": every chart of this
+   module) ===================== */
+/** the guide's constants (taken from Coinglass' chart): the chase's time constant, the throw's friction per second, the
+    throw window after the last move, the speed (px/ms) under which a throw stops */
+export const SMOOTH = { TAU: 70, FRICTION: 4.5, THROW_MS: 80, STOP: 0.02 };
+/** the next value of a chase toward `to` after dt ms (exp(-dt/tau): the same feel at 60 Hz and at 144 Hz) */
+export const chase = (cur: number, to: number, dt: number, tau = SMOOTH.TAU) => cur + (to - cur) * (1 - Math.exp(-dt / tau));
+/** the wheel's zoom factor by how far it turned: a notch (100 px) 18 %, a trackpad's small steps in proportion, a pinch
+    (Ctrl + wheel) at a capped speed; down zooms out */
+export function wheelZoom(e: { deltaY: number; deltaX: number; deltaMode?: number; ctrlKey?: boolean }): number {
+  const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * u;
+  if (e.ctrlKey) return Math.exp(Math.max(-25, Math.min(25, d)) * 0.01);
+  return Math.pow(1.18, Math.max(-300, Math.min(300, d)) / 100);
+}
+/** the pixels a wheel moved sideways (Shift + wheel, a trackpad's swipe) */
+export const wheelPx = (e: { deltaY: number; deltaX: number; deltaMode?: number; shiftKey?: boolean }) =>
+  (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1) * (Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.shiftKey ? e.deltaX || e.deltaY : e.deltaY);
+export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+type Wd = Record<string, number | undefined>;
+/* one glide per chart host, kept across its redrawings (a binder runs again after every drawing): `z` the window it moves
+   (the binder's latest), `frame` draws it, `pan` moves it by pixels (a throw); `tgt` where a zoom goes, (vx, vy) a throw */
+interface Glide { host: HTMLElement; z(): Wd | null; frame(): void; pan(dx: number, dy: number): void; ref: unknown; raf: number; tgt: Wd | null; vx: number; vy: number; last: number }
+const glideOf = (host: any): Glide => host.__glide || (host.__glide = { host, z: () => null, frame: () => {}, pan: () => {}, ref: null, raf: 0, tgt: null, vx: 0, vy: 0, last: 0 });
+/* `data-glide` on the host while the window moves by itself (the browser checks wait for its end) */
+const moving = (g: Glide, on: boolean) => {
+  if (on) { g.host.dataset.glide = '1'; return }
+  if (!('glide' in g.host.dataset)) return;
+  delete g.host.dataset.glide; g.host.dispatchEvent(new Event('glideend', { bubbles: true }));     // a page may hold a layout change till then
+};
+/* one glide per window object: a card drawn again puts its chart in a new host while the old host's glide still runs on
+   the same window (scatterView/dateView keep it), and the two would pull it two ways for ever; the newest host owns it */
+const OWNER = new WeakMap<object, Glide>();
+const own = (g: Glide, z: unknown) => {
+  if (!z || typeof z !== 'object') return; const prev = OWNER.get(z); OWNER.set(z, g);
+  if (!prev || prev === g) return;
+  // the new host carries the glide on: its target and a throw's speed (a card drawn again mid-glide, e.g. its foot changed)
+  const tgt = prev.tgt, vx = prev.vx, vy = prev.vy; halt(prev);
+  if (tgt || vx || vy) { g.tgt = tgt; g.vx = vx; g.vy = vy; glideRun(g) }
+};
+const halt = (g: Glide) => { if (g.raf) cancelAnimationFrame(g.raf); g.raf = 0; g.tgt = null; g.vx = g.vy = 0; moving(g, false) };
+function glideStep(g: Glide) {
+  g.raf = 0; const t = performance.now(), dt = Math.min(64, Math.max(1, t - g.last)); g.last = t;
+  const z = g.z(); if (!z) { halt(g); return }
+  /* a host taken off the page pauses with its target and speed kept: the card drawn again binds a new host, which takes
+     them over (own); nothing runs while no host shows the chart */
+  if (!g.host.isConnected) { g.raf = 0; moving(g, false); return }
+  let busy = false;
+  if (g.tgt) {
+    let done = true;
+    for (const a of ['x', 'y', 'r']) {
+      const k0 = a + '0', k1 = a + '1', t0 = g.tgt[k0], t1 = g.tgt[k1]; if (t0 === undefined || t1 === undefined || z[k0] === undefined) continue;
+      const tol = Math.abs(t1 - t0) * 1e-4 || 1e-9;
+      z[k0] = chase(z[k0] as number, t0, dt); z[k1] = chase(z[k1] as number, t1, dt);
+      if (Math.abs((z[k0] as number) - t0) > tol || Math.abs((z[k1] as number) - t1) > tol) done = false;
+    }
+    if (done) { Object.assign(z, g.tgt); g.tgt = null } else busy = true;
+  } else if (g.vx || g.vy) {
+    g.pan(g.vx * dt, g.vy * dt);
+    const f = Math.exp(-SMOOTH.FRICTION * dt / 1000); g.vx *= f; g.vy *= f;
+    if (Math.hypot(g.vx, g.vy) < SMOOTH.STOP) g.vx = g.vy = 0; else busy = true;
+  }
+  try { g.frame() } catch (e) { halt(g); throw e }
+  if (busy) g.raf = requestAnimationFrame(() => glideStep(g)); else moving(g, false);
+}
+const glideRun = (g: Glide) => { moving(g, true); if (!g.raf) { g.last = performance.now(); g.raf = requestAnimationFrame(() => glideStep(g)) } };
+/** the window glides to `target` (a zoom, a box, a reset); with reduced motion it is there at once */
+function glideTo(host: any, target: Wd) {
+  const g = glideOf(host); g.vx = g.vy = 0;
+  if (reducedMotion()) { const z = g.z(); if (z) Object.assign(z, target); g.tgt = null; g.frame(); return }
+  g.tgt = { ...target }; glideRun(g);
+}
+/** a drag released while moving glides on at its speed (px/ms) and slows down; a slow release does not */
+function glideThrow(host: any, vx: number, vy: number) {
+  const g = glideOf(host); g.tgt = null;
+  if (reducedMotion() || Math.hypot(vx, vy) < 0.06) return;
+  g.vx = vx; g.vy = vy; glideRun(g);
+}
+/** a press stops a glide where it is (the window on screen is the one the gesture starts from) */
+function glideStop(host: any) { const g = host.__glide as Glide | undefined; if (g) halt(g) }
+const glideTarget = (host: any): Wd | null => (host.__glide as Glide | undefined)?.tgt || null;
+/** the speed of a drag (px/ms), smoothed as the guide's (60 % the last speed, 40 % this move) */
+const track = (d: { vx?: number; vy?: number; lx?: number; ly?: number; lt?: number }, x: number, y: number) => {
+  const t = performance.now();
+  if (d.lt !== undefined) { const dt = Math.max(1, t - d.lt); d.vx = (d.vx || 0) * 0.6 + ((x - (d.lx as number)) / dt) * 0.4; d.vy = (d.vy || 0) * 0.6 + ((y - (d.ly as number)) / dt) * 0.4 }
+  d.lx = x; d.ly = y; d.lt = t;
+};
+const thrown = (d: { lt?: number }) => d.lt !== undefined && performance.now() - d.lt < SMOOTH.THROW_MS;
+/** the box of a Ctrl/⌘ drag: a div over the plot in C14's blues (a page may style .zbox further) */
+function boxDiv(host: HTMLElement): HTMLDivElement {
+  const b = document.createElement('div'); b.className = 'zbox'; b.setAttribute('aria-hidden', 'true');
+  Object.assign(b.style, { position: 'absolute', pointerEvents: 'none', zIndex: '5', background: 'rgba(0,112,243,.1)', border: '1px solid rgba(0,112,243,.6)', boxSizing: 'border-box' });
+  host.appendChild(b); return b;
+}
 
 /* ===================== 1B: a scatter's window ===================== */
 export interface Win { x0: number; x1: number; y0: number; y1: number }
@@ -170,8 +262,8 @@ export interface ScatterBind {
   leave(): void;
   reset: string;
   /** EXEC-BROKER-PNL (the user 2026-12-06: "ctrl + klik kiri hold akan buat kotak semi transparan di scatter ... untuk zoom
-      in di area tersebut"): Ctrl (⌘ on a Mac) + a left drag draws a box (`.zbox`, styled by the page) and zooms both axes
-      to it on release. Off unless a chart asks for it: only the Broker P&L's Depth vs size does so far */
+      in di area tersebut"): Ctrl (⌘ on a Mac) + a left drag draws a box (`.zbox`) and zooms both axes to it on release.
+      On for every scatter since C15 (smooth, the user 2026-12-13 "2A"); false turns it off */
   box?: boolean;
   /** the Reset button in the band above the plot (its corner holds a label); inside the corner by default */
   resetAbove?: boolean;
@@ -196,17 +288,25 @@ export function scatterBox(z: Win, F: Win, p: Plot, ax: number, ay: number, bx: 
 /** binds the gestures of a scatter to its box (call after every full drawing of the card; the window lives in `z`) */
 export function scatterZoom(host: Host, o: ScatterBind) {
   // UD188: without its own default view the full window is the default and the limits are three spans beyond it either way
-  const z = o.z, H = o.home || { ...o.F }, F = o.home ? o.F : widenWin(o.F), rs = resetButton(host, o.reset);
+  const z = o.z, H = o.home || { ...o.F }, F = o.home ? o.F : widenWin(o.F), rs = resetButton(host, o.reset), boxOn = o.box !== false;
   const atHome = () => Math.abs(z.x0 - H.x0) < 1e-9 && Math.abs(z.x1 - H.x1) < 1e-9 && Math.abs(z.y0 - H.y0) < 1e-9 && Math.abs(z.y1 - H.y1) < 1e-9;
   const zone = (mx: number, my: number) => { const p = o.plot(); return mx < p.L && my >= p.T && my <= p.B ? 'y' : my > p.B && mx >= p.L && mx <= p.R ? 'x' : mx >= p.L && mx <= p.R && my >= p.T && my <= p.B ? 'plot' : null };
   const sync = () => { rs.hidden = atHome(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove); host.style.cursor = atHome() ? 'crosshair' : 'grab' };
   const setWin = (x0: number, x1: number, y0: number, y1: number) => { [z.x0, z.x1] = clampWin(x0, x1, F.x0, F.x1); [z.y0, z.y1] = clampWin(y0, y1, F.y0, F.y1); o.paint(); sync() };
-  let drag: { mode: string; x: number; y: number; V: Win; moved: boolean; id: number; sx?: number; sy?: number } | null = null;
+  /* C15: the window glides to a zoom, a box or a reset, and a throw glides on (one glide per host, across redrawings; a new
+     window object, e.g. new data, stops the old glide) */
+  const clampW = (w: Win): Win => { const [x0, x1] = clampWin(w.x0, w.x1, F.x0, F.x1), [y0, y1] = clampWin(w.y0, w.y1, F.y0, F.y1); return { x0, x1, y0, y1 } };
+  const gl = glideOf(host); if (gl.ref !== z) { glideStop(host); gl.ref = z } own(gl, z);
+  gl.z = () => z as unknown as Wd; gl.frame = () => { o.paint(); rs.hidden = atHome(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };   // the cursor stays the pointer's (an axis' resize cursor)
+  gl.pan = (dx, dy) => { const p = o.plot(), iw = p.R - p.L, ih = p.B - p.T, shx = -(dx / iw) * (z.x1 - z.x0), shy = (dy / ih) * (z.y1 - z.y0);
+    [z.x0, z.x1] = clampWin(z.x0 + shx, z.x1 + shx, F.x0, F.x1); [z.y0, z.y1] = clampWin(z.y0 + shy, z.y1 + shy, F.y0, F.y1) };
+  const goTo = (w: Win) => glideTo(host, clampW(w) as unknown as Wd);
+  let drag: { mode: string; x: number; y: number; V: Win; moved: boolean; id: number; sx?: number; sy?: number; vx?: number; vy?: number; lx?: number; ly?: number; lt?: number } | null = null;
   const move = (e: MouseEvent) => {
     const sv = o.svg(); if (!sv || drag) return;
     const [mx, my] = at(sv, e), zn = zone(mx, my);
     if (zn !== 'plot') { o.leave(); host.style.cursor = zn === 'y' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''; return }
-    host.style.cursor = o.hover(mx, my) ? 'pointer' : atHome() || (o.box && (e.ctrlKey || e.metaKey)) ? 'crosshair' : 'grab';
+    host.style.cursor = o.hover(mx, my) ? 'pointer' : atHome() || (boxOn && (e.ctrlKey || e.metaKey)) ? 'crosshair' : 'grab';
   };
   /* the box of a Ctrl/⌘ drag (o.box): a div over the plot, placed in the host's px from the svg's */
   let boxEl: HTMLDivElement | null = null;
@@ -214,7 +314,7 @@ export function scatterZoom(host: Host, o: ScatterBind) {
     const p = o.plot(), h = host.getBoundingClientRect(), s = sv.getBoundingClientRect();
     const cx = (v: number) => Math.max(p.L, Math.min(p.R, v)), cy = (v: number) => Math.max(p.T, Math.min(p.B, v));
     const l = cx(Math.min(a[0], b[0])), r = cx(Math.max(a[0], b[0])), t = cy(Math.min(a[1], b[1])), bt = cy(Math.max(a[1], b[1]));
-    if (!boxEl) { boxEl = document.createElement('div'); boxEl.className = 'zbox'; boxEl.setAttribute('aria-hidden', 'true'); host.appendChild(boxEl) }
+    if (!boxEl) boxEl = boxDiv(host);
     Object.assign(boxEl.style, { left: s.left - h.left + l + 'px', top: s.top - h.top + t + 'px', width: r - l + 'px', height: bt - t + 'px' });
   };
   const boxGone = () => { boxEl?.remove(); boxEl = null };
@@ -223,18 +323,21 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   host.onpointerleave = e => { if (!drag && isMouse(e)) o.leave() };     // a finger's lift is no leave: the tapped crosshair stays
   host.onwheel = e => {
     const sv = o.svg(); if (!sv) return;
-    e.preventDefault(); e.stopPropagation(); if (throttled()) return;
+    e.preventDefault(); e.stopPropagation();
     const [mx, my] = at(sv, e), p = o.plot(), rx = Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))), ry = Math.max(0, Math.min(1, (my - p.T) / (p.B - p.T)));
-    const w = scatterWheel(z, F, wheelFactor(e), rx, ry, H); setWin(w.x0, w.x1, w.y0, w.y1); move(e);
+    // C15: each turn adds to where the glide is going, so a fast wheel zooms as far as its turns, never in steps
+    const base = (glideTarget(host) as unknown as Win | null) || { ...z };
+    goTo(scatterWheel(base, F, wheelZoom(e), rx, ry, H)); move(e);
   };
   host.onpointerdown = e => {
     host.__noClick = false; const sv = o.svg(); if (!sv) return;
     if (!isMouse(e)) { const [mx, my] = at(sv, e); if (zone(mx, my) === 'plot') o.hover(mx, my); else o.leave(); return }    // a tap shows the crosshair there
     if (e.button !== 0) return;
+    glideStop(host);                                       // a press holds the view where it is
     const [px, py] = at(sv, e), zn = zone(px, py);
     if (zn === 'y' || zn === 'x') { drag = { mode: zn, x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId }; o.leave(); return }
     // a box at any zoom, the full view included (the page's text is not selected meanwhile)
-    if (zn === 'plot' && o.box && (e.ctrlKey || e.metaKey)) { e.preventDefault(); drag = { mode: 'box', x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId, sx: px, sy: py }; o.leave(); return }
+    if (zn === 'plot' && boxOn && (e.ctrlKey || e.metaKey)) { e.preventDefault(); drag = { mode: 'box', x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId, sx: px, sy: py }; o.leave(); return }
     if (zn !== 'plot' || atHome()) return;
     drag = { mode: 'pan', x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId }; o.leave();
   };
@@ -247,19 +350,22 @@ export function scatterZoom(host: Host, o: ScatterBind) {
     if (drag.mode === 'y') { const fy = F.y1 - F.y0, c = (V.y0 + V.y1) / 2, ns = Math.max((H.y1 - H.y0) * 0.03, Math.min(fy, (V.y1 - V.y0) * Math.exp(dy / 120))); setWin(V.x0, V.x1, c - ns / 2, c + ns / 2); host.style.cursor = 'ns-resize'; return }
     if (drag.mode === 'x') { const fx = F.x1 - F.x0, c = (V.x0 + V.x1) / 2, ns = Math.max((H.x1 - H.x0) * 0.03, Math.min(fx, (V.x1 - V.x0) * Math.exp(-dx / 120))); setWin(c - ns / 2, c + ns / 2, V.y0, V.y1); host.style.cursor = 'ew-resize'; return }
     const shx = -(dx / iw) * (V.x1 - V.x0), shy = (dy / ih) * (V.y1 - V.y0);
+    track(drag, e.clientX, e.clientY);
     setWin(V.x0 + shx, V.x1 + shx, V.y0 + shy, V.y1 + shy); host.style.cursor = 'grabbing';
   };
   const end = (e?: PointerEvent) => {
     if (!drag) return; const d = drag, moved = d.moved; try { host.releasePointerCapture(d.id) } catch { /* released */ } drag = null; host.style.cursor = ''; if (moved) host.__noClick = true;
+    if (d.mode === 'pan' && moved && e?.type === 'pointerup' && thrown(d)) glideThrow(host, d.vx || 0, d.vy || 0);   // C15: a throw glides on
     if (d.mode !== 'box') return;
     boxGone();
     const sv = o.svg(); if (!sv || !moved || !e || e.type !== 'pointerup') return;     // a cancel keeps the view
     const [bx, by] = at(sv, e), w = scatterBox(z, F, o.plot(), d.sx as number, d.sy as number, bx, by, H);
-    if (w) setWin(w.x0, w.x1, w.y0, w.y1);
+    if (w) goTo(w);
   };
   host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
-  host.ondblclick = e => { const sv = o.svg(); if (!sv) return; const zn = zone(...at(sv, e)); if (zn === 'y') setWin(z.x0, z.x1, H.y0, H.y1); else if (zn === 'x') setWin(H.x0, H.x1, z.y0, z.y1) };
-  rs.onclick = e => { e.stopPropagation(); setWin(H.x0, H.x1, H.y0, H.y1) };
+  host.ondblclick = e => { const sv = o.svg(); if (!sv) return; const zn = zone(...at(sv, e)), b = (glideTarget(host) as unknown as Win | null) || z;
+    if (zn === 'y') goTo({ x0: b.x0, x1: b.x1, y0: H.y0, y1: H.y1 }); else if (zn === 'x') goTo({ x0: H.x0, x1: H.x1, y0: b.y0, y1: b.y1 }) };
+  rs.onclick = e => { e.stopPropagation(); goTo({ ...H }) };
   guardClick(host);
   sync();
 }
@@ -321,11 +427,13 @@ export function dateZoom(host: Host, o: DateBind) {
      window is the default and a value axis (y, r) may be stretched three of its spans beyond it either way (the dates never
      go past the data). The narrowest span is 3 % of the default view's */
   const lim = (v: { F: DWin }, a: Ax): [number, number] => { const f0 = g0(v.F, a) as number, f1 = g1(v.F, a) as number; return o.home || a === 'x' ? [f0, f1] : widen(f0, f1) };
-  const set = (a: Ax, v0: number, v1: number) => { const v = V(); if (!v) return; const [l0, l1] = lim(v, a), [p, q] = clampWin(v0, v1, l0, l1); (v.z as any)[a + '0'] = p; (v.z as any)[a + '1'] = q };
-  const zoomAx = (a: Ax, f: number, av: number, fr: number) => {
-    // the narrowest span: 3 % of the default view's (CHART_INTERACTIONS.md C2), or the chart's own minimum when larger
-    const v = V(); if (!v) return; const [l0, l1] = lim(v, a), fs = sp(v.F, a), hs = o.home ? sp(o.home(), a) : fs, mn = Math.min(fs, Math.max(hs * 0.03, (o.min && o.min[a]) || 0)), ns = Math.max(mn, Math.min(l1 - l0, sp(v.z, a) * f));
-    set(a, av - ns * fr, av + ns * (1 - fr));
+  /* `w` the window changed: the drawn one (v.z) by default, or a target a glide goes to (C15) */
+  const set = (a: Ax, v0: number, v1: number, w?: DWin) => { const v = V(); if (!v) return; const [l0, l1] = lim(v, a), [p, q] = clampWin(v0, v1, l0, l1), t = (w || v.z) as any; t[a + '0'] = p; t[a + '1'] = q };
+  /** the narrowest span of an axis: 3 % of the default view's (CHART_INTERACTIONS.md C2), or the chart's own minimum when larger */
+  const minSp = (v: { F: DWin }, a: Ax) => { const fs = sp(v.F, a), hs = o.home ? sp(o.home(), a) : fs; return Math.min(fs, Math.max(hs * 0.03, (o.min && o.min[a]) || 0)) };
+  const zoomAx = (a: Ax, f: number, av: number, fr: number, w?: DWin) => {
+    const v = V(); if (!v) return; const [l0, l1] = lim(v, a), ns = Math.max(minSp(v, a), Math.min(l1 - l0, sp(w || v.z, a) * f));
+    set(a, av - ns * fr, av + ns * (1 - fr), w);
   };
   /* at the default view: with o.home, every axis at least as wide as F (as before); without, every axis on F exactly (an axis
      stretched wider than its data is not the default: Reset shows and the plot pans) */
@@ -333,7 +441,37 @@ export function dateZoom(host: Host, o: DateBind) {
   const atDefault = () => (o.atDefault ? o.atDefault() : full());
   const sync = () => { rs.hidden = atDefault(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
   const upd = () => { o.paint(); sync(); o.commit?.() };
-  let drag: { m: string; x: number; y: number; V: DWin; moved: boolean; id: number; mx?: number; esc?: (e: KeyboardEvent) => void } | null = null, inPlot = false;
+  /* C15: the window glides to a zoom, a box, a reset or a double-click, and a throw glides on (one glide per host, across
+     redrawings; a new window object, e.g. new data, stops the old glide) */
+  const gl = glideOf(host), z0 = V()?.z; if (z0 && gl.ref !== z0) { glideStop(host); gl.ref = z0 } own(gl, z0);
+  gl.z = () => { const v = V(); if (v && gl.ref !== v.z) { gl.ref = v.z; gl.tgt = null; gl.vx = gl.vy = 0; own(gl, v.z) } return (v?.z as unknown as Wd) || null };
+  gl.frame = upd;
+  gl.pan = (dx, dy) => { const v = V(); if (!v) return; const p = o.plot(), iw = p.R - p.L, ih = p.B - p.T, z = v.z, sx = (dx / iw) * (z.x1 - z.x0);
+    set('x', z.x0 - sx, z.x1 - sx);
+    (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(z, a) as number) - (g0(z, a) as number)); set(a, (g0(z, a) as number) + sy, (g1(z, a) as number) + sy) }) };
+  /** the target of a gesture: where the glide is going, else the window on screen */
+  const base = (): DWin | null => { const v = V(); if (!v) return null; const t = glideTarget(host) as unknown as DWin | null; return t && gl.ref === v.z ? { ...v.z, ...t } : { ...v.z } };
+  let drag: { m: string; x: number; y: number; V: DWin; moved: boolean; id: number; mx?: number; sx?: number; sy?: number; esc?: (e: KeyboardEvent) => void; vx?: number; vy?: number; lx?: number; ly?: number; lt?: number } | null = null, inPlot = false;
+  let boxEl: HTMLDivElement | null = null;
+  const boxAt = (sv: SVGSVGElement, a: [number, number], b: [number, number]) => {
+    const p = o.plot(), h = host.getBoundingClientRect(), s2 = sv.getBoundingClientRect();
+    const cx = (q: number) => Math.max(p.L, Math.min(p.R, q)), cy = (q: number) => Math.max(p.T, Math.min(p.B, q));
+    const l = cx(Math.min(a[0], b[0])), r = cx(Math.max(a[0], b[0])), t = cy(Math.min(a[1], b[1])), bt = cy(Math.max(a[1], b[1]));
+    if (!boxEl) boxEl = boxDiv(host);
+    Object.assign(boxEl.style, { left: s2.left - h.left + l + 'px', top: s2.top - h.top + t + 'px', width: r - l + 'px', height: bt - t + 'px' });
+  };
+  /** the window of a Ctrl box (svg px of its corners): its dates and its values on every value axis, at least the narrowest spans */
+  const boxWin = (ax: number, ay: number, bx: number, by: number): DWin | null => {
+    const v = V(); if (!v) return null; const p = o.plot(), z = v.z;
+    const cx = (q: number) => Math.max(p.L, Math.min(p.R, q)), cy = (q: number) => Math.max(p.T, Math.min(p.B, q));
+    const l = cx(Math.min(ax, bx)), r = cx(Math.max(ax, bx)), t = cy(Math.min(ay, by)), b = cy(Math.max(ay, by));
+    if (r - l < 8 || b - t < 8) return null;
+    const w: DWin = { ...z }, fx = (q: number) => z.x0 + (q - p.L) / (p.R - p.L) * (z.x1 - z.x0);
+    const fit = (a: Ax, lo: number, hi: number) => { const mn = minSp(v, a), c = (lo + hi) / 2; if (hi - lo < mn) { lo = c - mn / 2; hi = c + mn / 2 } set(a, lo, hi, w) };
+    fit('x', fx(l), fx(r));
+    (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const a0 = g0(z, a) as number, a1 = g1(z, a) as number, fy = (q: number) => a1 - (q - p.T) / (p.B - p.T) * (a1 - a0); fit(a, fy(b), fy(t)) });
+    return w;
+  };
   const out = () => { if (inPlot) { inPlot = false; o.leave() } };
   const cur = (mx: number, my: number) => { const c = o.hover(mx, my); host.style.cursor = c || (o.gestures === false || o.pick || full() ? 'crosshair' : 'grab') };
   host.onmousemove = e => {
@@ -349,17 +487,21 @@ export function dateZoom(host: Host, o: DateBind) {
   if (o.gestures === false) { host.onpointerdown = host.onpointermove = e => { if (!isMouse(e)) tap(e) }; sync(); return }
   host.onwheel = e => {
     const sv = o.svg(), v = V(); if (!sv || !v) return; const [mx, my] = at(sv, e); if (!zone(mx, my)) return;
-    e.preventDefault(); e.stopPropagation(); if (throttled()) return;
-    const z = v.z;
-    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const d = (e.deltaX || e.deltaY) > 0 ? 1 : -1, st = sp(z, 'x') * 0.08 * d; set('x', z.x0 + st, z.x1 + st); upd() }
-    else { const p = o.plot(), fr = Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))); zoomAx('x', wheelFactor(e), z.x0 + sp(z, 'x') * fr, fr); upd() }
+    e.preventDefault(); e.stopPropagation();
+    // C15: each turn adds to where the glide is going (a fast wheel zooms as far as its turns, never in steps)
+    const w = base() as DWin, p = o.plot();
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const st = wheelPx(e) * sp(w, 'x') / Math.max(1, p.R - p.L); set('x', w.x0 + st, w.x1 + st, w) }
+    else { const fr = Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))); zoomAx('x', wheelZoom(e), w.x0 + sp(w, 'x') * fr, fr, w) }
+    glideTo(host, w as unknown as Wd);
     if (zone(mx, my) === 'plot') { inPlot = true; cur(mx, my) }
   };
   host.onpointerdown = e => {
     host.__noClick = false; const sv = o.svg(), v = V(); if (!sv || !v) return;
     if (!isMouse(e)) { tap(e); return }        // a finger: the crosshair where it taps (the page keeps its scroll)
     if (e.button !== 0) return;
-    const [px] = at(sv, e), zn = zone(...at(sv, e)); if (!zn) return;
+    const [px, py] = at(sv, e), zn = zone(px, py); if (!zn) return;
+    glideStop(host);                                       // a press holds the view where it is
+    if (zn === 'plot' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); drag = { m: 'box', x: e.clientX, y: e.clientY, V: { ...v.z }, moved: false, id: e.pointerId, sx: px, sy: py }; out(); return }
     if (zn === 'plot' && o.pick && !e.shiftKey) {
       e.preventDefault();
       const esc = (k: KeyboardEvent) => { if (k.key !== 'Escape' || !drag || drag.m !== 'pick') return; k.preventDefault(); const d = drag; drag = null; document.removeEventListener('keydown', esc, true);
@@ -379,21 +521,27 @@ export function dateZoom(host: Host, o: DateBind) {
       const sv = o.svg(); if (!sv) return; const [mx, my] = at(sv, e), p = o.plot(); drag.mx = Math.max(p.L, Math.min(p.R, mx)); inPlot = true; o.pick!.move(drag.mx, Math.max(p.T, Math.min(p.B, my))); return;
     }
     if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } out() }
+    if (drag.m === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); host.style.cursor = 'crosshair'; return }
     const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, W0);
     if (drag.m === 'y' || drag.m === 'r') { const a = drag.m as Ax; zoomAx(a, Math.exp(dy / 120), ((g0(W0, a) as number) + (g1(W0, a) as number)) / 2, 0.5); host.style.cursor = 'ns-resize' }
     else if (drag.m === 'x') { zoomAx('x', Math.exp(-dx / 120), (W0.x0 + W0.x1) / 2, 0.5); host.style.cursor = 'ew-resize' }
     else {
       const sx = (dx / iw) * (W0.x1 - W0.x0); set('x', W0.x0 - sx, W0.x1 - sx);
       (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
+      track(drag, e.clientX, e.clientY);
       host.style.cursor = 'grabbing';
     }
     upd();
   };
-  const end = () => { if (!drag) return; const d = drag, mv = d.moved; drag = null; try { host.releasePointerCapture(d.id) } catch { /* released */ } host.style.cursor = ''; if (mv) host.__noClick = true;
+  const end = (e?: PointerEvent) => { if (!drag) return; const d = drag, mv = d.moved; drag = null; try { host.releasePointerCapture(d.id) } catch { /* released */ } host.style.cursor = ''; if (mv) host.__noClick = true;
+    if (d.m === 'pan' && mv && e?.type === 'pointerup' && thrown(d)) glideThrow(host, d.vx || 0, d.vy || 0);   // C15: a throw glides on
+    if (d.m === 'box') { boxEl?.remove(); boxEl = null; const sv = o.svg(); if (sv && mv && e?.type === 'pointerup') { const [bx, by] = at(sv, e), w = boxWin(d.sx as number, d.sy as number, bx, by); if (w) glideTo(host, w as unknown as Wd) } }
     if (d.m === 'pick') { if (d.esc) document.removeEventListener('keydown', d.esc, true); if (mv) o.pick!.end(d.mx as number) } };
-  host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = end;
-  host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); const Hm = o.home ? o.home() : v.F; if (zn && zn !== 'plot') { set(zn as Ax, g0(Hm, zn as Ax) as number, g1(Hm, zn as Ax) as number); upd() } };
-  rs.onclick = e => { e.stopPropagation(); const v = V(); if (!v) return; if (o.toDefault) { o.toDefault(); return } AXES.forEach(a => { if (g0(v.F, a) !== undefined) set(a, g0(v.F, a) as number, g1(v.F, a) as number) }); upd() };
+  host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
+  host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); const Hm = o.home ? o.home() : v.F;
+    if (zn && zn !== 'plot') { const w = base() as DWin; set(zn as Ax, g0(Hm, zn as Ax) as number, g1(Hm, zn as Ax) as number, w); glideTo(host, w as unknown as Wd) } };
+  rs.onclick = e => { e.stopPropagation(); const v = V(); if (!v) return; if (o.toDefault) { glideStop(host); o.toDefault(); return }
+    const w = { ...v.z }; AXES.forEach(a => { if (g0(v.F, a) !== undefined) set(a, g0(v.F, a) as number, g1(v.F, a) as number, w) }); glideTo(host, w as unknown as Wd) };
   sync();
 }
 /** after a chart drew itself outside a gesture (its first drawing, a highlight), the Reset button follows the window */

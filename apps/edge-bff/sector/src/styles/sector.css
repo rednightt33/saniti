@@ -215,7 +215,9 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}
    card's column of flex boxes keeps its own height */
 .ovx-b>.xlg{margin-top:2px}
 :is(.bhl,.pml){flex:none;padding:0 var(--s-8)}.tc .tb>.rll{flex:none}
-.ovx-dot{cursor:pointer;outline:none}.ovx-dot .hal{display:none}.ovx-dot.pk .hal{display:inline}
+.ovx-dot{cursor:pointer;outline:none}.ovx-dot .hal{display:none}
+/* the selected dot is marked as opsi 2 by scat.ts (C6a, the user 2026-12-13 "1A"): no halo of its own */
+.pt .hal{display:none}
 .ovx-cv.hv .ovx-dot:not(:hover){opacity:.35}
 .ovx-dot .dl.b{font-weight:var(--fw-bold)}
 .hm-s{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:0 var(--s-8) var(--s-4)}
@@ -382,6 +384,12 @@ g.dt{cursor:pointer}
 .br-t .tbl th:not(.l){text-align:center;white-space:normal;line-height:1.2}
 .br-t .tbl td.hc{text-align:center;font-variant-numeric:tabular-nums}
 .br-t .hc small{color:inherit;opacity:.72;font-size:10.5px}
+/* the user 2026-12-13 ("buat seperti module sector analysis - tab overview - panel sector x horizon"): the heat cells are
+   tiles as Sector × horizon's (.ovx-hm: 2 px of white between them every way, 3 px corners), no row lines across them */
+.br-t .tbl tbody td,.br-t .tbl thead th{border-bottom:0}
+/* a 1 px border in the card's colour round each heat cell, its colour inside it (the inline background shorthand would paint
+   under the border), so two cells stand 2 px apart and the table keeps its edges: the first column on the card edge */
+.br-t .tbl td.hc{border:1px solid var(--surface);background-clip:padding-box!important;border-radius:4px}
 /* the market row is drawn as an unhovered row, bold, without a grey band (user decision UD85 "3B", 2026-11-28, V13) */
 .br-t .tbl tr.all td{font-weight:var(--fw-semibold)}
 .btx{position:relative;display:inline-flex}

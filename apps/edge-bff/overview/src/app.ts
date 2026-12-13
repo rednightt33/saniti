@@ -410,7 +410,8 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
      value at the pointer on the y labels and the nearest session's date on the dates' row (each the hover state of its tick
      labels); the read-out stays. Its window (the view `axis` names) is kept until its dates or its range change: the wheel
      zooms the dates inside the chart's zones (elsewhere the page scrolls), Shift + wheel moves along them, a drag pans, a
-     drag on an axis stretches it, a double-click on an axis resets it, Reset zoom resets all. % Above EMA uses it. */
+     drag on an axis stretches it, a double-click on an axis resets it, Reset zoom resets all. % Above EMA and Sector
+     Performance use it (the latter since the user 2026-12-13). */
   interface LineCfg { label?: string; dates: string[]; series: Line[]; base?: number; range?: [number, number]; ticks?: number[]; fy?: (v: number) => string; ft?: (v: number) => string; bands?: { lo: (number | null)[]; hi: (number | null)[]; fill: string }[]; axis?: string }
   function lineChart(el: HTMLElement, cfg: LineCfg) {
     const W = el.clientWidth, H = el.clientHeight;
@@ -521,7 +522,10 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       const h = hl ? new Set([hl]) : focus, shown = lines.filter(x => !(col.has(x.name) && spOff.has(x.name)) || x.name === hl);
       lineChart($('.cv', box), { label, dates, series: [
         ...shown.map(x => (h.has(x.name) ? { n: x.name, a: x.a, c: hl ? 'var(--text)' : col.get(x.name) as string, w: hl ? 2 : 1.6, z: 3, tip: true } : { n: x.name, a: x.a, c: 'var(--ov-dim)', w: 1, tip: false })),
-        ...(spOff.has(mk()) ? [] : [{ n: mk(), a: sl.market, c: 'var(--text)', dash: true, w: 1.3, z: 2, tip: true }])] });
+        ...(spOff.has(mk()) ? [] : [{ n: mk(), a: sl.market, c: 'var(--text)', dash: true, w: 1.3, z: 2, tip: true }])],
+        /* the user 2026-12-13 ("setor performance --> tambah smooth dan page interaction zoom"): the shared zoom (C1-C5) with
+           its smooth glide (C15), as % Above EMA */
+        axis: 'spf' });
     };
     $$('#spp button').forEach(x => { const on = x.dataset.p === ST.sp; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) });
     requestAnimationFrame(() => drawSectors());

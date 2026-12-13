@@ -78,7 +78,8 @@ const step = async (name, fn) => {
   try { await fn(); if (errs.length) throw new Error('console: ' + errs.join(' | ')); done.push(`ok   ${name}`) } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); done.push(`FAIL ${name}`) }
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
-const settle = (ms = 250) => page.waitForTimeout(ms);
+/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) */
+const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
 const sp = t => String(t || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
 const shot = async name => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }) };
 const text = async sel => sp(await page.locator(sel).first().textContent());

@@ -72,7 +72,8 @@ const step = async (name, fn) => {
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
 const tab = async t => { await page.click(`#tabs [data-t="${t}"]`); await page.waitForTimeout(500) };
-const settle = (ms = 200) => page.waitForTimeout(ms);
+/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) */
+const settle = async (ms = 200) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
 const noSideways = async () => must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'the page scrolls sideways');
 
 const CHARTS = [
@@ -275,6 +276,53 @@ await step('W4 a tap in a plot shows the crosshair there (390, touch)', async ()
   const c = await layer(box);
   must(!c.none && c.n > 0 && c.chips.length === 2, `after a tap: ${c.none || c.n + ' parts'}`);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'w4-tap-mm-390.png') });
+});
+
+/* C15 smooth (the user 2026-12-13 "2A"): a wheel turn glides (several frames, data-glide while it moves), a throw glides on
+   past the release, Ctrl + drag zooms a date chart to its box; C6a opsi 2 ("1A"): a scatter's selected dot filled in ink, its
+   guides stopping at it, its chips held; T10: the Breadth heatmap's cells are tiles 2 px apart, the first column on the edge */
+await step('C15 smooth glide, throw and Ctrl box; C6a opsi 2 on the Sector scatters; T10 heat tiles', async () => {
+  await open(1440); const bad = [];
+  // a glide: the dates change over several frames after one turn
+  await tab('ov'); const box = '[data-card=rcCard] .ovx-cv'; await page.locator(box).evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+  const at = await inPlot(box, 0.5, 0.45), p = at.p, mx = at.x, my = at.y;
+  const x0 = await rel(box, 'x'); for (let k = 0; k < 3; k++) await page.mouse.wheel(0, -120);
+  const seen = new Set(); let flag = false;
+  for (let k = 0; k < 8; k++) { await page.waitForTimeout(25); seen.add(await rel(box, 'x')); flag = flag || await page.evaluate(b => !!document.querySelector(b).dataset.glide, box) }
+  await settle(100);
+  if (seen.size < 2 || !flag) bad.push(`the wheel did not glide (${seen.size} views, data-glide ${flag})`);
+  if ((await rel(box, 'x')) === x0) bad.push('the wheel did not zoom');
+  // a throw: the view keeps moving after the release
+  await page.mouse.move(mx, my); await page.mouse.down(); for (let k = 1; k <= 4; k++) { await page.mouse.move(mx - k * 12, my); await page.waitForTimeout(10) }     // short of the data's end
+  const atUp = await rel(box, 'x'); await page.mouse.up(); await page.waitForTimeout(120);
+  const after = await rel(box, 'x'); await settle(100);
+  if (after === atUp) bad.push('a throw did not glide on after the release');
+  await page.evaluate(b => document.querySelector(b + ' > .zrs')?.click(), box); await settle(100);     // the read-out may stand over it
+  // Ctrl + drag: a box, then the dates and values of the box fill the view
+  const y0 = await rel(box, 'yl'), xs = await rel(box, 'x');
+  await page.mouse.move(p.L + (p.R - p.L) * 0.3, p.T + (p.B - p.T) * 0.3); await page.keyboard.down('Control'); await page.mouse.down();
+  await page.mouse.move(p.L + (p.R - p.L) * 0.6, p.T + (p.B - p.T) * 0.7, { steps: 6 });
+  const shown = await page.evaluate(b => { const z = document.querySelector(b).querySelector(':scope > .zbox'); return !!z && z.getBoundingClientRect().width > 50 }, box);
+  await page.mouse.up(); await page.keyboard.up('Control'); await settle(100);
+  if (!shown) bad.push('Ctrl + drag drew no box');
+  if ((await rel(box, 'x')) === xs || (await rel(box, 'yl')) === y0 || !(await resetShown(box))) bad.push('Ctrl + drag did not zoom the dates and the values to the box');
+  await page.evaluate(b => document.querySelector(b + ' > .zrs')?.click(), box); await settle(100);     // the read-out may stand over it
+  // opsi 2 on the Momentum scatter: click a dot, move away
+  const mm = '[data-card=mmCard] .ovx-cv'; await page.locator(mm).evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
+  const dot = await page.evaluate(b => { const c = document.querySelector(b + ' .ovx-dot circle:not(.hal)'); const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }, mm);
+  await page.mouse.click(dot.x, dot.y); await page.waitForTimeout(250); await page.mouse.move(5, 5); await page.waitForTimeout(250);
+  const o2 = await page.evaluate(b => { const s = document.querySelector(b + ' > svg'), c = s?.querySelector(':scope > g.selo circle'), g = s?.querySelector(':scope > g.axh');
+    if (!c || !g) return null; const cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), ls = [...g.querySelectorAll('line')].map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)));
+    return { fill: c.getAttribute('fill'), stop: ls.length === 2 && ls.every(l => (Math.abs(l[2] - cx) < 0.6 && Math.abs(l[3] - cy) < 0.6) || (Math.abs(l[0] - cx) < 0.6 && Math.abs(l[1] - cy) < 0.6)), chips: g.querySelectorAll('text').length, last: s.lastElementChild === g } }, mm);
+  if (!o2 || o2.fill !== 'var(--text)' || !o2.stop || o2.chips !== 2 || !o2.last) bad.push(`Momentum's selected dot is not opsi 2: ${JSON.stringify(o2)}`);
+  await page.mouse.click(dot.x, dot.y); await page.waitForTimeout(200);       // clear the pick
+  // T10: the heat tiles
+  await tab('br');
+  const t = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-card=brT] tbody tr')][1]; if (!r) return null; const c = [...r.querySelectorAll('td.hc')].slice(0, 2).map(x => x.getBoundingClientRect()), cs = getComputedStyle(r.querySelector('td.hc'));
+    const first = r.querySelector('td').getBoundingClientRect().left - document.querySelector('[data-card=brT] .tbl-wrap').getBoundingClientRect().left, w = document.querySelector('[data-card=brT] .tbl-wrap');
+    return { radius: cs.borderTopLeftRadius, border: cs.borderTopWidth, clip: cs.backgroundClip, first: Math.round(first), side: w.scrollWidth - w.clientWidth } });
+  if (!t || t.radius !== '4px' || t.border !== '1px' || t.clip !== 'padding-box' || Math.abs(t.first) > 1 || t.side > 1) bad.push(`the heat cells are not tiles on the card edge: ${JSON.stringify(t)}`);
+  if (bad.length) throw new Error(bad.join('; '));
 });
 
 await browser.close(); local?.srv.close();

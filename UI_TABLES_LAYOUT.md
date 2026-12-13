@@ -125,6 +125,13 @@ the cards of a row); a section's title, its chart and its note on one left edge.
 **L5. Widths.** 1440, 1152, 390 and 360 px (design system), and the window sizes a user drags to: no sideways scroll, no
 control cut, no text over another.
 
+**T10. Heat tables are tiles.** The user, 2026-12-13 (EXEC-SMOOTH-ALL: "SS1 ... Rapihkan", "3 - buat seperti module sector
+analysis - tab overview - panel sector x horizon"): a table whose cells carry a heat colour draws them as tiles, as Sector ×
+horizon does: 2 px of the card's colour between two cells every way, 4 px corners, no row line across them, no line under
+the header; the first column stays on the card's edge (a 1 px border in `--surface` round each heat cell with
+`background-clip: padding-box`, not `border-spacing`, which would move the table off the edge and scroll it 2 px sideways).
+Where it holds: Sector Analysis · Overview · Sector × horizon (its grid), Breadth · Breadth heatmap table.
+
 ## 3. How a page uses the helpers
 
 ```ts

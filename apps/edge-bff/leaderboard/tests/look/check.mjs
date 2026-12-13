@@ -51,7 +51,8 @@ const step = async (name, fn) => {
   if (SHOTS && page) await page.screenshot({ path: join(SHOTS, name.split(' ')[0] + '.png') }).catch(() => {});
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
-const settle = (ms = 250) => page.waitForTimeout(ms);
+/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) */
+const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
 const text = s => page.locator(s).first().innerText().catch(() => '');
 const count = s => page.locator(s).count();
 const noSideways = async () => { const o = await page.evaluate(() => { const v = document.getElementById('view'); return { sw: v.scrollWidth, cw: v.clientWidth, bw: document.documentElement.scrollWidth, ww: innerWidth } }); must(o.sw <= o.cw + 1 && o.bw <= o.ww + 1, `sideways scroll ${JSON.stringify(o)}`) };

@@ -7,6 +7,7 @@
    time coordinates start after the left price axis); D-02 the day detail sits beside its bar (the same offset); D-03 a
    second click within the library's double-click time is a click too (subscribeDblClick); D-16 a chart is removed with
    the drawing it belongs to (lwDrop). The library's own crosshair is the hover state (no SVG crosshair is added, 2A). */
+import { attachSmoothNav } from '../../shared/smooth-nav';
 import { CandlestickSeries, CrosshairMode, HistogramSeries, LineSeries, LineStyle, createChart, createSeriesMarkers, type IChartApi, type ISeriesApi, type MouseEventParams, type Time } from 'lightweight-charts';
 import * as M from './model.ts';
 import { bgName, GCOLV, grpLine, grpSet } from './groups.ts';
@@ -180,16 +181,14 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   let settled = false;
   setTimeout(live(() => { view0(); settled = true; rs.hidden = full() }), 250);
   const full = () => { const v = ts.getVisibleLogicalRange(); return !v || (Math.abs(v.from - pr.from) < 1.5 && Math.abs(v.to - pr.to) < 1.5) };
-  // Shift + wheel moves along time (2C), caught before the library
-  box.addEventListener('wheel', e => {
-    if (!e.shiftKey) return; e.preventDefault(); e.stopPropagation();
-    const v = ts.getVisibleLogicalRange(); if (!v) return;
-    const d = (e.deltaY || e.deltaX) > 0 ? 1 : -1, st = Math.max(1, (v.to - v.from) * 0.08) * d;
-    ts.setVisibleLogicalRange({ from: v.from + st, to: v.to + st });
-  }, { capture: true, passive: false });
+  /* C15 (smooth, the user 2026-12-13 "module broker P&L --> semua chart"): the Terminal's smooth navigation takes the mouse:
+     a drag glides on after a throw, the wheel zooms at the pointer in a glide, Shift + wheel moves along time (2C), Ctrl +
+     drag zooms to a box, the price axis zooms by hand and glides back on a double-click; touch stays with the library */
+  const nav = attachSmoothNav(ch, box, { bars: () => N, home: () => pr });
+  const remove0 = inst.remove; inst.remove = () => { nav.destroy(); remove0() };
   ts.subscribeVisibleLogicalRangeChange(v => { if (!settled || !inst.alive) return; if (v) { if (full()) delete LWZ[zid]; else LWZ[zid] = { k: zk, r: { from: v.from, to: v.to } } } rs.hidden = full() });
   rs.hidden = true;
-  rs.onclick = e => { e.stopPropagation(); ts.setVisibleLogicalRange(pr); ch.priceScale('left').applyOptions({ autoScale: true }); delete LWZ[zid] };
+  rs.onclick = e => { e.stopPropagation(); nav.reset(); delete LWZ[zid] };            // glides back, the price axis to the auto-fit
   // the legend: the day's group net and the cumulative net (2D), the last day when no crosshair
   const legend = (i: number | null) => {
     const k = i ?? n - 1, v = gnl[k];
