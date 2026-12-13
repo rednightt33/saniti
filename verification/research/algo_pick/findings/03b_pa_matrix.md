@@ -93,7 +93,7 @@ K0 = dalam 5 candle sebelumnya strength di bawah rata-rata - 1 SD dari 120 hari 
 | retail-D K0+K1 | -0.4% (1478) | -0.7% (1046) | -0.7% (1009) | -0.6% (1021) | -0.2% (989) |
 | retail-D K0+K2 | +1.3% (188) | +2.0% (136) | +1.8% (133) | +2.0% (134) | +2.1% (126) |
 
-### Return 20 hari: selisih terhadap pembanding dengan filter yang sama (rata-rata per saham; t dalam kurung)
+### Return 20 hari: selisih terhadap pembanding dengan filter yang sama (rata-rata per saham: setiap saham dibanding pembandingnya sendiri)
 
 | Kombinasi | Tanpa filter | >SMA20 | >SMA50 | >SMA100 | >SMA200 |
 |---|---|---|---|---|---|
