@@ -96,11 +96,16 @@ class BrokerImport:
         if not pk or pk[0] != 'PRIMARY KEY ("Date", "Symbol", "Broker", "Investor Type", "Market Board")':
             raise ValueError('IDX_Broker_Summary primary key not verified')
 
+    # ERRORS M663 (2026-12-13): the price dates looked at start at the newest broker date when it is older than
+    # GAP_LOOKBACK_DAYS, so a gap longer than the window is loaded whole (before: only the last 30 calendar days, and the
+    # round of 2026-12-13 skipped 10-12 Nov 2026 without a word); the window still bounds the search for holes before it.
+    FROM_SQL = f"""least((SELECT max("Date") FROM public."IDX_Broker_Summary"), current_date - {GAP_LOOKBACK_DAYS})"""
+
     def pending_dates(self) -> list[str]:
         rows = self.pg.execute(f"""
             WITH newest AS (SELECT max("Date") AS d FROM public."IDX_Broker_Summary"),
                  prices AS (SELECT DISTINCT date FROM public."Price_Stock_Indonesia_IDX"
-                            WHERE lower(timeframe) IN ('daily','1d','d') AND date >= current_date - {GAP_LOOKBACK_DAYS})
+                            WHERE lower(timeframe) IN ('daily','1d','d') AND date >= {self.FROM_SQL})
             SELECT p.date::text FROM prices p, newest n
             WHERE p.date > n.d OR NOT EXISTS (SELECT 1 FROM public."IDX_Broker_Summary" b WHERE b."Date" = p.date)
             ORDER BY 1""").fetchall()
@@ -110,7 +115,7 @@ class BrokerImport:
         rows = self.pg.execute(f"""
             SELECT "Ticker" FROM public."IDX_Stock_Universe" WHERE "Ticker" ~ '{FOUR}'
             UNION SELECT ticker FROM public."Price_Stock_Indonesia_IDX"
-                  WHERE date >= current_date - {GAP_LOOKBACK_DAYS} AND ticker ~ '{FOUR}'
+                  WHERE date >= {self.FROM_SQL} AND ticker ~ '{FOUR}'
             UNION SELECT "Symbol" FROM public."IDX_Broker_Summary"
                   WHERE "Date" >= (SELECT max("Date") FROM public."IDX_Broker_Summary") - {GAP_LOOKBACK_DAYS}
                     AND "Symbol" ~ '{FOUR}'""").fetchall()

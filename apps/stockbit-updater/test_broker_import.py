@@ -109,6 +109,22 @@ def test_dates_come_from_the_price_calendar_and_existing_rows_are_kept(pg):
     assert loader(pg, events).pending_dates() == [str(D1), str(D2)]
 
 
+def test_a_gap_older_than_the_lookback_window_is_planned_whole(pg):
+    """ERRORS M663: the newest broker date 40 days back, prices every day since: every price date after it is planned,
+    not only the last GAP_LOOKBACK_DAYS (the round of 2026-12-13 skipped the three oldest days of a 24-session gap)."""
+    newest = TODAY - timedelta(days=40)
+    gap = [TODAY - timedelta(days=k) for k in (38, 35, 31, 20, 1)]
+    pg.execute('DELETE FROM public."IDX_Broker_Summary"')
+    pg.execute('DELETE FROM public."Price_Stock_Indonesia_IDX"')
+    with pg.cursor() as cur:
+        cur.executemany('INSERT INTO public."Price_Stock_Indonesia_IDX" VALUES (%s,%s,%s)',
+                        [(d, s, 'daily') for d in [newest, *gap] for s in SYMS[:3]])
+    pg.execute('''INSERT INTO public."IDX_Broker_Summary" VALUES (%s,'AAAA','YP','Domestic','Regular',1,0,1,1,0,1,
+                  1,NULL,1,0)''', (newest,))
+    assert bi.GAP_LOOKBACK_DAYS < 38
+    assert loader(pg, []).pending_dates() == [str(d) for d in sorted(gap)]
+
+
 def test_a_round_loads_the_missing_dates_once_and_leaves_other_symbols(pg):
     pg.execute('DELETE FROM public."IDX_Broker_Summary" WHERE "Symbol" = %s', ('AAAA-W',))
     pg.execute('''INSERT INTO public."IDX_Broker_Summary" VALUES (%s,'AAAA-W','YP','Domestic','Regular',10,0,10,1,0,1,
