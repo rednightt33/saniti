@@ -8979,8 +8979,28 @@ in its staleness check.
 - **Same mechanism elsewhere (not checked):** every service that calls telegram-monitor over the private network, among
   them the loaders' completion notices that make telegram-monitor start the publisher (EXEC-PUBLISH-FLOW); a lost one
   would leave the publication to the next run.
-- **Status:** OPEN, minor. Owner: the next session touching telegram-monitor or the publisher's notices; trigger: its
-  next lost notice or the user's go.
+- **Investigated 2026-12-13:**
+  - *Verified:* telegram-monitor sleeps about 10 minutes after its last request (`.railway/railway.ts`
+    `sleepApplication: true`; 2026-12-04 00:04:10 last request, 00:14:12 `Stopping Container`). A notice to it while it
+    sleeps fails at once and wakes it: 2026-12-12 00:43:20.528 `basis_notify_failed attempt=1 URLError`, 00:43:20.655
+    telegram-monitor `Starting Container`, 00:43:23 the second attempt sent. That is the pattern of the 95 first-attempt
+    failures: harmless, the second attempt passes.
+  - *Verified:* the one lost notice was different: on 2026-12-03 telegram-monitor started at 23:00:30 UTC, served its
+    last request at 23:04:43, and the publisher's three attempts at 23:17:14, 23:17:54 and 23:18:34 each waited about
+    30 s and failed (`URLError`), with no request served and no container start logged until 2026-12-04 00:04:02.
+  - *Suspected:* a request that arrives while Railway is putting the service to sleep (about 10 minutes after its last
+    request) is neither served nor wakes it; the publisher's retry window (3 attempts, 2-4 s apart plus their timeouts,
+    80 s in all) ended inside that transition. Check: the next lost notice's times against the service's stop line.
+  - *Verified, the important part:* the loaders' completion signals that start the publisher were never lost in 30
+    days: every price run (29), fixed-income run (62) and intraday request (21) that changed data has its
+    `terminal_publish_signal` row, all `TRIGGERED`.
+  - *General class:* every caller of a service that sleeps, over the private network: the publisher's notices, the
+    loaders' notices (price, fixed income, intraday, Stockbit), postgres-memory-cron's reports.
+  - *Fix options (asked, register UD209):* (a) telegram-monitor does not sleep (one setting covers every caller; about
+    105 MB awake, about $1 a month); (b) every caller retries over a window longer than a sleep transition (about 3
+    minutes, one shared rule in five places).
+- **Status:** OPEN, minor, root cause found (the transition part suspected); fix asked (register UD209), to be executed
+  with M661 and UD207 (the user 2026-12-13).
 - **Lesson:** a caller of a service that sleeps needs a retry longer than that service's wake.
 
 ### M661 — The Screener refused its first refresh after waking, twice: the price file disagreed with the per-ticker manifests (2026-12-12; found while checking M250; open)
@@ -8996,8 +9016,34 @@ in its staleness check.
   terminal-api serves; not M250 (no bytes differ from their announcement). Check that would confirm it: the first five
   tickers the refusal names (its message) against that publication's `state.json` and terminal-api's manifest cache at
   that minute, on the next occurrence.
-- **Status:** OPEN. Owner: the next session touching the screener-worker refresh; trigger: its next `REFRESH_FAILED`
-  `DATA_INTEGRITY` or the user's go.
+- **Investigated 2026-12-13 (the user: "selidiki M661 dan M662 dulu"):**
+  - *Verified:* the refusal of 2026-11-28 09:13:43 UTC named the publication of 2026-11-27 01:57:08 (its `published_at`,
+    the price file served from the worker's disk cache by that publication's sha256), although the publication of
+    2026-11-28 00:34:50 had been out for 8.5 hours; the retry at 09:14:35 named 00:34:50, downloaded the new price file and
+    passed. So terminal-api's `/state` answered an old publication while its `/manifest` answers were new: 901 of 951
+    tickers disagreed. terminal-api runs two processes (`apps/terminal-api/Dockerfile` `--workers 2`; its log starts
+    `server process [3]` and `[4]`), each with its own state and manifest cache (`apps/terminal-api/app/bucket.py`
+    `_fresh`, `:163-179`): `state.json` is read again at most every 60 s, and a read that fails keeps the previous state
+    silently (`:174-176`, no log), with the manifests cached under it. `state.json` and `manifest/{ticker}.json` are
+    fixed keys the publisher overwrites (M250 keeps content keys for data files only). The bucket does fail reads at
+    times: 6 of the Screener's 11 refusals in 30 days were downloads answered 408 (2026-11-14, -18 twice, -20, -25).
+  - *Suspected (not verifiable from the logs, the failure is not logged):* at 2026-11-28 09:13 one terminal-api process,
+    idle for hours, failed its `state.json` read and served the state it held; on 2026-11-26 14:43 (the publication
+    current, 37 mismatches) one process served manifests it had cached before the 12:06 publication for the same reason.
+    Check that would confirm: a log line on every failed `state.json` read (error class, the `finished_at` kept) and the
+    mismatched tickers in the Screener's refusal (its message is not in the log fields today).
+  - *Other first-refresh failures, other mechanisms (same symptom "Screener not ready for a minute"):* 408 from the bucket
+    on 6 refreshes (retried after 60 s); `ThreadStopped` on 3 (2026-12-06 twice, 2026-12-10: the worker was stopped for
+    sleep while a refresh ran).
+  - *General class:* any reader that combines two terminal-api answers read at different moments or by different
+    processes (`/state` with `/manifest`, `/xsection`, `/bundle`) can see two publications; the Screener checks it and
+    refuses, the Backtest and the Terminal page check sha256 per file but not the publication across files.
+  - *Fix proposed (asked, register UD209):* in terminal-api, a failed `state.json` read is retried on the next request
+    and logged, never kept silently for 60 s; every `/manifest` answer carries the `finished_at` its process holds; the
+    Screener's cross-check treats a manifest of another publication as a skew (re-read `/state`, retry in seconds) and
+    logs the mismatched tickers.
+- **Status:** OPEN, root cause found (one part suspected, the check named above); fix asked (register UD209), to be
+  executed with M662 and UD207 (the user 2026-12-13).
 - **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
 
 ### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, released on dev 2026-12-13: the migration applied, postgres-memory-cron uploaded `165ce66e` with the schedule `15,45 * * * *`, telegram-monitor and telegram-trigger from `c2ef53be`; tested by its author only)
