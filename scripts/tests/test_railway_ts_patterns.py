@@ -5,11 +5,11 @@ value.
 - scripts/set_postgres_memory.py LINE: the Postgres memory limit. Its old pattern expected `containers: { memoryBytes: N }`
   and missed the line once `cpu: 1` stood beside it, so `--gb N` refused with "the Postgres memoryBytes line was not
   found" (M605).
-- scripts/set_postgres_restart_times.py BLOCK: the cronSchedule of postgres-memory-cron.
+(scripts/set_postgres_restart_times.py, which edited the restart cron's schedule, is gone with the scheduled restart,
+EXEC-PG-EVICT; that schedule is one value checked by scripts/tests/test_restart_postgres.py.)
 The real file is read, so a later change of its shape fails here, in CI, and not on the day the limit has to change.
 No Railway, database or network call is made: the modules are imported for their patterns only.
 """
-import re
 import sys
 from pathlib import Path
 
@@ -19,7 +19,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 sys.path.insert(0, str(ROOT / 'verification/terminal_api'))
 import set_postgres_memory as spm  # noqa: E402
-import set_postgres_restart_times as sprt  # noqa: E402
 
 TEXT = (ROOT / '.railway/railway.ts').read_text()
 
@@ -60,11 +59,3 @@ def test_another_service_s_limit_is_never_taken():
     """the pattern is anchored on Postgres.deploy: another service's memoryBytes is not the database's limit"""
     other = '  edgeBff.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } };'
     assert not spm.LINE.search(other)
-
-
-def test_the_restart_cron_block_is_found_in_railway_ts():
-    found = sprt.BLOCK.search(TEXT)
-    assert found, 'set_postgres_restart_times.BLOCK does not find the cronSchedule of postgres-memory-cron in .railway/railway.ts'
-    assert re.fullmatch(r'[\d,*/ -]+', found.group(2)), found.group(2)
-    # the block is the cron service's own: the match ends inside its service(...) call, before the next service starts
-    assert 'service(' not in found.group(0)[len('const postgresMemoryCron = service('):]

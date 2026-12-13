@@ -1,0 +1,8 @@
+JOB_EXIT 0
+OUT {"q": "data_directory_shape", "ms": 3, "part": 0, "rows": [[true]]}
+OUT {"q": "function", "ms": 4, "part": 0, "rows": [[true, "postgres", "{\"search_path=pg_catalog, pg_temp\"}", false]]}
+JOB_DONE MIGRATION APPLY
+JOB_DECLARED db_long_job
+OUT {"q": "reader_cannot_call", "ms": 3, "part": 0, "rows": [["market_ai_sql_reader", false], ["pgweb", false]]}
+MIG APPLY 20261212_050_evict_file_cache.sql sha256=47d5aca9eda17a9211ccdcbe92227a2c11c142d28bc41c786b78711ff782c4f4
+Starting Container

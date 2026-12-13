@@ -2719,7 +2719,7 @@ change yet.
 - **Lesson for new data:** sumber yang dipakai halaman (Vite) dan layanan Node dimuat dengan aturan yang sama di
   keduanya, dan tes konsumen menjalankan perintah image yang sebenarnya.
 
-### M250 — Backtest gagal `DATA_INTEGRITY` selama publisher berjalan: file ditimpa di kunci yang sama, manifest lama masih dilayani (2026-10-27)
+### M250 — Backtest gagal `DATA_INTEGRITY` selama publisher berjalan: file ditimpa di kunci yang sama, manifest lama masih dilayani (2026-10-27; fixed; checked on live logs 2026-12-12)
 
 - **Symptom:** E2E dev 2026-10-27 13:00:31 UTC berhenti di langkah pertama: katalog backtest dijawab 424
   `DATA_INTEGRITY` "IHSG price price has more than the 42106 bytes its manifest says." Diulang 13:07 UTC, setelah
@@ -2787,6 +2787,21 @@ change yet.
   berikutnya setelah grace. TEMPORARY sampai terverifikasi: E2E dan pengukuran backtest tetap di luar run publisher.
   Run 00:30 UTC 2026-10-28 crash di tahap perencanaan, sebelum cleanup dan sebelum tulis pertama (M263), jadi belum
   memverifikasi apa pun; cek di atas berlaku untuk run pertama dengan kode ini yang selesai.
+- **Checked 2026-12-12 (asked by the user: "Boleh cek apakah kedua masalah ini sudah solve", with M443):** the mechanism
+  is gone from the code and the readers saw no torn file in 30 days.
+  1. Code at `9d09b1d2`: `apps/terminal-publisher/publisher.py` `content_key` (`:990`), `store` (`:1890`),
+     `delete_replaced` (`:2908`, the previous publication's files deleted only `TERMINAL_DELETE_AFTER_SECONDS` after the
+     new `state.json`), `collect_garbage` (`:2983`, `GC_GRACE_SECONDS` 3600 at `:841`); its docstring
+     (`:166-176`): files before the manifest that names them, manifests and indexes before `state.json`, and an object
+     is never written again with other bytes.
+  2. Live runs on dev wrote while the pages and workers read: 2026-12-10 10:16 UTC 1,824 files, 10:58 UTC 3,421 files;
+     2026-12-11 10:15 UTC 1,874 files, 10:58 UTC 3,461 files; the daily cleanup logged `gc` deleted 0 (2026-12-10 and
+     -11 00:38-00:56 UTC, 2026-12-12 00:43 UTC).
+  3. Railway logs, 2026-11-12 to 2026-12-12 (the plan keeps 30 days): no `DATA_INTEGRITY` from the backtest-worker (103
+     `job_end` lines), edge-bff, edge-bff-live or terminal-api; the only two are the Screener's cross-check on waking,
+     another mechanism (M661).
+  So the status is FIXED. The B6 windows that followed from it (no deploy, manual run or restart during the publisher's
+  runs) stay: they also keep a restart off a running publisher (M443).
 - **Lesson for new data:** objek yang dirujuk metadata (sha256, ukuran) tidak ditimpa di kunci yang sama; kunci yang
   memuat hash isinya membuat setiap cache metadata aman.
 
@@ -8071,7 +8086,7 @@ in its staleness check.
   by the manual mode `overview` (AGENTS.md, after a large update, step 4; OVERVIEW_FORMULAS.md section 13).
 - **Lesson:** a cached output is keyed on the content of what it read, at least for the part of history that loaders
   still write; a file that refers to another file by position is rebuilt whenever that file's order changes.
-### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed)
+### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed; fixed at the user's request of 2026-12-12 in `f53aa135`, on the branch, not deployed; tested by its author only)
 
 - **Symptom (found while planning EXEC-INDEX-GROUP-HISTORY stage 6, nothing broke):** a multi-hour job on
   orc-test-runner (the index and group fill, about 3 hours) would overlap the 13:45 UTC run of postgres-memory-cron.
@@ -8088,6 +8103,28 @@ in its staleness check.
   `idle in transaction`, or while a job holds a declared session lock (one advisory lock key that long jobs take);
   the refusal message names the session's application_name and start time.
 - **Status:** KNOWN, not fixed (user 2026-11-16: "Ya udah, masukin aja ke known error. Tidak usah diperbaiki."). Long jobs keep the mitigation: start them after a scheduled restart (09:45 / 20:45 WIB) or far from it, and make them resumable.
+- **Re-checked 2026-12-12 (asked by the user with M250):** still KNOWN, not fixed (the user's decision of 2026-11-16
+  stands). The publisher is exposed too, not only long backfills: besides its cron ticks (00:00-01:30 and 12:00-12:30
+  UTC, inside B6) it runs whenever a loader finishes (EXEC-PUBLISH-FLOW: telegram-monitor presses Run Now,
+  `apps/telegram-monitor/telegram_monitor.py:50-51`), for example 2026-12-11 at 10:03-10:15, 10:40-10:58, 11:10-11:20,
+  13:14-13:24, 23:01-23:14 and 23:24-23:36 UTC, and 2026-12-10 07:59-08:09 UTC (`done` lines). The restart's cron guard
+  sees only cron ticks (`restart_postgres.py` `crons_due`), not those runs, and its statement guard sees one instant; the
+  run of 13:14-13:24 UTC ended 21 minutes before the 13:45 UTC restart. If a restart cut a publisher run, the run fails
+  and the pages keep the previous publication whole (M250: `state.json` is written last and no object is overwritten);
+  the next run publishes. A cache eviction (register UD206, option 1) drops no connection, so it is not exposed; with
+  the scheduled restart turned off only the manual Telegram restart would remain, timed by a person.
+- **Solution (the user 2026-12-12, reversing "Tidak usah diperbaiki": "Should take into M443 to ensure that restart tidak
+  beririsan dengan trigger masalah M443. Tombol restart manual juga... Restart manual setelah that JOB besar selesai";
+  EXEC-PG-EVICT, `f53aa135`, on the branch):** the scheduled restart is gone (the cache is dropped instead, M660) and the
+  restart after a large update is replaced by the cache drop, so only the Telegram button restarts. Its guard reads the
+  work that pauses (`scripts/restart_postgres.py` `ACTIVITY_SQL`): a session idle in a transaction, a session holding an
+  advisory lock (the publisher's run lock, a loader's write lock, a backtest slot, `db_long_job`), a Stockbit round
+  RUNNING with a fresh heartbeat; it waits up to 60 minutes for them, then refuses with the reason. A reading role that
+  cannot see the other sessions (pgweb) is refused outright (`activity_unreadable`: it would see no job), and `--force`
+  no longer skips a job guard. Every `run_job.sh` job declares itself (`scripts/onboarding/declare_job.py` holds the
+  shared `db_long_job` for its life). Does not cover: a long job started outside `run_job.sh` that holds no advisory
+  lock and no open transaction (AGENTS.md now asks it to declare itself). Tested by its author only (ledger row
+  `errors/M443`).
 - **Lesson:** a guard that checks one instant cannot see work that pauses; work that must not be cut declares itself.
 
 ### M444 — The independent Feature 06 check refused an exact value: running float sums near zero (2026-11-15, fixed)
@@ -8930,6 +8967,120 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M662 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; open, minor)
+
+- **Symptom:** Railway logs of terminal-publisher, 2026-11-12 to 2026-12-12: `broker_behind_notify_failed` 58,
+  `basis_notify_failed` 36, `publication_notify_failed` 3, nearly all `attempt=1` with `URLError`; one "Basis harga
+  lawan data broker" notice failed all three attempts on 2026-12-03 23:17-23:18 UTC and was not sent.
+- **Root cause (suspected, not verified):** telegram-monitor sleeps when idle (its latest deployment `SLEEPING` on
+  2026-12-12) and the first call over the private network fails while it wakes; the publisher retries three times with
+  2, 4 and 8 s pauses (`apps/terminal-publisher/publisher.py:3653-3661`), and on 2026-12-03 the wake took longer. Check:
+  telegram-monitor's start times against the failures.
+- **Same mechanism elsewhere (not checked):** every service that calls telegram-monitor over the private network, among
+  them the loaders' completion notices that make telegram-monitor start the publisher (EXEC-PUBLISH-FLOW); a lost one
+  would leave the publication to the next run.
+- **Status:** OPEN, minor. Owner: the next session touching telegram-monitor or the publisher's notices; trigger: its
+  next lost notice or the user's go.
+- **Lesson:** a caller of a service that sleeps needs a retry longer than that service's wake.
+
+### M661 — The Screener refused its first refresh after waking, twice: the price file disagreed with the per-ticker manifests (2026-12-12; found while checking M250; open)
+
+- **Symptom:** screener-worker logs: 2026-11-26 14:43 UTC `REFRESH_FAILED` `DATA_INTEGRITY` field `price`, mismatches
+  37 (publication 2026-11-26 12:06 UTC); 2026-11-28 09:13 UTC the same with 901 mismatches (price file from its disk
+  cache). Both on the first refresh after a wake (`start`, `refresh`, `REFRESH_FAILED`, then `swap` within five
+  minutes, `stop`); `retry_in_ms` 60000, `keeping_previous` false, so the Screener answered "not ready" for a minute or
+  two. No publisher run between 12:15 and 14:45 UTC on 2026-11-26.
+- **What the check is:** `apps/screener-worker/src/refresh.ts` `crossCheck` (`:537-549`) compares each ticker of the
+  cross-section price file (rows, last date) with terminal-api's `/manifest` of that ticker.
+- **Root cause (not verified):** a skew at start-up between the price file the worker loads and the per-ticker manifests
+  terminal-api serves; not M250 (no bytes differ from their announcement). Check that would confirm it: the first five
+  tickers the refusal names (its message) against that publication's `state.json` and terminal-api's manifest cache at
+  that minute, on the next occurrence.
+- **Status:** OPEN. Owner: the next session touching the screener-worker refresh; trigger: its next `REFRESH_FAILED`
+  `DATA_INTEGRITY` or the user's go.
+- **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
+
+### M660 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, on the branch, not deployed (the migration and the cron's upload wait for the user's confirmation); tested by its author only)
+
+- **Symptom:** the user 2026-12-12: "postgres stuck di 2GB.. apa penyebabnya?". Railway (railql, dev): Postgres memory
+  0.26 GB at 10:00 UTC, 0.95 GB at 10:02, 2.0 GB from 10:04 and 1.95-2.0 GB still at 10:33 UTC; the container limit
+  (`railway.memory.limit`) is 2.0 GB.
+- **Root cause (VERIFIED):**
+  1. The rise is the daily price chain: `idx-price-cron` and `fixed-income-price-cron` (both `0 10 * * *`) ran
+     10:01:20-10:03:02 UTC, then the `feature-01-worker` refreshed the queue they opened (1,718 log lines, 10:03-10:05),
+     then the terminal-publisher (publication 10:14:05). The memory rose between 10:02 and 10:04.
+  2. Nothing runs now: `scripts/restart_postgres.py` (check mode, 10:32 UTC): 0 client statements, 0 user runs, memory
+     1.98 GB. Postgres last started 2026-12-11 02:49 UTC (`pg_postmaster_start_time`, the scheduled restart of 09:45 WIB):
+     no crash and no memory kill since. `shared_buffers` 128 MB, `work_mem` 4 MB, the database 62 GB on disk.
+  3. So the 2 GB is the Linux page cache those reads and writes left behind, which Railway counts as the container's
+     memory (M319, M350); it stops at 2 GB because that is the limit, not because anything is held: Postgres's own
+     processes need 0.1-0.3 GB, and the cache is given back when new reads need room.
+  4. The same every day: 2026-12-11 2.0 GB from 10:00 to 13:36 UTC, then 0.75 GB at 13:38 with no restart (no "ready"
+     line, the same checkpointer pid) and no log line of any service between 13:33 and 13:40; and 2.0 GB from about 23:00
+     to 01:00 UTC after the night's recovery crons and the publisher's 00:43 run.
+  5. The scheduled restart misses the plateau: it runs at 09:45 and 20:45 WIB (02:45 and 13:45 UTC) and restarts only
+     at 0.8 GB or more. On 2026-12-11 the 20:45 run came 9 minutes after the memory fell by itself and logged
+     `skipped memory_low 0.75 GB`; on 2026-12-12 the 09:45 run logged `skipped memory_low 0.40 GB`. No time inside the
+     plateaus passes the restart's own guards (no other cron within 45 minutes, outside B6): in the evening the crons at
+     10:00, 10:30 and 11:00 UTC and the publisher's 12:00 and 12:30 UTC runs, then B6 to 13:20 UTC, leave nothing before
+     13:20 UTC; at night the crons at 23:00 and 00:00 UTC, the publisher's 00:00-01:30 runs and B6 to 01:45 UTC leave
+     nothing before about 02:15 UTC. The plateaus end by themselves at about those times.
+- **Suspected (not verified):** why the memory falls by itself about 3.5 hours later with no event: the kernel ages the
+  unread cache out of the part Railway counts. Check: the cgroup's memory.stat (active and inactive file) before and
+  after a fall, which Railway does not expose to us.
+- **Generalised:** any scheduled read or write on a database much larger than its container (62 GB against 2 GB) fills
+  the cache to the limit: the daily chain, the night's recovery chain, the publisher, and every future cross-asset or
+  macro load. A restart at fixed clock times frees it only when a time falls inside a plateau.
+- **Cost (estimate):** about 1.7 GB above rest for about 3.5 hours in the evening and 2 hours at night: about 10 GB-hours
+  a day, 0.4 GB-month a month, about $4 a month at $10 per GB-month.
+- **Not a fault for the pages:** no refusal or slow answer was traced to it; a full cache speeds the next reads.
+- **Explored 2026-12-12 (UD206 stages 1 and 2, the user's go "Ok go buat dua Postgres uji dan jalankan tahap 1 dan
+  2"):** two test Postgres services in dev on made-up data (3.1 GB, 9.5 M rows), 2 GB limit like the market Postgres;
+  `pgtest-plain` on the market Postgres's own image, `pgtest-flanger` on the Flanger image (RAILWAY_CHANGELOG 2026-12-12).
+  Each figure below is the container's cgroup `memory.current` printed by the test script, and Railway's
+  `railway.memory.usage` agreed at one-minute steps.
+  1. The container (verified): the script runs as root, cgroup v2 with its own namespace (`memory.max` 1,999,998,976),
+     `/sys/fs/cgroup` and `/proc/sys` mounted read-only, no CAP_SYS_ADMIN (CapEff `800405fb`), `/proc/meminfo` shows the
+     shared host (380 GB, 98 GB cached): the server is shared, not a VM of our own.
+  2. Method 1, `posix_fadvise(DONTNEED)` on every file of the data directory (`dd iflag=nocache count=0`, 1,288 files):
+     WORKS. 1,888 → 74 MB (Railway) in 1.2 s at 11:08 UTC; Postgres online, the same start time before and after.
+  3. Method 2, `memory.reclaim`: REFUSED, `Read-only file system` (11:15 UTC); memory stayed 1.88 GB.
+  4. Method 4, `drop_caches`: REFUSED, `Read-only file system` (11:22 UTC); it would act on the whole shared host anyway.
+  5. Method 3, Flanger (it uses method 1 itself, `backend="fadvise"`): after the first full read it waited while the disk
+     and memory were busy, then evicted 1.84 GB: 1,906 → 206 MB from 11:04 to 11:08 UTC, 3.8 % of it read again; CPU
+     about 0.006 of a core. After the same table was read again (11:33 and 11:45 UTC) it counted it as re-read (88-97 %)
+     and held it: 1.72-1.73 GB for over 10 minutes, then falling about 8 MB a minute (1.62 GB at 12:02 UTC).
+  6. Method 1 through SQL, the route that changes nothing on the Postgres service: a function `evict_file_cache()` owned
+     by the superuser, `SECURITY DEFINER`, running one fixed command over `current_setting('data_directory')` with
+     `COPY ... TO PROGRAM`, executable only by a non-superuser role: 1,907 → 224 MB in 1.4 s (11:58 UTC), Postgres online;
+     the role itself was refused `COPY ... TO PROGRAM` and `pg_read_file`.
+  7. Side findings: (a) a global `sync` before the eviction took 82 s and 28 s although our files were clean: it waits for
+     the whole shared host, so an eviction must not call it (fadvise skips dirty pages; they are clean minutes after a
+     job); (b) 60 s after the SQL eviction of 11:58 the memory was back at 1.89 GB with 164 MB dirty while no statement
+     ran: suspected autovacuum of the freshly loaded table (by elimination; the check, `pg_stat_activity` during the
+     refill, was not run), so an eviction must wait until no client statement and no autovacuum worker is active;
+     (c) a full read of the 3.1 GB table took 49 s right after an eviction against 31-40 s otherwise, and the first row
+     0.03 s; (d) the cache did not fall by itself during any 3-minute hold; (e) a hand-made start command on a Railway
+     Postgres loses Railway's support for it, and the test's own wrapper twice stopped Postgres before its shutdown
+     finished (recovery at start): another reason not to change the market Postgres's start command or image.
+- **Status:** OPEN, the choice of the user (register UD206). The market Postgres is unchanged. Moving the restart's clock
+  times would not help (no allowed time inside the plateaus); the test showed that method 1 works on Railway and that
+  methods 2 and 4 cannot.
+- **Solution (built 2026-12-12, EXEC-PG-EVICT; the user: "Go bangun opsi A, restart terjadwal dimatikan"), in
+  `f53aa135`, on the branch:** at the layer that owns the mechanism, the database: `public.evict_file_cache()` (migration
+  `20261212_050`) drops the page cache of the whole data directory (derived from `data_directory`, no list of tables),
+  refusing while a statement, an autovacuum worker or a declared job runs. postgres-memory-cron calls it at :15 and :45
+  when memory is 0.5 GB or more and every guard passes (B6, other crons ±45 minutes, running work), and on Run Now; the
+  scheduled restart is removed. Covers every job that leaves cache (the daily and night chains, the publisher, ad hoc
+  broker rounds and backfills, future cross-asset and macro loads) without naming any. Does not cover: Postgres's own
+  memory (0.1-0.3 GB), cache refilled by reads after the drop (the working set comes back as it is used), and the
+  windows the guards keep (B6 and ±45 minutes of the other crons: the evening chain's cache goes at 20:45 WIB at the
+  latest). Tested by its author only (ledger row `errors/M660`); not on the market database until the user confirms the
+  migration and the upload.
+- **Lesson:** a memory figure at a container's limit with no running statement is cache, not a leak; read the limit,
+  the statements and the start time before acting. A cleanup tied to clock times must be checked against when the work
+  it follows actually ends.
+
 ### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed in `f49dae76`, on the beta: the broker-pnl-worker uploaded 2026-12-12 10:11 UTC, deployment `c9da1658`, SLEEPING when idle, read on Railway 16:40 UTC; tested by its author only)
 
 - **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
@@ -8997,8 +9148,31 @@ in its staleness check.
   wait of 5 s, not for 600 s or none) and 272 more in the files that use the changed modules; the pages' vitest
   `warming.test.ts` (Broker P&L 4, Leaderboard 4: loading kept, asked again after the wait, a Retry stops the old timer,
   a failure after 8 tries or another refusal shown at once), suites 164 and 94 passed.
-- **Status:** FIXED on the branch in `f49dae76`, not deployed: the worker's upload, `sleepApplication` and edge-bff's
-  `main` wait for the user's go. Tested by its author only (ledger `errors/M656`).
+- **Deployed (2026-12-12, the user: "Ok go push main dan upload worker, kunci biarkan"; RAILWAY_CHANGELOG 2026-12-12):**
+  `main` `955d006b` → `6c01b79f` (edge-bff, the beta, `f030c161`), `sleepApplication: true` set on the worker, the
+  worker's CLI upload `c9da1658`. Checked on Railway the same hour: the worker started with no part loaded
+  (`idle_poll_s` 300, `idle_drop_s` 900, no outbound call until asked); the Broker P&L index served to the admin made
+  edge-bff send `POST /v1/warm` (log `downstream_warm` SENT, 0.3 s; the worker's `/v1/warm` 200 in 185 ms) and the part
+  loaded in 35.5 s (204 days read from the bucket in 18.2 s, 1.49 M price rows in 14.6 s, the build 1.7 s; rss 283 MB);
+  a Broker filter (3M, `YP-D`) asked meanwhile was answered 503 `WARMING` with `Retry-After: 5` three times, then 200
+  (849 rows). The Leaderboard index sent its warm (0.1 s) and its part loaded in 27.0 s (312 days, all 312 kept as
+  48-bit whole numbers, 0 as floats; rss 412 MB with both parts, against 0.42-0.52 GB all day before); a broker group
+  (`f|sel||AKYP|all`) asked meanwhile was answered `WARMING` six times, then 200 (1.86 MB). The idle sleep, checked the same hour: both parts paused their poll after their idle time (`broker_pnl_poll_paused`
+  10:21:18 UTC, idle 340 s; `leaderboard_poll_paused` 10:22:18, idle 352 s), the worker sent nothing more, and Railway
+  stopped it at 10:26:43 (status SLEEPING), about 5 minutes after its last outbound call, before the 15-minute drop.
+  Woken from sleep by the Broker P&L index at 10:26:54: edge-bff's warm call waited for the start (`downstream_wake`
+  WOKEN, 3 attempts, 7.1 s; the worker started at 10:26:59), the part loaded in 34.2 s (rss 256 MB), and a Broker filter
+  asked from the first second was answered `WARMING` seven times, then 200 at 46.9 s after the page opened: the 8th of
+  the 9 asks a page makes (UD207).
+- **Open part (register UD207):** the pages ask again at most 8 times, each after the worker's 5 s (`shared/warming.ts`
+  `WARM_TRIES`; its comment says "about three minutes", which is wrong: about 40 s), while the load measured 27.0-35.5 s
+  plus the 1-3 s start of a sleeping service; a filter asked in the first seconds after a quiet spell has a margin of a few
+  seconds, which the growing number of days (the Broker P&L's year to date) uses up, and then shows Try again once.
+  Measured from sleep the same day: the figures came at 46.9 s, on the 8th of the 9 asks (the first ask waits for the
+  start, 7-9 s, then 8 more 5 s apart: about 52 s in all).
+- **Status:** FIXED in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`, the worker `c9da1658`); the live site does
+  not use the worker. Tested by its author only (ledger `errors/M656`). Open: UD207 (the pages' wait against the measured
+  load).
 - **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
   or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
   for its page.
@@ -9253,8 +9427,13 @@ in its staleness check.
   upload terminal API dan terminal publisher"): terminal-api `1577ce14` and terminal-publisher `f61ee753`, both from
   `2b6c51a4`, SUCCESS (RAILWAY_CHANGELOG 2026-12-11). Item 4 runs on both sites (terminal-api serves both; the logos read
   through the beta answered 200). The publisher's half of item 5 takes effect at its next scheduled run, 00:00 UTC
-  2026-12-12; the check that the beta's page then reads its recent part without the 404 is the open part (register
-  UD201). The live site still runs `37ef9a05`. Tested by its author only (ledger `errors/M653`).
+  2026-12-12; the check that the beta's page then reads its recent part without the 404 was the open part (register
+  UD201). **Checked 2026-12-12 10:20 UTC** (publication of 2026-12-12 10:14:05; the publisher's runs of 00:43 and 10:14 UTC
+  wrote the parts): the beta's index lists `corp_actions-events` (544,913 bytes), `corp_actions-recent` (38,632) and
+  `corp_actions-older` (510,368), each read through the beta 200 with its sha256; in Chromium with the admin's session the
+  page asked `/api/v1/corp_actions/file/corp_actions-recent` (200), then `corp_actions-older` (200), no 404, and drew its
+  73 events with no error shown. Done. The live site still runs `37ef9a05`. Tested by its author only (ledger
+  `errors/M653`).
 - **Lesson for new data (Part D):** a file that grows with history (a later event or macro history) is published with
   the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
   can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is
@@ -10162,6 +10341,17 @@ in its staleness check.
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
 - **Status:** OPEN (flaky). Owner: the next session touching the Terminal visitor tests; trigger: its next red.
+- **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
+  tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
+  timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's
+  `div.dialog.locked-dialog` still visible), at `tests/test_live_terminal_locked.py:74`. The commit changed the Broker
+  P&L and Leaderboard warm path (`app/wake.py`, `app/pages.py` `opened`, only for those two families), not the shell's
+  dialog or the Terminal page. The deploy is not affected (the beta deploys without waiting for CI). Asked the user
+  2026-12-12: re-run the job to confirm, and whether to take the investigation (the check named above) now.
+  The user 2026-12-12: "Ok jalankan ulang job CI-nya, M611 nanti saja": the job re-run the same day (job 150591999615,
+  rerun requested 201); the investigation deferred, trigger: the user's go or the next red after it. The re-run
+  (attempt 2) passed: run 48961647757 completed `success` at 11:24 UTC, every job green, so `6c01b79f` is green and the
+  failure is the flaky test again, not the commit.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 

@@ -21644,9 +21644,9 @@
    "fix_commits": [
     "f49dae76"
    ],
-   "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (declared, applied with the deploy)",
+   "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (applied 2026-12-12 with the worker's upload c9da1658; the beta on 6c01b79f)",
    "runs_on": "beta",
-   "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only",
+   "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only; on Railway 2026-12-12 (beta): the warm call on page open, the Broker P&L part loaded in 35.5 s and the Leaderboard part in 27.0 s, filter and group asked meanwhile answered WARMING then 200; the poll paused and Railway put the worker to sleep 5 minutes after its last outbound call; woken by the Broker P&L page (7.1 s), a filter got its figures at 46.9 s on the 8th of the page's 9 asks (register UD207)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21791,6 +21791,56 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-SMOOTH-ALL; CHART_INTERACTIONS.md C15, C6a; UI_TABLES_LAYOUT.md T10",
    "from": "feature"
+  },
+  {
+   "key": "errors/M660",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Memori Postgres: cache dibuang tiap 30 menit tanpa restart",
+   "run": "",
+   "finding_id": "M660",
+   "title": "Postgres memory sits at its 2 GB limit for hours after the daily price chain, and the scheduled restart misses it",
+   "finding": "ERRORS M660 (the user 2026-12-12: \"postgres stuck di 2GB.. apa penyebabnya?\"): Railway showed Postgres at 2.0 GB from about 10:00 to 13:36 UTC after the daily chain (and about 23:00-01:00 UTC at night), file cache with no running statement; the scheduled restart at 09:45 and 20:45 WIB found 0.40-0.75 GB and skipped, and no time inside the plateaus passed its guards. Check, once the migration is applied and the cron uploaded: that a :15/:45 tick drops the cache when memory is 0.5 GB or more and nothing runs (Railway memory falls to about 0.25 GB, Telegram 🧹), that it does nothing inside B6, within 45 minutes of another cron, during a publisher, loader, Stockbit round, backtest or run_job.sh job, or while autovacuum runs; that no scheduled restart happens any more; that Postgres never restarts or drops a connection during an eviction (pg_postmaster_start_time unchanged); that a Run Now (--evict-now) drops it now; that the pages and the AI answer the same afterwards.",
+   "errors": [
+    "M660"
+   ],
+   "fix_commits": [
+    "f53aa135"
+   ],
+   "fix_note": "database/migrations/20261212_050_evict_file_cache.sql (public.evict_file_cache); scripts/restart_postgres.py cron_main (ticks 15,45 * * * *, EVICT_MIN_GB 0.5, evict, --evict-now, --memory); apps/postgres-memory-cron/railway.json and .railway/railway.ts cronSchedule; telegram-monitor parse/build_postgres_restart_message (action evict); telegram-trigger status words; AGENTS.md \"Postgres memory after large updates\"",
+   "runs_on": "branch",
+   "author_test": "By its author only: the method on dev test services 2026-12-12 (posix_fadvise as root 1,888 -> 74 MB in 1.2 s; through the SQL function as a non-superuser role 1,907 -> 224 MB in 1.4 s; memory.reclaim and drop_caches refused read-only); the migration on a local PostgreSQL 16 (applies, refuses a second run, evicts, evicts in a read-only session, refuses a non-superuser, refuses with busy_statements and job); scripts/tests 184 passed (test_restart_postgres.py 49), telegram-monitor 52, telegram-trigger 18, migration parse and frozen tests. Not yet run on the market database.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-PG-EVICT",
+   "recheck": [],
+   "recheck_action": "",
+   "evidence": "",
+   "tested_out_by": "",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M443",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Memori Postgres: restart tidak memotong job yang sedang berjalan",
+   "run": "",
+   "finding_id": "M443",
+   "title": "The Postgres restart can fall between two statements of a long job",
+   "finding": "ERRORS M443: scripts/restart_postgres.py counted only client statements in state active, so a long job that commits per chunk or computes between statements (idle or idle in transaction for seconds) could be cut by a restart; re-checked 2026-12-12: the publisher is exposed too (loader-triggered runs at any time, e.g. 13:14-13:24 UTC on 2026-12-11), and a hand run through pgweb sees no other session at all. Check, once uploaded: that the Telegram restart waits while a session is idle in a transaction, holds an advisory lock (publisher terminal_publish_run, loader terminal_publish_write, backtest slot, run_job.sh db_long_job) or a Stockbit round is RUNNING, then restarts after it ends or refuses after 60 minutes with the reason; that a hand restart from an agent session is refused (activity_unreadable) even with --force; that every run_job.sh job prints JOB_DECLARED and holds db_long_job while it runs.",
+   "errors": [
+    "M443"
+   ],
+   "fix_commits": [
+    "f53aa135"
+   ],
+   "fix_note": "scripts/restart_postgres.py ACTIVITY_SQL, checks() (open_transaction, job_running, broker_round, activity_unreadable), restart_run waiting; scripts/onboarding/declare_job.py and the three job images; run_job.sh; public.evict_file_cache refuses while a job holds an advisory lock",
+   "runs_on": "branch",
+   "author_test": "By its author only: the guard query on a local PostgreSQL 16 (an idle transaction, a held db_long_job lock and a RUNNING round each detected; a role without pg_read_all_stats reads as unreadable); declare_job.py held the lock during a job and released it after; test_restart_postgres.py and test_run_job_guard.py (29) passed.",
+   "status": "waiting",
+   "open_row": "EXEC.md EXEC-PG-EVICT",
+   "recheck": [],
+   "recheck_action": "",
+   "evidence": "",
+   "tested_out_by": "",
+   "from": "fix"
   }
  ]
 }

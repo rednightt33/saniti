@@ -1,5 +1,24 @@
 # Database changelog
 
+## 2026-12-13 — EXEC-PG-EVICT: `public.evict_file_cache()` (migration 20261212_050), applied on dev
+
+- **The user's words (2026-12-13):** "Ok" to the three-step release asked with context (the migration, `main` for
+  telegram-monitor and telegram-trigger, the postgres-memory-cron upload); the build's go 2026-12-12: "Go bangun opsi A,
+  restart terjadwal dimatikan" (EXEC.md EXEC-PG-EVICT, ERRORS M660, M443).
+- **`20261212_050_evict_file_cache.sql`** (sha256 `47d5aca9…`): one function, `public.evict_file_cache()` (jsonb),
+  `SECURITY DEFINER` owned by `postgres`, `search_path = pg_catalog, pg_temp`; it drops the page cache of the data
+  directory (`posix_fadvise(DONTNEED)` through `dd iflag=nocache count=0` per file, by `COPY ... TO PROGRAM` with one fixed
+  command) and refuses while another client statement, an autovacuum worker or a session holding an advisory lock runs.
+  `EXECUTE` revoked from `PUBLIC`. No table, column or row changes.
+- **Jobs (orc-test-runner, `migration_job.py`, logs `verification/pg_evict/`):** DRYRUN `23b308b7` (body OK, probes inside
+  the rolled-back transaction), APPLY `6bc5232e`; both jobs printed `JOB_DECLARED db_long_job` (the new run_job.sh
+  declaration, live for the first time); `DATABASE_URL` removed after each (`VAR_REMOVED`).
+- **Read back (APPLY probes, then pgweb):** security definer true, owner `postgres`, the fixed `search_path`, `PUBLIC`
+  execute false, `market_ai_sql_reader` and `pgweb` cannot execute it; `data_directory` matches the accepted path shape;
+  `to_regprocedure('public.evict_file_cache()')` present with its comment. Not called by the jobs (no cache dropped yet).
+  Expand only: neither site's code reads it. `DATABASE_SCHEMA.md` lists tables only, so it does not change. Postgres
+  memory 0.11 GB before and after; not a large write (no restart). `APPLIED.sha256` has the line.
+
 ## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 3: the timeframe capabilities and limits (migrations 20261207_051 and 20261210_050), applied on dev
 
 - **The user's words (2026-12-10):** "ok boleh, lanjut langkah 3" (asked with context: two migrations that only add rows,

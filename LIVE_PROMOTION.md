@@ -249,8 +249,8 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
    own CI run must be green (the GitHub Actions runs for that commit). If the beta does not run it yet, put it on
    `main` first and wait for the beta's SUCCESS.
 5. **No active user run (ERRORS M340).** Run `python3 scripts/restart_postgres.py` without `--apply`; this only
-   checks. Its `user_runs` must show `edge_jobs` 0 and `orc_turns` 0. A memory refusal in the same output does not
-   matter here. If a run is active, wait until it ends.
+   checks. Its `user_runs` must show `edge_jobs` 0 and `orc_turns` 0. A memory or `activity_unreadable` refusal in the
+   same output does not matter here (an agent session reads through pgweb, EXEC-PG-EVICT). If a run is active, wait until it ends.
 6. **Move `live`:**
 
    ```

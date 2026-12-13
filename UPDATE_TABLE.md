@@ -220,13 +220,13 @@ punya papan Nego. Pembuktian dijalankan dalam transaksi yang di-rollback, jadi t
 
 ## 6. Sesudah refresh
 
-**Restart Postgres (EXEC-PG-MEMORY, `AGENTS.md` "Postgres memory after large updates"):** pekerjaan ini adalah update
+**Memori Postgres (EXEC-PG-EVICT, `AGENTS.md` "Postgres memory after large updates"):** pekerjaan ini adalah update
 besar. Sesudah pemeriksaan hasilnya:
-1. jalankan `python3 scripts/restart_postgres.py` (cek), lalu dengan `--apply`; atau minta user menekan tombol Telegram
-   "🔄 Restart Postgres" (layanan `postgres-memory-cron`, pengaman yang sama, laporannya di Telegram);
-2. bila ditolak (cron dekat, jendela B6, query atau run user berjalan), ulangi nanti; restart terjadwal 09:45 dan 20:45
-   WIB tetap berjalan sendiri bila memori masih di atas 0,8 GB;
-3. catat di `RAILWAY_CHANGELOG.md`.
+1. tidak ada restart: `postgres-memory-cron` membuang cache-nya sendiri pada menit :15 atau :45 berikutnya, sesudah job
+   dan autovacuum-nya selesai; untuk sekarang juga, jalankan `python3 scripts/restart_postgres.py --evict-now` (Run Now
+   cron itu, laporannya di Telegram);
+2. bila ditolak (cron dekat, jendela B6, job atau query masih berjalan), biarkan: tick berikutnya mencoba lagi;
+3. catat di `RAILWAY_CHANGELOG.md` bila memakai `--evict-now`.
 
 
 1. Baca ulang tanggal terbaru setiap tabel (F02, F03, F05, F06, dan keempat tabel INDEX broker) dan ukuran database.
@@ -324,13 +324,13 @@ tabel. Sheet: tabel, definisi kolom (dari `Column_Catalog`), ringkasan per jenis
 
 ## B7. Sesudah menjalankan
 
-**Restart Postgres (EXEC-PG-MEMORY, `AGENTS.md` "Postgres memory after large updates"):** pekerjaan ini adalah update
+**Memori Postgres (EXEC-PG-EVICT, `AGENTS.md` "Postgres memory after large updates"):** pekerjaan ini adalah update
 besar. Sesudah pemeriksaan hasilnya:
-1. jalankan `python3 scripts/restart_postgres.py` (cek), lalu dengan `--apply`; atau minta user menekan tombol Telegram
-   "🔄 Restart Postgres" (layanan `postgres-memory-cron`, pengaman yang sama, laporannya di Telegram);
-2. bila ditolak (cron dekat, jendela B6, query atau run user berjalan), ulangi nanti; restart terjadwal 09:45 dan 20:45
-   WIB tetap berjalan sendiri bila memori masih di atas 0,8 GB;
-3. catat di `RAILWAY_CHANGELOG.md`.
+1. tidak ada restart: `postgres-memory-cron` membuang cache-nya sendiri pada menit :15 atau :45 berikutnya, sesudah job
+   dan autovacuum-nya selesai; untuk sekarang juga, jalankan `python3 scripts/restart_postgres.py --evict-now` (Run Now
+   cron itu, laporannya di Telegram);
+2. bila ditolak (cron dekat, jendela B6, job atau query masih berjalan), biarkan: tick berikutnya mencoba lagi;
+3. catat di `RAILWAY_CHANGELOG.md` bila memakai `--evict-now`.
 
 
 1. Catat di `DATABASE_CHANGELOG.md`: run id, mode, angka `reconcile_*`, rentang tanggal, ID deploy.

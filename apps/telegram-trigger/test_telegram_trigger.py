@@ -274,6 +274,7 @@ class PostgresRestartControlTests(unittest.TestCase):
     def test_cron_reads_as_wib_times(self):
         self.assertEqual(wib_times("45 2,13 * * *"), "09:45 dan 20:45 WIB")
         self.assertEqual(wib_times(None), "tidak terbaca")
+        self.assertEqual(wib_times("15,45 * * * *"), "tiap jam pada menit :15 dan :45")   # EXEC-PG-EVICT
 
 
 if __name__ == "__main__":
