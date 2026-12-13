@@ -21133,4 +21133,20 @@ scatterplot. Now propose ini mau di apply di panel/ sub panel mana"**.
 perlahan dan yang lama memudar (tanpa loncatan saat skala berganti); titik membesar sedikit saat zoom in (dibatasi); digambar
 di canvas; lempar, Ctrl + kotak, klik 2x dan Reset tetap meluncur.
 
-**Status:** daftar panel diusulkan ke user 2026-12-13 (Module | Tab | Panel | Sub panel); menunggu pilihan panel dan go.
+**Target (diusulkan 2026-12-13; user: "ok catat dulu"):** card dan jendela (expand) masing-masing:
+
+| Module | Tab | Panel | Sub Panel |
+|---|---|---|---|
+| Terminal | — (panel kanan) | Foreign × Domestic map | panel dan jendela |
+| Broker P&L | — | Depth vs size | card dan jendela |
+| Leaderboard | Flow | Net foreign vs price | card dan jendela |
+| Leaderboard | Participants | Consistency vs strength | card dan jendela |
+| Leaderboard | Nego + Cash Transaction | Non-regular value vs own history | card dan jendela |
+| Sector Analysis | Overview | Momentum: horizon vs horizon | card dan jendela |
+| Sector Analysis | Rotation | Rotation map | card dan jendela |
+| Sector Analysis | Rotation | Stock momentum quadrant | card dan jendela |
+
+Tetap: penanda pilihan opsi 2 (C6a) dan pengecualian card Consistency vs strength dan Non-regular value; chart garis dan
+batang di luar lingkup (bisa diperluas nanti); label teks dekat titik ikut digambar di canvas, hover/klik/tautan tabel tetap.
+
+**Status:** dicatat 2026-12-13, belum dieksekusi; eksekusi menunggu go user.
