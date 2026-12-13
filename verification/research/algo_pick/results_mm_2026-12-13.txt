@@ -1,0 +1,193 @@
+
+######## BULL: 2396 days 2016-01-04..2026-11-09; insider brokers (reference only): ['AG', 'AI', 'AN', 'BQ', 'CP', 'DH', 'DR', 'FS', 'GR', 'HD', 'HP', 'II', 'IN', 'KI', 'MG', 'TS', 'XA', 'YJ', 'YO', 'YP']
+
+--- 2021: 19 seats tested, 18 validated links, 4 groups
+              group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+AN-D CP-D XA-D YJ-D      4  0.253     -0.466  -0.022 -0.048   0.482          1.625             NaN     AN CP XA YJ
+          FS-D HD-D      2  0.130     -0.255   0.019  0.017  -0.045          1.422         268.334           FS HD
+CC-D DR-D PD-D YP-D      4  0.078     -0.002  -0.002  0.014   0.199          0.389             NaN           DR YP
+          IN-D TS-D      2  0.027     -0.039  -0.033 -0.001  -0.115          0.865             NaN           IN TS
+
+--- 2022: 19 seats tested, 24 validated links, 4 groups
+                   group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+     AN-D BQ-D FS-D HD-D      4  0.313     -0.530  -0.004 -0.097  -0.422          1.681             NaN     AN BQ FS HD
+          CP-D TS-D YJ-D      3  0.144     -0.180  -0.023 -0.081  -0.073          1.186             NaN        CP TS YJ
+CC-D KK-D PD-D YP-D ZP-F      5  0.062     -0.001  -0.003  0.013   0.356          0.260           3.564              YP
+          AK-F BK-F CC-F      3  0.045      0.004  -0.016  0.132   0.393          0.674           1.894               -
+
+--- 2023: 30 seats tested, 30 validated links, 6 groups
+                                  group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+                    AK-F BK-F CC-F II-D      4  0.288      0.468  -0.101  0.109  -0.371          1.694           2.414              II
+                    AN-D TS-D YJ-D YU-F      4  0.240     -0.330  -0.019 -0.010   0.502          1.673          63.850        AN TS YJ
+                         CP-D FS-D HD-D      3  0.197     -0.234   0.353 -0.019  -0.032          2.284             NaN        CP FS HD
+                    PD-D XC-D XL-D YP-D      4  0.070     -0.003   0.028  0.031  -0.129          0.250             NaN              YP
+                              DR-D HP-D      2  0.058      0.098  -0.017  0.033  -0.472          1.844             NaN           DR HP
+AZ-D CC-D EP-D GR-D KK-D MG-D NI-D OD-D      8  0.045     -0.010  -0.082 -0.077  -0.041          0.385             NaN           GR MG
+
+--- 2024: 21 seats tested, 3 validated links, 3 groups
+    group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+IN-D TS-D      2  0.198      0.008   0.034 -0.027   0.052          0.884             NaN           IN TS
+BQ-D HD-D      2  0.150     -0.121  -0.031 -0.027  -0.020          1.798             NaN           BQ HD
+BK-F ZP-F      2  0.020      0.000  -0.053  0.056   0.492          0.783           0.726               -
+
+--- 2025: 24 seats tested, 20 validated links, 3 groups
+                   group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+CC-D MG-D PD-D XL-D YP-D      5  0.244      0.018  -0.006 -0.100   0.146          0.384             NaN           MG YP
+     AK-F BK-F CC-F ZP-F      4  0.110     -0.001   0.022  0.098   0.035          0.936           1.177               -
+          AZ-D LG-D MU-D      3  0.100      0.004   0.012  0.071   0.084          2.932           1.681               -
+
+--- 2026: 37 seats tested, 4 validated links, 2 groups
+         group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+CC-D XL-D YP-D      3  0.317      0.014  -0.002 -0.065  -0.227          0.661             NaN              YP
+AK-F BK-F CC-F      3  0.140      0.000   0.023  0.052  -0.373          1.503          11.905               -
+
+--- 2021-2026: 55 seats tested, 250 validated links, 4 groups
+                                                       group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn               insider_brokers
+AI-D AZ-D BB-D BB-F CC-D DH-D DR-D EP-D GR-D IF-D KK-D LG...     27  0.400      0.019   0.002 -0.044  -0.080          0.460             NaN             AI DH DR GR MG YP
+AN-D AO-D BR-D CP-D FS-D HD-D II-F IN-D KI-D TS-D XA-D YJ...     13  0.314     -0.269   0.124 -0.028   0.310          2.422             NaN AN CP FS HD II IN KI TS XA YJ
+           BQ-D DX-D FZ-D HP-D IH-D II-D IU-D LS-D RO-D SH-D     10  0.165      0.255   0.124 -0.051  -0.355          3.182          93.590                      BQ HP II
+                                    AK-F BK-F CC-F TP-F ZP-F      5  0.098     -0.001   0.015  0.129   0.335          0.881           1.859                             -
+strongest opposite pairs (A buys while B sells): [('II-D', 'AN-D'), ('II-D', 'FS-D'), ('II-D', 'HD-D'), ('II-D', 'CP-D'), ('II-D', 'IN-D'), ('XL-D', 'AK-F'), ('XL-D', 'AZ-D'), ('II-F', 'BR-D')]
+CORR clusters (largest 4): ['AN-D FS-D FZ-D IH-D IU-D LS-D RO-D SH-D XA-D', 'AK-F BK-F CC-F TP-F ZP-F', 'BQ-D DR-D HD-D HP-D KI-D', 'BB-F LG-D RF-D']
+NMF players (share of activity, top seat-sides, their weight):
+   0.22  ['II-D:buy', 'AN-D:sell', 'FS-D:sell', 'XA-D:sell', 'HD-D:sell', 'YJ-D:sell']  0.88
+   0.14  ['TS-D:sell', 'HP-D:buy', 'DR-D:buy', 'FS-D:buy', 'HD-D:buy', 'YU-F:sell']  0.89
+   0.12  ['XL-D:buy', 'XL-D:sell', 'AK-F:sell', 'AK-F:buy', 'PD-D:buy', 'PD-D:sell']  0.38
+   0.12  ['CP-D:sell', 'XA-D:sell', 'BR-D:buy', 'FS-D:buy', 'II-F:buy', 'IN-D:sell']  0.86
+   0.11  ['HD-D:sell', 'BR-D:buy', 'TS-D:buy', 'FS-D:sell', 'FS-D:buy', 'CP-D:buy']  0.87
+
+stability (best Jaccard of each group with the next year's groups, groups with share >= 5%):
+   2021->2022: 3 groups, median best Jaccard 0.50
+   2022->2023: 3 groups, median best Jaccard 0.40
+   2023->2024: 5 groups, median best Jaccard 0.20
+   2024->2025: 2 groups, median best Jaccard 0.00
+   2025->2026: 3 groups, median best Jaccard 0.60
+
+planted test on BULL 2025 (share of 10 trials where the 3 planted seats land in one group):
+ size_of_day  active_prob  one_player  grouped_together
+       0.005          0.3        True               0.0
+       0.005          0.3       False               0.0
+       0.005          0.6        True               0.0
+       0.005          0.6       False               0.0
+       0.010          0.3        True               0.0
+       0.010          0.3       False               0.0
+       0.010          0.6        True               1.0
+       0.010          0.6       False               0.5
+       0.020          0.3        True               1.0
+       0.020          0.3       False               0.7
+       0.020          0.6        True               1.0
+       0.020          0.6       False               1.0
+
+######## INDY: 2603 days 2016-01-04..2026-11-09; insider brokers (reference only): ['CC']
+
+--- 2021: 37 seats tested, 0 validated links, 0 groups
+
+--- 2022: 42 seats tested, 2 validated links, 1 groups
+         group  seats  share  net_share  spread  pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+AK-F BK-F CC-F      3  0.142     -0.007   0.009 0.147  -0.265          1.277           7.646              CC
+
+--- 2023: 41 seats tested, 3 validated links, 2 groups
+         group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+AK-F BK-F CC-F      3  0.131     -0.009   0.010  0.229  -0.014          1.051           3.147              CC
+     XC-D XL-D      2  0.045      0.011   0.005 -0.032  -0.411          0.413             NaN               -
+
+--- 2024: 40 seats tested, 4 validated links, 3 groups
+    group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+XC-D YP-D      2  0.151      0.006   0.005 -0.055   0.107          0.763             NaN               -
+AK-F ZP-F      2  0.070     -0.018   0.007  0.129   0.043          1.023           2.229               -
+BK-F CC-F      2  0.065     -0.008   0.017  0.122  -0.439          1.255           1.086              CC
+
+--- 2025: 38 seats tested, 5 validated links, 2 groups
+         group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+XC-D XL-D YP-D      3  0.214     -0.008   0.008 -0.079  -0.142          0.726             NaN               -
+AK-F BK-F CC-F      3  0.158      0.003  -0.006  0.135   0.223          1.238           2.924              CC
+
+--- 2026: 35 seats tested, 10 validated links, 2 groups
+                             group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+GR-D KK-D PD-D XC-D XL-D YB-D YP-D      7  0.266     -0.004   0.003 -0.137  -0.787          0.729             NaN               -
+                    AK-F BK-F CC-F      3  0.223     -0.012   0.019  0.084   0.269          1.366          13.678              CC
+
+--- 2021-2026: 68 seats tested, 42 validated links, 5 groups
+                                                      group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+AT-D CC-D CP-D DH-D DR-D GR-D KK-D PD-D SQ-D XC-D XL-D YP-D     12  0.461     -0.000   0.005 -0.170  -0.369          0.862             NaN              CC
+                                        AK-F BK-F CC-F ZP-F      4  0.175     -0.003   0.002  0.143   0.225          1.210           4.339              CC
+                                   EP-D LS-D NI-D OD-D SQ-F      5  0.064      0.001   0.008 -0.021  -0.312          0.969             NaN               -
+                                                  SS-D YJ-D      2  0.008     -0.000   0.031 -0.009  -0.304          1.670             NaN               -
+                                                  CS-F RX-F      2  0.003      0.000  -0.112  0.004   0.315          0.806           3.830               -
+strongest opposite pairs (A buys while B sells): [('XL-D', 'CC-F'), ('CC-F', 'XL-D'), ('BK-F', 'CC-D'), ('AK-F', 'CC-D'), ('CC-D', 'BK-F'), ('XL-D', 'ZP-F'), ('XL-D', 'BB-F'), ('XC-D', 'CC-F')]
+CORR clusters (largest 4): ['AF-D AG-D AI-F CS-D DX-D DX-F EP-D FZ-D HP-D IF-D KI-D KZ-D KZ-F MG-D NI-D OD-D PD-D RG-D RX-F TP-F YU-D YU-F ZP-F ZR-D', 'AG-F AI-D AK-D AZ-D BB-D BB-F CC-D CD-D DR-D ES-D IU-D KK-D LG-D MU-D PG-D RF-D RX-D SQ-F YJ-D ZP-D', 'AO-D BK-D CP-D DH-D FS-D GR-D HD-D IN-D LS-D SS-D TP-D XA-D YP-D', 'AK-F AT-D BK-F BQ-D CC-F CS-F MI-D SQ-D XC-D XL-D YB-D']
+NMF players (share of activity, top seat-sides, their weight):
+   0.21  ['YP-D:sell', 'YP-D:buy', 'PD-D:sell', 'PD-D:buy', 'CC-D:buy', 'KK-D:buy']  0.44
+   0.17  ['AK-F:sell', 'AK-F:buy', 'XL-D:buy', 'CC-D:buy', 'CC-F:sell', 'PD-D:buy']  0.54
+   0.14  ['AK-F:buy', 'BK-F:buy', 'YP-D:sell', 'CC-F:buy', 'CC-D:sell', 'PD-D:sell']  0.5
+   0.12  ['CC-D:sell', 'CC-D:buy', 'YP-D:buy', 'PD-D:buy', 'SQ-D:buy', 'XC-D:buy']  0.76
+   0.12  ['XL-D:buy', 'XL-D:sell', 'ZP-F:sell', 'LG-D:buy', 'CC-F:sell', 'CC-D:buy']  0.36
+
+stability (best Jaccard of each group with the next year's groups, groups with share >= 5%):
+   2021->2022: 0 groups, median best Jaccard nan
+   2022->2023: 1 groups, median best Jaccard 1.00
+   2023->2024: 1 groups, median best Jaccard 0.67
+   2024->2025: 3 groups, median best Jaccard 0.67
+   2025->2026: 2 groups, median best Jaccard 0.71
+
+planted test on INDY 2025 (share of 10 trials where the 3 planted seats land in one group):
+
+######## ANTM: 2610 days 2016-01-04..2026-11-09; insider brokers (reference only): -
+
+--- 2021: 48 seats tested, 14 validated links, 2 groups
+                             group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+GR-D KK-D NI-D SQ-D TP-D XC-D YP-D      7  0.295     -0.002   0.001 -0.112  -0.109          0.802             NaN               -
+                    AK-F BK-F CS-F      3  0.063      0.008  -0.019  0.035   0.235          1.295          39.302               -
+
+--- 2022: 44 seats tested, 23 validated links, 3 groups
+                                                 group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+CC-D CP-D DH-D EP-D IF-D KK-D NI-D PD-D SQ-D XC-D YP-D     11  0.357     -0.011   0.015 -0.233  -0.783          0.709             NaN               -
+                                             AK-F BK-F      2  0.112      0.002  -0.018  0.030   0.098          1.374          73.848               -
+                                             GR-D YJ-D      2  0.028     -0.001   0.032 -0.033  -0.588          1.320             NaN               -
+
+--- 2023: 43 seats tested, 19 validated links, 2 groups
+                             group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+EP-D GR-D PD-D PF-D SQ-D XC-D YP-D      7  0.235     -0.001   0.021 -0.287  -0.680          0.686             NaN               -
+                    KK-D NI-D XL-D      3  0.060      0.001   0.002 -0.027  -0.133          0.643             NaN               -
+
+--- 2024: 44 seats tested, 24 validated links, 2 groups
+                                            group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+DR-D GR-D KK-D NI-D OD-D PD-D SQ-D XC-D XL-D YP-D     10  0.342      0.018   0.011 -0.359  -0.788          0.711             NaN               -
+                                        AK-F CC-F      2  0.133     -0.012  -0.007  0.147   0.366          1.319          15.152               -
+
+--- 2025: 34 seats tested, 49 validated links, 4 groups
+                                                      group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+CC-D DR-D GR-D KK-D NI-D OD-D PD-D PF-D SQ-D XC-D XL-D YP-D     12  0.430     -0.027  -0.012 -0.372  -0.733          0.768             NaN               -
+                                        AK-F BK-F CC-F ZP-F      4  0.262      0.034   0.019  0.403   0.769          1.259          53.981               -
+                                                  AI-D AZ-D      2  0.021     -0.003   0.007 -0.004  -0.552          1.411             NaN               -
+                                                  BB-D BB-F      2  0.016      0.004   0.051  0.017  -0.120          0.889          48.097               -
+
+--- 2026: 32 seats tested, 20 validated links, 3 groups
+                                  group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+CC-D CP-D NI-D OD-D SQ-D XC-D XL-D YP-D      8  0.338      0.010   0.004 -0.282  -0.495          0.712             NaN               -
+                              AK-F CC-F      2  0.173     -0.007   0.028  0.094  -0.108          1.365          58.154               -
+                              AI-D AZ-D      2  0.027     -0.000  -0.038  0.011  -0.019          1.481          53.745               -
+
+--- 2021-2026: 70 seats tested, 118 validated links, 7 groups
+                                                       group  seats  share  net_share  spread   pull  timing  lot_per_trade  rp_for_1pct_bn insider_brokers
+BQ-D CC-D CP-D DH-D EP-D HP-D KK-D MI-D NI-D OD-D PD-D PF...     17  0.444     -0.006   0.002 -0.276  -0.632          0.764             NaN               -
+                     AK-F BB-F BK-F CC-F KZ-F TP-F YU-F ZP-F      8  0.215      0.007   0.002  0.264   0.485          1.185          36.252               -
+                               DR-D GR-D LG-D LS-D YJ-D YU-D      6  0.104     -0.002   0.006 -0.014  -0.155          1.441             NaN               -
+                     AO-D AT-D CS-D CS-F HD-D MG-D RX-D YB-D      8  0.103     -0.000  -0.003  0.017   0.100          1.648          37.401               -
+                                                   AI-D AZ-D      2  0.024     -0.000   0.011  0.001  -0.171          1.359         197.962               -
+                                                   BB-D KZ-D      2  0.009      0.000  -0.047  0.022   0.361          0.765          22.560               -
+strongest opposite pairs (A buys while B sells): [('XL-D', 'CC-F'), ('CC-F', 'XL-D'), ('AK-F', 'XC-D'), ('CC-D', 'AK-F'), ('AK-F', 'YP-D'), ('XC-D', 'AK-F'), ('ZP-F', 'XC-D'), ('XL-D', 'ZP-F')]
+CORR clusters (largest 4): ['AF-D AG-D AK-F AO-D AT-D BK-F CC-F CP-D DH-D EP-D FZ-D GR-D HD-D IF-D IN-D KK-D LS-D MI-D PG-D RF-D SS-D TP-D TP-F YJ-D YP-D YP-F ZP-F', 'AI-F AK-D BB-D BK-D BQ-D CC-D CD-D CS-D DX-D KZ-D OD-F PD-D PP-D RX-D RX-F XL-D', 'AI-D AZ-D DP-D DP-F DR-D FS-D HP-D KI-D LG-D MG-D NI-D SH-D YB-D YU-D ZP-D', 'AG-F BB-F CG-F CS-F DX-F KZ-F OD-D PF-D SQ-D XA-D XC-D YU-F']
+NMF players (share of activity, top seat-sides, their weight):
+   0.21  ['YP-D:sell', 'YP-D:buy', 'PD-D:sell', 'YU-D:sell', 'YU-D:buy', 'MG-D:sell']  0.34
+   0.14  ['AK-F:buy', 'YP-D:sell', 'XL-D:sell', 'CC-F:buy', 'CC-D:sell', 'XL-D:buy']  0.56
+   0.14  ['CC-D:sell', 'YP-D:buy', 'CC-D:buy', 'PD-D:sell', 'PD-D:buy', 'XC-D:buy']  0.45
+   0.11  ['AK-F:sell', 'CC-D:buy', 'XL-D:buy', 'CC-F:sell', 'XL-D:sell', 'YP-D:buy']  0.63
+   0.11  ['ZP-F:sell', 'CC-D:buy', 'YP-D:buy', 'XC-D:buy', 'YU-F:sell', 'XL-D:buy']  0.53
+
+stability (best Jaccard of each group with the next year's groups, groups with share >= 5%):
+   2021->2022: 2 groups, median best Jaccard 0.53
+   2022->2023: 2 groups, median best Jaccard 0.19
+   2023->2024: 2 groups, median best Jaccard 0.36
+   2024->2025: 2 groups, median best Jaccard 0.67
+   2025->2026: 2 groups, median best Jaccard 0.52

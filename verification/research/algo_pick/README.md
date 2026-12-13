@@ -14,3 +14,8 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
 - `results_2026-12-13.txt`: the run. Summary in the conversation of 2026-12-13.
 - `indy_technical.py DATA_DIR`: what the technical-only XGBoost read on INDY (ADX about 12, price near EMA50, IHSG above
   its EMA50); kept for a test on other stocks (FUTURE_PLAN.md ALGO-PICK-TECH).
+- `mm_detect.py DATA_DIR OUT_DIR TICKER...`: market maker detection prototype, layers 1-3 (seat = broker x investor
+  type; SVN groups, correlation and NMF comparisons, cycle measures, stability, planted-group test, insider brokers of
+  `idx_event_annotation` as a reference only). `mm_chart.py`: `charts/*_groups.png`. Run: `results_mm_2026-12-13.txt`.
+  Open: BULL's seat II-D bought about 877 million lots net on the regular board in 2021-2022 with no visible sale on any
+  board (its sellers AN, CP, FS, HD, XA); whether the shares left through off-exchange transfers is not in our data.
