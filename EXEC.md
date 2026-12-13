@@ -21259,3 +21259,9 @@ Waiting: the user's go to change `apps/stockbit-updater/broker_import.py` (plan 
 hubungan langsung dengan front end."** Covers: the updater change (plan items 1-5), its upload, one Run Now round for the
 gap, monitoring, and a per-date anomaly report (date quality, counts against history, buy/sell balance, lots against the
 price volume, basis after splits) before the publisher's files reach the pages.
+
+**2026-12-13, after the round (EXEC-STOCKBIT-ACTIVITY):** the user: "Sudah oke, jalankan sesuai business as usual.
+Deployment terakhir sudah commit. Dan cek publisher apakah membawa perubahan di front end yang terbaru." The publisher run
+the round started carried `f662cf50` (upload `72a6fa0c`), without `424146d3` (sector-stocks weight history, the Sector
+windows page, contract 3.4) that `main` holds; asked with context, the user: "ok" to upload terminal-publisher from
+`main` once that run ends, and one Run Now to republish the sector files.
