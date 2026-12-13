@@ -1481,3 +1481,37 @@ dan design system; satu komponen bersama per dimensi di `apps/edge-bff/shared/` 
 jendela, tooltip, format angka, state kosong/memuat); tes penjaga yang gagal bila sebuah modul menulis versinya sendiri
 (seperti `tests/test_storage_registry.py`); migrasi per modul dengan cek tampilan terukur dan batas PAGE_PERFORMANCE.md.
 Usulan acuan per dimensi dan pertanyaannya: register EXEC.md UD205.
+
+## STOCKBIT-DAILY-SPEED — the daily Stockbit round and publication faster (explore; asked 2026-12-13)
+
+**The user's words, 2026-12-13:** "Rencananya ini proses akan kita lakukan secara daily. Bagaimana kita bisa membuat
+proses menjadi lebih cepat? Apakah seharusnya kita memprioritaskan item-item yang directly ... terreflect ke front-end?";
+"Kenapa tidak fitur dihitung secara bersamaan? ... Ini kan data turunan yang bisa di calculate right."; "RAM atau memori
+di Postgres tidak apa-apa karena kan kita pada akhirnya cache itu bisa dibuang ... Ini akan kita explore further untuk
+proses efisiensi pengupdatean data daily pada run selanjutnya setelah kuota Cloud Weekly reset." Trigger: the next
+session after the user's weekly quota resets; nothing is built before the user's go.
+
+**Measured (round `ba6fb701`, 24 dates, and the daily rounds of 3-9 Nov, 1 date):** broker fetch 3.5 min a date (the
+only step that grows with dates); changed-date search in SHADOW mode 6.4 min (both plans every round); Feature 05 under
+1 min; Feature 02 about 33 min (894 per-ticker calls, about 2.2 s each, nearly the same for 1 or 24 dates); Features 03
+and 06 about 3-5 min; INDEX IHSG 5-8 min; the 76 indexes, sectors and groups about 15 min (9 min of it staging 18 months
+of warm-up); corporate actions and insider about 13 min (full reload); stock lists, Radar and table status about 8-10
+min; the publisher 12-20 min (a run with nothing new: 12.4 min, intraday check 6.5 min, cross-section rebuild 4.6 min).
+A daily round today: about 1.5-1.75 hours from Run Now to the pages.
+
+**Dependencies (the SQL functions):** F05 <- IDX_Broker_Summary; F02 <- F05; F06 <- F05; F03 <- F02. Corporate actions,
+insider and stock lists do not depend on the broker rows. Today every step runs one after the other (updater.py:306-340),
+Features only after every date is fetched.
+
+**Ideas, largest effect first (estimates, to measure):**
+1. Feature 02 set-based per date (one statement for every ticker) instead of 894 calls: about 25-30 min saved.
+2. Publish early: run the publisher once the broker rows and Features 02/06 are in (the broker pages), again at the end.
+3. Features per date as each date is committed, while the next date is fetched; F02 and F06 at the same time.
+4. Corporate actions, insider and stock lists from the start, beside the broker fetch (other endpoints, tested); then
+   loaded incrementally instead of in full.
+5. The changed-date search: BOUNDED instead of SHADOW once the two plans proved equal.
+6. The index/sector/group step without re-staging 18 months each day.
+7. The publisher skips the intraday check and the cross-section rebuild when their sources did not change.
+Estimated with 1+2+5: broker pages about 25-30 min after Run Now, everything about 60 min; with all: about 20-25 and
+40-45 min. Risk to measure: Postgres working memory (sorts, joins) with two heavy statements at once on 2 GB (the page
+cache is dropped by postgres-memory-cron; working memory above the limit restarts Postgres).
