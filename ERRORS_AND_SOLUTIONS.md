@@ -8967,6 +8967,40 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M664 — The Stockbit round of 2026-12-13 stopped on its first date: Stockbit answers most broker-summary requests empty (2026-12-13; investigating; nothing written)
+
+- **Symptom:** round `5950b830` (Run Now 11:01 UTC, the user's new token, planned 21 dates 13 Nov - 11 Dec, 909 symbols)
+  FAILED at 11:06 UTC: `ValueError: Missing summary/date mismatch: 2026-11-13/FUJI/DOMESTIC/REGULER`
+  (`apps/stockbit-updater/broker_import.py:154-156`). No broker row written (`broker_dates` 0, `IDX_Broker_Summary` still
+  to 9 Nov); the date's import status stays `fetching`.
+- **Verified (read-only requests to Stockbit from this session with the same token, 11:08-11:15 UTC):** the token is
+  accepted (the broker directory answers 112 brokers). `GET /marketdetectors/{symbol}` answers 200 "Successfully retrieved"
+  but most answers carry `from`/`to` empty and 0 brokers: BBCA and TLKM on 9 Nov, 13 Nov, 20 Nov, 1 Dec and 11 Dec all
+  empty; BBCA 13 Nov empty three times, then 61 buyers on the fourth ask; BBCA 13 Nov foreign 23 buyers; FUJI 13 Nov,
+  which stopped the round, answered 8 buyers when asked again. With 5 s between asks, BBCA 11 Dec was empty 8 times of 8.
+  The round of 9 Nov 2026 loaded 22,733 rows with the same code.
+- **Suspected (not verified):** Stockbit changed the endpoint (a parameter the web page now sends), or now limits these
+  answers by account, plan or client. Check: the request the Stockbit web page sends for a broker summary of BBCA on one
+  date (DevTools, Network, its URL and query), against `fetch_symbol_once`'s parameters.
+- **Not a fault of the round's checks:** an empty answer is refused rather than stored as a day with no trades.
+- **Status:** OPEN, investigating; the updater is idle (FAILED row, nothing running).
+
+### M663 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch; tested by its author only)
+
+- **Symptom:** round `5950b830` planned 21 dates (13 Nov - 11 Dec) for a 24-session gap: prices exist for 10, 11 and
+  12 Nov (904, 903, 904 tickers) and broker rows do not, yet they were not planned and no warning named them.
+- **Root cause (VERIFIED):** `BrokerImport.pending_dates` (`apps/stockbit-updater/broker_import.py:99-107`) reads price
+  dates with `date >= current_date - GAP_LOOKBACK_DAYS` (30); on 2026-12-13 that is from 13 Nov. `symbols()` had the same
+  window.
+- **General class:** any loader whose catch-up is bounded by a calendar window rather than by its own newest loaded date
+  loses the oldest part of a gap longer than the window (a token not renewed for a month, a long outage).
+- **Fix (`edecb9e4`):** the price dates and the price symbols start at `least(newest broker date, current_date - 30)`, so
+  every price date after the newest broker date is planned whatever its age; the window still bounds the search for
+  holes before it. Test `test_a_gap_older_than_the_lookback_window_is_planned_whole` (fails on the old code: 2 of 7 dates);
+  the updater's database tests 22 passed on a local PostgreSQL 16.
+- **Not deployed:** the stockbit-updater upload waits for the user's confirmation (and M664).
+- **Lesson:** a catch-up starts from what was loaded, not from today.
+
 ### M662 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; minor; fixed in `90f2ca93`, on dev since 2026-12-13: main `f662cf50` and the uploads of terminal-publisher `72a6fa0c`, idx-intraday-cron `6e554a75`, stockbit-updater `d32ac37b`, postgres-memory-cron `c97b0bc7`; tested by its author only)
 
 - **Symptom:** Railway logs of terminal-publisher, 2026-11-12 to 2026-12-12: `broker_behind_notify_failed` 58,

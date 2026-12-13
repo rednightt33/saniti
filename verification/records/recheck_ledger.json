@@ -21917,6 +21917,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M656; apps/broker-pnl-worker/README.md UD207",
    "tested_out_by": "",
    "from": "fix"
+  },
+  {
+   "key": "errors/M663",
+   "execution": "EXEC-STOCKBIT-UPDATER",
+   "area": "Update broker Stockbit",
+   "run": "",
+   "finding_id": "M663",
+   "title": "The Stockbit round plans only the last 30 calendar days of price dates and silently skips the oldest days of a longer gap",
+   "finding": "ERRORS M663 symptom: round 5950b830 (2026-12-13) planned 21 dates 13 Nov - 11 Dec for a 24-session gap; 10, 11 and 12 Nov (prices present, broker rows absent) were not planned and nothing warned. Check: that pending_dates and symbols start at the newest broker date when it is older than 30 days, that holes before it are still found within 30 days, and that a round after a long gap loads it whole.",
+   "errors": [
+    "M663"
+   ],
+   "fix_commits": [
+    "edecb9e4"
+   ],
+   "fix_note": "apps/stockbit-updater/broker_import.py FROM_SQL in pending_dates and symbols; test_broker_import.py test_a_gap_older_than_the_lookback_window_is_planned_whole",
+   "runs_on": "branch",
+   "author_test": "By its author only: the new test fails on the old code (2 of 7 dates) and passes on the new; test_broker_import, test_universe_only and test_plan_bounded 22 passed on a local PostgreSQL 16. Not uploaded.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce: a broker table whose newest date is older than 30 days and prices after it; look for other loaders whose catch-up is bounded by a calendar window.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M663",
+   "tested_out_by": "",
+   "from": "fix"
   }
  ]
 }
