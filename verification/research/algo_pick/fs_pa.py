@@ -95,6 +95,10 @@ def one(d, t, cls):
             k1 = ((s5 < 0) & (S < 0) & (S > s5)).values; k2 = ((s5 < 0) & (S > 0)).values
             name = f'{g}-{inv[0]}'
             conds[f'{name} K1'] = k1; conds[f'{name} K2'] = k2; conds[f'{name} K0+K1'] = k0 & k1; conds[f'{name} K0+K2'] = k0 & k2
+            # K3 (the user 2026-12-13): S was below the band and came back inside it (yesterday below the lower line, today at
+            # or above it), on the trigger day or within the 5 sessions before; meant to be read with an SMA filter
+            back = ((S.shift(1) < lo.shift(1)) & (S >= lo)).astype(float).rolling(6, min_periods=1).max().fillna(0).astype(bool).values
+            conds[f'{name} K3'] = back
     rows = []
     for fl, fm in sma.items():
         base = trig & fm & period
