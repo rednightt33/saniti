@@ -1,5 +1,22 @@
 # Railway changelog
 
+## 2026-12-13 — The beta on `4b3f1fa7`: the Sector Analysis expand windows of the final mockups (EXEC-SECTOR-WINDOWS, 22 windows, SW7 A); terminal-publisher not uploaded (the weight history waits); the live site unchanged
+
+- **The user's words (2026-12-13):** "1 - sekarang lagi ingestion data broker. Nanti publisher jalan sekaligus naikin data
+  broker." (option 1 of the three asked with context: `main` forward, the beta only; the publisher's upload later, with the
+  broker data).
+- **Before:** `main` `4246b316`; the beta's edge-bff on `f662cf50` (deployment `510f839b`). No deployment waiting or building
+  (16:33 UTC). CI of the branch head `2ed12e30` green (Backend tests, look-ahead gate, generated files, image builds, record
+  statuses, Backtest page smoke). Railway itself redeployed Postgres at 13:44 UTC (`bda4c8fc`, reason `vuln-remediation`),
+  not this session. A broker data ingestion was running (the user); an edge-bff deploy touches no database.
+- **`main` fast-forwarded** `4246b316` → `4b3f1fa7` (16:35:32 UTC; the session branch with `main` merged in `3a7cc286`):
+  `edge-bff` (the beta) deployment `c14efb45` SUCCESS 16:36:01 UTC; every other GitHub-connected service SKIPPED (no watch
+  path touched). The beta's `/version` `4b3f1fa7`, `/ready` 200; the live site's `/version` `37ef9a05`, `/ready` 200.
+- **Not deployed:** terminal-publisher (a CLI upload, not GitHub-connected): its `sector.py` weight history
+  (`424146d3`) waits for the user's upload with the broker data. Until then the windows' Contribution and Share of the spread
+  take the day file's weights of the page's date and say so.
+- **Rollback:** the beta's previous deployment `510f839b` (`f662cf50`); `main` back to `4246b316` only with the user's go.
+
 ## 2026-12-13 — EXEC-WAKE-FIXES released on dev from `f662cf50`: terminal-api retries a failed state read and names its publication, the Screener counts another publication as a skew (M661); every one-shot notice retries for 3 minutes (M662); the broker-pnl-worker reads days and prices together from a 1 GB disk cache, the pages wait 2 minutes (UD207); the live site's own code unchanged
 
 - **The user's words (2026-12-13):** "Ok, deploy" (to the three steps asked with context, after "Jadi untuk UD 207, before

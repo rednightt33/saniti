@@ -21196,8 +21196,18 @@ implementation plan ke saya"; keputusan "SW1 A --> siapkan port nanti utk updoat
   pembanding, Weekly excess, Sector · stocks, Pair matrix spread, Pair ratio, Beta, Stretched pairs, Breadth vs price,
   Advancers and decliners) atau kolom "Up <rentang>" di Breadth heatmap table; rentang dihitung dengan fungsi kartu itu
   sendiri; v11 V11 ditulis ulang untuk jendela baru dan lulus, `windows.mjs` XW-13 memeriksa kesebelas jendela dan kolom itu. (b) Pengukuran waktu di ukuran nyata (PAGE_PERFORMANCE aturan 5): `windows.mjs` dengan `CHECK_BASE` di beta;
-  pemicu: deploy beta EXEC-SECTOR-WINDOWS mencapai SUCCESS; pemilik: agen deploy itu. (c) Contoh angka nyata kontribusi di
-  SECTOR_FORMULAS.md 8.8: pemicu: run publisher pertama setelah deploy yang menulis riwayat bobot; pemilik: agen deploy itu.
+  pemicu: deploy beta EXEC-SECTOR-WINDOWS mencapai SUCCESS; pemilik: agen deploy itu. **Selesai 2026-12-13:** diukur pada
+  file buatan seukuran produksi (954 saham, `windows.mjs` XW-14): pilih/sorot 5-34 ms, periode/sektor pembanding 7-65 ms,
+  di bawah anggaran 100/250 ms (PAGE_PERFORMANCE.md). (c) Contoh angka nyata kontribusi di SECTOR_FORMULAS.md 8.8: pemicu:
+  run publisher pertama setelah publisher diunggah (bagian d); pemilik: agen unggahan itu.
+  (d) **Unggahan terminal-publisher** (`424146d3`, riwayat bobot di `sector-stocks-*`): ditunda atas kata user 2026-12-13
+  ("1 - sekarang lagi ingestion data broker. Nanti publisher jalan sekaligus naikin data broker."); pemicu: user meminta
+  unggahan publisher bersama data broker; pemilik: agen yang diminta. Run pertamanya menghitung ulang bagian Sector sekali
+  (20 file harian, bobot 300 tanggal); halaman lain tidak tersentuh. Sampai itu, kontribusi di jendela memakai bobot file
+  harian tanggal halaman dan menuliskannya.
+- **Deploy beta 2026-12-13:** `main` `4246b316` → `4b3f1fa7` (16:35 UTC), edge-bff `c14efb45` SUCCESS, layanan lain SKIPPED;
+  live tetap `37ef9a05` (RAILWAY_CHANGELOG.md). Kata user: "1 - sekarang lagi ingestion data broker. Nanti publisher jalan
+  sekaligus naikin data broker."
 
 ## EXEC-WAKE-FIXES — terbitan campur di terminal-api (M661), notifikasi saat layanan tidur (M662), worker Broker P&L bangun lebih cepat (UD207) (go user 2026-12-13)
 

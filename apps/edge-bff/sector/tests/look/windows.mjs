@@ -3,7 +3,7 @@
    lines and rows of at most two lines (XW-2, XW-3; PLAN.md SECTOR-SUBPANEL-WINDOWS 8); equal gaps (XW-4, UI_TABLES_LAYOUT
    T1, L3); a view change keeps the elements within its budget (XW-5, PAGE_PERFORMANCE rule 3 and section 1); Enlarge table
    (XW-6, item 4); a phone stacks the panels (XW-7, L1); a long list draws what is in view (XW-8, rule 4); cues, the legend
-   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
+   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A); the budgets at the production's size (XW-14). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
 
    Usage: npm run build:fixture && node tests/look/windows.mjs   (CHECK_BASE, CHECK_ONLY as tests/look/v11.mjs). */
 import { createRequire } from 'node:module';
@@ -224,6 +224,34 @@ await step('XW-13 every card on a Custom range opens its window on it: the rail\
   await tab('br'); await win('brT'); await settle(1200);
   const h = await page.$$eval('.xvw .xv-lb thead th', t => t.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
   if (!h.some(x => /^Up ?\d/.test(x))) bad.push(`brT: no "Up <range>" column (${h.join(' | ')})`);
+  must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-14: the budgets at the production's size (PAGE_PERFORMANCE section 1, rule 5) ---------- */
+// ?perIndustry=35: about 950 made-up stocks, the largest sector about 105 (the production: 862 stocks); a view change (a pick,
+// a hover) within 100 ms, a choice whose data the page holds (a period, a compared sector) within 250 ms, click to the next frame
+if (FIXTURE) await step('XW-14 at the production\'s size a pick or a hover answers within 100 ms, a period or a compared sector within 250 ms', async () => {
+  await ctx?.close(); ctx = await browser.newContext({ viewport: { width: 1384, height: 900 }, deviceScaleFactor: 1 });
+  page = await ctx.newPage(); errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
+  await page.goto(BASE + '?perIndustry=35', { waitUntil: 'load' }); await page.waitForSelector('body[data-ready="1"]', { timeout: 20000 });
+  const bad = [], seen = [];
+  const time = (sel, opt = {}) => page.evaluate(([s, o]) => new Promise(ok => { const el = document.querySelector(s); if (!el) return ok(-1); const t0 = performance.now();
+    el.dispatchEvent(new MouseEvent(o.ev || 'click', { bubbles: true, ctrlKey: !!o.ctrl })); requestAnimationFrame(() => ok(performance.now() - t0)) }), [sel, opt]);
+  const meas = async (what, sel, budget, opt) => { await settle(250); const ms = await time(sel, opt); seen.push(`${what} ${ms < 0 ? 'missing' : ms.toFixed(0) + ' ms'}`); if (ms < 0 || ms > budget) bad.push(`${what}: ${ms < 0 ? 'no control' : ms.toFixed(0) + ' ms > ' + budget}`) };
+  await tab('ov'); await win('mmCard'); await settle(800);
+  for (const k of [2, 3, 4, 5]) await meas(`Momentum: compare sector ${k}`, `.xvw .xv-lb tbody tr:nth-child(${k})`, 250, { ctrl: true });
+  await settle(800);
+  await meas('Momentum: a stock picked in the table', '.xvw .xv-tw tbody tr[data-k]', 100);
+  await meas('Momentum: a horizon', '.xvw [data-rail=X] button[data-v="1M"]', 250);
+  await closeWin(); await tab('rs'); await win('rsA'); await settle(1200);
+  await meas('Relative return: a window', '.xvw [data-rail=n] button[data-v="10"]', 250);
+  await meas('Relative return: a hover on a sector', '.xvw .xv-lb tbody tr:nth-child(3)', 100, { ev: 'mouseover' });
+  await closeWin(); await tab('rot'); await win('rotA'); await settle(800);
+  for (const k of [2, 3]) await meas(`Rotation map: compare sector ${k}`, `.xvw .xv-lb tbody tr:nth-child(${k})`, 250, { ctrl: true });
+  await closeWin(); await tab('br'); await win('brH'); await settle(800);
+  await meas('Breadth vs price: compare sector', '.xvw .xv-lb tbody tr:nth-child(2)', 250, { ctrl: true });
+  await meas('Breadth vs price: a period', '.xvw [data-rail=p] button[data-v="1Y"]', 250);
+  console.log('   XW-14 timings: ' + seen.join(' · '));
   must(!bad.length, bad.join(' | '));
 });
 

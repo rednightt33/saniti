@@ -21866,9 +21866,9 @@
     "c111ad73",
     "45fe5b5d"
    ],
-   "fix_note": "apps/terminal-publisher/sector.py (weight history), apps/edge-bff/sector/src/xv.ts (engine), xv-ov.ts, xv-rs.ts, xv-rot.ts, xv-pm.ts, xv-br.ts, xv-all.ts, windows.ts (routing), model.ts (basket, placeLabels), ui.ts (scroll cues), styles/sector.css; tests/look/windows.mjs, tests/xv.test.ts; the old look checks' window steps rewritten or retired",
-   "runs_on": "branch",
-   "author_test": "By its author only (the fixture, after merging main 3a7cc286): sector vitest 161 (7 new in tests/xv.test.ts), publisher test_sector.py 26 (3 new), test_sector_formulas_doc.py 3, edge-bff test_ui_consistency.py 49; look checks windows.mjs 11 steps, check1 29, check2 30, check3 16, round2 17, select_hover 4, zoom_hover 5 passed; v11 17 passed (V11 rewritten for SW7 A); windows.mjs XW-13 (every card on a Custom range) passed",
+   "fix_note": "apps/terminal-publisher/sector.py (weight history), apps/edge-bff/sector/src/xv.ts (engine), xv-ov.ts, xv-rs.ts, xv-rot.ts, xv-pm.ts, xv-br.ts, xv-all.ts, windows.ts (routing), model.ts (basket, placeLabels), ui.ts (scroll cues), styles/sector.css; tests/look/windows.mjs, tests/xv.test.ts; the old look checks' window steps rewritten or retired; on the beta since 2026-12-13 (4b3f1fa7, edge-bff c14efb45); the publisher's part (424146d3) not uploaded yet (the user: with the broker data), so the windows take the day file's weights until then",
+   "runs_on": "beta",
+   "author_test": "By its author only (the fixture, after merging main 3a7cc286): sector vitest 161 (7 new in tests/xv.test.ts), publisher test_sector.py 26 (3 new), test_sector_formulas_doc.py 3, edge-bff test_ui_consistency.py 49; look checks windows.mjs 11 steps, check1 29, check2 30, check3 16, round2 17, select_hover 4, zoom_hover 5 passed; v11 17 passed (V11 rewritten for SW7 A); windows.mjs XW-13 (every card on a Custom range) passed; XW-14 at the production's size (954 made-up stocks): a pick or a hover 5-34 ms, a period or a compared sector 7-65 ms",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
