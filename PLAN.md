@@ -1650,7 +1650,14 @@ analisis lainnya"):
    (`sector/src/ui.ts` UP/DOWN).
 11. Keputusan per panel (user 2026-12-13): Sector × horizon = kiri heatmap, kanan tabel biasa tanpa warna sel, tanpa chart
    ("tidak perlu ada stocks rank"); Market map = kiri label sektor dan industri, kanan atas peta, kanan bawah tabel saham.
+12. "Enlarge table" = seluruh panel kanan menjadi tabel, tanpa sisa chart; tombolnya menjadi "Show chart" untuk
+   mengembalikannya (user 2026-12-13: "enlarge table maksudnya adalah panel kanan entirely di full kan table tanpa ada sisa
+   chart"). Jendela tanpa chart tidak menampilkan tombol itu.
+
+Overview disetujui user 2026-12-13 ("Aigh G save ya"). Mockup tab Relative strength (Relative return, Rank change, Weekly
+excess return, Sector drill-down, Sector · stocks): `EDGE_mockup_sector_rs_windows.html` (dikirim 2026-12-13, menunggu
+konfirmasi user).
 
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
-`EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13, menunggu konfirmasi user). Terbuka: data publisher Sector
+`EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
 untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.
