@@ -70,6 +70,7 @@ def run(d, swd, t):
             M = W.values; S_tr = M[pos[tr]] * sign[tr][:, None]
             ts = np.array([tstat(S_tr[:, j]) for j in range(M.shape[1])])
             order = [j for j in np.argsort(-np.nan_to_num(ts, nan=-1e9)) if not np.isnan(ts[j])]
+            if not order or te.sum() == 0: continue   # too few train swings for a t, or no test swing
             grp = [order[0]]; best = ts[order[0]]
             for j in order[1:MAXK * 4]:
                 if len(grp) >= MAXK: break
@@ -92,7 +93,7 @@ def run(d, swd, t):
 if __name__ == '__main__':
     d, swd = sys.argv[1], sys.argv[2]; rows = []
     for t in sys.argv[3:]: rows += run(d, swd, t)
-    R = pd.DataFrame(rows); R.to_csv(f'{d}/../seat_greedy.csv', index=False)
+    R = pd.DataFrame(rows); R.to_csv(f"{d}/../seat_greedy{__import__('os').environ.get('OUT_SUFFIX', '')}.csv", index=False)
     pd.set_option('display.width', 250); pd.set_option('display.max_colwidth', 40)
     print(R.round(3).to_string(index=False))
     print('\npooled over tickers (chance: test_score > 0 in half, p <= 0.10 in a tenth):')

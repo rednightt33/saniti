@@ -46,3 +46,10 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   score above zero in 11 of 14 tickers, p <= 0.10 in 4 (INDY, BULL, BRMS, GPRA; chance 1.4), 70 of 87 test swings right,
   Fisher p 0.018 over the 14 tickers (0.07 after the four versions tried). RESIDUAL BEFORE fails (5 of 14), which
   confirms the BEFORE effect was the price reaction. A candidate, not a proof.
+- `fs_daily.py DATA_DIR SWINGS_DIR SET TICKER...` (the daily watchlist and entry rules, locked before the run) and the
+  untouched set B (20 tickers: PADI ARTO PYFA RAJA MLPL BBYB BUMI TOBA BRPT ESSA PSAB TINS DKFT BWPT EMTK DEWA BKSL MEDC
+  MDKA HRUM): `swing_results/seat_greedy_B_2026-12-13.txt`, `daily_A_2026-12-13.txt`, `daily_B_2026-12-13.txt`.
+  The swing-day pattern replicates on set B (RESIDUAL AFTER: 17 of 19 tickers above zero, 9 at p <= 0.10, 89 of 116 test
+  swings right, Fisher p < 0.001). The daily ENTRY rule does not: set A -0.1% per trade (win 23%), set B +2.5% (win 23%)
+  against the indicator's own confirmation entry +4.3% (set B); entries come about 35 sessions before the confirmation
+  and the stop at the episode's low is hit often.

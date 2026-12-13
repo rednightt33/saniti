@@ -1,0 +1,9 @@
+=== set B: 20 tickers, 2021-2026; watchlist (W2) on 25.8% of ticker-days ===
+                  rule  trades  tickers   win    avg  median  worst  avg_days    sum
+                 ENTRY     232     20.0 0.228  0.025  -0.037 -0.367    26.091  5.838
+               CONFIRM     115     20.0 0.383  0.043  -0.065 -0.529    41.400  4.982
+               W1START     127     20.0 0.047 -0.013  -0.015 -0.100     6.409 -1.624
+EVERY DAY, 20 sessions   27614      NaN 0.416  0.015  -0.013    NaN       NaN    NaN
+ENTRY came 35 sessions (median) before the SMI crossed back above -40 (the indicator's confirmation); 100% came before it
+ENTRY per ticker: ARTO 17/+0.014, BBYB 7/+0.080, BKSL 18/-0.037, BRPT 15/+0.056, BUMI 11/+0.139, BWPT 24/-0.029, DEWA 2/+0.063, DKFT 8/+0.041, EMTK 12/-0.110, ESSA 11/+0.073, HRUM 14/-0.012, MDKA 6/+0.042, MEDC 5/+0.199, MLPL 20/-0.016, PADI 2/-0.354, PSAB 15/-0.055, PYFA 13/+0.199, RAJA 3/+0.245, TINS 14/+0.098, TOBA 15/+0.012
+groups of the last year built: {'PADI': (2026, 'SA-D EP-D DX-D XL-D AO-D'), 'ARTO': (2026, 'DH-D AG-D FZ-D EP-D SS-D'), 'PYFA': (2026, 'BQ-D BK-F'), 'RAJA': (2026, 'KI-D BS-D FS-D ES-D IP-D'), 'MLPL': (2026, 'ID-D IH-D'), 'BBYB': (2026, 'TF-D BS-D AN-D'), 'BUMI': (2026, 'AH-D GA-D DP-F AG-F AD-D'), 'TOBA': (2026, 'RF-D ID-D AG-D AO-D FS-D'), 'BRPT': (2026, 'DH-D HD-D MI-D AO-D AN-D'), 'ESSA': (2026, 'ZR-D YP-F HP-D SF-D XA-D'), 'PSAB': (2026, 'SS-D SF-D FS-D AF-D ZR-D'), 'TINS': (2026, 'TF-D IT-D DH-F SF-D GI-D'), 'DKFT': (2026, 'AO-F YP-F XC-D CC-F HD-F'), 'BWPT': (2026, 'CC-F XA-D AR-D IU-D IN-D'), 'EMTK': (2026, 'KZ-F LG-D OK-D DH-D SH-D'), 'DEWA': (2026, 'AI-D RB-D ZR-D SF-D RS-D'), 'BKSL': (2026, 'AR-D ID-D RG-D BS-D BR-D'), 'MEDC': (2026, 'QA-D'), 'MDKA': (2026, 'IH-D KS-D RB-D RG-D'), 'HRUM': (2026, 'DX-D IU-D SA-D HD-F TF-D')}

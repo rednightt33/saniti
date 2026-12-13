@@ -11,6 +11,10 @@
 - **Postgres memory after the reads:** 1.99 GB of the 2 GB limit (Railway metrics, 2-hour average 0.47 GB). A restart
   is due (AGENTS "Postgres memory after large updates"); `scripts/restart_postgres.py` could not run from the session
   (no Railway CLI in the container), so it is asked of the user (Telegram "🔄 Restart Postgres"). Not restarted yet.
+- **Later the same day:** a further read of 20 tickers (PADI, ARTO, PYFA, RAJA, MLPL, BBYB, BUMI, TOBA, BRPT, ESSA,
+  PSAB, TINS, DKFT, BWPT, EMTK, DEWA, BKSL, MEDC, MDKA, HRUM; about 2.4 million broker rows, read-only). Postgres memory
+  over the 6 hours: low 0.10 GB (a restart in between), 2.00 GB after the read. A restart is due again (asked of the
+  user, Telegram).
 
 ## 2026-12-12 — The beta on `68328e04`: the Terminal's smooth navigation (EXEC-TERMINAL-SMOOTH-NAV, CHART_INTERACTIONS.md C15); the live site unchanged
 
