@@ -1621,49 +1621,6 @@ langsung secara menyeluruh."
    hove rke titik ini; seharusnya kalua hover ke whole kolom yang kotak merah juga berlaku" → area tarik di tepi kolom
    sepanjang tinggi tabel (header dan baris), bukan hanya header.
 
-<<<<<<< HEAD
-## BROKER-SEAT-GROUPS — kelompok kursi broker per ticker sebagai alat analisis di Terminal (disetujui 2026-12-13; belum ada rencana eksekusi)
-
-User 2026-12-13, setelah riset `verification/research/algo_pick/` (FUTURE_PLAN.md MM-DETECT): "B" atas pilihan "Simpan
-sebagai alat analisis, bukan sinyal: tampilkan kelompok kursi setiap ticker dan aktivitasnya di Terminal (misalnya lewat
-FL57) sebagai konteks, tanpa klaim beli atau jual". Dasar: di 54 ticker, kelompok 1-5 kursi (broker × jenis investor)
-yang dipilih dari swing I61 mingguan membeli setelah swing low dan menjual setelah swing high (residual net, 10 sesi
-sesudah swing; set B 89/116 dan set C 90/122 swing uji benar), tetapi tidak satu pun aturan harian (entry dini, penyaring
-konfirmasi) mengalahkan pembanding. Terbuka (ditanyakan ke user sebelum rencana eksekusi): bentuk tampilan (FL57 "Algo
-pick", panel kanan, atau Broker Inventory), cara kelompok dihitung dan diperbarui (publisher atau worker), dan tahap
-rilis (lab di beta).
-
-## BS-PA-SIGNALS — sinyal per saham dari price action + Broker Strength, dikalibrasi mingguan, disimpan di Postgres (disetujui arahnya 2026-12-13; belum ada rencana eksekusi)
-
-User 2026-12-13: "goal-nya setiap hari setelah data di-update, maka akan dilakukan scanning kira-kira signal apa saja
-yang eligible"; "Semua saham. Kalibrasi setiap minggu. Nanti berarti ini akan di-store di Postgres ya, table. Tidak perlu
-ada alert chat Telegram dulu. Kita sekarang proses generating a signal. Karena ini baru satu angle, which is broker summary
-saja." Metode = riset `verification/research/algo_pick/fs_pa.py` (pemicu close > high kemarin; filter close > SMA 20/50/
-100/200 atau tanpa; Broker Strength 50 hari FL56 semua papan, 4 kombinasi Institusi/Ritel × Asing/Domestik; kondisi K1,
-K2, K0+K1, K0+K2; holding 5 dan 10 hari); aturan per saham lolos bila minimal 20 sinyal, menang > 60%, rata-rata >= 5%
-(user 2026-12-13). Peringatan yang sudah disampaikan: pada 54 saham, aturan yang dipilih dengan data sampai 2023 tidak
-bertahan di 2024-2026 (5 hari -2,0%, 10 hari -0,7%). Terbuka (ditanyakan ke user sebelum rencana eksekusi): tempat
-menghitung (worker Railway atau job di db-ops-runner), sumber data agregat (IDX_Broker_Summary langsung atau Feature 05),
-desain tabel (kejadian sinyal, statistik aturan per kalibrasi, buku aturan, sinyal harian) dan uji mundur tahap 1.
-Nama metode (user 2026-12-13, nama diusulkan agent): **BSPA (Broker Strength × Price Action)**. Prinsip yang user minta
-dicatat (2026-12-13): "setiap ticker punya kriteria broker strength-nya masing-masing" — untuk setiap ticker semua
-kombinasi (kelompok broker × jenis investor × kondisi K1/K2/K0+K1/K0+K2 × filter SMA × holding) dijembrengkan, lalu
-yang forward return-nya baik, win rate-nya baik dan sampelnya cukup menjadi kriteria Broker Strength ticker itu (contoh
-user: BBCA mungkin cocok dengan Institusi-Asing K0 atau K1); tidak ada satu kriteria untuk semua saham.
-Batas rata-rata return (user 2026-12-13, "Nomor 2, oke"): rata-rata return aturan >= 0,33 × ATR(14)% × √holding (rata-rata
-atas sinyal aturan itu), menggantikan 5% tetap; syarat lain tetap (>= 20 sinyal, menang > 60%).
-K3 (user 2026-12-13, "Masukkan dulu deh K3 ini ke dokumentasi untuk kita combine nanti ke trigger signal nanti.
-Alongside BSPA yang existing"): Broker Strength 50 hari sempat di bawah band (rata-rata - 1 SD dari 120 sesi
-sebelumnya), lalu masuk kembali ke band (kemarin di bawah batas bawah, hari itu di atas atau sama); dalam 5 sesi sejak
-masuk kembali terjadi break candle A (close > high candle sebelumnya) dengan close di atas SMA (20/50/100/200, satu per
-satu); beli di open besoknya (buy on pullback). Hasil awal (74 saham, `swing_results/k3_passing.csv`): 67 aturan di 15
-saham lolos (>= 20 sinyal, menang > 60%, rata-rata >= 0,33 × ATR × √holding), terkuat Institusi-Asing K3 (TPIA, PTRO,
-WIFI, BBNI, BTPS). Catatan: sinyal K3 masih bisa beruntun (31% sinyal berikutnya dalam <= 3 hari, setara K1), karena
-jendela 5 sesi memuat beberapa break dan strength bisa keluar-masuk band berulang; usulan: hanya break pertama per
-kejadian masuk kembali (belum diputuskan).
-Filter tren tambahan (user 2026-12-13, "Sure, boleh ditambahkan"): ADX(14) >= 25 dan +DI > -DI; SMA20 > SMA50 > SMA200;
-Efficiency Ratio 20 >= 0,3; Supertrend (ATR 10, faktor 3) naik.
-=======
 ## SECTOR-SUBPANEL-WINDOWS — jendela expand sub panel Sector Analysis seperti Leaderboard (dicatat 2026-12-13; mockup, belum dibangun)
 
 User 2026-12-13: "setiap subpanel tersebut tidak represent atau tidak bisa membantu user ... tidak ada ticker yang di-show"; "Kita
@@ -1786,4 +1743,45 @@ title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konf
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
 untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.
->>>>>>> origin/main
+
+## BROKER-SEAT-GROUPS — kelompok kursi broker per ticker sebagai alat analisis di Terminal (disetujui 2026-12-13; belum ada rencana eksekusi)
+
+User 2026-12-13, setelah riset `verification/research/algo_pick/` (FUTURE_PLAN.md MM-DETECT): "B" atas pilihan "Simpan
+sebagai alat analisis, bukan sinyal: tampilkan kelompok kursi setiap ticker dan aktivitasnya di Terminal (misalnya lewat
+FL57) sebagai konteks, tanpa klaim beli atau jual". Dasar: di 54 ticker, kelompok 1-5 kursi (broker × jenis investor)
+yang dipilih dari swing I61 mingguan membeli setelah swing low dan menjual setelah swing high (residual net, 10 sesi
+sesudah swing; set B 89/116 dan set C 90/122 swing uji benar), tetapi tidak satu pun aturan harian (entry dini, penyaring
+konfirmasi) mengalahkan pembanding. Terbuka (ditanyakan ke user sebelum rencana eksekusi): bentuk tampilan (FL57 "Algo
+pick", panel kanan, atau Broker Inventory), cara kelompok dihitung dan diperbarui (publisher atau worker), dan tahap
+rilis (lab di beta).
+
+## BS-PA-SIGNALS — sinyal per saham dari price action + Broker Strength, dikalibrasi mingguan, disimpan di Postgres (disetujui arahnya 2026-12-13; belum ada rencana eksekusi)
+
+User 2026-12-13: "goal-nya setiap hari setelah data di-update, maka akan dilakukan scanning kira-kira signal apa saja
+yang eligible"; "Semua saham. Kalibrasi setiap minggu. Nanti berarti ini akan di-store di Postgres ya, table. Tidak perlu
+ada alert chat Telegram dulu. Kita sekarang proses generating a signal. Karena ini baru satu angle, which is broker summary
+saja." Metode = riset `verification/research/algo_pick/fs_pa.py` (pemicu close > high kemarin; filter close > SMA 20/50/
+100/200 atau tanpa; Broker Strength 50 hari FL56 semua papan, 4 kombinasi Institusi/Ritel × Asing/Domestik; kondisi K1,
+K2, K0+K1, K0+K2; holding 5 dan 10 hari); aturan per saham lolos bila minimal 20 sinyal, menang > 60%, rata-rata >= 5%
+(user 2026-12-13). Peringatan yang sudah disampaikan: pada 54 saham, aturan yang dipilih dengan data sampai 2023 tidak
+bertahan di 2024-2026 (5 hari -2,0%, 10 hari -0,7%). Terbuka (ditanyakan ke user sebelum rencana eksekusi): tempat
+menghitung (worker Railway atau job di db-ops-runner), sumber data agregat (IDX_Broker_Summary langsung atau Feature 05),
+desain tabel (kejadian sinyal, statistik aturan per kalibrasi, buku aturan, sinyal harian) dan uji mundur tahap 1.
+Nama metode (user 2026-12-13, nama diusulkan agent): **BSPA (Broker Strength × Price Action)**. Prinsip yang user minta
+dicatat (2026-12-13): "setiap ticker punya kriteria broker strength-nya masing-masing" — untuk setiap ticker semua
+kombinasi (kelompok broker × jenis investor × kondisi K1/K2/K0+K1/K0+K2 × filter SMA × holding) dijembrengkan, lalu
+yang forward return-nya baik, win rate-nya baik dan sampelnya cukup menjadi kriteria Broker Strength ticker itu (contoh
+user: BBCA mungkin cocok dengan Institusi-Asing K0 atau K1); tidak ada satu kriteria untuk semua saham.
+Batas rata-rata return (user 2026-12-13, "Nomor 2, oke"): rata-rata return aturan >= 0,33 × ATR(14)% × √holding (rata-rata
+atas sinyal aturan itu), menggantikan 5% tetap; syarat lain tetap (>= 20 sinyal, menang > 60%).
+K3 (user 2026-12-13, "Masukkan dulu deh K3 ini ke dokumentasi untuk kita combine nanti ke trigger signal nanti.
+Alongside BSPA yang existing"): Broker Strength 50 hari sempat di bawah band (rata-rata - 1 SD dari 120 sesi
+sebelumnya), lalu masuk kembali ke band (kemarin di bawah batas bawah, hari itu di atas atau sama); dalam 5 sesi sejak
+masuk kembali terjadi break candle A (close > high candle sebelumnya) dengan close di atas SMA (20/50/100/200, satu per
+satu); beli di open besoknya (buy on pullback). Hasil awal (74 saham, `swing_results/k3_passing.csv`): 67 aturan di 15
+saham lolos (>= 20 sinyal, menang > 60%, rata-rata >= 0,33 × ATR × √holding), terkuat Institusi-Asing K3 (TPIA, PTRO,
+WIFI, BBNI, BTPS). Catatan: sinyal K3 masih bisa beruntun (31% sinyal berikutnya dalam <= 3 hari, setara K1), karena
+jendela 5 sesi memuat beberapa break dan strength bisa keluar-masuk band berulang; usulan: hanya break pertama per
+kejadian masuk kembali (belum diputuskan).
+Filter tren tambahan (user 2026-12-13, "Sure, boleh ditambahkan"): ADX(14) >= 25 dan +DI > -DI; SMA20 > SMA50 > SMA200;
+Efficiency Ratio 20 >= 0,3; Supertrend (ATR 10, faktor 3) naik.
