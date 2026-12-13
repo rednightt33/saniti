@@ -1631,3 +1631,16 @@ sesudah swing; set B 89/116 dan set C 90/122 swing uji benar), tetapi tidak satu
 konfirmasi) mengalahkan pembanding. Terbuka (ditanyakan ke user sebelum rencana eksekusi): bentuk tampilan (FL57 "Algo
 pick", panel kanan, atau Broker Inventory), cara kelompok dihitung dan diperbarui (publisher atau worker), dan tahap
 rilis (lab di beta).
+
+## BS-PA-SIGNALS — sinyal per saham dari price action + Broker Strength, dikalibrasi mingguan, disimpan di Postgres (disetujui arahnya 2026-12-13; belum ada rencana eksekusi)
+
+User 2026-12-13: "goal-nya setiap hari setelah data di-update, maka akan dilakukan scanning kira-kira signal apa saja
+yang eligible"; "Semua saham. Kalibrasi setiap minggu. Nanti berarti ini akan di-store di Postgres ya, table. Tidak perlu
+ada alert chat Telegram dulu. Kita sekarang proses generating a signal. Karena ini baru satu angle, which is broker summary
+saja." Metode = riset `verification/research/algo_pick/fs_pa.py` (pemicu close > high kemarin; filter close > SMA 20/50/
+100/200 atau tanpa; Broker Strength 50 hari FL56 semua papan, 4 kombinasi Institusi/Ritel × Asing/Domestik; kondisi K1,
+K2, K0+K1, K0+K2; holding 5 dan 10 hari); aturan per saham lolos bila minimal 20 sinyal, menang > 60%, rata-rata >= 5%
+(user 2026-12-13). Peringatan yang sudah disampaikan: pada 54 saham, aturan yang dipilih dengan data sampai 2023 tidak
+bertahan di 2024-2026 (5 hari -2,0%, 10 hari -0,7%). Terbuka (ditanyakan ke user sebelum rencana eksekusi): tempat
+menghitung (worker Railway atau job di db-ops-runner), sumber data agregat (IDX_Broker_Summary langsung atau Feature 05),
+desain tabel (kejadian sinyal, statistik aturan per kalibrasi, buku aturan, sinyal harian) dan uji mundur tahap 1.
