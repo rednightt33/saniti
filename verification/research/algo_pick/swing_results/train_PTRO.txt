@@ -1,0 +1,43 @@
+PTRO: 20 swings (13 train: 6 lows 7 highs; 7 test: 3 lows 4 highs); 76 series
+
+=== BEFORE: 7 of 76 series found in train (p <= 0.05; by chance about 4) ===
+series               class  score_train  right_train  p_train  score_test  right_test  p_test
+    AZ        Retail-heavy        0.147        0.692    0.009      -0.016       0.429   0.584
+    YP        Retail-heavy        0.552        0.769    0.010       0.044       0.857   0.236
+    SS               Niche        0.057        0.615    0.010       0.009       0.429   0.378
+    AK Institutional-heavy        0.535        0.385    0.018      -0.007       0.429   0.550
+    YJ               Mixed        0.068        0.692    0.025       0.033       0.571   0.078
+    AN               Niche        0.011        0.538    0.030      -0.002       0.286   0.714
+    XL        Retail-heavy        0.039        0.462    0.048       0.053       0.714   0.314
+held in test (score > 0): 57%; above chance in test (p <= 0.10): 14%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)       -0.209        0.385    0.717      -0.092       0.571   0.692
+GROUP retail (FL56)        0.600        0.538    0.115      -0.343       0.429   0.835
+       ALL Domestic       -0.023        0.615    0.492       0.455       0.571   0.120
+        ALL Foreign        0.022        0.385    0.509      -0.455       0.429   0.880
+reliably the other way in train (p >= 0.95): 3; held the other way in test: 33%
+series               class  score_train  right_train  score_test  right_test
+    BK Institutional-heavy       -0.244        0.077      -0.081       0.429
+    CP        Retail-heavy       -0.488        0.538       0.012       0.286
+    AO               Niche       -0.256        0.538       0.004       0.714
+
+=== AFTER: 4 of 76 series found in train (p <= 0.05; by chance about 4) ===
+series        class  score_train  right_train  p_train  score_test  right_test  p_test
+    YB        Niche        0.107        0.769    0.004       0.008       0.714   0.270
+    BR        Mixed        0.047        0.462    0.008      -0.001       0.429   0.642
+    YP Retail-heavy        0.484        0.769    0.012      -0.039       0.286   0.800
+    NI        Mixed        0.269        0.923    0.020      -0.105       0.429   0.896
+held in test (score > 0): 25%; above chance in test (p <= 0.10): 0%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)       -0.546        0.308    0.843       0.219       0.857   0.054
+GROUP retail (FL56)        0.487        0.769    0.186      -0.034       0.429   0.568
+       ALL Domestic       -0.196        0.462    0.806      -0.077       0.286   0.644
+        ALL Foreign        0.196        0.462    0.194       0.077       0.714   0.356
+reliably the other way in train (p >= 0.95): 4; held the other way in test: 50%
+series        class  score_train  right_train  score_test  right_test
+    CD        Mixed       -0.049        0.231      -0.046       0.429
+    RO Retail-heavy       -0.032        0.154       0.001       0.429
+    SQ        Mixed       -0.237        0.308      -0.011       0.286
+    IN        Niche       -0.130        0.000       0.006       0.429

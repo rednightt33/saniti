@@ -1,0 +1,51 @@
+ENRG: 19 swings (12 train: 8 lows 4 highs; 7 test: 4 lows 3 highs); 85 series
+
+=== BEFORE: 10 of 85 series found in train (p <= 0.05; by chance about 4) ===
+      series               class  score_train  right_train  p_train  score_test  right_test  p_test
+          PF               Niche        0.002        0.417    0.004       0.002       0.714   0.046
+ALL Domestic                   -        0.653        0.833    0.010       1.751       0.714   0.014
+          IH               Niche        0.005        0.667    0.012       0.000       0.429   0.460
+          JB               Mixed        0.000        0.333    0.012      -0.000       0.571   0.860
+          PS               Niche        0.002        0.250    0.016       0.001       0.429   0.157
+          GA               Niche        0.109        0.583    0.018      -0.005       0.571   0.750
+          PG Institutional-heavy        0.004        0.833    0.024       0.001       0.429   0.145
+          RB               Niche        0.004        0.583    0.025       0.001       0.714   0.096
+          LS               Mixed        0.058        0.750    0.032       0.010       0.857   0.067
+          ID               Niche        0.008        0.750    0.032       0.007       0.857   0.061
+held in test (score > 0): 80%; above chance in test (p <= 0.10): 50%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        0.297        0.167    0.407      -0.256       0.429   0.756
+GROUP retail (FL56)       -0.039        0.417    0.562       0.984       0.571   0.041
+       ALL Domestic        0.653        0.833    0.010       1.751       0.714   0.014
+        ALL Foreign       -0.659        0.167    0.990      -1.751       0.286   0.986
+reliably the other way in train (p >= 0.95): 4; held the other way in test: 100%
+     series               class  score_train  right_train  score_test  right_test
+ALL Foreign                   -       -0.659        0.167      -1.751       0.286
+         BB Institutional-heavy       -0.078        0.000      -0.110       0.000
+         KZ Institutional-heavy       -0.093        0.083      -0.262       0.286
+         TP        Retail-heavy       -0.027        0.333      -0.024       0.571
+
+=== AFTER: 5 of 85 series found in train (p <= 0.05; by chance about 4) ===
+series        class  score_train  right_train  p_train  score_test  right_test  p_test
+    PS        Niche        0.002        0.250    0.003       0.001       0.286   0.090
+    RG        Mixed        0.007        0.583    0.010      -0.002       0.286   0.844
+    DU        Niche        0.000        0.250    0.010       0.001       0.571   0.212
+    BR        Mixed        0.005        0.333    0.022      -0.006       0.571   0.762
+    TP Retail-heavy        0.022        0.833    0.026      -0.216       0.286   0.980
+held in test (score > 0): 40%; above chance in test (p <= 0.10): 20%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        0.657        0.500    0.186      -0.171       0.429   0.736
+GROUP retail (FL56)        0.128        0.583    0.343       0.050       0.429   0.448
+       ALL Domestic        0.018        0.333    0.462       1.311       0.571   0.061
+        ALL Foreign       -0.016        0.667    0.530      -1.311       0.429   0.939
+reliably the other way in train (p >= 0.95): 7; held the other way in test: 43%
+series               class  score_train  right_train  score_test  right_test
+    XC        Retail-heavy       -0.014        0.167      -0.015       0.286
+    KZ Institutional-heavy       -0.073        0.083      -0.153       0.143
+    BB Institutional-heavy       -0.042        0.000       0.037       0.714
+    EL               Niche       -0.008        0.083      -0.001       0.429
+    SH               Mixed       -0.019        0.333       0.001       0.571
+    MK               Niche       -0.008        0.333       0.000       0.000
+    FS               Niche       -0.138        0.250       0.012       0.571

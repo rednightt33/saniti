@@ -1,0 +1,54 @@
+BULL: 15 swings (10 train: 6 lows 4 highs; 5 test: 2 lows 3 highs); 75 series
+
+=== BEFORE: 6 of 75 series found in train (p <= 0.05; by chance about 4) ===
+series        class  score_train  right_train  p_train  score_test  right_test  p_test
+    RG        Mixed        0.014          0.6    0.001       0.002         0.4   0.035
+    DH Retail-heavy        0.716          0.7    0.006       0.085         0.8   0.198
+    SQ        Mixed        0.069          0.7    0.011      -0.022         0.6   0.772
+    RS        Mixed        0.001          0.3    0.032       0.000         0.8   0.240
+    LG        Mixed        0.054          0.6    0.037      -0.171         0.2   0.989
+    ES        Niche        0.003          0.7    0.040       0.002         1.0   0.114
+held in test (score > 0): 67%; above chance in test (p <= 0.10): 17%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        1.203          0.6    0.554      -0.654         0.4   0.644
+GROUP retail (FL56)        0.038          0.6    0.298       1.148         0.8   0.054
+       ALL Domestic        0.195          0.9    0.204       0.251         0.6   0.552
+        ALL Foreign       -0.195          0.1    0.796      -0.251         0.4   0.448
+reliably the other way in train (p >= 0.95): 2; held the other way in test: 100%
+series               class  score_train  right_train  score_test  right_test
+    AK Institutional-heavy       -0.298          0.2      -0.161         0.2
+    CC               Mixed       -0.278          0.4      -0.021         0.6
+
+=== AFTER: 11 of 75 series found in train (p <= 0.05; by chance about 4) ===
+      series        class  score_train  right_train  p_train  score_test  right_test  p_test
+          MI        Niche        0.009          0.2    0.003      -0.003         0.2   0.887
+          PO        Mixed        0.011          0.4    0.011      -0.001         0.0   0.938
+ALL Domestic            -        0.454          0.9    0.012       0.673         0.8   0.125
+          PC        Mixed        0.019          0.7    0.013      -0.006         0.0   0.969
+          ID        Niche        0.014          0.4    0.014      -0.008         0.0   0.986
+          XL Retail-heavy        0.050          0.2    0.014      -0.074         0.2   0.866
+          XC Retail-heavy        0.018          0.3    0.020      -0.007         0.6   0.730
+          MG        Mixed        0.041          0.7    0.022      -0.109         0.4   0.996
+          SH        Mixed        0.017          0.5    0.027      -0.005         0.0   0.954
+          MK        Niche        0.009          0.5    0.028       0.000         0.0   1.000
+          RO Retail-heavy        0.011          0.3    0.046      -0.000         0.0   0.725
+held in test (score > 0): 9%; above chance in test (p <= 0.10): 0%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        1.780          0.6    0.155      -0.159         0.8   0.500
+GROUP retail (FL56)       -0.646          0.5    0.736       0.031         0.2   0.522
+       ALL Domestic        0.454          0.9    0.012       0.673         0.8   0.125
+        ALL Foreign       -0.454          0.1    0.988      -0.673         0.2   0.875
+reliably the other way in train (p >= 0.95): 10; held the other way in test: 60%
+     series               class  score_train  right_train  score_test  right_test
+         AK Institutional-heavy       -0.208          0.1       0.063         0.4
+         RG               Mixed       -0.009          0.2      -0.000         0.4
+ALL Foreign                   -       -0.454          0.1      -0.673         0.2
+         CP        Retail-heavy       -1.164          0.5       0.512         0.6
+         LG               Mixed       -0.112          0.4       0.131         1.0
+         ES               Niche       -0.005          0.2      -0.000         0.0
+         RS               Mixed       -0.001          0.2      -0.000         0.2
+         TP        Retail-heavy       -0.072          0.3      -0.113         0.0
+         AI Institutional-heavy       -0.019          0.2       0.006         0.4
+         CC               Mixed       -0.354          0.9      -0.040         0.2

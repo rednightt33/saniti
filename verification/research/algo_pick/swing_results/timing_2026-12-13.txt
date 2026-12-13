@@ -1,0 +1,141 @@
+INDY institutional strength (with price): each swing and the nearest strength turn
+swing        day  lead turn_confirmed swing_confirmed turn_confirmed_first
+    L 2019-01-04  18.0     2019-03-04      2019-02-08                False
+    L 2019-05-17   9.0     2019-07-18      2019-07-05                False
+    L 2019-12-02  -1.0     2020-01-29      2020-01-10                False
+    L 2020-03-20   NaN            NaN             NaN                  NaN
+    H 2020-08-11   3.0     2020-09-11      2020-10-02                 True
+    H 2020-12-21   9.0     2021-01-12      2021-02-05                 True
+    L 2021-06-29  15.0     2021-07-30      2021-08-13                 True
+    H 2021-10-12   5.0     2021-10-22      2021-11-05                 True
+    L 2022-01-19 -14.0     2022-01-03      2022-01-28                 True
+    H 2022-03-07  -1.0     2022-03-10      2022-03-18                 True
+    H 2022-06-07   3.0     2022-06-22      2022-06-17                False
+    H 2022-10-05   0.0     2022-11-02      2022-11-18                 True
+    L 2023-03-16  19.0     2023-06-27      2023-04-21                False
+    L 2023-05-29 -23.0     2023-06-27      2023-08-11                 True
+    L 2024-02-26  15.0     2024-04-29      2024-03-29                False
+    L 2024-06-19 -51.0     2024-04-29      2024-07-26                 True
+    H 2024-10-02   NaN            NaN             NaN                  NaN
+    L 2024-12-19   NaN            NaN             NaN                  NaN
+    L 2025-04-09   NaN            NaN             NaN                  NaN
+    H 2025-10-17  -3.0     2025-10-24      2025-11-14                 True
+    H 2026-03-03  -1.0     2026-03-04      2026-04-03                 True
+    L 2026-06-04  34.0     2026-09-08      2026-08-21                False
+
+per ticker and series (median_lead in sessions, negative = strength turned before the price swing):
+ticker   series       reading  swings  turns  matched  median_lead  turned_first_share  confirmed_first_share  precision  precision_p
+  INDY     inst    with price      22     57       18          3.0                0.39                   0.61       0.44         0.24
+  INDY     inst against price      22     57       19          0.0                0.47                   0.58       0.44         0.31
+  INDY   retail    with price      22     46       19         -7.0                0.53                   0.63       0.50         0.18
+  INDY   retail against price      22     46       19         -1.0                0.53                   0.58       0.48         0.13
+  INDY  foreign    with price      22     54       19          0.0                0.47                   0.63       0.44         0.24
+  INDY  foreign against price      22     54       18         -6.0                0.61                   0.67       0.48         0.12
+  INDY domestic    with price      22     54       18         -6.0                0.61                   0.67       0.48         0.09
+  INDY domestic against price      22     54       19          0.0                0.47                   0.63       0.44         0.22
+  BULL     inst    with price      15     22        8         24.0                0.12                   0.12       0.32         0.21
+  BULL     inst against price      15     22        9        -14.0                0.56                   0.44       0.41         0.08
+  BULL   retail    with price      15     21        7        -22.0                0.71                   0.86       0.33         0.18
+  BULL   retail against price      15     21        9         19.0                0.22                   0.22       0.29         0.40
+  BULL  foreign    with price      15     65       12          9.0                0.25                   0.33       0.29         0.26
+  BULL  foreign against price      15     65       11        -20.0                0.73                   0.64       0.25         0.52
+  BULL domestic    with price      15     65       11        -20.0                0.73                   0.64       0.25         0.44
+  BULL domestic against price      15     65       12          9.0                0.25                   0.33       0.29         0.26
+  ANTM     inst    with price      17     43       16          4.0                0.19                   0.44       0.47         0.01
+  ANTM     inst against price      17     43       12        -29.5                0.67                   0.75       0.16         0.99
+  ANTM   retail    with price      17     50       13        -23.0                0.62                   0.77       0.24         0.86
+  ANTM   retail against price      17     50       16          1.5                0.44                   0.62       0.42         0.04
+  ANTM  foreign    with price      17     39       14         12.0                0.14                   0.43       0.41         0.14
+  ANTM  foreign against price      17     39       11        -24.0                0.64                   0.73       0.33         0.48
+  ANTM domestic    with price      17     41       11        -24.0                0.64                   0.73       0.34         0.41
+  ANTM domestic against price      17     41       14         12.0                0.14                   0.50       0.41         0.15
+  BRMS     inst    with price      11     43        9         -2.0                0.56                   0.67       0.33         0.03
+  BRMS     inst against price      11     43        7         -9.0                0.57                   0.71       0.19         0.86
+  BRMS   retail    with price      11     49        8         16.5                0.25                   0.50       0.24         0.26
+  BRMS   retail against price      11     49       10          4.5                0.40                   0.50       0.31         0.01
+  BRMS  foreign    with price      11     30        9        -24.0                1.00                   0.78       0.33         0.13
+  BRMS  foreign against price      11     30        6         29.5                0.00                   0.00       0.17         0.85
+  BRMS domestic    with price      11     32        6         29.5                0.00                   0.00       0.16         0.82
+  BRMS domestic against price      11     32        9        -24.0                1.00                   0.78       0.31         0.14
+  PTRO     inst    with price      20     39       15          2.0                0.33                   0.60       0.41         0.40
+  PTRO     inst against price      20     39       14          8.0                0.43                   0.57       0.38         0.59
+  PTRO   retail    with price      20     45       17        -11.0                0.65                   0.94       0.47         0.14
+  PTRO   retail against price      20     45       16          0.0                0.44                   0.56       0.44         0.17
+  PTRO  foreign    with price      20     47       17          2.0                0.47                   0.65       0.55         0.03
+  PTRO  foreign against price      20     47       15        -18.0                0.60                   0.67       0.43         0.27
+  PTRO domestic    with price      20     47       14        -17.0                0.57                   0.64       0.40         0.36
+  PTRO domestic against price      20     47       17          2.0                0.47                   0.65       0.55         0.02
+  WIFI     inst    with price       8     99        7         -4.0                0.57                   1.00       0.31         0.00
+  WIFI     inst against price       8     99        7          2.0                0.43                   1.00       0.28         0.15
+  WIFI   retail    with price       8     68        8          1.5                0.25                   0.50       0.28         0.29
+  WIFI   retail against price       8     68        6        -22.5                0.67                   1.00       0.22         0.50
+  WIFI  foreign    with price       8     96        7         -1.0                0.71                   1.00       0.31         0.02
+  WIFI  foreign against price       8     96        5          0.0                0.40                   1.00       0.29         0.11
+  WIFI domestic    with price       8     96        5          0.0                0.40                   1.00       0.29         0.11
+  WIFI domestic against price       8     96        7         -1.0                0.71                   1.00       0.31         0.04
+  ENRG     inst    with price      19     29       11         16.0                0.45                   0.45       0.28         0.77
+  ENRG     inst against price      19     29       14          0.0                0.50                   0.50       0.41         0.05
+  ENRG   retail    with price      19     36       17         11.0                0.35                   0.47       0.33         0.47
+  ENRG   retail against price      19     36       14         -4.0                0.57                   0.50       0.33         0.42
+  ENRG  foreign    with price      19     44       13          2.0                0.38                   0.54       0.43         0.03
+  ENRG  foreign against price      19     44       15          2.0                0.47                   0.60       0.36         0.21
+  ENRG domestic    with price      19     44       15          2.0                0.47                   0.60       0.36         0.16
+  ENRG domestic against price      19     44       13          2.0                0.38                   0.54       0.43         0.03
+  BIPI     inst    with price      12     29        7         -8.0                0.71                   0.57       0.21         0.52
+  BIPI     inst against price      12     29        7         -2.0                0.57                   0.29       0.34         0.01
+  BIPI   retail    with price      12     32        7         -7.0                0.57                   0.43       0.25         0.14
+  BIPI   retail against price      12     32        6        -10.0                0.83                   0.83       0.19         0.37
+  BIPI  foreign    with price      12     53       11          7.0                0.45                   0.55       0.45         0.04
+  BIPI  foreign against price      12     53       12          4.5                0.42                   0.75       0.45         0.04
+  BIPI domestic    with price      12     53       12          4.5                0.42                   0.75       0.45         0.02
+  BIPI domestic against price      12     53       11          7.0                0.45                   0.55       0.45         0.05
+  BNBR     inst    with price       9     20        4         21.5                0.25                   0.50       0.20         0.42
+  BNBR     inst against price       9     20        7         16.0                0.43                   0.43       0.35         0.06
+  BNBR   retail    with price       9     18        5          3.0                0.40                   0.40       0.33         0.06
+  BNBR   retail against price       9     18        6          1.5                0.50                   0.83       0.17         0.75
+  BNBR  foreign    with price       9     31        7         13.0                0.43                   0.57       0.19         0.40
+  BNBR  foreign against price       9     31        8          5.5                0.50                   0.50       0.19         0.39
+  BNBR domestic    with price       9     29        8          5.5                0.50                   0.50       0.21         0.35
+  BNBR domestic against price       9     29        7         13.0                0.43                   0.57       0.21         0.37
+  OASA     inst    with price      15     15        7        -19.0                0.57                   0.57       0.13         0.96
+  OASA     inst against price      15     15        7          5.0                0.43                   0.71       0.33         0.44
+  OASA   retail    with price      15     26        8        -21.0                0.88                   0.88       0.31         0.41
+  OASA   retail against price      15     26        8        -20.0                0.62                   0.88       0.27         0.58
+  OASA  foreign    with price      15     20        7        -20.0                0.71                   0.86       0.25         0.75
+  OASA  foreign against price      15     20        8         23.5                0.25                   0.38       0.30         0.54
+  OASA domestic    with price      15     20        8         23.5                0.25                   0.38       0.30         0.52
+  OASA domestic against price      15     20        7        -20.0                0.71                   0.86       0.25         0.76
+  COCO     inst    with price      14     53       12          0.0                0.50                   0.75       0.38         0.19
+  COCO     inst against price      14     53        8          6.5                0.38                   0.62       0.36         0.22
+  COCO   retail    with price      14     47        8        -10.0                0.75                   0.88       0.40         0.08
+  COCO   retail against price      14     47       11          3.0                0.45                   0.55       0.43         0.10
+  COCO  foreign    with price      14     42       12        -19.5                0.75                   0.67       0.40         0.17
+  COCO  foreign against price      14     42        9         10.0                0.11                   0.44       0.36         0.19
+  COCO domestic    with price      14     41        9         10.0                0.22                   0.56       0.34         0.26
+  COCO domestic against price      14     41       11        -14.0                0.73                   0.55       0.39         0.16
+  KPIG     inst    with price      15     35       11         20.0                0.09                   0.45       0.34         0.43
+  KPIG     inst against price      15     35       10         16.0                0.40                   0.50       0.29         0.57
+  KPIG   retail    with price      15     46       10         21.0                0.30                   0.40       0.28         0.47
+  KPIG   retail against price      15     46       11         10.0                0.18                   0.36       0.30         0.52
+  KPIG  foreign    with price      15     25        9         -5.0                0.67                   0.33       0.32         0.38
+  KPIG  foreign against price      15     25       12          4.5                0.42                   0.33       0.32         0.41
+  KPIG domestic    with price      15     25       12          4.5                0.42                   0.33       0.32         0.37
+  KPIG domestic against price      15     25        9         -5.0                0.67                   0.33       0.32         0.41
+  ITMA     inst    with price      17     14        9         20.0                0.44                   0.56       0.43         0.16
+  ITMA     inst against price      17     14        9          8.0                0.44                   0.44       0.21         0.81
+  ITMA   retail    with price      17     16        9         11.0                0.44                   0.56       0.25         0.68
+  ITMA   retail against price      17     16        9         -1.0                0.56                   0.56       0.44         0.07
+  ITMA  foreign    with price      17     23       12          9.0                0.33                   0.33       0.39         0.24
+  ITMA  foreign against price      17     23       10        -17.0                0.80                   0.80       0.26         0.80
+  ITMA domestic    with price      17     23       10        -17.0                0.80                   0.80       0.26         0.76
+  ITMA domestic against price      17     23       12          9.0                0.33                   0.33       0.39         0.29
+  GPRA     inst    with price      23     38       16         -5.0                0.56                   0.69       0.47         0.14
+  GPRA     inst against price      23     38       17          6.0                0.41                   0.47       0.47         0.12
+  GPRA   retail    with price      23     53       15         -2.0                0.53                   0.60       0.42         0.35
+  GPRA   retail against price      23     53       16         -0.5                0.50                   0.56       0.47         0.13
+  GPRA  foreign    with price      23     33       16         -2.5                0.56                   0.56       0.48         0.06
+  GPRA  foreign against price      23     33       15          4.0                0.47                   0.47       0.42         0.47
+  GPRA domestic    with price      23     33       15          4.0                0.47                   0.47       0.42         0.40
+  GPRA domestic against price      23     33       16         -2.5                0.56                   0.56       0.48         0.06
+
+pooled over tickers:

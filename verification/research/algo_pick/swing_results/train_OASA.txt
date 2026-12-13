@@ -1,0 +1,31 @@
+OASA: 15 swings (9 train: 6 lows 3 highs; 6 test: 4 lows 2 highs); 53 series
+
+=== BEFORE: 2 of 53 series found in train (p <= 0.05; by chance about 3) ===
+series        class  score_train  right_train  p_train  score_test  right_test  p_test
+    AG Retail-heavy        0.346        0.556    0.026       0.002       0.667   0.204
+    YB        Niche        0.121        0.444    0.040      -0.034       0.333   0.716
+held in test (score > 0): 50%; above chance in test (p <= 0.10): 0%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        0.472        0.444    0.350       0.963       0.667   0.388
+GROUP retail (FL56)        0.733        0.444    0.413      -0.566       0.500   0.656
+       ALL Domestic       -1.303        0.222    0.920      -0.775       0.500   0.540
+        ALL Foreign        1.303        0.444    0.080       0.775       0.500   0.460
+reliably the other way in train (p >= 0.95): 1; held the other way in test: 100%
+series        class  score_train  right_train  score_test  right_test
+    DR Retail-heavy       -0.272        0.333        -0.0       0.667
+
+=== AFTER: 0 of 53 series found in train (p <= 0.05; by chance about 3) ===
+Empty DataFrame
+Columns: [series, class, score_train, right_train, p_train, score_test, right_test, p_test]
+Index: []
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        0.073        0.333    0.532       0.253       0.333   0.513
+GROUP retail (FL56)        0.232        0.333    0.470      -0.234       0.333   0.640
+       ALL Domestic       -0.195        0.111    0.689      -0.275       0.667   0.481
+        ALL Foreign        0.195        0.444    0.311       0.275       0.333   0.519
+reliably the other way in train (p >= 0.95): 0; held the other way in test: nan%
+Empty DataFrame
+Columns: [series, class, score_train, right_train, score_test, right_test]
+Index: []

@@ -1,0 +1,39 @@
+BIPI: 12 swings (6 train: 4 lows 2 highs; 6 test: 3 lows 3 highs); 77 series
+
+=== BEFORE: 7 of 77 series found in train (p <= 0.05; by chance about 4) ===
+series        class  score_train  right_train  p_train  score_test  right_test  p_test
+    PO        Mixed        0.007        0.500    0.006      -0.001       0.500   0.870
+    DU        Niche        0.005        0.667    0.024      -0.000       0.333   0.760
+    FZ        Niche        0.128        0.833    0.028       0.002       0.500   0.415
+    PS        Niche        0.004        0.667    0.034       0.000       0.167   0.341
+    RO Retail-heavy        0.016        0.833    0.038       0.003       1.000   0.176
+    SH        Mixed        0.011        0.833    0.049       0.001       0.500   0.284
+    SF        Mixed        0.004        0.667    0.050      -0.001       0.167   0.898
+held in test (score > 0): 57%; above chance in test (p <= 0.10): 0%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        1.308        0.500    0.409       1.388       0.667   0.030
+GROUP retail (FL56)       -0.438        0.667    0.566      -1.530       0.333   0.956
+       ALL Domestic        0.436        0.667    0.316      -0.749       0.500   0.794
+        ALL Foreign       -0.436        0.333    0.684       0.749       0.500   0.206
+reliably the other way in train (p >= 0.95): 3; held the other way in test: 33%
+series               class  score_train  right_train  score_test  right_test
+    AK Institutional-heavy       -0.112        0.167       0.001       0.500
+    BK Institutional-heavy       -0.049        0.167      -0.028       0.667
+    RB               Niche       -0.003        0.333       0.002       0.500
+
+=== AFTER: 1 of 77 series found in train (p <= 0.05; by chance about 4) ===
+series               class  score_train  right_train  p_train  score_test  right_test  p_test
+    BK Institutional-heavy        0.058        0.667    0.012       0.038       0.833    0.19
+held in test (score > 0): 100%; above chance in test (p <= 0.10): 0%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        0.460        0.667    0.484       0.875       0.500   0.039
+GROUP retail (FL56)       -0.186        0.500    0.526      -0.719       0.333   0.888
+       ALL Domestic       -0.051        0.500    0.628      -0.740       0.500   0.864
+        ALL Foreign        0.051        0.500    0.374       0.740       0.500   0.136
+reliably the other way in train (p >= 0.95): 3; held the other way in test: 100%
+series class  score_train  right_train  score_test  right_test
+    PC Mixed       -0.012        0.333      -0.001       0.167
+    DU Niche       -0.007        0.167      -0.000       0.167
+    RB Niche       -0.001        0.500      -0.012       0.000

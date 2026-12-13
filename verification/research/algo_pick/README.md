@@ -34,3 +34,9 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   `fs_swing_train.py DATA_DIR SWINGS_CSV TICKER` (training on those swings, not on every day; the user 2026-12-13):
   `results_swing_train_INDY_2026-12-13.txt`, swings `charts/INDY_alpha_swings.csv`. `fs_algo.py` and `swings.py` are
   earlier drafts (every day; a close zigzag) kept for reference.
+- `fs_timing.py DATA_DIR SWINGS_DIR TICKER...` (when Broker Strength turns against the I61 swings) and the swing training
+  of 14 tickers: `swing_results/` (timing, per-ticker training, the swings). Summary 2026-12-13: strength turns do not
+  lead the swings (median +1 to +3 sessions, precision 33-38%, 0-4 of 14 tickers above chance); before a swing, brokers
+  found in train held their sign in 72% (test p <= 0.10: 35%, chance 10%), mostly retail and mixed brokers buying into
+  lows and selling into highs (a contrarian style that moves with the price into the swing); after a swing (before the
+  indicator confirms) the found brokers held 42%.

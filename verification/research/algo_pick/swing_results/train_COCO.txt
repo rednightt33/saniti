@@ -1,0 +1,37 @@
+COCO: 14 swings (9 train: 6 lows 3 highs; 5 test: 2 lows 3 highs); 51 series
+
+=== BEFORE: 5 of 51 series found in train (p <= 0.05; by chance about 3) ===
+series               class  score_train  right_train  p_train  score_test  right_test  p_test
+    KI Institutional-heavy        0.040        0.444    0.000       0.003         0.8   0.402
+    YU        Retail-heavy        0.087        0.667    0.009       0.061         0.8   0.014
+    XL        Retail-heavy        0.116        0.556    0.016       0.099         0.4   0.324
+    NI               Mixed        0.272        0.778    0.016       0.254         0.8   0.032
+    XC        Retail-heavy        0.217        0.667    0.044       0.371         1.0   0.086
+held in test (score > 0): 100%; above chance in test (p <= 0.10): 60%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        0.158        0.667    0.282      -0.619         0.2   0.892
+GROUP retail (FL56)        0.539        0.444    0.459      -0.210         0.8   0.664
+       ALL Domestic        0.825        0.222    0.138       0.055         0.6   0.398
+        ALL Foreign        0.133        0.778    0.273      -0.055         0.4   0.602
+reliably the other way in train (p >= 0.95): 2; held the other way in test: 50%
+series        class  score_train  right_train  score_test  right_test
+    SA        Niche       -0.327        0.000       0.004         0.4
+    XA Retail-heavy       -2.056        0.444      -0.012         0.6
+
+=== AFTER: 1 of 51 series found in train (p <= 0.05; by chance about 3) ===
+series class  score_train  right_train  p_train  score_test  right_test  p_test
+    YJ Mixed        0.037        0.333    0.027       0.076         0.6    0.16
+held in test (score > 0): 100%; above chance in test (p <= 0.10): 0%
+groups:
+             series  score_train  right_train  p_train  score_test  right_test  p_test
+  GROUP inst (FL56)        0.026        0.556    0.352      -1.407         0.8   0.980
+GROUP retail (FL56)       -1.024        0.222    0.792       0.875         0.6   0.180
+       ALL Domestic       -0.055        0.222    0.712       0.503         0.6   0.072
+        ALL Foreign        0.055        0.778    0.256      -0.503         0.4   0.928
+reliably the other way in train (p >= 0.95): 4; held the other way in test: 50%
+series               class  score_train  right_train  score_test  right_test
+    CD               Mixed       -0.009        0.222       0.013         0.8
+    FZ               Niche       -0.215        0.000      -0.005         0.2
+    KI Institutional-heavy       -0.013        0.111      -0.002         0.6
+    YB               Niche       -0.081        0.333       0.543         1.0
