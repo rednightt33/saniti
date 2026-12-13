@@ -21076,7 +21076,8 @@ sumbu nilai otomatis menyempit pelan (160 ms, angka panduan) sehingga batang pan
 mockup `EDGE_mockup_axis_ABC.html`: 0 beta ±1.230 ms, A ±545, B ±545, C ±310). Pilihan user: **"B"** (cepat ke dua arah,
 50 ms): `shared/smooth-nav.ts` `Y_TAU_SHRINK` 160 → 50.
 
-**Status:** dibangun 2026-12-13 di branch; deploy beta menunggu konfirmasi user.
+**Status:** di beta 2026-12-13 (`main` `bd1c8a55`, edge-bff `b7ef391d` SUCCESS 07:39 UTC; RAILWAY_CHANGELOG 2026-12-13); situs
+live tidak berubah (`37ef9a05`). Diuji oleh pembuatnya saja (RECHECK.md, baris `feature/smooth-all`).
 
 ## EXEC-PG-EVICT — cache Postgres dibuang tiap 30 menit tanpa restart; restart terjadwal dimatikan; restart tidak memotong job (UD206, ERRORS M660, M443; go user 2026-12-12)
 
@@ -21121,3 +21122,32 @@ telegram-trigger) → upload postgres-memory-cron dengan jadwal baru → cek tic
 telegram-monitor 52, telegram-trigger 18. Dirilis 2026-12-13 atas "Ok" user (RAILWAY_CHANGELOG 2026-12-13): migrasi diterapkan, `main` `c2ef53be` (telegram-monitor, telegram-trigger), postgres-memory-cron `165ce66e` dengan jadwal `15,45 * * * *`; tick pertama 15:15 WIB membuang cache 2,00 → 0,25 GB dalam 2,5 s tanpa restart.
 Sesudah rilis: hapus variabel `PG_RESTART_TIMES_WIB` (tidak dibaca lagi), `DATABASE_SCHEMA.md` dan `DATABASE_CHANGELOG.md`
 dari database live, baris `APPLIED.sha256`.
+
+## EXEC-SMOOTH-SCATTER — scatter dengan zoom yang benar-benar halus (opsi B, dicatat 2026-12-13; belum dieksekusi)
+
+**Asal (user 2026-12-13, verbatim):** "Gak ada bedanya coy. Coba propose deh satu HTML yang sifatnya scatterplot selain ready
+view lightweight yang bisa dikasih animasi smoothness. Kalau di zoom in atau zoom out," → usulan
+`EDGE_proposal_smooth_scatter.html` (kiri: beta sekarang; kanan: usulan) → **"Catat kita akan pakai opsi B ya untuk
+scatterplot. Now propose ini mau di apply di panel/ sub panel mana"**.
+
+**Opsi B (usulan kanan):** luncuran ±350 ms ease-out (bukan 70 ms); grid ikut bergeser bersama titik, angka sumbu baru muncul
+perlahan dan yang lama memudar (tanpa loncatan saat skala berganti); titik membesar sedikit saat zoom in (dibatasi); digambar
+di canvas; lempar, Ctrl + kotak, klik 2x dan Reset tetap meluncur.
+
+**Target (diusulkan 2026-12-13; user: "ok catat dulu"):** card dan jendela (expand) masing-masing:
+
+| Module | Tab | Panel | Sub Panel |
+|---|---|---|---|
+| Terminal | — (panel kanan) | Foreign × Domestic map | panel dan jendela |
+| Broker P&L | — | Depth vs size | card dan jendela |
+| Leaderboard | Flow | Net foreign vs price | card dan jendela |
+| Leaderboard | Participants | Consistency vs strength | card dan jendela |
+| Leaderboard | Nego + Cash Transaction | Non-regular value vs own history | card dan jendela |
+| Sector Analysis | Overview | Momentum: horizon vs horizon | card dan jendela |
+| Sector Analysis | Rotation | Rotation map | card dan jendela |
+| Sector Analysis | Rotation | Stock momentum quadrant | card dan jendela |
+
+Tetap: penanda pilihan opsi 2 (C6a) dan pengecualian card Consistency vs strength dan Non-regular value; chart garis dan
+batang di luar lingkup (bisa diperluas nanti); label teks dekat titik ikut digambar di canvas, hover/klik/tautan tabel tetap.
+
+**Status:** dicatat 2026-12-13, belum dieksekusi; eksekusi menunggu go user.

@@ -21782,7 +21782,7 @@
     "2fccf0c7"
    ],
    "fix_note": "shared/chart-zoom.ts, shared/smooth-nav.ts (moved), overview/src/app.ts, leaderboard/src/charts.ts, broker_pnl/src/lw.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, ui.ts, styles/sector.css, terminal fdMap.ts, popout.ts; the pages' look checks",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of every module (Sector 154 with 4 new, Overview 28, Leaderboard 97, Broker P&L 171, Terminal 1331); look checks Sector (all, a new C15 step), Overview, Leaderboard 44, Broker P&L 116; Terminal smooth_nav N1-N12, fling_check, look_check11 as the build without the change; the Foreign x Domestic window on the beta's data.",
    "status": "to_check",
    "open_row": "",
