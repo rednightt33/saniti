@@ -1782,6 +1782,9 @@ satu); beli di open besoknya (buy on pullback). Hasil awal (74 saham, `swing_res
 saham lolos (>= 20 sinyal, menang > 60%, rata-rata >= 0,33 × ATR × √holding), terkuat Institusi-Asing K3 (TPIA, PTRO,
 WIFI, BBNI, BTPS). Catatan: sinyal K3 masih bisa beruntun (31% sinyal berikutnya dalam <= 3 hari, setara K1), karena
 jendela 5 sesi memuat beberapa break dan strength bisa keluar-masuk band berulang; usulan: hanya break pertama per
-kejadian masuk kembali (belum diputuskan).
+kejadian masuk kembali. Diuji 2026-12-13 sebagai K3F (user: "coba pakai cara kamu"): sinyal tidak lagi beruntun (2%
+dalam <= 3 hari, median jeda 126 hari), tetapi median 10 sinyal per aturan; hanya 36 dari 1.182 aturan mencapai 20
+sinyal dan 2 lolos (ANTM Institusi-Asing > SMA20); rata-rata gabungan 10 hari +0,28% vs pembanding +0,67%. Artinya
+banyak aturan K3 yang lolos sebelumnya terbentuk dari sinyal beruntun pada kejadian yang sama.
 Filter tren tambahan (user 2026-12-13, "Sure, boleh ditambahkan"): ADX(14) >= 25 dan +DI > -DI; SMA20 > SMA50 > SMA200;
 Efficiency Ratio 20 >= 0,3; Supertrend (ATR 10, faktor 3) naik.
