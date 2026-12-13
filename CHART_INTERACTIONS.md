@@ -178,6 +178,16 @@ the glide), the arithmetic by `terminal/tests/data/smooth_nav.test.ts` and `sect
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
 
+**C16. Legend hover: spotlight (the standard).** The user, 2026-12-13, choosing from ten options
+(`EDGE_options_legend_hover.html`): "8 aja". Pointing at a legend item draws its series thicker on the chart and fades the
+other series (to about 15 %) and the other legend items (to 40 %); leaving the legend restores them all. The hovered item
+itself only darkens its text: no background, no border, no shadow, no pill (the white pill with a shadow was a button's
+generic hover leaking into a legend). A click still hides or shows the series (decision 10). A legend of colour keys that
+names no series (a heat or treemap scale) has no spotlight. It reaches the series on the right axis too (IHSG beside
+breadth). Where it holds now: the Sector Analysis expand windows (EXEC-SECTOR-WINDOWS, `apps/edge-bff/sector/src/xv.ts`
+`legend`, guarded by `tests/look/windows.mjs` XW-10); the other legends (`shared/legend.ts`, Opsi 1 grey fill today) follow
+on the user's word (SW5 1: "the Sector windows only for now").
+
 ## 3. How a chart uses the module
 
 ```ts
@@ -239,6 +249,9 @@ chips). "—" = the chart has no such interaction.
 | Sector · Cumulative return, · stocks, pair ratio, Breadth vs price | module | yes | row → line or marker; no chart click | — |
 | Sector · Momentum, Rotation map, stock momentum quadrant | module | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |
 | Sector · Rotation timeline, IHSG strip, Rank change | — | tooltip | click picks | — |
+| Sector · expand windows, date charts (Cumulative return, Relative return, · stocks, pair ratio, Breadth vs price; `xv.ts` `lineChart`) | module, C15, the value axis follows the view until stretched | yes | row → line (peek, pick), a line click chooses its sector; the tables recompute for the view | right axis beside the plot (Breadth vs price) |
+| Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15, Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
+| Sector · expand windows, Rotation map and Market map (`xv.ts`) | module, C15 | yes / tooltip | the card's own selected state (map: sectors only; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
 | Overview · % Above EMA | module | yes | — | — |
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |

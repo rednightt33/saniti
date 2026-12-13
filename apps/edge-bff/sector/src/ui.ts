@@ -67,7 +67,8 @@ export function escTop(): boolean {
 
 /* ---------- scroll cues (check 1 OR-2, BD-4, MX-2, MX-3): a scroller with more content past an edge fades at that edge ---------- */
 // check 2 MX2-1: the Rotation detail window's sector chips on a phone are a sideways scroller too
-const CUED = '.tbl-wrap,.hm-s,.pmg-s,.rsw-s,.fw-tw,.sx-tabs,.bxp,.cmp,.c1-chips';
+// EXEC-SECTOR-WINDOWS: the expand windows' lists (left and right) and their card visuals
+const CUED = '.tbl-wrap,.hm-s,.pmg-s,.rsw-s,.fw-tw,.sx-tabs,.bxp,.cmp,.c1-chips,.xv-lb,.xv-tw,.xv-slope';
 function cue(x: HTMLElement) {
   const r = x.scrollLeft + x.clientWidth < x.scrollWidth - 1, l = x.scrollLeft > 1, b = x.scrollTop + x.clientHeight < x.scrollHeight - 1;
   // a scroller with a sticky first column shows its left cue as that column's shadow (a fade would fade the column)

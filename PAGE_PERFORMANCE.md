@@ -167,6 +167,13 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 - **The design system's new-page guide** (`.claude/skills/edge-design-system/reference/new-page.md`) does not point here
   yet; that change rebuilds its claude.ai copy (its README) and is done with the next design-system change.
 
+- **Sector Analysis expand windows (EXEC-SECTOR-WINDOWS, 2026-12-13).** Built to rules 3 and 4: a hover, a legend or a
+  splitter repaints the chart only; a pick replaces only the rows that changed (the table and its other rows stay the same
+  elements); over 160 rows only the rows in view are drawn. Guards: `apps/edge-bff/sector/tests/look/windows.mjs` XW-5 (node
+  identity; a pick paints within 100 ms) and XW-8 (windowing). Measured on the fixture only (117 stocks); the measurement at
+  the real size (rule 5) runs on the beta with `CHECK_BASE` after the beta deploy (owner: the agent of that deploy; trigger:
+  the deploy reaching SUCCESS), then entered in section 1.
+
 ## 6. Updating this document
 
 A change of a load step, a hint, a cache or a file's parts also updates `PAGE_LOAD_ARCHITECTURE.md` in the same commit.
