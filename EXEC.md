@@ -21254,3 +21254,8 @@ answered in full.
    float noise; 0 throttled, 117 s. Both within the date-quality rule. Symbols outside the round dropped: MKNT, BUAT (no
    price rows).
 Waiting: the user's go to change `apps/stockbit-updater/broker_import.py` (plan items 1-5), its upload and the round.
+
+**Go 2026-12-13, the user: "Oke, proceed. Lakukan monitor. Terus to ensure data yang aneh terhighlight, karena ini akan
+hubungan langsung dengan front end."** Covers: the updater change (plan items 1-5), its upload, one Run Now round for the
+gap, monitoring, and a per-date anomaly report (date quality, counts against history, buy/sell balance, lots against the
+price volume, basis after splits) before the publisher's files reach the pages.

@@ -15,7 +15,7 @@ from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(Path(__file__).parent), str(ROOT / 'apps/stockbit-updater'), str(ROOT / 'verification/terminal_api')]
+sys.path[:0] = [str(ROOT / 'apps/stockbit-updater'), str(ROOT / 'verification/terminal_api')]
 import activity_fetch as af  # noqa: E402
 import pgq  # noqa: E402
 import stockbit_ihsg_daily as source  # noqa: E402
