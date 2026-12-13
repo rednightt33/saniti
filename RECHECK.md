@@ -75,7 +75,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak | `feature/smooth-all` | Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles | `8404d989`, `2fccf0c7` | beta |
 | Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher | `feature/sector-windows` | The 22 Sector Analysis expand windows of the final mockups, and the publisher's weight history | `424146d3`, `e1500506`, `39d3bc9e`, `399283a7`, `db9341c6`, `ca2f0e4c`, `1abba293`, `6eb60074`, `e98a2c75`, `8edadde5`, `947942d8`, `c111ad73`, `45fe5b5d` | branch |
 
-## Menunggu uji ulang: 465 item
+## Menunggu uji ulang: 466 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -173,7 +173,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener: bangun tidur tanpa terbitan campur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
-| Update broker Stockbit | EXEC-STOCKBIT-UPDATER | 1 | 0 | 0 | 1 | 0 | 0 |
+| Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY | 2 | 0 | 0 | 2 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1099,17 +1099,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M656-UD207` | A filter asked right after a quiet spell waits longer than the pages' retries (8 x 5 s) while the woken worker loads 34-47 s | `c62ae761`, `414de0cf` | beta | M656 | 0 |
 
-### Update broker Stockbit (1)
+### Update broker Stockbit (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M663` | The Stockbit round plans only the last 30 calendar days of price dates and silently skips the oldest days of a longer gap | `edecb9e4` | branch | M663 | 0 |
+| `errors/M664` | Stockbit now limits the per-symbol broker summary to about 2 asks per 30 s and answers the rest 200 with no data; the round stopped | `04613df9` | branch | M664 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 465 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 466 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1119,7 +1120,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 49 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **836** |
+| **Total** | | **838** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

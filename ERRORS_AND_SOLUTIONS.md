@@ -9019,11 +9019,16 @@ in its staleness check.
   from "no data" either stores wrong zeros or stops; the per-symbol design needs 909 x 6 asks per date (131,000 for this
   gap), which at 4 a minute would take weeks.
 - **Not a fault of the round's checks:** an empty answer is refused rather than stored as a day with no trades.
-- **Status:** OPEN, root cause verified; a fix proposed to the user (read by broker through `/order-trade/broker/activity`,
-  rows kept to the round's symbol universe, the same checks, an empty answer asked again slowly within a bound); the
-  updater is idle (FAILED row, nothing running).
+- **Fix (EXEC-STOCKBIT-ACTIVITY, the user's go 2026-12-13), commit `04613df9`:** the importer reads broker-first
+  (`apps/stockbit-updater/activity_fetch.py`, 2 asks at a time, an answer without the date asked again after 5, 10, 20, 40,
+  60 s, then the date stops naming the filter); VERIFY tolerates an average's last digits (1e-12). Tested before the change
+  from this session's container (fake Stockbit 14 tests, VERIFY 2026-11-09 22,733 = 22,733, two new dates against history
+  and price volume) and after it (79 updater tests with the database tests on a local PostgreSQL 16; the real fetch of
+  2026-12-11: 21,003 rows).
+- **Status:** FIXED in `04613df9`, uploaded to stockbit-updater `9d36769c` 2026-12-13; round `ba6fb701` loaded the 24 dates
+  with 0 throttled asks. Tested by its author only (ledger `errors/M664`).
 
-### M663 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch; tested by its author only)
+### M663 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only)
 
 - **Symptom:** round `5950b830` planned 21 dates (13 Nov - 11 Dec) for a 24-session gap: prices exist for 10, 11 and
   12 Nov (904, 903, 904 tickers) and broker rows do not, yet they were not planned and no warning named them.
@@ -9036,7 +9041,8 @@ in its staleness check.
   every price date after the newest broker date is planned whatever its age; the window still bounds the search for
   holes before it. Test `test_a_gap_older_than_the_lookback_window_is_planned_whole` (fails on the old code: 2 of 7 dates);
   the updater's database tests 22 passed on a local PostgreSQL 16.
-- **Not deployed:** the stockbit-updater upload waits for the user's confirmation (and M664).
+- **Uploaded 2026-12-13** (stockbit-updater `9d36769c`, with M664's fix): round `ba6fb701` planned all 24 dates of the gap
+  (2026-11-10 … 12-11) and loaded them (DATABASE_CHANGELOG 2026-12-13).
 - **Lesson:** a catch-up starts from what was loaded, not from today.
 
 ### M662 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; minor; fixed in `90f2ca93`, on dev since 2026-12-13: main `f662cf50` and the uploads of terminal-publisher `72a6fa0c`, idx-intraday-cron `6e554a75`, stockbit-updater `d32ac37b`, postgres-memory-cron `c97b0bc7`; tested by its author only)

@@ -1,5 +1,27 @@
 # Database changelog
 
+## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M663, M664, M665), Features, INDEX, events, stock lists and Radar refreshed
+
+- **Source:** Stockbit `/order-trade/broker/activity` (every broker x Domestic/Foreign x Regular/Nego/Tunai per date),
+  the user's token of 2026-12-13 (expiry 2026-12-14 10:38 UTC; never written to Git, logs or tables). Loader:
+  `apps/stockbit-updater` from `9bf7228e` (upload `9d36769c`), rounds `e604ce5d` (FAILED after 4 dates: Railway's own
+  Postgres redeploy, M665) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
+- **Rows:** 24 dates, 21,003-24,240 rows a date (`IDX_Broker_Summary`), 88-89 brokers, 856-869 four-letter symbols,
+  261-378 long codes a date; 0 throttled asks; `broker_summary_date_quality` COMPLETE on every date.
+- **Features (only the 24 dates):** Feature 05 519,621 rows (checked row by row against the source), Feature 02 and 06
+  per ticker from 2026-11-10 (894 tickers), Feature 03 from 2026-11-10, all counts and the Feature 06 reconcile passed;
+  INDEX IHSG from 2026-11-10 (0 chunk mismatches), the 76 indexes, sectors and groups continued from 2026-11-10 (independent
+  checks of Features 2, 3 and 6 passed).
+- **Events:** corporate actions pulled 19,618 (240 new, 5,819 changed, mostly Stockbit's payload fields, 4 removed);
+  insider pulled 107,541 (2,663 new, 777 changed, 120 removed); `idx_event_annotation` 127,159 rows. New basis actions
+  since 2026-11-10: RDTX stock split 1:20 ex 2026-11-24, BMAS rights issue ex 2026-11-24.
+- **Anomaly report** (`verification/stockbit_activity/anomaly_report.py`, read-only, every new date): buy and sell values
+  equal per symbol on every date; Regular lots x 100 equal to the price volume except the known PSSI and BMAS gaps; no
+  average outside the day's low-high beyond the known PSSI/RDTX/BMAS; codes with broker rows and no price row are
+  Nego-only trades (YULE, AKKU, FIRE, IDEA, SMMA, MORA) or suspended stocks; 2026-12-11 rows below the 20-date band with
+  normal broker and symbol counts (a quieter Friday). Basis: the lots of RDTX and BMAS on 2026-11-10 … 11-21 were fetched on
+  the post-action basis, those up to 2026-11-09 on the old one; the publisher marks the step (`basis_step`).
+
 ## 2026-12-13 — EXEC-PG-EVICT: `public.evict_file_cache()` (migration 20261212_050), applied on dev
 
 - **The user's words (2026-12-13):** "Ok" to the three-step release asked with context (the migration, `main` for
