@@ -1491,4 +1491,5 @@ rata-rata +6,7%, uji geser p < 0,001; ANTM dan BULL tidak). Hari sinyalnya (`ind
 harga dekat EMA50, IHSG di atas EMA50, RSI 46-54; pohon dangkal: harga dalam 34% dari tertinggi 52 minggu. Tidak stabil
 (2023: 1 dari 9 berhasil). Aturan user EMA50 + ADX > 40 + DI naik di INDY: 6 trade, rata-rata -15%. Belum diputuskan:
 saham mana yang diuji berikutnya dan bentuk ekspornya (indikator, preset Screener, atau kondisi Backtest). Pemicu: user
-meminta uji di saham lain.
+meminta uji di saham lain. Uji pertama di saham lain (2026-12-13, `mm_signals.py` T1, 13 saham tanpa INDY, 2022-2026):
+tidak bertahan, +0,29% per trade setelah biaya 0,4% vs +0,94% bila masuk setiap hari.

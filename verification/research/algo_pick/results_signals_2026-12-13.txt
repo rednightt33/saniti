@@ -1,0 +1,21 @@
+14 tickers, 15702 days 2022-2026; all-day forward 20-session return +0.0320; days near a high (top 40% of range) +0.0454
+
+=== A. Distribution warning (event = first day of a DIST episode) ===
+
+large groups: 328 events in 35 ticker-years; forward 20 sessions: events +0.0530 vs matched control +0.0467 -> difference +0.0063, chance p = 0.6520; worst low in 20 sessions: events -0.1413 vs control -0.1504; ticker-years worse than control 46%
+per ticker (difference vs control): ANTM +0.003 (35), BIPI -0.028 (23), BNBR -0.031 (34), BRMS +0.001 (15), BULL +0.028 (34), COCO +0.060 (15), ENRG +0.045 (23), INDY -0.010 (16), ITMA +0.064 (26), KPIG +0.129 (7), OASA +0.006 (28), PTRO +0.006 (47), WIFI -0.085 (25)
+
+retail-like groups (comparison): 211 events in 35 ticker-years; forward 20 sessions: events +0.0815 vs matched control +0.0440 -> difference +0.0375, chance p = 0.9560; worst low in 20 sessions: events -0.1368 vs control -0.1514; ticker-years worse than control 40%
+per ticker (difference vs control): ANTM +0.085 (18), BIPI +0.001 (16), BNBR +0.172 (12), BRMS +0.014 (11), BULL -0.010 (33), COCO +0.034 (6), ENRG +0.017 (38), INDY +0.069 (16), ITMA -0.016 (12), KPIG -0.030 (2), OASA -0.027 (10), PTRO -0.045 (21), WIFI +0.250 (16)
+
+=== B. Buy signal: trades (entry t+1 open, +-1 sigma x sqrt(20) barriers, 20 sessions, 0.4% cost) ===
+every day (baseline): 1110 trades, win 0.476, avg +0.0094
+  signal  trades    win     avg     sum  p_acc_adds
+t1 alone     206 0.4660  0.0029  0.6076         NaN
+t1 + ACC      97 0.3814 -0.0143 -1.3908       0.990
+t2 alone     257 0.4591  0.0023  0.5939         NaN
+t2 + ACC     120 0.4500  0.0051  0.6062       0.042
+t3 alone     192 0.4792  0.0064  1.2305         NaN
+t3 + ACC     130 0.4692  0.0052  0.6728       0.254
+
+T1 = ADX < 20, close within 5% of EMA50, IHSG above EMA50 (INDY excluded: it is where T1 came from); T2 = 20-session breakout on 1.5x volume; T3 = close crosses above a large group's 60-session average buy price.

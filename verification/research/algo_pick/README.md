@@ -23,3 +23,10 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   overlap) and the point-in-time phase test (groups of year Y-1 label the phases of year Y, forward 20-session return
   minus the ticker-year mean). Run: `results_vocab_2026-12-13.txt`, `vocab_2026-12-13.csv`, `phase_rows_2026-12-13.csv`;
   charts `charts/*_groups.png` (phases shaded for the largest group that is not a retail herd).
+- `mm_signals.py DATA_DIR OUT_DIR TICKER...` (layer 4, rules fixed before the run): `results_signals_2026-12-13.txt`.
+  A. The distribution warning does not hold against a matched control: DIST episode starts of large groups +0.6% vs the
+  other days near a high of the same ticker-year (chance p 0.65). Against every day of the ticker-year DIST days show
+  -4.3% (all DIST days) and -2.5% (episode starts); the earlier "-3.3%" of `mm_vocab.py` was that comparison, so being
+  near a high, not the group's selling, explains it. B. No buy trigger beats taking every day (+0.94% per trade after
+  0.4% cost, win 47.6%): T1 (the INDY finding, INDY left out) +0.29%, with ACC -1.43%; T2 breakout +0.23%, with ACC
+  +0.51% (ACC adds p 0.042, not significant over three tests); T3 cost cross +0.64%, with ACC +0.52%.
