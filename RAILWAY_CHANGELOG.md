@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `31e12954`: the Terminal's live candles from Redis (EXEC-IDX-REDIS-PILOT tahap 1, lab, the owner only); idx-price-cron, idx-price-recovery-cron and telegram-monitor with the price-break alert; the live site unchanged
+
+- **The user's words (2026-12-14 ±01:45 WIB):** "Opsi A." (step 4 of the four asked with context: `EDGE_LIVE_REDIS_URL`
+  on edge-bff and the push of `main`, naming the four services and that the live site does not change).
+- **Before:** the beta on `f662cf50` (RAILWAY_CHANGELOG 2026-12-13, EXEC-WAKE-FIXES); `main` `4b3f1fa7` behind the
+  session branch (fast-forward); no deployment of another session waiting or building. What moved: the session branch's
+  commits since `4b3f1fa7` (the merge of `main`, the live candle gateway and Terminal of tahap 1 with M663-M670 and M672,
+  the price-break alert of M668, records).
+- **Order:** **`main` `4b3f1fa7` → `31e12954`** (fast-forward, 19:01 UTC): **`edge-bff` (the beta) `2b1a0828`** on
+  `31e12954` SUCCESS 19:01:54 UTC (rollback `c14efb45`, `f662cf50`), **telegram-monitor `1b16d2de`**, **idx-price-cron `88beac62`** and
+  **idx-price-recovery-cron `061cc369`** SUCCESS (cron services: the next scheduled run uses them). No other service
+  deployed.
+- **Checks:** the beta `/version` `31e12954`, `/ready` 200; Redis's client list (runner job, read-only): `edge_live_reader`
+  holds one subscription to `idx:live` and one reading connection, the worker publishes; no `live_subscriber_failed` in
+  the beta's log; the live site `/version` `37ef9a05`. The candles move from the first bars of 2026-12-14 (09:00 WIB plus
+  the feed's 10 minutes): checked then against TradingView.
+- **What the live site sees:** nothing (edge-bff-live not deployed; the gateway answers 404 there before a session is read).
+- **Not changed:** no migration beyond the night's two (previous entries), terminal-publisher not uploaded (its break
+  report waits for the next upload).
+
 ## 2026-12-14 — EXEC-IDX-REDIS-PILOT tahap 1 on dev: Redis and idx-redis-worker created; edge-bff's read-only Redis address set (no deploy of edge-bff yet)
 
 - **The user's words (2026-12-14 ±01:45 WIB):** "Opsi A." (the four steps asked with context at ±01:15 WIB, the

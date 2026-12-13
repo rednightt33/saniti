@@ -9003,7 +9003,7 @@ in its staleness check.
   inventory, Institutional vs Retail, the Flow panes) once the smooth axis owns its scale.
 - **Status:** OPEN; not this session's change and not touched by it; the user asked whether to bisect and fix (UD232).
 
-### M672 — The Terminal's live candle check failed on every run three days after its data, whatever the code (found 2026-12-13; fixed on the branch in `9c6c3b2f`, tested by its author only)
+### M672 — The Terminal's live candle check failed on every run three days after its data, whatever the code (found 2026-12-13; fixed in `9c6c3b2f`, on the beta since 2026-12-14 (`31e12954`), tested by its author only)
 
 - **Symptom:** `verification/terminal_api/terminal_look/live_check.mjs` passed on 2026-12-11 and failed on 2026-12-13 on
   both the merged branch and the commit before the merge: "daily: the live session is the newest candle" got the stored
@@ -9049,7 +9049,7 @@ in its staleness check.
 - **Lesson:** a manual procedure is written from the run that worked (its RAILWAY_CHANGELOG entry), and after Run Now
   the mode in the run's first log line is read before the run is awaited.
 
-### M670 — IDX Redis pilot: a new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar (2026-12-11; found in the market test; fixed on the branch in `9bfddace`, not deployed, tested by its author only; numbered M655 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M662 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+### M670 — IDX Redis pilot: a new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar (2026-12-11; found in the market test; fixed in `9bfddace`, on the beta since 2026-12-14 (`31e12954`; the worker's upload `3f88a261`), tested by its author only; numbered M655 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M662 until the merge of `main` `4b3f1fa7` on 2026-12-13)
 
 - **Symptom:** in the 15-minute recording of the worker's live messages (2026-12-11 14:36-14:51 WIB, 69,599 messages),
   1,324 of 1,341 new 5m bars carried no link (`p` null), also where the bar before them was held and closed in the same
@@ -9154,7 +9154,7 @@ in its staleness check.
 - **Lesson:** a stock the source no longer knows is reported once, with the reason when it is known, and asked; it is not
   kept silently in the universe.
 
-### M667 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; fixed on the branch in `9e4edac4`, not deployed, tested by its author only; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M652 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M659 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+### M667 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; fixed in `9e4edac4`, on the beta since 2026-12-14 (`31e12954`), tested by its author only; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M652 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M659 until the merge of `main` `4b3f1fa7` on 2026-12-13)
 
 - **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
   worker's daily check of session 2026-12-10 counted PPGL bars in Redis that storage lacks (15m 23, 1h 7, 4h 2). PPGL's
@@ -9226,7 +9226,7 @@ in its staleness check.
 - **Lesson:** a join of two sources checks continuity at the join, from a source that knows the sessions (the daily
   table, the worker's own reconnect), not only their order.
 
-### M666 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the branch; tested by its author only; numbered M643 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M651 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M658 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+### M666 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the beta since 2026-12-14 (`31e12954`); tested by its author only; numbered M643 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M651 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M658 until the merge of `main` `4b3f1fa7` on 2026-12-13)
 
 - **Symptom:** CI of `8a870fdf` (branch `claude/peaceful-allen-ntlwnr`, nothing deployed): (1) Backend tests, edge-bff:
   `tests/test_contract_requirements.py::test_every_429_an_answer_is_built_with_says_when_to_try_again` failed on
@@ -9249,7 +9249,7 @@ in its staleness check.
   every pointer (`tests/test_contract_requirements.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`) along
   with the targeted tests.
 
-### M665 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the branch; tested by its author only; numbered M642 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M650 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M657 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+### M665 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the beta since 2026-12-14 (`31e12954`; the worker's upload `3f88a261`); tested by its author only; numbered M642 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M650 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M657 until the merge of `main` `4b3f1fa7` on 2026-12-13)
 
 - **Symptom:** three gaps of the first worker (`apps/idx-redis-worker`, recorded under "Known limits" of its README and
   approved for fixing by the user on 2026-12-10, "perbaiki empat celah"): (1) after a reconnect TradingView's snapshot
@@ -9273,7 +9273,7 @@ in its staleness check.
 - **Lesson:** a live source keeps its state where a restart can read it, numbers its changes, and treats a broadcast as a
   hint: the reader reloads from the stored state after every reconnect.
 
-### M664 — IDX Redis worker: memory grew about 1 MB per reconnect (2026-12-10; fixed in `565395dd`, on the branch; tested by its author only; numbered M641 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M649 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M656 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+### M664 — IDX Redis worker: memory grew about 1 MB per reconnect (2026-12-10; fixed in `565395dd`, on the beta since 2026-12-14 (`31e12954`; the worker's upload `3f88a261`); tested by its author only; numbered M641 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M649 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M656 until the merge of `main` `4b3f1fa7` on 2026-12-13)
 
 - **Symptom:** in the IDX live run of 2026-12-10 (843 stocks and IHSG, 17 sockets) the worker went 57.7 → 83.9 MB over 28
   reconnects (about 1 MB each); the 1-hour crypto run rose about 1-2 MB per reconnect.
@@ -9295,7 +9295,7 @@ in its staleness check.
 - **Lesson:** a process that reconnects for days is measured with forced reconnects before it runs; a growth per
   reconnect is traced to what holds the closed objects (`gc.get_referrers`), not only watched.
 
-### M663 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only; numbered M640 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M648 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M655 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+### M663 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, on the beta since 2026-12-14 (`31e12954`; the worker's upload `3f88a261`); tested by its author only; numbered M640 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M648 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M655 until the merge of `main` `4b3f1fa7` on 2026-12-13)
 
 - **Symptom:** review of the user's package `idx_redis_pilot.zip` (EXEC-IDX-REDIS-PILOT): `candles_from_event` kept a bar
   only with six finite values and a volume of at least 0. A live read of TradingView on 2026-12-07 (BBCA and IHSG, 15m)
