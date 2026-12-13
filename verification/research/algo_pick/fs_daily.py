@@ -1,4 +1,5 @@
-"""The daily watchlist and entry rules, tested as trades (the user 2026-12-13: "Ok" to the criteria and the tickers; rules
+"""The daily watchlist and entry rules (and, locked 2026-12-13 before set C, FILTER: the CONFIRM trades whose signal
+day has the group buying, R10 > 0, against those with R10 <= 0; the user's "Ok"), tested as trades (the user 2026-12-13: "Ok" to the criteria and the tickers; rules
 locked before the run: 80th percentile, weekly SMI < -40, 60 sessions).
 
 Per ticker, each year Y from 2021: the seat group is built from the swings confirmed before Y (alpha_swings.py, weekly
@@ -81,7 +82,7 @@ def swing_days(sw, px, idx):
     sw = sw.assign(day=days); return sw[sw.day.isin(idx)]
 
 
-def simulate(px, entry, stop_lvl, sell):
+def simulate(px, entry, stop_lvl, sell, tag=None):
     """trades: entry signal on day t -> buy at t+1 open; exits: stop, SELL signal (next open), 60 sessions (close)"""
     o, h, l, c = px.open.values, px.high.values, px.low.values, px.close.values; n = len(c); out = []; i = 0
     ent = np.where(entry)[0]
@@ -94,7 +95,7 @@ def simulate(px, entry, stop_lvl, sell):
             if sell[j] and j + 1 < n: exit_px = o[j + 1]; j += 1; break
             j += 1
         if exit_px is None: j = min(t + HOLD, n - 1); exit_px = c[j]
-        out.append({'entry_day': px.index[t], 'ret': exit_px / e - 1 - COST, 'days': j - t}); nxt = j
+        out.append({'entry_day': px.index[t], 'ret': exit_px / e - 1 - COST, 'days': j - t, 'r10': tag[t] if tag is not None else np.nan}); nxt = j
     return out
 
 
@@ -128,7 +129,7 @@ def run(d, swd, t):
         for k, e in (('ENTRY', entry), ('CONFIRM', conf), ('W1START', w1s)):
             # the stop for CONFIRM: the episode's lowest low (carried to the confirming day)
             st = pd.Series(lo, index=idx).ffill().values if k == 'CONFIRM' else lo
-            trades[k] += [dict(r, ticker=t) for r in simulate(px, e, st, sell)]
+            trades[k] += [dict(r, ticker=t) for r in simulate(px, e, st, sell, R10.values)]
         for tt in np.where(entry)[0]:
             j = tt
             while j < len(idx) - 1 and smi.iloc[j] <= -40: j += 1
@@ -158,6 +159,15 @@ if __name__ == '__main__':
     print(pd.DataFrame(rows).round(3).to_string(index=False))
     if E: print(f'ENTRY came {np.median(E):.0f} sessions (median) before the SMI crossed back above -40 (the indicator\'s confirmation); '
                 f'{np.mean(np.array(E) > 0):.0%} came before it')
+    c = pd.DataFrame(T['CONFIRM'])
+    if len(c):
+        f, x = c[c.r10 > 0], c[~(c.r10 > 0)]
+        diff = f.ret.mean() - x.ret.mean(); rng = np.random.default_rng(0); lab = (c.r10 > 0).values; sims = []
+        for _ in range(5000):
+            q = rng.permutation(lab); sims.append(c.ret[q].mean() - c.ret[~q].mean())
+        print(f'FILTER (CONFIRM with the group buying, R10 > 0): {len(f)} trades, win {(f.ret > 0).mean():.3f}, avg {f.ret.mean():+.4f}, median {f.ret.median():+.4f} | '
+              f'CONFIRM with R10 <= 0: {len(x)} trades, win {(x.ret > 0).mean():.3f}, avg {x.ret.mean():+.4f}, median {x.ret.median():+.4f} | '
+              f'difference {diff:+.4f}, chance p = {np.mean(np.array(sims) >= diff):.4f}')
     r = pd.DataFrame(T['ENTRY'])
     if len(r): print('ENTRY per ticker:', ', '.join(f'{k} {len(x)}/{x.ret.mean():+.3f}' for k, x in r.groupby('ticker')))
     print('groups of the last year built:', {t: (max(g), ' '.join(g[max(g)])) for t, g in G.items() if g})
