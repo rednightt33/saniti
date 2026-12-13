@@ -1638,9 +1638,18 @@ analisis lainnya"):
    sumbu = otomatis).
 6. Saat di-zoom, tabel menghitung ulang / hanya berisi yang terlihat.
 7. Tabel: sort multi (Shift), catatan "Sorted by … · Clear sort" dengan Clear sort biru (`var(--blue)`, seperti `.lnk`
-   Leaderboard), lebar kolom dari tepi kolom sepanjang tabel, baris ↔ chart, hover = pratinjau.
+   Leaderboard), baris ↔ chart, hover = pratinjau. Lebar kolom TIDAK bisa ditarik di jendela Sector Analysis (user
+   2026-12-13: "Kita bisa disable this function dulu, tidak perlu ada untuk subpanel di sektor analysis").
 8. Rail filter = baris `.fw-k` jendela Leaderboard (padding 10px 18px, gap 8px 18px, `.seg.sm` 22 px, pilihan hitam); lebar
    awal panel kiri seperti `.fw-c` Leaderboard (minmax(340px, .9fr) : 1.2fr).
+9. Ukuran jendela (user 2026-12-13: "subpanel semuanya tidak perlu menggunakan lebar dan panjang yang sama. Yang penting
+   adalah ketika diklik oleh user, subpanel muncul di tengah layar dan user tidak perlu resize lagi untuk membuka semua
+   panelnya"): tiap jendela terbuka di tengah layar seukuran isinya (tabel kiri selebar kolomnya, kanan selebar tabelnya,
+   dibatasi layar); ini menggantikan lebar awal panel kiri di butir 8.
+10. Titik scatter terpilih = opsi 2 (C6a); kotak peta terpilih = bayangan saja. Warna peta = langkah warna Sector Analysis
+   (`sector/src/ui.ts` UP/DOWN).
+11. Keputusan per panel (user 2026-12-13): Sector × horizon = kiri heatmap, kanan tabel biasa tanpa warna sel, tanpa chart
+   ("tidak perlu ada stocks rank"); Market map = kiri label sektor dan industri, kanan atas peta, kanan bawah tabel saham.
 
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13, menunggu konfirmasi user). Terbuka: data publisher Sector
