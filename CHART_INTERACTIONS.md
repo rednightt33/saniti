@@ -124,7 +124,10 @@ on the selection is drawn from the same series as the rest of the chart (ERRORS 
 group's while the lots pane followed the broker clicked).
 
 **C12. Touch and keyboard.** A tap in the plot shows the crosshair there (and keeps it); the page keeps its scroll. A chart
-that offers arrow keys (Sector's Breadth) moves and zooms by them as by the gestures.
+that offers arrow keys (Sector's Breadth) moves and zooms by them as by the gestures. A tap that also picks a line or a dot
+draws the chart again and the crosshair comes back at the tapped point (SECTOR-QA-20261214 F-05). The Sector expand
+windows' date charts take the focus: ← → move the dates by a tenth of the view, + − zoom at its middle, 0 gives the full
+view (E-09, `apps/edge-bff/sector/src/xv.ts` `lineChart`).
 
 **C14. Picking a range of dates.** The user, 2026-12-11 (EXEC-IR-TIDY): "Juga fungsi ALT + B dan Hold kiri dan drag (ini
 suruh saya pilih saja nanti ketika saya mau ini di applied)". Two methods:
@@ -211,7 +214,9 @@ generic hover leaking into a legend). A click still hides or shows the series (d
 names no series (a heat or treemap scale) has no spotlight. It reaches the series on the right axis too (IHSG beside
 breadth). Where it holds now: the Sector Analysis expand windows (EXEC-SECTOR-WINDOWS, `apps/edge-bff/sector/src/xv.ts`
 `legend`, guarded by `tests/look/windows.mjs` XW-10); the other legends (`shared/legend.ts`, Opsi 1 grey fill today) follow
-on the user's word (SW5 1: "the Sector windows only for now").
+on the user's word (SW5 1: "the Sector windows only for now"). The click of decision 10 holds in the Sector windows since
+SECTOR-QA-20261214 B-09 (one rule in `xv.ts`: a window's own items first, × removes a compared sector; any other item
+naming a series hides or shows it, the last shown stays, a colour key is no button; the plot keeps its room).
 
 **C17. Live movement.** A mark that follows a live price moves to its new value by a glide of 250 ms that slows at its
 end (cubic ease-out; the user 2026-12-11, of ten movements shown side by side: "Opsi 2 ya"), never by a jump, a bounce
