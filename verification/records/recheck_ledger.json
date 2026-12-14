@@ -25169,7 +25169,7 @@
    ],
    "fix_note": "shared/chart-zoom.ts (hover layer kept and moved, viewMoving, atRest, writes on change), shared/smooth-scatter.ts (widthOf, cached offsets), sector scat.ts/xv.ts/ui.ts, leaderboard charts.ts, broker_pnl cards.ts",
    "runs_on": "branch",
-   "author_test": "By its author only: vitest sector 161, broker_pnl 171, leaderboard 97; typecheck of six pages; frame probes with the CPU 4x and 2x slower at a 2x screen (scratchpad smooth_probe4/5, lb_probe, loaf_win_drag), before and after; Sector look checks",
+   "author_test": "By its author only: vitest sector 161, broker_pnl 171, leaderboard 97; typecheck of six pages; frame probes with the CPU 4x and 2x slower at a 2x screen (scratchpad), before and after; look checks: Sector 8 files (zoom_hover caught the slip fixed in 42363508), Leaderboard 44/44, Broker P&L 116/116, Overview select_hover and map_select, Terminal look_check11 PASS",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
