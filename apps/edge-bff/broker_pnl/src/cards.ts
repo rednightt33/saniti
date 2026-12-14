@@ -4,7 +4,7 @@
    the price chart of the cost card is lightweight-charts (lw.ts). The table's figures come from the published files; a
    card's broker list and charts come from the selected stock's own walk (state.ts detail). */
 import * as M from './model.ts';
-import { axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { atRest, axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
 import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 import { S, UI, GCOL, TOPS, filtTxt, hooks, perLabel, setTop, topN, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, bgName, GCOLV, gk, pinSync, pinToggle, pinsFor, type Grp } from './groups.ts';
@@ -207,9 +207,11 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     smoothDraw(cv, sv, w, h, plot, z, F, picture);
     const inView = full ? pts.length : P2.length;
     const notes = [!full ? (top.size < inView ? W.scatter.inViewTop(inView, pts.length, top.size) : W.scatter.inView(inView, pts.length)) : top.size < pts.length ? W.scatter.topNote(top.size, pts.length) : '', hidden ? W.scatter.hidden(hidden) : ''];
-    noteEl.innerHTML = notes.some(Boolean) ? notes.map(x => `<span>${esc(x)}</span>`).join('') : '';
+    // written when it changes, and the window's list once the view rests (SMOOTH-SCATTER-PERF: both every frame of a glide)
+    const nt = notes.some(Boolean) ? notes.map(x => `<span>${esc(x)}</span>`).join('') : '';
+    if ((noteEl as HTMLElement & { __nt?: string }).__nt !== nt) { noteEl.innerHTML = nt; (noteEl as HTMLElement & { __nt?: string }).__nt = nt }
     markSel();
-    opt.onView?.(full ? null : new Set(P2.map(o => o.p.t)));
+    if (opt.onView) atRest(cv, () => opt.onView!(isFullWin(z, F) ? null : new Set(P2.map(o => o.p.t))));
   }
   /** the selection moved: the canvas draws its marker again, the crosshair follows */
   function drawSel() { if (!sv) return; smoothRepaint(cv); markSel() }

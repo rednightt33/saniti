@@ -81,6 +81,15 @@ function colour(css: string): string {
 let family = '';
 const famOf = (host: HTMLElement) => family || (family = getComputedStyle(host).fontFamily || 'Inter, system-ui, sans-serif');
 let measure: CanvasRenderingContext2D | null = null;
+/* SMOOTH-SCATTER-PERF: a text's width depends only on its font and its letters: measured once, not every frame of a glide
+   (measuring every label and tick label each frame took a large part of a frame's script on a slow machine) */
+const WIDTHS = new Map<string, number>();
+export function widthOf(fontCss: string, t: string): number {
+  const k = fontCss + '|' + t; let w = WIDTHS.get(k); if (w !== undefined) return w;
+  if (!measure) measure = document.createElement('canvas').getContext('2d');
+  const m = measure as CanvasRenderingContext2D; if (m.font !== fontCss) m.font = fontCss; w = m.measureText(t).width;
+  if (WIDTHS.size > 20000) WIDTHS.clear(); WIDTHS.set(k, w); return w;
+}
 
 interface Layer {
   cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; W: number; H: number; dpr: number;
@@ -119,10 +128,15 @@ function layerOf(host: HTMLElement, W: number, H: number, left: number, top: num
     while an axis' numbers still fade. Returns what it drew (for the browser checks: host.__drawn). */
 export function smoothDraw(host: HTMLElement, sv: SVGSVGElement | null, W: number, H: number, P: Plot, z: Win, home: Win, fn: (k: Ink) => void): Drawn {
   let left = 0, top = 0;
-  if (sv) { const hb = host.getBoundingClientRect(), sb = sv.getBoundingClientRect(), sc = hb.width && host.offsetWidth ? hb.width / host.offsetWidth : 1;
+  /* SMOOTH-SCATTER-PERF: the overlay's place in the host is read once per overlay and size, not every frame of a glide (two
+     reads of the layout a frame made a slower machine drop frames) */
+  const at0 = (host as any).__ovAt as { sv: SVGSVGElement; W: number; H: number; left: number; top: number } | undefined;
+  if (sv && at0 && at0.sv === sv && at0.W === W && at0.H === H) { left = at0.left; top = at0.top }
+  else if (sv) { const hb = host.getBoundingClientRect(), sb = sv.getBoundingClientRect(), sc = hb.width && host.offsetWidth ? hb.width / host.offsetWidth : 1;
     left = (sb.left - hb.left) / sc - host.clientLeft; top = (sb.top - hb.top) / sc - host.clientTop;
     // the overlay above the canvas: both positioned, the svg later in the box (the Reset button and a tip after both)
-    if (getComputedStyle(sv).position === 'static') sv.style.position = 'relative' }
+    if (getComputedStyle(sv).position === 'static') sv.style.position = 'relative';
+    (host as any).__ovAt = { sv, W, H, left, top } }
   const L = layerOf(host, W, H, left, top);
   // the canvas just before the svg in the box, so the svg (and what follows it) paints over it
   if (sv && sv.parentElement === host && L.cv.nextSibling !== sv) host.insertBefore(L.cv, sv);
@@ -188,7 +202,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
     ctx, W: L.W, H: L.H, P, z, X, Y,
     r: r => Math.min(r * g, Math.max(r, 7)),
     c: colour, font,
-    textW(t, spec = '10.5px') { if (!measure) measure = document.createElement('canvas').getContext('2d'); const m = measure as CanvasRenderingContext2D; m.font = font(spec); return m.measureText(t).width },
+    textW(t, spec = '10.5px') { return widthOf(font(spec), t) },
     axis(a, o) {
       const span = o.span || (a === 'x' ? [P.T, P.B] : [P.L, P.R]);
       for (const { v, a: al } of fadeOf(a, o.ticks)) {
@@ -203,9 +217,9 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
         if (!labels) { ctx.globalAlpha = 1; continue }
         if (o.mark && a === 'x') { ctx.globalAlpha = al; ctx.strokeStyle = colour(o.mark[1]); ctx.beginPath(); ctx.moveTo(Math.round(p) + 0.5, P.B); ctx.lineTo(Math.round(p) + 0.5, P.B + o.mark[0]); ctx.stroke() }
         const t = o.fmt(v), al2 = a === 'x' ? (o.align ? o.align(v) : 'middle') : 'end', bx = a === 'x' ? p : o.at, by = a === 'x' ? o.at : p + (o.dy ?? 3.5);
-        setText({ font: o.font }); const tw = ctx.measureText(t).width, l = al2 === 'end' ? bx - tw : al2 === 'middle' ? bx - tw / 2 : bx;
+        const tw = widthOf(font(o.font || '10.5px'), t), l = al2 === 'end' ? bx - tw : al2 === 'middle' ? bx - tw / 2 : bx;
         const b = { a, k: (+v.toPrecision(10)).toString(), x0: l, y0: by - 9, x1: l + tw, y1: by + 2 }; L.boxes.push(b);
-        if (!covered(L, b)) text(t, bx, by, { c: o.c, font: o.font, a: al2, op: al }); else drawn.covered!.push({ t, x: bx, y: by, a: al2, font: ctx.font, ax: a });
+        if (!covered(L, b)) text(t, bx, by, { c: o.c, font: o.font, a: al2, op: al }); else { setText({ font: o.font }); drawn.covered!.push({ t, x: bx, y: by, a: al2, font: ctx.font, ax: a }) }
         drawn.ticks[a].push([v, t, al, p]);
         ctx.globalAlpha = 1;
       }
@@ -242,7 +256,8 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
   (host as any).__drawn = drawn;
   // a fade still running draws the same picture again next frame, by itself
   cancelAnimationFrame(L.raf); L.raf = 0;
-  if (L.moving) { host.dataset.fade = '1'; L.raf = requestAnimationFrame(() => { L.raf = 0; if (host.isConnected && L.cv.isConnected) paintLayer(host, L, true); else delete host.dataset.fade }) }
-  else delete host.dataset.fade;
+  // SMOOTH-SCATTER-PERF: the attribute written only when it changes (a write each frame restyled the card)
+  if (L.moving) { if (host.dataset.fade !== '1') host.dataset.fade = '1'; L.raf = requestAnimationFrame(() => { L.raf = 0; if (host.isConnected && L.cv.isConnected) paintLayer(host, L, true); else delete host.dataset.fade }) }
+  else if (host.dataset.fade != null) delete host.dataset.fade;
   return drawn;
 }

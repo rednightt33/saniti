@@ -27,6 +27,13 @@ export function plotClip(p: Plot): { defs: string; ref: string } {
     (.hv, which fades the other dots) belonged to the old drawing's dot: it goes with it, or a zoom under the pointer leaves
     every dot faded (beta check of W4, 2026-12-05) */
 export function putSvg(box: HTMLElement, svg: string): SVGSVGElement {
+  /* SMOOTH-SCATTER-PERF (the user 2026-12-14: "Saya cek kayaknya belum works deh"): the overlay holds only the dots' invisible
+     targets and the hover layer (the picture is the canvas); while the view glides or is dragged it stays as it is, and the
+     chart draws it once more when the view settles (scatter: 'glideend', 'dragend'). Made new every frame, it cost a slower
+     machine 33-67 ms frames */
+  const cur = box.querySelector(':scope > svg') as SVGSVGElement | null;
+  if (cur && (box.dataset.glide || box.dataset.drag)) { (box as any).__svgLate = true; return cur }
+  (box as any).__svgLate = false;
   box.classList.remove('hv'); delete box.dataset.hot; tipHide();         // and its hint: the next move over a dot shows the new one
   // SECTOR-QA-20261214 (J-05): a dot or tile focused by the keyboard stays focused in the new picture (morph.ts keepFocus)
   return keepFocus(box, () => {
@@ -62,7 +69,7 @@ export function hotWire(box: HTMLElement, sel: string, key = 'n') {
     (opsi B: the grid moves with the dots, the numbers fade, the dots grow, a zoom glides 350 ms) */
 export function scatter(box: HTMLElement, cfg: ScatCfg): Win {
   const { F, plot: p } = cfg, z = scatterView(cfg.id, cfg.key, F);
-  let ax: AxLayer | null = null, dots: [number, number][] = [];
+  let ax: AxLayer | null = null, axSv: SVGSVGElement | null = null, dots: [number, number][] = [];
   const at = (v: { x: number; y: number }) => [p.L + ((v.x - z.x0) / (z.x1 - z.x0)) * (p.R - p.L), p.T + (1 - (v.y - z.y0) / (z.y1 - z.y0)) * (p.B - p.T)];
   const inPlot = (X: number, Y: number) => X >= p.L - 0.5 && X <= p.R + 0.5 && Y >= p.T - 0.5 && Y <= p.B + 0.5;
   /* opsi 2: the selected point in ink on the canvas; its guides and chips in the hover layer while the pointer is away (the
@@ -82,9 +89,16 @@ export function scatter(box: HTMLElement, cfg: ScatCfg): Win {
       const v = cfg.sel?.(); if (!v) return; const [X, Y] = at(v);
       if (inPlot(X, Y)) k.dot(X, Y, k.r(5), { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, tag: 'selo' });
     });
-    ax = sv ? axHover(sv, [p.L, p.R]) : null; drawSel();
+    // a new overlay gets its hover layer; one kept while the view moves keeps its own (putSvg)
+    if (sv !== axSv) { ax = sv ? axHover(sv, [p.L, p.R]) : null; axSv = sv }
+    drawSel();
   };
   paint();
+  // the view settled: the overlay kept while it moved is drawn for the window it shows now (once)
+  const settle = () => { if ((box as any).__svgLate && box.isConnected) paint() };
+  const bx = box as HTMLElement & { __settle?: () => void };
+  if (!bx.__settle) { box.addEventListener('glideend', () => bx.__settle?.()); box.addEventListener('dragend', () => bx.__settle?.()) }
+  bx.__settle = settle;
   scatterZoom(box, {
     z, F, plot: () => p, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null, paint, reset: W.zoom.reset, ease: EASE_MS,
     hover: (mx, my) => {
