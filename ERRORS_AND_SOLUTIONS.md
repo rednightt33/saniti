@@ -9750,7 +9750,10 @@ in its staleness check.
     the M313 rule (PSSI 2026-11-02, BMAS 2026-11-18); every intraday bar TradingView gives equals the stored one; the
     last multiplied bar of each of 495 sessions closes at that day's daily close (`DATABASE_CHANGELOG.md` 2026-12-11).
 - **Status:** daily part built on the session branch (`1a5f98b7`), not deployed, migration not applied; tested by its
-  author only (`verification/records/recheck_ledger.json` `errors/M668`). Intraday guard not built by decision (UD221 = A).
+  author only (`verification/records/recheck_ledger.json` `errors/M668`). 2026-12-14: idx-price-cron,
+  idx-price-recovery-cron and telegram-monitor run it (RAILWAY_CHANGELOG, the beta on `31e12954`); the publisher's list of
+  the open breaks in the broker-basis Telegram uploaded with terminal-publisher `348ff8ba` (EXEC-MCAP MC12), from its run
+  of 2026-12-15 07:30 WIB. Intraday guard not built by decision (UD221 = A).
   Repair of the four stocks DONE on dev 2026-12-11.
 - **Lesson:** a check for a retroactive revision compares bars the revision would change and the loader would not
   rewrite (older than its window), not only the window it writes.

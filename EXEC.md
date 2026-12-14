@@ -8350,6 +8350,11 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
   inti dan halaman lengkap 1.640 (kecuali bundle yang butuh build, lalu lulus 35 sesudah build), worker (snapshot,
   availability, shown, stock_lists) 21 + suite lengkap, smoke Chromium baru `tests/smoke/m54_market_cap.mjs` (masuk CI
   "Backtest page smoke"), publisher 375 (10 gagal lama: paket bucket tidak terpasang lokal).
+- **Upload publisher 2026-12-14** (user: "MC12 upload publisher sekarang, MC13 terbuka untuk semua paket"):
+  terminal-publisher `348ff8ba` dari `980c3d03`, SUCCESS 17:39 UTC (RAILWAY_CHANGELOG). Run pertamanya 2026-12-15 07:30
+  WIB: M5-1, M5-3 (`value_20d`, riwayat bobot) dan daftar patahan harga berlaku; file `mcap` dilewati sampai migrasi 004.
+  Langkah berikut ditanyakan (MC14): migrasi 004 → 005 → backfill Feature 08, lalu push `main` (edge-bff beta,
+  screener-worker, dan CI MC9).
 
 **M5 — inventaris pemakai market cap (2026-12-14, dari kode; pertanyaan user: "Untuk M5 apakah tab/panel/subpanel yg
 pakai mcap hanya ini, atau ada yg lain?"; "Jangan jalankan" — M5 menunggu konfirmasi user):**
@@ -17171,6 +17176,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | MC11 | (answered 2026-12-14: "2A": a traded-value function of the Leaderboard's own first, then the Overview and Sector switch; held with M5 until the user confirms M5) EXEC-MCAP M5: the Leaderboard reads overview_stock_size as daily traded value (liquidity gate, card B5), the same function the Overview's tile size will switch to market cap; split it (a traded-value function of its own for the Leaderboard) before M5b; and M5's order and go | 2026-12-14 with context | M5 (Overview, Sector, Screener, AI) | before M5 starts |
   | MC12 | (answered 2026-12-14: "MC12 upload publisher sekarang": uploaded the same day, RAILWAY_CHANGELOG) EXEC-MCAP M5-1/M5-2: the terminal-publisher upload. The publisher runs `f662cf50` (2026-12-13); an upload of the branch carries three changes: M5-1 (the Leaderboard reads stock_traded_value_20d), the Sector weight history per stock (`424146d3`, held by the user on 2026-12-13 "Nanti publisher jalan sekaligus naikin data broker"; its first run recomputes the Sector files once) and the price-break list in the broker-basis Telegram (`1a5f98b7`); since 2026-12-14 also M5-3 (the Sector day files' `value_20d`) and M5-4 (the Screener's `mcap` file, skipped until migration 004 is applied). Upload now, or with the broker data upload; M5-2's migration waits for it | 2026-12-14 with context | M5-1 live, M5-2 (Overview market cap), M5-3 | before M5-2 is applied |
   | MC13 | (answered 2026-12-14: "MC13 terbuka untuk semua paket": option A, as built in `e04f5b44`) EXEC-MCAP M5-4: market cap in the Screener for every plan. Every result row and stock-list row now carries the stock's market cap (the table, the CSV, the preview), so under the user's rule of 2026-11-19 ("1a": an attribute every row shows is not locked per item, as last price, 1-day change, average value, history and index membership) the `cap` filter is open to every plan, as Avg value is. Built so; the other way (lock it per plan) needs the worker to take the market cap out of the rows of a plan without it | 2026-12-14 with context | M5-4 on the beta and the live site | before the Screener's beta deploy |
+  | MC14 | EXEC-MCAP after the publisher upload (`348ff8ba`): (1) apply migrations 004 (Overview tile size and the Screener's `stock_market_cap`) and 005 (Sector weights on market cap) on dev, then the Feature 08 backfill job (a large update: every date recomputed on the new weights, validator after), which changes the Overview and Sector pages of the beta and of the live site (shared database) from the next publisher run; (2) push `main` to deploy the beta's edge-bff (Screener page, Sector Value traded) and screener-worker (it serves the live site too: market cap appears there only when `live` moves), carrying MC9's CI jobs (1B) | 2026-12-14 with context | M5-2, M5-3, M5-4 visible; MC9 | before the next publisher run that should carry market cap |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -21848,7 +21854,10 @@ implementation plan ke saya"; keputusan "SW1 A --> siapkan port nanti utk updoat
   run publisher pertama setelah publisher diunggah (bagian d); pemilik: agen unggahan itu.
   (d) **Unggahan terminal-publisher** (`424146d3`, riwayat bobot di `sector-stocks-*`): ditunda atas kata user 2026-12-13
   ("1 - sekarang lagi ingestion data broker. Nanti publisher jalan sekaligus naikin data broker."); pemicu: user meminta
-  unggahan publisher bersama data broker; pemilik: agen yang diminta. Run pertamanya menghitung ulang bagian Sector sekali
+  unggahan publisher bersama data broker; pemilik: agen yang diminta. **Selesai 2026-12-14:** diunggah bersama EXEC-MCAP
+  (user: "MC12 upload publisher sekarang"), terminal-publisher `348ff8ba` dari `980c3d03` (RAILWAY_CHANGELOG); run
+  pertamanya 2026-12-15 07:30 WIB. Bagian (c) kini menunggu run itu; pemilik: agen EXEC-MCAP (pengingat terjadwal
+  2026-12-15 08:30 WIB). Run pertamanya menghitung ulang bagian Sector sekali
   (20 file harian, bobot 300 tanggal); halaman lain tidak tersentuh. Sampai itu, kontribusi di jendela memakai bobot file
   harian tanggal halaman dan menuliskannya.
 - **Cek awal SECTOR-QA-20261214** (perintah user 2026-12-14: "Jalankan cek awal kondisi existing halaman Sector Analysis
