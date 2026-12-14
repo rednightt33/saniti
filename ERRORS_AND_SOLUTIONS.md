@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; OPEN, the fix is asked)
+### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; OPEN, fix approved 2026-12-14, planned in EXEC-TERMINAL-MULTICHART phase 0)
 
 - **Symptom:** the user: "full size --> refresh atau type new timeframe atau change timeframe lewat menu atas --> balik
   jadi tidak full size". Reproduced on the real Terminal bundle (the mock-up runs the repository's build): full screen
@@ -8999,9 +8999,10 @@ in its staleness check.
   `apps/edge-bff/shared/edge-session.ts` `STORAGE` (and `static/edge-session.js`), a Vitest case and the look check.
   Mock-up check: full screen kept after W from the toolbar, after typing 15 and after a reload; leaving opened the panels
   again.
-- **Status:** OPEN; the change to the Terminal waits for the user's word.
+- **The user's decision 2026-12-14:** "M679 juga di benarkan".
+- **Status:** OPEN; planned as EXEC-TERMINAL-MULTICHART step 0.1, the build waits for the go (UD239).
 
-### M678 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; OPEN, UD236 answered "2A", the build waits for the user's go)
+### M678 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; OPEN, UD236 answered "2A", planned in EXEC-TERMINAL-MULTICHART phase 0)
 
 - **Symptom:** the real Terminal bundle on the stand-in server draws BBRI's axis as "4,000.00 … 2,000.00" and its live
   label "2,800.00", against the user's decision of 2026-11-06 ("hilangkan .00 decimal harusnya 1,320").
@@ -9018,7 +9019,8 @@ in its staleness check.
 - **Proposed fix:** the decimals follow a rule that an adjustment cannot move (the instrument's recent prices, or its
   kind), derived at run time, not a list of tickers; asked as UD236 with the options.
 - **The user's decision 2026-12-14 (UD236):** "2A": the decimals follow the instrument's recent prices.
-- **Status:** OPEN; the build waits for the user's go.
+- **The user 2026-12-14:** "M678 benarkan juga"; "recent prices" planned as the last 250 daily sessions.
+- **Status:** OPEN; planned as EXEC-TERMINAL-MULTICHART step 0.2, the build waits for the go (UD239).
 
 ### M677 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; OPEN, fixed with the multi-chart work by the user's word)
 
@@ -9039,7 +9041,7 @@ in its staleness check.
   the newest candle's direction (`liveBar.ts` `CloseLabel`, close against open) and the library box follows its own
   rule. One page-drawn box, coloured by the newest candle, removes both.
 - **Answer 2026-12-14 (UD235 5):** "ya": the label is always the live price with its countdown, also scrolled back.
-- **Status:** OPEN; the user: "ini nanti dibenarkan alongside my request" (the multi-chart).
+- **Status:** OPEN; the user: "ini nanti dibenarkan alongside my request" (the multi-chart); planned as EXEC-TERMINAL-MULTICHART step 0.3, the build waits for the go (UD239).
 
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 

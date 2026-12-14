@@ -16934,7 +16934,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD235 | (asked 2026-12-14 with the HTML mock-up) FUTURE_PLAN.md TERMINAL-MULTICHART and ERRORS M677. Answered 2026-12-14 (the user: "2. Panel mengikuti main chart only. 3. ya 4. OK 5. ya"): (2) the side panels and the Flow Timeline follow the main chart only; (3) a multi-chart layout remembers each chart's ticker; (4) 4 charts on the beta, the cap per plan on the live site; (5) the axis label is always the live price with its countdown, also scrolled back (M677). Still open: (1) the mock-up's approval: the user asked for a refinement ("untuk mockup perlu d refine lagi, saya liat design masih super raw. alignment dll maybe kamu bisa extract kondisi FE termianl 1:1 static then build diatas itu"); the second version (every chart drawn by the real Terminal bundle, an aligned picker) was sent 2026-12-14 | 2026-12-14 with the mock-up; v2 2026-12-14 | the build of the multi-chart Terminal | before its build starts |
   | UD236 | (asked 2026-12-14 with mock-up v2) ERRORS M678, the two decimals of 230 stocks whose stored history holds adjusted prices. Answered 2026-12-14 (the user: "2A"): (a) the decimals follow the instrument's recent prices, not its whole loaded history. Open: the build of the fix waits for the user's go (asked 2026-12-14 with the dummy-price mock-up) | 2026-12-14; answered 2026-12-14 | M678's fix | before the multi-chart build |
   | UD237 | (asked 2026-12-14) FUTURE_PLAN.md TERMINAL-MULTICHART: which of the 10 displays of the chart-arrangement picker. Answered 2026-12-14 (the user: "Opsi 1 OK"): option 1, the grid per number of charts with the number at the left of each row (not the split button proposed) | 2026-12-14; answered 2026-12-14 | the picker of the multi-chart build | done |
-  | UD238 | (asked 2026-12-14) FUTURE_PLAN.md TERMINAL-MULTICHART: which style for the arrangement icons of the picker (the user: "Saya perlu minta 10 opsi in terms of icon2 ini, karna its fat and ugly"; one HTML with ten styles in the real toolbar and menu); proposed: option 7, a 1 px outline with single dividers and the selected one ringed instead of filled black | 2026-12-14 | the picker of the multi-chart build | before its build starts |
+  | UD238 | (asked 2026-12-14) FUTURE_PLAN.md TERMINAL-MULTICHART: which style for the arrangement icons of the picker (the user: "Saya perlu minta 10 opsi in terms of icon2 ini, karna its fat and ugly"). Answered 2026-12-14 (the user: "Opsi 1"): a 1 px outline, one frame, single dividers, the selected one filled black (not the ringed option 7 proposed) | 2026-12-14; answered 2026-12-14 | the picker of the multi-chart build | done |
+  | UD239 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: the go to build phase 0 (M679 full screen kept, M678 decimals from the last 250 sessions, M677 one live label) and phase 1 (multi-chart, lab on the beta) on the session branch; each beta deploy asked separately | 2026-12-14 | the whole execution | now |
+  | UD240 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: the main chart (the one the side panels and the Flow Timeline follow, UD235-2) is always chart 1 at the top left, or any chart can be made the main one (for example a right-click "Make main") | 2026-12-14 | phase 1 step 1.2 | before step 1.2 |
+  | UD241 | (asked 2026-12-14 with the plan; trigger: before phase 2) EXEC-TERMINAL-MULTICHART: the number of charts per layout each plan gets on the live site (`terminal.charts_max`, hard cap 4) | 2026-12-14 | phase 2 | before phase 2 starts |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
   | UD205 | (answered in part 2026-12-12: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK", recorded in PLAN.md UI-CONSISTENCY; still open: 2, 6, 9, the faint ⇅ of 1, where "Open in Terminal" goes under 3A, the Terminal's scope, and the selected state per chart type the user asked for the same day: "coba group by chart type dulu. kita execut ealongside diatas nanti biar barengan"; asked 2026-12-12 with context after the maps of selected state per chart type, search fields and every clickable (PLAN.md UI-CONSISTENCY): A1/A2 the selected look per chart type, R1/R2 the Sector Rotation map's dimming, P1/P2/P3 where a selection is kept, S1/S2 the search-field standard) FUTURE_PLAN.md UI-CONSISTENCY (asked 2026-12-11 with context; the user: "Mungkin kamu boleh mapping terlebih dahulu, and then I'll decide mana yang bisa dijadikan patokan"): the benchmark per dimension of the EDGE modules' look and interaction, mapped from the code and the beta (10 modules, 13 tabs). Proposed: (1) sort = T9 (▼/▲ after the label with the rank, multiple; Corporate Actions keeps single by UD92), and whether an unsorted sortable header shows a faint ⇅; (2) ticker = "full" (logo 20 px, bold ticker, grey name under it) where there is room, "compact" (ticker only, name in the tooltip) in bar lists, treemaps, chips and chart labels; (3) a click on a stock or sector point = select and mark with its table row linked (C6), and whether a small popover with "Open in Terminal" goes with it; (4) one window (modal, draggable, resizable, ×/Esc/backdrop, `#i-expand`), the Terminal an exception or not; (5) one tooltip (C1 chips + `.ctip`); (6) segments per rule 3 (white raised), the Radar and black filter bars an exception or not; (7) one shared number formatter, the Backtest's id-ID exception ended or not; (8) rows per rule 6 (36 px, `tr.on`); (9) one loading (skeleton) and empty (sentence + one action) state; (10) clickable legends above multi-series charts | 2026-12-11 with context | the shared components, the guard test and the module-by-module migration | the user's choice |
   | SW1 | (answered 2026-12-13: "SW1 A --> siapkan port nanti utk updoate ke MCAP": the traded-value basket with weight history in the publisher, built so a market-cap basis plugs in later) Sector windows: basis of "Contribution" / "Share of the spread" (A traded-value basket with weight history added to the publisher; B day-file weights, approximate; C drop the columns; D wait for market cap) | 2026-12-13 with context | the stock tables of Cumulative return, Market map, Relative return, Pair matrix | before the Sector windows build |
@@ -21580,3 +21583,145 @@ It covers the three steps asked: (1) push `main` (edge-bff beta, screener-worker
 fixed-income-price-cron); (2) uploads of terminal-api, terminal-publisher, idx-intraday-cron, stockbit-updater and
 postgres-memory-cron; (3) broker-pnl-worker: a 1 GB volume at `/cache`, `BROKER_PNL_CACHE_DIR=/cache`,
 `BROKER_PNL_CACHE_DIR_BYTES=400000000`, `BROKER_PNL_DOWNLOAD_CONCURRENCY=16`, and its upload.
+
+## EXEC-TERMINAL-MULTICHART — beberapa chart dalam satu Terminal seperti TradingView, dengan perbaikan M677, M678, M679 (rencana 2026-12-14; menunggu go user)
+
+**Asal:** `FUTURE_PLAN.md` TERMINAL-MULTICHART (dipindah ke sini 2026-12-14 bersama permintaan rencana). Rencana ini
+belum dieksekusi: eksekusi mulai setelah go user (AGENTS.md, Plans), dan setiap deploy menunggu konfirmasinya sendiri
+(AGENTS.md, Deploys).
+
+**Permintaan user (verbatim, 2026-12-14):** "saya berpikir kita bisa buat 1 terminal jadi beberapa chart dan layout ini
+versi trading view"; "ini nanti akan dipakai oleh user, tapi sekarang dipakai dulu oleh saya. Design arsitektur sedemikain
+rupa agar bisa dipakai per user antninya (di live)"; "maybe untuk datanya bisa pake continous data dummy agar pengecekan
+tidak rely dengan data real time dan bisa dijlanakn kapanpun"; "Siapkan implementation plan".
+
+**Keputusan user (verbatim, 2026-12-14):**
+1. UD235: "2. Panel mengikuti main chart only. 3. ya 4. OK 5. ya": panel samping dan Flow Timeline mengikuti chart
+   utama saja; layout mengingat ticker tiap chart; maksimal 4 chart di beta, batas per plan di live; label sumbu selalu
+   harga live dengan hitung mundurnya, juga saat digeser ke belakang (M677).
+2. Mockup: "untuk mockup perlu d refine lagi ... extract kondisi FE termianl 1:1 static then build diatas itu"; "Static
+   maksudnya tetap ada interaksi"; "kotak biru ganti saja jadi kotak hitam tebal di bagian chart yang dipilih"; "fitur di
+   nomor 3 blm functional" (Sync across charts harus bekerja); "kenapa saya tidak bisa tambahkan indikator SMI dll ya di
+   row 2nya?" (toolbar bekerja pada chart yang dipilih); "kalau saya type 15 misalkan, maka timeframe langsung switch ke
+   15 mins (liat SS tapi tanpa kotak border biru)"; "full size --> refresh atau type new timeframe atau change timeframe
+   lewat menu atas --> balil jadi tidak full size" (M679); lalu "Sudah OK".
+3. UD237 "Opsi 1 OK": pemilih susunan = grid per jumlah chart dengan angka di kiri tiap baris. UD238 "Opsi 1": ikon garis
+   1 px, satu bingkai, satu garis pembagi di antara chart, pilihan aktif kotak hitam.
+4. UD236 "2A": desimal harga mengikuti harga terbaru instrumen (M678); "M679 juga di benarkan"; "M678 benarkan juga".
+
+**Kondisi kode sekarang** (inspeksi 2026-12-14, cabang sesi `0f328bd1c`):
+- Terminal dibangun untuk satu chart per dokumen: satu `Ctx`, `$()` = `document.getElementById` (`terminal/src/app/context.ts:13`),
+  setiap ganti timeframe membangun ulang seluruh `<body>` (`terminal/src/main.ts:340-360`, `restorePage(EMBEDDING)`), dan
+  `trackLives` mengikat setiap listener halaman, timer dan observer yang tidak membawa `signal` ke satu life
+  (`terminal/src/app/life.ts:38-58`): bagian yang harus bertahan lintas life memasang `signal` sendiri.
+- Ticker tiap tab dari alamat `?s=` (`terminal/src/app/tab.ts`, EXEC-WORKSPACE-TABS keputusan 2); timeframe dari `ml.tf`
+  bersama; memilih ticker menyimpan `ml.symbol` lalu memuat ulang halaman (`terminal/src/app/search.ts:59`).
+- Layout tersimpan: `edge_bff.terminal_layouts.state` jsonb ≤ 64 KB dan ≤ 64 kunci `ml.*` (`apps/edge-bff/app/layouts.py:38-41`,
+  migrasi `20261106_001`), batas plan `terminal.layouts_max`.
+- Harga live: `/api/v1/live/bars`, satu timeframe per aliran, ≤ 8 ticker, ≤ 6 aliran per pemilik
+  (`apps/edge-bff/app/live_prices.py:46-48`), kapabilitas `terminal.dataset:live` pada tahap lab (`:40`, `:400-408`).
+- Desimal: `terminal/src/app/chart.ts:24` (`barDecimals` atas seluruh bar yang dimuat) dan `terminal/src/app/assets.ts:177`
+  (aset pembanding, aturan sama): 230 saham punya harga adjusted berdesimal sebelum 2021-09 (M678).
+- Label sumbu: label bawaan library (bar terakhir yang terlihat) + `CloseLabel` hitung mundur di harga candle terbaru
+  (`terminal/src/app/liveBar.ts:221-262`): keduanya terpisah saat digeser dan bisa beda warna (M677).
+- Full screen hanya di memori dan kelas `ml-full`, dibuat ulang tiap life (`terminal/src/ui/fullscreen.ts`,
+  `terminal/src/main.ts:200`): hilang saat ganti timeframe dan refresh (M679).
+- Mockup interaktif (scratchpad, bukan repo; bundle Terminal asli + data dan feed dummy) membuktikan pendekatan frame per
+  sel: toolbar, Indicators, pencarian, sync, maximise dan kotak Change interval teruji di browser (FUTURE_PLAN catatan
+  2026-12-14).
+
+### Rancangan
+
+1. **Chart 1 = Terminal halaman itu sendiri** (toolbar, Statistics, Broker activity, Flow Timeline mengikuti chart ini,
+   UD235-2). **Chart 2–4 = halaman Terminal yang sama dalam frame** `/terminal-app/?cell=<k>&s=<ticker>&tf=<tf>` (usulan C
+   rancangan 2026-12-14): mode sel (`html.ml-cell`) menyembunyikan panel, Flow Timeline dan bilah gambar, menaruh area
+   chart di posisi selnya, dan menaruh toolbar-nya tak terlihat tepat di posisi toolbar halaman sehingga pop-up yang ia
+   buka (Indicators, pencarian, setelan) muncul di bawah tombol yang ditekan. Frame menutup halaman dan tembus pandang;
+   pointer diserahkan ke frame saat berada di atas selnya, frame mengembalikannya di area kosong; pop-up frame naik di atas
+   halaman dan garis grid disembunyikan di bawahnya (seperti mockup).
+2. **Jembatan sel** (same-origin, satu objek bertipe di jendela frame, bukan kait debug mockup): status (ticker,
+   timeframe, gaya, mode), perintah (ganti timeframe, ganti ticker, klik kontrol toolbar), dan akses chart untuk sync
+   (crosshair, rentang waktu). Pendengar grid dipasang dengan `signal` sendiri agar tidak dilepas life.
+3. **Penyimpanan per chart:** ticker dan timeframe di alamat frame; setelan chart (indikator, gaya, Price/Return, dll.)
+   di ruang nama `ml.c<k>.` lewat `store` (`context.ts`), sehingga chart tidak saling menimpa; kunci baru masuk
+   `shared/edge-session.ts` `STORAGE`.
+4. **Susunan sebagai data:** 13 matriks (1; 2 kiri-kanan, atas-bawah; 3 ×6; 4 ×4); pemilih, ikon, grid dan garis pembagi
+   diturunkan dari matriks. Pemilih Opsi 1 (UD237) di menu bergaya menu Layout; ikon gaya 1 (UD238).
+5. **Chart terpilih:** garis hitam 2 px (`--text`); toolbar menampilkan ticker, timeframe, gaya dan mode chart terpilih,
+   dan setiap kontrolnya (timeframe, gaya, Price/Return, Indicators, Events, +, simbol, Search markets) bekerja di chart itu.
+6. **Sync across charts:** Symbol dan Interval mengikuti perubahan chart mana pun (chart utama berganti ticker = halaman
+   dimuat ulang, seperti sekarang); Crosshair menggambar garis silang di chart lain pada bar yang memuat waktu itu; Time
+   menyamakan waktu tepi kanan dengan zoom masing-masing; Date range menyamakan rentang tanggal; Time dan Date range saling
+   meniadakan; saat sebuah sync dinyalakan, chart terpilih menjadi acuan.
+7. **Maximise** chart terpilih (menu dan Alt+Enter), disimpan bersama susunan.
+8. **Kotak Change interval:** angka yang diketik di mana saja (bukan di kolom isian) membukanya di atas chart terpilih;
+   5, 15, 60, 240 menit atau 1h, 4h, 1D, 1W, 1M; Enter menerapkan, Esc menutup, yang tidak tersedia ditulis merah; fokus
+   tanpa garis biru (bayangan lembut, aturan fokus Terminal). Berlaku juga di Terminal satu chart (asumsi, lihat bawah).
+9. **Layout tersimpan per user:** kolom baru `grid jsonb NULL` di `edge_bff.terminal_layouts` (migrasi expand-only):
+   susunan, sync, maximise dan state chart 2–4; `state` tetap chart 1, jadi kode lama di situs live membuka layout grid
+   sebagai satu chart tanpa menghapus `grid`. Validasi di `layouts.py`: jumlah chart ≤ `terminal.charts_max`, ukuran
+   dibatasi (4 × 64 KB).
+10. **Hak akses:** kapabilitas `terminal.multichart` dan batas `terminal.charts_max` (plafon keras 4 di kode), lab di beta
+    (situs live tidak menampilkan tombolnya, seperti `terminal.dataset:live`); admin `*` di beta.
+11. **Harga live:** fase 1 satu aliran per chart (≤ 4 dari 6 per pemilik; halaman tersembunyi menutup alirannya); fase 2
+    satu aliran gabungan per halaman (pasangan timeframe:ticker) di edge-bff.
+12. **Feed dummy untuk cek:** generator berbenih dari mockup dipindah ke `verification/terminal_api/terminal_look/serve.mjs`
+    (`LIVE.simulate`, jam virtual), sehingga cek multi-chart dan live bisa dijalankan kapan pun.
+
+### Fase dan langkah
+
+**Fase 0 — perbaikan Terminal satu chart (deploy beta sendiri):**
+- 0.1 **M679 full screen:** simpan `ml.full` saat masuk, hapus saat keluar, `initFullscreen()` masuk lagi bila tersimpan;
+  pilihan panel tersimpan tidak ditimpa. Kunci baru di `STORAGE` + `static/edge-session.js`; Vitest (pindah timeframe,
+  muat ulang, keluar membuka panel lagi); look check.
+- 0.2 **M678 desimal (2A):** desimal dari 250 sesi harian terakhir instrumen (sekitar setahun), sama untuk semua
+  timeframe instrumen itu; obligasi tetap 3; berlaku di sumbu, label live, legend, crosshair dan aset pembanding
+  (`chart.ts:24`, `assets.ts:177`, `data/priceFormat.ts`). Harga adjusted lama tampil dibulatkan ke desimal itu. Vitest:
+  riwayat adjusted berdesimal → 0 desimal; indeks → 2; obligasi → 3; saham baru dengan sedikit bar.
+- 0.3 **M677 label:** satu kotak yang digambar halaman: harga candle terbaru dan, saat live, hitung mundur di bawahnya,
+  berwarna arah candle terbaru, di posisi harga terbaru walau chart digeser ke belakang; label bawaan library dimatikan
+  untuk candle dan garis utama. Cek: `live_check.mjs` (blok sumbu), `live_interact.mjs` (digeser ke belakang),
+  `CHART_INTERACTIONS.md` C18.
+- Cek bersama: Vitest Terminal, `look_check11.mjs`, `live_check.mjs`, `live_interact.mjs`; ERRORS M677/M678/M679,
+  `verification/records/recheck_ledger.json` + `RECHECK.md`; deploy beta dengan konfirmasi; CI dibaca sampai selesai.
+
+**Fase 1 — multi-chart, lab di beta (admin):**
+- 1.1 Mode sel di `main.ts` (`?cell`, `?tf`), ruang nama penyimpanan, jembatan sel.
+- 1.2 Koordinator grid `terminal/src/app/grid/` (susunan, pemilih, ikon, garis, chart terpilih, penerusan toolbar,
+  serah-terima pointer, pop-up di atas halaman, maximise, status tersimpan), dimuat hanya dengan `terminal.multichart`.
+- 1.3 Sync (5 tombol, makna di atas).
+- 1.4 Kotak Change interval.
+- 1.5 Layout tersimpan dengan `grid`: migrasi, `layouts.py`, `layoutsApi.ts`, ringkasan di menu Layout ("4 charts");
+  `DATABASE_SCHEMA.md`, `DATABASE_CHANGELOG.md`.
+- 1.6 Hak akses: baris katalog kapabilitas dan batas (migrasi expand-only), `principal`, tes akses.
+- 1.7 Cek: feed dummy di `serve.mjs`; cek baru `multichart_check.mjs` (geometri 13 susunan, pemilih dan ikon terukur
+  sejajar, garis 2 px, toolbar per chart, indikator per chart, 5 sync, maximise dan full screen bertahan, Change
+  interval, nol error, 1440 dan 1152 px); tambahan `look_check11.mjs`; pengukuran memori dan CPU 4 chart menurut
+  `PAGE_PERFORMANCE.md` (anggaran baru bila perlu, dengan persetujuan user); tabel kepatuhan `CHART_INTERACTIONS.md` dan
+  `UI_TABLES_LAYOUT.md`; baris fitur `to_check` di ledger recheck (UD125).
+- 1.8 Deploy beta dengan konfirmasi; CI dibaca dan merah dilaporkan.
+
+**Fase 2 — sebelum situs live (atas permintaan user, LIVE_PROMOTION.md):** batas chart per plan (nilai dari user),
+aliran live gabungan, tahap preview lalu released.
+
+**Fase 3 — hanya bila terukur perlu:** chart dalam satu dokumen tanpa frame (pekerjaan besar: ±240 pencarian id dan siklus
+life global).
+
+### Risiko dan batas
+- Memori: Terminal tersembunyi sekitar 40 MB (PAGE_PERFORMANCE.md tabel shell); 4 chart diperkirakan 120–200 MB per tab
+  EDGE, diukur di 1.7 sebelum deploy.
+- Kuota plan (PAGE_PERFORMANCE.md aturan 7): tiap chart membaca berkasnya sendiri, jadi 4 chart memakai kuota ticker dan
+  berkas per jam lebih cepat; dicek dengan akun plan di fase 2.
+- Serah-terima pointer: seret yang melintasi dua chart dan layar sentuh diuji khusus; di HP (≤ 720 px) grid tidak
+  ditawarkan (satu chart).
+- Tab workspace: 8 tab × 4 chart mungkin berat; halaman tersembunyi sudah menutup aliran live dan tidak mengirim apa pun.
+
+### Asumsi (bisa diubah user)
+- Kotak Change interval juga ada di Terminal satu chart.
+- "Harga terbaru" untuk desimal (M678) = 250 sesi harian terakhir.
+- Chart utama = chart 1 (kiri atas); pertanyaan UD240.
+
+### Pertanyaan ke user
+- UD239: go untuk membangun fase 0 dan fase 1 di cabang (deploy beta tiap fase dengan konfirmasi terpisah).
+- UD240: chart utama selalu chart 1, atau chart lain bisa dijadikan utama (misalnya klik kanan "Make main").
+- UD241 (pemicu: sebelum fase 2): batas chart per plan di situs live.

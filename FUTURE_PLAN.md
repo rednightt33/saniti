@@ -237,72 +237,11 @@ Untuk 100 pengguna bersamaan tetap perlu bagian 2.
 
 ## WORKSPACE-TABS — dipindah ke `PLAN.md` WORKSPACE-TABS (disetujui user 2026-12-10: "ok semua"), lalu ke `EXEC.md` EXEC-WORKSPACE-TABS (go 2026-12-10)
 
-## TERMINAL-MULTICHART — beberapa chart dalam satu Terminal, seperti TradingView (usulan 2026-12-14; UD235 2-5 dijawab, mockup v2 menunggu persetujuan)
+## TERMINAL-MULTICHART — dipindah ke EXEC.md EXEC-TERMINAL-MULTICHART (2026-12-14)
 
-Permintaan user 2026-12-14: "saya berpikir kita bisa buat 1 terminal jadi beberapa chart dan layout, ini versi trading
-view"; "ini nanti akan dipakai oleh user, tapi sekarang dipakai dulu oleh saya. Design arsitektur sedemikian rupa agar
-bisa dipakai per user nantinya (di live)"; pengecekan memakai "continous data dummy agar pengecekan tidak rely dengan
-data real time dan bisa dijalankan kapanpun". Mockup HTML satu file (harga dummy, di scratchpad, tidak di Git) dikirim
-untuk review. Rancangan dari satu sub-agen baca-saja (Fable, effort high); belum disetujui, belum dibangun.
-
-- **Fakta kode (terverifikasi agen):** halaman dibangun untuk tepat satu chart: satu `Ctx`, ±240 pencarian id tetap
-  (`$('chart')`), siklus hidup global yang mengganti seluruh `<body>` saat ganti timeframe dan saat candle live baru
-  (`src/app/life.ts:90`), satu `liveFeed` dengan satu timeframe per aliran, kunci `ml.symbol`/`ml.tf` dipakai bersama.
-- **Susunan sebagai data:** pohon belah `{dir, sizes, children}`; katalog `[{id, n, tree}]` menggambar pemilih, grid dan
-  pembatasnya, jadi susunan baru = satu entri data.
-- **Jalur bertahap (usulan C, hibrida):** fase 0 kunci penyimpanan per sel (tanpa perubahan tampilan); fase 1 lab di
-  beta: grid, pembatas, sel aktif, maximise, sinkron crosshair, cek baru, feed dummy; fase 2 penyimpanan di server, batas
-  per plan, satu aliran live gabungan; fase 3 preview lalu released; fase 4 (bila terukur perlu) sel di dalam satu dokumen.
-  Titik keputusan: panel samping di tepi halaman yang mengikuti chart aktif (seperti mockup) menuntut pemisahan siklus
-  hidup per sel lebih dulu (pekerjaan besar); panel di dalam tiap sel + Maximise jauh lebih kecil.
-- **Per user di live:** kolom baru `grid jsonb` (NULL = satu chart) di tabel layout, `state` tetap sel pertama, jadi kode
-  lama di live membuka layout grid sebagai satu chart dan tidak menghapusnya (migrasi expand-only); batas baru
-  `terminal.charts_max` dari plan (plafon keras di kode), ditegakkan server saat menyimpan dan pada aliran live.
-- **Feed live untuk N sel:** satu aliran per dokumen yang membawa pasangan (timeframe, ticker), ditambahkan di samping
-  parameter lama; fase 1 boleh satu aliran per sel (4 dari jatah 6 per akun).
-- **Feed dummy untuk cek:** generator berbenih dengan jam virtual di `verification/terminal_api/terminal_look/serve.mjs`
-  (tingkat halaman) dan mode `--simulate` worker ke Redis lokal (tingkat pipa: snapshot satu bar M670, restore, penutup
-  candle). Tetap perlu pasar nyata: bentuk dan waktu frame TradingView, delay, tutup sesi, beban seluruh universe, SSE
-  lewat proxy Railway, serah-terima malam.
-- **Masukan user 2026-12-14 atas mockup interaktif:** "kotak biru ganti saja jadi kotak hitam tebal di bagian chart yang
-  dipilih"; "tadi saya cek HTML terakhir, fitur di nomor 3 blm functional" (Sync across charts); "kasih saya 10 opsi on how
-  to display 2 dalam 1 HTML" (bagian Charts di pemilih susunan). Diterapkan di mockup (scratchpad, tidak di Git): chart
-  terpilih bergaris hitam 2 px (`--text`); sinkron berfungsi: Symbol dan Interval mengikuti perubahan chart mana pun (chart
-  utama ganti ticker = halaman dimuat ulang, seperti Terminal hari ini), Crosshair menggambar garis silang di chart lain
-  pada bar yang memuat waktu itu, Time menyamakan waktu tepi kanan dengan zoom masing-masing, Date range menyamakan rentang
-  tanggal; Time dan Date range saling meniadakan. Mockup memakai build Terminal dari repositori dengan satu baris khusus
-  mockup (`window.__mcCtx`, akses ke chart) dan mencatat bahwa Terminal mengikat semua listener, timer dan observer ke satu
-  "life" (`app/life.ts` `trackLives`): bangunan multi-chart yang sebenarnya harus memasang perilaku grid di luar life atau
-  per life. 10 opsi pemilih dikirim satu HTML (register UD237).
-- **Masukan user 2026-12-14 (lanjutan):** "Opsi 1 OK" (UD237: pemilih susunan = grid per jumlah chart); "kenapa saya
-  tidak bisa tambahkan indikator SMI dll ya di row 2nya?" (mockup sebelumnya: tombol Indicators hanya untuk chart utama);
-  "tambahkan fitur ... kalau saya type 15 misalkan, maka timeframe langsung switch ke 15 mins (liat SS tapi tanpa kotak
-  border biru)". Diterapkan di mockup: seluruh kontrol toolbar (timeframe, gaya chart, Price/Return, Indicators, Events,
-  +, simbol, Search markets) bekerja pada chart yang dipilih; jendela-jendela chart lain (Indicators, pencarian, setelan)
-  terbuka di atas halaman. Kotak "Change interval": angka yang diketik di mana saja membukanya di atas chart terpilih
-  (5, 15, 60, 240 menit, atau 1h, 4h, 1D, 1W, 1M; Enter menerapkan, Esc menutup, yang tidak tersedia ditulis merah),
-  fokus tanpa garis biru (bayangan lembut, aturan fokus Terminal). Untuk bangunan sebenarnya (usulan C, frame per sel):
-  frame menutup seluruh halaman dan tembus pandang, area chart-nya diletakkan di selnya, toolbar-nya tak terlihat di posisi
-  toolbar halaman (pop-up muncul di bawah tombol yang ditekan), dan pointer diserahkan ke frame saat di atas selnya.
-- **Masukan user 2026-12-14 (ikon):** "Sudah OK" (mockup dengan perbaikan full screen); "Saya perlu minta 10 opsi in terms of
-  icon2 ini, karna its fat and ugly". Penyebab kesan gemuk: tiap chart digambar sebagai kotak sendiri bergaris 1,5 px
-  (garis ganda di antara chart) dan pilihan aktif berupa kotak hitam penuh. 10 gaya dikirim satu HTML (register UD238).
-- **Ikut dikerjakan:** ERRORS M677 (label harga dan hitung mundur terpisah saat chart digeser ke belakang) dan M678
-  (desimal harga, UD236).
-- **Jawaban user 2026-12-14 (UD235):** "2. Panel mengikuti main chart only. 3. ya 4. OK 5. ya". Panel samping dan Flow
-  Timeline mengikuti chart utama saja (sel pertama, yang disimpan di `state`), bukan chart aktif; jadi panel tidak perlu
-  dipisah per sel: chart utama = Terminal hari ini, sel tambahan lebih ringan (chart, legend, label live). Layout
-  menyimpan ticker tiap chart; maksimal 4 chart di beta, batas per plan di live; label sumbu selalu harga live dengan
-  hitung mundurnya (M677). Mockup: user minta diperhalus ("design masih super raw. alignment dll ... extract kondisi FE
-  terminal 1:1 static then build diatas itu").
-- **Mockup v2 (2026-12-14, scratchpad, tidak di Git):** tiap sel digambar oleh bundle Terminal asli di server tiruan
-  (`serve.mjs`) dengan sesi live dummy 14 Des sampai 15:05:47 WIB; toolbar, panel dan Flow Timeline adalah markup dan
-  stylesheet Terminal sendiri; pemilih susunan memakai kelas menu Layout (`.lay-menu`, `.lay-head`, `.lay-switch`), ikon
-  digambar dari matriks susunan pada kotak tetap 24 × 18 di grid 36 × 30 (diukur: semua tombol sama, kolom rata). Usulan
-  desain yang belum ada di kode: di sel grid, status live menjadi satu item legend ("Live 15:05:47") alih-alih catatan
-  mengambang, dan ringkasan broker di legend hanya pada chart utama. Temuan render: catatan live mengambang tidak muat di
-  sel sempit (terpotong di kiri pada lebar 259 px, menabrak legend saat legend memanjang); M678 (desimal).
-- **Pertanyaan ke user:** register UD235.
+Rencana implementasi, keputusan user (UD235, UD237, UD238, M678 2A, M679) dan catatan mockup kini di `EXEC.md`
+EXEC-TERMINAL-MULTICHART (user 2026-12-14: "Siapkan implementation plan"). Catatan mockup lengkap ada di riwayat Git
+berkas ini sebelum commit pemindahan.
 
 ## PRE-RALLY — Terminal: panel untuk mengenali fase pra-reli (usulan 2026-11-07, menunggu pilihan user)
 
