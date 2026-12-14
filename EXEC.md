@@ -17098,6 +17098,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP4 | EXEC-CHART-PATTERNS: the Chart Patterns table's sort: click = one column and Shift + click adds (the Sector window mockups) or every click adds (UI_TABLES_LAYOUT.md T9) | 2026-12-14 with context | the screener page (F3) | before F3 |
   | CP5 | EXEC-CHART-PATTERNS: Screen scans every stock × every timeframe (the draft) or only the filters' choice; the stage names Forming / Awaiting breakout / Breakout confirmed / Target reached / Failed / Expired | 2026-12-14 with context | the scan endpoint and page (F3) | before F3 |
   | CP6 | EXEC-CHART-PATTERNS: the scout sub-agents' model: Sonnet medium; what "or red" means (for example Sonnet high as a fallback). Verifiers: Opus 5.5 medium (the user 2026-12-14) | 2026-12-14 with context | the pilot (F1) | before the pilot |
+  | CP7 | EXEC-CHART-PATTERNS: the lower-timeframe fingerprint (group K): also computed in the Terminal (the lower timeframe downloaded when a pattern's detail opens) or on the Chart Patterns page only; verifiers also shown the lower-timeframe image | 2026-12-14 with context | F1 fingerprint scope, F4 | before F4 (the verifier part before the pilot) |
+  | CP8 | EXEC-CHART-PATTERNS: the user calibrates each round: about 20 random samples plus the verifiers' disputed cases (pilot and every wave) | 2026-12-14 with context | the accuracy figures (F1, F2) | before the pilot |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -22255,6 +22257,15 @@ Rumus indikator memakai registry yang ada (`indRegistry.json`, `flowRegistry.jso
 - **H. Konteks pasar:** tren dan rezim IHSG, kekuatan relatif sektor (Sector Analysis), breadth pasar, likuiditas
   (nilai transaksi 20 hari), kelompok kapitalisasi (EXEC-MCAP), aksi korporasi di dekat pola (`idx_event_annotation`).
 - **I. Multi-timeframe:** pola searah di timeframe lebih besar, tren timeframe lebih besar, hubungan induk-anak.
+- **K. Timeframe lebih kecil di dalam pola (user 2026-12-14: "ada pattern forming di time frame 1 jam. Kita tidak bisa
+  hanya melihat sidik jari indikator di pola 1 jam. Kita perlu melihat sidik jari di pola 15 menit dan sebagainya to
+  validate"):** tangga 1D → 4h, 1h; 4h → 1h, 15m; 1h → 15m, 5m; 15m → 5m; 5m → tidak ada (tidak ada bar 1m). Diukur di
+  bar timeframe kecil yang selesai sebelum atau sama dengan saat ukur (penyejajaran as-of `core/frames.ts`): volume
+  mengering selama konsolidasi, squeeze di timeframe kecil, low yang makin tinggi di dalam konsolidasi, pola kecil di ujung
+  pola besar, kualitas breakout di timeframe kecil (volume, posisi close, gap pembukaan sesi, bertahan di atas VWAP harian,
+  retest). Cakupan: hanya pola sejak data timeframe kecilnya ada (1h/4h sejak Apr 2024, 15m sejak Nov 2025, 5m sejak Jul
+  2026); sebelum itu "tidak tersedia", bukan nol. Dihitung di server (screener-worker memegang 1.500 bar terakhir per
+  timeframe intraday); di Terminal lihat CP7.
 - **J. Baru (perlu dibuat, belum di registry):** efficiency ratio, R² regresi tiang, Hurst exponent, autokorelasi return.
 - **Hanya untuk hasil, tidak untuk deteksi:** throwback dan pullback sesudah breakout (Bulkowski: tanpa throwback hasilnya
   lebih baik pada 97% jenis pola breakout naik).
@@ -22297,6 +22308,9 @@ masing-masing dengan bukti set latihan dan konfirmasi set ujian akhir, dicatat d
   menambah kolom (`UI_TABLES_LAYOUT.md` T9)?
 - CP5: tombol Screen memindai semua saham × semua timeframe (draft), atau hanya pilihan filter; nama tahap Forming /
   Awaiting breakout / Breakout confirmed / Target reached / Failed / Expired.
+- CP7: sidik jari timeframe kecil (K): di Terminal dihitung juga (unduhan timeframe kecil saat detail pola dibuka) atau
+  hanya di halaman Chart Patterns; verifikator juga diberi gambar timeframe kecil?
+- CP8: kalibrasi oleh user: menilai ±20 sampel dan kasus sengketa per putaran (pilot dan tiap gelombang).
 - CP6: pengintai Sonnet medium; arti "or red" (mis. Sonnet high sebagai cadangan)?
 - Go untuk F1.
 
