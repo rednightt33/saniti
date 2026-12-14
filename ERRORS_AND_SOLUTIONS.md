@@ -9360,7 +9360,7 @@ in its staleness check.
   (ml-full rebuilt from ml.full), `layouts.test.ts`; `tests/test_storage_registry.py`.
 - **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
 
-### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`); the nine other services in CI on the branch (MC9), not on `main` yet; tested by its author only)
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`); the nine other services in CI in `7097d0afe` on the branch (MC9), not on `main` yet; tested by its author only)
 
 - **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
   new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"

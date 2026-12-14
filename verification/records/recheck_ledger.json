@@ -22430,7 +22430,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-MCAP",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "key": "errors/M678",
    "status": "waiting",
    "from": "fix",
@@ -22442,10 +22442,11 @@
     "M678"
    ],
    "fix_commits": [
-    "59820057"
+    "59820057",
+    "7097d0afe"
    ],
-   "fix_note": ".github/workflows/backend-tests.yml job idx-price-cron; apps/edge-bff/tests/test_cdb_ci_coverage.py test_every_python_service_with_tests_is_run_by_a_workflow, PYTHON_UNRUN",
-   "author_test": "clean venv: 69 passed in apps/idx-price-cron with PostgreSQL 16; guard 6 passed, and failed naming apps/idx-price-cron with the job's working-directory changed (mutation)",
+   "fix_note": ".github/workflows/backend-tests.yml job idx-price-cron; apps/edge-bff/tests/test_cdb_ci_coverage.py test_every_python_service_with_tests_is_run_by_a_workflow, PYTHON_UNRUN; MC9: nine more jobs in backend-tests.yml, PYTHON_UNRUN down to the deleted services",
+   "author_test": "clean venv: 69 passed in apps/idx-price-cron with PostgreSQL 16; guard 6 passed, and failed naming apps/idx-price-cron with the job's working-directory changed (mutation); MC9: 652 tests of nine services passed in clean Python 3.12 venvs with PostgreSQL 16, none skipped",
    "recheck_action": "Read the backend-tests run of the push: job idx-price-cron green with its database tests not skipped; remove the job in a scratch branch and see the guard fail; add a test_x.py to a new apps folder and see it fail.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M678"
   },

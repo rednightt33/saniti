@@ -186,7 +186,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214 K1: tabel jendela tetap memakai sesi zoom lama setelah subjek grafik berganti | EXEC-SECTOR-WINDOWS | 3 | 0 | 3 | 0 | 0 | 0 |
@@ -1158,7 +1158,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M678` | idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only | `59820057` | beta | M678 | 0 |
+| `errors/M678` | idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only | `59820057`, `7097d0afe` | branch | M678 | 0 |
 
 ### Terminal (EXEC-TERMINAL-MULTICHART fase 0) (4)
 
