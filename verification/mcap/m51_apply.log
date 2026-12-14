@@ -1,0 +1,12 @@
+m51_apply.log:MIG APPLY 20261214_003_stock_traded_value_20d.sql sha256=bb19b1855ed10df9db5b0274a895a4f2041984bcd20903711a9c707846340192
+m51_apply.log:OUT {"q": "exists", "ms": 10, "part": 0, "rows": [[true, true, "8d4257378d620c389f04d5c2391563a4"]]}
+m51_apply.log:OUT {"q": "same_as_overview_size", "ms": 27, "part": 0, "rows": [[889, 0]]}
+m51_apply.log:OUT {"q": "catalog", "ms": 1, "part": 0, "rows": [[true]]}
+m51_apply.log:JOB_DONE MIGRATION APPLY
+m51_apply.log:JOB_EXIT 0
+m51_apply.run:JOB 8a7c8d7a-0923-4948-ae02-c02b5a59abb5
+m51_apply.run:MIG APPLY 20261214_003_stock_traded_value_20d.sql sha256=bb19b1855ed10df9db5b0274a895a4f2041984bcd20903711a9c707846340192
+m51_apply.run:JOB_DONE MIGRATION APPLY
+m51_apply.run:JOB_EXIT 0
+m51_apply.run:POSTGRES_MEMORY 0.29 GB (postgres-memory-cron drops the cache at :15 and :45 when it is 0.5 GB or more and nothing runs)
+m51_apply.run:VAR_REMOVED

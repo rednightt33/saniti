@@ -28,6 +28,23 @@
 - **Rollback:** a new forward migration that drops the column (the block at the end of the file); it deletes the grid of
   every saved layout, chart 1's settings stay.
 
+## 2026-12-14 — EXEC-MCAP M5-1: `stock_traded_value_20d(date)`, the Leaderboard's own liquidity source (migration 20261214_003, applied on dev)
+
+The user 2026-12-14: MC11 "2A" and "Kerjakan semua berurutan, mulai fungsi Leaderboard" (EXEC.md EXEC-MCAP M5).
+
+- **Why:** the Leaderboard read `overview_stock_size(date)` as each stock's daily traded value (liquidity gate, card B5),
+  and that function is the Overview's tile size, which M5-2 switches to market cap. One function served two measures.
+- **Migration** `20261214_003_stock_traded_value_20d.sql` (sha256 `bb19b185…`): function
+  `public.stock_traded_value_20d(date)` → (ticker, value_20d): the body `overview_stock_size` has today (sum(close x
+  volume) of the final daily rows over the market's 20 newest sessions / 20); EXECUTE to `terminal_market_reader` and
+  `pgweb_reader`; `Table_Catalog.related_functions` of `Price_Stock_Indonesia_IDX`. Its verify block compares it with
+  `overview_stock_size` on the newest market date.
+- **DRYRUN** job `d5708309` and **APPLY** job `8a7c8d7a` (`verification/mcap/m51_{dry,apply}.log`): 889 tickers on
+  2026-12-14, 0 differ from `overview_stock_size`; 28.7 ms (`EXPLAIN ANALYZE`, 4,491 buffers, index scans); the
+  publisher role executes it; prosrc md5 `8d425737…`.
+- **Readers:** `apps/terminal-publisher/leaderboard.py` (SIZE_SQL, PROBE_SQL, STAMP_SQL) on the branch; the publisher's
+  upload waits for the user's confirmation. `overview_stock_size` is unchanged until then (M5-2 waits for that upload).
+
 ## 2026-12-14 — EXEC-MCAP M2: the first daily market cap and free float (idx-price-cron, 17:00 WIB)
 
 The user 2026-12-14: "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data update setiap hari." (main

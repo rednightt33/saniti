@@ -8305,6 +8305,14 @@ penulisan riwayat (M3) dan langkah pemakai (Screener, Sector/Overview, AI) tetap
   `market_cap_calc` TradingView; Telegram terkirim. 39 saham berbeda > 5 % antara jumlah saham riwayat (kuartal/tahun)
   dan harian (aksi korporasi sesudah akhir periode, basis saham treasuri): MC10 (`verification/mcap/M0.md` M0b).
 
+**M5 go (user 2026-12-14): "Kerjakan semua berurutan, mulai fungsi Leaderboard".** Urutan: M5-1 fungsi nilai transaksi
+Leaderboard → M5-2 Overview → M5-3 Sector (bobot, riwayat indeks, "Value traded") → M5-4 Screener → M5-5 AI. Setiap
+deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
+- M5-1 (2026-12-14): migrasi `20261214_003` diterapkan di dev (`stock_traded_value_20d`, sama persis dengan
+  `overview_stock_size` hari ini: 889 saham, 0 beda); `leaderboard.py` membacanya (branch), tes penjaga
+  `test_the_liquidity_gate_reads_traded_value_never_the_overview_size`. Upload terminal-publisher menunggu konfirmasi;
+  M5-2 (mengganti `overview_stock_size`) baru boleh sesudah upload itu, supaya Leaderboard tidak sempat membaca market cap.
+
 **M5 — inventaris pemakai market cap (2026-12-14, dari kode; pertanyaan user: "Untuk M5 apakah tab/panel/subpanel yg
 pakai mcap hanya ini, atau ada yg lain?"; "Jangan jalankan" — M5 menunggu konfirmasi user):**
 
