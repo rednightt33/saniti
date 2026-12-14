@@ -10,6 +10,7 @@
    twice (the page reads both parts again). The logos are asked for at the Terminal's address (the look check's server answers AAAA and refuses
    the others, so the monogram fallback shows). */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/corp_actions.css';
 import { start } from '../../src/app.ts';
 import { CorpError } from '../../src/api.ts';

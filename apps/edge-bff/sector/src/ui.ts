@@ -39,18 +39,28 @@ export const SELECT = (key: string, label: string, opts: [string, string][], on:
     drew last before it draws, so the legend's height, and the chart's box with it, does not change after the draw
     (check 1 BD-1, RP-5: a legend that wrapped after the draw pushed the axis title onto the card's border) */
 export const footNow = (el: HTMLElement, fallback: string) => esc(el.dataset.foot ?? fallback);
-export function footSet(el: HTMLElement, text: string) {
+/** SECTOR-QA-20261214 (F-01, F-02; C11 and PAGE_PERFORMANCE rule 3: a view change moves nothing but the drawing): the part of a
+    card's foot that follows the chart's view (the in-view count, the hint that names hide at this zoom, the dates shown) sits
+    in a `.vw` slot that holds, hidden, its longest form (`longest`): the foot takes the same lines whatever the view shows, and
+    no text is cut (check 1: a legend's text is never cut with "…") */
+export const footView = (el: HTMLElement, longest: string) => `<span class="vw"><span class="ph" aria-hidden="true">${esc(longest)}</span><span data-view>${esc(el.dataset.fview ?? '')}</span></span>`;
+/** the hidden longest form of a slot: one-digit numbers written with two (a day of the month, a count) */
+export const longestOf = (t: string) => t.replace(/(^|[^\d.,])(\d)(?![\d.,])/g, (_, a: string, d: string) => a + '0' + d);
+export function viewText(v: HTMLElement, text: string) { if (v.textContent !== text) v.textContent = text }
+export function footSet(el: HTMLElement, text: string, view = '') {
   const f = $('[data-foot]', el); if (!f) return;
-  el.dataset.foot = text;
+  el.dataset.foot = text; el.dataset.fview = view;
+  const v = $('[data-view]', el);
   /* while a chart of the card glides (C15, shared/chart-zoom.ts data-glide) its in-view count changes every frame; the legend
      changes once, when the glide ends, so the card's size changes once (the card is drawn again at most three times in two
      seconds when its box keeps changing size, app.ts watchSize, and a glide's frames used them up: the chart kept a stale
      height) */
   if (el.querySelector('[data-glide]')) {
-    if (!f.dataset.wait) { f.dataset.wait = '1'; el.addEventListener('glideend', () => { delete f.dataset.wait; const t = el.dataset.foot ?? ''; if (f.textContent !== t) f.textContent = t }, { once: true }) }
+    if (!f.dataset.wait) { f.dataset.wait = '1'; el.addEventListener('glideend', () => { delete f.dataset.wait; const t = el.dataset.foot ?? ''; if (f.textContent !== t) f.textContent = t; if (v) viewText(v, el.dataset.fview ?? '') }, { once: true }) }
     return;
   }
   if (f.textContent !== text) f.textContent = text;
+  if (v) viewText(v, view);
 }
 /** a dash with its reason, read by hover, by a tap and by a screen reader (check 1 BD-11, RP-8: no "—" without a reason) */
 export const na = (why: string) => `<span class="na" data-tip="${esc(esc(why))}" role="img" aria-label="${esc(why)}">—</span>`;
@@ -171,6 +181,28 @@ export const tipHide = () => { for (const el of Object.values(tips)) if (el) el.
 const kindOf = (t: Element): 'c' | 't' => (t.closest('[data-chart]') ? 'c' : 't');
 /** elements with data-tip show it on hover; on touch a tap shows it and a tap elsewhere hides it. Charts that draw their own
     read-out mark their box with data-own-tip so the pointer moving over them does not hide it */
+/* UD244 A (the user 2026-12-14: "3A"; SECTOR-QA-20261214 D-14): on a touch screen a long press (half a second, the finger
+   still) does what Ctrl or Cmd + click does where a part compares or adds (marked [data-cmp]: the expand windows, the Rotation
+   cards): the press sends that click to what it holds; the click the finger's lift may then make is dropped */
+export const LONG_PRESS_MS = 500;
+export function initLongPress() {
+  let t = 0, at: { x: number; y: number; el: Element } | null = null, eat = false;
+  const stop = () => { clearTimeout(t); at = null };
+  document.addEventListener('pointerdown', e => {
+    eat = false; stop();
+    if (e.pointerType !== 'touch') return;
+    const el = e.target as Element | null; if (!el?.closest?.('[data-cmp]')) return;
+    at = { x: e.clientX, y: e.clientY, el };
+    t = window.setTimeout(() => { const a = at; if (!a) return; at = null; eat = true; navigator.vibrate?.(12);
+      a.el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true, clientX: a.x, clientY: a.y })) }, LONG_PRESS_MS);
+  }, true);
+  document.addEventListener('pointermove', e => { if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 10) stop() }, true);
+  document.addEventListener('pointerup', () => { clearTimeout(t); at = null }, true);
+  document.addEventListener('pointercancel', stop, true);
+  document.addEventListener('scroll', stop, true);
+  document.addEventListener('click', e => { if (eat && e.isTrusted) { eat = false; e.stopPropagation(); e.preventDefault() } }, true);
+  document.addEventListener('contextmenu', e => { if ((eat || at) && (e.target as Element)?.closest?.('[data-cmp]')) e.preventDefault() }, true);
+}
 export function initTips() {
   document.addEventListener('mousemove', e => {
     const t = (e.target as Element)?.closest?.('[data-tip]') as HTMLElement | null;
@@ -182,6 +214,13 @@ export function initTips() {
     const t = (e.target as Element)?.closest?.('[data-tip]') as HTMLElement | null;
     if (t) tipShow(t.dataset.tip as string, e, undefined, kindOf(t)); else if (!(e.target as Element)?.closest?.('[data-own-tip]')) tipHide();
   });
+  /* SECTOR-QA-20261214 (J-04): the hint of an element reached by the keyboard shows beside it while it has the focus */
+  document.addEventListener('focusin', e => {
+    const t = e.target as HTMLElement | null; if (!t?.matches?.(':focus-visible')) return;
+    const h = t.closest?.('[data-tip]') as HTMLElement | null; if (!h) return;
+    const r = h.getBoundingClientRect(); tipShow(h.dataset.tip as string, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 } as MouseEvent, undefined, kindOf(h));
+  });
+  document.addEventListener('focusout', e => { if ((e.target as Element)?.closest?.('[data-tip]')) tipHide() });
   document.addEventListener('scroll', tipHide, true);
 }
 
@@ -243,7 +282,9 @@ function apply() {
    A click on a stock in a chart selects and marks it; no popover. While a stock is selected the panel's title row holds
    "Open TICK in Terminal" (`data-tool`: in a window the frame's tools slot takes it, windows.ts), and Esc clears the
    selection of the panel in front (the window's when one is open) before it closes anything else. */
-export const termTool = (t: string | null | undefined) => (t ? `<button type="button" class="btn sm" data-tool data-term-tool="${esc(t)}" title="${esc(W.term.rowTip(t))}">${esc(W.term.openTick(t))}</button>` : '');
+/* SECTOR-QA-20261214 (C-07; C6a, C11): the title row keeps a slot for "Open TICK in Terminal" while no stock is selected, so
+   a selection neither wraps the title nor moves the chart (the slot is as wide as the button for a wide ticker) */
+export const termTool = (t: string | null | undefined) => `<span class="tslot"><span class="btn sm ph" aria-hidden="true">${esc(W.term.openTick('MMMM'))}</span>${t ? `<button type="button" class="btn sm" data-tool data-term-tool="${esc(t)}" title="${esc(W.term.rowTip(t))}">${esc(W.term.openTick(t))}</button>` : ''}</span>`;
 export function wireTool(el: HTMLElement, open: (t: string) => void) {
   const b = $('[data-term-tool]', el) as HTMLElement | null;
   if (b) b.onclick = e => { e.stopPropagation(); open(b.dataset.termTool as string) };

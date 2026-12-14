@@ -62,11 +62,16 @@ export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
   };
   const hit = (a: DOMRect | { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
     a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-  const clear = () => { g.replaceChildren(); ticks.forEach(t => (t.style.visibility = '')) };
+  /* the chips' boxes, told to a canvas drawn under the svg (shared/smooth-scatter.ts draws its tick labels itself: a label
+     under a chip is left out there, as an svg label is hidden here; SECTOR-QA-20261214 D-11) */
+  const tell = (rects: { x: number; y: number; width: number; height: number; ax: string }[]) => svg.dispatchEvent(new CustomEvent('axchips', { bubbles: true, detail: { layer: g, rects } }));
+  let told = false;
+  const clear = () => { g.replaceChildren(); ticks.forEach(t => (t.style.visibility = '')); if (told) { told = false; tell([]) } };
   return {
     hide: clear,
     show({ lines = [], chips = [] }) {
       clear();
+      const rects: { x: number; y: number; width: number; height: number; ax: string }[] = [];
       lines.forEach(([x1, y1, x2, y2]) => mk('line', { x1, y1, x2, y2, stroke: 'var(--text-3)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
       chips.forEach(c => {
         const t = mk('text', { x: c.x, y: c.y, 'text-anchor': c.a, 'font-size': 10.5, 'font-weight': 500, fill: 'var(--surface)', class: 'axc' });
@@ -80,7 +85,9 @@ export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
         const rc = { x: b.x - 4, y: c.y - 3.5 - 8, width: b.width + 8, height: 16 };
         mk('rect', { x: rc.x, y: rc.y, width: rc.width, height: rc.height, rx: 3, fill: 'var(--text)', class: 'axb' }, t);
         ticks.forEach(k => { if (k.dataset.ax !== c.ax) return; const q = k.getBBox(); if (hit(rc, { x: q.x - 2, y: q.y, width: q.width + 4, height: q.height })) k.style.visibility = 'hidden' });
+        rects.push({ ...rc, ax: c.ax });
       });
+      if (rects.length || told) { told = rects.length > 0; tell(rects) }
     },
   };
 }
@@ -130,6 +137,10 @@ const isMouse = (e: PointerEvent) => e.pointerType !== 'touch';
 /** the guide's constants (taken from Coinglass' chart): the chase's time constant, the throw's friction per second, the
     throw window after the last move, the speed (px/ms) under which a throw stops */
 export const SMOOTH = { TAU: 70, FRICTION: 4.5, THROW_MS: 80, STOP: 0.02 };
+/** EXEC-SMOOTH-SCATTER (opsi B, the user 2026-12-13 "Catat kita akan pakai opsi B ya untuk scatterplot", go 2026-12-14): a
+    scatter's zoom, box and reset glide a fixed time with an ease-out (cubic), not the chase above */
+export const EASE_MS = 350;
+export const easeOut = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 /** the next value of a chase toward `to` after dt ms (exp(-dt/tau): the same feel at 60 Hz and at 144 Hz) */
 export const chase = (cur: number, to: number, dt: number, tau = SMOOTH.TAU) => cur + (to - cur) * (1 - Math.exp(-dt / tau));
 /** the wheel's zoom factor by how far it turned: a notch (100 px) 18 %, a trackpad's small steps in proportion, a pinch
@@ -146,8 +157,9 @@ export const reducedMotion = () => typeof matchMedia === 'function' && matchMedi
 type Wd = Record<string, number | undefined>;
 /* one glide per chart host, kept across its redrawings (a binder runs again after every drawing): `z` the window it moves
    (the binder's latest), `frame` draws it, `pan` moves it by pixels (a throw); `tgt` where a zoom goes, (vx, vy) a throw */
-interface Glide { host: HTMLElement; z(): Wd | null; frame(): void; pan(dx: number, dy: number): void; ref: unknown; raf: number; tgt: Wd | null; vx: number; vy: number; last: number }
-const glideOf = (host: any): Glide => host.__glide || (host.__glide = { host, z: () => null, frame: () => {}, pan: () => {}, ref: null, raf: 0, tgt: null, vx: 0, vy: 0, last: 0 });
+/* `ease` (ms, opsi B): a zoom goes from `from` to `tgt` in that time along easeOut, started at `t0`; 0 chases (C15) */
+interface Glide { host: HTMLElement; z(): Wd | null; frame(): void; pan(dx: number, dy: number): void; ref: unknown; raf: number; tgt: Wd | null; vx: number; vy: number; last: number; ease: number; from: Wd | null; t0: number }
+const glideOf = (host: any): Glide => host.__glide || (host.__glide = { host, z: () => null, frame: () => {}, pan: () => {}, ref: null, raf: 0, tgt: null, vx: 0, vy: 0, last: 0, ease: 0, from: null, t0: 0 });
 /* `data-glide` on the host while the window moves by itself (the browser checks wait for its end) */
 const moving = (g: Glide, on: boolean) => {
   if (on) { g.host.dataset.glide = '1'; return }
@@ -161,8 +173,8 @@ const own = (g: Glide, z: unknown) => {
   if (!z || typeof z !== 'object') return; const prev = OWNER.get(z); OWNER.set(z, g);
   if (!prev || prev === g) return;
   // the new host carries the glide on: its target and a throw's speed (a card drawn again mid-glide, e.g. its foot changed)
-  const tgt = prev.tgt, vx = prev.vx, vy = prev.vy; halt(prev);
-  if (tgt || vx || vy) { g.tgt = tgt; g.vx = vx; g.vy = vy; glideRun(g) }
+  const tgt = prev.tgt, vx = prev.vx, vy = prev.vy, from = prev.from, t0 = prev.t0; halt(prev);
+  if (tgt || vx || vy) { g.tgt = tgt; g.vx = vx; g.vy = vy; g.from = from; g.t0 = t0; glideRun(g) }
 };
 const halt = (g: Glide) => { if (g.raf) cancelAnimationFrame(g.raf); g.raf = 0; g.tgt = null; g.vx = g.vy = 0; moving(g, false) };
 function glideStep(g: Glide) {
@@ -172,7 +184,11 @@ function glideStep(g: Glide) {
      them over (own); nothing runs while no host shows the chart */
   if (!g.host.isConnected) { g.raf = 0; moving(g, false); return }
   let busy = false;
-  if (g.tgt) {
+  if (g.tgt && g.ease && g.from) {
+    const e = easeOut((t - g.t0) / g.ease);
+    for (const k in g.tgt) if (z[k] !== undefined && g.from[k] !== undefined) z[k] = (g.from[k] as number) + ((g.tgt[k] as number) - (g.from[k] as number)) * e;
+    if (e >= 1) { Object.assign(z, g.tgt); g.tgt = null; g.from = null } else busy = true;
+  } else if (g.tgt) {
     let done = true;
     for (const a of ['x', 'y', 'r']) {
       const k0 = a + '0', k1 = a + '1', t0 = g.tgt[k0], t1 = g.tgt[k1]; if (t0 === undefined || t1 === undefined || z[k0] === undefined) continue;
@@ -197,7 +213,12 @@ function glideTo(host: any, target: Wd) {
      otherwise see it on the first frame as new data and drop this glide: a double-click on its axis did nothing */
   const g = glideOf(host); g.z(); g.vx = g.vy = 0;
   if (reducedMotion()) { const z = g.z(); if (z) Object.assign(z, target); g.tgt = null; g.frame(); return }
-  g.tgt = { ...target }; glideRun(g);
+  /* SECTOR-QA-20261214 (F-06; C15a "each turn adds to the glide"): a new target while the glide runs starts its ease one frame
+     back, so the frame after a wheel turn moves on as the ones around it (it moved about 0: a one-frame hitch per notch) */
+  const flying = !!g.raf && !!g.from;
+  g.tgt = { ...target };
+  if (g.ease) { const z = g.z(); g.from = z ? { ...z } : null; g.t0 = performance.now() - (flying ? 16 : 0) }
+  glideRun(g);
 }
 /** a drag released while moving glides on at its speed (px/ms) and slows down; a slow release does not */
 function glideThrow(host: any, vx: number, vy: number) {
@@ -272,6 +293,8 @@ export interface ScatterBind {
   resetAbove?: boolean;
   /** the default view (Reset, a double-click on an axis); F is then the limits an axis may be stretched to (both ways) */
   home?: Win;
+  /** a zoom, a box, a double-click and Reset glide this many ms along easeOut (opsi B: EASE_MS); without it they chase (C15) */
+  ease?: number;
 }
 /** the window of a box drawn between (ax, ay) and (bx, by) in the svg's px, cut to the plot `p`, for the window `z` of the
     full `F` (pure; the tests read it): at least 3 % of the full span on each axis (the wheel's floor), kept inside the full;
@@ -299,7 +322,7 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   /* C15: the window glides to a zoom, a box or a reset, and a throw glides on (one glide per host, across redrawings; a new
      window object, e.g. new data, stops the old glide) */
   const clampW = (w: Win): Win => { const [x0, x1] = clampWin(w.x0, w.x1, F.x0, F.x1), [y0, y1] = clampWin(w.y0, w.y1, F.y0, F.y1); return { x0, x1, y0, y1 } };
-  const gl = glideOf(host); if (gl.ref !== z) { glideStop(host); gl.ref = z } own(gl, z);
+  const gl = glideOf(host); if (gl.ref !== z) { glideStop(host); gl.ref = z } own(gl, z); gl.ease = o.ease || 0;
   gl.z = () => z as unknown as Wd; gl.frame = () => { o.paint(); rs.hidden = atHome(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };   // the cursor stays the pointer's (an axis' resize cursor)
   gl.pan = (dx, dy) => { const p = o.plot(), iw = p.R - p.L, ih = p.B - p.T, shx = -(dx / iw) * (z.x1 - z.x0), shy = (dy / ih) * (z.y1 - z.y0);
     [z.x0, z.x1] = clampWin(z.x0 + shx, z.x1 + shx, F.x0, F.x1); [z.y0, z.y1] = clampWin(z.y0 + shy, z.y1 + shy, F.y0, F.y1) };

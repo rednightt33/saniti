@@ -2,7 +2,7 @@
 import type { Ctx } from './context';
 import { $, hasLogos, logoHtml, store } from './context';
 import type { Point } from '../data/types';
-import { barDecimals, priceText } from '../data/priceFormat';
+import { priceText, recentDecimals } from '../data/priceFormat';
 import { parkHiddenSeries } from '../data/chartTime';
 import { dateFormat } from '../data/intlCache';
 import { attachSmoothNav, drawToolArmed } from './smoothNav';
@@ -21,7 +21,9 @@ export function initChart(ctx: Ctx) {
      a bond keeps its three */
   /* reviewer 2 (2026-11-06): the IDX index feed carries three decimals (IHSG 4,904.287) while the user's decision reads
      "IHSG 2 desimal (7,123.45)": a share or an index shows at most two, derived below that from its own prices */
-  const PD = ctx.priceDecimals = fi ? 3 : barDecimals(ohlc as any[], 2);
+  /* ERRORS M682 (UD236 "2A"): from the instrument's recent prices (data/priceFormat.ts recentDecimals), not its whole
+     history: adjusted prices of years ago no longer lift a share to two decimals */
+  const PD = ctx.priceDecimals = fi ? 3 : recentDecimals(ohlc as any[], 2);
   ctx.priceText = v => priceText(v, PD);
   ctx.axisLabel = v => ctx.displayMode === 'return' ? (v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1) + '%' : ctx.priceText(v);   // agent 5 F8: the minus as the legend's
   // a live candle on its way reads its real price on the axis (app/liveBar.ts liveReal, CHART_INTERACTIONS.md C17)
@@ -62,8 +64,11 @@ export function initChart(ctx: Ctx) {
     const lo = r.priceRange.minValue, hi = r.priceRange.maxValue, k = ((hi - lo) || Math.abs(hi) * .02 || 1) / (1 - ROOM.top - ROOM.bottom);
     return { ...r, priceRange:{ minValue:lo - k * ROOM.bottom, maxValue:hi + k * ROOM.top } };
   };
+  ctx.mainTitle = { candle:SYMBOL, line:SYMBOL };
+  ctx.pageLabels = ctx.M.mode === 'live' && !!ctx.M.live;   // ERRORS M681: the page draws the main labels (see below)
   const candle = ctx.candle = chart.addSeries(L.CandlestickSeries, {
-    title:SYMBOL,
+    title:ctx.pageLabels ? '' : SYMBOL,
+    lastValueVisible:!ctx.pageLabels,
     priceScaleId:'left',
     autoscaleInfoProvider:withRoom,
     priceLineVisible:false,
@@ -76,7 +81,8 @@ export function initChart(ctx: Ctx) {
     priceLineColor:'#089981'
   });
   const mainLine = ctx.mainLine = chart.addSeries(L.LineSeries, {
-    title:SYMBOL,
+    title:ctx.pageLabels ? '' : SYMBOL,
+    lastValueVisible:!ctx.pageLabels,
     priceScaleId:'left',
     autoscaleInfoProvider:withRoom,
     priceLineVisible:false,
@@ -91,6 +97,14 @@ export function initChart(ctx: Ctx) {
     priceLineVisible:false,
     lastValueVisible:false
   });
+  /* ERRORS M681: the library's last-value label shows the last VISIBLE bar (lightweight-charts SeriesPriceAxisView reads
+     lastValueData(false)), so with the live countdown at the newest candle the two parted when the chart was dragged
+     back, and could differ in colour. With the live candles on (M.live, app/liveBar.ts) the page draws the label and the
+     title tag itself at the newest candle (decided above, at the series' creation); otherwise the library's stay.
+     applyMainLabels: for a later change of who draws them. */
+  ctx.applyMainLabels = () => { const own = !!ctx.pageLabels;
+    candle.applyOptions({ lastValueVisible:!own, title:own ? '' : ctx.mainTitle!.candle });
+    mainLine.applyOptions({ lastValueVisible:!own, title:own ? '' : ctx.mainTitle!.line }) };
   candle.setData(ohlc);
   mainLine.setData(lineData);
   volumeSeries.setData(volume);
@@ -110,18 +124,20 @@ export function initChart(ctx: Ctx) {
     const mainReturn = asReturn(lineData);
     if (useReturn) {
       candle.applyOptions({ visible:false });
+      ctx.mainTitle!.line = SYMBOL + ' return';
       mainLine.applyOptions({
         visible:true,
-        title:SYMBOL + ' return',
+        title:ctx.pageLabels ? '' : ctx.mainTitle!.line,
         priceScaleId:'left',
         priceFormat:ctx.formatMode()
       });
       mainLine.setData(mainReturn);
     } else {
       mainLine.setData(lineData);
+      ctx.mainTitle!.line = SYMBOL;
       mainLine.applyOptions({
         visible:ctx.chartStyle === 'line',
-        title:SYMBOL,
+        title:ctx.pageLabels ? '' : ctx.mainTitle!.line,
         priceScaleId:'left',
         priceFormat:ctx.formatMode()
       });

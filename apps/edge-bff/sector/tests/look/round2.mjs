@@ -23,6 +23,7 @@
    Usage: npm run build:fixture && node tests/look/round2.mjs   (CHECK_BASE=<url of /sector-app/> checks another server,
    CHECK_ONLY=<regex> runs the steps whose name matches, SHOTS=<folder> saves a screenshot of each window checked). Uses the
    preinstalled Playwright (PLAYWRIGHT_MODULE_DIR). */
+import { DRAWN } from './drawn.mjs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -162,18 +163,19 @@ for (const w of WIDTHS) await step(`3 Cumulative return list: close rows, wide b
 for (const w of WIDTHS) await step(`4 stock momentum quadrant: no legend, the x-axis title clear of the edge (${w})`, async () => {
   await open(w); await tab('rot');
   const chk = async (root, what) => {
-    const m = await page.evaluate(r => {
-      const el = document.querySelector(r), t = [...el.querySelectorAll('[data-chart] text.ax.t')].find(x => !x.getAttribute('transform')), box = el.closest('.swin') ? el.closest('.swin').querySelector('.fw-c') : el;
-      const tb = t.getBoundingClientRect(), eb = box.getBoundingClientRect(), after = [...el.querySelectorAll('[data-chart] ~ *, .tb ~ *')].map(x => x.getBoundingClientRect().top);
+    // the axis titles are on the canvas (EXEC-SMOOTH-SCATTER): the x title is the drawn "… →" text that is not rotated
+    const m = await page.evaluate(([r, DR]) => {
+      const el = document.querySelector(r), d = (0, eval)(DR)(el.querySelector('[data-chart]')), t = d.texts.find(x => / →$/.test(x.t) && x.x !== 0), box = el.closest('.swin') ? el.closest('.swin').querySelector('.fw-c') : el;
+      const tb = t.box, eb = box.getBoundingClientRect(), after = [...el.querySelectorAll('[data-chart] ~ *, .tb ~ *')].map(x => x.getBoundingClientRect().top);
       return { lgd: !!el.querySelector('.lgd'), gap: eb.bottom - tb.bottom, next: after.length ? Math.min(...after) - tb.bottom : 99 };
-    }, root);
+    }, [root, DRAWN]);
     if (m.lgd) throw new Error(`${what}: a legend is drawn`);
     if (m.gap < 6 || m.next < 4) throw new Error(`${what}: the x-axis title is ${Math.round(Math.min(m.gap, m.next))} px from the edge`);
   };
   await chk('[data-slot=rotC]', 'card');
   // the window of the final mockup keeps its legend above the chart (approved 2026-12-13); its x-axis title stays clear of the edge
   await page.locator('[data-card=rotC] .fwx').first().click(); await settle(900);
-  const g = await page.evaluate(() => { const cv = document.querySelector('.xvw .xv-cv'), t = [...cv.querySelectorAll('text.xv-axt')].find(x => !x.getAttribute('transform')); return cv.getBoundingClientRect().bottom - t.getBoundingClientRect().bottom });
+  const g = await page.evaluate(DR => { const cv = document.querySelector('.xvw .xv-cv'), t = (0, eval)(DR)(cv).texts.find(x => /^600 11\.5px/.test(x.font) && x.x !== 0); return cv.getBoundingClientRect().bottom - t.box.bottom }, DRAWN);
   if (g < 6) throw new Error(`window: the x-axis title is ${Math.round(g)} px from the edge`);
 });
 

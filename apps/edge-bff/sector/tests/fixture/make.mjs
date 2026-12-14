@@ -27,7 +27,8 @@ export function makeFiles(opts = {}) {
       const ind = `${name.split(' ')[0]} industry ${String.fromCharCode(65 + j)}`;
       industries.push({ name: ind, sector: name });
       for (let q = 0; q < (opts.perIndustry ?? 4); q++) {
-        const tk = 'X' + String.fromCharCode(65 + (t % 26)) + String.fromCharCode(65 + Math.floor(t / 26) % 26) + (q % 2 ? 'K' : 'Q'); t++;
+        // past 676 stocks (a fixture of the production size) a digit keeps the tickers apart; the default fixture is unchanged
+        const tk = 'X' + String.fromCharCode(65 + (t % 26)) + String.fromCharCode(65 + Math.floor(t / 26) % 26) + (t >= 676 ? String(Math.floor(t / 676)) : '') + (q % 2 ? 'K' : 'Q'); t++;
         const close = walk(r, n, 200 + r() * 4000, 0.012 + r() * 0.01, (r() - 0.5) * 0.002, sector[name], 0.5 + r()).map(v => Math.round(v));
         const late = q === 3 ? 40 : 0;                                   // one stock per industry listed later (nulls before)
         stocks.push({ t: tk, n: `PT Contoh ${tk} Tbk`, sec: name, ind, close: close.map((v, i) => (i < late ? null : v)), volume: close.map(() => Math.round(1e5 + r() * 5e6)) });

@@ -3,10 +3,13 @@
    crosshair: inside the plot both dashed lines follow the pointer and the chips read the axes there; a dot near the pointer
    shows its own hint (data-tip), the crosshair never snaps to it. Each card draws its svg for the window; this file holds
    what the three share: the window, the ticks of a window, the clip of the plot, the binding. */
+import { keepFocus } from './morph.ts';
 import * as M from './model.ts';
 import { W } from './words.ts';
 import { tipHide } from './ui.ts';
-import { atAxis, axHover, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, type AxLayer, type Plot, type Win } from '../../shared/chart-zoom.ts';
+import { atAxis, axHover, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, EASE_MS, type AxLayer, type Plot, type Win } from '../../shared/chart-zoom.ts';
+import { smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
+export type { Ink };
 
 export type { Win };
 /** the ticks of one axis: at full view the card's own ticks (as before W4), zoomed a nice step for the window */
@@ -24,46 +27,66 @@ export function plotClip(p: Plot): { defs: string; ref: string } {
     (.hv, which fades the other dots) belonged to the old drawing's dot: it goes with it, or a zoom under the pointer leaves
     every dot faded (beta check of W4, 2026-12-05) */
 export function putSvg(box: HTMLElement, svg: string): SVGSVGElement {
-  box.classList.remove('hv'); tipHide();         // and its hint: the next move over a dot shows the new one
-  box.querySelector(':scope > svg')?.remove();
-  box.insertAdjacentHTML('afterbegin', svg);
-  return box.querySelector(':scope > svg') as SVGSVGElement;
+  box.classList.remove('hv'); delete box.dataset.hot; tipHide();         // and its hint: the next move over a dot shows the new one
+  // SECTOR-QA-20261214 (J-05): a dot or tile focused by the keyboard stays focused in the new picture (morph.ts keepFocus)
+  return keepFocus(box, () => {
+    box.querySelector(':scope > svg')?.remove();
+    box.insertAdjacentHTML('afterbegin', svg);
+    return box.querySelector(':scope > svg') as SVGSVGElement;
+  });
 }
 export interface ScatCfg {
   /** the window's id (one per card and per window) and its key (the data and the filters behind the chart) */
   id: string; key: string; F: Win; plot: Plot;
   /** the baseline of the x tick labels (their row; the X chip takes it), B + 14 by default */
   xBase?: number;
-  /** draws the svg for the window (with putSvg) and binds its dots; returns the centres of the dots it drew */
-  draw(z: Win, full: boolean): [number, number][];
+  /** EXEC-SMOOTH-SCATTER (opsi B, go 2026-12-14): for the window, puts the svg (putSvg) with only what a pointer, a keyboard
+      or a screen reader reaches (each dot a transparent target with its role, name and hint) and returns the picture the
+      canvas draws (`ink`, shared/smooth-scatter.ts) and the centres of the dots it drew */
+  draw(z: Win, full: boolean): { dots: [number, number][]; ink(k: Ink): void };
   /** how a value at the pointer reads on each axis (the hover chips) */
   fx(v: number): string; fy(v: number): string;
   /** the selected point's values (CHART_INTERACTIONS.md C6a opsi 2, the standard since the user 2026-12-13 "1A"): filled in
       ink, a dashed line from each axis stopping at it, its values held as chips while the pointer is away */
   sel?(): { x: number; y: number } | null;
 }
-/** draws a scatter for its stored window and binds the crosshair and the zoom (handoff v2 1A + 1B) */
+/** the dot a card's target names while the pointer is on it (`data-n` of its target): the canvas reads it to fade the others
+    (box.dataset.hot) */
+export function hotWire(box: HTMLElement, sel: string, key = 'n') {
+  box.querySelectorAll<SVGGElement>(':scope > svg ' + sel).forEach(g => {
+    g.addEventListener('mouseenter', () => { box.dataset.hot = g.dataset[key] || ''; smoothRepaint(box) });
+    g.addEventListener('mouseleave', () => { delete box.dataset.hot; smoothRepaint(box) });
+  });
+}
+/** draws a scatter for its stored window and binds the crosshair and the zoom (handoff v2 1A + 1B); the picture on a canvas
+    (opsi B: the grid moves with the dots, the numbers fade, the dots grow, a zoom glides 350 ms) */
 export function scatter(box: HTMLElement, cfg: ScatCfg): Win {
   const { F, plot: p } = cfg, z = scatterView(cfg.id, cfg.key, F);
   let ax: AxLayer | null = null, dots: [number, number][] = [];
-  /* opsi 2: the selected point's mark after each drawing and while the pointer is away: the ink dot under the hover layer,
-     its guides and chips in the hover layer (the pointer's crosshair takes their place while it is in the plot) */
+  const at = (v: { x: number; y: number }) => [p.L + ((v.x - z.x0) / (z.x1 - z.x0)) * (p.R - p.L), p.T + (1 - (v.y - z.y0) / (z.y1 - z.y0)) * (p.B - p.T)];
+  const inPlot = (X: number, Y: number) => X >= p.L - 0.5 && X <= p.R + 0.5 && Y >= p.T - 0.5 && Y <= p.B + 0.5;
+  /* opsi 2: the selected point in ink on the canvas; its guides and chips in the hover layer while the pointer is away (the
+     pointer's crosshair takes their place while it is in the plot) */
   const drawSel = () => {
-    const sv = box.querySelector(':scope > svg') as SVGSVGElement | null; sv?.querySelector(':scope > g.selo')?.remove(); ax?.hide();
-    const v = cfg.sel?.(); if (!sv || !v) return;
-    const X = p.L + ((v.x - z.x0) / (z.x1 - z.x0)) * (p.R - p.L), Y = p.T + (1 - (v.y - z.y0) / (z.y1 - z.y0)) * (p.B - p.T);
-    if (!(X >= p.L - 0.5 && X <= p.R + 0.5 && Y >= p.T - 0.5 && Y <= p.B + 0.5)) return;
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'selo'); g.setAttribute('pointer-events', 'none');
-    g.innerHTML = `<circle cx="${X}" cy="${Y}" r="5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/>`;
-    sv.insertBefore(g, sv.querySelector(':scope > g.axh'));      // under the hover layer (it stays drawn last)
+    ax?.hide();
+    const v = cfg.sel?.(); if (!v) return;
+    const [X, Y] = at(v); if (!inPlot(X, Y)) return;
     ax?.show({ lines: [[p.L, Y, X, Y], [X, Y, X, p.B]], chips: [{ ax: 'yl', x: p.L - 6, y: Y + 3.5, a: 'end', t: cfg.fy(v.y) }, { ax: 'x', x: X, y: cfg.xBase ?? p.B + 14, a: 'middle', t: cfg.fx(v.x) }] });
   };
   // `full`: the default view exactly (UD188: an axis stretched past the data is not it: the window's ticks, Reset's room)
-  const paint = () => { dots = cfg.draw(z, atAxis(z as never, F as never, 'x') && atAxis(z as never, F as never, 'y')); const sv = box.querySelector(':scope > svg') as SVGSVGElement | null;
-    ax = sv ? axHover(sv, [p.L, p.R]) : null; drawSel() };
+  const paint = () => {
+    const r = cfg.draw(z, atAxis(z as never, F as never, 'x') && atAxis(z as never, F as never, 'y')); dots = r.dots;
+    const sv = box.querySelector(':scope > svg') as SVGSVGElement | null;
+    if (sv) smoothDraw(box, sv, +(sv.getAttribute('width') || box.clientWidth), +(sv.getAttribute('height') || box.clientHeight), p, z, F, k => {
+      r.ink(k);
+      const v = cfg.sel?.(); if (!v) return; const [X, Y] = at(v);
+      if (inPlot(X, Y)) k.dot(X, Y, k.r(5), { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, tag: 'selo' });
+    });
+    ax = sv ? axHover(sv, [p.L, p.R]) : null; drawSel();
+  };
   paint();
   scatterZoom(box, {
-    z, F, plot: () => p, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null, paint, reset: W.zoom.reset,
+    z, F, plot: () => p, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null, paint, reset: W.zoom.reset, ease: EASE_MS,
     hover: (mx, my) => {
       const vx = z.x0 + ((mx - p.L) / (p.R - p.L)) * (z.x1 - z.x0), vy = z.y0 + ((p.B - my) / (p.B - p.T)) * (z.y1 - z.y0);
       ax?.show({ lines: [[mx, p.T, mx, p.B], [p.L, my, p.R, my]], chips: [{ ax: 'yl', x: p.L - 6, y: my + 3.5, a: 'end', t: cfg.fy(vy) }, { ax: 'x', x: mx, y: cfg.xBase ?? p.B + 14, a: 'middle', t: cfg.fx(vx) }] });

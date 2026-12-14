@@ -107,8 +107,9 @@ await step('OR-1 Momentum corners follow the shorter horizon', async () => {
   await card.locator('[data-sel=y]').selectOption('1M'); await settle();
   const foot = await card.locator('[data-foot]').textContent();
   must(/bottom right = turning up/.test(foot), `foot reads "${foot}"`);
-  const tl = await page.evaluate(() => [...document.querySelectorAll('[data-card=mmCard] text.qd')].map(t => [t.textContent, +t.getAttribute('x'), +t.getAttribute('y')]));
-  for (const [t, x, y] of tl) { if (t === 'Turning up') must(x > 200 && y > 100, 'Turning up drawn top left with X = 1W'); }
+  // the names are on the canvas (EXEC-SMOOTH-SCATTER): read from what it drew, in the chart's px
+  const tl = await page.evaluate(() => document.querySelector('[data-card=mmCard] .ovx-cv').__drawn.texts.filter(t => t.tag === 'qd').map(t => [t.t, t.x, t.y]));
+  for (const [t, x, y] of tl) { if (t.toLowerCase() === 'turning up') must(x > 200 && y > 100, 'Turning up drawn top left with X = 1W'); }
 });
 await step('OR-3 a long Custom range of the weekly heatmap opens on its newest week', async () => {
   await open(1440); await tab('rs');
@@ -253,7 +254,8 @@ await step('RP-4 every row of the pair matrix and the top 7 pairs show at 1440 a
 });
 await step('RP-5 the stock quadrant\'s names are drawn over its dots', async () => {
   await open(1440); await tab('rot');
-  const order = await page.evaluate(() => { const k = [...document.querySelectorAll('[data-card=rotC] svg > *')]; return [k.findIndex(e => e.matches('text.qn')), k.map((e, i) => e.matches('g.dt') ? i : -1).filter(i => i >= 0).pop()] });
+  // the order the canvas drew them in (EXEC-SMOOTH-SCATTER: host.__drawn, seq)
+  const order = await page.evaluate(() => { const D = document.querySelector('[data-card=rotC] .qdp').__drawn; return [Math.min(...D.texts.filter(t => t.tag === 'qn').map(t => t.seq)), Math.max(...D.dots.filter(d => d.tag === 'dt').map(d => d.seq))] });
   must(order[0] > order[1], `names at ${order[0]}, last dot at ${order[1]}`);
 });
 await step('RP-7 RP-8 Correlation keeps its order whatever the hidden spread period; a Δ beta dash says why', async () => {
