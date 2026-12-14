@@ -362,12 +362,15 @@ await step('C1 a column head adds its column (T9 multiple, UI-ENHANCE-BATCH 8): 
   v = await vals();
   const g2 = v.map(x => (x === '—' ? 9 : x.startsWith('Yield') ? 1 : /premium|discount/.test(x) ? 2 : 3));
   must(g2.every((x, i) => !i || x >= g2[i - 1]), `blanks not last when reversed: ${g2.join('')}`);
-  // another head adds a second key (the keyboard too): both marked with their rank, the order named, Clear sort shown
+  // another head adds a second key (the keyboard too): both marked with their rank, the order named, Clear sort shown; both
+  // columns count by their ranks (UD250), so the rows move
+  const before2 = await firstTickers(40);
   await page.focus('#tb th[data-sort="tk"]'); await page.keyboard.press('Enter'); await settle();
   must(await page.getAttribute('#tb th[data-sort="tk"]', 'aria-sort') === 'ascending' && await page.getAttribute(th, 'aria-sort') === 'ascending', 'the keyboard sort did not add a second key');
   const marks = await page.evaluate(() => ['rmk', 'tk'].map(k => document.querySelector(`#tb th[data-sort="${k}"] .arr`)?.textContent));
   must(marks[0] === ' ▲1' && marks[1] === ' ▲2', 'the two keys are not ranked: ' + JSON.stringify(marks));
-  must(/^Sorted by Remarks ↑, then Stock ↑ · Clear sort$/.test(sp(await page.locator('#snote').textContent())), 'the order is not named: ' + await page.locator('#snote').textContent());
+  must((await firstTickers(40)).join() !== before2.join(), 'the second key did not move the rows (UD250)');
+  must(/^Ranked by Remarks ↑ \+ Stock ↑ · Clear sort$/.test(sp(await page.locator('#snote').textContent())), 'the order is not named: ' + await page.locator('#snote').textContent());
   await page.click('#snote [data-act="clear-sort"]'); await settle();
   await page.click('#tb th[data-sort="tk"]'); await settle();
   const tks = await firstTickers(40); must(tks.every((t, i) => !i || t >= tks[i - 1]), `not by ticker: ${tks}`);

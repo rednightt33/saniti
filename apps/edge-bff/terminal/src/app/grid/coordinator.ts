@@ -10,8 +10,8 @@
    without one to a life); timers are timeouts and animation frames, which a life does not clear.
    Step 1.5: the grid is part of a saved layout (layoutGrid.ts; app/layouts.ts through labHooks.layoutGrid).
    The user's go of 2026-12-14 evening: the borders between charts are dragged (UD247, kept per arrangement), every chart
-   starts loading at once (ERRORS M703: charts 2-4 waited for chart 1's draw), "Main" is a badge (UD246), and the toolbar's
-   Session lines switch acts on the selected chart (UD249 2B, ERRORS M702). */
+   starts loading at once (ERRORS M703: charts 2-4 waited for chart 1's draw), "Main" is a badge (UD246); each chart's Session
+   lines switch is in its own legend line (UD251, app/chart.ts legendSessionSwitch; the toolbar has none). */
 import { store } from '../context';
 import { followTab, symbolNow } from '../tab';
 import { applyState, snapshotOf } from '../layouts';
@@ -21,7 +21,6 @@ import type { LayoutGridHook } from '../labHooks';
 import { gridOf, openGrid } from './layoutGrid';
 import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragShares, icon, type Arrangement, type Cell, type Sizes } from './arrange';
 import { cellSpace } from './cell';
-import { sessionPillEl } from '../chart';
 import { edge } from '../../../../shared/edge-session';
 import { intervalBox, opensInterval, TF_LIST } from './interval';
 
@@ -149,9 +148,10 @@ export function startGrid() {
       if (st.textContent !== css) st.textContent = css });
   }
   function labels() {
-    /* UD246: "Main" is a badge, white on black, before the date (the legend line's first <b>, flow.ts) */
+    /* UD246: "Main" is a badge, white on black, before the date (the legend line's first <b>, flow.ts); no halo (UD251: the
+       legend's white halo, terminal.css .flow-tip, made the white letters glow) */
     const t = S.main?.SYMBOL || '', css = count(arr()) > 1 && t ? `#flowTip::before{content:"${t}  ${TFL[tfOf(0)] || ''}";font-weight:600;color:var(--text);margin-right:8px;white-space:pre}`
-      + '#flowTip>b:first-child::before{content:"Main";display:inline-block;margin-right:8px;padding:0 5px;border-radius:3px;background:var(--text);color:var(--surface,#fff);font-size:10.5px;font-weight:600;line-height:16px;vertical-align:1px}' : '';
+      + '#flowTip>b:first-child::before{content:"Main";display:inline-block;margin-right:8px;padding:0 5px;border-radius:3px;background:var(--text);color:var(--surface,#fff);font-size:10.5px;font-weight:600;line-height:16px;vertical-align:1px;text-shadow:none}' : '';
     if (mainLabel.textContent !== css) mainLabel.textContent = css;
   }
   const loop = () => { if (ctl.signal.aborted) return; try { place() } catch (e) { console.error('Terminal grid: place', e) } requestAnimationFrame(loop) };
@@ -162,7 +162,7 @@ export function startGrid() {
     for (const fr of S.frames) { if (!fr || fr.f.style.display === 'none' || (fr.f.style.pointerEvents !== 'auto' && !modal[fr.k])) continue;
       try { if (popupOpen(fr.f.contentDocument!)) { up = true; break } } catch { /* loading */ } }
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);
-    if (S.active) mirror(); sessionSwitch(); legends(); labels(); watch(); hook(); layoutTick();
+    if (S.active) mirror(); labels(); watch(); hook(); layoutTick();
     setTimeout(tick, 250) };
   setTimeout(tick, 250);
   /* the pointer over another chart's cell: its frame takes it (and gives it back over its empty area) */
@@ -206,31 +206,6 @@ export function startGrid() {
     document.querySelectorAll<HTMLElement>('#timeframeGroup button').forEach(b => { const onIt = b.dataset.timeframe === tf; if (b.classList.contains('active') !== onIt) { b.classList.toggle('active', onIt); b.setAttribute('aria-pressed', String(onIt)) } });
     for (const g of ['styleGroup', 'modeGroup']) { const mine = document.querySelectorAll(`#${g} button`), theirs = d?.querySelectorAll(`#${g} button`) || [] as any;
       mine.forEach((b, i) => { const onIt = theirs[i] ? theirs[i].classList.contains('active') : b.classList.contains('active'); if (b.classList.contains('active') !== onIt) b.classList.toggle('active', onIt) }) }
-  }
-  /* UD249 2B, ERRORS M702 (the user 2026-12-14: "Bagaimana sih bisa menghilangkan session break? Di panel chart sebelah
-     kanan"): the toolbar's Session lines switch acts on the selected chart. Chart 1 selected: its own switch (app/chart.ts,
-     an intraday chart only); chart 2-4 selected: a switch of the grid's in the same place, while that chart has session
-     lines (intraday), and chart 1's own is hidden meanwhile */
-  function sessionSwitch() {
-    const own = $('#sessionPill'), sl = S.active ? (ctxOf(S.active) as any)?.sessionLines : null;
-    let mine = document.getElementById('mcSessionPill');
-    if (!sl) { mine?.remove(); if (own && own.hidden) own.hidden = false; return }
-    if (own && !own.hidden) own.hidden = true;
-    if (!mine) {
-      const search = $('#symSearch'); if (!search) return;
-      mine = sessionPillEl('mcSessionPill', 'mcTglSession', sl.on()); search.before(mine);
-      const box = mine.querySelector('input') as HTMLInputElement;
-      box.addEventListener('change', () => { gestureAt = Date.now(); (ctxOf(S.active) as any)?.sessionLines?.set(box.checked) });
-    }
-    const box = mine.querySelector('input') as HTMLInputElement; if (box.checked !== sl.on()) box.checked = sl.on();
-  }
-  /* a legend line drawn before several charts were shown (or after one is shown again: one arrangement, a maximised
-     chart, a phone) is drawn again, so its own switch comes or goes (UD249 2B) */
-  let multiWas: boolean | null = null;
-  (window as any).__mcShown = () => shown().length;          // a chart frame asks it (index.ts labHooks.multi)
-  function legends() {
-    const now = shown().length > 1; if (now === multiWas) return; multiWas = now;
-    for (const k of [0, 1, 2, 3]) { const c = ctxOf(k) as any; try { c?.repaintTip?.() } catch { /* a chart being built */ } }
   }
   /** the main chart's toolbar as its own build drew it (a new build of the page draws it again) */
   const unmirror = () => { const t = S.main?.SYMBOL; if (!t) return; const st = $('#symText'), pill = $('#symbolPill .tk-pill');
@@ -424,6 +399,5 @@ export function startGrid() {
     life(ctx: Ctx) { S.main = ctx; ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook() },
     state:S, ctxOf, tfOf, symOf, select, setTf, open, close, layout,
     /** how many charts are shown now (one on a phone, with one arrangement or with a chart maximised) */
-    shownCount:() => shown().length,
   };
 }

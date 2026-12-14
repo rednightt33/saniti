@@ -2,7 +2,7 @@
    expand window's table): the design system's .tbl (36 px rows, sticky header, right-aligned tabular numbers, selected
    row tr.on), the header sort of every EDGE table (shared/table-sort.ts, UI_TABLES_LAYOUT.md T9, EXEC-UI-CONSISTENCY 1A:
    click, Enter or Space; multiple: first descending for numbers, ascending for text, again reverses, a third time
-   removes; up to three keys, LB-I56; the mark ▼/▲ with its rank, the note "Sorted by … · Clear sort" while a sort is
+   removes; up to three keys, LB-I56; the mark ▼/▲ with its rank, the note "Ranked by … · Clear sort" while a sort is
    chosen), a search, and the rows windowed (PAGE_PERFORMANCE rule
    4: the rows in view and a margin are drawn, the scroll height and the column widths kept; a selection or a sort never
    replaces the table element, rule 3).
@@ -159,7 +159,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     const ks = keys(), cur = current(); shown = cur.length ? multiSort(f, cur, get) : f;
     empty.hidden = shown.length > 0; empty.textContent = q ? W.noMatch(q) : o.empty;
     // the header's marks (the chosen order, else the table's own: C1207-E08, T9 "the table's default order shows its mark
-    // from the start") and, while a sort is chosen, the note "Sorted by … · Clear sort" (T9: the order is named with two
+    // from the start") and, while a sort is chosen, the note "Ranked by … · Clear sort" (T9: the order is named with two
     // keys or more, D-18); an own order by a key with no column names it
     host.querySelectorAll<HTMLElement>('th.sort').forEach(th => {
       const i = cur.findIndex(x => x.k === th.dataset.k), on = i >= 0;

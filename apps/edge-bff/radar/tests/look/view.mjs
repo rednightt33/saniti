@@ -134,7 +134,7 @@ await step('Met: All = Fully met + Partly met, each shows only its rows', async 
 });
 
 /* ---------- the column-head sort ---------- */
-await step('sort (T9, multiple): click sorts by the measure, again reverses, a third time removes; ▼1 ▼2 marks; Sorted by … · Clear sort', async () => {
+await step('sort (T9, multiple): click sorts by the measure, again reverses, a third time removes; ▼1 ▼2 marks; Ranked by … · Clear sort', async () => {
   await open(1440, '#/filter/S1');
   const vals = k => page.evaluate(k => { const ths = [...document.querySelectorAll('#tb thead th')], i = ths.findIndex(t => t.dataset.k === k); return [...document.querySelectorAll('#tb tbody tr[data-s]:not(.nm)')].map(r => r.children[i].textContent.trim()) }, k);
   const n = s => s === '—' ? null : parseFloat(s.replace(/−/g, '-').replace(/[^0-9.-]/g, ''));
@@ -149,7 +149,7 @@ await step('sort (T9, multiple): click sorts by the measure, again reverses, a t
   must(v.every((x, i) => !i || v[i - 1] <= x), `not ascending: ${v.slice(0, 6)}`);
   await page.click('#tb th[data-k=o3]'); await settle();
   const two = await page.evaluate(() => [document.querySelector('#tb th[data-k=o1] .sk')?.textContent, document.querySelector('#tb th[data-k=o3] .sk')?.textContent, document.querySelector('.ct-head .mss')?.textContent.trim()]);
-  must(two[0] === ' ▲1' && two[1] === ' ▼2' && /^Sorted by .+ ↑, then .+ ↓ · Clear sort$/.test(two[2]), `levels ${JSON.stringify(two)}`);
+  must(two[0] === ' ▲1' && two[1] === ' ▼2' && /^Ranked by .+ ↑ \+ .+ ↓ · Clear sort$/.test(two[2]), `levels ${JSON.stringify(two)}`);
   await page.click('#tb th[data-k=o1]'); await settle();
   must(!(await page.locator('#tb th[data-k=o1] .sk').count()), 'a third click did not remove the level');
   must((await page.locator('.ct-head .mss').textContent()).trim() === 'Clear sort', 'one key left: the line should read Clear sort alone (T9)');

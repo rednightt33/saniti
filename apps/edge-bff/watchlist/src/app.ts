@@ -143,7 +143,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     SLAB[k] = label;
     return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}" tabindex="0"><span class="thl">${esc(label)}${unit ? ` <small>${unit}</small>` : ''}${on ? `<span class="arr">${mk}</span>` : ''}</span></th>`;
   }
-  /** T9 as the Leaderboard's tables: "Sorted by 1D ↓, then Stock ↑ · Clear sort" with two keys or more, "Clear sort" alone
+  /** T9 as the Leaderboard's tables: "Ranked by 1D ↓ + Stock ↑ · Clear sort" with two keys or more, "Clear sort" alone
       with one (its header mark names it), "In list order" with none */
   function sortLine() {
     if (!TSORT.length) return 'In <b>list order</b>';

@@ -342,7 +342,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:1px solid 
    the pointer through (a crosshair over it); the switch takes it */
 .flow-tip .lg-chg{font-weight:500}
 .flow-tip .lg-chg.flat{color:var(--text-2)}
-.flow-tip .lg-ses{display:inline-flex;align-items:center;gap:5px;margin-left:10px;vertical-align:-4px;pointer-events:auto;cursor:pointer;color:var(--text-2);text-shadow:none}
+.flow-tip .lg-ses{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:-4px;pointer-events:auto;cursor:pointer;color:var(--text-2);text-shadow:none}
 .flow-tip .lg-ses .toggle{--w:26px;--h:15px;--pad:2px}
 
 @media(max-width:1400px){.side.left{display:block}.workspace{--left-w:268px}.workspace.left-collapsed{--left-w:44px}}
@@ -584,8 +584,6 @@ body{font-variant-numeric:tabular-nums}
 .mk-search{margin-left:auto;flex:0 1 210px;min-width:40px;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-3);font-size:12.5px;text-align:left}
 .mk-search span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* EXEC-TERMINAL-SESSION-TOGGLE: the Session lines pill (intraday only) sits right before Search markets, at the bar's right */
-.ses-pill{margin-left:auto;flex:none;white-space:nowrap}
-.ses-pill + .mk-search{margin-left:4px}                    /* with the bar's 4 px gap: 8 px between the two */
 .mk-search kbd{flex:none;font:500 11px var(--sans);color:var(--text-3);padding:2px 5px;border:1px solid var(--border);border-radius:5px;background:var(--hover)}
 .mk-search:hover{background:var(--hover);color:var(--text-2)}
 /* symbol search dialog — structure and behaviour follow the EDGE "Search markets" dialog */
@@ -1650,10 +1648,6 @@ html.fit .chart-legend .ind-row{min-height:24px}
 .tvbar.tb-fit2 .symbol-pill{padding:0 8px}
 .tvbar.tb-fit2 .lay-btn{max-width:84px;padding:0 6px}
 .tvbar.tb-fit2 .seg-pill button{padding:0 7px}
-.ses-pill .pt-ico{display:none;flex:none;color:var(--text-2)}
-.tvbar.tb-fit3 .ses-pill{gap:6px;padding:0 5px 0 8px}
-.tvbar.tb-fit3 .ses-pill .pt-ico{display:block}
-.tvbar.tb-fit3 .ses-pill .pt-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tvbar.tb-fit4 .timeframes button{padding:0 5px}
 /* C1207-J03: the bar's controls keep their own width; only the search box gives way (to its icon). A button that could
    shrink lost the width its semibold label keeps (data-text) while the bar was full and took it back when its window

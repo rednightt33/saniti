@@ -18,11 +18,6 @@ export interface LayoutGridHook {
       One listener: a build of the page sets it and takes it away when it ends (null) */
   watch(fn: ((byUser: boolean) => void) | null): void;
 }
-export const labHooks: { boot?: () => void; life?: (ctx: Ctx) => void; cell?: () => boolean; layoutGrid?: LayoutGridHook;
-  /** several charts are shown (a chart frame, or the main page with a grid of two or more): each legend line then has its
-      own Session lines switch (UD249 2B) */
-  multi?: () => boolean } = {};
-/** the page is one of several charts shown (lab build only) */
-export const inMulti = () => !!labHooks.multi?.();
+export const labHooks: { boot?: () => void; life?: (ctx: Ctx) => void; cell?: () => boolean; layoutGrid?: LayoutGridHook } = {};
 /** the page is chart 2, 3 or 4 of a multi-chart Terminal (lab build only) */
 export const inCell = () => !!labHooks.cell?.();
