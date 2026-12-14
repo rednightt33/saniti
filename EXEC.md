@@ -8327,6 +8327,9 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
   (kunci file harian memuat isi `stock_traded_value_20d`); halaman: "Value traded" di Market map memakai nilai itu,
   nonaktif dengan alasan di file lama; tes publisher 27, halaman 161, langkah look XW-17 dan XW-1..16 lulus. Penerapan:
   migrasi 004 → 005 → job backfill Feature 08 (update besar) → upload publisher; urutan dan waktunya menunggu MC12.
+  CI menangkap dua bagian M5-3 yang tertinggal (diperbaiki di branch, belum pernah di-deploy): tes bentuk file halaman
+  Sector (`sector/tests/api.test.ts`, `801415617`) dan contoh publik halaman Sector yang belum menyalin `value_20d`
+  (`app/examples.py` `SECTOR_STOCK_KEYS`; tanpa itu "Value traded" di contoh tamu selalu nonaktif; `09c7d362b`).
 - M5-4 dibangun (branch, belum di-deploy): publisher menulis file xsection `mcap` (market cap tiap saham di tanggal pasar
   terbaru dari `stock_market_cap`, plus free float terakhir; dilewati selama fungsi itu belum ada, jadi publisher bisa
   di-upload sebelum migrasi 004); screener-worker membaca file itu bila publikasi memuatnya (`OPTIONAL_FILES`) dan
