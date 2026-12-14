@@ -22455,6 +22455,31 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI dan halaman Backtest",
+   "key": "errors/M701",
+   "finding_id": "M701",
+   "title": "CI edge-bff red on main f31f9da9: the Backtest page imported the table module before the storage module",
+   "finding": "ERRORS M701 symptom: tests/test_example_storage.py::test_every_view_only_page_holds_its_storage_in_memory_before_any_other_module_runs failed on main f31f9da9 (run 49270510658): 'backtest: ../../shared/example-storage.ts must be the first module request (after @edge-lab), not [../../shared/table-rove.ts]'; the red was unseen through two beta deploys because every Backend tests run on main between 6ea0647b and f31f9da9 was cancelled by the next push.",
+   "errors": [
+    "M701"
+   ],
+   "fix_commits": [
+    "f7810405"
+   ],
+   "fix_note": "apps/edge-bff/backtest/src/main.ts: example-storage.ts first after @edge-lab, then table-rove.ts",
+   "author_test": "tests/test_example_storage.py and tests/test_table_rove.py 6 passed; the Backtest page vitest 134 passed after its build",
+   "recheck_action": "Run tests/test_example_storage.py and tests/test_table_rove.py; read every page entry that imports both modules; on the beta, open the Backtest page as a guest example and check that it keeps nothing in localStorage; read the next completed Backend tests run on main (not a cancelled one).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M701"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
    "runs_on": "beta",
    "status": "waiting",
