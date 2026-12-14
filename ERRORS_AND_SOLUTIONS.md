@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405` on the session branch, not deployed; tested by its author only)
+### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`); tested by its author only)
 
 - **Symptom:** "Backend tests" job edge-bff on `main` `f31f9da9` (run 49270510658, job 151587437293) and on the session
   branch (run 49270015452): `tests/test_example_storage.py::test_every_view_only_page_holds_its_storage_in_memory_before_any_other_module_runs`
@@ -9003,7 +9003,7 @@ in its staleness check.
   134 passed after its build. For (2): the CI report after a deploy names the last *completed* run of each workflow on the
   deployed commit or before it, and a cancelled one is reported as "not run", never as "not red" (this session's reading
   rule; a change of the workflow is the user's, AGENTS "Deploys").
-- **Status:** fixed in `f7810405` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M701`.
+- **Status:** fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`, edge-bff `e99d6c80`; the bundle holds the storage module first); tested by its author only; RECHECK row `errors/M701`.
 - **Lesson for new data:** none.
 
 ### M700 — Sector Analysis: the "Sector" column of the five Breadth windows did not sort (found 2026-12-14 while building UD242 A; fixed in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M696 until the merge of `main` `bae39177` on 2026-12-14)

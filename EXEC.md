@@ -20405,7 +20405,8 @@ deploy ditanyakan terpisah dengan konteks (F6).
     15m dengan kondisi harian: 200. Penolakan dengan field-nya: kondisi di bawah timeframe definisi INVALID_CONDITION,
     `2h` METRIC_UNAVAILABLE, `hourly` INVALID_CONDITION, kondisi Flow di 15m INVALID_CONDITION.
   - Ditemukan saat itu: CI `main` `f31f9da9` merah (ERRORS M701, urutan modul halaman Backtest dari `27600ed6`, diperbaiki
-    di cabang `f7810405`, belum deploy; dan M611 kambuh, UD208 masih terbuka).
+    di `f7810405`, di beta sejak 2026-12-14 (`01c011ad`, edge-bff `e99d6c80`; user: "Ok"); dan M611 kambuh, UD208 masih
+    terbuka).
 - F6 (deploy, tiap langkah dengan go user):
   - Langkah 1 selesai 2026-12-10 (user: "ok boleh"; RAILWAY_CHANGELOG 2026-12-10 "F6 step 1"): terminal-api `c20f7474`
     dan terminal-publisher `39bf531a` dari `1e0039da`, Run Now membangun keempat berkas intraday (5m, 15m, 1h, 4h; 908

@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `01c011ad`: ERRORS M701 (the Backtest page's module order) and the EXEC-MULTI-TIMEFRAME F5 records; the live site unchanged
+
+- **The user's words (2026-12-14):** "Ok", to the push of two commits to `main` asked with context (the fix of M701 in
+  the Backtest page, the F5 checks and records; edge-bff of the beta only, the live site untouched; rollback `e80f1fb9`).
+- **Before:** `main` `f31f9da9` (the beta's edge-bff `e80f1fb9` SUCCESS on `469b4761`; its push of `f31f9da9` SKIPPED);
+  no deployment waiting or building (edge-bff, screener-worker). CI of `f31f9da9`: "Backend tests" red on two tests
+  (M701; M611's fifth red), the other workflows green.
+- **Order:** **`main` `f31f9da9` → `01c011ad`** (fast-forward, 11:49 UTC): **`edge-bff` (the beta) `e99d6c80`** SUCCESS
+  11:49 UTC (rollback `e80f1fb9`, commit `469b4761`). SKIPPED: screener-worker `d8d28032`, market-ai-orc `ae5dd8f5`,
+  telegram-monitor `e5bb499a`. No deployment on backtest-worker, terminal-api, terminal-publisher, edge-bff-live.
+- **Checks:** the beta `/version` `01c011ad`, `/ready` 200; its Backtest bundle (`index-DIrGOA6Y.js`) holds the storage
+  module's code before the table module's (`edge-auth-monitor-theme` at byte 3,875, `data-rove` at 4,690). The live site
+  `/version` `37ef9a05`.
+- **What the beta shows:** nothing new to the eye (the two modules' order only).
+- **Rollback:** redeploy edge-bff `e80f1fb9` (commit `469b4761`).
+
 ## 2026-12-14 — The beta on `469b4761`: a saved Terminal layout holds the multi-chart grid (EXEC-TERMINAL-MULTICHART 1.5, lab, admin); the live site unchanged
 
 - **The user's words (2026-12-14):** "go, push ke main dan deploy ke beta" (asked with context: four commits, edge-bff of
