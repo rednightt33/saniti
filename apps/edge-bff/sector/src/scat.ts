@@ -7,8 +7,8 @@ import { keepFocus } from './morph.ts';
 import * as M from './model.ts';
 import { W } from './words.ts';
 import { tipHide } from './ui.ts';
-import { atAxis, axHover, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, EASE_MS, type AxLayer, type Plot, type Win } from '../../shared/chart-zoom.ts';
-import { smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
+import { atAxis, axHover, isFullWin, scatterView, scatterZoom, stepDecimals, viewMoving, winTicks, EASE_MS, type AxLayer, type Plot, type Win } from '../../shared/chart-zoom.ts';
+import { onCanvas, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 export type { Ink };
 
 export type { Win };
@@ -32,7 +32,9 @@ export function putSvg(box: HTMLElement, svg: string): SVGSVGElement {
      chart draws it once more when the view settles (scatter: 'glideend', 'dragend'). Made new every frame, it cost a slower
      machine 33-67 ms frames */
   const cur = box.querySelector(':scope > svg') as SVGSVGElement | null;
-  if (cur && (box.dataset.glide || box.dataset.drag)) { (box as any).__svgLate = true; return cur }
+  /* only where the picture is a canvas: a date chart's svg is its picture and is drawn every frame (M704: the Pair ratio and
+     Breadth vs price charts did not follow a zoom when it was kept) */
+  if (cur && onCanvas(box) && viewMoving(box)) { (box as any).__svgLate = true; return cur }
   (box as any).__svgLate = false;
   box.classList.remove('hv'); delete box.dataset.hot; tipHide();         // and its hint: the next move over a dot shows the new one
   // SECTOR-QA-20261214 (J-05): a dot or tile focused by the keyboard stays focused in the new picture (morph.ts keepFocus)

@@ -99,6 +99,8 @@ interface Layer {
   chips: Map<object, { x: number; y: number; width: number; height: number; ax: string }[]>; boxes: { a: 'x' | 'y'; k: string; x0: number; y0: number; x1: number; y1: number }[]; hidSig: string;
 }
 const LAYERS = new WeakMap<HTMLElement, Layer>();
+/** the host's picture is a canvas of this module (its svg is then an overlay of hit targets and the hover layer only) */
+export const onCanvas = (host: HTMLElement) => { const L = LAYERS.get(host); return !!L && L.cv.parentElement === host };
 
 /** the canvas of a host, made once and sized to (W, H) at the device's pixel ratio; placed at (left, top) in the host */
 function layerOf(host: HTMLElement, W: number, H: number, left: number, top: number): Layer {
