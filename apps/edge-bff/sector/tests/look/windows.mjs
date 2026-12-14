@@ -264,7 +264,7 @@ if (FIXTURE) await step('XW-14 at the production\'s size a pick or a hover answe
   await closeWin(); await tab('br'); await win('brH'); await settle(800);
   await meas('Breadth vs price: compare sector', '.xvw .xv-lb tbody tr:nth-child(2)', 250, { ctrl: true });
   await meas('Breadth vs price: a period', '.xvw [data-rail=p] button[data-v="1Y"]', 250);
-  /* SECTOR-QA-20261214 J-01, J-02 (ERRORS M690): the Breadth tab's cards redraw together; a chip within 250 ms, a view toggle
+  /* SECTOR-QA-20261214 J-01, J-02 (ERRORS M692): the Breadth tab's cards redraw together; a chip within 250 ms, a view toggle
      within 100 ms, and the Distance to EMA card makes only the rows in view (rule 4) */
   await closeWin(); await settle(800);
   await meas('Breadth vs price card: EMA200', '[data-card=brH] [data-seg=m] button[data-v="200"]', 250);

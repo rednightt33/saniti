@@ -174,7 +174,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   stocks, the largest sector 107, `?perIndustry=35`; the production 862): click to the next frame, a pick or a hover 5-34 ms
   (budget 100), a period, a horizon or a compared sector 7-65 ms (budget 250; Momentum with five sectors compared, Relative
   return, Rotation map, Breadth vs price). The beta runs this code since 2026-12-13 (`4b3f1fa7`).
-- **Sector Analysis cards (SECTOR-QA-20261214, 2026-12-14; ERRORS M690): a defect found and fixed on the branch.** The
+- **Sector Analysis cards (SECTOR-QA-20261214, 2026-12-14; ERRORS M692): a defect found and fixed on the branch.** The
   cards wrote their markup whole on every drawing, and a Breadth chip redraws the tab's cards, among them "Distance to EMA"
   with all 957 stock rows (8,632 nodes): Breadth vs price chips 85-327 ms (budget 250), the Breadth table's view toggle
   87-146 ms (budget 100). Now a drawing keeps the nodes on screen (`sector/src/morph.ts`, rule 3) and that card makes only the
