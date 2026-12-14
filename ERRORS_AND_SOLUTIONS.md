@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` on the branch (the CI job and the guard), tested by its author only; nine other services OPEN, asked as MC9)
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`), tested by its author only; nine other services OPEN, asked as MC9)
 
 - **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
   new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"
@@ -9001,7 +9001,7 @@ in its staleness check.
   deleted services; nine active ones OPEN as MC9); the list may only shrink. Shown by mutation: with the job's
   working-directory changed, the guard fails naming `apps/idx-price-cron`. Limit: a folder counts as run when one pytest
   step runs in it, not every file (feature-04-worker runs one file).
-- **Status:** idx-price-cron FIXED in `59820057` on the branch (tested by its author only; Backend tests run 49230916125:
+- **Status:** idx-price-cron FIXED in `59820057`, on `main` since 2026-12-14 (`f164af81`) (tested by its author only; Backend tests run 49230916125:
   job idx-price-cron green, 69 + 7 passed, the database tests not skipped); the nine
   other services OPEN (MC9).
 - **Lesson:** a new loader's tests are put in CI in the same commit as the loader.
@@ -9027,7 +9027,8 @@ in its staleness check.
   agree within 10 % is a spike and fails too (the BNII quarter); a failing year also blocks an older year's free float.
   Second dry run `848373fa`: 807 stocks, 1,326,848 market-cap and 1,140,190 free-float rows, 9,580 days of 57 stocks
   left NULL, 4 stocks with no passing period (BBRM, MNCN, SMMA, VKTR). Tests `verification/mcap/test_m3_history_job.py`.
-- **Status:** FIXED in the job before the write (EXEC-MCAP M3, waiting for the user's go). Tested by its author only.
+- **Status:** FIXED in the job before the write; the history written 2026-12-14 (job `bf15dd50`, EXEC-MCAP M3, the user's
+  "MC5 go sekarang"). Tested by its author only.
 - **Lesson (Part D):** a figure derived from a source's series is checked against the same figure the source publishes,
   period by period, before it is stored; "no value" is stored rather than an unchecked one.
 

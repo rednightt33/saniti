@@ -1,5 +1,22 @@
 # Railway changelog
 
+## 2026-12-14 — EXEC-MCAP M2: idx-price-cron and idx-price-recovery-cron store market cap and free float daily, telegram-monitor shows them; the beta on `f164af81` (no code change for it); the live site unchanged
+
+- **The user's words (2026-12-14 ±15:40 WIB):** "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data
+  update setiap hari." (EXEC.md EXEC-MCAP, register MC6; the push and its services were named in MC6 before).
+- **Before:** `main` `b65ad665` (the beta's edge-bff `9754d6b4` on it); no deployment waiting or building
+  (`railway deployment list` of idx-price-cron, idx-price-recovery-cron, telegram-monitor, edge-bff, screener-worker,
+  terminal-api); CI of `f164af81` green on the session branch (Backend tests 49232697171 incl. the new job idx-price-cron,
+  look-ahead gate, generated files, record statuses).
+- **Order:** **`main` `b65ad665` → `f164af81`** (fast-forward, 08:41 UTC): **idx-price-cron `a787f2d9`** (rollback
+  `88beac62`), **idx-price-recovery-cron `49a24c97`** (rollback `061cc369`), **telegram-monitor `bf6b79e8`** (rollback
+  `1b16d2de`) and **`edge-bff` (the beta) `e8bfa1b0`** (rollback `9754d6b4`, `b65ad665`; only a test file of its folder
+  changed) SUCCESS 08:41-08:42 UTC, each on commit `f164af81`. Cron services: the next scheduled run (idx-price-cron
+  17:00 WIB today) uses the new code; the schedules are unchanged (`0 10 * * *`, `0 23 * * *`).
+- **Checks:** the beta `/version` `f164af81`, `/ready` 200; the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing now (the new columns are read by no live code; M5 asks before it changes a page).
+- **Next:** the first daily run with market cap (17:00 WIB) is read back by the session's 17:25 WIB check.
+
 ## 2026-12-14 — The beta on `cba2de41`: the countdown label sized as TradingView's, and edge-bff fills its page-file caches at start (UD234); the live site unchanged
 
 - **The user's words (2026-12-14 ±10:15 WIB):** "2 ya / jalankan sama label yang tadi sudah di benarkan / push to main once
