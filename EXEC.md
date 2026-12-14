@@ -22447,7 +22447,25 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     (bukan angka akurasi): bentuk umumnya terbaca; kelas kesalahan yang sama dengan flag tampak lagi (titik di sumbu
     candle yang melonjak), dan neckline H&S yang sangat curam.
   - Daftar cek: `feature/chart-patterns-reversal` (`to_check`).
-- **Berikutnya (jalur A):** hasil putaran 1; keluarga konsolidasi (triangle, rectangle, wedge, pennant) lalu cup; satu
-  putaran gabungan; ujian akhir.
+- **1.6-1.8 Putaran 1 selesai (2026-12-14, Workflow `wf_93f5d2d3-487`: 8 agent, 0 gagal; juri `judge.ts`).** Set latihan,
+  profil longgar, 200 kandidat flag dengan breakout + 12 jebakan + 12 kontrol:
+  - Verifikator: 12 dari 12 jebakan ditolak oleh keduanya; kontrol sintetis diterima 19 dari 24 suara; dua verifikator
+    sama pada 188 dari 200 kandidat, berlawanan pada 2 (kappa 0,59).
+  - **Ketepatan mesin (profil longgar): 4 dari 200 layak menurut kedua verifikator (2%), 15 sengketa, 181 tidak layak.**
+    Bullish 4 layak + 12 sengketa dari 100; bearish 0 layak + 3 sengketa dari 100. Kandidat yang juga lolos ambang
+    `FLAG_V0` (dihitung dari sidik jari): 29, di antaranya 1 layak, 8 sengketa, 20 tidak layak.
+  - Alasan menolak (jumlah suara): saluran tidak sejajar, yaitu menyempit atau melebar (318); tiang bukan gerak tajam
+    (234); konsolidasi terlalu besar atau lama dibanding tiang (230); breakout tipis, candle terakhir hanya menyentuh garis
+    (186); garis tidak di puncak/lembah ayunan, termasuk sumbu candle yang melonjak (54); arah konsolidasi searah tiang (35).
+  - Kelengkapan terhadap pengintai (40 tanda di 37 dari 120 jendela; tanda pengintai sendiri belum diverifikasi): profil
+    longgar menemukan 20 dari 40 (14 dengan breakout); `FLAG_V0` 4 dari 40.
+  - Arti: sebagai detektor flag, aturan sekarang belum layak; masalahnya di aturan bentuk (bukan hanya ambang): banyak
+    kandidat sebenarnya segitiga, wedge atau pembalikan. Yang belum diketahui: apakah verifikator terlalu ketat dibanding
+    mata user (kalibrasi 1.9).
+- **1.9 Kalibrasi user (2026-12-14, dikirim):** galeri 41 gambar (4 layak, 15 sengketa, 16 tidak layak acak, 3 kontrol, 3
+  jebakan; tanpa menampilkan vonis AI), jawaban disalin user ke chat.
+- **1.10 Analis kalibrasi (2026-12-14, berjalan):** satu agent Fable 5.2 high, baca-saja, set latihan saja.
+- **Berikutnya (jalur A):** putaran penyetelan 1 dari 3 untuk flag sesudah analis dan kalibrasi user; keluarga konsolidasi
+  (triangle, rectangle, wedge, pennant) lalu cup; satu putaran gabungan; ujian akhir.
 
 **Status:** F1 putaran 1 berjalan; F2 keluarga reversal selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.
