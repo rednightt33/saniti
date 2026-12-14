@@ -17092,6 +17092,12 @@ Order of the services (CONTRACT 17, rollback floors):
   | MC8 | (answered 2026-12-14: "MC8 tambahkan CI"; built: backend-tests.yml job idx-price-cron and the Python folder guard in apps/edge-bff/tests/test_cdb_ci_coverage.py) ERRORS M678: put idx-price-cron's tests in CI (a workflow job with PostgreSQL, and a test that every apps folder with tests is in a workflow) | 2026-12-14 with context | CI coverage of the daily price job | before the next idx-price-cron change after EXEC-MCAP |
   | MC9 | ERRORS M678 part 2: nine more active services hold Python tests that no workflow runs (ai-data-coverage, feature-01-worker, fixed-income-price-cron, market-audit-store, market-sql-governor, market-web-governor, stockbit-broker-backfill, stockbit-updater, telegram-trigger; held in PYTHON_UNRUN of test_cdb_ci_coverage.py): add their CI jobs now (each suite may be red at first and need its own fixes), or one at a time with each service's next change | 2026-12-14 with context | CI coverage of those services | at the next change of any of them |
   | MC10 | EXEC-MCAP history: 39 stocks' share count changed between their last quarter (or year) end and 2026-12-14 (corporate actions such as BAJA x1.5, BRNA x1.39, BMAS x1.13, MSKY x0.2; treasury bases such as UNTR x1.06); on history dates after such an action the market cap uses the count before it. Correct those dates from the corporate actions of idx_event_annotation (split, bonus, rights: ex-date and ratio), or keep the quarterly limit | 2026-12-14 with context | the accuracy of history between a corporate action and the next period end | before M5 shows history (Screener history, Sector weights over time) |
+  | CP1 | EXEC-CHART-PATTERNS: the list of patterns to detect: the 16 of TradingView All Chart Patterns, plus Ascending and Descending Channel or not | 2026-12-14 with context | the engine's scope (F1, F2) | before F2 |
+  | CP2 | EXEC-CHART-PATTERNS: the pilot pattern: Double Bottom/Top (clearest rules) or Bullish/Bearish Flag (the user's Bollinger Band fingerprint idea) | 2026-12-14 with context | F1 | before F1 |
+  | CP3 | EXEC-CHART-PATTERNS: the Liquidity filter = average value traded over 20 days (Any, ≥ Rp1B, ≥ Rp10B, ≥ Rp50B) and the Volume filter = the last bar ÷ its 20-bar average (Any, ≥ 1.5×, ≥ 2×), or other measures | 2026-12-14 with context | the screener page and worker (F3) | before F3 |
+  | CP4 | EXEC-CHART-PATTERNS: the Chart Patterns table's sort: click = one column and Shift + click adds (the Sector window mockups) or every click adds (UI_TABLES_LAYOUT.md T9) | 2026-12-14 with context | the screener page (F3) | before F3 |
+  | CP5 | EXEC-CHART-PATTERNS: Screen scans every stock × every timeframe (the draft) or only the filters' choice; the stage names Forming / Awaiting breakout / Breakout confirmed / Target reached / Failed / Expired | 2026-12-14 with context | the scan endpoint and page (F3) | before F3 |
+  | CP6 | EXEC-CHART-PATTERNS: the scout sub-agents' model: Sonnet medium; what "or red" means (for example Sonnet high as a fallback). Verifiers: Opus 5.5 medium (the user 2026-12-14) | 2026-12-14 with context | the pilot (F1) | before the pilot |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -22062,3 +22068,199 @@ life global).
 - UD239: go untuk membangun fase 0 dan fase 1 di cabang (deploy beta tiap fase dengan konfirmasi terpisah).
 - UD240: chart utama selalu chart 1, atau chart lain bisa dijadikan utama (misalnya klik kanan "Make main").
 - UD241 (pemicu: sebelum fase 2): batas chart per plan di situs live.
+
+## EXEC-CHART-PATTERNS — mesin chart pattern TypeScript, halaman Chart Patterns (screener), indikator Terminal (rencana dicatat 2026-12-14; belum ada go membangun)
+
+**Kata user (verbatim), 2026-12-14:**
+- Permintaan: "Coba kamu inspek kondisi BFF kita secara spesifik bagian terminal. Karena kita akan menambahkan sebuah
+  indikator yang bisa dipakai di terminal, screener, dan backtest. Indikator yang kita rencanakan untuk ditambahkan
+  adalah indikator chart pattern. Chart pattern ini diderive menggunakan TypeScript engine ... Tugasmu di sini bukan
+  hanya menjadi eksekutor, tapi untuk memprovide advice, sekaligus cara paling efisien how we can carry this out, dan
+  memberikan indikator chart pattern-nya memang benar-benar akurat sebisa mungkin." Bersama tiga dokumen rancangan user
+  (bukan di repo): `RESEARCH_COMPUTE_WORKER_CHART_PATTERN_HANDOFF.md` (MD 01), `FRONTEND_ALL_CHART_PATTERNS_INDICATOR_HANDOFF.md`
+  (MD 02), `CHART_PATTERN_MATHEMATICAL_ENGINE_SPECIFICATION.md` (MD 03), revisi V3 14 Desember 2026.
+- Arah produk: "indikator tersebut seperti yang di screenshot bisa ditambahkan di terminal. Yang kedua adalah page
+  terpisah, yang intinya adalah page ini semacam on-demand screener ... filternya ada filter time frame, filter pattern,
+  filter status dari pattern tersebut ... Mungkin kita bisa mulai dulu dari page yang kedua."
+- Mockup: "Coba kau refer lagi ke HTML terlampir [mockup jendela Sector Analysis], gunakan mockup sesuai denga gambar di
+  Paint" (chart | pattern × timeframe dengan filter timeframe, volume, liquidity, sector; baris filter pattern; tabel);
+  lalu "untuk HTML kita bisa pakai sebagai draft. Tapi tentu belum final ... informasi-informasi yang ada di dalam HTML
+  tersebut bisa kita jadikan acuan ... di backend harus dibentuk apa saja."
+- Akurasi dan sub-agent: "Kamu sebenarnya bisa menilai sendiri kan, Tapi tentu tidak bisa hanya menilai dari data raw.
+  You have to visualize it. Apakah kita bisa menggunakan sub-agents ... sub-agent yang memberikan kandidat ... sub-agent
+  yang memverifikasi apakah secara visual, secara pivot, dan lain-lain, this pattern eligible atau tidak."
+- Model: "Untuk tingkat WPG kita bisa pakai Opus 5,5 medium. Pengintai pakai Sonnet medium or red." (WPG dibaca sebagai
+  verifikator; "or red" belum jelas, CP6.)
+- Sidik jari: "setiap pattern itu pasti exhibit indikator-indikator yang nominalnya pasti sama kalau di normalize.
+  Misalkan flag, dia pasti ciri khasnya Bollinger Band-nya ketembus ke atas, kemudian dia akan turun. Nah, di turun itu
+  kemungkinan di time frame-nya lebih kecil ada flag. ... saya akan menggunakan agent yang strong untuk membentuk draft
+  TypeScript untuk bisa dilakukan scout oleh Sonnet. Kemudian nanti ada lagi sub-agent yang menilai dan mengkalibrasi
+  initial model yang kita buat."
+- Catatan ini: "Draft TypeScript-nya kira-kira nanti output-nya apa. Silakan buat daftar dan rencananya exec MD dulu."
+  Ini go untuk mencatat rencana, belum go untuk membangun (AGENTS.md "Plans": approval to plan is not a command to
+  execute).
+
+**Draft tampilan (bukan final):** mockup HTML v2 dikirim ke user 2026-12-14 (di luar repo, data contoh): header + tombol
+Screen dan Detection settings; atas kiri chart pola terpilih (garis struktur, neckline/batas, target, invalidation, urutan
+tahap); atas kanan matriks pola × timeframe dengan filter Timeframe, Liquidity, Volume, Sector; baris filter Pattern,
+Direction, Stage, To breakout, To target; tabel satu baris per pola. Gayanya mengikuti mockup jendela Sector Analysis
+(`.fw-k`, `.tw`, `.pmx`, `.qt`).
+
+### Kondisi terverifikasi (main `80f12890`, 2026-12-14)
+
+- **Belum ada detektor chart pattern.** Tidak ada zigzag, pivot umum, double top, H&S, triangle, wedge, flag, cup di
+  `apps/` (grep 2026-12-14). Bahan yang ada: pivot k-bar terkonfirmasi k bar kemudian
+  (`apps/edge-bff/backtest/src/core/conditions.ts:222` `bullishDivergence`); swing SMI dan lapisan gambar Terminal
+  (`terminal/src/calc/indicators.ts:975-978` `alpha_divergence`, `DRAWINGS`); struktur HH/HL lab
+  (`terminal/src/lab/index.ts:96`); 20 pola candlestick (`backtest/src/core/candles.ts`, `candle-registry.json`).
+- **Rumus bersama sudah satu file, diimpor langsung.** Terminal, Screener core, Backtest core, screener-worker dan
+  backtest-worker mengimpor `terminal/src/calc/` dan `backtest/src/core/` lewat path relatif (worker: loader
+  `apps/backtest-worker/loader/resolve.mjs`, Dockerfile menyalin folder itu). `engine_version` meng-hash folder itu
+  (`apps/backtest-worker/src/version.ts`). Pola baru di `screener/src/core/transforms.ts` `PATTERNS` otomatis masuk
+  gerbang look-ahead (`apps/backtest-worker/tests/lookahead.test.ts`), `asof.test.ts` dan `lookback.test.ts`.
+- **Mesin di belakang yang relevan:** terminal-publisher (PostgreSQL → bucket `terminal-display`, termasuk
+  `xsection/intraday-{tf}` 1.500 bar terakhir), terminal-api (URL bertanda tangan), screener-worker (TypeScript saat
+  diminta, 2,75 GB, tidur saat sepi), backtest-worker (2 GB), idx-intraday-cron (5m/15m/1h/4h dari TradingView, 17:30
+  WIB), Redis + idx-redis-worker (bar live ±10 menit telat, SSE `/api/v1/live/bars` hanya ke Terminal untuk admin beta).
+- **Data:** tidak ada bar 1m. Kedalaman intraday: 5m sejak Jul 2026, 15m sejak Nov 2025, 1h/4h hampir semua saham sejak
+  Apr 2024 (DATABASE_SCHEMA.md `price_stock_idx_intraday`; BACKTEST_END_TO_END.md §19). Harian sejak 2018-01-02.
+  Screener dan Backtest belum membaca Redis (`BarSource.tail` di `core/barsource.ts` belum disambung).
+- **Terminal:** `lightweight-charts` 5.2.1; garis/arsir indikator lewat `DrawingPrim` (`terminal/src/app/indicators.ts`).
+  Terminal tidak pernah mengimpor `backtest/src/core` (TS memakai impor `.ts`; `allowImportingTsExtensions` tidak ada di
+  tsconfig Terminal): dicek saat fase Terminal.
+- **Benchmark TradingView:** chart pattern bawaan TradingView tidak bisa ditarik lewat konektor TradingView (pencarian
+  skrip standar "Double Bottom" kosong, 2026-12-14). Kunci jawaban dibuat sendiri (bagian Akurasi).
+
+**Kontras dengan MD 01-03 (keputusan rekonsiliasi diusulkan):**
+- Research Compute Worker baru dan bucket riset input/hasil (MD 01): tidak perlu untuk P0. screener-worker sudah menjadi
+  komputasi TypeScript saat diminta yang membaca berkas terbitan publisher; hasil per permintaan dikirim sebagai jawaban
+  worker seperti Screener sekarang.
+- 1m dan 5m (MD 01/02): 1m tidak ada sumbernya; 5m baru ±5 bulan. Ditampilkan sebagai "tidak tersedia/kurang riwayat",
+  bukan "tidak ada pola".
+- Redis dibersihkan saat EOD (MD 01, laporan user): tidak; kunci kedaluwarsa sendiri (TTL 2 hari, `idx_redis_worker.py`).
+  Data live untuk screener menunggu pipeline real time (EXEC-MULTI-TIMEFRAME "Kesiapan real time").
+- Pola sebagai item `lab` (MD 02): `INDICATOR_BETA_TO_LIVE.md` melarang item yang dihitung kode bawaan dengan kuncinya
+  menjadi lab; jalurnya (kind baru, atau released dengan go user) diputuskan di fase 3.
+- Paritas Terminal–Screener intraday: Screener memegang 1.500 bar terakhir, Terminal seluruh seri; pola yang sangat
+  panjang bisa berbeda, ditandai `windowStart`.
+
+### Daftar pola
+
+**16 pola inti** (TradingView All Chart Patterns, aturan per pola di MD 03 §5; ambang angka belum dikalibrasi):
+
+| # | Pola | Arah | Struktur | Target |
+|---|---|---|---|---|
+| 1 | Double Bottom | naik | L-H-L | neckline + kedalaman |
+| 2 | Double Top | turun | H-L-H | neckline − tinggi |
+| 3 | Triple Bottom | naik | L-H-L-H-L | neckline + kedalaman |
+| 4 | Triple Top | turun | H-L-H-L-H | neckline − tinggi |
+| 5 | Inverse Head and Shoulders | naik | bahu-kepala-bahu (lembah) | neckline + jarak kepala |
+| 6 | Head and Shoulders | turun | bahu-kepala-bahu (puncak) | neckline − jarak kepala |
+| 7 | Cup and Handle | naik | bibir-dasar-bibir + pegangan | garis pegangan + kedalaman |
+| 8 | Inverted Cup and Handle | turun | cermin #7 | cermin |
+| 9 | Falling Wedge | naik | 2 garis turun menyempit | garis atas + lebar awal |
+| 10 | Rising Wedge | turun | 2 garis naik menyempit | garis bawah − lebar awal |
+| 11 | Bullish Flag | naik | tiang naik + saluran sejajar turun | garis atas + tiang |
+| 12 | Bearish Flag | turun | tiang turun + saluran sejajar naik | garis bawah − tiang |
+| 13 | Bullish Pennant | naik | tiang naik + segitiga kecil | garis atas + tiang |
+| 14 | Bearish Pennant | turun | tiang turun + segitiga kecil | garis bawah − tiang |
+| 15 | Triangle (ascending, descending, symmetrical) | dua arah | 5 titik, 2 garis menyempit | garis yang ditembus ± lebar awal |
+| 16 | Rectangle | dua arah | 2 garis datar, ≥ 2 sentuhan per sisi | garis yang ditembus ± tinggi |
+
+**Tambahan opsional (CP1):** Ascending Channel dan Descending Channel (saluran sejajar tanpa tiang).
+
+**Urutan usulan (CP2):** pilot #1-2; gelombang 1 #3-6, #15-16; gelombang 2 #9-14; gelombang 3 #7-8; channel bila CP1 ya.
+Semua mulai di harian, ±100 saham paling likuid, lalu intraday.
+
+### Output mesin (draft TypeScript)
+
+Satu modul murni (tanpa jaringan, database, chart, jam sistem), dipakai Terminal, screener-worker dan backtest-worker.
+Nama di bawah logis; ditetapkan terhadap kode saat membangun.
+
+- **Masukan:** bar OHLCV yang sudah selesai satu saham satu timeframe (bentuk `Bars` dan kunci `barKey` yang sudah ada),
+  profil deteksi bervalidasi, cutoff.
+- **Keluaran 1, hasil scan (untuk halaman Chart Patterns dan overlay Terminal):**
+  - `engine`: versi mesin, hash profil.
+  - `input`: ticker, timeframe, bar pertama/terakhir, jumlah bar, cutoff.
+  - `health`: `ok` / `insufficient_history` / `bad_data`, `searchComplete`, alasan bila terpotong anggaran.
+  - `patterns[]`, satu per pola berbeda:
+    - identitas stabil (ticker, timeframe, jenis, kunci bar titik-titik awal), jenis, skala pivot;
+    - arah struktural, arah breakout (bila sudah), tahap `forming | awaiting | confirmed | reached | failed | expired | ambiguous`;
+    - titik (peran, kunci bar, harga, H/L, kapan diketahui, sementara atau tidak);
+    - garis (peran neckline/atas/bawah/tiang/pegangan, dua titik, kemiringan per bar), kurva mangkuk untuk cup;
+    - level: breakout (dua untuk pola dua arah), target (dua sebelum breakout), invalidation, tinggi, tanda kondisional;
+    - waktu: mulai, akhir, pertama terlihat, struktur lengkap, breakout, hasil;
+    - angka halaman: close, ke breakout, ke target, progress, R/R geometris, umur dalam bar;
+    - **sidik jari** (bagian Akurasi): tinggi/ATR, tinggi/harga, lama, simetri, retracement, posisi dan lebar Bollinger
+      Band, volume relatif, tren sebelumnya, residu garis; semuanya dari data sampai bar itu saja;
+    - **pemeriksaan**: setiap aturan dengan nilai, batas, lulus/gagal (mode diagnosis juga menyimpan kandidat yang
+      ditolak dan alasannya).
+- **Keluaran 2, seri sinyal (untuk Screener dan Backtest):** 0/1 per bar, menyala di bar konfirmasi (mis.
+  `double_bottom.breakout_up`, `…structure_complete`), lewat `PATTERNS` di `screener/src/core/transforms.ts`; tidak
+  pernah di bar awal pola.
+- **Bukan dari mesin:** Liquidity (nilai transaksi rata-rata 20 hari) dan Volume (bar terakhir ÷ rata-rata 20 bar)
+  dihitung dari harga yang sudah diterbitkan; coverage per timeframe dari screener-worker.
+- **Alat uji pilot (di luar halaman):** JSON kandidat, gambar standar per kandidat (polos dan bergaris, bar sesudah
+  konfirmasi disembunyikan), lembar penilaian. Data pasar dan gambar tidak masuk Git.
+
+### Akurasi: metode explore dengan sub-agent
+
+Ukuran yang dilaporkan per pola dan per timeframe, terpisah: ketepatan (yang dideteksi benar), kelengkapan (yang dilihat
+manusia tertangkap), waktu dan level (bar konfirmasi, target, garis). Alpha (apakah pola menguntungkan di IDX) diukur
+terpisah nanti di Backtest, sesudah mesin akurat.
+
+| Peran | Siapa | Tugas |
+|---|---|---|
+| Penyusun draft | agent kuat (sesi utama) | menulis mesin TypeScript dan alat uji |
+| Pencari utama | mesin, setelan longgar | mengusulkan kandidat dari data nyata (uji ketepatan) |
+| Pengintai | sub-agent Sonnet medium (CP6) | melihat chart polos, menunjuk pola yang terlihat (uji kelengkapan); memakai sidik jari untuk mencari tempat |
+| Render | kode | gambar standar, ukuran dan skala sama |
+| Verifikator | 2-3 sub-agent Opus 5.5 medium, buta terhadap skor mesin | gambar polos dulu (pola apa), lalu gambar bergaris dengan daftar periksa; Layak / Tidak / Ragu dengan alasan |
+| Cek angka | kode | pivot terkonfirmasi, harga di dalam garis, tinggi/ATR: hal yang bisa dihitung pasti tidak dinilai AI |
+| Juri | kode | suara mayoritas; tidak sepakat → antrean user |
+| Kalibrasi | user | sampel acak dan kasus sengketa; kesepakatan AI–user diukur per pola; pola dengan kesepakatan rendah tidak dinilai AI |
+
+Penangkal: jebakan (potongan tanpa pola, pola nyaris), kontrol positif (screenshot TradingView dari user), set ujian
+akhir dikunci sebelum penyetelan, perbaikan per kelas kesalahan (bukan per chart), sidik jari dibandingkan antara Layak
+dan Tidak untuk kalibrasi kualitas. Pola di dalam pola (flag kecil di timeframe lebih kecil di dalam pullback besar)
+dicatat sebagai hubungan induk-anak antar skala dan timeframe.
+
+### Fase
+
+- **F0 — Rencana (bagian ini).** Selesai saat dicatat; menunggu jawaban CP1-CP6 dan go.
+- **F1 — Mesin inti + pilot** (setelah go): pivot multi-skala terkonfirmasi, ATR dan sidik jari, pola #1-2, tahap dan
+  level; tes rumus, tes awalan (hasil dengan data sampai t = hasil penuh yang diketahui sampai t); alat render; pilot ±40
+  gambar (kandidat, jebakan, kontrol), 2 verifikator, sampel kalibrasi user ±20. Letak: `apps/edge-bff/backtest/src/core/`
+  di samping `candles.ts`; perubahan core dicatat di baseline tripwire (`scripts/screener/check_backtest_untouched.mjs`)
+  dengan bagian EXEC ini. Laporan: kesepakatan AI-user, ketepatan, kelengkapan, contoh salah.
+- **F2 — Gelombang pola** (urutan CP2), tiap gelombang dengan putaran verifikasi dan kalibrasi yang sama, set ujian
+  akhir sekali per gelombang.
+- **F3 — Screener:** endpoint scan saat diminta di screener-worker (cutoff, coverage, hasil per pola), Liquidity dan
+  Volume, halaman Chart Patterns dari draft v2 (tab baru `<tab>-app`, EDGE design system, `CHART_INTERACTIONS.md`,
+  `UI_TABLES_LAYOUT.md`, `PAGE_PERFORMANCE.md`); tahap rilis per `LIVE_PROMOTION.md`.
+- **F4 — Terminal:** indikator overlay (Bullish / Bearish / All) dari keluaran 1 lewat lapisan `DRAWINGS`; Terminal tidak
+  diubah tampilannya; `INDICATOR_BETA_TO_LIVE.md`.
+- **F5 — Backtest:** kondisi dari keluaran 2; gerbang look-ahead.
+- Setiap deploy ditanyakan terpisah (AGENTS.md "Deploys").
+
+### Risiko
+- AI menilai AI: ditekan dengan verifikator buta, jebakan, kontrol positif dan kalibrasi user; angka akurasi hanya dari
+  set ujian akhir.
+- Penglihatan AI tertipu skala gambar: semua gambar dirender dengan aturan yang sama.
+- Biaya token sebanding jumlah gambar: pilot kecil, skala penuh dihitung dari pilot.
+- Pola panjang melampaui 1.500 bar intraday Screener: ditandai, tidak diam-diam berbeda.
+- Ambang angka belum dikalibrasi: profil awal ditandai "belum dikalibrasi" sampai set ujian akhir lulus.
+
+### Pertanyaan ke user (register "Pending decisions": CP1-CP6)
+- CP1: daftar 16 pola inti benar; tambah Ascending/Descending Channel?
+- CP2: pilot double bottom/top, atau flag (ciri Bollinger Band paling jelas untuk menguji ide sidik jari)?
+- CP3: Liquidity = rata-rata nilai transaksi 20 hari (Any / ≥ Rp1B / ≥ Rp10B / ≥ Rp50B), Volume = bar terakhir ÷ rata-rata
+  20 bar (Any / ≥ 1.5× / ≥ 2×)?
+- CP4: sort tabel halaman ini: klik = satu kolom + Shift untuk kolom ke-2/3 (mockup Sector terlampir) atau tiap klik
+  menambah kolom (`UI_TABLES_LAYOUT.md` T9)?
+- CP5: tombol Screen memindai semua saham × semua timeframe (draft), atau hanya pilihan filter; nama tahap Forming /
+  Awaiting breakout / Breakout confirmed / Target reached / Failed / Expired.
+- CP6: pengintai Sonnet medium; arti "or red" (mis. Sonnet high sebagai cadangan)?
+- Go untuk F1.
+
+**Status:** rencana dicatat 2026-12-14; belum ada kode, tidak ada deploy.
