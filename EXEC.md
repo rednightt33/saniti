@@ -21606,8 +21606,34 @@ OS, tengah, nol. Warna WT1 (ungu, kuning, biru, merah, aqua) dan WT2 sesuai Pine
   (Currently OB / OS / OB or OS): "pernah dalam N sesi terakhir" dan "terus-menerus selama N sesi" sebagai dua pilihan
   (jawaban 2: C).
 
-**Terbuka:** Show PullBack Signals tidak dipakai oleh kode Pine yang dikirim (tidak ada sinyal pullback yang
-digambar); ditanyakan ke user 2026-12-14 apakah ada kode sinyal pullback yang belum ikut. Asumsi lain (berlaku bila user
-tidak keberatan): nilai kosong bila d = 0 (harga datar); warna tidak menjadi kondisi Screener.
+**PullBack (diputuskan 2026-12-14):** user sempat menulis "Maaf, pullback tunnernya hilangkan saja", lalu setelah
+ditanya (A centang saja, B Tuner, C keduanya; Tuner mengatur panjang 5×/10×) menjawab "1. abaikan, leave as is": kedua
+parameter tetap seperti Pine. Show PullBack Signals tidak dipakai oleh kode Pine yang dikirim (tidak menggambar apa pun,
+sama seperti di TradingView). Asumsi (berlaku bila user tidak keberatan): nilai kosong bila d = 0 (harga datar); warna
+tidak menjadi kondisi Screener.
 
-**Status 2026-12-14:** definisi indikator 1 disepakati; belum dibangun (menunggu Pine berikutnya untuk satu batch).
+**Indikator 2 (id I64 bila tetap id bebas berikutnya saat dibangun):** Alpha Price Structure V2, di chart harga.
+Permintaan (verbatim): "Ini adalah indicator ke 2... ini adalah Alpha Bullish Price Structure tapi kita akan namakan
+AlphaPrice Structure V2." (lampiran: Pine "Nic - HH LL V4"), "Screener dan backtest conditionsnya apa saja?". Jawaban
+atas usulan dan klarifikasi (2026-12-14): "2 - opsi A / 3. Opsi A / tambah indikatoar di screener yg saya remark
+misalkan happen wihtin last N sessions." (mengutip baris usulan "semuanya bisa diberi 'dalam N sesi terakhir'").
+I61 (V1) tidak berubah.
+
+- Rumus: port persis Pine "Nic - HH LL V4" (kausal). SMI = 200 × EMA2(close − (HH+LL)/2, D) ÷ EMA2(HH − LL, D)
+  (0 bila penyebut 0; HH/LL tertinggi/terendah K bar; EMA2 = EMA dari EMA), sinyal = EMA(SMI, E). Raw swing high = SMI
+  memotong sinyal ke bawah dan puncak SMI sejak persilangan terakhir ≥ ambang; raw swing low cermin (≤ −ambang). Mesin
+  state Pine (swing yang sedang terbentuk, konfirmasi oleh raw swing lawan, penjangkaran mundur ke harga ekstrem sesudah
+  swing, hanya membaca bar sebelumnya). Break swing high/low dihitung terhadap level yang sudah diketahui sebelum state
+  bar itu diperbarui, dengan "One Signal per Swing Level". Label swing di candle swing hanya gambar Terminal (hindsight);
+  Screener dan Backtest membaca kejadian pada hari konfirmasi.
+- Tanpa klasifikasi HH/HL/LH/LL (jawaban 2: A).
+- Parameter: SMI K Length 14, SMI D Length 5, SMI EMA Length 5, SMI Threshold 0..80 (20), One Signal per Swing Level
+  (aktif) di Terminal, Screener dan Backtest. Show Confirmed / Developing / Levels, warna, Show Bullish / Bearish hanya
+  di Terminal (jawaban 3: A).
+- Kondisi Screener dan Backtest, semuanya dengan "dalam N sesi terakhir": (1) Break Swing High, (2) Break Swing Low,
+  (3) Any Swing Breakout, (4) Confirmed Swing High, (5) Confirmed Swing Low, (6) swing sedang terbentuk High / Low
+  ("pernah dalam N sesi" dan "terus-menerus N sesi"), (7) swing high terakhir belum ditembus, (8) close di atas / di
+  bawah swing high terakhir, swing low terakhir, atau harga swing yang sedang terbentuk.
+
+**Status 2026-12-14:** definisi indikator 1 dan 2 disepakati; belum dibangun (menunggu Pine berikutnya untuk satu
+batch).
