@@ -21919,9 +21919,30 @@ life global).
 - **Di beta sejak 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`):** user: "push ke main, deploy ke beta - sync dulu";
   fase 0 untuk Terminal biasa di beta, multi-chart di build lab admin; situs live tetap `37ef9a05` (RAILWAY_CHANGELOG
   2026-12-14).
-- **Belum dibangun dari fase 1:** 1.5 layout tersimpan di server dengan `grid` (kolom baru, migrasi dev): susunan dan
-  ticker kini diingat di browser (`ml.grid`, UD235-3), belum di layout bernama; dikerjakan berikutnya. 1.6 hak akses per
-  plan: di beta cukup build lab (admin), nilai plan disiapkan (UD241) untuk migrasi beta ke live.
+- **1.5 dibangun 2026-12-14 (`230f19c6`, cabang sesi; belum di-deploy):** user: "lanjut simpan susunan multi-chart ke
+  layout server". Layout tersimpan kini memuat `grid`: susunan, Maximise, saklar Sync, ticker tiap chart (UD235-3) dan
+  pengaturan chart 2-4; pengaturan chart 1 tetap di `state`, jadi kode lama membaca layout seperti biasa.
+  - Database: migrasi `20261214_003` (kolom `grid jsonb NULL`, NULL = satu chart) diterapkan di dev 2026-12-14 (DRYRUN
+    `e910870c`, APPLY `5eacab23`; DATABASE_CHANGELOG 2026-12-14); 9 layout lama tetap tanpa grid.
+  - Server (`app/layouts.py` `checked_grid`): grid dicek menurut bentuknya, bukan daftar (id susunan = jumlah chart lalu
+    huruf, saklar menurut nama, ticker menurut aturan ticker Terminal, pengaturan chart 2-4 menurut aturan `state`), paling
+    banyak 4 chart (UD240) dan 61.440 byte. PUT tanpa `grid` membiarkan grid tersimpan, `grid: null` menghapusnya.
+    Situs live tidak menerima dan tidak mengembalikan grid (multi-chart masih lab); sebelum migrasi, layout satu chart
+    tetap jalan dan grid dijawab 503.
+  - Halaman (build lab): `grid/layoutGrid.ts`, kait `labHooks.layoutGrid` (get, apply, ready, watch); `layouts.ts`
+    menyimpan, membandingkan dan membuka grid bersama pengaturan chart 1; ringkasan di menu Layout "4 charts · D · 2
+    indicators"; Ctrl+S dan "." di dalam bingkai chart sampai ke halaman. Build publik tidak punya kait itu dan tidak
+    mengirim grid. Perubahan dikenali dengan membandingkan isi layout tiap 250 md (0,017 md per pembacaan pada 4
+    chart), bukan dengan daftar penyebab.
+  - Cek: `tests/test_layouts.py` 66 lulus (grid disimpan, dipertahankan, dihapus, ditolak per field 33 kasus, batas,
+    aturan kolom, sebelum migrasi, situs live) dan 38 sebagai `edge_bff_runtime`; lab/release dan 3f 87 lulus; vitest
+    1382; `multichart_check.mjs` PASS 21 butir (simpan 4 chart, autosave susunan dan timeframe chart 2, Ctrl+S dari
+    bingkai, layout baru satu chart, membuka kembali tanpa simpan ulang, baris menu Layout satu baris tidak terpotong,
+    biaya pembandingan); `look_check11.mjs` PASS di build publik dan lab, `look_check5.mjs` tanpa error. Diuji oleh
+    pembuatnya saja (baris recheck `feature/terminal-multichart-layout-grid`, `to_check`).
+- **Belum dibangun dari fase 1:** 1.6 hak akses per plan (kapabilitas `terminal.multichart`, batas
+  `terminal.charts_max`): di beta cukup build lab (admin), nilai plan disiapkan (UD241) untuk migrasi beta ke live; saat
+  itu pemeriksaan situs di `layouts.py` diganti pemeriksaan kapabilitas dan batas plan.
 
 ### Risiko dan batas
 - Memori: Terminal tersembunyi sekitar 40 MB (PAGE_PERFORMANCE.md tabel shell); 4 chart diperkirakan 120–200 MB per tab
@@ -21931,11 +21952,21 @@ life global).
 - Serah-terima pointer: seret yang melintasi dua chart dan layar sentuh diuji khusus; di HP (≤ 720 px) grid tidak
   ditawarkan (satu chart).
 - Tab workspace: 8 tab × 4 chart mungkin berat; halaman tersembunyi sudah menutup aliran live dan tidak mengirim apa pun.
+- Layout multi-chart yang sama dibuka di dua tab browser dengan ticker berbeda: tab yang dimuat ulang menyimpan ticker
+  miliknya (ticker bagian dari layout multi-chart), jadi tab lain melihat "berubah di tempat lain" pada simpan berikutnya.
 
 ### Asumsi (bisa diubah user)
 - Kotak Change interval juga ada di Terminal satu chart.
 - "Harga terbaru" untuk desimal (M682) = 250 sesi harian terakhir.
 - Chart utama = chart 1 (kiri atas): diputuskan user 2026-12-14 (UD240).
+- Layout multi-chart (1.5), nilai teknis yang bisa diubah:
+  - Batas grid 61.440 byte di server (rencana menulis 4 × 64 KB): seluruh layout harus muat satu kiriman 128 KB
+    (`main.py` `WRITE_BYTES`); kolom database sendiri menampung 200.704 byte. Satu chart biasanya 1-3 KB.
+  - Layout multi-chart mengingat ticker semua chart, chart 1 termasuk, dan memakainya saat dibuka (UD235-3); layout satu
+    chart tetap tidak menyimpan ticker (seperti sebelumnya).
+  - Chart yang sedang dipilih tidak disimpan: layout dibuka dengan chart 1 terpilih.
+  - Layout lama (tanpa grid) dibuka sebagai satu chart. Layout aktif dengan Autosave menyerap perubahan susunan, sama
+    seperti pengaturan lain.
 
 ### Pertanyaan ke user
 - UD239: go untuk membangun fase 0 dan fase 1 di cabang (deploy beta tiap fase dengan konfirmasi terpisah).

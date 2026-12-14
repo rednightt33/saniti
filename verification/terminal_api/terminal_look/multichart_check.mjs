@@ -164,6 +164,11 @@ const nameDlg = async name => { await p.fill('.lay-dlg .lay-in', name); await p.
 const lay = () => p.evaluate(() => ({ name:window.marketLabLayouts.active()?.name || null, dirty:window.marketLabLayouts.dirty(), btn:document.querySelector('#layoutBtn .lay-name')?.textContent }));
 const puts = () => LAYOUTS.calls.filter(c => c.startsWith('PUT')).length;
 const inds = v => { try { return JSON.parse(v || '[]').length } catch { return -1 } };
+/* PAGE_PERFORMANCE: the page compares what a layout would hold with what it held at every tick of the coordinator (250 ms).
+   One reading of the grid of four charts (the settings of charts 2-4 read from storage) is measured over 400 readings */
+const cost = await p.evaluate(() => { const t0 = performance.now(); let n = 0; for (let i = 0; i < 400; i++) n += JSON.stringify(window.marketLabLayouts.grid()).length;
+  return { ms:+((performance.now() - t0) / 400).toFixed(3), bytes:n / 400 } });
+check('one reading of the grid of four charts costs under 1 ms (it runs every 250 ms)', cost.ms < 1 && cost.bytes > 100, cost);
 await layMenu(); await p.click('.lay-menu [data-act="save"]'); await nameDlg('Four');
 const g4 = structuredClone(stored('Four') || {}), c4 = g4.grid?.cells || {};
 check('Save layout keeps the grid: 4q, the switches, every chart\'s ticker, the settings of charts 2-4 (chart 1\'s are the layout\'s state)',
@@ -204,6 +209,16 @@ check('opening the layout brings back its charts: chart 1 on its ticker, chart 2
   opened.S.main === 'IHSG 15m' && opened.S.frames.join() === 'BBRI 1h' && opened.a === '2v' && opened.sma.cell && !opened.sma.main && opened.sync.range === true && opened.sync.crosshair === true
   && !opened.lay.dirty && opened.puts === 0, opened);
 await p.screenshot({ path:join(OUT, 'layout_opened.png') });
+/* the Layout menu's rows with the longer summary ("2 charts · 15M · 1 indicators"): one line, not cut, inside the menu */
+await layMenu();
+const rowsOf = await p.evaluate(() => { const menu = document.querySelector('.lay-menu').getBoundingClientRect();
+  return [...document.querySelectorAll('.lay-menu .lay-item')].map(it => { const sm = it.querySelector('small'), r = sm.getBoundingClientRect();
+    return { name:it.querySelector('b').textContent, summary:sm.textContent, lines:(() => { const rg = document.createRange(); rg.selectNodeContents(sm); return new Set([...rg.getClientRects()].map(c => Math.round(c.top))).size })(), cut:sm.scrollWidth > sm.clientWidth + 1, inside:r.left >= menu.left && r.right <= menu.right + 0.5 } }) });
+check('the Layout menu lists each layout with its charts in the summary, on one line, not cut',
+  rowsOf.some(r => r.name === 'Four' && /^2 charts · /.test(r.summary)) && rowsOf.some(r => r.name === 'Blank' && !/charts/.test(r.summary))
+  && rowsOf.every(r => r.lines === 1 && !r.cut && r.inside), rowsOf);
+await p.screenshot({ path:join(OUT, 'layout_menu.png') });
+await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 
 /* ---- Maximise and full screen after a reload ---- */
 await p.mouse.click(m1.x, m1.y); await p.keyboard.press('Alt+Enter'); await p.waitForTimeout(500); await toBar(); await p.click('#fullBtn'); await p.waitForTimeout(500);

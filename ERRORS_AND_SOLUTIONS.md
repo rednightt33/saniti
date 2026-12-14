@@ -10774,6 +10774,9 @@ in its staleness check.
   this round (CHK1210 A5-5, the FL57 block).
 - **Status:** OPEN (owner: the agent of the next Terminal look change; trigger: before that change is committed, or the
   user's choice).
+- **Observed 2026-12-14 (not a fix, the cause is still not traced):** `look_check11.mjs` passes whole on the lab build of
+  `230f19c6` (EXEC-TERMINAL-MULTICHART 1.5, export of 2026-12-11), the two phone ink checks included, as it did on the
+  lab build of phase 1 (`2ca88231`).
 
 ### M638 — Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on every view change, stale FL14 references (2026-12-10; found by check CHK1210 A5; fixed in `9b4018f6` and the release record in `b93727a9`, on the beta since 2026-12-10 (`63dcda52`); tested by its author only)
 

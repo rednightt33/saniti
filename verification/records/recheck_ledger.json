@@ -22574,6 +22574,29 @@
    "evidence": "EXEC.md EXEC-TERMINAL-MULTICHART"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta)",
+   "key": "feature/terminal-multichart-layout-grid",
+   "finding_id": "",
+   "title": "Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4)",
+   "finding": "What a checker must check (the user 2026-12-14: 'lanjut simpan susunan multi-chart ke layout server'; UD235-3, UD240; EXEC.md EXEC-TERMINAL-MULTICHART step 1.5): Save layout and Autosave keep the arrangement, Maximise, the Sync switches, every chart's ticker and the settings of charts 2-4 with chart 1's settings; a change of the arrangement, of a switch, of a chart's ticker or of a setting of charts 2-4 marks the layout unsaved and Autosave saves it once; a programmatic change at load does not; Ctrl+S inside a chart frame saves; 'Create new layout' opens one chart and leaves the other layout as it was; opening a multi-chart layout brings every chart back with nothing unsaved and nothing saved again; a layout saved before the column (no grid) opens as one chart; two tabs on one layout (revision conflict); the server refuses a grid out of shape by field, more than 4 charts, more than 61,440 bytes, and the live site neither takes nor returns a grid; the public build sends no grid and leaves a stored one; the column's checks and the grants on dev.",
+   "errors": [],
+   "fix_commits": [
+    "230f19c6"
+   ],
+   "fix_note": "database/migrations/20261214_003 (edge_bff.terminal_layouts.grid, applied on dev: DRYRUN e910870c, APPLY 5eacab23); apps/edge-bff/app/layouts.py checked_grid, GRID_BYTES, KEEP; terminal/src/app/grid/layoutGrid.ts, coordinator.ts layout hook, app/layouts.ts (grid base, snap), data/layoutsApi.ts, labHooks.ts",
+   "author_test": "tests/test_layouts.py 66 (38 of them as edge_bff_runtime), lab/release and 3f 87; vitest 1382; multichart_check.mjs PASS 21 checks; look_check11.mjs PASS on the public and the lab build; look_check5.mjs no error; migration rehearsed locally, DRYRUN and APPLY on dev read back",
+   "recheck_action": "On the beta as the admin (the lab build): every item of the finding with real layouts, Autosave on and off, at 1440 and 1280 px; a layout of one chart saved before 2026-12-14; two browser tabs on one layout; then the API by hand for the refusals (a grid of 5 charts, an unknown field, a state on chart 1, 61,441 bytes) and the live site's refusal.",
+   "evidence": "EXEC.md EXEC-TERMINAL-MULTICHART (Kemajuan, 1.5); DATABASE_CHANGELOG.md 2026-12-14"
+  },
+  {
    "key": "M683",
    "execution": "EXEC-SMOOTH-SCATTER",
    "area": "Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain",
