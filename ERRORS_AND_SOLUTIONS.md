@@ -9360,7 +9360,7 @@ in its staleness check.
   (ml-full rebuilt from ml.full), `layouts.test.ts`; `tests/test_storage_registry.py`.
 - **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
 
-### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`), tested by its author only; nine other services OPEN, asked as MC9)
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`); the nine other services in CI on the branch (MC9), not on `main` yet; tested by its author only)
 
 - **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
   new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"
@@ -9383,7 +9383,12 @@ in its staleness check.
   step runs in it, not every file (feature-04-worker runs one file).
 - **Status:** idx-price-cron FIXED in `59820057`, on `main` since 2026-12-14 (`f164af81`) (tested by its author only; Backend tests run 49230916125:
   job idx-price-cron green, 69 + 7 passed, the database tests not skipped); the nine
-  other services OPEN (MC9).
+  other services: MC9 ("MC9 layanan lain sekarang"), backend-tests.yml jobs ai-data-coverage, feature-01-worker,
+  fixed-income-price-cron, market-audit-store, market-sql-governor, market-web-governor, stockbit-broker-backfill,
+  stockbit-updater and telegram-trigger (a Postgres service where a suite has database tests); all 652 tests passed
+  in clean Python 3.12 venvs with PostgreSQL 16, none skipped (2026-12-14); `PYTHON_UNRUN` holds only the three deleted
+  services. On the branch; `main` waits for the user's confirmation (its push rebuilds the beta: the guard is in
+  apps/edge-bff/tests).
 - **Lesson:** a new loader's tests are put in CI in the same commit as the loader.
 
 ### M677 — TradingView's share-count history has wrong periods: a market cap from it would be off up to 45 times (found 2026-12-14 in the EXEC-MCAP M3 dry run; fixed in the job `verification/mcap/m3_history_job.py` before any write; tested by its author only)
