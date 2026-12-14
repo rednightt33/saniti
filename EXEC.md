@@ -22154,6 +22154,28 @@ sama persis pada setiap jam (hanya bar terakhir berbeda: candle harian hari itu 
 UD250 (istirahat siang) tidak muncul pada ANTM di jendela itu. Tes `alpha_smi_mtf.test.ts` (7): kedua chart, UD249 A,
 UD250 A, timeframe yang tidak ada, tanpa input, kausalitas.
 
+**F1 (plumbing Terminal) di cabang (2026-12-14, `0d5b8578`):** `data/live.ts` `frameRows` memuat bar satu timeframe
+ticker (baris harian atau bar intraday lewat job yang sama dan cache file browser; 12 terakhir disimpan);
+`app/indicators.ts` memberi indikator registry yang parameternya `reads_timeframe` input `bars.mtf` (timeframe chart,
+jam tutup tiap candle menurut `calc/mtf.ts`, bar timeframe lain), menghitung ulang saat bar tiba, dan legend menyebut
+timeframe tanpa bar ("No 5m bars for X", "Loading 1h bars"). Belum aktif sampai baris registry I67 ada (sesudah F2-F3).
+Live feed: hanya timeframe chart yang bergerak live; frame lain tetap dari file terbit (dicatat).
+
+**Daftar kerja F2-F3 (diperiksa 2026-12-14):**
+1. Registry Backtest membawa `reads_timeframe` (`apps/backtest-worker/scripts/build-registry.mjs`, `core/registry.ts`).
+2. `core/conditions.ts` `Calc.out`: rumus yang membaca timeframe mendapat `bars.mtf` dari `meta.frames` (Frames
+   ditambah `ends`), di run harian dan intraday.
+3. Backtest worker: `validate.ts` `timeframesOf` menambah timeframe parameter indikator (kondisi `indicator` dan
+   rujukan dalam grammar), dihitung dalam `max_timeframes` (UD251 A, `tflimit.ts`); `run.ts` `groupsOf` dan `marketOf`
+   memuat frame juga untuk run harian; `engine.ts` `tickerCalc` membuat `frameSet` untuk run harian bila ada frame.
+4. Screener: `validate.ts` (`walkRefs`) dan `screen.ts` `frameOf` memuat frame untuk timeframe parameter indikator
+   (termasuk screen harian), `metrics.ts` Calc dengan frames; screener-worker memuat frame-nya.
+5. Generator registry Screener dan gerbang look-ahead: fixture sintetis multi-timeframe untuk rumus yang membaca
+   timeframe (probe unit, history, cut, cost; gerbang look-ahead memotong chart dan frame pada t).
+6. Baris registry I67, `releases.json` lab, overlay Screener (29 keluaran, "dalam N sesi", "pernah", "terus-menerus"),
+   registry dibangun ulang, tripwire, RECHECK, dokumen (BACKTEST_END_TO_END.md, CONTRACT.md, SCREENER_ONBOARDING.md).
+7. Cek di browser: build lab Terminal menggambar tiga garis pada chart harian dan 1h.
+
 **Pertanyaan ke user (register UD249-UD252), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
 semua done / Boleh push". Artinya: timeframe lebih rendah dari chart memberi nilai bar terakhirnya di dalam bar chart
 (seperti Pine); bar timeframe lebih tinggi dibaca pada jam tutup nominalnya (UD183) di Terminal, Screener dan Backtest;
