@@ -25054,6 +25054,29 @@
    "recheck_action": "Sort each Breadth window's left table by Sector both ways; look for other columns whose key the rows lack.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M700",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "feature/mcap-m5-1-leaderboard-traded-value",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Leaderboard: batas likuiditas (EXEC-MCAP M5-1)",
+   "finding_id": "MCAP-M5-1",
+   "title": "The Leaderboard reads stock_traded_value_20d, its own liquidity source, not the Overview's size function",
+   "finding": "Check that after the publisher upload the Leaderboard's liquidity gate (Rp 500 million / Rp 5 billion a day), card B5's Daily and x daily value, and the sector sums read stock_traded_value_20d; that its values equal the 20-session average traded value (sum close x volume / 20 over the market's sessions); and that switching overview_stock_size to market cap (M5-2) changes none of the Leaderboard's figures.",
+   "errors": [],
+   "fix_commits": [
+    "c7c4836c"
+   ],
+   "fix_note": "database/migrations/20261214_003_stock_traded_value_20d.sql; apps/terminal-publisher/leaderboard.py SIZE_SQL, PROBE_SQL, STAMP_SQL",
+   "author_test": "DRYRUN d5708309 and APPLY 8a7c8d7a on dev: 889 tickers, 0 differ from overview_stock_size; tests/test_leaderboard.py 24 passed incl. the guard test; LEADERBOARD_FORMULAS.md check passed",
+   "recheck_action": "After the upload: compare leaderboard-day stocks.size with stock_traded_value_20d for 20 stocks; after M5-2 compare the Leaderboard's gate counts before and after.",
+   "evidence": "DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M5-1"
   }
  ]
 }
