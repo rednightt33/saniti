@@ -16942,6 +16942,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | SW7 | (answered 2026-12-13: "A - jalankan": a window opens on its card's Custom range; built the same day) Sector windows and a card's Custom range. What it is: the earlier decision UD83-UD84 (check v11 V11) made the windows of Relative return, Stretched pairs and Advancers and decliners open on their card's Custom range; the final mockups' rails (SW decisions, "Boleh") hold presets only, and the new windows open on the card's preset (a date chart's zoom covers any range). Options: (A) a window opens on its card's Custom range when the card is on one (the range as the chart's view, or a "Custom" choice in a table window's rail), for every card with a Custom range; (B) the windows keep the mockups' presets only and the window part of check v11 V11 is retired | 2026-12-13 with context | the window part of check v11 V11 (it fails until answered); nothing else of the build | before the beta deploy of EXEC-SECTOR-WINDOWS |
   | UD235 | (deferred by the user 2026-12-14: "we'll go with A ... nanti sekalian saja setelah pekerjaan itu deploy baru we work on multitimeframe smi") EXEC-ALPHA-STOCHASTIC indicator 4, Alpha SMI Multitimeframe (Pine "Nic - SMI V4 (Custom Timeframe)", option B: one indicator reading three timeframes in the Terminal, the Screener and the Backtest; no Weekly and Monthly). Trigger: the Terminal's 4-window multi chart is deployed; then its plan (PLAN.md ALPHA-SMI-MTF) is written and asked | 2026-12-14 with context | Alpha SMI Multitimeframe | when the multi chart is deployed |
   | UD236 | (answered 2026-12-14: "UD236 - BOLEH": option A) EXEC-ALPHA-STOCHASTIC: the reference of the formula tests. (A) besides hand-computed values, run the user's four Pine scripts on TradingView through the session's TradingView connector on a few tickers and compare the values bar by bar (the scripts go to the user's own TradingView account); (B) hand-computed values and a second independent implementation only, as EXEC-ALPHA-INDICATORS did | 2026-12-14 with context | step 5 of the plan | before the build |
+  | UD237 | (asked 2026-12-14) ERRORS M678: the Screener generator's unit probe takes an output as a price level (the close-vs-level forms, value_pct_distance, compare lag) only when it moves exactly with a shift of the prices; a level that is a multiple of a price level (I65's percent band, an SMA x 1.05 stop, an envelope) is classed price_change and refused. (A) the probe also takes as a level an output that scales with the prices and moves with a shift by a constant positive factor (every registry indicator is re-probed; the outputs it reclassifies are listed before any build); (B) keep the rule, each such indicator exposes 0/1 flags (as I65 does now) | 2026-12-14 with context | close-vs-level forms on percent bands | before the next indicator with a percent level, or I65's release |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -21802,5 +21803,33 @@ confirmations. UD236 - BOLEH". Artinya: langkah ringkasan 1-4 yang dilaporkan ke
 pendaftaran di Screener dan Backtest; tes rumus; gerbang look-ahead) dikerjakan di cabang sesi, commit lokal; push dan
 CI (langkah 5) menunggu konfirmasi user, dan cabang disinkronkan dengan `main` terbaru dulu. UD236: A (pembanding Pine
 lewat konektor TradingView sesi ini, ditambah hitungan tangan).
+
+**Temuan saat membangun langkah 1-4 (2026-12-14, diperiksa pada kode dan pada TradingView):**
+1. **Pembanding TradingView (UD236 A).** Keempat Pine user dijalankan di TradingView (IDX:ANTM 1D, konektor sesi; Pine
+   user ditambah plot untuk membaca kondisi alert) dan rumus lab dijalankan pada 650 bar TradingView yang sama; 99 bar
+   tertutup terakhir dibandingkan: I63 WT1/WT2 selisih maks 2,35e-7 (sisa pemanasan dari awal 650 bar), warna dan semua
+   19 kondisi sama persis (bawaan, dan OB 30 / OS -35 di mana setiap kondisi muncul); I64 SMI 2,5e-14, level swing,
+   swing terbentuk, status dan semua kejadian sama persis; I65 SMA sama persis (SMA 20, pita 2,5 %), tiga alert sama;
+   I66 skor sama bit demi bit, rasio ATR 9e-16, delapan kondisi sama dan semuanya muncul. Fixture:
+   `apps/edge-bff/terminal/tests/calc/tradingview/antm_alpha_2026-12-14.json`, dibaca oleh tes rumus.
+2. **I64: pembilang SMI Pine dipanggil bersyarat.** Di Pine V4, `smi = denominator != 0 ? 200 * doubleEMA(...) /
+   denominator : 0.0` memanggil EMA pembilang hanya di bar yang penyebutnya bukan 0 (TradingView memberi peringatan).
+   Diport persis (`smiV2`): EMA pembilang bergerak dan mulai hanya pada bar itu. Tanpa ini SMI berbeda di awal data dan
+   pada saham yang rentang 14 sesinya persis 0.
+3. **I63: harga datar memberi angka palsu (ERRORS M677).** Dengan bentuk EMA α·x + (1−α)·EMA, EMA harga konstan bergeser
+   oleh pembulatan (2e-13), sehingga WT1 = rasio dua sisa pembulatan terbaca ±68 pada saham yang tidak ditransaksikan.
+   EMA Alpha Stochastic kini EMA + α·(x − EMA) (sama hingga pembulatan, tepat pada deret datar): harga datar memberi
+   kosong, sesuai asumsi yang diterima user. Pembanding TradingView tetap sama persis. Pindai semua indikator registry
+   pada harga datar: tidak ada lagi yang terkena.
+4. **I65: pita persen tidak dianggap "level harga" oleh Screener (ERRORS M678, UD237).** Generator Screener menerima
+   bentuk close-vs-level hanya untuk keluaran yang bergeser persis sebesar pergeseran harga; pita SMA × (1 ± %) bergeser
+   (1 ± %) kali. Pita atas dan bawah tetap digambar; kondisi "di atas pita atas" dan "di bawah pita bawah" menjadi
+   keluaran 0/1 (`above_upper`, `below_lower`, pola I54). Celah umumnya ditanyakan ke user (UD237).
+5. **Peringatan `or` malas Pine v6 di skrip user** (I63 alert "WT1 Cross OB or OS" dan "Cross Above OB or Below OS",
+   I66 "Cross Any Band"): panggilan `ta.cross` kedua tidak dijalankan pada bar yang bagian pertamanya benar. Keluaran
+   kita memakai definisi tanpa celah itu; beda hanya bila garis menembus kedua level pada dua bar berturutan, dan pada
+   ANTM sama persis.
+6. **Warna label swing I64** mengikuti bawaan Pine (merah dan biru) dan belum bisa diubah di Terminal (gambar, bukan
+   keluaran); warna garis level bisa diubah di tab Style.
 
 **Status 2026-12-14:** definisi keempat indikator disepakati; langkah 1-4 berjalan; push dan deploy belum.
