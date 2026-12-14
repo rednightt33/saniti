@@ -21635,9 +21635,9 @@ I61 (V1) tidak berubah.
   ("pernah dalam N sesi" dan "terus-menerus N sesi"), (7) swing high terakhir belum ditembus, (8) close di atas / di
   bawah swing high terakhir, swing low terakhir, atau harga swing yang sedang terbentuk.
 
-**Indikator 2, terbuka:** user menjawab "2C / 2B" (2026-12-14) tanpa opsi C pada pertanyaan terakhir; ditanyakan
-kembali dengan konteks (A: terapkan pilihan indikator 1, kondisi keadaan dua mode dan kejadian tembus per arah untuk
-kondisi 8; B: tambah HH/HL seperti V1; C: maksud lain).
+**Indikator 2, tambahan (2026-12-14):** user menjawab "2C / 2B", ditanyakan kembali dengan konteks, lalu "1 A":
+kondisi keadaan (6, 7) dengan "pernah dalam N sesi" dan "terus-menerus N sesi"; kondisi 8 ditambah kejadian close
+menembus level ke atas dan ke bawah. HH/HL tetap tidak (jawaban 2: A).
 
 **Indikator 3 (id I65 bila tetap id bebas berikutnya saat dibangun):** Alpha SMA Band, di chart harga. Permintaan
 (verbatim): Pine "Nic - SMA Percent Band (Adjustable)", "Ini kira2 pakai indikator alertnya seperti ALPHA volatile..
@@ -21650,5 +21650,16 @@ coba cek dan conrirm"; jawaban 2026-12-14: "Ok Alpha SMA Band / Sudah OK" (nama 
   ke bawah / salah satu, (6) kembali masuk pita dari atas / dari bawah / salah satu (pola Alpha Volatile I54),
   (7) close menembus SMA ke atas / ke bawah, (8) nilai SMA, pita atas, pita bawah, jarak close ke SMA (%).
 
-**Status 2026-12-14:** definisi indikator 1 dan 3 disepakati, indikator 2 hampir (satu pertanyaan terbuka); belum
-dibangun (menunggu Pine berikutnya untuk satu batch).
+**Indikator 4:** Alpha SMI Multitimeframe. Permintaan: Pine "Nic - SMI V4 (Custom Timeframe)" (SMI %K 10, %D 3, EMA
+3, OB 40, OS -40, dihitung di tiga timeframe lewat `request.security` lookahead off, bawaan 60 / 240 / D, pilihan 5, 15,
+60, 240, D, W, M; 20 alert: per SMI OB / OS / di luar, gabungan +1 dan +2, gabungan ketiganya, SMI+1 memotong SMI+2 di
+atas OB / di bawah OS). Pilihan desain yang ditanyakan dengan konteks (A: SMI satu timeframe, kombinasi lewat timeframe
+per kondisi EXEC-MULTI-TIMEFRAME; B: port persis, satu indikator membaca tiga timeframe di Terminal, Screener dan
+Backtest, jalur data baru; C: A dulu, B menyusul). Jawaban user 2026-12-14: "Opsi B", "Alpha SMI Multitimeframe".
+Opsi B butuh jalur data baru (indikator membaca bar timeframe lain; Weekly dan Monthly belum ada di Screener dan
+Backtest); rinciannya ditulis sebagai rencana tersendiri dan diajukan ke user sebelum dibangun.
+
+**Indikator 5 (Pine "Nic - ATR Score (All Alert States)"):** dikirim 2026-12-14; definisi diajukan ke user.
+
+**Status 2026-12-14:** definisi indikator 1, 2 dan 3 disepakati; 4 menunggu rencana jalur multi-timeframe; 5 diajukan;
+belum dibangun.
