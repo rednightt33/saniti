@@ -13,5 +13,5 @@
     "section": "EXEC-ALPHA-SMI-MTF",
     "decision": "\"mulai kerjakan UD235 di branch\", \"249 A / 250 A / 251 A / 252 B once semua done / Boleh push\" and \"lanjut F3\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2-F3)"
   },
-  "note": "F2 worker (build-registry reads_timeframe, validate timeframesOf, run frames for daily runs) and F3 tests: the look-ahead gate's stand-in frames from day 200, conditions.test.ts stand-in frames, two I67 daily-run tests in intraday.test.ts; recorded again after the merge of main 80f1289a and for calc/mtf.ts (ERRORS M709, engine_version moves, no value changes)"
+  "note": "F2 worker (build-registry reads_timeframe, validate timeframesOf, run frames for daily runs) and F3 tests: the look-ahead gate's stand-in frames from day 200, conditions.test.ts stand-in frames, two I67 daily-run tests in intraday.test.ts; recorded again after the merge of main 80f1289a and for calc/mtf.ts (ERRORS M710, engine_version moves, no value changes)"
 }

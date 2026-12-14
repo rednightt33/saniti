@@ -73,7 +73,7 @@ export function mtfOf(bars: { T?: ReadonlyArray<string>; C: ArrayLike<unknown>; 
 /** Per chart bar, the index of the frame bar it reads (-1: nothing known yet). It depends only on the frame's times, the
     chart's close keys and the session ends, so it is kept per those arrays (by identity and length: an array that grows
     is another one) and a formula computed again on the same dates (a parameter changed, a probe of the prices) aligns
-    once (ERRORS M709). */
+    once (ERRORS M710). */
 const ALIGNED = new WeakMap<readonly string[], { tf: Tf; close: readonly string[]; n: number; m: number; ends: unknown; idx: Int32Array }[]>();
 export function frameIndex(input: MtfInput, tf: Tf, frame: FrameBars): Int32Array {
   const list = ALIGNED.get(frame.T) ?? [], n = input.close.length, m = frame.T.length;
@@ -94,7 +94,7 @@ export const PROBE_SPLIT: Readonly<Record<string, number>> = { '5m': 8, '15m': 6
     the line from the day's open to its close and inside the day's high and low (affine in the day's prices). The frames
     are derived from the bars given, so every probe of those bars (a scale, a shift, a cut at t, a lost field) moves them
     the same way and a frame bar never holds a later day. Bars without dates are dated one day apart from 2001-01-01.
-    Each frame is built when it is first read (ERRORS M709: a formula reads only the timeframes its parameters name, and
+    Each frame is built when it is first read (ERRORS M710: a formula reads only the timeframes its parameters name, and
     the generators call it thousands of times), from the bars as they are at that moment. */
 export function probeMtf(B: { T?: ReadonlyArray<string>; O: ArrayLike<unknown>; H: ArrayLike<unknown>; L: ArrayLike<unknown>; C: ArrayLike<unknown> }): MtfInput {
   const n = B.C.length, num = (x: unknown) => typeof x === 'number' ? x : NaN, t = probeTimes(B.T, n);
@@ -117,7 +117,7 @@ export function probeMtf(B: { T?: ReadonlyArray<string>; O: ArrayLike<unknown>; 
   return { base: DAILY, close: t.close, frames };
 }
 /* The stand-in's times depend on the dates only: kept per dates array (the probes scale, shift and poison prices and keep
-   the dates array; a cut is a new one) or, without dates, per length, so frameIndex aligns each once (ERRORS M709) */
+   the dates array; a cut is a new one) or, without dates, per length, so frameIndex aligns each once (ERRORS M710) */
 type ProbeTimes = { close: string[]; frame(tf: Tf, k: number): string[] };
 const TIMES = new WeakMap<ReadonlyArray<string>, ProbeTimes>(), UNDATED = new Map<number, ProbeTimes>();
 function probeTimes(T: ReadonlyArray<string> | undefined, n: number): ProbeTimes {

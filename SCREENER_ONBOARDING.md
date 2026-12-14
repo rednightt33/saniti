@@ -840,7 +840,7 @@ available; it never runs with a leg removed.
   start (it may mark too many cells, never too few; `tests/core/flow-basis.test.ts` holds the real entries and a
   planted self-test); unit and `level_comparable` by scaling and shift probes (a price level moves with a shift of the prices by the shift
   itself or, since UD252 A of 2026-12-14, by one constant factor inside `PROBE.level_shift`, 0.5 to 2: a percent band, a
-  stop at SMA x 0.95; ERRORS M704); `price_compare_lag` by a lag probe; `inputs` per
+  stop at SMA x 0.95; ERRORS M705); `price_compare_lag` by a lag probe; `inputs` per
   enum option by a poison probe; narrowing (an exclusive minimum where the output degenerates; integer-only where `F`
   floors; `not_accepted` parameters hidden); `cost_class` by counting the work F does at two lengths with V8 block
   coverage, never by timing, so the file is the same bytes at any machine load (the count does not see work inside a
