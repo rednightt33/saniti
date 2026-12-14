@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M710 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the branch, not deployed, tested by its author only; numbered M709 until the merge of `main` `6dad060f` on 2026-12-14)
+### M714 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the branch, not deployed, tested by its author only; numbered M713 until the merge of `main` `6dad060f` on 2026-12-14; numbered M710 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** run 49346516253, job 151855752088: `tests/core/registry-check.test.mjs` "is current: build-screener-registry.mjs
   --check finds no diff" and "is current when every clock ... jumps at random" both "Test timed out in 1500000ms" (the
@@ -9004,7 +9004,7 @@ in its staleness check.
   monotonic deque would lower the class, which needs a reviewed reason (`cost_reviews`), and the cost child is 81 s.
 - **Not enough on its own (CI run 49364724047, push `324a9415`):** the two registry checks passed in 1,456 s of their
   1,500 (the single run of "Generated files are current" 1,487 s -> 909 s): a margin of 3 %. Second step (`4228f535`): `PROBE_SPLIT` 5, 4, 3 and 2 bars a day for 5m, 15m, 1h and 4h (was 8, 6, 4, 2). The probes'
-  chart is daily, so every intraday bar of a day is known by its close; a timeframe needs a first and a last bar (UD253 A)
+  chart is daily, so every intraday bar of a day is known by its close; a timeframe needs a first and a last bar (UD255 A)
   and a count of its own (two each was tried: the 1h and 4h stand-ins were then the same bars, SMI +1 never crossed
   SMI +2, and the generator read the cross flags as price changes). One call over mixed options 12.0 ms -> 10.0 ms; local
   registry build 1,187 s -> 1,023 s (CI's two checks estimated about 1,255 s of 1,500 by the ratio of the run above); the
@@ -9013,12 +9013,12 @@ in its staleness check.
 - **Open part (rule 7):** the margin left to the registry check's 1,500 s is about 16 %, and the generator grows with every
   indicator. A further cut needs a decision: the SMI window as a monotonic deque (O(N) per bar, measured about a third of
   an I67 call) lowers `k_length`'s cost class, which `cost_reviews` admits only with a reviewed reason; asked in EXEC.md
-  (pending decisions, UD257).
+  (pending decisions, UD259).
 - **Status:** fixed on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a probe input derived from the bars (frames, a calendar) is built when read and kept per the
   arrays it depends on; time a new kind of formula in the generator (its calls times its cost) before the CI run does.
 
-### M709 — Alpha SMI Multitimeframe: the SMI stayed 0 on bars that lost their high, low or close (found 2026-12-14 by the Screener generator's poison probe before the registry row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only; numbered M708 until the merge of `main` `6dad060f` on 2026-12-14)
+### M713 — Alpha SMI Multitimeframe: the SMI stayed 0 on bars that lost their high, low or close (found 2026-12-14 by the Screener generator's poison probe before the registry row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only; numbered M712 until the merge of `main` `6dad060f` on 2026-12-14; numbered M709 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` refused I67: the poison probe (a field of some bars set to
   no value) found SMI values on bars without a high, low or close.
@@ -9033,7 +9033,7 @@ in its staleness check.
   poison probe, `alpha_smi_mtf.test.ts`).
 - **Lesson for new data:** a missing field is not a 0 range: a ported "else 0" applies to a flat bar only.
 
-### M708 — Alpha SMI Multitimeframe: the Overbought and Oversold lines were outputs whose presence followed the SMI's whole history (found 2026-12-14 by the Screener's history-class test on real prices before the row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only; numbered M707 until the merge of `main` `6dad060f` on 2026-12-14)
+### M712 — Alpha SMI Multitimeframe: the Overbought and Oversold lines were outputs whose presence followed the SMI's whole history (found 2026-12-14 by the Screener's history-class test on real prices before the row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only; numbered M711 until the merge of `main` `6dad060f` on 2026-12-14; numbered M708 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** `apps/edge-bff/screener/tests/core/reach.test.mjs` ("every output the registry classes window reads no bar
   before its window"): "I67.ob (Alpha SMI Multitimeframe, lab) is classed window, but on KOCI cut at bar 326 its value
@@ -9057,12 +9057,12 @@ in its staleness check.
   history-class test, the look-ahead gate, the browser check).
 - **Lesson for new data:** a ported `hline(input)` is a guide of its parameter (`guideParams`), never an output.
 
-### M707 — CI red on the session branch `8f716711` (screener-worker job): a line pointer of SCREENER_ONBOARDING.md after UD252 A added lines to the Screener generator (found 2026-12-14; fixed in `810eb22e`, on the branch, not deployed, tested by its author only; numbered M705 until the merge of `main` `80f1289a` on 2026-12-14; numbered M706 until the merge of `main` `6dad060f` on 2026-12-14)
+### M711 — CI red on the session branch `8f716711` (screener-worker job): a line pointer of SCREENER_ONBOARDING.md after UD254 A added lines to the Screener generator (found 2026-12-14; fixed in `810eb22e`, on the branch, not deployed, tested by its author only; numbered M709 until the merge of `main` `80f1289a` on 2026-12-14; numbered M710 until the merge of `main` `6dad060f` on 2026-12-14; numbered M707 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** run 49282705268, job 151629363484 (`apps/screener-worker/tests/onboarding_pointers.test.ts`):
   "SCREENER_ONBOARDING.md:180 `build-screener-registry.mjs:1267`: `basisReads` is not on the first cited line (it is
   on line ... 1279)".
-- **Verified cause:** UD252 A (`22d6290e`) added 12 lines above `basisReads` in `build-screener-registry.mjs` (the
+- **Verified cause:** UD254 A (`22d6290e`) added 12 lines above `basisReads` in `build-screener-registry.mjs` (the
   `PROBE.level_shift` comment and `levelShift`); the guide cites that function by line. The suites run before the push
   were the Screener page's, the backtest-worker's and the record tests, not the screener-worker's, which holds the
   pointer test.
@@ -9081,7 +9081,7 @@ in its staleness check.
   no red CI run).
 - **Status:** fixed on the branch, not deployed, tested by its author only.
 
-### M706 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9`, M701 until the merge of `main` `01c011ad` and M703 until the merge of `main` `80f1289a`, all on 2026-12-14; numbered M705 until the merge of `main` `6dad060f` on 2026-12-14)
+### M710 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9`, M701 until the merge of `main` `01c011ad` and M703 until the merge of `main` `80f1289a`, all on 2026-12-14; numbered M709 until the merge of `main` `6dad060f` on 2026-12-14; numbered M706 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** the flat-price test of the new formula (`terminal/tests/calc/alpha_stochastic.test.ts`): 300 sessions at
   1500 gave WT1 -68.09 from bar 97, `in_os` 1, colour red, instead of no value.
@@ -9100,7 +9100,7 @@ in its staleness check.
   fixture).
 - **Lesson for new data:** a ported formula is also run on a flat series and on a series flat from its start; an EMA
   of a constant must stay that constant before a difference from it is divided.
-### M705 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; I65 used 0/1 flags in `79210947`; the rule loosened by UD252 A in `22d6290e`, on the branch, not deployed, tested by its author only; numbered M678 and UD237 until the merge of `main` `f31f9da9`, M702 and UD248 until the merge of `main` `80f1289a`, both on 2026-12-14; numbered M704 until the merge of `main` `6dad060f` on 2026-12-14)
+### M709 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; I65 used 0/1 flags in `79210947`; the rule loosened by UD254 A in `22d6290e`, on the branch, not deployed, tested by its author only; numbered M678 and UD237 until the merge of `main` `f31f9da9`, M702 and UD248 until the merge of `main` `80f1289a`, both on 2026-12-14; numbered M704 until the merge of `main` `6dad060f` on 2026-12-14; numbered M705 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` stopped on the new overlay: "overlay I65.upper: state_level
   needs a level comparable with a bar field (the scaling probe finds price_change)".
@@ -9114,7 +9114,7 @@ in its staleness check.
 - **Solution so far (`79210947`, in the lab commit of EXEC-ALPHA-STOCHASTIC):** I65 keeps its bands as lines and
   gives the Pine's alerts as 0/1 outputs computed with its own parameters (`above_upper`, `below_lower`, `outside`,
   leaving and back inside), the pattern of Alpha Volatile (I54). The generator is unchanged.
-- **Solution of the class (`22d6290e`, the user 2026-12-14: "longgarkan", UD252 A, asked as UD237):** `unitProbe`
+- **Solution of the class (`22d6290e`, the user 2026-12-14: "longgarkan", UD254 A, asked as UD237):** `unitProbe`
   also takes as a price level comparable with the close an output that scales with the prices and moves with a shift by
   one constant factor inside `PROBE.level_shift` (0.5 to 2), the factor the median of (shifted - base) / shift and every
   compared bar agreeing with it (`levelShift`). A dry run of the new rule over every registry indicator before the build

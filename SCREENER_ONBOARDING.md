@@ -839,8 +839,8 @@ available; it never runs with a leg removed.
   that never moves on the probe (a flag that never fires, FL27) cannot be told and reads everything from the window's
   start (it may mark too many cells, never too few; `tests/core/flow-basis.test.ts` holds the real entries and a
   planted self-test); unit and `level_comparable` by scaling and shift probes (a price level moves with a shift of the prices by the shift
-  itself or, since UD252 A of 2026-12-14, by one constant factor inside `PROBE.level_shift`, 0.5 to 2: a percent band, a
-  stop at SMA x 0.95; ERRORS M705); `price_compare_lag` by a lag probe; `inputs` per
+  itself or, since UD254 A of 2026-12-14, by one constant factor inside `PROBE.level_shift`, 0.5 to 2: a percent band, a
+  stop at SMA x 0.95; ERRORS M709); `price_compare_lag` by a lag probe; `inputs` per
   enum option by a poison probe; narrowing (an exclusive minimum where the output degenerates; integer-only where `F`
   floors; `not_accepted` parameters hidden); `cost_class` by counting the work F does at two lengths with V8 block
   coverage, never by timing, so the file is the same bytes at any machine load (the count does not see work inside a
@@ -857,7 +857,7 @@ available; it never runs with a leg removed.
   and its cost child), so every derived field measures its intraday outputs; the worker loads those timeframes for a
   screen (`run.ts` `definitionTimeframes`, `timeframeRefs`), computes the series on a Calc that holds them (`withFrames`)
   under a key with every frame's data version, never pins it (`snapshot.ts`), and validation checks them against the
-  served timeframes and counts them in `max_timeframes` (`validate.ts`; UD255 A). Contract: `apps/edge-bff/backtest/CONTRACT.md` 14.9.
+  served timeframes and counts them in `max_timeframes` (`validate.ts`; UD257 A). Contract: `apps/edge-bff/backtest/CONTRACT.md` 14.9.
 - **Narrow-only.** The overlay and the derived narrowing may only narrow the base registry
   (`registry.ts:206` `registryProblems` fails on a wider range), so every transferable screener condition is also valid
   for the Backtest.

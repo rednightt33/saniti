@@ -90,7 +90,7 @@ test('self-test: a centred moving average (it reads the next bars) is caught', (
 const MTF = new Set(REGISTRY.indicators.filter(r => r.params.some(p => p.reads_timeframe)).map(r => r.key));
 /* The intraday history is shorter than the daily one (EXEC.md UD176: about 105 sessions of 5m bars per stock against the
    daily bars since 2018), so the stand-in intraday frames start at day INTRADAY_FROM, after the first cut: a series that
-   starts with them (an intraday SMI and its flags) changes there and the gate cuts there (ERRORS M708). The day is
+   starts with them (an intraday SMI and its flags) changes there and the gate cuts there (ERRORS M712). The day is
    fixed, not a share of the bars, so a cut run and the full run hold the same frames up to the cut. */
 const INTRADAY_FROM = 200;
 const gateMtf = (b: ReturnType<typeof bars>) => {

@@ -1,4 +1,4 @@
-/* EXEC-ALPHA-SMI-MTF F1 (UD250): Alpha SMI Multitimeframe (I67, lab) in the lab build of the Terminal on serve.mjs's
+/* EXEC-ALPHA-SMI-MTF F1 (UD252): Alpha SMI Multitimeframe (I67, lab) in the lab build of the Terminal on serve.mjs's
    stand-in, with TradingView's ANTM 1h and 4h bars of the parity fixture (apps/edge-bff/terminal/tests/calc/tradingview/
    antm_smi_mtf_2026-12-14.json; the daily rows are those bars per session). Checked in the browser:
      - on the daily chart the indicator loads the 1h and 4h bars it reads (two /bundle asks with those timeframes) and,
@@ -7,7 +7,7 @@
      - with SMI +1 set to 5m, which the stand-in does not publish, the legend says "No 5m bars for ANTM" and its line is
        empty while SMI +2 still draws;
      - on the 1h chart (a lower timeframe drawn on a higher one is not needed there) SMI +2 and SMI +3 draw;
-     - the Overbought and Oversold lines are guides of their parameters (`guideParams`, ERRORS M708): 40, -40 and the 0
+     - the Overbought and Oversold lines are guides of their parameters (`guideParams`, ERRORS M712): 40, -40 and the 0
        guide drawn, no `ob` or `os` output, and Overbought set to 60 moves its guide to 60;
      - no page error. Screenshots in OUT.
    Usage: node smi_mtf_check.mjs OUT */

@@ -14,5 +14,5 @@
     "decision": "\"mulai kerjakan UD235 di branch\" and \"249 A / 250 A / 251 A / 252 B once semua done / Boleh push\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2: the Backtest reads the timeframes an indicator names), \"lanjut F3\" (2026-12-14: the registries with I67); the registries of EXEC-ALPHA-STOCHASTIC: \"1-4 dan dulu ... UD236 - BOLEH\" and \"longgarkan\" (2026-12-14)",
     "date": "2026-12-14"
   },
-  "note": "F2 core and the registries rebuilt with I67 (ERRORS M708); recorded again for calc/mtf.ts (ERRORS M710: kept stand-in times and alignment, PROBE_SPLIT 5/4/3/2; registry rebuilt, only I67 effective_window details move)"
+  "note": "F2 core and the registries rebuilt with I67 (ERRORS M712); recorded again for calc/mtf.ts (ERRORS M714: kept stand-in times and alignment, PROBE_SPLIT 5/4/3/2; registry rebuilt, only I67 effective_window details move)"
 }

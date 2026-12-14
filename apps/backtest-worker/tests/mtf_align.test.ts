@@ -1,4 +1,4 @@
-// EXEC-ALPHA-SMI-MTF F0 (UD250, UD254 A): terminal/src/calc/mtf.ts restates the Backtest's rule of when a timeframe's bar
+// EXEC-ALPHA-SMI-MTF F0 (UD252, UD256 A): terminal/src/calc/mtf.ts restates the Backtest's rule of when a timeframe's bar
 // is known and which bar a chart bar reads (backtest/src/core timekey.ts, frames.ts), because the Terminal cannot import
 // the core. This test holds the two equal on many calendars: every timeframe pair, lower and higher, daily included,
 // sessions cut short, missing bars, and the sessions' ends from the base's calendar.

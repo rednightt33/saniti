@@ -1405,14 +1405,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M710` | Screener registry check over its 25 minutes in CI after I67 (stand-in frames built and aligned per call) | `6a32f17b`, `4228f535` | branch | M710 | 0 |
+| `errors/M714` | Screener registry check over its 25 minutes in CI after I67 (stand-in frames built and aligned per call) | `6a32f17b`, `4228f535` | branch | M714 | 0 |
 
 ### Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M705` | Screener unit probe: a price level times a constant (percent band) is a price level (UD252 A) | `22d6290e` | branch | M705 | 0 |
-| `errors/M707` | SCREENER_ONBOARDING.md line pointer to basisReads after UD252 A | `810eb22e`, `77301e41` | branch | M707 | 0 |
+| `errors/M709` | Screener unit probe: a price level times a constant (percent band) is a price level (UD254 A) | `22d6290e` | branch | M709 | 0 |
+| `errors/M711` | SCREENER_ONBOARDING.md line pointer to basisReads after UD254 A | `810eb22e`, `77301e41` | branch | M711 | 0 |
 
 ### Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) (1)
 

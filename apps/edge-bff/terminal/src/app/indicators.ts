@@ -93,7 +93,7 @@ export function initIndicators(ctx: Ctx) {
     const seen = i - run.from + 1;
     return run.at >= run.to ? `Needs more ${one}s of history to settle (${seen} so far)` : `Needs ${run.at - run.from + 1} ${one}s of history to settle (${seen} so far)`;
   };
-  /* EXEC-ALPHA-SMI-MTF F1 (UD250; the user 2026-12-14: "249 A / 250 A"): an indicator whose registry parameters name
+  /* EXEC-ALPHA-SMI-MTF F1 (UD252; the user 2026-12-14: "249 A / 250 A"): an indicator whose registry parameters name
      timeframes it reads (`reads_timeframe`, Alpha SMI Multitimeframe's tf1-tf3) gets them beside the chart's bars
      (`bars.mtf`, calc/mtf.ts): the chart's timeframe, when each candle's close is known (a daily candle at its session's
      end, an intraday one at its close held to the session's end, a weekly or monthly one at its last session's end) and

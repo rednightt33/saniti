@@ -1,10 +1,10 @@
-/* EXEC-ALPHA-SMI-MTF F0 (UD250; the user 2026-12-14: "249 A / 250 A / 251 A"): the inputs of a technical indicator that
+/* EXEC-ALPHA-SMI-MTF F0 (UD252; the user 2026-12-14: "249 A / 250 A / 251 A"): the inputs of a technical indicator that
    reads other timeframes of its own ticker (Alpha SMI Multitimeframe, the Pine's request.security with lookahead off),
    and the one rule that puts a timeframe's values on the chart's bars. The rule is the Backtest's (backtest/src/core
    timekey.ts and frames.ts, EXEC-MULTI-TIMEFRAME F0): a value is known at its bar's close (an intraday bar at its open
    plus its length, held to its session's end; a daily bar at its session's end), and a chart bar reads the last bar of
-   the timeframe known by its own close. So a higher timeframe's bar is read from its nominal close (UD183, UD254 A), and
-   a lower timeframe gives the last of its bars inside the chart bar (on a daily bar, the day's last 1h bar; UD253 A).
+   the timeframe known by its own close. So a higher timeframe's bar is read from its nominal close (UD183, UD256 A), and
+   a lower timeframe gives the last of its bars inside the chart bar (on a daily bar, the day's last 1h bar; UD255 A).
    Written here because the Terminal cannot import the Backtest core (one direction: the core imports this folder);
    backtest-worker tests/mtf_align.test.ts holds this module equal to frames.ts alignIndex and knownKeys. Pure module. */
 
@@ -73,7 +73,7 @@ export function mtfOf(bars: { T?: ReadonlyArray<string>; C: ArrayLike<unknown>; 
 /** Per chart bar, the index of the frame bar it reads (-1: nothing known yet). It depends only on the frame's times, the
     chart's close keys and the session ends, so it is kept per those arrays (by identity and length: an array that grows
     is another one) and a formula computed again on the same dates (a parameter changed, a probe of the prices) aligns
-    once (ERRORS M710). */
+    once (ERRORS M714). */
 const ALIGNED = new WeakMap<readonly string[], { tf: Tf; close: readonly string[]; n: number; m: number; ends: unknown; idx: Int32Array }[]>();
 export function frameIndex(input: MtfInput, tf: Tf, frame: FrameBars): Int32Array {
   const list = ALIGNED.get(frame.T) ?? [], n = input.close.length, m = frame.T.length;
@@ -88,17 +88,17 @@ export function frameIndex(input: MtfInput, tf: Tf, frame: FrameBars): Int32Arra
 
 /** The bars per daily bar of each intraday timeframe in the probes' stand-in below (fewer than a real session's: the
     probes measure how a formula behaves, not a market). The probes' chart is daily, so every intraday bar of a day is
-    known by its close: a timeframe needs a first and a last bar (a lower timeframe gives the last one, UD253 A) and a
+    known by its close: a timeframe needs a first and a last bar (a lower timeframe gives the last one, UD255 A) and a
     count of its own, or two timeframes' stand-ins are the same bars and a formula comparing them (SMI +1 crossing SMI
     +2) never fires (tried with two each: the Screener generator then read I67's cross flags as price changes). Each more
-    bar costs every probe call (ERRORS M710: 8, 6, 4, 2 made a call 12.0 ms, 5, 4, 3, 2 make it 10.0 ms). */
+    bar costs every probe call (ERRORS M714: 8, 6, 4, 2 made a call 12.0 ms, 5, 4, 3, 2 make it 10.0 ms). */
 export const PROBE_SPLIT: Readonly<Record<string, number>> = { '5m': 5, '15m': 4, '1h': 3, '4h': 2 };
 /** The registry generators' and the look-ahead gate's stand-in for other timeframes (never market data): each daily bar
     of `B` split into PROBE_SPLIT bars of each intraday timeframe, opened from 09:00 one bar length apart, their prices on
     the line from the day's open to its close and inside the day's high and low (affine in the day's prices). The frames
     are derived from the bars given, so every probe of those bars (a scale, a shift, a cut at t, a lost field) moves them
     the same way and a frame bar never holds a later day. Bars without dates are dated one day apart from 2001-01-01.
-    Each frame is built when it is first read (ERRORS M710: a formula reads only the timeframes its parameters name, and
+    Each frame is built when it is first read (ERRORS M714: a formula reads only the timeframes its parameters name, and
     the generators call it thousands of times), from the bars as they are at that moment. */
 export function probeMtf(B: { T?: ReadonlyArray<string>; O: ArrayLike<unknown>; H: ArrayLike<unknown>; L: ArrayLike<unknown>; C: ArrayLike<unknown> }): MtfInput {
   const n = B.C.length, num = (x: unknown) => typeof x === 'number' ? x : NaN, t = probeTimes(B.T, n);
@@ -121,7 +121,7 @@ export function probeMtf(B: { T?: ReadonlyArray<string>; O: ArrayLike<unknown>; 
   return { base: DAILY, close: t.close, frames };
 }
 /* The stand-in's times depend on the dates only: kept per dates array (the probes scale, shift and poison prices and keep
-   the dates array; a cut is a new one) or, without dates, per length, so frameIndex aligns each once (ERRORS M710) */
+   the dates array; a cut is a new one) or, without dates, per length, so frameIndex aligns each once (ERRORS M714) */
 type ProbeTimes = { close: string[]; frame(tf: Tf, k: number): string[] };
 const TIMES = new WeakMap<ReadonlyArray<string>, ProbeTimes>(), UNDATED = new Map<number, ProbeTimes>();
 function probeTimes(T: ReadonlyArray<string> | undefined, n: number): ProbeTimes {

@@ -1,4 +1,4 @@
-/* EXEC-ALPHA-STOCHASTIC, UD251 A (asked as UD236): reads the TradingView parity fixture (tradingview/antm_alpha_2026-12-14.json: the
+/* EXEC-ALPHA-STOCHASTIC, UD253 A (asked as UD236): reads the TradingView parity fixture (tradingview/antm_alpha_2026-12-14.json: the
    user's Pine scripts run on TradingView, IDX:ANTM 1D) and lines a formula's outputs up with it, bar by bar. The bars are
    the last 650 TradingView served; each run holds its last 100 bars, the last of them still forming and left out. */
 import fixture from './antm_alpha_2026-12-14.json';

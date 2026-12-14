@@ -1,4 +1,4 @@
-// ERRORS M710: calc/mtf.ts keeps the stand-in's times per dates array and frameIndex's alignment per (frame times, chart
+// ERRORS M714: calc/mtf.ts keeps the stand-in's times per dates array and frameIndex's alignment per (frame times, chart
 // close keys, session ends, lengths), so the Screener generator's thousands of probe calls of a multi-timeframe formula
 // align once. Kept values must equal values made afresh: the frames of probeMtf equal a direct construction on every
 // probe of the same dates (scaled prices, a cut), and frameIndex equals the alignment computed directly, also after an
@@ -27,7 +27,7 @@ const direct = (B: ReturnType<typeof bars>, tf: string, k: number): FrameBars =>
 };
 const plain = (f: FrameBars) => ({ T: [...f.T], O: Array.from(f.O), H: Array.from(f.H), L: Array.from(f.L), C: Array.from(f.C) });
 
-describe('the stand-in frames with kept times (ERRORS M710)', () => {
+describe('the stand-in frames with kept times (ERRORS M714)', () => {
   it('equal a direct construction on every probe of the same dates and on a cut', () => {
     const B = bars(), scaled = { ...bars(3), T: B.T }, cut = bars(1, days.slice(120));
     for (const b of [B, scaled, B, cut]) {
@@ -44,7 +44,7 @@ describe('the stand-in frames with kept times (ERRORS M710)', () => {
   });
 });
 
-describe('frameIndex kept per its arrays (ERRORS M710)', () => {
+describe('frameIndex kept per its arrays (ERRORS M714)', () => {
   const B = bars(), m = probeMtf(B);
   it('equals the alignment computed directly, for each timeframe, twice', () => {
     for (const tf of Object.keys(PROBE_SPLIT)) for (let r = 0; r < 2; r++)

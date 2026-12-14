@@ -316,7 +316,7 @@ function timeframesOf(tf: unknown, list: readonly Listed[], allow: Allow, maxTim
     const t = conditionTimeframe(cond, base, field);
     read.push({ timeframe: t, place: field, id: (cond as { id?: string }).id });
     if (t !== base && t !== DAILY && !frames.has(t)) frames.set(t, `${field}.timeframe`);
-    /* EXEC-ALPHA-SMI-MTF (UD250, UD255 A): the timeframes an indicator's parameters name are loaded (lower ones too: the
+    /* EXEC-ALPHA-SMI-MTF (UD252, UD257 A): the timeframes an indicator's parameters name are loaded (lower ones too: the
        formula reads their last bar inside each bar) and counted in the plan's limit like a condition's */
     for (const x of indicatorTimeframes(cond, field)) {
       if (!isTimeframe(x.timeframe)) continue;                 // the parameter's own check names it (resolveParams)

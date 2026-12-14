@@ -1,9 +1,9 @@
-// EXEC-ALPHA-SMI-MTF F0 (UD250; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A"): the lab formula Alpha SMI
+// EXEC-ALPHA-SMI-MTF F0 (UD252; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A"): the lab formula Alpha SMI
 // Multitimeframe (src/lab/index.ts alphaSmiMtf, not registered until its registry row) and the alignment of calc/mtf.ts,
 // against the user's Pine "Nic - SMI V4 (Custom Timeframe)" run on TradingView (tradingview/antm_smi_mtf_2026-12-14.json,
 // IDX:ANTM): on a daily chart (SMI 1h, 4h, daily, their EMA and every alert bit) and on a 1h chart (4h and daily on the
-// hours). Plus: a lower timeframe gives its last bar of the day (UD253 A), a higher one is read at its nominal close
-// (UD254 A, UD183), a missing timeframe gives no value, and the value on bar t never reads a later bar.
+// hours). Plus: a lower timeframe gives its last bar of the day (UD255 A), a higher one is read at its nominal close
+// (UD256 A, UD183), a missing timeframe gives no value, and the value on bar t never reads a later bar.
 import { describe, expect, it } from 'vitest';
 import { alphaSmiMtf, smiOfBars } from '../../src/lab/index';
 import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../../src/calc/mtf';
@@ -49,14 +49,14 @@ describe('Alpha SMI Multitimeframe against the Pine on TradingView', () => {
 });
 
 describe('Alpha SMI Multitimeframe rules', () => {
-  it('a lower timeframe on a daily bar reads the last bar of that session (UD253 A)', () => {
+  it('a lower timeframe on a daily bar reads the last bar of that session (UD255 A)', () => {
     const o = alphaSmiMtf(dailyChart({ '1h': H1, '4h': H4 }) as any, {}), { smi } = smiOfBars(H1.H, H1.L, H1.C, 10, 3, 3);
     for (const i of [nD - 3, nD - 2]) {
       const last = H1.T.map((k, j) => [k, j] as const).filter(([k]) => k.slice(0, 10) === dates[i]).pop()!;
       expect(o.smi1[i]).toBe(smi[last[1]]);
     }
   });
-  it('a higher timeframe is read from its nominal close (UD254 A): the 09:00 4h bar from the 13:00 hour on', () => {
+  it('a higher timeframe is read from its nominal close (UD256 A): the 09:00 4h bar from the 13:00 hour on', () => {
     const B = hourlyChart(), o = alphaSmiMtf(B as any, {}), { smi } = smiOfBars(H4.H, H4.L, H4.C, 10, 3, 3);
     // the 09:00 bar is read from the hour that closes at 13:00 or later, until the 13:00 bar is known at the session's end
     const day = B.T[B.T.length - 10].slice(0, 10), k4 = H4.T.indexOf(`${day}T09:00`), end = ENDS.get(day)!;

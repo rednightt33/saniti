@@ -169,7 +169,7 @@ export const PROBE = Object.freeze({
   seed: 20261028, bars: 4000, start: '2016-01-04', cut_at: 1000,
   scale_price: 3.7, scale_volume: 5.3, shift_price_of_median: 0.5, shift_volume_of_median: 0.5,
   tolerance: 1e-9, unit_tolerance: 1e-6, unit_from: 2000, min_common_bars: 100, converged_ratio: 1e-3,
-  // UD252 A (the user 2026-12-14: "longgarkan", ERRORS M705): a price level may move with a shift of the prices by a
+  // EXEC-ALPHA-STOCHASTIC (the user 2026-12-14: "longgarkan", the percent level of I65): a price level may move with a shift of the prices by a
   // constant factor in this range (SMA x (1 + w): 1 + w), not only by the shift itself (unitProbe)
   level_shift: Object.freeze([0.5, 2]),
   cost_bars: 10000, cost_long_length: 1000, cost_measure: 'v8_block_coverage_executed_source_chars', cost_tier: '--max-opt=1',
@@ -646,7 +646,7 @@ export function historyByOption(params, defaults, hasAnchor, start, historyAt, s
 
 /** Scaling and shift probes: OHLC x k, volume x m, OHLC + s, volume + sv. A price level scales with k and moves with s
     (comparable with close), or by a constant factor of s inside PROBE.level_shift (a level times a constant: a percent
-    band, SMA x 0.95; UD252 A, ERRORS M705); a price change scales with k and ignores s; a volume level scales with m and moves with sv
+    band, SMA x 0.95; the user's "longgarkan" of 2026-12-14); a price change scales with k and ignores s; a volume level scales with m and moves with sv
     (comparable with volume); a volume quantity (OBV, A/D) scales with m only; a product of both is price_x_volume;
     an output neither moves is dimensionless; anything else is 'other' (EOM, Market FI). */
 /** Whether `other` is `base` moved by one constant factor of the shift s, the factor inside PROBE.level_shift: the

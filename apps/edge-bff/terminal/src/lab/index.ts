@@ -534,7 +534,7 @@ F.alpha_atr_score = def('alpha_atr_score', AS_OUTS, () => 'HLC', (B: Seg, p) => 
   return out;
 });
 
-/* ==== EXEC-ALPHA-SMI-MTF (UD250; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A / 252 B"): lab ====
+/* ==== EXEC-ALPHA-SMI-MTF (UD252; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A / 252 B"): lab ====
    I67 Alpha SMI Multitimeframe: the user's Pine v6 "Nic - SMI V4 (Custom Timeframe)". SMI (%K, %D, EMA: 10, 3, 3; the
    V4 form `denominator != 0 ? 200 * emaEma(relative, D) / denominator : 0.0`, smiV2) and its EMA are computed on the bars
    of each of three timeframes (tf1 1h, tf2 4h, tf3 daily by default; 5m, 15m, 1h, 4h or daily) and put on the chart's

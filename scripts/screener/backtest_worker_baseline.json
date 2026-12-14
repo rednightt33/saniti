@@ -13,5 +13,5 @@
     "section": "EXEC-ALPHA-SMI-MTF",
     "decision": "\"mulai kerjakan UD235 di branch\", \"249 A / 250 A / 251 A / 252 B once semua done / Boleh push\" and \"lanjut F3\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2-F3)"
   },
-  "note": "F2 worker and F3 tests (gate stand-in frames from day 200, conditions stand-in frames, I67 daily-run tests); recorded again for calc/mtf.ts (ERRORS M710, engine_version moves, no value changes)"
+  "note": "F2 worker and F3 tests (gate stand-in frames from day 200, conditions stand-in frames, I67 daily-run tests); recorded again for calc/mtf.ts (ERRORS M714, engine_version moves, no value changes)"
 }

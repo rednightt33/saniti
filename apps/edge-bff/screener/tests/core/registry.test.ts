@@ -164,7 +164,7 @@ describe('probes on the synthetic series (report 6.8)', () => {
     expect(u('obv').obv).toEqual({ unit: 'volume', comparable_with: null });
     expect(u('force_index').force_index).toEqual({ unit: 'price_x_volume', comparable_with: null });
     expect(u('eom').eom.unit).toBe('other');
-    // UD252 A (ERRORS M705): a level that is a price level times a constant moves with a shift by that constant: a level
+    // UD254 A (ERRORS M709): a level that is a price level times a constant moves with a shift by that constant: a level
     expect(u('alpha_sma_band').upper).toEqual({ unit: 'price', comparable_with: 'close' });
     expect(u('alpha_sma_band').lower).toEqual({ unit: 'price', comparable_with: 'close' });
   });

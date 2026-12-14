@@ -643,13 +643,13 @@ export function validateDefinition(input: unknown, ctx: ValidateContext, field =
     const test = validateTest(x.test, `${f}.test`, ctx, x.enabled);
     // a condition's timeframe is kept only when it is not the base (a daily definition hashes as before)
     const tf = conditionTimeframe(x.timeframe, test, base, f, ctx, x.enabled);
-    /* EXEC-ALPHA-SMI-MTF (UD250): a timeframe an indicator's parameter names is read by its formula, lower than the
-       condition's too (UD253 A); served by the publication when the condition is enabled, as a condition's own */
+    /* EXEC-ALPHA-SMI-MTF (UD252): a timeframe an indicator's parameter names is read by its formula, lower than the
+       condition's too (UD255 A); served by the publication when the condition is enabled, as a condition's own */
     if (x.enabled) for (const r of indicatorTimeframes(test, `${f}.test`)) if (r.timeframe !== DAILY) checkTimeframe(r.timeframe, r.place, ctx, true, 'its default');
     return { id: x.id, enabled: x.enabled, ...(x.label !== undefined ? { label: x.label as string } : {}), test, ...(tf !== base ? { timeframe: tf } : {}) };
   });
   // UD179 B (UD180 A): the plan's cap on the different timeframes, daily included, every condition on or off
-  // ... and (UD255 A) the timeframes the conditions' indicators read count like the conditions' own
+  // ... and (UD257 A) the timeframes the conditions' indicators read count like the conditions' own
   const over = timeframesOver(base, conditions.flatMap((c, i) => [{ timeframe: c.timeframe ?? base, place: `${field}.conditions[${i}]`, id: c.id },
     ...indicatorTimeframes(c.test, `${field}.conditions[${i}].test`).map(r => ({ timeframe: r.timeframe, place: r.place, id: c.id }))]), ctx.limits.max_timeframes, 'screen');
   if (over) throw new ScreenerError('LIMIT_EXCEEDED', over.message, over.field, over.details);

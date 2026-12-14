@@ -1,5 +1,5 @@
 // EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula Alpha SMA Band (I65; the user's Pine v6 "Nic - SMA Percent
-// Band (Adjustable)") against the Pine itself, run on TradingView (UD251 A: tradingview/antm_alpha_2026-12-14.json,
+// Band (Adjustable)") against the Pine itself, run on TradingView (UD253 A: tradingview/antm_alpha_2026-12-14.json,
 // IDX:ANTM 1D, SMA 20 and a 2.5 % band): the SMA and the Pine's three alerts. Plus the flags the user accepted after
 // Alpha Volatile ("Sudah OK": inside, leaving, back inside) on a path written by hand, a band of 0 and causality.
 import { describe, expect, it } from 'vitest';
