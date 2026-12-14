@@ -55,6 +55,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 3. **Two kinds of drawing.** New data (a filter, a period, a file) may redraw what shows it. A view change (selection,
    sort, fold, open, Top N, zoom, hover) updates only the nodes that show it; it never rebuilds the page, the table or a
    chart it did not change (M597). Charts are drawn once per data; a folded panel draws when it opens.
+   A glide or a drag of a chart is such a view change on every frame: only the picture moves; an overlay, a hover layer,
+   a list or a count that follows the view is kept while it moves and drawn once when it rests (`shared/chart-zoom.ts`
+   `viewMoving`, `atRest`), a text width is measured once, and an attribute or a style is written only when its value
+   changes (M704).
 4. **Long lists draw what is visible.** A table or list over about 160 rows draws the rows in view plus a margin, keeps
    the column widths and the scroll height, and keeps the keyboard and the jump search working past the drawn rows
    (M599).

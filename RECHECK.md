@@ -87,7 +87,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 
-## Menunggu uji ulang: 579 item
+## Menunggu uji ulang: 580 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -213,6 +213,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1393,11 +1394,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M700` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | beta | M700 | 0 |
 
+### Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f` | branch | M704 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 579 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 580 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1407,7 +1414,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 61 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **964** |
+| **Total** | | **965** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

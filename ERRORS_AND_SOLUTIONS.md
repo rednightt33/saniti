@@ -8980,6 +8980,48 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f`, not deployed, tested by its author only)
+
+- **Symptom:** the scatters of EXEC-SMOOTH-SCATTER (Sector Analysis cards and windows, Leaderboard f4/p5/b3, Broker P&L
+  Depth vs size) glided smoothly on a fast machine but dropped frames on a slower one. Measured with the browser's CPU
+  4× slower at a 2× screen (fixture `?perIndustry=35`, scratchpad probes): Rotation map card, five wheel notches, 25 of 52
+  frames over 25 ms; Stock quadrant card 27 of 55; Leaderboard f4 window 19 of 21 frames slow (slowest 183 ms).
+- **Root cause (VERIFIED by profile and mutation counts per frame):** the canvas itself was cheap; the work around it was
+  not. Each frame of a glide or a drag:
+  1. the Sector cards rebuilt their whole svg overlay of hit targets (`scat.ts` `putSvg`, `insertAdjacentHTML`), and with
+     it the hover layer (`axHover`), whose chips measured every tick label (`getBBox`);
+  2. the hover layer of the selected point was hidden and made again (`showSel`: `hide()` then `show()`, 188-318 node
+     changes per gesture in the Momentum window);
+  3. the painter and the pages measured every label and tick text again (`measureText`), and read boxes that force a
+     layout (`getBoundingClientRect` in `smoothDraw` and in `placeReset`);
+  4. attributes and styles were written with the same value: the cursor flipped `grab`/`grabbing` on each move (the
+     scatter binder's `sync` set `grab` inside a drag), `data-plot`, `data-fade`, `hidden` of the tooltip and the Reset
+     button, the card foot's `data-foot` on `.card` (a restyle of the card);
+  5. a list that follows the view was filtered and drawn every frame (the Leaderboard and Broker P&L windows' `onView`,
+     the Broker P&L count note), and the Sector windows built every point's tooltip text every frame (`o.points()`).
+- **Class:** per-frame DOM work during a view change: anything a glide or a drag recomputes or rewrites although it did
+  not change. It reaches every chart bound to `shared/chart-zoom.ts` and every hover layer (`axHover`, also the date
+  charts of the Overview, the Backtest, Broker P&L and the Terminal).
+- **Solution (shared layer first):** `shared/chart-zoom.ts`: the hover layer keeps its elements and moves them, a hide
+  followed by a show in the same task changes nothing, chip and tick boxes are measured once; `viewMoving(host)` and
+  `atRest(host, fn)` (a list or count that follows the view is drawn once when the view rests); cursor, `hidden`,
+  `data-plot` and the Reset button's place written only when they change (the place read once while the view moves);
+  `data-drag` and a `dragend` event. `shared/smooth-scatter.ts`: text widths cached by font and text (`widthOf`), the
+  overlay's offsets cached, `data-fade` written on change. Pages: Sector cards keep the svg overlay while the view
+  moves and draw it once at the end (`scat.ts`), the windows keep their points while the view moves and follow the
+  view at rest (`xv.ts`), the foot texts are properties, not attributes (`ui.ts`); Leaderboard and Broker P&L lists
+  through `atRest`, tooltips and notes written on change.
+- **Measured after (same probes):** CPU 4× slower — Rotation map card five notches 13 of 63 frames over 25 ms (was 25 of
+  52), Stock quadrant card 11 of 64 (was 27 of 55), Momentum card 1 of 72 (was 21 of 60), Rotation map window 14 of 61
+  with the slowest 34 ms (was 22 of 56, 66 ms), the Momentum window's script per frame median 3.3 ms (was 15.4 ms).
+  CPU 2× slower — Leaderboard f4 window five notches 11 of 65 frames, slowest 50 ms (was 20 of 41, 133 ms). At normal
+  speed every Sector scatter, card and window, holds 17 ms per frame, a trackpad pinch and a two-finger swipe too.
+  What remains at 4× is the drawing itself (label halos, and in headless Chrome the software canvas copy at commit).
+- **Not changed:** the Terminal's Foreign × Domestic map still draws its small svg each frame (3-4 points; its cost is
+  negligible).
+- **Status:** fixed on the session branch (`6d084d4f`), not deployed; tested by its author only; RECHECK row `M704`.
+- **Lesson for new data:** none (a rule of the pages: PAGE_PERFORMANCE.md rule 3 covers a glide or a drag as a view change).
+
 ### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang

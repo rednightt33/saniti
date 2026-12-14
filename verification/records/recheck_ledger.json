@@ -25151,6 +25151,31 @@
    "recheck_action": "Sort each Breadth window's left table by Sector both ways; look for other columns whose key the rows lack.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M700",
    "from": "fix"
+  },
+  {
+   "key": "M704",
+   "execution": "EXEC-SMOOTH-SCATTER",
+   "area": "Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L)",
+   "run": "",
+   "finding_id": "M704",
+   "title": "Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine)",
+   "finding": "ERRORS M704 symptom (the user 2026-12-14: \"Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya.\"): the smooth scatters dropped frames on a slower machine; with the CPU 4x slower the Rotation map card had 25 of 52 frames over 25 ms on five wheel notches and the Leaderboard f4 window 19 of 21.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "6d084d4f"
+   ],
+   "fix_note": "shared/chart-zoom.ts (hover layer kept and moved, viewMoving, atRest, writes on change), shared/smooth-scatter.ts (widthOf, cached offsets), sector scat.ts/xv.ts/ui.ts, leaderboard charts.ts, broker_pnl cards.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: vitest sector 161, broker_pnl 171, leaderboard 97; typecheck of six pages; frame probes with the CPU 4x and 2x slower at a 2x screen (scratchpad smooth_probe4/5, lb_probe, loaf_win_drag), before and after; Sector look checks",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "With the CPU 4x slower (DevTools) zoom and drag each scatter (Sector cards and windows, Leaderboard f4/p5/b3, Broker P&L Depth vs size) and count frames over 25 ms; check that the hover cross, the selected point chips, the Reset button, the tooltip and the lists in view still follow the view once it rests; look for other per-frame writes in the date charts.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704",
+   "from": "fix"
   }
  ]
 }
