@@ -132,7 +132,7 @@ ETF dan kode indeks tidak dihitung.
 - Sumber satu-satunya: fungsi `overview_stock_size(tanggal)`. File menyimpan nama dasarnya (`size_basis`) dan halaman
   menuliskannya ("size: market cap").
 - Sejak EXEC-MCAP M5-2 (keputusan user 2026-11-15 "bisa di re-direct nanti", MC2 "2A" 2026-12-14; migrasi
-  `20261214_004`, disiapkan, belum diterapkan): `market_cap`, dibaca dari fungsi `stock_market_cap(tanggal)` (satu sumber
+  `20261214_004`, diterapkan di dev 15 Des 2026, berlaku dari run publisher 15 Des 07:30 WIB): `market_cap`, dibaca dari fungsi `stock_market_cap(tanggal)` (satu sumber
   market cap per tanggal, juga untuk bobot Sector Analysis di M5-3).
   - ukuran = market cap saham (Rp) dari baris harga final terbaru pada atau sebelum tanggal itu yang punya market cap,
     paling jauh 20 sesi pasar ke belakang (`Price_Stock_Indonesia_IDX.market_cap`: harian dari TradingView, atau untuk

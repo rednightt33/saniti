@@ -1,0 +1,7 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [["basis", null, "SELECT weight_basis, count(*), min(date), max(date) FROM public.\"Feature_08_Group_Daily\" GROUP BY 1 ORDER BY 1"],
+            ["null_levels_by_year_kind", null, "SELECT extract(year FROM date)::int AS y, group_kind, count(*) FILTER (WHERE index_level IS NULL) AS null_level, count(*) FILTER (WHERE ret_1d_w IS NULL) AS null_ret, count(*) FILTER (WHERE members = 0) AS no_members, count(*) AS n FROM public.\"Feature_08_Group_Daily\" GROUP BY 1, 2 ORDER BY 1, 2"],
+            ["null_levels_with_members", null, "SELECT count(*) FROM public.\"Feature_08_Group_Daily\" WHERE index_level IS NULL AND members > 0 AND group_kind = 'INDUSTRY'"],
+            ["market_latest", null, "SELECT date, members, round(weight_sum::numeric / 1e12) AS weight_t, ret_1d_w, index_level FROM public.\"Feature_08_Group_Daily\" WHERE group_kind = 'MARKET' ORDER BY date DESC LIMIT 3"],
+            ["fin_latest", null, "SELECT date, group_name, members, round(weight_sum::numeric / 1e12) AS weight_t, ret_1d_w FROM public.\"Feature_08_Group_Daily\" WHERE group_name IN ('Financials', 'Banks') AND date = DATE '2026-12-14' ORDER BY 2"],
+            ["first_dates_weight", null, "SELECT date, members, round(weight_sum::numeric / 1e12) AS weight_t FROM public.\"Feature_08_Group_Daily\" WHERE group_kind = 'MARKET' AND date IN (DATE '2021-01-25', DATE '2021-01-26', DATE '2023-06-27') ORDER BY 1"]]}

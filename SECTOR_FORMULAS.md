@@ -93,17 +93,20 @@ Satu baris per tanggal pasar per kelompok:
 
 ## 3. Bobot (satu basis, bisa diganti)
 
-- `feature_08_weight(tanggal)` = rata-rata nilai transaksi 20 sesi pasar terakhir: Σ(penutupan × volume) ÷ 20 (hari
-  tanpa transaksi dihitung 0). **Ini ukuran likuiditas, bukan market cap.** Label di file: "20-day average traded
-  value" (`weight_basis` = `adv20_value`). Sejak EXEC-MCAP M5-2 fungsi ini membaca `stock_traded_value_20d` (nilainya
-  sama persis), bukan lagi `overview_stock_size` yang pindah ke market cap; peralihan bobot Sector ke market cap adalah
-  M5-3.
+- **Sejak 15 Des 2026 (EXEC-MCAP M5-3, diterapkan di dev; user: "Dihitung ulang sejak tanggal 2021 ... Go"):**
+  `feature_08_weight(tanggal)` = **market cap** saham (`stock_market_cap`, basis `market_cap`, label "market
+  capitalisation"), untuk **semua** tanggal sejak 25 Jan 2021 (dihitung ulang sekali: 1.419 tanggal, 99.330 baris).
+- Sebelumnya (sampai 14 Des 2026): rata-rata nilai transaksi 20 sesi, Σ(penutupan × volume) ÷ 20 (`adv20_value`), ukuran
+  likuiditas; kini ada di `stock_traded_value_20d` (Leaderboard, dan "Value traded" di Market map).
 - Semua bobot halaman memakai basis ini: indeks industri, luas kotak peta, "top-N terbesar", ukuran titik.
-- **weight_sum** = jumlah bobot anggota pada tanggal itu. Contoh 25 Nov 2026: pasar Rp 9,39 T per hari, Financials
-  Rp 2,80 T, Banks Rp 2,74 T (97,7% dari Financials). BBCA sendiri Rp 1,10 T per hari.
-- Ganti ke market cap nanti = versi baru fungsi ini (nama basis baru), lalu hitung ulang semua tanggal (job backfill).
-  Halaman membaca labelnya dari file, jadi halaman tidak berubah.
-- **EXEC-MCAP M5-3 (disiapkan 2026-12-14, belum diterapkan; MC2 "2A"):** migrasi `20261214_005` membuat
+- **weight_sum** = jumlah bobot anggota pada tanggal itu. Contoh 14 Des 2026 (market cap): pasar Rp 8.325 T (832
+  anggota), Financials Rp 2.625 T, Banks Rp 2.127 T (81% dari Financials). BBCA sendiri Rp 715 T, sekitar 27% dari
+  Financials. (Dengan nilai transaksi dulu, 25 Nov 2026: pasar Rp 9,39 T per hari, BBCA 39% dari Financials.)
+- Ganti basis = versi baru fungsi ini (nama basis baru), lalu hitung ulang semua tanggal (job backfill). Halaman membaca
+  labelnya dari file, jadi halaman tidak berubah.
+- Saham tanpa market cap (TradingView tidak punya jumlah sahamnya) tidak punya bobot: tidak ikut return tertimbang,
+  luas kotak dan "top-N". Akibatnya **Consumer Electronics** (satu anggota, DOSS) tidak punya level indeks sejak 2025.
+- **EXEC-MCAP M5-3 (diterapkan di dev 15 Des 2026; MC2 "2A", MC14):** migrasi `20261214_005` membuat
   `feature_08_weight` = `stock_market_cap(tanggal)`, basis `market_cap` (label "market capitalisation"): market cap baris
   harga final terbaru pada atau sebelum tanggal itu yang punya market cap, paling jauh 20 sesi pasar ke belakang. Sesudah
   migrasi, job backfill (`verification/sector_analysis/db/backfill/backfill_job.py`) menghitung ulang setiap tanggal
@@ -160,16 +163,18 @@ Satu baris per tanggal pasar per kelompok:
 - **ret_1d_w** = 100 × Σ w(kemarin) × (penutupan hari ini / penutupan sebelumnya − 1) ÷ Σ w(kemarin), atas anggota yang
   punya kedua penutupan dan bobot pada sesi pasar sebelumnya. Bobot **kemarin** dipakai supaya transaksi hari itu sendiri
   tidak ikut menimbang return hari itu.
-- Contoh 25 Nov 2026: pasar **−1,593%**, Financials −0,162%, Banks −0,129%. Ini **berbeda dari indeks resmi IDX**
-  (IDXFINANCE −0,31% hari itu) karena IDX menimbang dengan kapitalisasi free float, kita dengan nilai transaksi.
+- Contoh 14 Des 2026 (bobot market cap 11 Des): pasar **−0,557%**, Financials −0,574%, Banks −0,666%. Ini **bisa
+  berbeda dari indeks resmi IDX** karena IDX menimbang dengan kapitalisasi free float, kita dengan market cap penuh.
+  (Dengan nilai transaksi dulu, 25 Nov 2026: pasar −1,593%, Financials −0,162% sedangkan IDXFINANCE −0,31%.)
 - **index_level** (indeks buatan EDGE untuk industri; industri tidak punya indeks resmi): 100 pada tanggal pertama
   kelompok, lalu level(t) = level terakhir × (1 + ret_1d_w / 100). Contoh hitungan: bila level Banks kemarin 100,
   hari ini 100 × (1 − 0,00129) = 99,871. Hari tanpa return (tidak ada anggota dengan dua penutupan dan bobot) levelnya
   kosong dan level terakhir dipakai lagi besoknya.
 - Riwayat dimulai **25 Jan 2021** (tanggal pertama indeks sektor IDX) lewat job backfill; sebelum backfill selesai
   publisher tidak menerbitkan file (tidak pernah setengah terisi).
-- Return sebuah industri untuk periode = level(akhir) / level(awal) − 1. Industri dengan 1 anggota (misalnya Consumer
-  Electronics) returnnya = return satu saham itu. File seri menyimpan level kosong pada hari tanpa return (misalnya
+- Return sebuah industri untuk periode = level(akhir) / level(awal) − 1. Industri dengan 1 anggota returnnya = return
+  satu saham itu, bila saham itu punya market cap (Consumer Electronics, satu anggota DOSS tanpa market cap, tidak punya
+  level sejak 2025). File seri menyimpan level kosong pada hari tanpa return (misalnya
   Alternative Energy Equipment 16 dan 21-25 Sep 2026); **halaman memakai level terakhir** untuk hari itu, jadi return yang
   awal atau akhirnya jatuh di hari itu tetap terhitung (cek 1 D-8).
 - **Beda dengan indeks sektor resmi.** Baris sektor di halaman adalah indeks resmi IDX (kapitalisasi free float); baris
