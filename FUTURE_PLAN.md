@@ -274,6 +274,16 @@ untuk review. Rancangan dari satu sub-agen baca-saja (Fable, effort high); belum
   mockup (`window.__mcCtx`, akses ke chart) dan mencatat bahwa Terminal mengikat semua listener, timer dan observer ke satu
   "life" (`app/life.ts` `trackLives`): bangunan multi-chart yang sebenarnya harus memasang perilaku grid di luar life atau
   per life. 10 opsi pemilih dikirim satu HTML (register UD237).
+- **Masukan user 2026-12-14 (lanjutan):** "Opsi 1 OK" (UD237: pemilih susunan = grid per jumlah chart); "kenapa saya
+  tidak bisa tambahkan indikator SMI dll ya di row 2nya?" (mockup sebelumnya: tombol Indicators hanya untuk chart utama);
+  "tambahkan fitur ... kalau saya type 15 misalkan, maka timeframe langsung switch ke 15 mins (liat SS tapi tanpa kotak
+  border biru)". Diterapkan di mockup: seluruh kontrol toolbar (timeframe, gaya chart, Price/Return, Indicators, Events,
+  +, simbol, Search markets) bekerja pada chart yang dipilih; jendela-jendela chart lain (Indicators, pencarian, setelan)
+  terbuka di atas halaman. Kotak "Change interval": angka yang diketik di mana saja membukanya di atas chart terpilih
+  (5, 15, 60, 240 menit, atau 1h, 4h, 1D, 1W, 1M; Enter menerapkan, Esc menutup, yang tidak tersedia ditulis merah),
+  fokus tanpa garis biru (bayangan lembut, aturan fokus Terminal). Untuk bangunan sebenarnya (usulan C, frame per sel):
+  frame menutup seluruh halaman dan tembus pandang, area chart-nya diletakkan di selnya, toolbar-nya tak terlihat di posisi
+  toolbar halaman (pop-up muncul di bawah tombol yang ditekan), dan pointer diserahkan ke frame saat di atas selnya.
 - **Ikut dikerjakan:** ERRORS M677 (label harga dan hitung mundur terpisah saat chart digeser ke belakang) dan M678
   (desimal harga, UD236).
 - **Jawaban user 2026-12-14 (UD235):** "2. Panel mengikuti main chart only. 3. ya 4. OK 5. ya". Panel samping dan Flow
