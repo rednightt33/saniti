@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `b65ad665`: the page-file warm-up reads the owner through principal.py (CI red at `fdf78413`); the live site unchanged
+
+- **The user's words:** "push to main once done" (2026-12-14 ±10:15 WIB, for UD234 and the label); this push finishes
+  that change: CI's edge-bff job failed the CONTRACT.md section 0 guard on the warm-up (ERRORS M674, its second guard).
+- **Order:** **`main` `fdf78413` → `b65ad665`**: **`edge-bff` (the beta) `9754d6b4`** on `b65ad665` SUCCESS 04:38:58 UTC
+  (rollback `0e65f2de`, `cba2de41`). `fdf78413` (the Screener guide's pointers) deployed nothing (SKIPPED).
+- **Checks:** the beta `/version` `b65ad665`, `/ready` 200; the live site unchanged.
+
 ## 2026-12-14 — The beta on `cba2de41`: the countdown label sized as TradingView's, and edge-bff fills its page-file caches at start (UD234); the live site unchanged
 
 - **The user's words (2026-12-14 ±10:15 WIB):** "2 ya / jalankan sama label yang tadi sudah di benarkan / push to main once
