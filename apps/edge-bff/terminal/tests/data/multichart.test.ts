@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { ARRANGEMENTS, MAX_CHARTS, cellsOf, count, icon } from '../../src/app/grid/arrange';
 import { parseInterval, TF_LIST } from '../../src/app/grid/interval';
+import { arrangementOf, gridOf, openGrid } from '../../src/app/grid/layoutGrid';
+import { arrangement } from '../../src/app/grid/arrange';
 
 describe('arrangements', () => {
   it('13 of them, 1 to 4 charts, chart 1 at the top left of each', () => {
@@ -46,5 +48,87 @@ describe('Change interval', () => {
     expect(parseInterval('3d').tf).toBeUndefined();
     expect(parseInterval('x').tf).toBeUndefined();
     expect(parseInterval('')).toEqual({ hint:'' });
+  });
+});
+
+/* step 1.5: the grid's part of a saved layout (src/app/grid/layoutGrid.ts; the server's shape: apps/edge-bff/app/layouts.py
+   checked_grid, tests/test_layouts.py) */
+describe('the grid in a saved layout', () => {
+  const SYNC = { symbol:false, interval:true, crosshair:false, time:false, range:false };
+  const T = ['BBRI', 'BBCA', 'IHSG', 'FR0100'];
+  const state = (k: number) => ({ 'ml.tf':['D', '1h', '15m', 'W'][k] });
+  const of = (id: string, max = false) => gridOf({ a:arrangement(id)!, max, sync:SYNC, ticker:k => T[k], state });
+  it('every arrangement id starts with its number of charts (the server reads the number from it)', () => {
+    expect(ARRANGEMENTS.filter(a => !new RegExp(`^${count(a)}[a-z]{0,3}$`).test(a.id)).map(a => a.id)).toEqual([]);
+  });
+  it('one chart has no grid; more charts hold the arrangement, Maximise, the switches, every ticker and the settings of charts 2-4', () => {
+    expect(of('1')).toBeNull();
+    expect(of('3l', true)).toEqual({ v:1, a:'3l', max:true, sync:SYNC,
+      cells:{ '0':{ s:'BBRI' }, '1':{ s:'BBCA', state:{ 'ml.tf':'1h' } }, '2':{ s:'IHSG', state:{ 'ml.tf':'15m' } } } });
+  });
+  it('a ticker not known yet is left out, never sent as an empty text', () => {
+    const g = gridOf({ a:arrangement('2h')!, max:false, sync:SYNC, ticker:() => '', state });
+    expect(g!.cells).toEqual({ '0':{}, '1':{ state:{ 'ml.tf':'1h' } } });
+  });
+  it('opening a layout gives back what was saved', () => {
+    const o = openGrid(of('4q', true), { ...SYNC, interval:false });
+    expect({ a:o.a.id, max:o.max, sync:o.sync }).toEqual({ a:'4q', max:true, sync:SYNC });
+    expect(o.tickers).toEqual({ 0:'BBRI', 1:'BBCA', 2:'IHSG', 3:'FR0100' });
+    expect(o.states).toEqual({ 1:{ 'ml.tf':'1h' }, 2:{ 'ml.tf':'15m' }, 3:{ 'ml.tf':'W' } });
+  });
+  it('a layout of one chart opens as one chart with every switch off', () => {
+    const o = openGrid(null, { ...SYNC, crosshair:true });
+    expect({ a:o.a.id, max:o.max, sync:o.sync, tickers:o.tickers, states:o.states })
+      .toEqual({ a:'1', max:false, sync:{ symbol:false, interval:false, crosshair:false, time:false, range:false }, tickers:{}, states:{} });
+  });
+  it('a switch the layout does not hold is off, one this page does not know is dropped, a chart without settings opens with none', () => {
+    const o = openGrid({ v:1, a:'2v', sync:{ crosshair:true, drawings:true }, cells:{ '1':{ s:'bad ticker' } } }, SYNC);
+    expect(o.sync).toEqual({ symbol:false, interval:false, crosshair:true, time:false, range:false });
+    expect([o.tickers, o.states]).toEqual([{}, { 1:{} }]);
+  });
+  it('an arrangement this build does not know opens with as many charts, at most 4: no chart of the layout is dropped', () => {
+    const g = (a: string) => ({ v:1 as const, a, cells:{} });
+    expect([arrangementOf(g('3zz')), arrangementOf(g('2x')), arrangementOf(g('9z')), arrangementOf(g('x')), arrangementOf(null)].map(count)).toEqual([3, 2, 4, 1, 1]);
+    expect(arrangementOf(g('4t')).id).toBe('4t');
+  });
+});
+
+/* UD247 (the user 2026-12-14: "2A"): the borders between charts dragged, kept with the arrangement and in a saved layout */
+import { bordersOf, cellsOf as cellsOf2, dragShares, MIN_TRACK_PX, shares, tracks } from '../../src/app/grid/arrange';
+import { gridOf as gridOf2, openGrid as openGrid2, sizesOf } from '../../src/app/grid/layoutGrid';
+import { arrangement as arr2 } from '../../src/app/grid/arrange';
+describe('the borders between charts (UD247)', () => {
+  it('equal shares draw the tracks as before (the last takes the rest)', () => {
+    expect(tracks(1000, 2)).toEqual([[0, 499], [500, 500]]);
+    expect(tracks(1000, 3)).toEqual([[0, 332], [333, 332], [666, 334]]);
+    expect(tracks(1000, 3, [1 / 3, 1 / 3, 1 / 3])).toEqual(tracks(1000, 3));
+  });
+  it('a drag moves one border; the two charts beside it change, the others keep theirs, none under the minimum', () => {
+    const f = dragShares(undefined, 3, 1002, 0, 200);                  // the border between columns 1 and 2 to 200 px
+    const t = tracks(1002, 3, f);
+    expect(t[0][1]).toBe(200); expect(t[2][1]).toBe(tracks(1002, 3)[2][1]);
+    expect(f.reduce((a, x) => a + x, 0)).toBeCloseTo(1, 9);
+    const g = dragShares(undefined, 2, 1001, 0, 5);                    // dragged past the left edge
+    expect(tracks(1001, 2, g)[0][1]).toBe(MIN_TRACK_PX);
+  });
+  it('shares that do not fit the arrangement fall back to equal ones', () => {
+    expect(shares([0.7, 0.3], 3)).toEqual([1 / 3, 1 / 3, 1 / 3]);
+    expect(shares([0.7, 0.4], 2)).toEqual([0.5, 0.5]);
+  });
+  it('the borders of an arrangement follow its matrix: 3l has a full column border and a row border on the right only', () => {
+    const b = bordersOf(arr2('3l')!, 1001, 601);
+    expect(b.filter(x => x.axis === 'c').map(x => [x.x, x.h])).toEqual([[500, 301], [500, 300]]);
+    expect(b.filter(x => x.axis === 'r').map(x => [x.x, x.y, x.w])).toEqual([[501, 300, 500]]);
+    const cells = cellsOf2(arr2('3l')!, 1001, 601, { c:[0.3, 0.7] });
+    expect(cells[0].w).toBe(Math.floor(1000 * 0.3)); expect(cells[1].x).toBe(cells[0].w + 1);
+  });
+  it('a layout keeps the dragged shares (rounded, adding up to 1) and opens with them; equal ones are not kept', () => {
+    const a = arr2('2h')!;
+    expect(sizesOf(a, { c:[0.30780346, 0.69219654] })).toEqual({ c:[0.3078, 0.6922] });
+    expect(sizesOf(a, { c:[0.5, 0.5] })).toBeNull();
+    const g = gridOf2({ a, max:false, sync:{}, ticker:() => 'BBRI', state:() => ({}), sizes:{ c:[0.25, 0.75] } })!;
+    expect(g.sizes).toEqual({ c:[0.25, 0.75] });
+    expect(openGrid2(g, {}).sizes).toEqual({ c:[0.25, 0.75] });
+    expect(gridOf2({ a, max:false, sync:{}, ticker:() => 'BBRI', state:() => ({}) })!.sizes).toBeUndefined();
   });
 });

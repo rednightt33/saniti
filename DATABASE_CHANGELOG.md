@@ -1,5 +1,48 @@
 # Database changelog
 
+## 2026-12-14 — EXEC-TERMINAL-MULTICHART 1.5: `edge_bff.terminal_layouts.grid` (migration 20261214_003), applied on dev
+
+- **The user's words (2026-12-14):** "lanjut simpan susunan multi-chart ke layout server" (the go "go fase 0 dan 1 ... goal
+  for now adalah BETA dulu"; the plan's step 1.5 names the column and its expand-only migration, EXEC.md
+  EXEC-TERMINAL-MULTICHART).
+- **`20261214_003_edge_bff_terminal_layouts_grid.sql`** (sha256 `a7dc7fba…`): one nullable column, `grid jsonb`, on
+  `edge_bff.terminal_layouts` (the saved chart layouts of the Terminal, migration `20261106_001`). NULL is a layout of one
+  chart; otherwise the multi-chart arrangement, Maximise, the Sync switches and per chart its ticker and (charts 2-4) its
+  settings. Two checks: `terminal_layouts_grid_object` (an object) and `terminal_layouts_grid_size` (at most 200,704
+  bytes: three charts of the size of `state` and 4,096 bytes for the rest); edge-bff's own limit is lower (61,440 bytes,
+  `app/layouts.py` `GRID_BYTES`). Comments on `grid` and `state`. No row rewritten, no grant, role or other table changed,
+  no market data stored.
+- **Before (pgweb, read-only):** 11 columns, no `grid`, 232 kB, 9 layouts.
+- **Jobs (orc-test-runner, `migration_job.py`, logs and parameters `verification/terminal_api/layouts_grid_migration/`):**
+  DRYRUN `e910870c` (body OK; inside the rolled-back transaction, as `edge_bff_runtime`: an INSERT that does not name the
+  column leaves it NULL, as the code of both sites does today; a grid is stored, a replace that does not name it keeps it,
+  200,704 bytes pass, 200,705 bytes and a non-object are refused by their checks, NULL clears it, TRUNCATE is refused);
+  dev read back unchanged after it (11 columns). APPLY `5eacab23`. Both jobs printed `JOB_DECLARED db_long_job`;
+  `DATABASE_URL` removed after each (`VAR_REMOVED`). Rehearsed first on a disposable local PostgreSQL 16.
+- **Read back (APPLY probes, then pgweb):** `grid` jsonb, nullable, attnum 12; both checks validated; 9 layouts, 0 with a
+  grid; `edge_bff_runtime` holds SELECT, INSERT, UPDATE, DELETE and no TRUNCATE, no other grantee, pgweb cannot read the
+  table (as before). The beta (`f2bfda5b`) and the live site (`37ef9a05`) answer `/ready` 200 on the changed table:
+  expand-only, their code neither reads nor writes the column. `DATABASE_SCHEMA.md` and the catalogs cover schema `public`
+  only, so they do not change. Not a large write (a 232 kB table, no rewrite; no cache drop needed). `APPLIED.sha256` has
+  the line.
+- **Rollback:** a new forward migration that drops the column (the block at the end of the file); it deletes the grid of
+  every saved layout, chart 1's settings stay.
+
+## 2026-12-14 — EXEC-MCAP M2: the first daily market cap and free float (idx-price-cron, 17:00 WIB)
+
+The user 2026-12-14: "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data update setiap hari." (main
+`f164af81`, RAILWAY_CHANGELOG.md 2026-12-14 EXEC-MCAP M2).
+
+- **Run:** idx-price-cron execution `41fb2880-3d77-45ec-a2b9-836ad52ca32a` (SCHEDULED, 17:01-17:03 WIB), target
+  2026-12-14: 900 of 951 symbols written (EDGE refused, ERRORS M669; status PARTIAL as on the days before); market step:
+  808 `TV_DAILY` market caps, 705 free floats, 24 stocks without TradingView shares, 0 refused by the session rule;
+  `IDX_Shares_History` 32,570 rows written (808 DAILY); Telegram SENT (message 915).
+- **Read back** (jobs `5c23c2e6`, `9105fe59`, read only; `verification/mcap/m2_first_run_readback.log`): every market cap
+  equals TradingView's `market_cap_calc` (largest relative difference 8.6e-12); `Monitoring_Price_ALL` stock row
+  `market_cap_symbols` 808, `free_float_symbols` 705, `market_cap_lost_list` []; Feature 01 queue of the date 856 DONE.
+- **Step from the history:** 39 of 774 stocks differ more than 5 % between the 2026-12-11 history count and today's
+  count (corporate actions after the last period end, treasury bases); `verification/mcap/M0.md` M0b, register MC10.
+
 ## 2026-12-14 — EXEC-MCAP M3: market cap and free float history written into `Price_Stock_Indonesia_IDX` (dev)
 
 The user's go 2026-12-14: "MC5 go sekarang" (EXEC.md EXEC-MCAP, register MC5); earlier "Kita perlu data sekarang, dan

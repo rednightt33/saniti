@@ -140,7 +140,8 @@ describe('a build of the page is a life', () => {
       'ind-narrow': 'the narrow legend (indicators.ts narrowCheck): measured again at every start',
       '--ax-l': 'the axis widths (flow.ts syncAxisWidths): set again at the first range change', '--ax-r': 'as --ax-l', '--lab-l': 'as --ax-l',
       'fit': 'shipped on <html>; the fixture build alone removes it, and it never switches',
-      'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release'
+      'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release',
+      'mc-drag-v': 'the cursor of a drag of a border between charts (app/grid/coordinator.ts, with mc-drag-h; UD247): on for a held button only, off at its release'
     };
     const CARRIED = ['edge-rail', 'ml-cell'];         // ml-cell: a chart frame of a multi-chart Terminal (EXEC-TERMINAL-MULTICHART)
     expect([...found].sort()).toEqual([...Object.keys(REBUILT), ...CARRIED].sort());

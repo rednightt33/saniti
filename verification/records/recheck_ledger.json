@@ -22454,6 +22454,129 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI dan kerangka EDGE (dialog dan menu)",
+   "key": "errors/M611",
+   "finding_id": "M611",
+   "title": "The shell lock box did not close on Escape typed while the focus was still in the Terminal frame (flaky visitor test)",
+   "finding": "ERRORS M611 symptom: tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window failed five times on main (a1cc0a69, 6c01b79f, c2ef53be, 31e12954, f31f9da9): after Escape, get_by_role('dialog') stayed attached 10 s (24 polls on div.dialog.locked-dialog, :74).",
+   "errors": [
+    "M611"
+   ],
+   "fix_commits": [
+    "88a76591"
+   ],
+   "fix_note": "apps/edge-bff/static/edge-app.js onAllDocuments; DialogShell, PagesMenu, the account menu and the popover listen on every same-origin frame document",
+   "author_test": "probe: focus still in the frame in 5 of 30 opens when the box showed, Escape there left it open; new test fails without the change; the visitor file 4 passed and 20 of 20 runs without reruns; shell browser tests 99 + 22 passed; 113 shell tests",
+   "recheck_action": "On the beta as a visitor: open the Terminal, click a lock (Broker data, Events) and press Escape at once: the box closes; Tab while the box is open keeps the focus in it; open the pages menu or the account menu and click inside a page frame: it closes; read the next completed Backend tests runs on main: the visitor test passes without reruns.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M611"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
+   "key": "errors/M702",
+   "finding_id": "M702",
+   "title": "Multi-chart Terminal: no Session lines switch for chart 2-4",
+   "finding": "ERRORS M702 symptom: the user, with chart 1 on D and chart 2 on 15M: 'Bagaimana sih bisa menghilangkan session break? Di panel chart sebelah kanan.' The toolbar showed no Session lines switch.",
+   "errors": [
+    "M702"
+   ],
+   "fix_commits": [
+    "7f41db98"
+   ],
+   "fix_note": "app/chart.ts sessionPillEl, legendSessionSwitch, ctx.sessionLines; app/grid/coordinator.ts sessionSwitch; app/flow.ts put",
+   "author_test": "multichart_check.mjs: chart 2 selected, the toolbar switch switches chart 2 and its legend switch follows; chart 1 selected, its own; one chart, the toolbar only",
+   "recheck_action": "On the beta as the admin (lab build): chart 1 on D, chart 2 on 15M; select chart 2: the toolbar shows Session lines and switches chart 2 only; its legend switch does the same and both agree; one arrangement: no legend switch; D, W, M: no switch.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M702"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
+   "key": "errors/M703",
+   "finding_id": "M703",
+   "title": "Multi-chart Terminal: charts 2-4 drawn well after chart 1",
+   "finding": "ERRORS M703 symptom: the user: 'Kadangkala bagian terminal yang sebelah kiri terload terlebih dahulu dibanding bagian sebelah kanan'; measured on the beta: chart 2 drawn 1.3-1.8 s after a reload against 0.6-0.9 s for chart 1, 4.3 s against 1.8 s on a first visit.",
+   "errors": [
+    "M703"
+   ],
+   "fix_commits": [
+    "7f41db98"
+   ],
+   "fix_note": "app/grid/coordinator.ts place (frames start with a known ticker); shared/edge-session.ts adopt + app/grid/cell.ts; data/worker.ts runJob priceFirst",
+   "author_test": "multichart_check.mjs (frame start 90 ms, before chart 1 drawn at 192 ms; no session read by the frame); tests/data/worker_price_first.test.ts; tests/data/edge_session_adopt.test.ts",
+   "recheck_action": "On the beta as the admin: two charts (D and 15M), a first visit and three reloads, chart 2 drawn within about 0.2 s of chart 1; the frame asks no /api/v1/auth/session; a Flow indicator on chart 2 still draws; during the market hours too (the live snapshot wait).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M703; PAGE_LOAD_ARCHITECTURE.md 7a"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
+   "key": "feature/terminal-multichart-batch-20261214",
+   "finding_id": "",
+   "title": "Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions)",
+   "finding": "What a checker must check (the user 2026-12-14, UD246-UD249): chart 1's 'Main' a black badge with white letters; every chart's legend line ending with the hovered candle's change against the candle before (signed, coloured, the instrument's decimals); the borders between charts in every arrangement of 2-4 dragged (black with a shadow under the pointer, 120 px minimum), equal on a double-click, kept after a reload and in a saved layout; the arrangement menu without a scroll bar at 1440, 1366 and 1280 px; on Corporate Actions a column border dragged anywhere over the table's height (not only the header), black with a shadow, a double-click giving the default width back, never sorting; no other table with resizable columns.",
+   "errors": [],
+   "fix_commits": [
+    "7f41db98"
+   ],
+   "fix_note": "terminal/src/app/grid (arrange.ts, coordinator.ts, layoutGrid.ts, grid.css), app/flow.ts, data/priceFormat.ts changeText, app/layouts.py checked_sizes; shared/col-borders.ts + .css, corp_actions/src/app.ts",
+   "author_test": "multichart_check.mjs PASS (6 new checks), vitest 1,395, look_check11 public and lab, look_check5, live_check, live_interact x2, Corporate Actions look check 52/52, tests/test_layouts.py 77",
+   "recheck_action": "On the beta as the admin: every item of the finding at 1440, 1366, 1280 and 1152 px, both panels open and closed; the Corporate Actions table at 1440 and on a phone.",
+   "evidence": "EXEC.md EXEC-TERMINAL-MULTICHART (Kemajuan, batch malam 2026-12-14); CHART_INTERACTIONS.md C19; UI_TABLES_LAYOUT.md T12"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "runs_on": "beta",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI dan halaman Backtest",
+   "key": "errors/M701",
+   "finding_id": "M701",
+   "title": "CI edge-bff red on main f31f9da9: the Backtest page imported the table module before the storage module",
+   "finding": "ERRORS M701 symptom: tests/test_example_storage.py::test_every_view_only_page_holds_its_storage_in_memory_before_any_other_module_runs failed on main f31f9da9 (run 49270510658): 'backtest: ../../shared/example-storage.ts must be the first module request (after @edge-lab), not [../../shared/table-rove.ts]'; the red was unseen through two beta deploys because every Backend tests run on main between 6ea0647b and f31f9da9 was cancelled by the next push.",
+   "errors": [
+    "M701"
+   ],
+   "fix_commits": [
+    "f7810405"
+   ],
+   "fix_note": "apps/edge-bff/backtest/src/main.ts: example-storage.ts first after @edge-lab, then table-rove.ts",
+   "author_test": "tests/test_example_storage.py and tests/test_table_rove.py 6 passed; the Backtest page vitest 134 passed after its build",
+   "recheck_action": "Run tests/test_example_storage.py and tests/test_table_rove.py; read every page entry that imports both modules; on the beta, open the Backtest page as a guest example and check that it keeps nothing in localStorage; read the next completed Backend tests run on main (not a cancelled one).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M701"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
    "runs_on": "beta",
    "status": "waiting",
@@ -22572,6 +22695,29 @@
    "author_test": "multichart_check.mjs PASS (13 arrangements, picker geometry, toolbar per chart, SMA on chart 2 only, Change interval, Sync Interval and Date range, Maximise and full screen after reload); look_check11.mjs PASS on the public and the lab build; live_check.mjs PASS; vitest 1373; memory 1 chart 15 MB, 4 charts 50-57 MB on the stand-in",
    "recheck_action": "On the beta as the admin (the lab build) with the live feed or the dummy feed: every item of the finding, at 1440, 1366, 1280 and 1152 px, both panels open and closed; Esc, drags across two charts, a touch screen if available.",
    "evidence": "EXEC.md EXEC-TERMINAL-MULTICHART"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "beta",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta)",
+   "key": "feature/terminal-multichart-layout-grid",
+   "finding_id": "",
+   "title": "Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4)",
+   "finding": "What a checker must check (the user 2026-12-14: 'lanjut simpan susunan multi-chart ke layout server'; UD235-3, UD240; EXEC.md EXEC-TERMINAL-MULTICHART step 1.5): Save layout and Autosave keep the arrangement, Maximise, the Sync switches, every chart's ticker and the settings of charts 2-4 with chart 1's settings; a change of the arrangement, of a switch, of a chart's ticker or of a setting of charts 2-4 marks the layout unsaved and Autosave saves it once; a programmatic change at load does not; Ctrl+S inside a chart frame saves; 'Create new layout' opens one chart and leaves the other layout as it was; opening a multi-chart layout brings every chart back with nothing unsaved and nothing saved again; a layout saved before the column (no grid) opens as one chart; two tabs on one layout (revision conflict); the server refuses a grid out of shape by field, more than 4 charts, more than 61,440 bytes, and the live site neither takes nor returns a grid; the public build sends no grid and leaves a stored one; the column's checks and the grants on dev.",
+   "errors": [],
+   "fix_commits": [
+    "230f19c6"
+   ],
+   "fix_note": "database/migrations/20261214_003 (edge_bff.terminal_layouts.grid, applied on dev: DRYRUN e910870c, APPLY 5eacab23); apps/edge-bff/app/layouts.py checked_grid, GRID_BYTES, KEEP; terminal/src/app/grid/layoutGrid.ts, coordinator.ts layout hook, app/layouts.ts (grid base, snap), data/layoutsApi.ts, labHooks.ts",
+   "author_test": "tests/test_layouts.py 66 (38 of them as edge_bff_runtime), lab/release and 3f 87; vitest 1382; multichart_check.mjs PASS 21 checks; look_check11.mjs PASS on the public and the lab build; look_check5.mjs no error; migration rehearsed locally, DRYRUN and APPLY on dev read back",
+   "recheck_action": "On the beta as the admin (the lab build): every item of the finding with real layouts, Autosave on and off, at 1440 and 1280 px; a layout of one chart saved before 2026-12-14; two browser tabs on one layout; then the API by hand for the refusals (a grid of 5 charts, an unknown field, a state on chart 1, 61,441 bytes) and the live site's refusal.",
+   "evidence": "EXEC.md EXEC-TERMINAL-MULTICHART (Kemajuan, 1.5); DATABASE_CHANGELOG.md 2026-12-14"
   },
   {
    "key": "M683",

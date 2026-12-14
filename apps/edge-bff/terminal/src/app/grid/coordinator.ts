@@ -7,19 +7,30 @@
    selected chart framed in 2 px black and the toolbar acting on it; Sync across charts (Symbol, Interval, Crosshair,
    Time, Date range) working; Maximise (Alt+Enter); "Change interval" by typing (interval.ts); full screen kept (M679).
    Everything registered here outlives a build of the page (its own AbortSignal; app/life.ts ties only listeners
-   without one to a life); timers are timeouts and animation frames, which a life does not clear. */
+   without one to a life); timers are timeouts and animation frames, which a life does not clear.
+   Step 1.5: the grid is part of a saved layout (layoutGrid.ts; app/layouts.ts through labHooks.layoutGrid).
+   The user's go of 2026-12-14 evening: the borders between charts are dragged (UD247, kept per arrangement), every chart
+   starts loading at once (ERRORS M703: charts 2-4 waited for chart 1's draw), "Main" is a badge (UD246), and the toolbar's
+   Session lines switch acts on the selected chart (UD249 2B, ERRORS M702). */
 import { store } from '../context';
-import { followTab } from '../tab';
+import { followTab, symbolNow } from '../tab';
+import { applyState, snapshotOf } from '../layouts';
 import type { Ctx } from '../context';
-import { ARRANGEMENTS, MAX_CHARTS, arrangement, cellsOf, count, icon, type Arrangement, type Cell } from './arrange';
+import type { LayoutGrid } from '../../data/layoutsApi';
+import type { LayoutGridHook } from '../labHooks';
+import { gridOf, openGrid } from './layoutGrid';
+import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragShares, icon, type Arrangement, type Cell, type Sizes } from './arrange';
 import { cellSpace } from './cell';
+import { sessionPillEl } from '../chart';
+import { edge } from '../../../../shared/edge-session';
 import { intervalBox, opensInterval, TF_LIST } from './interval';
 
 const STATE_KEY = 'ml.grid';
 const NEW_TF = ['', '1h', '15m', 'W'];                       // a new chart: the main chart's ticker on another timeframe
+const GESTURE_MS = 1500;                                     // a change this soon after the user's pointer or key is the user's (app/layouts.ts)
 const TFL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
 type Sync = { symbol: boolean; interval: boolean; crosshair: boolean; time: boolean; range: boolean };
-interface GridState { a: string; active: number; max: boolean; sync: Sync; cells: Record<number, { s: string }> }
+interface GridState { a: string; active: number; max: boolean; sync: Sync; cells: Record<number, { s: string }>; sizes?: Record<string, Sizes> }
 interface Frame { f: HTMLIFrameElement; k: number; size: null | { x: number; y: number; w: number; h: number; dw: number; tb: number[] } }
 
 const $ = (s: string) => document.querySelector(s) as HTMLElement | null;
@@ -28,14 +39,18 @@ const ctl = new AbortController();
 const on = (t: EventTarget, type: string, fn: (e: any) => void, capture = false) => t.addEventListener(type, fn, { capture, signal:ctl.signal });
 
 export function startGrid() {
+  (window as any).__mcEdge = edge;                           // ERRORS M703 (item B): charts 2-4 take this page's session (cell.ts)
   const saved = (() => { try { return JSON.parse(store.get(STATE_KEY) || 'null') as GridState | null } catch { return null } })();
   const S = {
     a:(arrangement(saved?.a) || ARRANGEMENTS[0]) as Arrangement, active:saved?.active || 0, max:!!saved?.max,
     sync:{ symbol:false, interval:false, crosshair:false, time:false, range:false, ...(saved?.sync || {}) } as Sync,
     cells:(saved?.cells || {}) as Record<number, { s: string }>,
+    sizes:(saved?.sizes && typeof saved.sizes === 'object' ? saved.sizes : {}) as Record<string, Sizes>,
     frames:[] as Frame[], cellRects:{} as Record<number, Cell>, G:null as null | { x: number; y: number; w: number; h: number; dw: number }, key:'', driver:0,
     main:null as Ctx | null };
-  const keep = () => store.set(STATE_KEY, JSON.stringify({ a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells }));
+  const keep = () => store.set(STATE_KEY, JSON.stringify({ a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }));
+  let dragging: null | { axis: 'c' | 'r'; i: number; el: HTMLElement } = null;   // a border being dragged (UD247)
+  let gestureAt = 0;                                         // the user's last pointer or key in any chart (the layout's "changed by the user")
   const phone = () => matchMedia('(max-width: 720px)').matches;
   const arr = () => phone() ? ARRANGEMENTS[0] : S.a;
 
@@ -86,10 +101,10 @@ export function startGrid() {
       const s = new URLSearchParams(w.location.search).get('s');      // a ticker chosen in the chart (app/search.ts) reloads it with its own `s`
       if (s && s !== S.cells[k]?.s) { S.cells[k] = { s }; keep() }
       on(d, 'pointermove', e => { if (empty(e.target)) { if (!modal[k]) release(k) } else only(k) }, true);
-      on(d, 'pointerdown', e => { if (empty(e.target)) { setTimeout(() => { if (!popupOpen(d)) release(k) }, 0); return } select(k); S.driver = k }, true);
+      on(d, 'pointerdown', e => { gestureAt = Date.now(); if (empty(e.target)) { setTimeout(() => { if (!popupOpen(d)) release(k) }, 0); return } select(k); S.driver = k }, true);
       on(d, 'click', () => setTimeout(() => { if (modal[k] && !popupOpen(d)) release(k); mirror() }, 60), true);
       on(w, 'wheel', () => { S.driver = k }, true);
-      on(w, 'keydown', e => { key(e); if (e.key === 'Escape') setTimeout(() => { if (!popupOpen(d)) release(k) }, 0) }, true);
+      on(w, 'keydown', e => { key(e); toPage(e); if (e.key === 'Escape') setTimeout(() => { if (!popupOpen(d)) release(k) }, 0) }, true);
       S.key = ''; size();
     });
     return S.frames[k] = fr;
@@ -101,21 +116,28 @@ export function startGrid() {
     const r = wrap.getBoundingClientRect(), dr = $('.dr-bar'), dw = dr ? dr.getBoundingClientRect().width : 41, tb = $('header.tvbar')?.getBoundingClientRect();
     const G = { x:Math.round(r.left + dw), y:Math.round(r.top), w:Math.round(r.width - dw), h:Math.round(r.height), dw:Math.round(dw) };
     const a = arr(), n = count(a), grid = n > 1;
-    const key = JSON.stringify([G, a.id, S.max, S.active, tb && [tb.left, tb.top, tb.width]]);
+    const sz = S.sizes[a.id], key = JSON.stringify([G, a.id, S.max, S.active, tb && [tb.left, tb.top, tb.width], sz, !!S.main]);
     if (key === S.key) return; S.key = key; S.G = G;
     if (S.active >= n) S.active = 0;
-    const list: Cell[] = S.max && grid ? [{ k:S.active, x:0, y:0, w:G.w, h:G.h }] : cellsOf(a, G.w, G.h);
+    const list: Cell[] = S.max && grid ? [{ k:S.active, x:0, y:0, w:G.w, h:G.h }] : cellsOf(a, G.w, G.h, sz);
     const c0 = list.find(c => c.k === 0);
     mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:${c0.h}px!important}`
       : '.chart-wrap #chart{visibility:hidden}') + '.chart-wrap>.tf-note,.chart-wrap .ev-layer{display:none!important}' : '';
     ov.innerHTML = ''; ov.style.cssText = `left:${G.x}px;top:${G.y}px;width:${G.w}px;height:${G.h}px`;
     S.frames.forEach(fr => { if (fr) { fr.f.style.display = 'none'; fr.size = null } }); S.cellRects = {};
-    const line = (x: number, y: number, w: number, h: number) => { const l = document.createElement('div'); l.className = 'mc-line'; l.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; ov.appendChild(l) };
     for (const c of list) {
       S.cellRects[c.k] = c;
-      if (c.k > 0 && S.main) { const fr = frame(c.k); fr.f.style.display = 'block';   // the frames wait for the main chart's ticker
+      /* ERRORS M703: a chart whose ticker is known (kept in ml.grid, or a saved layout's) starts loading with the page,
+         beside chart 1; only a chart new to the grid waits for chart 1's ticker, which it starts with */
+      if (c.k > 0 && (S.main || S.cells[c.k]?.s)) { const fr = frame(c.k); fr.f.style.display = 'block';
         fr.size = { x:G.x + c.x - G.dw, y:G.y + c.y, w:c.w + G.dw, h:c.h, dw:G.dw, tb:tb ? [tb.left, tb.top, tb.width, tb.height] : [0, 0, 0, 0] } }
-      if (!S.max) { if (c.x > 0) line(c.x - 1, c.y, 1, c.h); if (c.y > 0) line(c.x, c.y - 1, c.w, 1) }
+    }
+    /* UD247: each border between charts is a handle: drag it to make the charts beside it larger or smaller, a
+       double-click makes that row or column of charts equal again; black with a soft shadow under the pointer */
+    if (grid && !S.max) for (const d of bordersOf(a, G.w, G.h, sz)) {
+      const l = document.createElement('div'); l.className = `mc-line mc-split ${d.axis === 'c' ? 'v' : 'h'}${dragging && dragging.axis === d.axis && dragging.i === d.i ? ' on' : ''}`;
+      l.dataset.axis = d.axis; l.dataset.i = String(d.i); l.title = 'Drag to resize the charts; double-click to make them equal';
+      l.style.cssText = `left:${d.x}px;top:${d.y}px;width:${d.w}px;height:${d.h}px`; ov.appendChild(l);
     }
     const sel = list.find(c => c.k === S.active);
     if (grid && sel) { const o = document.createElement('div'); o.className = 'mc-on'; o.style.cssText = `left:${sel.x}px;top:${sel.y}px;width:${sel.w}px;height:${sel.h}px`; ov.appendChild(o) }
@@ -127,7 +149,9 @@ export function startGrid() {
       if (st.textContent !== css) st.textContent = css });
   }
   function labels() {
-    const t = S.main?.SYMBOL || '', css = count(arr()) > 1 && t ? `#flowTip::before{content:"${t}  ${TFL[tfOf(0)] || ''}  · Main";font-weight:600;color:var(--text);margin-right:10px;white-space:pre}` : '';
+    /* UD246: "Main" is a badge, white on black, before the date (the legend line's first <b>, flow.ts) */
+    const t = S.main?.SYMBOL || '', css = count(arr()) > 1 && t ? `#flowTip::before{content:"${t}  ${TFL[tfOf(0)] || ''}";font-weight:600;color:var(--text);margin-right:8px;white-space:pre}`
+      + '#flowTip>b:first-child::before{content:"Main";display:inline-block;margin-right:8px;padding:0 5px;border-radius:3px;background:var(--text);color:var(--surface,#fff);font-size:10.5px;font-weight:600;line-height:16px;vertical-align:1px}' : '';
     if (mainLabel.textContent !== css) mainLabel.textContent = css;
   }
   const loop = () => { if (ctl.signal.aborted) return; try { place() } catch (e) { console.error('Terminal grid: place', e) } requestAnimationFrame(loop) };
@@ -138,14 +162,40 @@ export function startGrid() {
     for (const fr of S.frames) { if (!fr || fr.f.style.display === 'none' || (fr.f.style.pointerEvents !== 'auto' && !modal[fr.k])) continue;
       try { if (popupOpen(fr.f.contentDocument!)) { up = true; break } } catch { /* loading */ } }
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);
-    if (S.active) mirror(); labels(); watch(); hook();
+    if (S.active) mirror(); sessionSwitch(); legends(); labels(); watch(); hook(); layoutTick();
     setTimeout(tick, 250) };
   setTimeout(tick, 250);
   /* the pointer over another chart's cell: its frame takes it (and gives it back over its empty area) */
-  on(document, 'pointermove', e => { if (!S.G) return; let at = 0;
+  on(document, 'pointermove', e => { if (!S.G || dragging) return; let at = 0;
     for (const k of shown()) { const c = S.cellRects[k]; if (!k || !c) continue;
       const x = e.clientX - S.G.x, y = e.clientY - S.G.y; if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) { at = k; break } }
     only(at) }, true);
+
+  /* ---- UD247: a border between charts dragged; the frames give the pointer back meanwhile ---- */
+  const splitOf = (e: Event) => (e.target as HTMLElement)?.closest?.('.mc-split') as HTMLElement | null;
+  on(ov, 'pointerdown', (e: PointerEvent) => {
+    const el = splitOf(e); if (!el || e.button !== 0 || !S.G) return;
+    e.preventDefault(); gestureAt = Date.now();
+    dragging = { axis:el.dataset.axis === 'r' ? 'r' : 'c', i:+(el.dataset.i || 0), el }; el.classList.add('on');
+    for (const fr of S.frames) if (fr) setPE(fr.k, false);
+    document.documentElement.classList.add(dragging.axis === 'c' ? 'mc-drag-v' : 'mc-drag-h');
+  });
+  on(window, 'pointermove', (e: PointerEvent) => {
+    if (!dragging || !S.G) return;
+    const a = arr(), ax = dragging.axis, n = ax === 'c' ? a.m[0].length : a.m.length;
+    const total = ax === 'c' ? S.G.w : S.G.h, at = ax === 'c' ? e.clientX - S.G.x : e.clientY - S.G.y, cur = S.sizes[a.id] || {};
+    const next = dragShares(cur[ax], n, total, dragging.i, at);
+    if (JSON.stringify(next) !== JSON.stringify(cur[ax])) { S.sizes[a.id] = { ...cur, [ax]:next }; S.key = '' }
+    gestureAt = Date.now();
+  }, true);
+  const drop = () => { if (!dragging) return; dragging = null; document.documentElement.classList.remove('mc-drag-v', 'mc-drag-h'); S.key = ''; keep(); gestureAt = Date.now() };
+  on(window, 'pointerup', drop, true); on(window, 'pointercancel', drop, true); on(window, 'blur', drop);
+  on(ov, 'dblclick', e => {
+    const el = splitOf(e); if (!el) return;
+    const a = arr(), cur: Sizes = { ...(S.sizes[a.id] || {}) }; delete cur[el.dataset.axis === 'r' ? 'r' : 'c'];
+    if (cur.c || cur.r) S.sizes[a.id] = cur; else delete S.sizes[a.id];
+    S.key = ''; keep(); gestureAt = Date.now();
+  });
 
   /* ---- the selected chart: the toolbar shows it and acts on it ---- */
   function mirror() {
@@ -157,13 +207,38 @@ export function startGrid() {
     for (const g of ['styleGroup', 'modeGroup']) { const mine = document.querySelectorAll(`#${g} button`), theirs = d?.querySelectorAll(`#${g} button`) || [] as any;
       mine.forEach((b, i) => { const onIt = theirs[i] ? theirs[i].classList.contains('active') : b.classList.contains('active'); if (b.classList.contains('active') !== onIt) b.classList.toggle('active', onIt) }) }
   }
+  /* UD249 2B, ERRORS M702 (the user 2026-12-14: "Bagaimana sih bisa menghilangkan session break? Di panel chart sebelah
+     kanan"): the toolbar's Session lines switch acts on the selected chart. Chart 1 selected: its own switch (app/chart.ts,
+     an intraday chart only); chart 2-4 selected: a switch of the grid's in the same place, while that chart has session
+     lines (intraday), and chart 1's own is hidden meanwhile */
+  function sessionSwitch() {
+    const own = $('#sessionPill'), sl = S.active ? (ctxOf(S.active) as any)?.sessionLines : null;
+    let mine = document.getElementById('mcSessionPill');
+    if (!sl) { mine?.remove(); if (own && own.hidden) own.hidden = false; return }
+    if (own && !own.hidden) own.hidden = true;
+    if (!mine) {
+      const search = $('#symSearch'); if (!search) return;
+      mine = sessionPillEl('mcSessionPill', 'mcTglSession', sl.on()); search.before(mine);
+      const box = mine.querySelector('input') as HTMLInputElement;
+      box.addEventListener('change', () => { gestureAt = Date.now(); (ctxOf(S.active) as any)?.sessionLines?.set(box.checked) });
+    }
+    const box = mine.querySelector('input') as HTMLInputElement; if (box.checked !== sl.on()) box.checked = sl.on();
+  }
+  /* a legend line drawn before several charts were shown (or after one is shown again: one arrangement, a maximised
+     chart, a phone) is drawn again, so its own switch comes or goes (UD249 2B) */
+  let multiWas: boolean | null = null;
+  (window as any).__mcShown = () => shown().length;          // a chart frame asks it (index.ts labHooks.multi)
+  function legends() {
+    const now = shown().length > 1; if (now === multiWas) return; multiWas = now;
+    for (const k of [0, 1, 2, 3]) { const c = ctxOf(k) as any; try { c?.repaintTip?.() } catch { /* a chart being built */ } }
+  }
   /** the main chart's toolbar as its own build drew it (a new build of the page draws it again) */
   const unmirror = () => { const t = S.main?.SYMBOL; if (!t) return; const st = $('#symText'), pill = $('#symbolPill .tk-pill');
     if (st) st.textContent = t; if (pill) pill.textContent = t.slice(0, 2);
     const tf = tfOf(0); document.querySelectorAll<HTMLElement>('#timeframeGroup button').forEach(b => { const onIt = b.dataset.timeframe === tf; b.classList.toggle('active', onIt); b.setAttribute('aria-pressed', String(onIt)) });
     for (const g of ['styleGroup', 'modeGroup']) document.querySelectorAll<HTMLElement>(`#${g} button`).forEach(b => b.classList.toggle('active', g === 'styleGroup' ? b.dataset.style === (store.get('ml.chart.style') || 'candle') : b.dataset.mode === (store.get('ml.chart.mode') || 'price'))) };
   function select(k: number) { if (S.active === k) return; const was = S.active; S.active = k; S.key = ''; keep(); if (k) mirror(); else if (was) unmirror() }
-  on(document, 'pointerdown', e => { if ((e.target as HTMLElement).closest?.('.chart-wrap')) { select(0); S.driver = 0 } }, true);
+  on(document, 'pointerdown', e => { gestureAt = Date.now(); if ((e.target as HTMLElement).closest?.('.chart-wrap')) { select(0); S.driver = 0 } }, true);
   on(document, 'wheel', e => { if ((e.target as HTMLElement).closest?.('.chart-wrap')) S.driver = 0 }, true);
   let passMain = false;                                    // a click the grid itself sends to the main chart's buttons
   const FWD = '#timeframeGroup button, #styleGroup button, #modeGroup button, #indBtn, #evBtn, #toggleAddPanel, #symbolPill, #symSearch';
@@ -256,6 +331,7 @@ export function startGrid() {
   const ivl = intervalBox({ signal:ctl.signal, apply:tf => { if (tfOf(S.active) !== tf) setTf(S.active, tf) },
     where:() => { const c = S.cellRects[S.active] || { x:0, y:0, w:S.G?.w || 600, h:S.G?.h || 400 }; return { x:(S.G?.x || 0) + c.x, y:(S.G?.y || 0) + c.y, w:c.w, h:c.h } } });
   function key(e: KeyboardEvent) {
+    gestureAt = Date.now();
     if (opensInterval(e) && !ivl.isOpen()) { e.preventDefault(); e.stopPropagation(); ivl.open(e.key); return }
     if (e.altKey && e.key === 'Enter' && count(arr()) > 1) { e.preventDefault(); S.max = !S.max; S.key = ''; keep(); if (!menu.hidden) renderMenu() }
     if (e.key === 'Escape') close();
@@ -299,9 +375,55 @@ export function startGrid() {
     if (m && count(S.a) > 1) { S.max = !S.max; S.key = ''; keep(); renderMenu() } });
   on(document, 'click', e => { if (!menu.hidden && !menu.contains(e.target as Node) && !btn?.contains(e.target as Node)) close() });
 
+  /* the Layout menu's keys are the main page's (a chart frame has no Layout menu): Ctrl/Cmd+S saves the layout, "." opens
+     the list, also with the focus in chart 2-4 (there Ctrl+S would open the browser's own Save dialog) */
+  function toPage(e: KeyboardEvent) {
+    const save = (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's', t = e.target as HTMLElement | null;
+    const list = e.key === '.' && !e.ctrlKey && !e.metaKey && !e.altKey && !(t && (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable || t.closest?.('[role=dialog]')));
+    if (!save && !list) return;
+    e.preventDefault(); e.stopPropagation();
+    document.body?.dispatchEvent(new KeyboardEvent('keydown', { key:e.key, ctrlKey:e.ctrlKey, metaKey:e.metaKey, bubbles:true, cancelable:true }));
+  }
+
+  /* ---- the grid in a saved layout (step 1.5; layoutGrid.ts). A chart's ticker is the one asked for (S.cells, the main
+     chart's own), so a chart still loading its new ticker already counts; its settings are what it stored (`mc.<k>.`).
+     Whatever changes it (the picker, a switch, Maximise, a ticker, a setting written by a chart frame) is noticed by
+     comparing, every tick, what a layout would hold with what it held: no list of causes to keep complete. ---- */
+  const cellGet = (k: number) => (key: string) => { try { return localStorage.getItem(cellSpace(k) + key) } catch { return null } };
+  const layoutGet = (): LayoutGrid | null => gridOf({ a:S.a, max:S.max, sync:S.sync, sizes:S.sizes[S.a.id],
+    ticker:k => k ? S.cells[k]?.s || symOf(k) || S.main?.SYMBOL || '' : S.main?.SYMBOL || symbolNow(() => store.get('ml.symbol')) || '',
+    state:k => snapshotOf(cellGet(k)) });
+  let heard: ((byUser: boolean) => void) | null = null, held: string | null = null;
+  function layoutTick() {
+    if (!heard) return;
+    const now = JSON.stringify(layoutGet()); if (now === held) return;
+    const first = held === null; held = now;                 // the first look after a build of the page is no change by the user
+    try { heard(!first && Date.now() - gestureAt < GESTURE_MS) } catch (e) { console.error('Terminal grid: layout', e) }
+  }
+  /** a layout is being opened (the page reloads next): its grid, its tickers and the settings of charts 2-4 become the page's */
+  function layoutOpen(g: LayoutGrid | null) {
+    const o = openGrid(g, S.sync);
+    S.a = o.a; S.max = o.max; S.active = 0; S.sync = o.sync as Sync;
+    if (o.sizes) S.sizes[o.a.id] = o.sizes; else delete S.sizes[o.a.id];
+    for (let k = 1; k < count(o.a); k++) {
+      if (o.tickers[k]) S.cells[k] = { s:o.tickers[k] };
+      if (o.states[k]) applyState(o.states[k], (key, v) => { try { localStorage.setItem(cellSpace(k) + key, v) } catch { /* storage off: the chart keeps its own */ } },
+        key => { try { localStorage.removeItem(cellSpace(k) + key) } catch { /* storage off */ } });
+    }
+    if (o.tickers[0]) { store.set('ml.symbol', o.tickers[0]); followTab(o.tickers[0]) }
+    keep(); held = null;
+  }
+  const layout: LayoutGridHook = {
+    get:layoutGet, apply:layoutOpen,
+    ready:() => !!S.main && shown().every(k => !!ctxOf(k)),
+    watch:fn => { heard = fn; held = null },
+  };
+
   return {
     /** after every build of the main page: its chart, its toolbar button, its label */
     life(ctx: Ctx) { S.main = ctx; ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook() },
-    state:S, ctxOf, tfOf, symOf, select, setTf, open, close,
+    state:S, ctxOf, tfOf, symOf, select, setTf, open, close, layout,
+    /** how many charts are shown now (one on a phone, with one arrangement or with a chart maximised) */
+    shownCount:() => shown().length,
   };
 }

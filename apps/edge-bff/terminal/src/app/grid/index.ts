@@ -13,10 +13,14 @@ let grid: ReturnType<typeof startGrid> | null = null;
 let label: HTMLStyleElement | null = null;
 
 labHooks.cell = () => CELL > 0;
+/* UD249 2B: the legend's own Session lines switch while several charts are shown (the main page's grid knows; a chart
+   frame asks it) */
+labHooks.multi = () => { if (!CELL) return (grid?.shownCount() ?? 1) > 1; try { return (window.parent as any).__mcShown?.() > 1 } catch { return true } };
 labHooks.boot = () => {
   if (CELL) { cellBoot(); return }
   if (window.parent !== window && new URLSearchParams(location.search).has('cell')) return;   // never a grid inside a chart
   grid = startGrid();
+  labHooks.layoutGrid = grid.layout;                         // step 1.5: a saved layout holds the grid (app/layouts.ts)
 };
 labHooks.life = (ctx: Ctx) => {
   (window as any).__mcChart = { ctx };                      // the grid's bridge to this chart (sync, the toolbar's state)

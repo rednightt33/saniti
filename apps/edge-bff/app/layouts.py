@@ -5,15 +5,25 @@ The Terminal page saves its chart settings as named layouts of the signed-in own
 it checks the shape (a JSON object of setting name -> string, the page's localStorage values) and the size, never the
 meaning (the page drops a setting it no longer knows when it opens a layout).
 
+EXEC-TERMINAL-MULTICHART step 1.5 (the user 2026-12-14: "lanjut simpan susunan multi-chart ke layout server"; UD235-3: a
+multi-chart layout remembers each chart's ticker): a layout of a multi-chart Terminal also holds `grid` (column grid,
+migration 20261214_003; null = one chart): {v: 1, a: the arrangement's id (its first character is the number of charts),
+max?: Maximise, sync?: {switch: true|false}, cells: {"0".."3": {s?: ticker, state?: chart 2-4's settings, in the shape
+of state}}}. `state` stays chart 1's settings, so a page that does not know `grid` opens the layout as one chart. A PUT
+without `grid` leaves the stored one as it is (such a page saves chart 1 only); `grid: null` makes it a layout of one
+chart. Multi-chart is a lab feature (the beta only, as terminal.dataset:live in app/live_prices.py): the live site
+neither returns nor takes a grid until its release (step 1.6: the capability terminal.multichart and the plan's cap
+terminal.charts_max, at most CHARTS_MAX).
+
 Routes (session; writes also with the CSRF header, as /api/v1/screener):
   GET    /api/v1/terminal/layouts               {layouts: [Layout without state], limit}, the most recently opened first
-  GET    /api/v1/terminal/layouts/{layout_id}   Layout with state
-  PUT    /api/v1/terminal/layouts/{layout_id}   {name, state, summary?, revision?}: create (no revision) or replace
+  GET    /api/v1/terminal/layouts/{layout_id}   Layout with state (and grid, on the beta)
+  PUT    /api/v1/terminal/layouts/{layout_id}   {name, state, summary?, revision?, grid?}: create (no revision) or replace
   PATCH  /api/v1/terminal/layouts/{layout_id}   {favorite?, opened?}: star it, or mark it opened (no revision)
   DELETE /api/v1/terminal/layouts/{layout_id}
 Errors: {"error": {code, field?, message, details?}}: 422 INVALID_INPUT (a field the API does not take, a name, summary or
-state out of shape, more than STATE_KEYS settings, text PostgreSQL cannot store: NUL or an unpaired surrogate) /
-LIMIT_EXCEEDED (STATE_BYTES of state), 403 LIMIT_REACHED (the plan's cap, at most LAYOUT_LIMIT; errors.plan_cap), 404
+state out of shape, more than STATE_KEYS settings, a grid out of shape, text PostgreSQL cannot store: NUL or an unpaired
+surrogate) / LIMIT_EXCEEDED (STATE_BYTES of state, GRID_BYTES of grid, more than CHARTS_MAX charts), 403 LIMIT_REACHED (the plan's cap, at most LAYOUT_LIMIT; errors.plan_cap), 404
 NOT_FOUND, 409 REVISION_CONFLICT (details.revision: the stored one) / NAME_TAKEN, 503 LAYOUTS_NOT_READY (migration not
 applied). A body over 131,072 bytes is refused before it reaches these routes (main.py, 413 REQUEST_TOO_LARGE).
 """
@@ -28,8 +38,10 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
+from .config import LIVE
 from .errors import plan_cap
 from .principal import Principal
+from .terminal_access import TICKER
 
 LAYOUT_ID = re.compile(r'lay_[0-9a-f]{32}')         # migration 20261106_001; terminal src/data/layoutsApi.ts
 SETTING = re.compile(r'ml\.[A-Za-z0-9_.-]{1,80}')   # a stored setting name of the Terminal page (localStorage key)
@@ -40,6 +52,17 @@ STATE_KEYS = 64
 LAYOUT_LIMIT = 50                                   # per owner, as the screener's 50 saved screens (HARD of the plan's cap)
 CAPABILITY, LIMIT_KEY = 'terminal.layouts', 'terminal.layouts_max'   # EXEC-MU-ACCOUNTS Phase 3a (CONTRACT.md 8b)
 SCHEMA_VERSION = 1
+# EXEC-TERMINAL-MULTICHART step 1.5: a layout's grid (module docstring)
+GRID_VERSION = 1
+CHARTS_MAX = 4                                      # UD240 ("paling banyak 4"); the plan's terminal.charts_max comes with step 1.6
+ARRANGEMENT = re.compile(r'([1-9])[a-z]{0,3}')      # terminal src/app/grid/arrange.ts: the number of charts, then its shape
+SWITCH = re.compile(r'[a-z]{1,16}')                 # a Sync across charts switch (the page names them; never enumerated here)
+SWITCHES = 8
+GRID_FIELDS = {'v', 'a', 'max', 'sync', 'cells', 'sizes'}
+# a whole layout fits one write (main.py WRITE_BYTES, 131,072: state, grid, and 4,096 for the name, the summary and the
+# JSON around them; tests/test_layouts.py compares). The column's own ceiling is three charts of STATE_BYTES (20261214_003).
+GRID_BYTES = 61440
+KEEP = object()                                     # a PUT without `grid`: the stored one stays
 RETRY_SECONDS = 30
 FIELDS = ('layout_id', 'name', 'summary', 'schema_version', 'favorite', 'revision', 'created_at', 'updated_at', 'opened_at')
 
@@ -73,6 +96,11 @@ def too_large(size=None):
                    {'limit': 'layout_bytes', 'allowed': STATE_BYTES, **({'needed': size} if size else {})})
 
 
+def grid_too_large(size=None):
+    return failure('LIMIT_EXCEEDED', 422, 'grid', f'The charts beside the main one hold at most {GRID_BYTES:,} bytes of settings together: '
+                   'remove indicators from them.', {'limit': 'layout_grid_bytes', 'allowed': GRID_BYTES, **({'needed': size} if size else {})})
+
+
 def storable(field, text):
     """Text PostgreSQL can store (QA round 3, L1: a NUL or an unpaired surrogate reached the database as a 503)"""
     if '\x00' in text or any('\ud800' <= ch <= '\udfff' for ch in text):
@@ -90,26 +118,97 @@ def checked_name(name):
     return name
 
 
-def checked_state(state):
-    """The page's settings: {setting name: string value}, at most STATE_KEYS of them and STATE_BYTES of JSON."""
+def stored_size(value):
+    """The bytes PostgreSQL counts for a jsonb value (octet_length(value::text): ", " and ": " between its parts)"""
+    return len(json.dumps(value, ensure_ascii=False, separators=(', ', ': ')).encode())
+
+
+def checked_state(state, field='state', what='state'):
+    """The page's settings: {setting name: string value}, at most STATE_KEYS of them and STATE_BYTES of JSON. `field` and
+    `what` name it in a refusal (chart 1's is `state`; a chart of the grid is `grid`, "the settings of chart 2")."""
     if not isinstance(state, dict):
-        raise invalid('state', 'state is a JSON object of setting name -> text')
+        raise invalid(field, f'{what} is a JSON object of setting name -> text')
     if len(state) > STATE_KEYS:
-        raise invalid('state', f'state holds at most {STATE_KEYS} settings')
+        raise invalid(field, f'{what} holds at most {STATE_KEYS} settings')
     for k, v in state.items():
         if not SETTING.fullmatch(k):
-            raise invalid('state', f'{k[:40]!r} is not a Terminal setting name (ml.…)')
+            raise invalid(field, f'{k[:40]!r} is not a Terminal setting name (ml.…)')
         if not isinstance(v, str):
-            raise invalid('state', f'the value of {k} is text')
-        storable('state', v)
-    size = len(json.dumps(state, ensure_ascii=False, separators=(', ', ': ')).encode())
+            raise invalid(field, f'the value of {k} is text')
+        storable(field, v)
+    size = stored_size(state)
     if size > STATE_BYTES:
-        raise too_large(size)
+        raise too_large(size) if field == 'state' else grid_too_large(size)
     return state
 
 
-def layout_of(row, with_state=False):
-    return jsonable_encoder({k: row[k] for k in FIELDS} | ({'state': row['state']} if with_state else {}))
+def checked_grid(grid, charts_max=CHARTS_MAX):
+    """A multi-chart layout's grid, or None (one chart). Its shape, the number of charts (at most charts_max) and its size
+    are checked; what an arrangement looks like and what a switch does are the page's (never enumerated here)."""
+    if grid is None:
+        return None
+    if not isinstance(grid, dict):
+        raise invalid('grid', 'grid is a JSON object, or null for a layout of one chart')
+    unknown = set(grid) - GRID_FIELDS
+    if unknown:
+        raise invalid('grid', f'{sorted(unknown)[0][:40]!r} is not a part of a grid (v, a, max, sync, cells, sizes)')
+    if isinstance(grid.get('v'), bool) or grid.get('v') != GRID_VERSION:
+        raise invalid('grid', f'grid.v is {GRID_VERSION}')
+    shape = ARRANGEMENT.fullmatch(grid['a']) if isinstance(grid.get('a'), str) else None
+    if not shape:
+        raise invalid('grid', 'grid.a is the arrangement: the number of charts and up to three lowercase letters (for example "4q")')
+    charts = int(shape.group(1))
+    if charts < 2:
+        raise invalid('grid', 'a layout of one chart has no grid: send grid null')
+    if charts > charts_max:
+        raise failure('LIMIT_EXCEEDED', 422, 'grid', f'A layout holds at most {charts_max} charts.',
+                      {'limit': 'layout_charts', 'allowed': charts_max, 'needed': charts})
+    if 'max' in grid and not isinstance(grid['max'], bool):
+        raise invalid('grid', 'grid.max is true or false')
+    sync = grid.get('sync', {})
+    if not isinstance(sync, dict) or len(sync) > SWITCHES or any(
+            not SWITCH.fullmatch(k) or not isinstance(v, bool) for k, v in sync.items()):
+        raise invalid('grid', f'grid.sync is at most {SWITCHES} switches, each a lowercase name -> true or false')
+    cells = grid.get('cells')
+    if not isinstance(cells, dict) or any(k not in {str(i) for i in range(charts)} for k in cells):
+        raise invalid('grid', f'grid.cells holds the charts "0" to "{charts - 1}" of this arrangement')
+    for k, cell in cells.items():
+        n = int(k) + 1
+        if not isinstance(cell, dict) or set(cell) - {'s', 'state'}:
+            raise invalid('grid', f'chart {n} of the grid has s (its ticker) and state (its settings) only')
+        if 's' in cell and (not isinstance(cell['s'], str) or not TICKER.fullmatch(cell['s'])):
+            raise invalid('grid', f'the ticker of chart {n} is 1 to 12 capital letters or digits')
+        if 'state' in cell:
+            if k == '0':
+                raise invalid('grid', "the settings of chart 1 are the layout's state, not a part of the grid")
+            checked_state(cell['state'], 'grid', f'the settings of chart {n}')
+    checked_sizes(grid.get('sizes'), charts_max)
+    size = stored_size(grid)
+    if size > GRID_BYTES:
+        raise grid_too_large(size)
+    return grid
+
+
+def checked_sizes(sizes, charts_max=CHARTS_MAX):
+    """UD247 (the user 2026-12-14): the shares of a grid's columns (c) and rows (r) the user dragged the borders to; each a
+    list of 2 to charts_max numbers above 0 and below 1 that add up to 1. Their count against the arrangement is the
+    page's (it falls back to equal shares), never enumerated here."""
+    if sizes is None:
+        return
+    if not isinstance(sizes, dict) or not sizes or set(sizes) - {'c', 'r'}:
+        raise invalid('grid', 'grid.sizes holds c (the columns\' shares) and/or r (the rows\' shares)')
+    for axis, f in sizes.items():
+        if (not isinstance(f, list) or not 2 <= len(f) <= charts_max
+                or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 < x < 1 for x in f)
+                or abs(sum(f) - 1) > 1e-3):
+            raise invalid('grid', f'grid.sizes.{axis} is 2 to {charts_max} shares, each above 0 and below 1, adding up to 1')
+
+
+def layout_of(row, with_state=False, with_grid=False):
+    """with_grid: the grid beside the state (the beta only, module docstring); a row read before migration 20261214_003
+    has none"""
+    return jsonable_encoder({k: row[k] for k in FIELDS} | ({'state': row['state']} if with_state else {})
+                            | ({'grid': row.get('grid')} if with_state and with_grid else {}))
 
 
 class LayoutStore:
@@ -124,7 +223,8 @@ class LayoutStore:
         try:
             with self.store.connect() as c:
                 yield c
-        except psycopg.errors.UndefinedTable as e:
+        except (psycopg.errors.UndefinedTable, psycopg.errors.UndefinedColumn) as e:
+            # the table (20261106_001) or the grid column (20261214_003, written only when a page sends a grid)
             raise failure('LAYOUTS_NOT_READY', 503, headers={'Retry-After': str(RETRY_SECONDS)}) from e
 
     def list(self, owner):
@@ -140,9 +240,13 @@ class LayoutStore:
             raise failure('NOT_FOUND', 404)
         return row
 
-    def put(self, owner, layout_id, name, state, summary, revision, limit=LAYOUT_LIMIT):
+    def put(self, owner, layout_id, name, state, summary, revision, limit=LAYOUT_LIMIT, grid=KEEP):
         """Create (revision None) or replace (the revision it was read with), serialised per owner. (row, created).
-        limit: the principal's cap (Principal.capped, at most LAYOUT_LIMIT); a replace is never refused by it."""
+        limit: the principal's cap (Principal.capped, at most LAYOUT_LIMIT); a replace is never refused by it.
+        grid: KEEP (the request named none: the column is not written, so this works before migration 20261214_003 and
+        a page that knows one chart only never drops a layout's other charts), None (one chart) or the checked grid."""
+        grid_cols, grid_vals, grid_set = ('', '', '') if grid is KEEP else (',grid', ',%s', 'grid=%s,')
+        grid_arg = () if grid is KEEP else (None if grid is None else Jsonb(grid),)
         with self.connect() as c:
             c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', ('layouts:' + owner,))
             row = c.execute('SELECT revision FROM edge_bff.terminal_layouts WHERE owner_key=%s AND layout_id=%s FOR UPDATE',
@@ -156,9 +260,9 @@ class LayoutStore:
                     if held >= limit:
                         code, status, message, details = plan_cap(LIMIT_KEY, limit, held + 1)    # re-check R2-39
                         raise failure(code, status, message=message, details=details)
-                    created = c.execute('''INSERT INTO edge_bff.terminal_layouts(layout_id,owner_key,name,state,summary,schema_version)
-                        VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (layout_id) DO NOTHING RETURNING *''',
-                        (layout_id, owner, name, Jsonb(state), summary, SCHEMA_VERSION)).fetchone()
+                    created = c.execute(f'''INSERT INTO edge_bff.terminal_layouts(layout_id,owner_key,name,state,summary,schema_version{grid_cols})
+                        VALUES (%s,%s,%s,%s,%s,%s{grid_vals}) ON CONFLICT (layout_id) DO NOTHING RETURNING *''',
+                        (layout_id, owner, name, Jsonb(state), summary, SCHEMA_VERSION, *grid_arg)).fetchone()
                     if created is None:
                         raise failure('REVISION_CONFLICT', 409)    # another owner's id: the same answer, nothing learned
                     return created, True
@@ -166,9 +270,9 @@ class LayoutStore:
                     raise failure('NOT_FOUND', 404)
                 if row['revision'] != revision:
                     raise failure('REVISION_CONFLICT', 409, 'revision', details={'revision': row['revision']})
-                return c.execute('''UPDATE edge_bff.terminal_layouts SET name=%s,state=%s,summary=%s,schema_version=%s,
+                return c.execute(f'''UPDATE edge_bff.terminal_layouts SET name=%s,state=%s,summary=%s,schema_version=%s,{grid_set}
                         revision=revision+1,updated_at=now(),opened_at=now() WHERE owner_key=%s AND layout_id=%s RETURNING *''',
-                        (name, Jsonb(state), summary, SCHEMA_VERSION, owner, layout_id)).fetchone(), False
+                        (name, Jsonb(state), summary, SCHEMA_VERSION, *grid_arg, owner, layout_id)).fetchone(), False
             except psycopg.errors.UniqueViolation as e:
                 if e.diag.constraint_name == 'terminal_layouts_owner_name':
                     raise failure('NAME_TAKEN', 409, 'name') from e
@@ -176,6 +280,8 @@ class LayoutStore:
             except psycopg.errors.CheckViolation as e:
                 if e.diag.constraint_name == 'terminal_layouts_state_size':
                     raise too_large() from e
+                if e.diag.constraint_name in ('terminal_layouts_grid_size', 'terminal_layouts_grid_object'):
+                    raise grid_too_large() from e
                 raise
 
     def mark(self, owner, layout_id, favorite, opened):
@@ -221,6 +327,8 @@ class Layouts:
         # EXEC-MU-ACCOUNTS Phase 3a (CONTRACT.md 8b, D5): every route, reads included, needs terminal.layouts; the cap is
         # the plan's terminal.layouts_max, at most LAYOUT_LIMIT
         reader, writer = auth.need(CAPABILITY), auth.need(CAPABILITY, write=True)
+        # EXEC-TERMINAL-MULTICHART: multi-chart is lab, the beta only (module docstring): held here until its release
+        grids = self.settings.site != LIVE
         auth.ceiling(LIMIT_KEY, LAYOUT_LIMIT)          # the session's access.limits reports the applied cap (R1-29)
 
         @app.exception_handler(LayoutError)
@@ -234,14 +342,16 @@ class Layouts:
 
         @app.get('/api/v1/terminal/layouts/{layout_id}')
         async def layout(layout_id: str, p: Principal = Depends(reader)):
-            return JSONResponse(layout_of(await asyncio.to_thread(store.get, p.owner_key, self.layout_id(layout_id)), True))
+            return JSONResponse(layout_of(await asyncio.to_thread(store.get, p.owner_key, self.layout_id(layout_id)), True, grids))
 
         @app.put('/api/v1/terminal/layouts/{layout_id}')
         async def put_layout(layout_id: str, request: Request, p: Principal = Depends(writer)):
             body = await self.body(request)
-            unknown = set(body) - {'name', 'state', 'summary', 'revision'}
+            unknown = set(body) - {'name', 'state', 'summary', 'revision', 'grid'}
             if unknown:
-                raise invalid(sorted(unknown)[0], 'a layout has name, state, summary and revision only')
+                raise invalid(sorted(unknown)[0], 'a layout has name, state, summary, revision and grid only')
+            if not grids and body.get('grid') is not None:
+                raise invalid('grid', 'Multi-chart layouts are not available on this site yet: save the layout without grid.')
             summary = body.get('summary', '')
             if not isinstance(summary, str) or len(summary) > SUMMARY_MAX:
                 raise invalid('summary', f'summary is text of at most {SUMMARY_MAX} characters')
@@ -249,10 +359,12 @@ class Layouts:
             revision = body.get('revision')
             if revision is not None and (isinstance(revision, bool) or not isinstance(revision, int) or revision < 1):
                 raise invalid('revision', 'revision is the positive whole number the layout was read with')
+            # without `grid` (and on the live site) the stored grid stays as it is
+            grid = checked_grid(body['grid']) if grids and 'grid' in body else KEEP
             row, created = await asyncio.to_thread(store.put, p.owner_key, self.layout_id(layout_id), checked_name(body.get('name')),
                                                    checked_state(body.get('state')), summary.strip(), revision,
-                                                   p.capped(LIMIT_KEY, LAYOUT_LIMIT))
-            return JSONResponse(layout_of(row, True), status_code=201 if created else 200)
+                                                   p.capped(LIMIT_KEY, LAYOUT_LIMIT), grid)
+            return JSONResponse(layout_of(row, True, grids), status_code=201 if created else 200)
 
         @app.patch('/api/v1/terminal/layouts/{layout_id}')
         async def mark_layout(layout_id: str, request: Request, p: Principal = Depends(writer)):

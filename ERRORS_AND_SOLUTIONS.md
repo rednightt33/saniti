@@ -8980,6 +8980,73 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang
+  sebelah kiri terload terlebih dahulu dibanding bagian sebelah kanan". Measured on the beta (read-only, the owner, ABMM,
+  chart 1 D, chart 2 15M): chart 2 drawn 1.3-1.8 s after a reload against 0.6-0.9 s for chart 1, and 4.3 s against 1.8 s
+  on a first visit.
+- **Root cause (VERIFIED in the code and the timings):** (1) `app/grid/coordinator.ts` `place` created a chart's frame only
+  once chart 1's page was built (`S.main`), so chart 2 started 0.6-0.9 s late; (2) each frame read
+  `/api/v1/auth/session` again (0.1-0.4 s on its path to its first draw); (3) its data worker downloaded the broker and
+  events files beside its price, so on a first visit its price was read 1.6 s after its bundle (chart 1: 0.6 s).
+- **Not verified:** that one chart is slower than before. A possible cause is the live prices' wait for their first
+  snapshot (up to 1.5 s, `LIVE_WAIT_MS`); outside the market hours it was 0 ms. Check: the same timing during the
+  market hours.
+- **Class:** chart 2-4 treated as separate pages queued after chart 1 instead of parts of one page: every arrangement, every
+  chart after the first.
+- **Solution (the user's go 2026-12-14, items A, B, C):** every chart with a known ticker starts with the page; a frame
+  adopts chart 1's session (`shared/edge-session.ts` `adopt`: the same identity checks, its own read when there is none to
+  take); a frame's worker reads its price before its broker and events files (`data/worker.ts` `priceFirst`). The broker
+  files stay (the legend line shows Net and Cumulative). PAGE_LOAD_ARCHITECTURE.md section 7a.
+- **Checks:** `multichart_check.mjs` (the frame starts 90 ms after the page, before chart 1 is drawn at 192 ms, and reads
+  no session), `tests/data/worker_price_first.test.ts`, `tests/data/edge_session_adopt.test.ts`. The beta's timings after
+  the deploy are measured again.
+- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M703`.
+- **Lesson for new data:** none.
+
+### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with chart 1 on D and chart 2 on 15M: "Bagaimana sih bisa menghilangkan session break? Di panel
+  chart sebelah kanan." The toolbar showed no Session lines switch.
+- **Root cause (VERIFIED in the code):** the switch is chart 1's own (`app/chart.ts` `sessionPill`, an intraday chart only)
+  and the multi-chart's toolbar did not forward it to the selected chart (`coordinator.ts` `FWD` lists the timeframes,
+  the chart type, Price/Return, Indicators, Events, + and the search only), so chart 2-4 had no way to switch theirs.
+- **Class:** a toolbar control of one chart's page that the multi-chart did not make act on the selected chart.
+- **Solution (UD249 "2B"):** one way to switch (`ctx.sessionLines.set`); with several charts shown the toolbar's switch acts
+  on the selected chart (the grid's own switch in its place for chart 2-4) and each intraday chart's legend line has its
+  own; with one chart, the toolbar only, as before.
+- **Checks:** `multichart_check.mjs` (chart 2 selected: the toolbar switch switches chart 2, its legend switch follows; chart
+  1 selected: its own; one chart: the toolbar only).
+- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M702`.
+- **Lesson for new data:** none.
+
+### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`); tested by its author only)
+
+- **Symptom:** "Backend tests" job edge-bff on `main` `f31f9da9` (run 49270510658, job 151587437293) and on the session
+  branch (run 49270015452): `tests/test_example_storage.py::test_every_view_only_page_holds_its_storage_in_memory_before_any_other_module_runs`
+  failed: "backtest: ../../shared/example-storage.ts must be the first module request (after @edge-lab), not
+  ['../../shared/table-rove.ts']".
+- **Root cause (VERIFIED in the code and the CI history):** `27600ed6` (UD245 A, another session, 2026-12-14) put
+  `import '../../shared/table-rove.ts'` right after `@edge-lab` in `apps/edge-bff/backtest/src/main.ts`, ahead of
+  `example-storage.ts`, which a view-only page must run first after the lab module (ERRORS M527: an example keeps nothing
+  of the browser). Of the ten pages that import `table-rove.ts`, only the Backtest page has both modules in that order
+  (read 2026-12-14). The red stayed unseen through two beta deploys (`f2bfda5b`, `469b4761`) because every "Backend
+  tests" run on `main` between `6ea0647b` (green) and `f31f9da9` was cancelled by the next push
+  (`backend-tests.yml` `concurrency: cancel-in-progress`), and a cancelled run was read as "not red".
+- **Effect:** none seen: `table-rove.ts` reads no storage at import (it reads none at all), so the example keeps nothing of
+  the browser either way; the guard keeps the order so that a later module that does read storage cannot slip in first.
+- **Class:** (1) an entry-order rule a page's imports must keep, broken by a change for another reason; (2) a red CI hidden
+  by cancelled runs: whenever pushes follow each other within the 27-minute "Backend tests" job, no run of `main` ends, and
+  the commit deployed was never tested whole (the same mechanism can hide any red of that workflow).
+- **Solution:** the Backtest page imports `example-storage.ts` first after `@edge-lab`, then `table-rove.ts` (session
+  branch). Checked: `tests/test_example_storage.py` and `tests/test_table_rove.py` 6 passed, the Backtest page's suite
+  134 passed after its build. For (2): the CI report after a deploy names the last *completed* run of each workflow on the
+  deployed commit or before it, and a cancelled one is reported as "not run", never as "not red" (this session's reading
+  rule; a change of the workflow is the user's, AGENTS "Deploys").
+- **Status:** fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`, edge-bff `e99d6c80`; the bundle holds the storage module first); tested by its author only; RECHECK row `errors/M701`.
+- **Lesson for new data:** none.
+
 ### M700 — Sector Analysis: the "Sector" column of the five Breadth windows did not sort (found 2026-12-14 while building UD242 A; fixed in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M696 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** a click on "Sector" in the left table of Breadth vs price, Breadth heatmap table, Breadth by sector or Stock
@@ -9289,7 +9356,7 @@ in its staleness check.
   older adjusted price shows rounded to those decimals.
 - **Tests:** vitest `price_format.test.ts` (adjusted history -> 0, index -> 2, weekly/monthly/intraday, short series, no
   time); the label probe shows BBRI '2,800'.
-- **Status:** fixed on the branch, not deployed.
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
 
 ### M681 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; fixed in `81691b9c`, on the beta since 2026-12-14 (`bae39177`; recorded at the deploy of `f2bfda5b`) (EXEC-TERMINAL-MULTICHART step 0.3), tested by its author only; fixed with the multi-chart work by the user's word; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M677)
 
@@ -9319,7 +9386,7 @@ in its staleness check.
 - **Tests:** a label probe on the stand-in (a falling dummy live candle 2,900 -> 2,800: one red box '2,800' / '01:04:12',
   the ticker tag beside it; dragged back, the label stays at the newest price); `live_check.mjs` PASS; `live_interact.mjs`
   PASS six times; `look_check11.mjs` PASS; vitest 1366.
-- **Status:** fixed on the branch (EXEC-TERMINAL-MULTICHART step 0.3), not deployed; the user: "ini nanti dibenarkan alongside my request".
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`); the user: "ini nanti dibenarkan alongside my request".
 
 ### M680 — look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day (found 2026-12-14; fixed in `81691b9c`, on the beta since 2026-12-14 (`bae39177`; recorded at the deploy of `f2bfda5b`), a check change, tested by its author only)
 
@@ -9358,7 +9425,7 @@ in its staleness check.
   `app/layouts.ts` `NOT_LAYOUT` (not a layout setting).
 - **Tests:** vitest `fullscreen.test.ts` (the next life and a reload keep it; leaving opens what was open), `life.test.ts`
   (ml-full rebuilt from ml.full), `layouts.test.ts`; `tests/test_storage_registry.py`.
-- **Status:** fixed on the branch, not deployed.
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
 
 ### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`), tested by its author only; nine other services OPEN, asked as MC9)
 
@@ -10774,6 +10841,9 @@ in its staleness check.
   this round (CHK1210 A5-5, the FL57 block).
 - **Status:** OPEN (owner: the agent of the next Terminal look change; trigger: before that change is committed, or the
   user's choice).
+- **Observed 2026-12-14 (not a fix, the cause is still not traced):** `look_check11.mjs` passes whole on the lab build of
+  `230f19c6` (EXEC-TERMINAL-MULTICHART 1.5, export of 2026-12-11), the two phone ink checks included, as it did on the
+  lab build of phase 1 (`2ca88231`).
 
 ### M638 — Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on every view change, stale FL14 references (2026-12-10; found by check CHK1210 A5; fixed in `9b4018f6` and the release record in `b93727a9`, on the beta since 2026-12-10 (`63dcda52`); tested by its author only)
 
@@ -11297,7 +11367,7 @@ in its staleness check.
 - **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
   is drawn again when the theme changes.
 
-### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; open: flaky, cause not found)
+### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** CI on `main` at `a1cc0a69`, job edge-bff: `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
   failed with `Locator.wait_for: Timeout 10000ms exceeded` after two automatic reruns (1 failed, 1,342 passed); the same
@@ -11305,7 +11375,7 @@ in its staleness check.
 - **Root cause (suspected, not verified):** a timing-dependent browser test. The commit range `d12e35db..a1cc0a69` changed
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
-- **Status:** OPEN (flaky). Owner: the next session touching the Terminal visitor tests; trigger: its next red.
+- **Status:** fixed in `88a76591` on the session branch, not deployed (2026-12-14); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
 - **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
   tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
   timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's
@@ -11329,6 +11399,31 @@ in its staleness check.
   the live-price gateway and the Terminal's live code, which a visitor never opens (the live right is the owner's); the
   shell's history was not touched. Re-run of the failed job (attempt 2, job 151206550327): success. UD208 stays asked.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
+- **Recurred again 2026-12-14 (fifth time):** CI on `main` at `f31f9da9` (run 49270510658, job 151587437293, "Backend
+  tests") and on the session branch (run 49270015452): the same test failed after its two automatic reruns, the same wait
+  (`get_by_role("dialog")` still attached after Escape, 24 polls on `div.dialog.locked-dialog`, `:74`); the commit changed
+  only records. UD208 (investigate now or keep deferring) is still open.
+- **Investigated 2026-12-14 (the user: "Selidiki", UD208 A). Root cause (VERIFIED by a probe on the built page and a
+  test that fails without the fix):** the lock box is the shell's `DialogShell` (`static/edge-app.js`), opened from a
+  click inside the Terminal's frame; it listened for Escape on the top document only and moves the focus into itself one
+  frame later (`requestAnimationFrame`). A probe opened the box 30 times and read the focus the moment the box showed
+  (when the test presses Escape): still in the frame (`IFRAME`) 5 times, in the box 25 times; with the focus put back
+  into the frame, Escape left the box open (it closed once the focus was in the box). That is the failure CI saw: after
+  Escape the dialog stayed attached for 10 s. CI's flake itself did not reproduce locally (20 runs plain and 15 with every
+  CPU busy passed), as expected of a race of one frame.
+- **Class:** every shell overlay that can be open while the focus or the pointer is in a page: all EDGE pages run in
+  same-origin frames (and the multi-chart's chart frames inside the Terminal's), so a key or click there never reaches the
+  top document. The shell's dialog (lock and upgrade boxes), the pages menu, the account menu and the popover closed on
+  Escape or an outside click heard on the top document only. Not covered: the Monitor's own panels and the text-selection
+  menu (the Monitor page is not in a frame).
+- **Solution:** `onAllDocuments(type, handler)` in the shell listens on the top document and every same-origin frame
+  document, nested ones too, and again on a frame that loads a new document while the overlay is open. `DialogShell`
+  hears Escape from any of them and Tab typed in a frame brings the focus into the box; the pages menu, the account menu
+  and the popover hear Escape and outside clicks from the frames. New test
+  `test_the_lock_box_closes_on_escape_and_keeps_tab_while_the_focus_is_in_the_terminal_frame` (fails without the change).
+  Checked: the visitor file 4 passed and 20 of 20 runs of the original and the new test without reruns; the shell's
+  browser tests 99 + 22 passed (Radar and admin built); 113 shell tests passed.
+
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
 - **Symptom (the user's screenshot, 2026-12-06: "font FA harusnya CAPS."):** in the Screener's Add a condition, FL54
@@ -14764,6 +14859,13 @@ in its staleness check.
 - **Status:** the composer test's cause FIXED and deployed on dev 2026-11-20 (edge-bff `b11278c3`); the marks test's
   race FIXED in the test; the other tests' causes OPEN; the TEMPORARY rerun stays until they are found.
 - **Lesson:** a browser test needs a run on the slowest machine it is held to before it gates a deploy.
+- **Recurred 2026-12-14:** CI on `main` at `01c011ad` (run 49279339809, job 151617766241, edge-bff "Backend tests", 1
+  failed, 1,506 passed): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]` after its two
+  reruns ("Add bookmark" not visible in 5 s after Enter on "Remove bookmark" in the phone history). Suspected, not
+  verified: the history panel moves the focus to its first control one frame after it opens (`edge-app.js` "panel-focus",
+  `requestAnimationFrame`), which can land after the test focused "Remove bookmark", so Enter acts on another control
+  (the class of M611: a focus moved a frame late). Check that would confirm it: read `document.activeElement` just before
+  the Enter over repeated runs, or delay that frame on purpose.
 
 ### M509 — CI: edge-bff's suite never ran in GitHub after the fix round, because the runner's OS moved past the pinned Playwright (2026-11-19/20; FIXED in CI, verified by the next run)
 

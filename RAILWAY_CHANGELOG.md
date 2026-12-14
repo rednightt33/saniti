@@ -1,5 +1,47 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `01c011ad`: ERRORS M701 (the Backtest page's module order) and the EXEC-MULTI-TIMEFRAME F5 records; the live site unchanged
+
+- **The user's words (2026-12-14):** "Ok", to the push of two commits to `main` asked with context (the fix of M701 in
+  the Backtest page, the F5 checks and records; edge-bff of the beta only, the live site untouched; rollback `e80f1fb9`).
+- **Before:** `main` `f31f9da9` (the beta's edge-bff `e80f1fb9` SUCCESS on `469b4761`; its push of `f31f9da9` SKIPPED);
+  no deployment waiting or building (edge-bff, screener-worker). CI of `f31f9da9`: "Backend tests" red on two tests
+  (M701; M611's fifth red), the other workflows green.
+- **Order:** **`main` `f31f9da9` → `01c011ad`** (fast-forward, 11:49 UTC): **`edge-bff` (the beta) `e99d6c80`** SUCCESS
+  11:49 UTC (rollback `e80f1fb9`, commit `469b4761`). SKIPPED: screener-worker `d8d28032`, market-ai-orc `ae5dd8f5`,
+  telegram-monitor `e5bb499a`. No deployment on backtest-worker, terminal-api, terminal-publisher, edge-bff-live.
+- **Checks:** the beta `/version` `01c011ad`, `/ready` 200; its Backtest bundle (`index-DIrGOA6Y.js`) holds the storage
+  module's code before the table module's (`edge-auth-monitor-theme` at byte 3,875, `data-rove` at 4,690). The live site
+  `/version` `37ef9a05`.
+- **What the beta shows:** nothing new to the eye (the two modules' order only).
+- **Rollback:** redeploy edge-bff `e80f1fb9` (commit `469b4761`).
+
+## 2026-12-14 — The beta on `469b4761`: a saved Terminal layout holds the multi-chart grid (EXEC-TERMINAL-MULTICHART 1.5, lab, admin); the live site unchanged
+
+- **The user's words (2026-12-14):** "go, push ke main dan deploy ke beta" (asked with context: four commits, edge-bff of
+  the beta only, the live site sees nothing, rollback `858351b4`); the step's order "lanjut simpan susunan multi-chart ke
+  layout server".
+- **Before:** `main` `e52cde77` (another session's EXEC-MCAP and SMOOTH-SCATTER records; the beta's edge-bff `858351b4`
+  SUCCESS on `f2bfda5b`, its two later pushes SKIPPED); the session branch had merged `main` (`73aaea6e`); no deployment
+  waiting or building (edge-bff, screener-worker). Migration `20261214_003` (the column `grid`) applied on dev before the
+  code (DATABASE_CHANGELOG 2026-12-14; APPLY `5eacab23`).
+- **Order:** **`main` `e52cde77` → `469b4761`** (fast-forward, 10:52 UTC): **`edge-bff` (the beta) `e80f1fb9`** SUCCESS
+  10:53 UTC (rollback `858351b4`, commit `f2bfda5b`). SKIPPED: screener-worker `456b7943` (no file it watches changed: the
+  change is in `terminal/src/app` and `src/data/layoutsApi.ts`), market-ai-orc `cab92ff7`, telegram-monitor `d0896057`,
+  idx-price-cron `e423ee1c`, feature-04-worker `0f781825`. No deployment on terminal-api, terminal-publisher,
+  broker-pnl-worker, idx-redis-worker.
+- **Checks:** the beta `/version` `469b4761`, `/ready` 200; its public Terminal bundle (`index-SlqBEoMc.js`, the local
+  build's name) holds the layouts code and not the multi-chart (`mcGridBtn`, `mc-frame` absent); `/terminal-app/lab/` 404
+  and `/api/v1/terminal/layouts` 401 without a session; the deployment's log without an error. Not checked signed in (no
+  admin session in the agent's reach): saving and opening a multi-chart layout on the beta is the user's or a checker's
+  (RECHECK `feature/terminal-multichart-layout-grid`). The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the beta shows (the admin, the lab build):** Save layout and Autosave keep the arrangement, the Sync switches,
+  every chart's ticker and the settings of charts 2-4; opening a layout brings them back; the Layout menu's summary reads
+  "4 charts · D · 2 indicators".
+- **What the live site sees:** nothing (`edge-bff-live` `ac4309fa` on `37ef9a05`; its code neither reads nor writes the
+  new column).
+- **Rollback:** redeploy edge-bff `858351b4` (commit `f2bfda5b`); the column stays (expand-only).
+
 ## 2026-12-14 — The beta on `f2bfda5b`: EXEC-SMOOTH-SCATTER, ERRORS M683, the Sector Analysis check SECTOR-QA-20261214 (M684-M700) and the user's UD242-UD245; the live site unchanged
 
 - **The user's words (2026-12-14):** "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." then "Sync dulu to main
@@ -19,6 +61,20 @@
   chooser first on a phone), UD244 A (a long press compares), UD245 A (one Tab stop per table on every EDGE page, the
   Terminal's tables too).
 - **Rollback:** redeploy edge-bff `6ed0a8c9` (commit `bae39177`).
+
+## 2026-12-14 — The beta on `bae39177`: Terminal fixes M679 (full screen kept), M682 (decimals from recent prices), M681 (one live label) and the multi-chart Terminal (lab, admin); the live site unchanged
+
+- **The user's words (2026-12-14):** "push ke main, deploy ke beta - sync dulu." (EXEC.md EXEC-TERMINAL-MULTICHART,
+  phases 0 and 1; go "go fase 0 dan 1 ... goal for now adalah BETA dulu").
+- **Before:** `main` `6ea0647b` (the beta's edge-bff `e8bfa1b0` on `f164af81`); synced: `main` had no commit the session
+  branch lacked; no deployment waiting or building (edge-bff, screener-worker).
+- **Order:** **`main` `6ea0647b` → `bae39177`** (fast-forward, 09:53 UTC): **`edge-bff` (the beta) `6ed0a8c9`** SUCCESS
+  09:54 UTC (rollback `e8bfa1b0`). screener-worker SKIPPED (`3ef51c91`): no file it watches changed (the Terminal's
+  `src/lab/index.ts` is as on `main`; the multi-chart is the page-only alias `@edge-lab-page`).
+- **Checks:** the beta `/version` `bae39177`, `/ready` 200; the public Terminal bundle on the beta (`index-DzXdlMvJ.js`)
+  holds `ml.full` and the page's labels and not the multi-chart; the lab build is served to the admin only (`/terminal-app/lab/`
+  404 without the session); the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing.
 
 ## 2026-12-14 — EXEC-MCAP M2: idx-price-cron and idx-price-recovery-cron store market cap and free float daily, telegram-monitor shows them; the beta on `f164af81` (no code change for it); the live site unchanged
 
