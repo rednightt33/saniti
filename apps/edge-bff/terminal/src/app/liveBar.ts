@@ -173,15 +173,40 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     const j = join(), lastJoined = j.joined[j.joined.length - 1];
     const text = badgeText(liveFeed.state, SYMBOL, j.refusal, live.storedLast, lastJoined ? keyOf(lastJoined) : '');
     if (note) {                                                            // an intraday chart: its note's head, then the badge
+      /* ERRORS M675: the badge on a line of its own under the head (one line ran left into the chart's legend); the
+         text reads "head · badge" as before (the separator is kept, drawn at no width) */
       const t = text ? `${note.head} · ${text}` : baseText;
-      if (note.el.textContent !== t) note.el.textContent = t;
+      if (note.el.textContent !== t) {
+        if (!text) note.el.textContent = t;
+        else {
+          const line = (cls: string, ...parts: (string | Node)[]) => { const s = document.createElement('span'); s.className = cls; s.append(...parts); return s };
+          note.el.replaceChildren(line('ln', note.head), line('ln', line('sep', ' · '), text));
+        }
+      }
       note.el.classList.toggle('live-note', !!text);
+      placeNote(text ? note.el : null);
       return;
     }
     if (!text) { own?.remove(); own = null; return }
     if (!own) { own = document.createElement('div'); own.className = 'tf-note live-note'; host?.appendChild(own) }
     if (own.textContent !== text) own.textContent = text;
+    placeNote(own);
   }
+  /* ERRORS M675: the note with the badge stays clear of the chart's legend at every width and legend length: when their
+     drawn text would meet, it moves under the legend (a phone keeps its place at the bottom of the plot) */
+  const legendEl = host?.querySelector('.chart-legend') as HTMLElement | null;
+  const textBoxes = (el: Element) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter(b => b.width > 0 && b.height > 0) };
+  function placeNote(el: HTMLElement | null) {
+    if (!el || !host || !legendEl) return;
+    el.style.top = '';
+    if (getComputedStyle(el).top === 'auto') return;                   // placed from the bottom (a phone)
+    const n = textBoxes(el), l = textBoxes(legendEl);
+    if (!n.some(a => l.some(b => a.left < b.right + 8 && b.left < a.right + 8 && a.top < b.bottom && b.top < a.bottom))) return;
+    const bottom = Math.max(...l.map(b => b.bottom)) - host.getBoundingClientRect().top;
+    el.style.top = `${Math.ceil(bottom + 4)}px`;
+  }
+  const placeAll = () => placeNote(own || (note && note.el.classList.contains('live-note') ? note.el : null));
+  if (host && typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(placeAll); ro.observe(host); onDispose(() => ro.disconnect()) }
 
   /* ---- the countdown to the newest candle's close, a second label under its price on the axis ---- */
   const LABEL_K = 1.5;                                                     // an axis label's height in font sizes (lightweight-charts)
