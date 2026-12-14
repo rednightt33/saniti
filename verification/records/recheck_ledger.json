@@ -25084,8 +25084,8 @@
    "errors": [
     "M702"
    ],
-   "finding": "Check on the beta as the admin (lab stage): I65 draws the orange SMA, the red upper and green lower bands and the grey area between them (Pine 'Nic - SMA Percent Band (Adjustable)'), SMA Length and Band Width (%) in the Terminal, the Screener and the Backtest; the Screener and the Backtest offer price above the upper band, below the lower band, outside and inside the band (ever or in a row), leaving the band up / down / either, back inside from above / below / either, and the close against the SMA, all with 'within N sessions'; the bands themselves are not offered as close-vs-level forms (ERRORS M702, UD248); values match the Pine on TradingView; a visitor and the live site see none of it.",
-   "fix_note": "lab/index.ts alpha_sma_band, indRegistry.json I65, releases.json lab, screener-overlay.json I65 (0/1 flags for the bands, M702), regenerated registries, engine.test.ts LEVEL_LINES",
+   "finding": "Check on the beta as the admin (lab stage): I65 draws the orange SMA, the red upper and green lower bands and the grey area between them (Pine 'Nic - SMA Percent Band (Adjustable)'), SMA Length and Band Width (%) in the Terminal, the Screener and the Backtest; the Screener and the Backtest offer price above the upper band, below the lower band, outside and inside the band (ever or in a row), leaving the band up / down / either, back inside from above / below / either, and the close against the SMA, all with 'within N sessions'; the bands also take the close-vs-level forms (above / below, crossing, % distance) and are Backtest stop lines since UD248 A (ERRORS M702); values match the Pine on TradingView; a visitor and the live site see none of it.",
+   "fix_note": "lab/index.ts alpha_sma_band, indRegistry.json I65, releases.json lab, screener-overlay.json I65 (0/1 flags for the bands, M702), regenerated registries, engine.test.ts LEVEL_LINES; UD248 A (22d6290e): unitProbe levelShift, the bands' level forms, LEVEL_LINES",
    "author_test": "vitest alpha_sma_band (6, with a path worked by hand) (the TradingView fixture tests/calc/tradingview/antm_alpha_2026-12-14.json: the user's Pine run on TradingView, IDX:ANTM 1D, 99 closed bars) plus edges and causality; terminal 1383; look-ahead gate green (backtest-worker 316 of 318: the two heap-limit tests fail in this container, as on main); screener page 1628 with the bundle built; edge-bff release, allow, catalog and lab page tests 111 on a local Postgres; public Terminal, Backtest and Screener bundles hold no key, id or name of the four",
    "recheck_action": "Run the Pine on TradingView on two other stocks with other lengths and widths and compare the SMA and the three alerts; check by hand on a chart a leave and a back-inside event; screen and backtest with each flag; probe the public bundles and the live site for the id.",
    "run": "",
@@ -25098,7 +25098,8 @@
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
-    "79210947"
+    "79210947",
+    "22d6290e"
    ],
    "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4)"
   },
@@ -25124,6 +25125,31 @@
     "79210947"
    ],
    "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4)"
+  },
+  {
+   "key": "errors/M702",
+   "execution": "EXEC-ALPHA-STOCHASTIC",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
+   "run": "",
+   "finding_id": "M702",
+   "title": "Screener unit probe: a price level times a constant (percent band) is a price level (UD248 A)",
+   "finding": "ERRORS M702 symptom: npm run registry stopped on the overlay: \"overlay I65.upper: state_level needs a level comparable with a bar field (the scaling probe finds price_change)\"; a band SMA x (1 + w) moves by (1 + w) x a shift of the prices, so every close-vs-level form and the Backtest stop line were refused for it.",
+   "errors": [
+    "M702"
+   ],
+   "fix_commits": [
+    "22d6290e"
+   ],
+   "fix_note": "build-screener-registry.mjs PROBE.level_shift [0.5, 2], levelShift, unitProbe; I65 overlay upper/lower level forms; registries regenerated (only I65 upper and lower changed class, the dry run and the regenerated diff agree); engine.test.ts LEVEL_LINES; tripwire core and worker records",
+   "runs_on": "branch",
+   "author_test": "screener tests/core/registry.test.ts and params.test.ts 86 (the bands are levels; levelShift on a band, a stop, a price change, a factor out of range, a factor that is not constant); backtest-worker 317 of 318 (the heap-limit test fails in this container, as on main), LEVEL_LINES with I65 upper and lower; tripwire OK",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Re-run the generator's unit probe on every registry indicator and confirm only I65 upper and lower changed class; on the beta, screen 'close crosses above the upper band' and backtest a stop at I65's lower band; check that a price change (ATR, MACD) is still refused as a level.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M702; EXEC.md EXEC-ALPHA-STOCHASTIC (UD248 A)",
+   "from": "fix"
   }
  ]
 }

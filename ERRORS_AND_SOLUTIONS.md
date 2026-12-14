@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M702 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; OPEN, asked as UD248; I65 uses 0/1 flags in `79210947`; numbered M678 and UD237 until the merge of `main` `f31f9da9` on 2026-12-14)
+### M702 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; I65 used 0/1 flags in `79210947`; the rule loosened by UD248 A in `22d6290e`, on the branch, not deployed, tested by its author only; numbered M678 and UD237 until the merge of `main` `f31f9da9` on 2026-12-14)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` stopped on the new overlay: "overlay I65.upper: state_level
   needs a level comparable with a bar field (the scaling probe finds price_change)".
@@ -8994,8 +8994,16 @@ in its staleness check.
 - **Solution so far (`79210947`, in the lab commit of EXEC-ALPHA-STOCHASTIC):** I65 keeps its bands as lines and
   gives the Pine's alerts as 0/1 outputs computed with its own parameters (`above_upper`, `below_lower`, `outside`,
   leaving and back inside), the pattern of Alpha Volatile (I54). The generator is unchanged.
-- **Status:** OPEN for the class: whether the probe should also take a level that moves by a constant positive factor of
-  the shift is the user's choice (UD248: it re-probes every registry indicator); I65 works without it.
+- **Solution of the class (`22d6290e`, the user 2026-12-14: "longgarkan", UD248 A, asked as UD237):** `unitProbe`
+  also takes as a price level comparable with the close an output that scales with the prices and moves with a shift by
+  one constant factor inside `PROBE.level_shift` (0.5 to 2), the factor the median of (shifted - base) / shift and every
+  compared bar agreeing with it (`levelShift`). A dry run of the new rule over every registry indicator before the build
+  reclassified two outputs only, I65 `upper` (factor 1.01) and `lower` (0.99); none of I01-I64 or I66 changed. I65's
+  bands now take the close-vs-level forms (above / below, crossing, % distance) beside its 0/1 flags, and the Backtest
+  offers them as stop lines (LEVEL_LINES). Tests: `screener/tests/core/registry.test.ts` (the bands are levels;
+  `levelShift` on a band, a stop, a price change, a factor out of range and a factor that is not constant),
+  `engine.test.ts` LEVEL_LINES.
+- **Status:** fixed on the branch, not deployed, tested by its author only.
 
 ### M701 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9` on 2026-12-14)
 
