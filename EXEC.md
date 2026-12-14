@@ -21714,6 +21714,16 @@ aliran live gabungan, tahap preview lalu released.
 **Fase 3 — hanya bila terukur perlu:** chart dalam satu dokumen tanpa frame (pekerjaan besar: ±240 pencarian id dan siklus
 life global).
 
+### Kemajuan
+
+- **Fase 0 dibangun 2026-12-14 (`81691b9c`, cabang sesi; belum di-deploy):** 0.1 M679 full screen disimpan (`ml.full`);
+  0.2 M678 desimal dari 365 hari terakhir (minimal 20 bar) untuk semua timeframe dan aset pembanding; 0.3 M677 label
+  harga, hitung mundur dan tag ticker digambar halaman di candle terbaru (diputuskan saat seri dibuat: menerapkannya
+  sesudahnya menambah sekitar 30 ms pada pembangunan halaman). Cek: vitest 1366, `live_check.mjs` PASS,
+  `live_interact.mjs` PASS 6× (tugas terpanjang 69-90 ms, sama dengan sebelum perubahan), `look_check11.mjs` PASS
+  setelah ERRORS M680 (cek itu kini menyiapkan sendiri kondisi harga mendahului data broker). Baris recheck M677-M680
+  `waiting`.
+
 ### Risiko dan batas
 - Memori: Terminal tersembunyi sekitar 40 MB (PAGE_PERFORMANCE.md tabel shell); 4 chart diperkirakan 120–200 MB per tab
   EDGE, diukur di 1.7 sebelum deploy.

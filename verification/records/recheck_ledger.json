@@ -22395,6 +22395,106 @@
    "author_test": "tests/test_page_warm.py (4); page-file and start-up suites 21 passed",
    "recheck_action": "After a deploy of the beta, read edge-bff's page_files_warmed lines, then open every page-file page as a first visitor and time its file reads; repeat with a publication arriving during the warm-up.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M668"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
+   "key": "errors/M677",
+   "finding_id": "M677",
+   "title": "Terminal: the countdown stands apart from the price label when the chart is scrolled back",
+   "finding": "ERRORS M677 symptom: the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while the countdown box '06:09:58' stands alone near 5,700; also a falling live candle (2,900 -> 2,800) showed a green price label above a red countdown.",
+   "errors": [
+    "M677"
+   ],
+   "fix_commits": [
+    "81691b9c"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/liveBar.ts CloseLabel (price label, countdown, title tag at the newest candle); chart.ts pageLabels at the series' creation",
+   "author_test": "label probe on the stand-in (price label and countdown at the newest close, one colour, dragged back: label at the newest price); live_check.mjs PASS; live_interact.mjs PASS x6 (long tasks 69-90 ms, as before the change); look_check11.mjs PASS; vitest 1366",
+   "recheck_action": "On the beta with the live feed (or the dummy feed): drag the chart back while the newest price stays in the visible range; the price label and the countdown stay one box at the newest price, in the newest candle's colour, with the ticker tag beside it; line style and Return mode too.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M677"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
+   "key": "errors/M678",
+   "finding_id": "M678",
+   "title": "Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices",
+   "finding": "ERRORS M678 symptom: the Terminal draws BBRI's axis as '4,000.00 ... 2,000.00' and its live label '2,800.00', against the decision 'hilangkan .00 decimal harusnya 1,320'.",
+   "errors": [
+    "M678"
+   ],
+   "fix_commits": [
+    "81691b9c"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/data/priceFormat.ts recentDecimals (last 365 days, at least 20 bars); chart.ts:24; assets.ts assetDecimals",
+   "author_test": "vitest price_format (adjusted history -> 0, index -> 2, weekly/monthly/intraday, short series); label probe BBRI '2,800'",
+   "recheck_action": "On the beta: BBRI, BBCA and another stock with adjusted history on D, W and M: whole Rupiah on the axis, the label and the legend; IHSG two decimals; a bond three; a compare asset added the same.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M678"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
+   "key": "errors/M679",
+   "finding_id": "M679",
+   "title": "Terminal: full screen ends at every timeframe switch and at a reload",
+   "finding": "ERRORS M679 symptom: the user: 'full size --> refresh atau type new timeframe atau change timeframe lewat menu atas --> balik jadi tidak full size'.",
+   "errors": [
+    "M679"
+   ],
+   "fix_commits": [
+    "81691b9c"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/ui/fullscreen.ts FULL_KEY ml.full; shared/edge-session.ts STORAGE; layouts.ts NOT_LAYOUT",
+   "author_test": "vitest fullscreen.test.ts (next life and reload keep it; leaving opens what was open); life.test.ts; test_storage_registry.py",
+   "recheck_action": "On the beta: full screen on, then a timeframe from the toolbar, a reload, and leaving: it stays on through the first two and leaving opens Statistics, Broker activity and the Flow Timeline as they were.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M679"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
+   "key": "errors/M680",
+   "finding_id": "M680",
+   "title": "look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day",
+   "finding": "ERRORS M680 symptom: C1207-I03 and 'UD188 first state' (d1440, d1152) failed on the code before and after phase 0 with an export whose broker rows reach the newest price day.",
+   "errors": [
+    "M680"
+   ],
+   "fix_commits": [
+    "81691b9c"
+   ],
+   "fix_note": "verification/terminal_api/terminal_look/look_check11.mjs priceRunsPastBroker",
+   "author_test": "look_check11.mjs PASS on look14 (broker through the newest price day)",
+   "recheck_action": "Run look_check11.mjs on an export taken before and one after the evening broker round: both pass, the second prints that it left the day's broker rows out.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M680"
   }
  ]
 }

@@ -8980,7 +8980,19 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; OPEN, fix approved 2026-12-14, planned in EXEC-TERMINAL-MULTICHART phase 0)
+### M680 — look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day (found 2026-12-14; fixed in `81691b9c` on the branch, a check change, tested by its author only)
+
+- **Symptom:** `look_check11.mjs` failed C1207-I03 and "UD188 first state" (d1440, d1152) on the code before and after
+  EXEC-TERMINAL-MULTICHART phase 0 alike: no "No broker data yet" note at the last candle.
+- **Verified cause:** those checks read the state where the prices run past the broker data; the export used (BBRI
+  through 2026-12-11, broker rows through 2026-12-11, taken after the broker round) did not have it.
+- **Class:** a check whose precondition depends on when its data was exported or on the clock (as M672).
+- **Solution:** `look_check11.mjs` `priceRunsPastBroker` makes the state itself: when the broker rows reach the newest
+  price day, a copy of DATA leaves that day's broker rows out (it says so in its output).
+- **Tests:** `look_check11.mjs` PASS on that export.
+- **Lesson:** a check states the data state it reads and makes it when the data does not have it.
+
+### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.1), not deployed, tested by its author only)
 
 - **Symptom:** the user: "full size --> refresh atau type new timeframe atau change timeframe lewat menu atas --> balik
   jadi tidak full size". Reproduced on the real Terminal bundle (the mock-up runs the repository's build): full screen
@@ -9000,9 +9012,14 @@ in its staleness check.
   Mock-up check: full screen kept after W from the toolbar, after typing 15 and after a reload; leaving opened the panels
   again.
 - **The user's decision 2026-12-14:** "M679 juga di benarkan".
-- **Status:** OPEN; planned as EXEC-TERMINAL-MULTICHART step 0.1, the build waits for the go (UD239).
+- **Solution (step 0.1, `81691b9c`):** `terminal/src/ui/fullscreen.ts` stores `ml.full` on entering and removes it on leaving;
+  `initFullscreen()` enters again when it is stored; the key is in `shared/edge-session.ts` `STORAGE` (browser) and in
+  `app/layouts.ts` `NOT_LAYOUT` (not a layout setting).
+- **Tests:** vitest `fullscreen.test.ts` (the next life and a reload keep it; leaving opens what was open), `life.test.ts`
+  (ml-full rebuilt from ml.full), `layouts.test.ts`; `tests/test_storage_registry.py`.
+- **Status:** fixed on the branch, not deployed.
 
-### M678 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; OPEN, UD236 answered "2A", planned in EXEC-TERMINAL-MULTICHART phase 0)
+### M678 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; UD236 answered "2A"; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.2), not deployed, tested by its author only)
 
 - **Symptom:** the real Terminal bundle on the stand-in server draws BBRI's axis as "4,000.00 … 2,000.00" and its live
   label "2,800.00", against the user's decision of 2026-11-06 ("hilangkan .00 decimal harusnya 1,320").
@@ -9020,9 +9037,15 @@ in its staleness check.
   kind), derived at run time, not a list of tickers; asked as UD236 with the options.
 - **The user's decision 2026-12-14 (UD236):** "2A": the decimals follow the instrument's recent prices.
 - **The user 2026-12-14:** "M678 benarkan juga"; "recent prices" planned as the last 250 daily sessions.
-- **Status:** OPEN; planned as EXEC-TERMINAL-MULTICHART step 0.2, the build waits for the go (UD239).
+- **Solution (step 0.2, `81691b9c`):** `terminal/src/data/priceFormat.ts` `recentDecimals`: the decimals of the bars of the last 365
+  days before the newest bar (at least the last 20 bars), for every timeframe (a weekly or monthly chart of the same
+  adjusted days too); used by the chart (`app/chart.ts:24`) and the compare assets (`app/assets.ts` `assetDecimals`). An
+  older adjusted price shows rounded to those decimals.
+- **Tests:** vitest `price_format.test.ts` (adjusted history -> 0, index -> 2, weekly/monthly/intraday, short series, no
+  time); the label probe shows BBRI '2,800'.
+- **Status:** fixed on the branch, not deployed.
 
-### M677 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; OPEN, fixed with the multi-chart work by the user's word)
+### M677 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.3), not deployed, tested by its author only; fixed with the multi-chart work by the user's word)
 
 - **Symptom:** the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while
   the countdown box "06:09:58" stands alone near 5,700 ("labelnya seperti SS kaya mencar sendiri").
@@ -9041,7 +9064,16 @@ in its staleness check.
   the newest candle's direction (`liveBar.ts` `CloseLabel`, close against open) and the library box follows its own
   rule. One page-drawn box, coloured by the newest candle, removes both.
 - **Answer 2026-12-14 (UD235 5):** "ya": the label is always the live price with its countdown, also scrolled back.
-- **Status:** OPEN; the user: "ini nanti dibenarkan alongside my request" (the multi-chart); planned as EXEC-TERMINAL-MULTICHART step 0.3, the build waits for the go (UD239).
+- **Solution (step 0.3, `81691b9c`):** with the live candles on (`M.live`), the page draws the price label, the countdown and the
+  series' title tag itself at the NEWEST candle (`terminal/src/app/liveBar.ts` CloseLabel `priceView`, `view`, `tag`), in
+  that candle's colour; the library's own label and tag are off for the candle and the main line from the series'
+  creation (`terminal/src/app/chart.ts` `ctx.pageLabels`). Setting them at creation, not after, keeps the page build's
+  cost: a first try that applied the options after the build added about 30 ms to the first long task of
+  `live_interact.mjs` (95-115 ms against 53-89 ms before the change); at creation 69-90 ms. `CHART_INTERACTIONS.md` C18.
+- **Tests:** a label probe on the stand-in (a falling dummy live candle 2,900 -> 2,800: one red box '2,800' / '01:04:12',
+  the ticker tag beside it; dragged back, the label stays at the newest price); `live_check.mjs` PASS; `live_interact.mjs`
+  PASS six times; `look_check11.mjs` PASS; vitest 1366.
+- **Status:** fixed on the branch (EXEC-TERMINAL-MULTICHART step 0.3), not deployed; the user: "ini nanti dibenarkan alongside my request".
 
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 
