@@ -255,6 +255,8 @@ export function corr(xa: N[], xb: N[]): N {
   for (let i = 0; i < n; i++) { c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2 }
   return va > 0 && vb > 0 ? c / Math.sqrt(va * vb) : null;
 }
+/** how many paired values two series hold (the returns a beta or a correlation rests on) */
+export const pairedN = (xa: N[], xb: N[]) => paired(xa, xb)[0].length;
 /** beta = correlation x sd(asset) / sd(benchmark) (population; = cov / var, logic.js L653-654) */
 export function beta(xa: N[], xb: N[]): N {
   const [a, b] = paired(xa, xb), c = corr(a, b), sa = sdPop(a), sb = sdPop(b);

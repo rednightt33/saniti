@@ -69,7 +69,7 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
       click: s => { if (D.names.includes(s.n)) { choose(st, s.n) && (st.picks = []); x.draw() } } });
     // table: the chosen sector's stocks over the view
     const note = stocksNote(ss), ixR = rr(D.sec(st.sel));
-    x.el.tbt.textContent = `Stocks in ${st.sel}`;
+    x.el.tbt.textContent = `Stocks in ${D.short(st.sel)}`;
     x.el.tbs.textContent = note || basketNote(D, [{ n: st.sel, bk, ix: ixR }]);
     const rows = !f ? [] : f.ticker.map((t, k) => { const c = closes(t), r = M.retAt(c, st.a, st.b), q = bk?.rows.get(t); const rw = f.raw_weight?.[k]; const ix = f.dates.indexOf(D.dates[st.b]);
       return { t, n: tkName(D, t) || t, ind: dr.get(t)?.ind || '—', close: c[st.b], d1: M.ret(c, st.b, 1), r, c: q ? q.c : null, s: q ? q.s : null, val: rw && ix >= 0 ? rw[ix] : dr.get(t)?.w ?? null, vs: M.minus(r, ixR) } });
@@ -177,6 +177,8 @@ export const hxWin: XDef = { mode: 'table', open(x) {
 
 /* ===================== Market map ===================== */
 export const mkWin: XDef = { mode: 'chart', open(x) {
+  // SECTOR-QA-20261214 (H-09, A-05): the horizon is named as its rail button names it (5D for the 5 sessions keyed 1W)
+  const hn = () => (st.h === '1W' ? '5D' : st.h);
   const D = x.D, st = { sec: shown(x.c), h: '1W', size: 'w', inds: [] as string[], pick: null as string | null, inView: null as any, lay: null as any, lkey: '' };
   const H: Record<string, keyof M.Row> = { '1D': 'r1d', '1W': 'r5d', '1M': 'r1m', '3M': 'r3m' };
   railWire(x, (k, v) => { (st as any)[k] = v; if (k === 'size') { st.lkey = ''; st.inView = null } x.draw() });
@@ -201,7 +203,7 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
       cols: [{ k: 'n', label: 'Sector · industry', w: 170, l: true, html: r => (r.ind ? `<td class="l ind">${esc(r.ind)}</td>` : `<td class="l secr"><span class="xv-car">${r.sec === st.sec ? '▾' : '▸'}</span>${esc(D.short(r.sec))}</td>`) },
         { k: 'k', label: 'Stocks', w: 56, html: r => tdNum(r.k, q => String(q), false) }, { k: 'sh', label: 'Weight', w: 62, html: r => tdNum(r.sh, q => q.toFixed(1) + '%', false) },
         // the rows' figure is their stocks' weighted mean (SECTOR_FORMULAS 8.1, the map's), named so beside the official indexes (H-01)
-        { k: 'ex', label: () => `${st.h} vs ${D.market}<br>(basket)`, name: `${st.h} vs ${D.market} (basket)`, w: 84, html: r => tdNum(r.ex, ppS) }],
+        { k: 'ex', label: () => `${hn()} vs ${D.market}<br>(basket)`, name: `${hn()} vs ${D.market} (basket)`, w: 84, html: r => tdNum(r.ex, ppS) }],
       rows: () => D.names.flatMap(n => { const ks = D.members(n).filter(r => fin(r[key] as N) && fin(r.w) && (r.w as number) > 0), kw = ks.reduce((p, r) => p + (r.w as number), 0);
         const rr = kw ? ks.reduce((p, r) => p + (r.w as number) * (r[key] as number), 0) / kw : null; return [{ id: n, sec: n, ind: null, k: D.members(n).length, sh: mkt ? (D.members(n).reduce((p, r) => p + (fin(r.w) ? (r.w as number) : 0), 0) / mkt) * 100 : null, ex: M.minus(rr, ihR) }, ...(n === st.sec ? indRows(n) : [])] }),
       on: r => (r.ind ? st.inds.includes(r.ind) : r.sec === st.sec && !st.inds.length),
@@ -224,25 +226,25 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
     }
     const f = fileOf(x.stocks(st.sec)), bk = f ? M.basket(f, D.dates, Math.max(0, D.E - D.P(st.h)), D.E, t => D.members(st.sec).find(r => r.t === t)?.w ?? null) : null;
     const vals = ms.map(r => M.minus(r[key] as N, ihR)).filter(fin), cap = Math.max(0, ...vals.map(Math.abs)) || 1;
-    x.el.cht.textContent = 'Market map'; x.el.chs.textContent = `size = ${st.size === 'w' ? 'weight' : 'value traded'} (${D.weightLabel}) · colour = ${st.h} − ${D.market}`;
+    x.el.cht.textContent = 'Market map'; x.el.chs.textContent = `size = ${st.size === 'w' ? 'weight' : 'value traded'} (${D.weightLabel}) · colour = ${hn()} − ${D.market}`;
     legend(x, [{ id: 'u', t: `ahead of ${D.market}`, c: 'var(--up)', nt: true }, { id: 'd', t: `behind ${D.market}`, c: 'var(--down)', nt: true }]);
     if (st.lay) tm = treemap(x, box, { id: 'xv-mk', key: lk, ar: st.lay.ar,
       groups: () => st.lay.groups.map((g: XGroup) => ({ ...g, on: st.inds.includes(g.n), dim: !!st.inds.length && !st.inds.includes(g.n) })),
       tiles: () => st.lay.tiles.map((t: any): XTile => { const v = M.minus(t.r[key] as N, ihR), hs = heat(v, cap, 0, 1), bg = /background:([^;]+)/.exec(hs)?.[1] || 'var(--sx-flat)', fg = /color:([^;]+)/.exec(hs)?.[1] || 'var(--text)';
         return { n: t.r.t, x: t.x, y: t.y, w: t.w, h: t.h, bg, fg, label: t.r.t, sub: fin(v) ? M.pp(v, 1) : '—', group: t.g, dim: !!st.inds.length && !st.inds.includes(t.g), sel: t.r.t === st.pick,
-          tip: `<b>${esc(t.r.t)}</b> ${esc(t.r.n || '')}<br>${esc(t.g)}<br>${st.h} ${esc(M.pct(t.r[key] as N, 1))} · vs ${esc(D.market)} ${esc(M.pp(v, 1))}<br>${esc(W.cap(D.weightLabel))} ${esc(M.weightText(D.weightBasis, t.r.w))}` } }),
+          tip: `<b>${esc(t.r.t)}</b> ${esc(t.r.n || '')}<br>${esc(t.g)}<br>${hn()} ${esc(M.pct(t.r[key] as N, 1))} · vs ${esc(D.market)} ${esc(M.pp(v, 1))}<br>${esc(W.cap(D.weightLabel))} ${esc(M.weightText(D.weightBasis, t.r.w))}` } }),
       click: (t, g, e) => { if (t && !(g)) { st.pick = st.pick === t.n ? null : t.n; x.draw() } else if (g) { if (e.ctrlKey || e.metaKey) { const i = st.inds.indexOf(g.n); i >= 0 ? st.inds.splice(i, 1) : st.inds.push(g.n) } else st.inds = st.inds.length === 1 && st.inds[0] === g.n ? [] : [g.n]; x.draw(); zoomTo(st.inds) } },
       view: z => { st.inView = z; x.draw() } });
     // the stocks in the map's view
     const iv = st.inView, inV = (t: any) => !iv || (t.x + t.w > iv.x0 && t.x < iv.x1 && (1 - t.y) > iv.y0 && (1 - t.y - t.h) < iv.y1);
     type MkRow = { t: string; n: string; ind: string; close: N; ret: N; ex: N; w: N; c: N; val: N };
     const rows: MkRow[] = ((st.lay ? st.lay.tiles : []) as any[]).filter(inV).map((t: any): MkRow => { const r: M.Row = t.r, q = bk?.rows.get(r.t); return { t: r.t, n: r.n, ind: t.g, close: r.close, ret: r[key] as N, ex: M.minus(r[key] as N, ihR), w: q && fin(q.s) ? q.s : share(r), c: q ? q.c : fin(r[key] as N) && share(r) != null ? ((share(r) as number) * (r[key] as number)) / 100 : null, val: r.w } });
-    x.el.tbt.textContent = `Stocks in ${st.sec}`;
+    x.el.tbt.textContent = `Stocks in ${D.short(st.sec)}`;
     x.el.tbs.textContent = [iv ? W.xv.inView(rows.length, ms.length) : W.xv.nOf(rows.length, ms.length), basketNote(D, [{ n: st.sec, bk, ix: M.ret(D.sec(st.sec), D.E, D.P(st.h)) }])].filter(Boolean).join(' · ');
     table(x, x.el.tw, { id: 'mk-r', key: r => r.t, def: { k: 'w', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n,
       cols: [{ k: 't', label: 'Ticker · name', w: 160, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, { k: 'ind', label: 'Industry', w: 116, l: true, txt: true, html: r => tdText(esc(r.ind)) },
         { k: 'close', label: () => `Close<br>${esc(M.dateIn(D.dates[D.E], D.ref))}`, name: 'Close', w: 74, html: r => tdNum(r.close, q => M.price(q), false) },
-        { k: 'ret', label: () => `Return<br>${st.h}`, name: 'Return', w: 66, html: r => tdNum(r.ret, pctS) }, { k: 'ex', label: `vs ${D.market}`, w: 70, html: r => tdNum(r.ex, ppS) },
+        { k: 'ret', label: () => `Return<br>${hn()}`, name: 'Return', w: 66, html: r => tdNum(r.ret, pctS) }, { k: 'ex', label: `vs ${D.market}`, w: 70, html: r => tdNum(r.ex, ppS) },
         { k: 'w', label: 'Weight in<br>sector', name: 'Weight', w: 72, html: r => tdNum(r.w, q => q.toFixed(1) + '%', false) },
         { k: 'c', label: 'Contri­bution', name: 'Contribution', w: 90, html: r => `<td class="${fin(r.c) ? M.clsText(r.c, M.pp(r.c)) : ''}"><b>${fin(r.c) ? esc(M.pp(r.c)) : '—'}</b></td>` },
         { k: 'val', label: basisHead(D), name: basisName(D), w: 84, html: r => tdNum(r.val, q => M.weightText(D.weightBasis, q), false) }],

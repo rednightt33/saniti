@@ -56,8 +56,12 @@ describe('1A the header sort (UI_TABLES_LAYOUT.md T9)', () => {
 
 describe('3A a chart\'s selected stock', () => {
   it('opens in the Terminal from the panel\'s title row (a tool the window moves to its frame), nothing without a selection', () => {
-    expect(termTool('BBCA')).toBe('<button type="button" class="btn sm" data-tool data-term-tool="BBCA" title="Open BBCA in the Terminal">Open BBCA in Terminal</button>');
-    expect(termTool(null)).toBe('');
+    const btn = '<button type="button" class="btn sm" data-tool data-term-tool="BBCA" title="Open BBCA in the Terminal">Open BBCA in Terminal</button>';
+    // SECTOR-QA-20261214 C-07: the title row keeps the button's slot (a hidden twin for a wide ticker), so a selection moves nothing
+    const slot = (inner: string) => `<span class="tslot"><span class="btn sm ph" aria-hidden="true">Open MMMM in Terminal</span>${inner}</span>`;
+    expect(termTool('BBCA')).toBe(slot(btn));
+    expect(termTool(null)).toBe(slot(''));
+    expect(termTool(null)).not.toContain('data-term-tool');
   });
 });
 

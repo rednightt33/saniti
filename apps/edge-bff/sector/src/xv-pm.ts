@@ -127,15 +127,18 @@ export const ptWin: XDef = { mode: 'chart', open(x) {
   x.lgClick = id => { if (!id.startsWith('x:')) return false; addTo(st, id.slice(2)); st.inView = null; return true };
   return () => {
     const bx = D.series.index[BM] || D.IH, c1 = st.wc && cr, j0 = c1 ? cr.b : Math.max(1, D.E - st.w), j1 = c1 ? cr.e : D.E, W0 = j1 - j0, br = M.dailyRets(bx, j0, j1), bret = M.retAt(bx, j0, j1);
-    const m = (a: N[]) => { const r = M.dailyRets(a, j0, j1), b = M.beta(r, br), rt = M.retAt(a, j0, j1); let db: N = null;
-      if (j0 - W0 >= 1 && fin(b)) { const bp = M.beta(M.dailyRets(a, j0 - W0, j0), M.dailyRets(bx, j0 - W0, j0)); db = fin(bp) ? b - bp : null }
-      return { b, db, c: M.corr(r, br), r: rt, al: fin(rt) && fin(b) && fin(bret) ? rt - b * bret : null } };
+    /* SECTOR-QA-20261214 (H-06): a figure resting on fewer daily returns than the window holds (a stock listed later, closes
+       missing) is marked: n = the returns of this window, np = those of the previous one (Δ beta) */
+    const m = (a: N[]) => { const r = M.dailyRets(a, j0, j1), b = M.beta(r, br), rt = M.retAt(a, j0, j1), n = M.pairedN(r, br); let db: N = null, np = W0;
+      if (j0 - W0 >= 1 && fin(b)) { const ra = M.dailyRets(a, j0 - W0, j0), rb = M.dailyRets(bx, j0 - W0, j0), bp = M.beta(ra, rb); np = M.pairedN(ra, rb); db = fin(bp) ? b - bp : null }
+      return { b, db, c: M.corr(r, br), r: rt, al: fin(rt) && fin(b) && fin(bret) ? rt - b * bret : null, n, np } };
+    const part = (v: N, f: (q: number) => string, n: number, tone = true) => (fin(v) && n < W0 ? tdNum(v, f, tone).replace('<td class="', `<td data-tip="${esc(esc(W.xv.fewer(n, W0)))}" class="cov `).replace(/<\/td>$/, '<sup aria-hidden="true">*</sup></td>') : tdNum(v, f, tone));
     x.el.rail.innerHTML = seg('w', 'Window', [['20', '20D'], ['60', '60D'], ['120', '120D'], ['252', '1Y'], ...customOpt(cr)], st.wc ? 'C' : String(st.w));
     x.win.setTitle(`Beta and correlation to ${BM}`, `How the sectors and their stocks move with ${BM} · ${M.dateIn(D.dates[D.E], D.ref)}`);
     x.el.lt.textContent = 'Sectors'; x.el.ls.textContent = W.xv.ctrlAdds;
     const secC = { k: 'n', label: 'Sector', w: 122, l: true, txt: true, html: (r: any) => tdText(`${sw(colOf(st, r.n))}${esc(D.short(r.n))}`) };
-    const mcols = [{ k: 'b', label: 'Beta', w: 56, html: (r: any) => tdNum(r.b, f2, false) }, { k: 'db', label: 'Δ beta', w: 62, html: (r: any) => tdNum(r.db, q => M.ppx(q, 2)) },
-      { k: 'c', label: 'Corr', w: 54, html: (r: any) => tdNum(r.c, f2, false) }, { k: 'al', label: 'Alpha', w: 70, html: (r: any) => tdNum(r.al, ppS) }, { k: 'r', label: 'Return', w: 66, html: (r: any) => tdNum(r.r, pctS) }];
+    const mcols = [{ k: 'b', label: 'Beta', w: 56, html: (r: any) => part(r.b, f2, r.n, false) }, { k: 'db', label: 'Δ beta', w: 62, html: (r: any) => part(r.db, q => M.ppx(q, 2), Math.min(r.n, r.np)) },
+      { k: 'c', label: 'Corr', w: 54, html: (r: any) => part(r.c, f2, r.n, false) }, { k: 'al', label: 'Alpha', w: 70, html: (r: any) => part(r.al, ppS, r.n) }, { k: 'r', label: 'Return', w: 66, html: (r: any) => tdNum(r.r, pctS) }];
     table(x, x.el.lb, { id: 'pt-l', key: r => r.n, def: { k: 'b', dir: -1 }, note: x.el.ln, cols: [secC, ...mcols],
       rows: () => D.names.map(n => ({ n, ...m(D.sec(n)) })), on: r => r.n === st.sel,
       onRow: (n, e) => { (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); st.inView = null; x.draw() } });
@@ -157,7 +160,8 @@ export const ptWin: XDef = { mode: 'chart', open(x) {
     // D-02 (SECTOR_FORMULAS 8.4): the pair's A, written as such
     const pa = pair(x.c);
     x.el.tbt.textContent = `Stocks in ${chosen.map(n => D.short(n)).join(' + ')}${st.sel === pa.a && !st.extra.length ? ` · A of the ${pa.auto ? 'automatic' : 'chosen'} pair` : ''}`;
-    x.el.tbs.textContent = S2.note || `${iv ? W.xv.inView(rows.length, all.length) : W.xv.nOf(rows.length, all.length)} · from ${W0} daily returns`;
+    const few = rows.filter(p => p.n < W0 || (fin(p.db) && p.np < W0)).length;
+    x.el.tbs.textContent = S2.note || `${iv ? W.xv.inView(rows.length, all.length) : W.xv.nOf(rows.length, all.length)} · from ${W0} daily returns${few ? W.xv.fewerNote(few) : ''}`;
     table(x, x.el.tw, { id: 'pt-r', key: r => r.t, def: { k: 'b', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || (iv ? 'No stock in the chart’s view' : W.win.noRows),
       cols: [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: tick }, { k: 'sec', label: 'Sector', w: 96, l: true, txt: true, html: (r: any) => tdText(`${sw(colOf(st, r.sec))}${esc(D.short(r.sec))}`) }, ...mcols,
         { k: 'ws', label: 'Weight', w: 64, html: r => tdNum(r.ws * 100, q => q.toFixed(1) + '%', false) }],

@@ -305,7 +305,7 @@ export function table<R>(x: XV, box: HTMLElement, o: XTableOpts<R>) {
   const tr = (r: R, ft = false) => `<tr${ft ? '' : ` data-k="${esc(o.key(r))}" tabindex="0" class="ck${o.on?.(r) ? ' on' : ''}"`}>${o.cols.map(c => (c.hidden ? '<td class="hid"></td>' : c.html(r))).join('')}</tr>`;
   const head = `<tr>${o.cols.map(th).join('')}</tr>`, cls = `tbl padat xv-t ${o.cls || ''}`, foot = o.foot ? o.foot().map(r => tr(r, true)).join('') : '';
   const ks = shown.map(r => o.key(r)), html = shown.map(r => tr(r)), empty = `<tr><td class="l xv-empty" colspan="${o.cols.length}">${esc(o.empty ? o.empty() : W.win.noRows)}</td></tr>`;
-  const t: XTable = prev && prev.id === o.id && box.contains(prev.el) ? prev : { id: o.id, el: null as any, head: '', foot: '', cls: '', keys: [], html: [], i0: 0, i1: -1, rh: 36, widths: [], shown: [], reveal: () => {}, regap: () => {}, redraw: () => {}, o: null as any };
+  const t: XTable = prev && prev.id === o.id && box.contains(prev.el) ? prev : { id: o.id, el: null as any, head: '', foot: '', cls: '', keys: [], html: [], i0: 0, i1: -1, rh: 36, widths: [], shown: [], reveal: () => {}, regap: () => {}, fitRows: () => {}, redraw: () => {}, o: null as any };
   t.o = o as XTableOpts; t.shown = shown;
   const virt = html.length > VIRT();
   const range = () => { if (!virt) return [0, html.length - 1]; const top = box.scrollTop, hh = (t.el.tHead as HTMLElement)?.offsetHeight || 40, vh = box.clientHeight || 600;
@@ -345,7 +345,7 @@ export function table<R>(x: XV, box: HTMLElement, o: XTableOpts<R>) {
   t.reveal = (k: string) => { const i = t.keys.indexOf(k); if (i < 0) return; if (virt) { const hh = (t.el.tHead as HTMLElement)?.offsetHeight || 40, y = hh + i * t.rh; if (y < box.scrollTop + hh || y + t.rh > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, y - box.clientHeight / 2); t.redraw() }
     (box.querySelector(`tr[data-k="${CSS.escape(k)}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }) };
   // T1: the slack of a table narrower than its box goes into equal gaps (measured on the drawn rows: their text, not their cells)
-  t.regap = () => {
+  const regap0 = () => {
     // the columns' natural widths (their header's need, their widest cell), then the box's slack into equal gaps
     const cols = [...t.el.querySelectorAll(':scope > colgroup > col')] as HTMLElement[], W0 = box.clientWidth;
     if (!W0 || !cols.length) return;
@@ -367,12 +367,25 @@ export function table<R>(x: XV, box: HTMLElement, o: XTableOpts<R>) {
     vis.forEach(([, i], j) => (cols[i].style.width = (base[j] + ex[j]).toFixed(1) + 'px'));
     t.el.style.width = Math.max(sum, Math.min(W0, sum + ex.reduce((q, v) => q + v, 0))).toFixed(1) + 'px';
   };
+  /* K9 (SECTOR-QA-20261214 A-06, D-05; UI_TABLES_LAYOUT T2 "a list that scrolls shows only whole rows; rows may grow a little,
+     at most 1.5 times, to fill the space exactly"): the rows of a list that scrolls grow so the room under its header (and
+     above its sticky foot) holds a whole number of them; a list that does not scroll keeps its rows' height */
+  t.fitRows = () => {
+    const r0 = [...t.el.tBodies[0].rows].find(r => !r.classList.contains('xv-vsp') && r.cells.length === o.cols.length) as HTMLElement | undefined; if (!r0) return;
+    box.style.removeProperty('--rh'); const row = r0.offsetHeight; if (!row) return;
+    const h = box.clientHeight - ((t.el.tHead as HTMLElement | null)?.offsetHeight || 0) - ((t.el.tFoot as HTMLElement | null)?.offsetHeight || 0);
+    let rh = row;
+    if (h > 0 && t.keys.length * row > h + 0.5) { const k = Math.max(1, Math.floor((h + 0.5) / row)); rh = Math.min(row * 1.5, h / k) }
+    if (rh - row > 0.01) box.style.setProperty('--rh', rh.toFixed(3) + 'px');
+    if (Math.abs(rh - t.rh) > 0.01) { t.rh = rh; if (t.virt) { const s0 = box.scrollTop; body(); box.scrollTop = s0 } }
+  };
+  t.regap = () => { regap0(); t.fitRows() };
   if (changed || !(box as any).__xt) requestAnimationFrame(() => { if (t.el.isConnected) { const r0 = t.el.tBodies[0].rows[virt && t.i0 > 0 ? 1 : 0] as HTMLElement | undefined; if (r0 && r0.offsetHeight) t.rh = r0.offsetHeight; t.regap() } });
   box.toggleAttribute('data-foot', !!o.foot); (box as any).__xt = t; x.tables.add(t);
   if (o.note) { const tx = sortLine(keys, k => (o.cols.find(c => c.k === k)?.name || lab(o.cols.find(c => c.k === k) as XCol<R>) || k).replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/­/g, '')); if (o.note.innerHTML !== tx) { o.note.innerHTML = tx; o.note.hidden = !tx; $$('.rsr', o.note).forEach(bb => (bb.onclick = e => { e.stopPropagation(); x.sorts[o.id] = []; x.draw() })) } }
   return t;
 }
-export interface XTable { need?: number; nat?: number; id: string; el: HTMLTableElement; head: string; foot: string; cls: string; keys: string[]; html: string[]; i0: number; i1: number; rh: number; widths: number[]; shown: any[]; virt?: boolean; o: XTableOpts; reveal(k: string): void; regap(): void; redraw(): void }
+export interface XTable { need?: number; nat?: number; /** K9: whole rows (T2) */ fitRows(): void; id: string; el: HTMLTableElement; head: string; foot: string; cls: string; keys: string[]; html: string[]; i0: number; i1: number; rh: number; widths: number[]; shown: any[]; virt?: boolean; o: XTableOpts; reveal(k: string): void; regap(): void; redraw(): void }
 /** SECTOR-QA-20261214 (K7: D-04, B-06, H-02, H-03): the note of a window whose Contribution or Share columns add up to the
     EDGE basket: the basket's return beside the official index's (SECTOR_FORMULAS 8.8: "the window writes both side by side"),
     and, when a stock file has no weight history, which day's weights it used. `parts`: each sector's basket and its official
@@ -416,6 +429,18 @@ export interface XLineOpts {
 const STY: Record<string, string> = { other: 'stroke="var(--sx-dim)" stroke-width="1"', peek: 'stroke="var(--text-3)" stroke-width="2"', ih: 'stroke="var(--text-3)" stroke-width="1.4" stroke-dasharray="4 3"',
   thin: 'stroke-width="1.2"', col: 'stroke-width="1.9"', sel: 'stroke="var(--text)" stroke-width="2.4"', hi: 'stroke="var(--text)" stroke-width="3"' };
 const ORDER = ['other', 'peek', 'ih', 'thin', 'col', 'sel', 'hi'];
+/** SECTOR-QA-20261214 (F-05; C12 "a tap in the plot shows the crosshair there and keeps it"): a tap that also picks a line or
+    a dot draws the chart again, which dropped the crosshair; the crosshair comes back at the tapped point after a drawing,
+    until a mouse moves or a tap lands outside the plot */
+function keepTap(box: HTMLElement, P: { L: number; R: number; T: number; B: number }, hover: (mx: number, my: number) => unknown) {
+  const bx = box as HTMLElement & { __tapW?: boolean; __tap?: [number, number] | null };
+  if (!bx.__tapW) {
+    bx.__tapW = true;
+    box.addEventListener('pointerdown', e => { const sv = box.querySelector(':scope > svg'); if (!sv) return; if (e.pointerType === 'mouse') { bx.__tap = null; return } const r = sv.getBoundingClientRect(); bx.__tap = [e.clientX - r.left, e.clientY - r.top] }, true);
+    box.addEventListener('mousemove', () => { bx.__tap = null });
+  }
+  const t = bx.__tap; if (t && t[0] >= P.L && t[0] <= P.R && t[1] >= P.T && t[1] <= P.B) requestAnimationFrame(() => { if (box.isConnected && bx.__tap === t) hover(t[0], t[1]) });
+}
 export function lineChart(x: XV, box: HTMLElement, o: XLineOpts) {
   const Wd = box.clientWidth, H = box.clientHeight;
   box.querySelector(':scope > svg')?.remove();
@@ -523,6 +548,7 @@ export function lineChart(x: XV, box: HTMLElement, o: XLineOpts) {
     z.x0 = a; z.x1 = b; g = draw(); zoomSync(box); tellView();
   };
   box.onclick = e => { if ((box as any).__noClick) return; if (near && o.click) o.click(near, e) };
+  keepTap(box, P, hover);
   // one listener per box, the latest chart's (the box stays across drawings: a listener per drawing piled up)
   const bx = box as HTMLElement & { __gEnd?: () => void }; if (!bx.__gEnd) box.addEventListener('glideend', () => bx.__gEnd?.()); bx.__gEnd = tellView;
   return { z, F };
@@ -624,8 +650,7 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   // the dot under a point (svg px): the nearest within 14 px, or within its own radius and 3 px
   const nearAt = (mx: number, my: number) => { let best: { p: XPoint; x: number; y: number } | null = null, bd = 196;
     for (const d of dots) { const q = (d.x - mx) ** 2 + (d.y - my) ** 2; if (q < Math.max(bd, (d.p.r + 3) ** 2)) { bd = q; best = d } } return best };
-  scatterZoom(box, { z, F, plot: () => P as Plot, svg: () => sv, paint: () => { draw(); tell() }, reset: W.zoom.reset, ease: EASE_MS, resetAbove: true,
-    hover: (mx, my) => {
+  const hoverAt = (mx: number, my: number) => {
       const best = nearAt(mx, my);
       const was = hov; hov = best ? best.p : null; if (was !== hov) smoothRepaint(box);
       const gx = best ? best.x : mx, gy = best ? best.y : my, vx = best ? best.p.x : z.x0 + ((mx - P.L) / (P.R - P.L)) * (z.x1 - z.x0), vy = best ? best.p.y : z.y0 + ((P.B - my) / (P.B - P.T)) * (z.y1 - z.y0), r = best ? best.p.r + 2 : 0;
@@ -633,12 +658,15 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
       const sr = sv.getBoundingClientRect();
       if (best && best.p.tip) tipShow(best.p.tip, { clientX: sr.left + gx, clientY: sr.top + gy }, { left: sr.left + P.L, top: sr.top + P.T, right: sr.left + P.R, bottom: sr.top + P.B }); else tipHide();
       return !!best;
-    },
+    };
+  scatterZoom(box, { z, F, plot: () => P as Plot, svg: () => sv, paint: () => { draw(); tell() }, reset: W.zoom.reset, ease: EASE_MS, resetAbove: true,
+    hover: hoverAt,
     leave: () => { if (hov) { hov = null; smoothRepaint(box) } tipHide(); showSel() } });
   /* SECTOR-QA-20261214 (C-01): a click chooses the dot under it, read at the click (a press clears the hover state: zoomed,
      every press starts a pan, so a click found nothing); a Ctrl/Cmd click compares (C15: a Ctrl press that does not move is a
      click) */
   box.onclick = e => { if ((box as any).__noClick || !o.click) return; const r = sv.getBoundingClientRect(), d = nearAt(e.clientX - r.left, e.clientY - r.top); if (d) o.click(d.p, e) };
+  keepTap(box, P, hoverAt);
 }
 
 /* ===================== the market map (a treemap the shared scatter gestures zoom) ===================== */

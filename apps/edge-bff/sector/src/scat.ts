@@ -3,6 +3,7 @@
    crosshair: inside the plot both dashed lines follow the pointer and the chips read the axes there; a dot near the pointer
    shows its own hint (data-tip), the crosshair never snaps to it. Each card draws its svg for the window; this file holds
    what the three share: the window, the ticks of a window, the clip of the plot, the binding. */
+import { keepFocus } from './morph.ts';
 import * as M from './model.ts';
 import { W } from './words.ts';
 import { tipHide } from './ui.ts';
@@ -27,9 +28,12 @@ export function plotClip(p: Plot): { defs: string; ref: string } {
     every dot faded (beta check of W4, 2026-12-05) */
 export function putSvg(box: HTMLElement, svg: string): SVGSVGElement {
   box.classList.remove('hv'); delete box.dataset.hot; tipHide();         // and its hint: the next move over a dot shows the new one
-  box.querySelector(':scope > svg')?.remove();
-  box.insertAdjacentHTML('afterbegin', svg);
-  return box.querySelector(':scope > svg') as SVGSVGElement;
+  // SECTOR-QA-20261214 (J-05): a dot or tile focused by the keyboard stays focused in the new picture (morph.ts keepFocus)
+  return keepFocus(box, () => {
+    box.querySelector(':scope > svg')?.remove();
+    box.insertAdjacentHTML('afterbegin', svg);
+    return box.querySelector(':scope > svg') as SVGSVGElement;
+  });
 }
 export interface ScatCfg {
   /** the window's id (one per card and per window) and its key (the data and the filters behind the chart) */

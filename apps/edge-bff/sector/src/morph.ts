@@ -83,6 +83,16 @@ export function refocus(part: Element) {
   const e = find(part, pending.key);
   if (e) { (e as HTMLElement).focus({ preventScroll: true }); pending = null }
 }
+/** a part's picture replaced (`swap`: a chart removes its svg and puts the new one): the element focused in it (a dot, a
+    tile) is focused again in the new picture by its key, or the focus a card's markup left pending is taken (J-05) */
+export function keepFocus<T>(part: Element, swap: () => T): T {
+  const a = document.activeElement, fk = a && a !== document.body && part.contains(a) ? keyOf(a) : null;
+  const r = swap();
+  const lost = !document.activeElement || document.activeElement === document.body;
+  if (fk && lost) { const e = find(part, fk); if (e) { (e as HTMLElement).focus({ preventScroll: true }); return r } pending = { root: part, key: fk } }
+  refocus(part);
+  return r;
+}
 /** an element whose innerHTML (the drawings write it) keeps what stays: the cards' boxes (app.ts) and the windows' rails */
 export function morphing(el: Element) {
   if ((el as any).__morph) return;

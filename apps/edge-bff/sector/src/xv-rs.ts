@@ -71,7 +71,7 @@ export const raWin: XDef = { mode: 'chart', open(x) {
     const sr = Object.fromEntries(chosen.map(n => [n, M.retAt(D.sec(n), st.a, st.b)]));
     const bk = Object.fromEntries(Object.entries(S2.files).map(([n, f]) => [n, M.basket(f, D.dates, st.a, st.b, t => D.members(n).find(r => r.t === t)?.w ?? null)]));
     const rows = S2.list.map(s => { const r = M.retAt(s.c, st.a, st.b), q = bk[s.sec]?.rows.get(s.t); return { ...s, r, ex: M.minus(r, ihR), vs: M.minus(r, sr[s.sec]), s: q ? q.s : null, ct: q ? q.c : null } });
-    x.el.tbt.textContent = `Stocks in ${chosen.join(' + ')}`;
+    x.el.tbt.textContent = `Stocks in ${chosen.map(n => D.short(n)).join(' + ')}`;
     x.el.tbs.textContent = S2.note || [`${rows.length} · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`, basketNote(D, chosen.map(n => ({ n, bk: bk[n] ?? null, ix: sr[n] })))].filter(Boolean).join(' · ');
     table(x, x.el.tw, { id: 'ra-r', key: r => r.t, def: { k: 'ct', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || W.win.noRows,
       cols: [{ k: 't', label: 'Ticker · name', w: 160, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, stkSec(D, st), { k: 'ind', label: 'Industry', w: 110, l: true, txt: true, html: r => tdText(esc(r.ind)) },
@@ -192,7 +192,7 @@ export const rdWin: XDef = { mode: 'table', open(x) {
     const rsAll = new Map<string, N>(); if (ret) { const L = D.rows.map(r => ({ t: r.t, ex: M.minus(ret!.get(r.t) ?? null, ihR), rs: null as N })); M.rate(L, 'ex', 'rs'); L.forEach(q => rsAll.set(q.t, q.rs)) }
     const ms = D.members(st.sel), tot = ms.reduce((p, r) => p + (fin(r.w) ? (r.w as number) : 0), 0), sr = rr(D.sec(st.sel));
     const rows = ms.filter(r => !st.inds.length || st.inds.includes(r.ind || '')).map(r => { const v = ret ? ret.get(r.t) ?? null : null; return { t: r.t, n: r.n, ind: r.ind || '—', r: v, ex: M.minus(v, ihR), vs: M.minus(v, sr), rs: rsAll.get(r.t) ?? null, s: tot && fin(r.w) ? ((r.w as number) / tot) * 100 : null, val: r.w } });
-    x.el.tbt.textContent = `Stocks in ${st.inds.length ? st.inds.join(' + ') : st.sel}`; x.el.tbs.textContent = note || `${rows.length} · ${W.xv.rsLine(st.p, D.market)}`;
+    x.el.tbt.textContent = `Stocks in ${st.inds.length ? st.inds.join(' + ') : D.short(st.sel)}`; x.el.tbs.textContent = note || `${rows.length} · ${W.xv.rsLine(st.p, D.market)}`;
     table(x, x.el.tw, { id: 'rd-r', key: r => r.t, def: { k: 'rs', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n,
       cols: [{ k: 't', label: 'Ticker · name', w: 160, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, { k: 'ind', label: 'Industry', w: 116, l: true, txt: true, html: r => tdText(esc(r.ind)) },
         { k: 'r', label: () => `Return<br>${st.p}`, name: 'Return', w: 70, html: r => tdNum(r.r, pctS) }, { k: 'ex', label: W.vs(D.market), w: 72, html: r => tdNum(r.ex, ppS) },
@@ -241,7 +241,7 @@ export const rlWin: XDef = { mode: 'chart', open(x) {
       click: s => { if (list.some(q => q.t === s.n)) { st.pick = st.pick === s.n ? null : s.n; x.draw(); rt?.reveal(s.n) } } });
     const bk = S2.files[st.sel] ? M.basket(S2.files[st.sel], D.dates, st.a, st.b, t => D.members(st.sel).find(r => r.t === t)?.w ?? null) : null, sr = M.retAt(D.sec(st.sel), st.a, st.b);
     const rows = list.map(s => { const r = rv(s.c); return { ...s, r, vs: M.minus(r, sr), ex: M.minus(r, ihR), dd: M.maxDrawdown(s.c, st.a, st.b), s: bk?.rows.get(s.t)?.s ?? null } });
-    x.el.tbt.textContent = `Stocks in ${st.sel}`;
+    x.el.tbt.textContent = `Stocks in ${D.short(st.sel)}`;
     x.el.tbs.textContent = S2.note || [`${rows.length} · ${st.show === 'top' ? 'the 10 largest by weight' : 'all'} · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`, basketNote(D, [{ n: st.sel, bk, ix: sr }])].filter(Boolean).join(' · ');
     const rt = table(x, x.el.tw, { id: 'rl-r', key: r => r.t, def: { k: 'r', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || W.win.noRows,
       cols: [{ k: 't', label: 'Ticker · name', w: 160, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, { k: 'ind', label: 'Industry', w: 116, l: true, txt: true, html: r => tdText(esc(r.ind)) },

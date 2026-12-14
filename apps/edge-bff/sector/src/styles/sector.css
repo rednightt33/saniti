@@ -72,6 +72,7 @@ svg{display:block;flex:none}
 /* SECTOR-QA-20261214 (F-01, F-02): the part of a foot that follows the chart's view is one line that never wraps the foot */
 .lgd .vw{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgd .vw.r{text-align:right}
 /* C-07: the slot of "Open TICK in Terminal" in a title row (ui.ts termTool) */
+/* H-06: a figure from fewer returns than its window */.xv-t td.cov sup{font-size:9px;color:var(--text-3);margin-left:1px;vertical-align:4px}
 .tslot{display:inline-grid;flex:none}.tslot>*{grid-area:1/1}.tslot>.ph{visibility:hidden;pointer-events:none}
 .lgd .sw i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
 .lgd .warnx{color:var(--amber)}
@@ -653,6 +654,7 @@ g.dt{cursor:pointer}
    at most two lines, no column resizing (the user 2026-12-13) */
 .xv-t{table-layout:fixed;width:max-content}
 .xv-t th{white-space:nowrap;line-height:1.25;vertical-align:middle;height:40px}.xv-t th.hot{color:var(--text);box-shadow:inset 0 -2px 0 var(--text)}
+/* K9: rows grown to whole rows (xv.ts fitRows; T2) */.xv-t tbody tr:not(.xv-vsp){height:var(--rh)}
 .xv-t td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xv-t th:first-child,.xv-t td:first-child{padding-left:16px}.xv-t th:last-child,.xv-t td:last-child{padding-right:16px}
 .xv-t td.tkc{line-height:1.2}.xv-t td.tkc small{display:block;color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .xv-t .hid{width:0;padding:0!important;border:0}

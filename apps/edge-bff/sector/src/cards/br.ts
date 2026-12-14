@@ -7,6 +7,7 @@ import { allStocks, customSpan, stockReturns, type Card, type Ctx, type Detail }
 import { $, $$, DOT, H3, SEG, esc, escPush, heat, sortLine, sortTh, sortWire, na, onSeg, scrollCues, tipHide, tipShow, viewText } from '../ui.ts';
 import { axHover, clampWin, dateView, dateZoom, stepDecimals, widen, winTicks, zoomSync, type AxLayer, type Chip, type DWin } from '../../../shared/chart-zoom.ts';
 import { putSvg } from '../scat.ts';
+import { morph } from '../morph.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { W } from '../words.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
@@ -420,26 +421,42 @@ export const brD: Card = {
     const dc = (v: M.N, ms: number) => `<td class="${M.cls(v, null)}">${v == null ? na(W.brD.distNa(ms)) : M.pctSigned(v, 1)}</td>`;
     const days = (v: M.N, more: boolean) => (v == null ? '—' : `${v}${more ? '+' : ''}`);
     const srch = c.win ? `<label class="bdq"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(W.search.stock)}" aria-label="${esc(W.search.stock)}" value="${esc(S.bdQ)}"></label>` : '';
-    const shownN = R.filter(hit).length;
+    let VR = R.filter(hit);
+    const shownN = VR.length;
+    // a stock's row; only the rows in view are made (PAGE_PERFORMANCE "long lists windowed"; SECTOR-QA-20261214 J-01, J-02)
+    const rowOf = (r: typeof R[0]) => `<tr data-t="${esc(r.t)}" role="button" tabindex="0" data-tip="${esc(`<b>${esc(r.t)}</b> · ${esc(r.n)}<br>${esc(D.short(r.sec))}<br>${esc(W.brD.tip(r.ab, lab, days(r.dy, r.more), r.since ? M.dateLabel(r.since, false, true) : null))}<br>${esc(W.brD.dists(M.pctSigned(r.d50, 1), M.pctSigned(r.d200, 1)))}<br><span class="muted">${esc(W.term.rowTip(r.t))}</span>`)}"><td class="l"><b>${esc(r.t)}</b></td><td class="l">${r.ab == null ? na(W.brD.distNa(MS)) : `<span class="tag ${r.ab ? 'pos' : 'neg'}">${esc(r.ab ? W.above : W.below)}</span>`}</td>${dc(r.d50, 50)}${dc(r.d200, 200)}<td>${r.dy == null ? na(W.brD.distNa(MS)) : r.more ? `<span data-tip="${esc(esc(W.brD.more(r.dy)))}">${days(r.dy, true)}</span>` : days(r.dy, false)}</td><td>${r.since ? esc(M.dateIn(r.since, D.ref)) : r.ab == null ? na(W.brD.distNa(MS)) : na(W.brD.sinceNa)}</td></tr>`;
+    /* the rows in view and a margin, spacer rows for the others; the list keeps its box and scroll across drawings (morph.ts),
+       so the window is read from it */
+    const wrap0 = $('.tbl-wrap', el) as HTMLElement | null, RHt = +(el.dataset.rh || 30), MG = 12;
+    const span = (top: number, vh: number): [number, number] => { const a = Math.max(0, Math.floor(top / RHt) - MG); return [a, Math.min(VR.length - 1, Math.ceil((top + vh) / RHt) + MG)] };
+    let win = span(wrap0?.scrollTop || 0, wrap0?.clientHeight || 600);
+    const body = () => (win[0] > 0 ? `<tr class="bd-sp" data-k="__top" aria-hidden="true"><td colspan="6" style="height:${win[0] * RHt}px;padding:0;border:0"></td></tr>` : '')
+      + VR.slice(win[0], win[1] + 1).map(rowOf).join('')
+      + (win[1] < VR.length - 1 ? `<tr class="bd-sp" data-k="__end" aria-hidden="true"><td colspan="6" style="height:${(VR.length - 1 - win[1]) * RHt}px;padding:0;border:0"></td></tr>` : '');
     el.innerHTML = H3(W.brD.title, W.brD.sub(who(c, SEL), nA, N, lab), srch + SEG('f', W.brD.status, [['all', W.brD.all], ['up', W.above], ['dn', W.below]], F), c.win ? null : 'brD')
       + `<div class="tbl-wrap" data-scroll="y"><table class="tbl padat"><colgroup><col class="c-t"><col class="c-s"><col class="c-d"><col class="c-d"><col class="c-n"><col class="c-w"></colgroup>`
       + `<thead><tr class="g"><th class="l" colspan="2"></th><th class="grp" colspan="2">${esc(W.brD.dist)}</th><th colspan="2"></th></tr>`
       + `<tr>${th('t', LAB.t, 'l')}${th('ab', LAB.ab, 'l', W.brD.statusTip(lab))}${th('d50', '50', '', W.brD.distTip(50))}${th('d200', '200', '', W.brD.distTip(200))}${th('dy', LAB.dy, '', W.brD.daysTip(lab))}${th('since', LAB.since, '', W.brD.sinceTip(lab))}</tr></thead><tbody>`
-      + R.map(r => `<tr data-t="${esc(r.t)}" role="button" tabindex="0"${hit(r) ? '' : ' hidden'} data-tip="${esc(`<b>${esc(r.t)}</b> · ${esc(r.n)}<br>${esc(D.short(r.sec))}<br>${esc(W.brD.tip(r.ab, lab, days(r.dy, r.more), r.since ? M.dateLabel(r.since, false, true) : null))}<br>${esc(W.brD.dists(M.pctSigned(r.d50, 1), M.pctSigned(r.d200, 1)))}<br><span class="muted">${esc(W.term.rowTip(r.t))}</span>`)}"><td class="l"><b>${esc(r.t)}</b></td><td class="l">${r.ab == null ? na(W.brD.distNa(MS)) : `<span class="tag ${r.ab ? 'pos' : 'neg'}">${esc(r.ab ? W.above : W.below)}</span>`}</td>${dc(r.d50, 50)}${dc(r.d200, 200)}<td>${r.dy == null ? na(W.brD.distNa(MS)) : r.more ? `<span data-tip="${esc(esc(W.brD.more(r.dy)))}">${days(r.dy, true)}</span>` : days(r.dy, false)}</td><td>${r.since ? esc(M.dateIn(r.since, D.ref)) : r.ab == null ? na(W.brD.distNa(MS)) : na(W.brD.sinceNa)}</td></tr>`).join('')
+      + body()
       + `<tr class="bdn"${shownN ? ' hidden' : ''}><td class="l" colspan="6">${esc(R.length ? W.search.none(S.bdQ) : W.brD.empty)}</td></tr></tbody></table></div>`
       + `<div class="lgd">${sortLine(SK, k => (LAB as Record<string, string>)[k] || k)}<span>${esc(W.brD.foot(lab))}</span><span class="sp"></span><span data-cnt>${esc((Q ? W.search.shown(shownN, R.length) + DOT : '') + M.dateIn(D.dates[D.E], D.ref))}</span></div>`;
     onSeg(el, 'f', v => { S.bdF = v; c.redraw() });
     sortWire(el, SK, k => { S.bdS = k; c.redraw() }, { def: DEF, text: k => k === 't' || k === 'since', sel: 'th[data-k]' });
-    $$('tbody tr[data-t]', el).forEach(r => {
-      r.onclick = () => c.terminal(r.dataset.t as string);
-      r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); c.terminal(r.dataset.t as string) } };
-    });
+    const tb = $('tbody', el) as HTMLElement, wrap = $('.tbl-wrap', el) as HTMLElement;
+    tb.onclick = e => { const r = (e.target as Element).closest('tr[data-t]') as HTMLElement | null; if (r) c.terminal(r.dataset.t as string) };
+    tb.onkeydown = e => { const r = e.target as HTMLElement; if ((e.key === 'Enter' || e.key === ' ') && r.matches('tr[data-t]')) { e.preventDefault(); c.terminal(r.dataset.t as string) } };
+    const fill = () => morph(tb, body() + ($('tr.bdn', el) as HTMLElement).outerHTML);
+    let raf = 0;
+    wrap.onscroll = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const w = span(wrap.scrollTop, wrap.clientHeight); if (w[0] !== win[0] || w[1] !== win[1]) { win = w; fill() } }) };
+    // the rows' height as drawn (30 px by the stylesheet): the spacers follow it
+    requestAnimationFrame(() => { const r = $('tbody tr[data-t]', el) as HTMLElement | null; if (r && r.offsetHeight && Math.abs(r.offsetHeight - RHt) > 0.5) { el.dataset.rh = String(r.offsetHeight); c.redraw() } });
     const q = $('.bdq input', el) as HTMLInputElement | null;
     if (q) q.oninput = () => {
-      S.bdQ = q.value; const v = q.value.trim().toUpperCase(); let n = 0;
-      $$('tbody tr[data-t]', el).forEach(r => { const s = R.find(x => x.t === r.dataset.t); const on = !v || !!s && (s.t.toUpperCase().includes(v) || String(s.n || '').toUpperCase().includes(v)); r.hidden = !on; if (on) n++ });
-      const nn = $('tr.bdn', el); nn.hidden = n > 0; nn.firstElementChild!.textContent = W.search.none(q.value);
-      $('[data-cnt]', el).textContent = (v ? W.search.shown(n, R.length) + DOT : '') + M.dateIn(D.dates[D.E], D.ref);
+      S.bdQ = q.value; const v = q.value.trim().toUpperCase();
+      VR = R.filter(r => !v || r.t.toUpperCase().includes(v) || String(r.n || '').toUpperCase().includes(v));
+      wrap.scrollTop = 0; win = span(0, wrap.clientHeight); fill();
+      const nn = $('tr.bdn', el); nn.hidden = VR.length > 0; nn.firstElementChild!.textContent = W.search.none(q.value);
+      $('[data-cnt]', el).textContent = (v ? W.search.shown(VR.length, R.length) + DOT : '') + M.dateIn(D.dates[D.E], D.ref);
     };
   },
 };

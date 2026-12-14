@@ -213,8 +213,11 @@ function glideTo(host: any, target: Wd) {
      otherwise see it on the first frame as new data and drop this glide: a double-click on its axis did nothing */
   const g = glideOf(host); g.z(); g.vx = g.vy = 0;
   if (reducedMotion()) { const z = g.z(); if (z) Object.assign(z, target); g.tgt = null; g.frame(); return }
+  /* SECTOR-QA-20261214 (F-06; C15a "each turn adds to the glide"): a new target while the glide runs starts its ease one frame
+     back, so the frame after a wheel turn moves on as the ones around it (it moved about 0: a one-frame hitch per notch) */
+  const flying = !!g.raf && !!g.from;
   g.tgt = { ...target };
-  if (g.ease) { const z = g.z(); g.from = z ? { ...z } : null; g.t0 = performance.now() }
+  if (g.ease) { const z = g.z(); g.from = z ? { ...z } : null; g.t0 = performance.now() - (flying ? 16 : 0) }
   glideRun(g);
 }
 /** a drag released while moving glides on at its speed (px/ms) and slows down; a slow release does not */

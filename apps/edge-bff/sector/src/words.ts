@@ -462,6 +462,8 @@ export const W = {
     basket: (lab: string, r: string, ix: string) => `Basket weighted by ${lab}: ${r} · official index ${ix}`,
     noValue: 'No value here: the stock has no price for one end of this range or day',
     chartKeys: '← → move the dates, + − zoom, 0 the full view',
+    fewer: (n: number, w: number) => `From ${n} of ${w} daily returns: the stock has no close on the other days of the window (listed later or not traded)`,
+    fewerNote: (k: number) => ` · * ${k === 1 ? '1 stock' : k + ' stocks'} with fewer returns`,
     basketMany: (lab: string, parts: string) => `Baskets weighted by ${lab}: ${parts}`,
     basketOne: (n: string, r: string, ix: string) => `${n} ${r} (official ${ix})`,
     basketPair: (lab: string, r: string, ix: string) => `Baskets weighted by ${lab}: A − B ${r} · official indexes A − B ${ix}`,
