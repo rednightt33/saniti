@@ -179,6 +179,25 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 7. It is measured at the real size with `verification/page_load/measure_ab.py` (a first visit and a reload) and its
    numbers are entered in `PAGE_PERFORMANCE.md`.
 
+## 7a. The multi-chart Terminal (lab on the beta; ERRORS M703, the user's go 2026-12-14)
+
+Charts 2-4 are the Terminal page again in frames of chart 1's page (EXEC-TERMINAL-MULTICHART). Measured on the beta on
+2026-12-14 before this change (ABMM, chart 1 D, chart 2 15M): chart 2 was drawn 1.3-1.8 s after a reload (chart 1
+0.6-0.9 s) and 4.3 s on a first visit (chart 1 1.8 s), because each frame was created only once chart 1 was drawn, then
+read the session again and downloaded its broker files beside its price. Now:
+- **A.** Every chart whose ticker is known (kept in `ml.grid`, or a saved layout's) starts with the page, beside chart 1
+  (`app/grid/coordinator.ts` `place`); only a chart new to the grid waits for chart 1's ticker.
+- **B.** A frame takes the session chart 1's page reads (or is reading) instead of reading `/api/v1/auth/session` again
+  (`shared/edge-session.ts` `adopt`, `app/grid/cell.ts`): the identity checks run on it as on a read of its own; a
+  visitor, or a failure, reads its own.
+- **C.** A frame's data worker downloads its broker and events files after its price is read (`data/worker.ts`
+  `priceFirst`), so its candles do not wait behind them. The broker files are still read: each chart's legend line shows
+  Net and Cumulative. Chart 1 and the Terminal of one chart start them with the price, as before.
+- The four reference lists of the frame are still asked (from the browser's cache; not on the frame's path to its first
+  draw, as measured).
+- Checked on the stand-in: the frame starts 90 ms after chart 1's page, before chart 1 is drawn (192 ms), and reads no
+  session (`multichart_check.mjs`). The beta's figures after the deploy go in section 6.
+
 ## 8. What is still open
 
 - **The frame's document waits for the session** (step 3): starting it before the session answers was not chosen (the

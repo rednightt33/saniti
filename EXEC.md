@@ -21866,6 +21866,13 @@ tidak rely dengan data real time dan bisa dijlanakn kapanpun"; "Siapkan implemen
    page corporate action"; lalu "1A 2A 3A --> masukan ke page interaction, tapi hanya table yang kolomnya bisa di resize dan
    harus berdasarkan persetujuan user ..." (UD246, UD247, UD248), dan "Bagaimana sih bisa menghilangkan session break? Di
    panel chart sebelah kanan" (chart 2 pada 15M: toolbar multi-chart tidak menawarkan saklar Session lines, ERRORS M702).
+6. 2026-12-14 malam, sesudah pengukuran muat di beta (chart kanan tergambar 1,3-1,8 s saat muat ulang dan 4,3 s pada buka
+   pertama, lawan 0,6-0,9 s dan 1,8 s chart kiri; ERRORS M703): "Ok masukkan ke daftar, go kerjakan semuanya" = go untuk
+   delapan butir: (1) badge Main, (2) perubahan candle di sebelah Cumulative (UD249 1A), (3) saklar Session lines (UD249 2B),
+   (4) garis pembatas antar chart bisa ditarik (UD247), (5) batas kolom setinggi tabel di tabel yang kolomnya bisa diubah
+   lebarnya (UD248), (6) menu susunan chart tanpa scroll bar, (7) M611 ikut deploy, dan muat chart: (A) semua chart mulai
+   bersamaan, (B) chart tambahan memakai sesi dan daftar referensi halaman utama, (C) chart tambahan hanya memuat data yang
+   dipakainya. Deploy beta tetap ditanyakan tersendiri (AGENTS.md "Deploys").
 
 **Kondisi kode sekarang** (inspeksi 2026-12-14, cabang sesi `0f328bd1c`):
 - Terminal dibangun untuk satu chart per dokumen: satu `Ctx`, `$()` = `document.getElementById` (`terminal/src/app/context.ts:13`),
@@ -22010,6 +22017,19 @@ life global).
     bingkai, layout baru satu chart, membuka kembali tanpa simpan ulang, baris menu Layout satu baris tidak terpotong,
     biaya pembandingan); `look_check11.mjs` PASS di build publik dan lab, `look_check5.mjs` tanpa error. Diuji oleh
     pembuatnya saja (baris recheck `feature/terminal-multichart-layout-grid`, `to_check`).
+- **Batch malam 2026-12-14 dibangun (cabang sesi; belum di-deploy; diuji oleh pembuatnya saja), go "Ok masukkan ke
+  daftar, go kerjakan semuanya":** (1) badge Main hitam huruf putih (UD246); (2) perubahan candle lawan candle sebelumnya
+  di ujung baris keterangan tiap chart (UD249 1A, `data/priceFormat.ts` `changeText`); (3) saklar Session lines: satu chart
+  di toolbar saja, multi-chart di toolbar (untuk chart terpilih) dan di baris keterangan tiap chart intraday (UD249 2B,
+  ERRORS M702); (4) garis pembatas antar chart bisa ditarik, hitam berbayang saat disentuh kursor, klik dua kali = rata,
+  ukuran disimpan per susunan dan di layout (`sizes`, server `checked_sizes`) (UD247); (5) garis kolom setinggi tabel di
+  tabel yang kolomnya boleh diubah lebarnya, kini hanya Corporate Actions (`shared/col-borders.ts`, UI_TABLES_LAYOUT.md T12,
+  UD248); (6) menu susunan chart tanpa scroll bar; (A, B, C) muat chart 2-4: mulai bersama halaman, memakai sesi chart 1,
+  harga dulu baru data broker (ERRORS M703; PAGE_LOAD_ARCHITECTURE.md 7a). Koreksi atas usulan C: data broker chart 2-4
+  tetap dimuat karena baris keterangannya menampilkan Net dan Cumulative; yang diubah urutannya (harga dulu).
+  Cek: vitest Terminal 1.395, `multichart_check.mjs` PASS (termasuk 6 cek baru), `look_check11.mjs` PASS publik dan lab,
+  `look_check5.mjs`, `live_check.mjs` PASS, `live_interact.mjs` PASS 2x, Corporate Actions look check 52/52 dan vitest 68,
+  `tests/test_layouts.py` 77, penjaga shell dan bundle lulus.
 - **Belum dibangun dari fase 1:** 1.6 hak akses per plan (kapabilitas `terminal.multichart`, batas
   `terminal.charts_max`): di beta cukup build lab (admin), nilai plan disiapkan (UD241) untuk migrasi beta ke live; saat
   itu pemeriksaan situs di `layouts.py` diganti pemeriksaan kapabilitas dan batas plan.

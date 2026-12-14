@@ -8980,6 +8980,47 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang
+  sebelah kiri terload terlebih dahulu dibanding bagian sebelah kanan". Measured on the beta (read-only, the owner, ABMM,
+  chart 1 D, chart 2 15M): chart 2 drawn 1.3-1.8 s after a reload against 0.6-0.9 s for chart 1, and 4.3 s against 1.8 s
+  on a first visit.
+- **Root cause (VERIFIED in the code and the timings):** (1) `app/grid/coordinator.ts` `place` created a chart's frame only
+  once chart 1's page was built (`S.main`), so chart 2 started 0.6-0.9 s late; (2) each frame read
+  `/api/v1/auth/session` again (0.1-0.4 s on its path to its first draw); (3) its data worker downloaded the broker and
+  events files beside its price, so on a first visit its price was read 1.6 s after its bundle (chart 1: 0.6 s).
+- **Not verified:** that one chart is slower than before. A possible cause is the live prices' wait for their first
+  snapshot (up to 1.5 s, `LIVE_WAIT_MS`); outside the market hours it was 0 ms. Check: the same timing during the
+  market hours.
+- **Class:** chart 2-4 treated as separate pages queued after chart 1 instead of parts of one page: every arrangement, every
+  chart after the first.
+- **Solution (the user's go 2026-12-14, items A, B, C):** every chart with a known ticker starts with the page; a frame
+  adopts chart 1's session (`shared/edge-session.ts` `adopt`: the same identity checks, its own read when there is none to
+  take); a frame's worker reads its price before its broker and events files (`data/worker.ts` `priceFirst`). The broker
+  files stay (the legend line shows Net and Cumulative). PAGE_LOAD_ARCHITECTURE.md section 7a.
+- **Checks:** `multichart_check.mjs` (the frame starts 90 ms after the page, before chart 1 is drawn at 192 ms, and reads
+  no session), `tests/data/worker_price_first.test.ts`, `tests/data/edge_session_adopt.test.ts`. The beta's timings after
+  the deploy are measured again.
+- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M703`.
+- **Lesson for new data:** none.
+
+### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with chart 1 on D and chart 2 on 15M: "Bagaimana sih bisa menghilangkan session break? Di panel
+  chart sebelah kanan." The toolbar showed no Session lines switch.
+- **Root cause (VERIFIED in the code):** the switch is chart 1's own (`app/chart.ts` `sessionPill`, an intraday chart only)
+  and the multi-chart's toolbar did not forward it to the selected chart (`coordinator.ts` `FWD` lists the timeframes,
+  the chart type, Price/Return, Indicators, Events, + and the search only), so chart 2-4 had no way to switch theirs.
+- **Class:** a toolbar control of one chart's page that the multi-chart did not make act on the selected chart.
+- **Solution (UD249 "2B"):** one way to switch (`ctx.sessionLines.set`); with several charts shown the toolbar's switch acts
+  on the selected chart (the grid's own switch in its place for chart 2-4) and each intraday chart's legend line has its
+  own; with one chart, the toolbar only, as before.
+- **Checks:** `multichart_check.mjs` (chart 2 selected: the toolbar switch switches chart 2, its legend switch follows; chart
+  1 selected: its own; one chart: the toolbar only).
+- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M702`.
+- **Lesson for new data:** none.
+
 ### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`); tested by its author only)
 
 - **Symptom:** "Backend tests" job edge-bff on `main` `f31f9da9` (run 49270510658, job 151587437293) and on the session
