@@ -8980,6 +8980,24 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M678 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; OPEN, asked as UD236)
+
+- **Symptom:** the real Terminal bundle on the stand-in server draws BBRI's axis as "4,000.00 … 2,000.00" and its live
+  label "2,800.00", against the user's decision of 2026-11-06 ("hilangkan .00 decimal harusnya 1,320").
+- **Verified cause:** `apps/edge-bff/terminal/src/app/chart.ts:24` sets the decimals with
+  `barDecimals(ohlc, 2)` over every bar loaded (`src/data/priceFormat.ts` `priceDecimals`: the fewest decimals that
+  write EVERY price exactly). BBRI's stored rows from 2018-01-02 to 2021-09-07 are adjusted prices with four or five
+  decimals (893 of 2,160 rows, for example 2021-01-04 open 4048.7317); any one of them lifts the whole chart to two.
+  Read-only on dev: 230 stocks have such rows since 2016.
+- **Suspected, not yet checked:** that the beta shows the same. It does when the page loads that history; the check is
+  BBRI on the beta's Terminal, daily, at the default range.
+- **Class:** any figure whose format is derived from the whole loaded history, where a corporate-action adjustment
+  writes fractional prices into an instrument that trades in whole units (the axis, the live label, the legend's OHLC,
+  the Statistics figures that use the same decimals; later cross-asset data with its own adjusted history).
+- **Proposed fix:** the decimals follow a rule that an adjustment cannot move (the instrument's recent prices, or its
+  kind), derived at run time, not a list of tickers; asked as UD236 with the options.
+- **Status:** OPEN.
+
 ### M677 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; OPEN, fixed with the multi-chart work by the user's word)
 
 - **Symptom:** the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while
@@ -8994,6 +9012,11 @@ in its staleness check.
   countdown, at the live price whatever part of the history is in view (as TradingView), instead of the library's
   last-visible-bar label plus a second label. That changes what the label says when scrolled back (the live price, not
   the last visible bar's close): asked with the mock-up (register UD235).
+- **Second symptom, same class (found 2026-12-14 in the mock-up v2 render):** on a falling live candle (dummy 2,900 →
+  2,800) the library's price box is green while the candle and the countdown box under it are red: the countdown takes
+  the newest candle's direction (`liveBar.ts` `CloseLabel`, close against open) and the library box follows its own
+  rule. One page-drawn box, coloured by the newest candle, removes both.
+- **Answer 2026-12-14 (UD235 5):** "ya": the label is always the live price with its countdown, also scrolled back.
 - **Status:** OPEN; the user: "ini nanti dibenarkan alongside my request" (the multi-chart).
 
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)

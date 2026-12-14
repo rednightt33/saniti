@@ -237,7 +237,7 @@ Untuk 100 pengguna bersamaan tetap perlu bagian 2.
 
 ## WORKSPACE-TABS — dipindah ke `PLAN.md` WORKSPACE-TABS (disetujui user 2026-12-10: "ok semua"), lalu ke `EXEC.md` EXEC-WORKSPACE-TABS (go 2026-12-10)
 
-## TERMINAL-MULTICHART — beberapa chart dalam satu Terminal, seperti TradingView (usulan 2026-12-14, menunggu persetujuan mockup dan jawaban UD235)
+## TERMINAL-MULTICHART — beberapa chart dalam satu Terminal, seperti TradingView (usulan 2026-12-14; UD235 2-5 dijawab, mockup v2 menunggu persetujuan)
 
 Permintaan user 2026-12-14: "saya berpikir kita bisa buat 1 terminal jadi beberapa chart dan layout, ini versi trading
 view"; "ini nanti akan dipakai oleh user, tapi sekarang dipakai dulu oleh saya. Design arsitektur sedemikian rupa agar
@@ -264,7 +264,21 @@ untuk review. Rancangan dari satu sub-agen baca-saja (Fable, effort high); belum
   (tingkat halaman) dan mode `--simulate` worker ke Redis lokal (tingkat pipa: snapshot satu bar M670, restore, penutup
   candle). Tetap perlu pasar nyata: bentuk dan waktu frame TradingView, delay, tutup sesi, beban seluruh universe, SSE
   lewat proxy Railway, serah-terima malam.
-- **Ikut dikerjakan:** ERRORS M677 (label harga dan hitung mundur terpisah saat chart digeser ke belakang).
+- **Ikut dikerjakan:** ERRORS M677 (label harga dan hitung mundur terpisah saat chart digeser ke belakang) dan M678
+  (desimal harga, UD236).
+- **Jawaban user 2026-12-14 (UD235):** "2. Panel mengikuti main chart only. 3. ya 4. OK 5. ya". Panel samping dan Flow
+  Timeline mengikuti chart utama saja (sel pertama, yang disimpan di `state`), bukan chart aktif; jadi panel tidak perlu
+  dipisah per sel: chart utama = Terminal hari ini, sel tambahan lebih ringan (chart, legend, label live). Layout
+  menyimpan ticker tiap chart; maksimal 4 chart di beta, batas per plan di live; label sumbu selalu harga live dengan
+  hitung mundurnya (M677). Mockup: user minta diperhalus ("design masih super raw. alignment dll ... extract kondisi FE
+  terminal 1:1 static then build diatas itu").
+- **Mockup v2 (2026-12-14, scratchpad, tidak di Git):** tiap sel digambar oleh bundle Terminal asli di server tiruan
+  (`serve.mjs`) dengan sesi live dummy 14 Des sampai 15:05:47 WIB; toolbar, panel dan Flow Timeline adalah markup dan
+  stylesheet Terminal sendiri; pemilih susunan memakai kelas menu Layout (`.lay-menu`, `.lay-head`, `.lay-switch`), ikon
+  digambar dari matriks susunan pada kotak tetap 24 × 18 di grid 36 × 30 (diukur: semua tombol sama, kolom rata). Usulan
+  desain yang belum ada di kode: di sel grid, status live menjadi satu item legend ("Live 15:05:47") alih-alih catatan
+  mengambang, dan ringkasan broker di legend hanya pada chart utama. Temuan render: catatan live mengambang tidak muat di
+  sel sempit (terpotong di kiri pada lebar 259 px, menabrak legend saat legend memanjang); M678 (desimal).
 - **Pertanyaan ke user:** register UD235.
 
 ## PRE-RALLY — Terminal: panel untuk mengenali fase pra-reli (usulan 2026-11-07, menunggu pilihan user)
