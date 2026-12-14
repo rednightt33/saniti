@@ -16,7 +16,7 @@ import time
 import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Iterable
@@ -1049,6 +1049,7 @@ class MarketStep:
     shares_rows: list
     reasons: dict
     error: str | None = None
+    examples: dict = field(default_factory=dict)   # up to 30 tickers per reason a value was left out, for the log
 
 
 def attach_market_values(rows: list[dict], target_date: date, disable_proxy: bool, *, fetch=fetch_quotes) -> MarketStep:
@@ -1064,6 +1065,7 @@ def attach_market_values(rows: list[dict], target_date: date, disable_proxy: boo
         return MarketStep([], {"quote_failed": len(stocks)}, f"{type(exc).__name__}: {exc}"[:300])
     shares_rows: list[dict] = []
     reasons: dict[str, int] = {}
+    examples: dict[str, list] = {}
     for row in stocks:
         quote = quotes.get(row["tradingview_symbol"].upper())
         values, snapshot, reason = daily_market_values(quote, row, target_date)
@@ -1073,7 +1075,9 @@ def attach_market_values(rows: list[dict], target_date: date, disable_proxy: boo
         shares_rows.extend(history_rows(row["ticker"], quote))
         key = reason or "market_cap"
         reasons[key] = reasons.get(key, 0) + 1
-    return MarketStep(shares_rows, reasons)
+        if reason and len(examples.setdefault(reason, [])) < 30:
+            examples[reason].append(row["ticker"])
+    return MarketStep(shares_rows, reasons, examples=examples)
 
 
 def market_monitoring(connection: psycopg.Connection, universe: list[Symbol], target_date: date) -> dict:
@@ -1641,7 +1645,7 @@ def main() -> int:
             )
         market = attach_market_values(rows, target_date, args.no_proxy)   # EXEC-MCAP M2; never raises
         print(json.dumps({"event": "market_step", "reasons": market.reasons, "shares_rows": len(market.shares_rows),
-                          "error": market.error}), flush=True)
+                          "error": market.error, "examples": market.examples}), flush=True)
 
         if mode in {"daily", "manual"} and not rows:
             valid_prior_bars = [

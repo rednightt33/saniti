@@ -22395,6 +22395,30 @@
    "author_test": "tests/test_page_warm.py (4); page-file and start-up suites 21 passed",
    "recheck_action": "After a deploy of the beta, read edge-bff's page_files_warmed lines, then open every page-file page as a first visitor and time its file reads; repeat with a publication arriving during the warm-up.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M668"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "feature/mcap-daily-and-history",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Data harga: market cap dan free float (EXEC-MCAP)",
+   "finding_id": "MCAP-M1-M3",
+   "title": "Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts",
+   "finding": "Check that (1) the daily run stores market_cap = candle close x TradingView shares and free_float_pct only for a quote of the target session, never labels an older value today, keeps a stored value on a recovery and drops the market cap when the close changes; (2) IDX_Shares_History adds a version only when TradingView's history changes; (3) the M3 history matches TradingView's own quarter/year-end market cap (market_cap_basic_fq_h/_fy_h) and never overwrites TV_DAILY; (4) the narrowed Feature 01 trigger still queues every daily price write and no market-cap write; (5) the Telegram line counts and names only stocks that lost their value; (6) a failed quote never fails the price run.",
+   "errors": [],
+   "fix_commits": [
+    "0e0f28f2",
+    "23369697"
+   ],
+   "fix_note": "database/migrations/20261214_001_mcap_columns.sql, _002; apps/idx-price-cron/price_update.py (attach_market_values, daily_market_values, history_rows, write_shares_history, market_monitoring, store_market_step, MARKET_UPDATES); apps/telegram-monitor/telegram_monitor.py market_cap_line; verification/mcap/m3_history_job.py",
+   "author_test": "test_price_mcap.py (14), test_price_mcap_db.py (6, local PostgreSQL 16), test_price_update.py, test_price_no_trade_db.py, telegram-monitor 59; migration DRYRUN e2cbf167 and APPLY dd78dad6 on dev with probes; M3 method on 7 stocks: median deviation 0.0 % from TradingView's quarter/year-end market cap",
+   "recheck_action": "After the idx-price-cron deploy and the M3 write: read a daily run's market_step and Monitoring_Price_ALL row, compare 20 random stocks' market_cap with TradingView's quote and market_cap_basic_fq_h, run a recovery over a session that has a value, and an UPDATE of a market column on a scratch copy to see no Feature 01 queue row.",
+   "evidence": "EXEC.md EXEC-MCAP; verification/mcap/M0.md; DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M1"
   }
  ]
 }
