@@ -17100,7 +17100,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP6 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1" = Sonnet medium) EXEC-CHART-PATTERNS: the scout sub-agents' model: Sonnet medium; what "or red" means (for example Sonnet high as a fallback). Verifiers: Opus 5.5 medium (the user 2026-12-14) | 2026-12-14 with context | the pilot (F1) | before the pilot |
   | CP7 | EXEC-CHART-PATTERNS: the lower-timeframe fingerprint (group K): also computed in the Terminal (the lower timeframe downloaded when a pattern's detail opens) or on the Chart Patterns page only; verifiers also shown the lower-timeframe image | 2026-12-14 with context | F1 fingerprint scope, F4 | before F4 (the verifier part before the pilot) |
   | CP8 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1") EXEC-CHART-PATTERNS: the user calibrates each round: about 20 random samples plus the verifiers' disputed cases (pilot and every wave) | 2026-12-14 with context | the accuracy figures (F1, F2) | before the pilot |
-  | CP9 | EXEC-CHART-PATTERNS: the model and effort of the independent code reviewer (step 1.3) and of the calibration analyst (step 1.10); proposed Opus 5.5 medium and Opus 5.5 high | 2026-12-14 with context | F1 steps 1.3 and 1.10 | before step 1.3 |
+  | CP9 | (answered in part 2026-12-14: "Analisis kalibrasi Fable 5.2 high." = the calibration analyst is Fable 5.2 high; still open: the code reviewer of step 1.3, proposed Opus 5.5 medium) EXEC-CHART-PATTERNS: the model and effort of the independent code reviewer (step 1.3) and of the calibration analyst (step 1.10); proposed Opus 5.5 medium and Opus 5.5 high | 2026-12-14 with context | F1 steps 1.3 and 1.10 | before step 1.3 |
   | CP10 | EXEC-CHART-PATTERNS: at most 3 tuning rounds (1.4-1.11) on the training set before the final test, or another cap | 2026-12-14 with context | F1 cost | before step 1.4 |
   | CP11 | EXEC-CHART-PATTERNS: run the scout and verifier rounds through the Workflow tool (deterministic multi-agent orchestration, under 10 agents a round) or one sub-agent at a time from the main session | 2026-12-14 with context | F1 steps 1.6-1.8 | before step 1.6 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
@@ -22354,4 +22354,39 @@ transaksi, bukan daftar), riwayat 2018-sekarang.
 Orkestrasi 1.6-1.8: satu putaran sub-agent per langkah (di bawah 10 agent), lewat alat Workflow hanya bila user memintanya
 (CP11); tanpa itu, sub-agent dijalankan satu per satu dari sesi utama.
 
-**Status:** rencana dicatat 2026-12-14; go F1 2026-12-14 (menunggu "lanjut" sesudah jawaban soal data); belum ada kode, tidak ada deploy.
+**User 2026-12-14: "Ok proceed. Analisis kalibrasi Fable 5.2 high."** (go untuk langkah 1.1 dan 1.2; analis kalibrasi
+langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipindah user ke Fable 5.2.)
+
+### Progres F1
+
+- **1.1 Snapshot data (2026-12-14, selesai).** `verification/chart_patterns/snapshot.py`, baca-saja lewat pgweb: 100 saham
+  biasa dengan rata-rata nilai transaksi tertinggi 250 sesi terakhir (sejak 2025-11-28), seluruh riwayat harian final
+  masing-masing: 169.958 bar, 2018-01-02 s.d. 2026-12-14, id snapshot `62e26e6b91f3abf6`; 0 bar dibuang. Set ujian akhir =
+  pola dengan bar breakout sejak 2025-01-01 (dikunci), sisanya set latihan. Tidak dicakup: saham yang kini tidak likuid atau
+  sudah delisting (universe dipilih dari nilai transaksi terbaru), intraday. Data di `verification/chart_patterns/data/`
+  (di luar Git).
+- **1.2 Mesin inti + flag (2026-12-14, `c02916b`, diuji penyusunnya saja).** `apps/edge-bff/chartpatterns/`:
+  - pivot skala 2, 3, 5, 8 (diketahui `skala` bar kemudian), tampilan swing berselang;
+  - Bullish Flag dan Bearish Flag (cermin): tiang L0-H1, saluran H1-H3 dan L2-L4; L4 = low terendah sesudah H3 sejauh ini
+    (bukan pivot yang menunggu `skala` bar: flag sering breakout 1-2 bar sesudah low terakhir; penyesuaian MD 03 5.12);
+  - tahap forming / awaiting / confirmed / reached / failed / expired / ambiguous; level dibekukan di bar breakout; hasil
+    dinilai mulai bar berikutnya;
+  - 28 angka sidik jari (rumus dari `terminal/src/calc/indicators.ts` `F`, tidak ada rumus ganda) dan daftar pemeriksaan per
+    aturan; `flagSignals` untuk Screener/Backtest;
+  - profil `FLAG_V0` (tebakan awal) dan `FLAG_V0_LOOSE` (jaring lebar pilot), keduanya belum dikalibrasi.
+  - **Letak diubah dari rencana:** folder sendiri, bukan `backtest/src/core`. Alasan: `core` di-hash ke `engine_version`
+    Backtest dan Screener yang live; mesin riset yang berubah tiap putaran tidak boleh menggeser versi itu. Dipindah ke
+    samping `candles.ts` saat disambung (F3), dengan baseline tripwire dicatat saat itu.
+  - Tes: 13 dari 13 (`npm test`; deret sintetis: aturan, cermin, kausalitas dan uji-dirinya). CI: job `chartpatterns` di
+    `backtest-lookahead.yml`.
+  - Data nyata (`replay.ts --profile loose --probe 12`): 100 dari 100 saham sehat, 1.741 pola (216 duplikat satu tiang
+    disembunyikan), 1 detik; uji kausalitas di bar nyata lulus (12 saham, 904 potongan, 37.292 event dibandingkan).
+    Kandidat dengan breakout: set latihan 773, set ujian akhir 309.
+  - Dilihat penyusun (12 deteksi acak set latihan, profil longgar; bukan angka akurasi): sebagian flag kecil terlihat
+    wajar; dua kelas kesalahan sudah tampak dan masuk putaran kalibrasi, tidak ditambal sekarang: (a) titik jangkar di
+    sumbu candle tunggal yang melonjak membuat garis saluran miring tajam; (b) "flag" sesudah tiang sangat panjang yang
+    koreksinya besar dan curam (lebih mirip pembalikan).
+  - Masuk daftar cek (`RECHECK.md`, `feature/chart-patterns-f1-engine`, status `to_check`): langkah 1.3.
+- **Berikutnya:** 1.3 tinjauan kode independen (menunggu CP9 bagian peninjau), lalu 1.4-1.8 (menunggu CP10, CP11).
+
+**Status:** F1 berjalan: 1.1 dan 1.2 selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.

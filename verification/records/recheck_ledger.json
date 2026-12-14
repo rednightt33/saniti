@@ -25151,6 +25151,29 @@
    "recheck_action": "Sort each Breadth window's left table by Sector both ways; look for other columns whose key the rows lack.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M700",
    "from": "fix"
+  },
+  {
+   "key": "feature/chart-patterns-f1-engine",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot Bullish/Bearish Flag): pivot, aturan flag, tahap, level, sidik jari, uji kausalitas",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-F1-ENGINE",
+   "title": "The chart pattern engine's first build (apps/edge-bff/chartpatterns) and its pilot harness (verification/chart_patterns)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, step 1.3; the user's go 2026-12-14 \"CP2 flag, CP6 Sonnet medium, CP8 ok, go F1\", \"Ok proceed.\"): (1) look-ahead: nothing the engine says by bar t (events, stages, confirmed patterns, levels, signals, fingerprint figures) reads a bar after t, the pivots' right bars and the catch-up of a new candidate included; the causality test and the real-bar probe really have teeth; (2) the flag rules as engine.ts states them: pole start and its skipped pauses, the running last low, the gates, the breakout on the upper line, target = line + pole, invalidation, the outcome from the next bar, the same bar ambiguity; (3) the mirror: a Bearish Flag is the exact mirror, every price that leaves the detector a real one, a target at or below zero refused; (4) duplicates on one pole: one signal, a confirmed pattern never loses its place later; (5) bad or short input named, never 'no pattern'; (6) the harness: the snapshot is read-only and bounded, the training / final-test cut is by the breakout bar, no market data in Git.",
+   "errors": [],
+   "fix_commits": [
+    "c02916b"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/{pivots,config,engine,types,index}.ts, tests/engine.test.ts; verification/chart_patterns/{snapshot.py,replay.ts,render.ts}; .github/workflows/backtest-lookahead.yml job chartpatterns",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test in apps/edge-bff/chartpatterns 13 of 13 (synthetic series); replay on the real snapshot 62e26e6b91f3abf6 (100 stocks, 169,958 daily bars, 2018-01-02 to 2026-12-14): health ok 100 of 100, 1,741 patterns, causality probe pass on 12 stocks (904 cuts, 37,292 events compared); 12 random training detections looked at by the author",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS; apps/edge-bff/chartpatterns/README.md",
+   "from": "feature"
   }
  ]
 }
