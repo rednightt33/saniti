@@ -8980,6 +8980,43 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M678 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; OPEN, asked as UD237; I65 uses 0/1 flags in `79210947`)
+
+- **Symptom:** `npm run registry` in `apps/edge-bff/screener` stopped on the new overlay: "overlay I65.upper: state_level
+  needs a level comparable with a bar field (the scaling probe finds price_change)".
+- **Verified cause:** `build-screener-registry.mjs` `unitProbe` (lines 647-664) takes an output as a price level
+  comparable with the close only when it scales with the prices (x k) and moves with a shift of the prices (+ s) by
+  exactly s. A band SMA x (1 + w) moves by (1 + w) x s, so it is classed `price_change`, and every form that compares
+  the close with it (`state_level`, `event_level`, `value_pct_distance`, the compare lag) is refused.
+- **Class:** every output that is a price level times a constant: percent envelopes and bands, a stop at SMA x 0.95, a
+  target at a high x 1.1; for planned cross-asset and macro data the same rule decides whether a level is comparable
+  with its series.
+- **Solution so far (`79210947`, in the lab commit of EXEC-ALPHA-STOCHASTIC):** I65 keeps its bands as lines and
+  gives the Pine's alerts as 0/1 outputs computed with its own parameters (`above_upper`, `below_lower`, `outside`,
+  leaving and back inside), the pattern of Alpha Volatile (I54). The generator is unchanged.
+- **Status:** OPEN for the class: whether the probe should also take a level that moves by a constant positive factor of
+  the shift is the user's choice (UD237: it re-probes every registry indicator); I65 works without it.
+
+### M677 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** the flat-price test of the new formula (`terminal/tests/calc/alpha_stochastic.test.ts`): 300 sessions at
+  1500 gave WT1 -68.09 from bar 97, `in_os` 1, colour red, instead of no value.
+- **Verified cause:** the EMA helper updates as a x x + (1 - a) x prev (Pine's own form); for a constant 1500 that is
+  not exactly 1500 (rounding, about 2e-13), so close - EMA and the EMA of its size were both rounding noise and WT1 their
+  ratio. TradingView's arithmetic is the same form, so the user's Pine on TradingView shows the same noise on such a
+  stock.
+- **Class:** a ratio of two quantities that are both 0 in exact arithmetic (x - EMA(x) over an EMA of its size, a
+  z-score of a constant). A scan of every registry formula on a flat series (2026-12-14) found no other output that
+  reads rounding noise.
+- **Solution (`79210947`):** the three EMAs of Alpha Stochastic update as prev + a x (x - prev) (`emaExact`,
+  `apps/edge-bff/terminal/src/lab/index.ts`): the same number up to rounding, exact on a flat series, so d = 0 and WT1
+  has no value there (the user's accepted assumption "nilai kosong bila d = 0"). The TradingView comparison on ANTM is
+  unchanged (WT1 within 2.4e-7, every flag and colour exact).
+- **Status:** fixed on the branch, not deployed, tested by its author only (the flat-price test, the TradingView
+  fixture).
+- **Lesson for new data:** a ported formula is also run on a flat series and on a series flat from its start; an EMA
+  of a constant must stay that constant before a difference from it is divided.
+
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 
 - **Symptom:** found by `live_interact.mjs`'s hit test and checked with the live feed off: the element at the centre of a

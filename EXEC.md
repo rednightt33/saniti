@@ -21832,4 +21832,16 @@ lewat konektor TradingView sesi ini, ditambah hitungan tangan).
 6. **Warna label swing I64** mengikuti bawaan Pine (merah dan biru) dan belum bisa diubah di Terminal (gambar, bukan
    keluaran); warna garis level bisa diubah di tab Style.
 
-**Status 2026-12-14:** definisi keempat indikator disepakati; langkah 1-4 berjalan; push dan deploy belum.
+**Status 2026-12-14: langkah 1-4 selesai di cabang sesi, commit lokal `79210947` (fitur) dan commit catatan sesudahnya;
+belum di-push, belum di-deploy** (user: "wait for my confirmations"; cabang disinkronkan dengan `main` terbaru sebelum
+push). Diuji oleh pembuatnya saja: tes rumus baru 24 (keempatnya terhadap fixture TradingView ANTM, tepi dan kausalitas),
+Terminal vitest 1383, gerbang look-ahead hijau (backtest-worker 316 dari 318 dan screener-worker 177 dari 179: tes batas
+heap gagal di container ini, sama di `main`), halaman Screener 1628 (bundle di-build) dan Backtest 134, tsc ketiga
+halaman, tes edge-bff release, allow, katalog, beta/live dan halaman lab 111 dengan Postgres lokal sekali pakai, bundle
+publik Terminal, Backtest dan Screener tanpa kunci, id atau nama keempatnya, `check_image_imports` kedua worker,
+tripwire OK (rekaman rilis, core dan worker atas keputusan 2026-12-14). Tes yang mengunci daftar diperbarui sesuai
+rencana: grup Alpha 14 (`ind_menu.test.ts`, `cwviews.test.ts`) dan garis harga Backtest (`engine.test.ts`
+LEVEL_LINES: level swing I64 dan SMA I65). RECHECK.md: empat baris `to_check`
+(`feature/alpha-stochastic-I63`, `feature/alpha-price-structure-v2-I64`, `feature/alpha-sma-band-I65`,
+`feature/alpha-atr-score-I66`). Berikutnya (menunggu konfirmasi user): sinkron `main`, push dan baca CI (langkah 5),
+lalu deploy beta dengan konfirmasi (langkah 6 rencana: backtest-worker lalu `main`).
