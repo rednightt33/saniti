@@ -8289,7 +8289,14 @@ penulisan riwayat (M3) dan langkah pemakai (Screener, Sector/Overview, AI) tetap
   periode yang salah (ERRORS M677: SMMA, MITI, MNCN, BNII 2021-Q4); sekarang tiap periode diuji terhadap market cap
   TradingView sendiri di akhir periode, periode gagal dikosongkan. Hasil: 807 saham, 1.326.848 baris market cap (96 %
   dari 1.379.131 baris harga saham), 1.140.190 baris free float, 9.580 hari dari 57 saham dikosongkan, 4 saham ditolak
-  (BBRM, MNCN, SMMA, VKTR), 51 tanpa riwayat. Penulisan menunggu go (MC5).
+  (BBRM, MNCN, SMMA, VKTR), 51 tanpa riwayat.
+- M3 ditulis (go "MC5 go sekarang"): job `bf15dd50`, 278 detik, 1.327.530 baris harga, 32.668 baris
+  `IDX_Shares_History`; dibaca balik (job `ee4045cd`): 1.326.848 baris market cap, 1.140.190 free float, BBCA dan RAJA
+  sama persis dengan market cap TradingView di akhir kuartal; antrean Feature 01/04 tidak berubah (DATABASE_CHANGELOG.md
+  2026-12-14 EXEC-MCAP M3).
+- MC8 (CI, "MC8 tambahkan CI"): job `idx-price-cron` di backend-tests.yml hijau (run 49230916125, 69 + 7 lulus) dan
+  penjaga folder tes Python; sembilan layanan lain yang belum di CI ditanya sebagai MC9 (ERRORS M678).
+- MC7 ("pakai batas prototipe"): Mega >= 200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro < 1T untuk M5a.
 
 Mencakup: 820 saham (harian), 779 saham (riwayat kuartal, kira-kira 2018 sampai hari ini), free float sebanyak yang ada di
 riwayat tahunan (diukur di M0). Tidak mencakup: 24 saham tanpa data harian, 65 tanpa riwayat, perubahan di tengah

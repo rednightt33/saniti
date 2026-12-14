@@ -1,0 +1,10 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [["by_source", null, "SELECT market_cap_source, free_float_source, count(*), count(DISTINCT ticker), min(date), max(date) FROM public.\"Price_Stock_Indonesia_IDX\" GROUP BY 1, 2 ORDER BY 1, 2"],
+            ["shares_history", null, "SELECT period_type, count(*), count(DISTINCT ticker), min(period_end), max(period_end), min(fetched_on), max(fetched_on) FROM public.\"IDX_Shares_History\" GROUP BY 1 ORDER BY 1"],
+            ["f01_queue", null, "SELECT status, count(*) FROM public.\"Feature_Calculation_Queue\" WHERE feature_table='Feature_01_Stock_Daily' GROUP BY 1"],
+            ["f04_queue", null, "SELECT status, count(*) FROM public.\"Feature04_Calculation_Queue\" GROUP BY 1"],
+            ["samples", null, "SELECT ticker, date, close, market_cap, market_cap_source, free_float_pct FROM public.\"Price_Stock_Indonesia_IDX\" WHERE (ticker, date) IN (('BBCA', DATE '2026-09-30'), ('BBCA', DATE '2018-01-02'), ('RAJA', DATE '2026-06-30'), ('BNII', DATE '2022-02-02'), ('BBRI', DATE '2026-12-11'), ('MITI', DATE '2019-06-28'), ('SMMA', DATE '2026-12-11')) ORDER BY 1, 2"],
+            ["mcap_without_source", null, "SELECT count(*) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE (market_cap IS NULL) <> (market_cap_source IS NULL) OR (free_float_pct IS NULL) <> (free_float_source IS NULL)"],
+            ["non_stock_with_mcap", null, "SELECT u.\"Security Type\", count(*) FROM public.\"Price_Stock_Indonesia_IDX\" p JOIN public.\"IDX_Stock_Universe\" u ON u.\"Ticker\" = p.ticker WHERE p.market_cap IS NOT NULL GROUP BY 1"],
+            ["size", null, "SELECT pg_size_pretty(pg_total_relation_size('public.\"Price_Stock_Indonesia_IDX\"'::regclass)), (SELECT n_dead_tup FROM pg_stat_user_tables WHERE relname = 'Price_Stock_Indonesia_IDX')"],
+            ["latest_day", null, "SELECT date, count(*) FILTER (WHERE market_cap IS NOT NULL), count(*) FILTER (WHERE free_float_pct IS NOT NULL), count(*) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE date = (SELECT max(date) FROM public.\"Price_Stock_Indonesia_IDX\") GROUP BY 1"]]}

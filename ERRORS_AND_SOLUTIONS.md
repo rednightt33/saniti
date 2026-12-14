@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in the CI job and guard of 2026-12-14 on the branch, tested by its author only; nine other services OPEN, asked as MC9)
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` on the branch (the CI job and the guard), tested by its author only; nine other services OPEN, asked as MC9)
 
 - **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
   new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"
@@ -9001,7 +9001,8 @@ in its staleness check.
   deleted services; nine active ones OPEN as MC9); the list may only shrink. Shown by mutation: with the job's
   working-directory changed, the guard fails naming `apps/idx-price-cron`. Limit: a folder counts as run when one pytest
   step runs in it, not every file (feature-04-worker runs one file).
-- **Status:** idx-price-cron FIXED on the branch (tested by its author only; the CI run of the push is read); the nine
+- **Status:** idx-price-cron FIXED in `59820057` on the branch (tested by its author only; Backend tests run 49230916125:
+  job idx-price-cron green, 69 + 7 passed, the database tests not skipped); the nine
   other services OPEN (MC9).
 - **Lesson:** a new loader's tests are put in CI in the same commit as the loader.
 

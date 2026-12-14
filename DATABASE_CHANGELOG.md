@@ -1,5 +1,28 @@
 # Database changelog
 
+## 2026-12-14 — EXEC-MCAP M3: market cap and free float history written into `Price_Stock_Indonesia_IDX` (dev)
+
+The user's go 2026-12-14: "MC5 go sekarang" (EXEC.md EXEC-MCAP, register MC5); earlier "Kita perlu data sekarang, dan
+kebelakang" and MC4 "4A" (a period's share count applies from its period end).
+
+- **Source:** TradingView (no account; the socket of idx-price-cron): daily bars adjusted for splits and the quote
+  histories `total_shares_outstanding_fq_h`/`_fy_h`, `float_shares_outstanding_fy_h`, checked per period against
+  TradingView's own `market_cap_basic_fq_h`/`_fy_h` (tolerance 1 %; spike rule; ERRORS M677).
+- **Dry runs (read only):** `194a4d41` (per-stock check; showed M677), `848373fa` (per-period check; per-stock results
+  `verification/mcap/m3_dryrun_848373fa_rows.json`).
+- **Write:** job `bf15dd50` (`verification/mcap/m3_history_job.py`, `"dry_run": false, "large_write": true`; one
+  transaction per stock; 278 s, 13:57-14:02 WIB): 807 stocks; 1,327,530 price rows updated (never a `TV_DAILY` row);
+  32,668 `IDX_Shares_History` rows (21,888 FQ, 10,780 FY; `fetched_on` 2026-12-14). EDGE refused by TradingView
+  (`resolve error`, ERRORS M669). Postgres page cache drop requested (`--evict-now`). Log `verification/mcap/m3_write.log`.
+- **Read back** (job `ee4045cd`, read only; `verification/mcap/m3_readback.log`): market cap on 1,326,848 rows (TV_FQ_HISTORY
+  1,198,185; TV_FY_HISTORY 128,663), free float on 1,140,190 rows, all on `stock` rows, 2018-01-02 to 2026-12-11; no
+  value without its source; BBCA 2026-09-30 746,263,639,147,500 and RAJA 2026-06-30 15,164,423,280,000 equal
+  TradingView's own quarter-end market cap; 2026-12-11: 781 of 903 rows hold a market cap; Feature 01 queue unchanged
+  (131,544 DONE), Feature 04 queue all DONE; table 543 MB → 652 MB (41,638 dead rows after autovacuum began).
+- **Left NULL on purpose:** 9,580 days of 57 stocks whose period failed the check, 4 stocks with no passing period
+  (BBRM, MNCN, SMMA, VKTR), 51 stocks without TradingView history, days before a stock's first period.
+- **Not yet:** the daily values (`TV_DAILY`) start with the first idx-price-cron run after the M2 deploy (MC6).
+
 ## 2026-12-14 — EXEC-MCAP M1: market cap and free float columns, `IDX_Shares_History`, the Feature 01 trigger narrowed (migrations 20261214_001 and _002, applied on dev)
 
 The user's words: "Go B tapi free float tidak usah aktif dulu di screener. Data freefloat ini good to have saja dulu.
