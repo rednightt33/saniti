@@ -21857,7 +21857,7 @@ life global).
   `waiting`.
 
 - **Fase 1 dibangun 2026-12-14 (`2ca88231`, cabang sesi; belum di-deploy):** kode di `terminal/src/app/grid/`, hanya di
-  build lab (`src/lab/index.ts`; bundle publik tidak membawanya, `tests/test_3f_public_bundles.py`); titik sambung
+  build lab (alias `@edge-lab-page`, hanya halaman, `72ea8de8`; bundle publik tidak membawanya, `tests/test_3f_public_bundles.py`; bukan di `src/lab/index.ts` karena worker Screener dan Backtest memuat modul itu di Node untuk rumus lab, dan modul halaman beserta CSS-nya akan menggagalkan worker); titik sambung
   `app/labHooks.ts`, awalan penyimpanan per chart `mc.<k>.` (`context.ts`), kunci `ml.grid` dan `mc.` di `STORAGE`.
   Cek: `multichart_check.mjs` PASS (13 susunan dengan geometri terukur, toolbar per chart, SMA hanya di chart 2, Change
   interval 15 dan 30, Sync Interval dan Date range, Maximise dan full screen setelah reload); `look_check11.mjs` PASS di
