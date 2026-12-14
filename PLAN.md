@@ -26,6 +26,25 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## WORKSPACE-TABS — dipindah ke `EXEC.md` EXEC-WORKSPACE-TABS (go user 2026-12-10: "ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch")
 
+## STOCKBIT-DAILY-SPEED — round Stockbit harian lebih cepat, langkah 2-5 (disetujui 2026-12-14; belum ada rencana eksekusi, belum "go")
+
+**Kata user, 2026-12-14:** "Kita akan jalankan step 2 sampai step 5. Step 1 kita drop dulu." Langkah yang dimaksud
+(usulan di chat 2026-12-14, angka ukurannya di `FUTURE_PLAN.md` STOCKBIT-DAILY-SPEED, "Measured 2026-12-14"):
+- **2. JIT dimatikan untuk panggilan kecil yang berulang** (Feature 02 per saham: 2,14 → 1,85 detik rata-rata; langkah
+  lain belum diukur). Rumus tidak berubah.
+- **3. Langkah event dan daftar saham berjalan bersamaan dengan langkah hitung** (event 787 detik, 694 di antaranya
+  menunggu Stockbit). Radar tetap menunggu event (catatan outlier membaca event round itu, `apps/stockbit-updater/updater.py:329-336`).
+- **4. Pencarian tanggal pindah ke BOUNDED** setelah beberapa round SHADOW lagi dengan hasil sama.
+- **5. Postgres 2 vCPU** (sekarang 1 vCPU, `.railway/railway.ts:20`): satu-satunya cara agar langkah hitung paralel
+  benar-benar menolong.
+
+**Di-drop untuk sekarang (kata user):** langkah 1, Feature 02 hanya menghitung baris yang disimpan (prototipe identik
+untuk 30 saham satu tanggal; banyak tanggal belum terbukti).
+
+**Pertanyaan terbuka:** berapa round SHADOW yang sama sebelum BOUNDED (langkah 4); biaya dan waktu menaikkan CPU
+(langkah 5: perubahan batas me-restart Postgres, butuh konfirmasi deploy tersendiri); rencana eksekusi dan "go" sebelum
+membangun.
+
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 
 **Kata user:** "saya mau screener ini dijadikan page baru" (2026-11-12); "Sekarang kita akan fokus ke S1 sampai S7 tadi.
