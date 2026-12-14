@@ -25077,6 +25077,29 @@
    "author_test": "DRYRUN d5708309 and APPLY 8a7c8d7a on dev: 889 tickers, 0 differ from overview_stock_size; tests/test_leaderboard.py 24 passed incl. the guard test; LEADERBOARD_FORMULAS.md check passed",
    "recheck_action": "After the upload: compare leaderboard-day stocks.size with stock_traded_value_20d for 20 stocks; after M5-2 compare the Leaderboard's gate counts before and after.",
    "evidence": "DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M5-1"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md register MC12",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "feature/mcap-m5-2-m5-3-overview-sector-market-cap",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3)",
+   "finding_id": "MCAP-M5-2-3",
+   "title": "Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value",
+   "finding": "After migrations 004/005, the Feature 08 recompute and the publisher upload: check that the Overview's tiles are sized by stock_market_cap (820 stocks; BBCA about Rp 715 T on 2026-12-14) and labelled market cap; that Sector weights, industry index levels, contribution and share of the spread use market cap on every date with no series mixing bases (validator on 10 dates); that the Market map's Value traded sizes tiles by value_20d and is disabled with its reason on an older file; that the Leaderboard's figures did not change.",
+   "errors": [],
+   "fix_commits": [
+    "c8a6d1148"
+   ],
+   "fix_note": "database/migrations/20261214_004, 20261214_005; verification/sector_analysis/db/validate_feature_08.py; apps/terminal-publisher/sector.py (value_20d, day key); apps/edge-bff/sector/src/xv-ov.ts, xv.ts seg, model.ts, types.ts, words.ts",
+   "author_test": "rehearsal bdeb1332 (004+005+refresh on 8 dates, rolled back): validator 0 differences; DRYRUN 40703f55 of 004's first version; publisher tests 27 (test_sector.py), page vitest 161, look windows.mjs 16 steps incl. XW-17",
+   "recheck_action": "Re-run the validator on 10 random dates after the backfill; open the Overview and the Sector Market map on the beta, switch Tile size; compare 20 stocks' sizes with stock_market_cap.",
+   "evidence": "EXEC.md EXEC-MCAP M5; verification/mcap/m53_rehearsal.log"
   }
  ]
 }
