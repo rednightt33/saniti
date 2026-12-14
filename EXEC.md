@@ -22539,6 +22539,24 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     kontrol, 4 karena garis menyempit/melebar); apa pun tentang bearish flag (0 layak dari 100).
   - Putaran perbaikan 1 (langkah 1.11) menunggu kalibrasi user (1.9) dan CP17 (apakah satu koreksi tanpa saluran penuh
     sudah flag). Tidak ada ambang yang diadopsi sebelum itu.
+- **Studi sidik jari flag (2026-12-14; user: "Bagaimana behavior atau fingerprint indikator-indikator ketika tiang
+  tersebut terjadi? Apakah apa kita bisa menemukan cluster flag yang berhasil dan yang tidak berdasarkan
+  indikator-indikator yang tadi sudah kita sepakati?").** `verification/chart_patterns/fingerprint_study.ts` (data per
+  flag, set latihan saja), `fingerprint_study.py` (angka), `fingerprint_report.py` (halaman untuk user, di luar Git).
+  Pembanding: p0 = peluang harga acak dari close breakout menyentuh target sebelum invalidation (target dekat dan stop
+  jauh "berhasil" karena hitungan saja). Stabil = periode 2018-2021 dan 2022-2024 sepakat.
+  - Perilaku (996 flag longgar): tiang mulai dari pita bawah (%B ±0,15, RSI ±40) dan berakhir di pita atas (%B ±0,93,
+    median %B tertinggi 1,11), volume ±1,25× di candle pertama dan terakhir tiang; konsolidasi: %B ±0,55, lebar
+    Bollinger ±0,8×, volume ±0,7×, ADX melemah.
+  - Pembeda: target tercapai 23% lawan p0 26% (V1 kandidat: 17% lawan 24%); gerak 20 hari sesudah breakout di atas
+    gerak biasa saham itu +0,38 ATR di 2018-2021, −0,17 di 2022-2024. Indikator yang tampak memisahkan (%B, RVOL dan
+    dorongan di bar breakout, lebar saluran) naik-turun bersama p0 (korelasi 0,4-0,7). Model p0 saja AUC 0,63 di
+    2022-2024; p0 + indikator 0,60 (menghafal). Klaster k-means (4, 12 indikator tiang dan konsolidasi): "tiang lunak"
+    +9 poin di atas p0 di 2018-2021, −3 di 2022-2024; "tiang sangat kuat" (RSI ±83, ADX ±44) di bawah p0 di keduanya.
+    Kesimpulan: belum ada indikator harga/volume yang layak menjadi syarat atau skor flag.
+  - Sebab yang diduga (belum diuji): bahan uji kotor (90% kandidat longgar bukan flag menurut verifikator); sidik jari
+    khas EDGE belum dihitung (broker/Flow G, timeframe kecil K, konteks pasar H). Usulan ke user: ulangi studi ini sesudah
+    perbaikan geometri, dengan G dan H ditambahkan.
   User 2026-12-14: "Gak usah CI dulu for now juga, karna kita cuma kerja di branch ini." (selama pekerjaan hanya di cabang
   sesi: CI tidak dipantau, push tidak ditahan untuknya, hasilnya tidak dilaporkan; berlaku lagi saat pekerjaan ke `main`.)
   User 2026-12-14: "Analisa kalibrasi pakai fable 5.2 high saja from now on." (berlaku untuk setiap putaran dan setiap
