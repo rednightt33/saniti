@@ -628,7 +628,9 @@ const tabOf = id => Object.keys(IDS).find(t => IDS[t].includes(id));
 const LONG = ['f4', 'p5', 'p6', 'spnet', 'spcons', 'b3', 'b4', 'b5', 'b6'];
 /** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above) */
 const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.offsetHeight) : null, tag: `${e?.tagName}.${e?.className}` } });
-await step('K1 Tab walks the rows of every long window table and never leaves the window; a far scroll keeps the focus inside (C1207-D04, E03, F05)', async () => {
+/* UD238 A (the user 2026-12-14: "4A", one Tab stop per table on every EDGE page; UI_TABLES_LAYOUT T11): the arrow keys walk a
+   table's rows, a Tab leaves the table and the focus stays inside the window (it walked the rows by Tab before) */
+await step('K1 the arrow keys walk the rows of every long window table and never leave the window; Tab leaves the table, not the window; a far scroll keeps the focus inside (C1207-D04, E03, F05; UD238 A)', async () => {
   for (const w of [1440, 390]) {
     await open(w); let cur = 'flow';
     for (const id of LONG) {
@@ -637,14 +639,17 @@ await step('K1 Tab walks the rows of every long window table and never leaves th
       await page.focus('.fw .fw-r tbody tr[data-t]');
       const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
       let last = 0;
-      for (let k = 1; k <= Math.min(60, total); k++) {                          // past the last row the window's Tab cycle wraps
-        await page.keyboard.press('Tab');
+      for (let k = 1; k <= Math.min(60, total - 1); k++) {
+        await page.keyboard.press('ArrowDown'); await settle(40);
         const a = await inWin();
-        must(a.inside, `${w} ${id}: Tab ${k} left the window for ${a.tag}`);
-        if (last === total - 1) break;
-        must(a.i !== null && +a.i === last + 1, `${w} ${id}: Tab ${k} went to ${a.tag} (row ${a.i}) after row ${last}`);
+        must(a.inside, `${w} ${id}: ↓ ${k} left the window for ${a.tag}`);
+        must(a.i !== null && +a.i === last + 1, `${w} ${id}: ↓ ${k} went to ${a.tag} (row ${a.i}) after row ${last}`);
         last = +a.i;
       }
+      await page.keyboard.press('Tab'); await settle(40);
+      const out = await inWin();
+      must(out.inside && out.i === null, `${w} ${id}: Tab from a row went to ${out.tag} (row ${out.i}), not out of the table inside the window`);
+      await page.keyboard.press('Shift+Tab'); await settle(40);
       await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'); tw.scrollTop = tw.scrollHeight });
       await settle(150);
       must((await inWin()).inside, `${w} ${id}: a far scroll dropped the focus out of the window`);
