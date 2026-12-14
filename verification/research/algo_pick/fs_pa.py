@@ -86,7 +86,7 @@ def one(d, t, cls):
     sma['ER30'] = (er >= 0.3).fillna(False).values
     sma['SUPERTREND'] = supertrend_up(h, l, c)
     period = (idx >= '2019-01-01')
-    conds = {}; reentry_of = {}
+    conds = {}
     for g, gl in (('inst', 'Institutional-heavy'), ('retail', 'Retail-heavy')):
         for inv in ('Foreign', 'Domestic'):
             S = br[(br.cls == gl) & (br.investor_type == inv)].groupby('date').net.sum().reindex(idx).fillna(0.0).rolling(W).sum()
@@ -99,23 +99,11 @@ def one(d, t, cls):
             # or above it), on the trigger day or within the 5 sessions before; meant to be read with an SMA filter
             back = ((S.shift(1) < lo.shift(1)) & (S >= lo)).astype(float).rolling(6, min_periods=1).max().fillna(0).astype(bool).values
             conds[f'{name} K3'] = back
-            # K3F (the user 2026-12-13, "coba pakai cara kamu"): K3 with only the first break of each re-entry counted
-            ev = ((S.shift(1) < lo.shift(1)) & (S >= lo)).values; last = np.full(n, -1); cur = -1
-            for i in range(n):
-                if ev[i]: cur = i
-                last[i] = cur
-            reentry_of[f'{name} K3F'] = np.where(back, last, -1); conds[f'{name} K3F'] = back
     rows = []
     for fl, fm in sma.items():
         base = trig & fm & period
         for cname, cm in [('BASE (no BS)', np.ones(n, bool))] + list(conds.items()):
             m = base & cm
-            if cname in reentry_of:      # the first signal of each re-entry only
-                seen = set(); keep = np.zeros(n, bool)
-                for i in np.where(m)[0]:
-                    e = reentry_of[cname][i]
-                    if e >= 0 and e not in seen: seen.add(e); keep[i] = True
-                m = keep
             for i in np.where(m)[0]:
                 rows.append((t, fl, cname, idx[i].year, *[out[k][i] for k in ('f5', 'f10', 'f20', 'pa_exit')], idx[i]))
     return rows
