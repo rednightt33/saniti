@@ -17093,13 +17093,13 @@ Order of the services (CONTRACT 17, rollback floors):
   | MC9 | ERRORS M678 part 2: nine more active services hold Python tests that no workflow runs (ai-data-coverage, feature-01-worker, fixed-income-price-cron, market-audit-store, market-sql-governor, market-web-governor, stockbit-broker-backfill, stockbit-updater, telegram-trigger; held in PYTHON_UNRUN of test_cdb_ci_coverage.py): add their CI jobs now (each suite may be red at first and need its own fixes), or one at a time with each service's next change | 2026-12-14 with context | CI coverage of those services | at the next change of any of them |
   | MC10 | EXEC-MCAP history: 39 stocks' share count changed between their last quarter (or year) end and 2026-12-14 (corporate actions such as BAJA x1.5, BRNA x1.39, BMAS x1.13, MSKY x0.2; treasury bases such as UNTR x1.06); on history dates after such an action the market cap uses the count before it. Correct those dates from the corporate actions of idx_event_annotation (split, bonus, rights: ex-date and ratio), or keep the quarterly limit | 2026-12-14 with context | the accuracy of history between a corporate action and the next period end | before M5 shows history (Screener history, Sector weights over time) |
   | CP1 | EXEC-CHART-PATTERNS: the list of patterns to detect: the 16 of TradingView All Chart Patterns, plus Ascending and Descending Channel or not | 2026-12-14 with context | the engine's scope (F1, F2) | before F2 |
-  | CP2 | EXEC-CHART-PATTERNS: the pilot pattern: Double Bottom/Top (clearest rules) or Bullish/Bearish Flag (the user's Bollinger Band fingerprint idea) | 2026-12-14 with context | F1 | before F1 |
+  | CP2 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1" = Bullish and Bearish Flag) EXEC-CHART-PATTERNS: the pilot pattern: Double Bottom/Top (clearest rules) or Bullish/Bearish Flag (the user's Bollinger Band fingerprint idea) | 2026-12-14 with context | F1 | before F1 |
   | CP3 | EXEC-CHART-PATTERNS: the Liquidity filter = average value traded over 20 days (Any, ≥ Rp1B, ≥ Rp10B, ≥ Rp50B) and the Volume filter = the last bar ÷ its 20-bar average (Any, ≥ 1.5×, ≥ 2×), or other measures | 2026-12-14 with context | the screener page and worker (F3) | before F3 |
   | CP4 | EXEC-CHART-PATTERNS: the Chart Patterns table's sort: click = one column and Shift + click adds (the Sector window mockups) or every click adds (UI_TABLES_LAYOUT.md T9) | 2026-12-14 with context | the screener page (F3) | before F3 |
   | CP5 | EXEC-CHART-PATTERNS: Screen scans every stock × every timeframe (the draft) or only the filters' choice; the stage names Forming / Awaiting breakout / Breakout confirmed / Target reached / Failed / Expired | 2026-12-14 with context | the scan endpoint and page (F3) | before F3 |
-  | CP6 | EXEC-CHART-PATTERNS: the scout sub-agents' model: Sonnet medium; what "or red" means (for example Sonnet high as a fallback). Verifiers: Opus 5.5 medium (the user 2026-12-14) | 2026-12-14 with context | the pilot (F1) | before the pilot |
+  | CP6 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1" = Sonnet medium) EXEC-CHART-PATTERNS: the scout sub-agents' model: Sonnet medium; what "or red" means (for example Sonnet high as a fallback). Verifiers: Opus 5.5 medium (the user 2026-12-14) | 2026-12-14 with context | the pilot (F1) | before the pilot |
   | CP7 | EXEC-CHART-PATTERNS: the lower-timeframe fingerprint (group K): also computed in the Terminal (the lower timeframe downloaded when a pattern's detail opens) or on the Chart Patterns page only; verifiers also shown the lower-timeframe image | 2026-12-14 with context | F1 fingerprint scope, F4 | before F4 (the verifier part before the pilot) |
-  | CP8 | EXEC-CHART-PATTERNS: the user calibrates each round: about 20 random samples plus the verifiers' disputed cases (pilot and every wave) | 2026-12-14 with context | the accuracy figures (F1, F2) | before the pilot |
+  | CP8 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1") EXEC-CHART-PATTERNS: the user calibrates each round: about 20 random samples plus the verifiers' disputed cases (pilot and every wave) | 2026-12-14 with context | the accuracy figures (F1, F2) | before the pilot |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -22314,4 +22314,16 @@ masing-masing dengan bukti set latihan dan konfirmasi set ujian akhir, dicatat d
 - CP6: pengintai Sonnet medium; arti "or red" (mis. Sonnet high sebagai cadangan)?
 - Go untuk F1.
 
-**Status:** rencana dicatat 2026-12-14; belum ada kode, tidak ada deploy.
+**Jawaban user dan go F1, 2026-12-14:** "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1", dengan pertanyaan "berarti
+database yang dites adalah database yang ada di railway saja ya? Dan kita akan testing harga ke belakang kan, bukan hanya
+harga latest." Dijawab: ya, PostgreSQL Railway (`Postgres`, satu-satunya database data pasar, dipakai bersama beta dan
+live) dibaca baca-saja lewat pgweb (`verification/terminal_api/pgq.py`; harian final 2018-01-02 s.d. 2026-12-14, dibaca
+2026-12-14), baris yang sama dengan yang diterbitkan publisher (`Daily`, `is_final`); dan ya, seluruh riwayat diputar ulang
+bar demi bar (kausal), dibagi menurut waktu menjadi set latihan dan set ujian akhir yang dikunci. CP7 bagian verifikator
+belum dijawab: default pilot, verifikator melihat gambar timeframe pola saja; gambar timeframe kecil diuji kemudian (data
+1h/4h baru sejak Apr 2024).
+
+**F1 diperjelas:** pilot = Bullish Flag dan Bearish Flag (#11-12), harian, ±100 saham paling likuid (diturunkan dari nilai
+transaksi, bukan daftar), riwayat 2018-sekarang.
+
+**Status:** rencana dicatat 2026-12-14; go F1 2026-12-14 (menunggu "lanjut" sesudah jawaban soal data); belum ada kode, tidak ada deploy.
