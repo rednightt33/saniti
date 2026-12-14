@@ -8065,7 +8065,7 @@ Infra dicek 2026-10-26 sebelum mulai: edge-bff `39c29b9d` SUCCESS (push dokumen 
 `1c428bb6`, publisher `4a4124a8` cron "0,30 0,12 * * *" NEVER; `main` = cabang.
 
 
-## EXEC-MCAP — market cap harian dari TradingView ke `Price_Stock_Indonesia_IDX` (rencana 2026-10-27, menunggu go)
+## EXEC-MCAP — market cap harian dari TradingView ke `Price_Stock_Indonesia_IDX` (rencana 2026-10-27; go opsi B 2026-12-14, rencana implementasi menunggu go eksekusi)
 
 User (N) 2026-10-27: "Bisa minta orc untuk melakukan pengecekan dengan API trading view yang saat ini yg kita gunakan
 untuk tarik harga asset. apakah data market cap available di trading view dan bisa ditarik menggunakan metode API yang
@@ -8182,6 +8182,94 @@ Mencakup: 779 saham, kira-kira 2018 sampai hari ini. Tidak mencakup: 65 saham ta
 (perubahan di tengah kuartal seperti right issue atau IPO tercatat terlambat sampai satu kuartal), dan harga tersimpan
 yang mentah (ketidaksesuaian itu masalah tabel harga sendiri, perlu rencana terpisah). Permanen untuk riwayat; batas
 kuartalan dicatat di katalog kolom.
+
+### EXEC-MCAP keputusan 2026-12-14 dan rencana implementasi (go untuk opsi B; rencana menunggu konfirmasi eksekusi)
+
+User 2026-12-14, sesudah pengecekan free float hari itu: "Kita perlu data sekarang, dan kebelakang. Also apakah data
+historical free float ada?", lalu "Go B tapi free float tidak usah aktif dulu di screener. Data freefloat ini good to
+have saja dulu. Siapkan implementation plan ." Opsi B yang ditawarkan: market cap harian (bagian A) + riwayat kuartalan
+(bagian B) + free float harian dan riwayat tahunan. Free float disimpan saja; Screener tetap menampilkannya nonaktif.
+Rencana di bawah menunggu "go" eksekusi user. Deploy tetap ditanya satu per satu (AGENTS.md "Deploys").
+
+**Pengecekan free float 2026-12-14** (baca saja, sesi kutipan websocket yang sama dengan `price_update.py`, 7 saham:
+BBCA, TLKM, GOTO, RAJA, ADRO, BBRI, ASII):
+- `float_shares_outstanding` (sekarang) ada. `float_shares_outstanding_fy_h` (akhir tahun) ada, sampai 20 tahun (GOTO 8).
+  Tidak ada versi kuartal: `float_shares_outstanding_fq_h`, `_fh_h`, `_ttm_h`, `_fq`, `float_shares_percent_*` dan
+  `free_float*` kosong semua.
+- Free float % tahunan (float ÷ `total_shares_outstanding_fy_h`): BBCA 43,2 % (2017), 41,0 (2020), 43,3 (2023), 37,9 (2025);
+  TLKM 47,1 lalu 47,9 tetap; ASII 45,1 % tetap 2017-2025. Definisi TradingView bisa berbeda dari free float IDX (ASII:
+  Jardine sekitar 50,1 %, jadi versi IDX kira-kira 49,9 %; dugaan, belum diverifikasi). Ujung tertua beberapa seri kosong
+  (`None`).
+- Cakupan 844 saham belum diukur (langkah M0).
+
+**Kelas masalah dan lapisan (tambahan dari bagian A/B):**
+1. Ukuran per lembar (jumlah saham, jumlah saham free float) dari sumber yang menyesuaikan ulang riwayat di setiap split,
+   disimpan di samping harga yang skalanya bisa tertinggal (ERRORS D22, `price_scale_break`). Kena juga data valuasi,
+   data per lembar, dan data lintas-aset nanti. Lapisan: model data. Baris harga hanya menyimpan ukuran yang tidak
+   berubah karena split (market cap dalam IDR, free float dalam %). Deret mentah sumber disimpan di tabel sendiri dengan
+   tanggal tariknya, supaya bisa diturunkan ulang. Ini **mengubah rencana 27 Okt**: kolom `shares_outstanding` tidak
+   ditaruh di tabel harga, karena sesudah tarik ulang harga (UPDATE_TABLE.md bagian C) angka itu akan beda basis dengan
+   `close`.
+2. Kolom baru yang bukan harga di `Price_Stock_Indonesia_IDX` membuat trigger Feature 01 mengantre ulang setiap baris yang
+   di-UPDATE. Trigger `Price_Stock_Indonesia_IDX_enqueue_feature_01` (`20260913_006`, `AFTER INSERT OR UPDATE ... WHEN
+   (NEW.ingestion_time IS NOT NULL)`) jalan pada setiap UPDATE; worker hanya membaca `close` dan `volume` dari tabel ini
+   (`apps/feature-01-worker/worker.py:221-236`). Trigger Feature 04 sudah hanya bereaksi pada perubahan OHLCV
+   (`20261011_005`, `IS DISTINCT FROM`). Kena setiap kolom baru di tabel harga nanti. Lapisan: trigger database.
+
+**Rencana (setelah go eksekusi):**
+
+- **M0. Cek langsung (baca saja, tanpa kode baru).** Semua 844 saham + IHSG dari `IDX_Stock_Universe`:
+  `market_cap_calc`, `total_shares_outstanding_calculated`/`total_shares_outstanding`, `float_shares_outstanding`,
+  `total_shares_outstanding_fq_h`/`_fy_h`, `float_shares_outstanding_fy_h`, `fiscal_period_end_fq_h`/`_fy_h`. Dijalankan
+  sesudah 17:00 WIB (langkah 1 bagian A: `market_cap_calc` = `regular_close` × saham, `regular_close` = `close` tersimpan).
+  Dibaca juga: definisi trigger Feature 01 dan Feature 04 di dev = migrasi; `price_scale_break` yang terbuka; beban
+  `Feature_Calculation_Queue`. Hasil dicatat di sini. Syarat lanjut: field masih bernama sama, cakupan dekat angka 27 Okt.
+- **M1. Migrasi (expand-only, satu file):**
+  - Tabel baru `public."IDX_Shares_History"`: `ticker`, `period_type` (`DAILY`, `FQ`, `FY`), `period_end` date,
+    `shares_outstanding` numeric, `float_shares` numeric, `source` text, `fetched_on` date, `execution_id` text.
+    Kunci (`ticker`, `period_type`, `period_end`, `fetched_on`): setiap tarikan disimpan sebagai versi, jadi penyesuaian
+    ulang TradingView sesudah split terlihat. Kecil: sekitar 844 × 52 baris riwayat + 845 baris per hari.
+  - Kolom baru `Price_Stock_Indonesia_IDX`: `market_cap` numeric (IDR, > 0), `market_cap_source` text (`TV_DAILY`,
+    `TV_FQ_HISTORY`, `TV_FY_HISTORY`), `free_float_pct` numeric (0 < x ≤ 100), `free_float_source` text (`TV_DAILY`,
+    `TV_FY_HISTORY`). Kosong untuk baris lama sampai M3 dan untuk saham tanpa data.
+  - Trigger Feature 01 dibuat ulang: hanya jalan bila kolom yang dibaca worker berubah (`close`, `volume`,
+    `ingestion_time`; INSERT tetap). Upsert harian mengganti `ingestion_time`, jadi perilaku harian sama. Tes penjaga
+    membandingkan daftar kolom trigger dengan kolom yang dibaca worker.
+  - Hak baca kolom baru diberikan ke peran yang membaca `close`, diturunkan dari katalog saat migrasi (pola
+    `20261026_003`).
+  - `Table_Catalog` (tabel baru), `Column_Catalog` (semua kolom baru, keterangan batas kuartal/tahunan dan definisi free
+    float versi TradingView), `DATABASE_SCHEMA.md`, `DATABASE_CHANGELOG.md`.
+- **M2. Ingest harian di `price_update.py`** (mode `daily` 17:00 WIB dan `recovery` 06:00 WIB, tanpa cron baru): sesudah
+  candle diterima, satu sesi kutipan untuk semua simbol di socket yang sama. Nilai disimpan hanya bila tanggal
+  `regular_close_time` (Asia/Jakarta) = tanggal target dan `regular_close` = `close` candle. Bila tidak cocok atau kosong:
+  NULL, tercatat di monitoring. Ditulis di upsert yang sama dengan harga, dengan
+  `COALESCE(EXCLUDED.x, tabel.x)` supaya recovery tidak menghapus nilai yang ada. Snapshot hari itu juga masuk
+  `IDX_Shares_History` (`DAILY`). Monitoring: jumlah saham dengan market cap/free float per run di
+  `Monitoring_Price_ALL`; pesan Telegram menyebut yang kosong (dibaca dari hasil run, bukan daftar di kode). Tes unit:
+  aturan tanggal, nilai kosong, recovery tidak menimpa, field hilang menghasilkan 0 terisi dan peringatan.
+- **M3. Riwayat (job sekali jalan, `scripts/onboarding/run_job.sh`, dry run dulu, `"large_write": true`):** per saham,
+  harga harian TradingView yang disesuaikan split (chart session yang sama, `adjustment: splits`) × jumlah saham periode
+  yang berlaku (kuartal; tahunan bila kuartal kosong; tidak ada → NULL). Free float % = float tahunan ÷ total saham tahunan
+  tahun yang berlaku. Deret mentah masuk `IDX_Shares_History` (`FQ`, `FY`). Ditulis hanya untuk tanggal sebelum hari
+  pertama M2; nilai `TV_DAILY` tidak ditimpa. UPDATE per saham per tahun dalam batch kecil; trigger Feature 01 tidak
+  terpicu (M1). Harga TradingView yang disesuaikan dibandingkan dengan `close` tersimpan; saham yang beda dilaporkan
+  (sudah tercatat di `price_scale_break` atau baru di ERRORS), harga tidak diubah. Market cap tetap benar walau harga
+  tersimpan beda skala, karena dua angkanya dari satu basis TradingView. Sesudahnya: langkah memori Postgres AGENTS.md.
+- **M4. Sesudah split (UPDATE_TABLE.md bagian C):** satu baris tambahan: market cap dan free float % tidak perlu diubah
+  saat harga ditarik ulang (keduanya tidak berubah karena split); `IDX_Shares_History` menyimpan versi baru dari tarikan
+  berikutnya.
+- **M5. Pemakai:** free float tetap nonaktif di Screener (keputusan user). Market cap di Screener, basis Sector/Overview
+  (port SW1, `feature_08_weight`, `overview_stock_size`) dan akses AI: tidak termasuk go ini; ditanya sebagai MC1-MC4
+  (daftar keputusan EXEC-MU-ACCOUNTS).
+- **M6. Catatan:** baris `to_check` di `verification/records/recheck_ledger.json` untuk fitur ini (UD125), RECHECK.md
+  ditulis ulang; `RAILWAY_CHANGELOG.md` untuk deploy `idx-price-cron` dan job M3.
+- **Urutan dan deploy:** M0 → M1 (migrasi di dev) → M2 (deploy `idx-price-cron`, konfirmasi user) → satu run harian
+  diperiksa → M3 dry run → M3 tulis (go user) → M4-M6.
+
+Mencakup: 820 saham (harian), 779 saham (riwayat kuartal, kira-kira 2018 sampai hari ini), free float sebanyak yang ada di
+riwayat tahunan (diukur di M0). Tidak mencakup: 24 saham tanpa data harian, 65 tanpa riwayat, perubahan di tengah
+kuartal (market cap) atau di tengah tahun (free float), IHSG. Risiko: lisensi (UD2), TradingView mengganti nama field
+(monitoring menunjukkan 0 terisi), lompatan kecil di hari peralihan riwayat → harian (BBCA 0,35 %). Permanen.
 
 ## EXEC-TERMINAL-PANELS-2 — masukan sesudah EXEC-TERMINAL-PANELS (2026-10-27)
 
@@ -16940,6 +17028,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | SW5 | (answered 2026-12-13: "SW5 1": the Sector windows only for now) Legend spotlight (C16): the Sector windows only now, or every EDGE legend (shared/legend.ts) now | 2026-12-13 with context | the legend standard's reach | before the Sector windows build |
   | SW6 | (answered 2026-12-13: "Sw6 2": one beta deploy when all are built; the go for the build given 2026-12-13: "Boleh") Sector windows: deploy to the beta per tab group, or once when all are built; and the go for the build | 2026-12-13 with context | the build | now |
   | SW7 | (answered 2026-12-13: "A - jalankan": a window opens on its card's Custom range; built the same day) Sector windows and a card's Custom range. What it is: the earlier decision UD83-UD84 (check v11 V11) made the windows of Relative return, Stretched pairs and Advancers and decliners open on their card's Custom range; the final mockups' rails (SW decisions, "Boleh") hold presets only, and the new windows open on the card's preset (a date chart's zoom covers any range). Options: (A) a window opens on its card's Custom range when the card is on one (the range as the chart's view, or a "Custom" choice in a table window's rail), for every card with a Custom range; (B) the windows keep the mockups' presets only and the window part of check v11 V11 is retired | 2026-12-13 with context | the window part of check v11 V11 (it fails until answered); nothing else of the build | before the beta deploy of EXEC-SECTOR-WINDOWS |
+  | MC1 | EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
+  | MC2 | EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
+  | MC3 | EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
+  | MC4 | EXEC-MCAP: a historical quarter's share count applies from the period end (truer, a small look-ahead for a future Backtest reader) or from the report date (point-in-time, date not given by TradingView) | 2026-12-14 with context | M3 | before M3 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
