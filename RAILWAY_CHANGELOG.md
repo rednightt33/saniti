@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `cba2de41`: the countdown label sized as TradingView's, and edge-bff fills its page-file caches at start (UD234); the live site unchanged
+
+- **The user's words (2026-12-14 ±10:15 WIB):** "2 ya / jalankan sama label yang tadi sudah di benarkan / push to main once
+  done" (option 2 of UD234 with the label change of that morning; the push of `main` confirmed for when it was built).
+- **Before:** the beta on `b00e6530` (edge-bff `5530de49`); `main` `b00e6530`, behind the session branch; no deployment
+  waiting or building.
+- **Order:** **`main` `b00e6530` → `cba2de41`** (fast-forward, 03:19 UTC): **`edge-bff` (the beta) `0e65f2de`** on
+  `cba2de41` SUCCESS 03:19:59 UTC (rollback `5530de49`, `b00e6530`).
+- **Checks:** the beta `/version` `cba2de41`, `/ready` 200; edge-bff's memory 55-80 MB before, 149 MB a minute after the
+  start (the families' files kept), no `page_files_warm_*` warning; the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing.
+
 ## 2026-12-14 — The beta on `b00e6530`: the live badge never covers the chart legend (ERRORS M675); the live site unchanged
 
 - **The user's words (2026-12-14 ±09:45 WIB):** "push" (to the push of `main` with M675, asked with context: only the beta's
