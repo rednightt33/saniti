@@ -8993,7 +8993,7 @@ in its staleness check.
 - **Status:** OPEN: the layout at narrow widths (a row that scrolls, an overflow menu, or two lines) is the user's choice
   (UD233); not changed.
 
-### M675 — Terminal: the live badge covered the chart legend (intraday at 1440 px, every timeframe at 1152 px) (found 2026-12-14; fixed on the branch in `e2d1d861`, not deployed, tested by its author only)
+### M675 — Terminal: the live badge covered the chart legend (intraday at 1440 px, every timeframe at 1152 px) (found 2026-12-14; fixed in `e2d1d861`, on the beta since 2026-12-14 (`b00e6530`), tested by its author only)
 
 - **Symptom:** `live_interact.mjs` on a replayed real feed (2026-12-14 09:24-09:28 WIB, BBRI and IHSG): on 5M the note
   "5M history from 04 Nov 2026 · Live · 10 min delay · updated …" ran over the legend's "No broker data yet (through Fri
@@ -9006,7 +9006,7 @@ in its staleness check.
   and the note moves under the legend whenever their drawn text would meet, measured on each paint and on a resize
   (`liveBar.ts` `placeNote`). Checked: `live_interact.mjs` PASS at 1440 and 1152 px (its new note-against-legend check on
   every timeframe), `live_check.mjs` PASS, `look_check11.mjs` PASS, vitest 1,359.
-- **Status:** fixed on the branch, not deployed (a push of `main` deploys the beta: the user's confirmation).
+- **Status:** on the beta since 2026-12-14 09:47 WIB (`b00e6530`, edge-bff `5530de49`, the user's "push"), tested by its author only.
 
 ### M674 — CI red on `main` `31e12954` (look-ahead gate, screener-worker job): the Screener guide's line pointers after this session's merge of `main` (found 2026-12-14; fixed in `6d96dcad`, on `main` and the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only)
 

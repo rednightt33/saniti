@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `b00e6530`: the live badge never covers the chart legend (ERRORS M675); the live site unchanged
+
+- **The user's words (2026-12-14 ±09:45 WIB):** "push" (to the push of `main` with M675, asked with context: only the beta's
+  edge-bff, a restart of a few seconds, the live stream reconnects by itself).
+- **Before:** the beta on `d8c8e0cf` (edge-bff `a84dcaf0`); `main` `d8c8e0cf`, behind the session branch; no deployment
+  waiting or building.
+- **Order:** **`main` `d8c8e0cf` → `b00e6530`** (fast-forward, 02:46 UTC): **`edge-bff` (the beta) `5530de49`** on
+  `b00e6530` SUCCESS 02:46:55 UTC (rollback `a84dcaf0`, `d8c8e0cf`).
+- **Checks:** the beta `/version` `b00e6530`, `/ready` 200, no `live_*` warning in its log; the live site `/version`
+  `37ef9a05`.
+- **What the live site sees:** nothing.
+
 ## 2026-12-14 — The beta on `d8c8e0cf`: the shared zoom module's glide starts from the chart's current window (ERRORS M673) and the Screener guide's pointers (M674); the live site unchanged
 
 - **The user's words (2026-12-14 ±02:20 WIB):** "Ok push" (to the push of `main` with M673 and M674 after the market

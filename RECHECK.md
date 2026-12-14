@@ -168,7 +168,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 4 | 0 | 4 | 0 | 0 | 0 |
-| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 9 | 0 | 8 | 1 | 0 | 0 |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 9 | 0 | 9 | 0 | 0 | 0 |
 | Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 2 | 0 | 0 | 0 |
 | EDGE: waktu muat halaman (shell dan halaman berbingkai) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes halaman dan penunjuk baris | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -1046,7 +1046,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M670` | A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar | `9bfddace` | beta | M670 | 0 |
 | `errors/M672` | The Terminal's live candle check failed on every run three days after its data, whatever the code | `9c6c3b2f` | beta | M672 | 0 |
 | `errors/M674` | CI red on main 31e12954: SCREENER_ONBOARDING.md's line pointers after the merge | `6d96dcad` | beta | M674 | 0 |
-| `errors/M675` | Terminal: the live badge covered the chart legend | `e2d1d861` | branch | M675 | 0 |
+| `errors/M675` | Terminal: the live badge covered the chart legend | `e2d1d861` | beta | M675 | 0 |
 
 ### Terminal: panel kanan (crosshair) (2)
 

@@ -22352,7 +22352,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M675",
    "status": "waiting",
    "from": "fix",
