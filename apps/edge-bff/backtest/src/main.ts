@@ -2,8 +2,8 @@
 // 3f (CONTRACT.md 8 "Lab code"): the lab formulas, registered before anything reads the formula maps; nothing in the
 // public build (the Terminal's src/lab/none.ts), its src/lab/index.ts in the lab build edge-bff serves only to the admin
 import '@edge-lab';
-import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../shared/example-storage.ts';       // 3e: next (after the lab module, 3f), so an example keeps nothing of the browser (ERRORS M527)
+import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows (after the storage module: tests/test_example_storage.py)
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import './styles/backtest.css';
 import '../../terminal/src/styles/spin.css';   // EXEC-BACKTEST-SPIN: the loading ring every rack page shares
