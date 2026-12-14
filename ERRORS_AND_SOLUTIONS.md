@@ -8980,22 +8980,36 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M677 — `look_check11.mjs` stops at its UD188 Broker inventory zoom step at 1440 px: the panel's svg is gone (found 2026-12-14; OPEN, asked)
+### M677 — The Terminal's Broker inventory panel went blank ("no broker data in view") after a drag on its Y axis once the whole broker history had loaded; a zoom kept from before showed other sessions (found 2026-12-14 by `look_check11.mjs`; fixed in `52b2cd1b`, on the branch, tested by its author only)
 
-- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` ends with an uncaught `TimeoutError`
-  (`locator('#invBody .inv-plot > svg')`, `zoomIn`, line ~944) right after the Institutional vs Retail Y-axis step at
-  1440 px, so none of its later items run (the Foreign × Domestic panel and window included).
-- **Verified:** the same stop on a clean worktree of `76ab8c87` (before EXEC-SMOOTH-SCATTER), with the same exported BBRI
-  rows; so it does not come from the canvas scatters. A standalone probe of the same three gestures (drag down, drag up,
-  double-click on Institutional vs Retail's y axis) keeps the inventory svg, so the trigger is something earlier in the
-  check's 1440 px context. M673 (2026-12-14) recorded the full check passing, so the change is newer than that run or
-  lies in this container's data.
-- **Suspected, not verified:** an earlier step of the same context (the C8 crosshair walk) leaves the inventory panel
-  re-rendering without its plot. Check that would confirm it: run the check with the C8 block alone before the UD188 loop.
-- **Interim:** EXEC-SMOOTH-SCATTER ran the rest of the check with the inventory item of that loop left out (a scratch
-  copy, not committed) to reach the map's items.
-- **Status:** OPEN; owner: the next Terminal check run; trigger: the user's answer (asked 2026-12-14 with the
-  EXEC-SMOOTH-SCATTER report).
+- **Symptom:** `look_check11.mjs` stopped with a `TimeoutError` (`#invBody .inv-plot > svg`, its UD188 zoom step at 1440 px),
+  so none of its later items ran. In the page: after the panel had drawn the whole broker history, a drag on the Broker
+  inventory's Y axis replaced the chart with "The chart shows 04 Dec 2025 – 11 Dec 2026; broker data covers 02 Jan 2025 –
+  09 Nov 2026" although both ranges overlap; it stayed blank until the chart moved. The same stop on `76ab8c87` (before
+  EXEC-SMOOTH-SCATTER).
+- **Root cause (VERIFIED with a debug build logging the panel's state at each drawing):** the panel is drawn once per
+  broker answer (EXEC-BROKER-FULL: the recent years, 440 sessions in the fixture, then the whole history, 2,610), each
+  drawing with its own `bkDates`/`BK_DAYS`, while its zoom gestures are bound once (`__invBound`) and their `paint` and
+  `toDefault` called the `renderInvLive` of the first drawing. After the second answer the panel's window `IZ.z` held the
+  whole history's indexes (x 2388.5–2609.5); the gesture's redraw read them against the first answer's 440 sessions
+  (`f 2389 > t 439`) and found nothing. Second part of the same mechanism: a zoom made before the second answer kept the
+  first answer's indexes and, read against the whole history, showed other sessions (probe: 22 May – 19 Aug became
+  15 May – 15 Aug). Third, smaller: after a double-click gave the Y axis back, the "Zoomed: this panel keeps its own view"
+  note stayed, because the gesture's commit (following again) came after the drawing that wrote the note.
+- **Class:** state kept in one data answer's index space across a replacement of that data, read by handlers bound once to
+  an earlier drawing. In the Terminal's right panel only Broker inventory binds once and keeps broker indexes;
+  Institutional vs Retail binds per drawing and keeps the chart's candle indexes (unchanged by a broker answer); the
+  Foreign × Domestic map keeps percentages.
+- **Solution (`apps/edge-bff/terminal/src/app/broker.ts`):** the gestures call `invRender`, set by each drawing to its own
+  `renderInvLive`; the panel remembers the dates its window is in (`IZ.dates`) and, when another answer comes, carries the
+  window over by its sessions' dates (the first and last sessions drawn to their index in the new answer, the fraction
+  beyond them kept); a drawing that is the default again (the window on the chart's view, the Y axis automatic) follows at
+  once, so its note is right. Checked: probe 1 (drag down, drag up, double-click on the inventory's Y axis: the chart stays,
+  the note clears after the glide), probe 2 (a zoom before the whole history: 22 May – 19 Aug before and after; 15 May –
+  15 Aug without the fix), vitest Terminal 1,359, `look_check11.mjs` runs to its end with the inventory items.
+- **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `M677`.
+- **Lesson for new data:** a view kept across data that arrives in parts is kept in the data's own keys (dates), never in
+  the positions of one part.
 
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 

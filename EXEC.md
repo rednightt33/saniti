@@ -21510,9 +21510,9 @@ kedelapan target di cabang; deploy beta dengan konfirmasi tersendiri (AGENTS "De
   sector 161, leaderboard 97, broker_pnl 171, overview 28; edge-bff `test_ui_consistency`, `test_3f_public_bundles`,
   `test_storage_registry` 61. Look check (dibaca dari canvas): Sector check1 29, check2 30, check3 16, round2 17, select_hover 4,
   v11 17, windows 13, zoom_hover 5; Broker P&L 116; Leaderboard 44; `look_check11.mjs` PASS tanpa langkah inventory (M677).
-- **Bagian terbuka:** `look_check11.mjs` berhenti di langkah zoom Broker inventory UD188 1440 px, juga pada `76ab8c87` tanpa
-  eksekusi ini (ERRORS M677); bagian peta diuji dengan salinan sementara tanpa langkah itu. Pemilik: agen berikutnya yang
-  menjalankan cek Terminal; pemicu: jawaban user (ditanyakan bersama laporan ini).
+- **M677 (user 2026-12-14: "Selesaikan dulu M677"):** `look_check11.mjs` berhenti di langkah zoom Broker inventory karena gestur
+  panel itu menggambar dengan jawaban broker pertama setelah riwayat penuh datang; diperbaiki di `52b2cd1b` (ERRORS M677, ledger
+  `M677` `waiting`); `look_check11.mjs` kini berjalan sampai akhir.
 
 ## EXEC-SECTOR-WINDOWS — jendela expand Sector Analysis yang interaktif, sesuai mockup final (go user 2026-12-13)
 
