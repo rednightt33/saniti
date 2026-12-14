@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M708 — Alpha SMI Multitimeframe: the SMI stayed 0 on bars that lost their high, low or close (found 2026-12-14 by the Screener generator's poison probe before the registry row was committed; fixed in the F3 commit of EXEC-ALPHA-SMI-MTF, on the branch, not deployed, tested by its author only)
+### M708 — Alpha SMI Multitimeframe: the SMI stayed 0 on bars that lost their high, low or close (found 2026-12-14 by the Screener generator's poison probe before the registry row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` refused I67: the poison probe (a field of some bars set to
   no value) found SMI values on bars without a high, low or close.
@@ -8989,13 +8989,13 @@ in its staleness check.
   from no data.
 - **Class:** a formula whose "no movement" branch gives a number (the Pine's `: 0.0`) where the input is missing rather
   than flat; the generator's poison probe checks every registry formula for it.
-- **Solution:** `smiOfBars` gives no SMI on a bar whose high, low or close is not a finite number, and the SMI's EMA is
+- **Solution (`0e58f727`):** `smiOfBars` gives no SMI on a bar whose high, low or close is not a finite number, and the SMI's EMA is
   taken over those values; a flat bar (a real 0 range) keeps the Pine's 0.
 - **Status:** fixed on the branch before the row was committed, not deployed, tested by its author only (the generator's
   poison probe, `alpha_smi_mtf.test.ts`).
 - **Lesson for new data:** a missing field is not a 0 range: a ported "else 0" applies to a flat bar only.
 
-### M707 — Alpha SMI Multitimeframe: the Overbought and Oversold lines were outputs whose presence followed the SMI's whole history (found 2026-12-14 by the Screener's history-class test on real prices before the row was committed; fixed in the F3 commit of EXEC-ALPHA-SMI-MTF, on the branch, not deployed, tested by its author only)
+### M707 — Alpha SMI Multitimeframe: the Overbought and Oversold lines were outputs whose presence followed the SMI's whole history (found 2026-12-14 by the Screener's history-class test on real prices before the row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only)
 
 - **Symptom:** `apps/edge-bff/screener/tests/core/reach.test.mjs` ("every output the registry classes window reads no bar
   before its window"): "I67.ob (Alpha SMI Multitimeframe, lab) is classed window, but on KOCI cut at bar 326 its value
@@ -9009,7 +9009,7 @@ in its staleness check.
   condition does not, it has no change for the look-ahead gate to cut at, and where it is drawn inherits another
   output's history. I63's OB, OS and middle lines are emitted the same way; they pass both checks on these fixtures
   (classed window from bar 97, present wherever WT1 is), and stay as they are.
-- **Solution:** the lines are guide levels of the Terminal, not outputs: the registry field `guideParams`
+- **Solution (`0e58f727`):** the lines are guide levels of the Terminal, not outputs: the registry field `guideParams`
   (`["ob_level", "os_level"]`) draws a guide at each named parameter's value beside the row's own guides, and a fill may
   name `level` (a parameter) instead of `b` (`apps/edge-bff/terminal/src/app/indicators.ts`, `INDICATOR_BETA_TO_LIVE.md`
   Part A). I67 has 27 outputs; the Screener and the Backtest compare an SMI with a value. The look-ahead gate's stand-in
@@ -9039,7 +9039,7 @@ in its staleness check.
   cites (the Backtest core, the Screener core and generator), the screener-worker suite runs before the push.
 - **Caught before the push on 2026-12-14 (EXEC-ALPHA-SMI-MTF F3):** F3's lines in `apps/screener-worker/src/run.ts`,
   `snapshot.ts`, `apps/edge-bff/screener/src/core/validate.ts` and the generator moved 21 pointers; the screener-worker
-  suite run before the push named them, and each was moved to its symbol's new line in the F3 commit (the lesson held:
+  suite run before the push named them, and each was moved to its symbol's new line in `0e58f727` (the lesson held:
   no red CI run).
 - **Status:** fixed on the branch, not deployed, tested by its author only.
 

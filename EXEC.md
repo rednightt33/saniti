@@ -22179,7 +22179,7 @@ Live feed: hanya timeframe chart yang bergerak live; frame lain tetap dari file 
 **F2 di cabang (2026-12-14, `4e810c0c`):** butir 1-3 di atas (Backtest: registry `reads_timeframe`, `Calc.withFrames`,
 `CalcMeta.readFrames` untuk run harian, validasi dan batas timeframe UD251 A, pemuatan frame run harian).
 
-**F3 di cabang (2026-12-14):**
+**F3 di cabang (2026-12-14, `0e58f727`):**
 - Screener: `screener/src/core/validate.ts` memeriksa timeframe parameter indikator (harus disajikan) dan menghitungnya
   dalam batas timeframe; screener-worker `run.ts` memuat frame-nya (juga untuk screen harian), menghitung deret rumus
   itu dengan frame (`withFrames`, kunci cache memuat versi data frame) dan `snapshot.ts` tidak pernah menyimpan deret yang

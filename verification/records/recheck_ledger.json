@@ -25175,7 +25175,8 @@
    "fix_commits": [
     "810eb22e",
     "0d5b8578",
-    "4e810c0c"
+    "4e810c0c",
+    "0e58f727"
    ],
    "evidence": "EXEC.md EXEC-ALPHA-SMI-MTF (the user's requests and answers of 2026-12-14, the plan, F0-F3 status)"
   },
