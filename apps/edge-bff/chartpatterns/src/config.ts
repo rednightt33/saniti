@@ -38,12 +38,27 @@ export interface ConsolidationConfig {
       the last low) spans at least minLastLeg of Z */
   containTol: number; minLastLeg: number;
 }
+/** Cup and Handle's rules (cup.ts). */
+export interface CupConfig {
+  /** the cup lasts minCupBars to maxCupBars (lip to lip) and is at least minDepthAtr ATR deep (ATR at the left lip) */
+  minCupBars: number; maxCupBars: number; minDepthAtr: number;
+  /** the lips differ by at most this share of the depth */
+  lipTol: number;
+  /** the bottom lies at least this share of the cup's length from either lip; the closes fill at least minFill of the
+      area between the lip level and the bottom (a V fills half) */
+  minBottomPos: number; minFill: number;
+  /** the advance into the left lip: the lowest low of the trendLookback bars before it is this many depths below it */
+  minPriorAdvance: number; trendLookback: number;
+  /** the handle gives back minHandleDepth to maxHandleDepth of the depth and lasts at most maxHandleRatio of the cup */
+  minHandleDepth: number; maxHandleDepth: number; maxHandleRatio: number;
+}
 export interface FlagConfig {
   profile: string;
-  /** the pattern families a scan looks for (flag, reversal, consolidation) */
+  /** the pattern families a scan looks for (flag, reversal, consolidation, cup) */
   families: string[];
   reversal: ReversalConfig;
   consolidation: ConsolidationConfig;
+  cup: CupConfig;
   /** pivot scales: a pivot at scale s is the extreme of s bars on its left and s on its right, known s bars later */
   scales: number[];
   atrLength: number;
@@ -85,15 +100,17 @@ export const REVERSAL_V0_LOOSE: ReversalConfig = {
 };
 export const CONSOLIDATION_V0: ConsolidationConfig = { minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.15, minAnchorSpan: 0.4, containTol: 0.1, minLastLeg: 0.4 };
 export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, containTol: 0.15, minLastLeg: 0.3 };
+export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.45, minPriorAdvance: 0.5, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.5, maxHandleRatio: 0.5 };
+export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.2, minFill: 0.38, minPriorAdvance: 0.3, minHandleDepth: 0.05, maxHandleDepth: 0.6, maxHandleRatio: 0.6 };
 export const FLAG_V0: FlagConfig = {
-  profile: 'flag-v0-uncalibrated', families: ['flag', 'reversal', 'consolidation'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, scales: [2, 3, 5, 8], atrLength: 14,
+  profile: 'flag-v0-uncalibrated', families: ['flag', 'reversal', 'consolidation', 'cup'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, scales: [2, 3, 5, 8], atrLength: 14,
   minPoleAtr: 4, maxPoleBars: 25, minPoleEff: 0.55, maxPoleSkips: 2, maxPolePause: 0.25,
   maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5,
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
   breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
-  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE,
+  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE,
   minPoleAtr: 3, maxPoleBars: 35, minPoleEff: 0.4, maxPolePause: 0.35,
   maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
@@ -115,7 +132,12 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
   ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
 ];
-export const FAMILIES = ['flag', 'reversal', 'consolidation'];
+export const FAMILIES = ['flag', 'reversal', 'consolidation', 'cup'];
+const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
+  ['minCupBars', 3, 5000, true], ['maxCupBars', 5, 5000, true], ['minDepthAtr', 0, 100, false], ['lipTol', 0, 1, false],
+  ['minBottomPos', 0, 0.5, false], ['minFill', 0, 1, false], ['minPriorAdvance', 0, 20, false], ['trendLookback', 5, 1000, true],
+  ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false],
+];
 const CONSOLIDATION_RULES: [keyof ConsolidationConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['flatTol', 0, 5, false], ['maxDrift', 0, 20, false],
   ['minConverge', 0, 1, false], ['minOpenWidth', 0, 1, false], ['minAnchorSpan', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
@@ -140,6 +162,10 @@ export function configProblems(c: FlagConfig): string[] {
   for(const [k, lo, hi, int] of REVERSAL_RULES){
     const v = c?.reversal?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`reversal.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
+  for(const [k, lo, hi, int] of CUP_RULES){
+    const v = c?.cup?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`cup.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
   for(const [k, lo, hi, int] of CONSOLIDATION_RULES){
     const v = c?.consolidation?.[k] as unknown;

@@ -22479,6 +22479,23 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     dari 200 kandidat flag putaran 1 justru berbentuk menyempit; Cup and Handle; tumpang-tindih antar keluarga (pivot
     yang sama bisa terbaca flag dan segitiga) diselesaikan bersama pennant.
   - Daftar cek: `feature/chart-patterns-consolidation` (`to_check`).
+- **F2 Cup and Handle (2026-12-14, diuji penyusunnya saja; jalur A).**
+  - `cup.ts`: Cup and Handle dan Inverted Cup and Handle (cermin). Bibir kanan = puncak ayunan terkonfirmasi; bibir kiri =
+    puncak ayunan terdekat sebelumnya yang setinggi bibir kanan (ayunan di antaranya adalah isi cangkir, jadi kedua
+    bibir tidak bertetangga di daftar ayunan); dasar = low terendah di antaranya. Syarat: panjang cangkir, kedalaman
+    dalam ATR, kedua bibir setara (`lipTol`), dasar tidak di tepi (`minBottomPos`), isi cangkir (`minFill`), ada kenaikan
+    menuju bibir kiri, pegangan = low terakhir yang berjalan sesudah bibir kanan (mengembalikan 5-60% kedalaman, paling
+    lama `maxHandleRatio` dari panjang cangkir). Breakout = close di atas bibir kanan; target = bibir kanan + kedalaman;
+    invalidation = low pegangan.
+  - Keputusan kecil yang diambil agent: garis breakout datar di tinggi bibir kanan (bukan garis miring pegangan), supaya
+    garisnya ditentukan pivot dan bukan low yang masih bergerak; ambang awal `CUP_V0` / `_LOOSE`, belum dikalibrasi.
+  - Tes 37 dari 37 (4 baru di `cup.test.ts`; tiap seri "bukan cangkir" terbukti menjadi cangkir bila satu aturannya
+    dicabut); `replay --probe 100`: 8.505 potongan lulus. Set latihan, profil longgar, dengan breakout: cup and handle
+    373, inverted 338; keluarga lain tidak berubah. Dilihat penyusun 12 deteksi acak: susunan bibir-dasar-bibir-pegangan
+    benar, tetapi dasar runcing (bentuk V) masih lolos: `cup_fill` belum memisahkan V dari mangkuk, tugas putaran
+    verifikasi gabungan.
+  - Dengan ini 14 dari 16 pola inti punya detektor; sisanya Bullish dan Bearish Pennant (ikut putaran perbaikan flag).
+  - Daftar cek: `feature/chart-patterns-cup` (`to_check`).
 - **1.6-1.8 Putaran 1 selesai (2026-12-14, Workflow `wf_93f5d2d3-487`: 8 agent, 0 gagal; juri `judge.ts`).** Set latihan,
   profil longgar, 200 kandidat flag dengan breakout + 12 jebakan + 12 kontrol:
   - Verifikator: 12 dari 12 jebakan ditolak oleh keduanya; kontrol sintetis diterima 19 dari 24 suara; dua verifikator
@@ -22529,4 +22546,4 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
 - **Berikutnya (jalur A):** putaran penyetelan 1 dari 3 untuk flag sesudah analis dan kalibrasi user; keluarga konsolidasi
   (triangle, rectangle, wedge, pennant) lalu cup; satu putaran gabungan; ujian akhir.
 
-**Status:** F1 putaran 1: verifikasi dan analisis selesai, menunggu kalibrasi user (galeri dua langkah) dan CP17; F2 keluarga reversal dan konsolidasi selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.
+**Status:** F1 putaran 1: verifikasi dan analisis selesai, menunggu kalibrasi user (galeri dua langkah) dan CP17; F2 keluarga reversal, konsolidasi dan cup and handle selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.

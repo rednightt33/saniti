@@ -1,0 +1,76 @@
+/* EXEC-CHART-PATTERNS: Cup and Handle and its inverse on SYNTHETIC series: the rules and the timing, not evidence of
+   accuracy on market data. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { FLAG_V0, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
+
+interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
+function fromCloses(closes: number[], wick = 0.2): Raw {
+  const B: Raw = { O: [], H: [], L: [], C: [], V: [], T: [] };
+  closes.forEach((c, i) => { const o = i ? closes[i - 1] : c; B.O.push(o); B.C.push(c); B.H.push(Math.max(o, c) + wick); B.L.push(Math.min(o, c) - wick); B.V.push(1000); B.T.push('b' + String(i).padStart(4, '0')) });
+  return B;
+}
+const mirror = (B: Raw, K: number): Raw => ({ O: B.O.map(v => K - v), C: B.C.map(v => K - v), H: B.L.map(v => K - v), L: B.H.map(v => K - v), V: B.V.slice(), T: B.T.slice() });
+const head = (B: Raw, n: number): Raw => ({ O: B.O.slice(0, n), H: B.H.slice(0, n), L: B.L.slice(0, n), C: B.C.slice(0, n), V: B.V.slice(0, n), T: B.T.slice(0, n) });
+function path(from: number, legs: [number, number][]): number[] {
+  const c: number[] = []; for(let i = 0; i < 30; i++) c.push(from + (i % 4 < 2 ? 0.3 : -0.3));
+  let p = from; for(const [to, n] of legs){ const s = (to - p) / n; for(let i = 1; i <= n; i++) c.push(p + s * i); p = to }
+  return c;
+}
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['cup'] };
+const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
+const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags]));
+/* an advance to the left lip, a bowl, the right lip at the same level, a handle, the breakout */
+const CUP = path(100, [[130, 12], [118, 6], [112, 6], [110, 6], [112, 6], [118, 6], [130.3, 6], [124, 4], [150, 8]]);
+/* the same with swings inside the bowl: the lips are not neighbours in the swing view */
+const BUMPY = path(100, [[130, 12], [114, 8], [119, 3], [110, 6], [116, 5], [113, 3], [130.3, 9], [124, 4], [150, 8]]);
+
+test('cup and handle: lips at one level, the bottom between them, breakout above the right lip; target = lip + depth', () => {
+  for(const closes of [CUP, BUMPY]){
+    const B = fromCloses(closes), r = scanPatterns(B, ONLY), f = confirmed(r);
+    assert.equal(r.health.status, 'ok');
+    assert.deepEqual(f.map(p => p.type), ['cup_and_handle'], show(r));
+    const p = f[0], a = Object.fromEntries(p.anchors.map(x => [x.role, x])), t = p.times.confirmed!;
+    assert.deepEqual(p.anchors.map(x => [x.role, x.kind]), [['lip_left', 'H'], ['bottom', 'L'], ['lip_right', 'H'], ['handle_low', 'L']]);
+    assert.ok(Math.abs(a.lip_left.price - 130.2) < 1e-9 && Math.abs(a.lip_right.price - 130.5) < 1e-9 && Math.abs(a.bottom.price - 109.8) < 1e-9);
+    const depth = 130.2 - 109.8;
+    assert.ok(Math.abs(p.levels.breakout - 130.5) < 1e-9 && Math.abs(p.levels.height - depth) < 1e-9);
+    assert.ok(Math.abs(p.levels.target! - (130.5 + depth)) < 1e-9); assert.equal(p.levels.invalidation, a.handle_low.price);
+    assert.ok(B.C[t] > 130.5 && B.C[t - 1] <= 130.5, 'confirmed on the first close above the right lip');
+    assert.ok(p.anchors.every(x => x.knownAt <= t) && p.times.firstSeen >= a.lip_right.knownAt);
+    assert.equal(patternSignals(r).cup_and_handle[t], 1); assert.equal(patternSignals(r).cup_and_handle.reduce((x, y) => x + y, 0), 1);
+    assert.ok(p.checks.every(c => c.pass) && p.checks.some(c => c.rule === 'cup_fill') && p.checks.some(c => c.rule === 'handle_depth'));
+    for(const k of ['depth_atr', 'cup_fill', 'bottom_position', 'handle_depth', 'volume_handle_to_cup', 'prior_advance']) assert.ok(k in p.fingerprint, k);
+  }
+});
+
+test('no cup: a bottom at the edge (a spike and a slow recovery), no advance into the left lip, a handle too deep', () => {
+  /* each series is a cup once its one rule is taken away: the rule is what refuses it */
+  const without = (k: Partial<PatternConfig['cup']>): PatternConfig => ({ ...ONLY, cup: { ...ONLY.cup, ...k } });
+  const spike = fromCloses(path(100, [[130, 12], [110, 3], [130.3, 33], [124, 4], [150, 8]]));
+  assert.equal(confirmed(scanPatterns(spike, ONLY)).length, 0);
+  assert.deepEqual(confirmed(scanPatterns(spike, without({ minBottomPos: 0 }))).map(p => p.type), ['cup_and_handle']);
+  const noAdvance = fromCloses(path(129, [[130, 2], [118, 6], [112, 6], [110, 6], [112, 6], [118, 6], [130.3, 6], [124, 4], [150, 8]]));
+  assert.equal(confirmed(scanPatterns(noAdvance, ONLY)).length, 0);
+  assert.deepEqual(confirmed(scanPatterns(noAdvance, without({ minPriorAdvance: 0 }))).map(p => p.type), ['cup_and_handle']);
+  const deep = fromCloses(path(100, [[130, 12], [118, 6], [112, 6], [110, 6], [112, 6], [118, 6], [130.3, 6], [114, 6], [150, 10]]));
+  assert.equal(confirmed(scanPatterns(deep, ONLY)).length, 0, show(scanPatterns(deep, ONLY)));
+  assert.deepEqual(confirmed(scanPatterns(deep, without({ maxHandleDepth: 1 }))).map(p => p.type), ['cup_and_handle']);
+});
+
+test('the mirror: an inverted cup and handle breaks down by the same rules', () => {
+  const up = confirmed(scanPatterns(fromCloses(CUP), ONLY))[0], r = scanPatterns(mirror(fromCloses(CUP), 260), ONLY), f = confirmed(r);
+  assert.deepEqual(f.map(p => p.type), ['inverted_cup_and_handle'], show(r));
+  const p = f[0];
+  assert.equal(p.dir, -1); assert.equal(p.times.confirmed, up.times.confirmed);
+  for(const k of ['breakout', 'target', 'invalidation'] as const) assert.ok(Math.abs((p.levels[k] as number) - (260 - (up.levels[k] as number))) < 1e-9, k);
+  assert.deepEqual(p.anchors.map(x => x.kind), ['L', 'H', 'L', 'H']);
+  assert.equal(patternSignals(r).inverted_cup_and_handle[p.times.confirmed!], 1);
+});
+
+test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {
+  for(const closes of [CUP, BUMPY]) for(const B of [fromCloses(closes), mirror(fromCloses(closes), 260)]){
+    const full = scanPatterns(B, ONLY), n = B.C.length;
+    for(let t = 45; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
+  }
+});

@@ -1,5 +1,5 @@
 /* EXEC-CHART-PATTERNS: the shared causal replay of the chart pattern engine. One life cycle for every pattern family
-   (flag.ts, reversal.ts, consolidation.ts, later the others); a family gives the shapes, this file gives the time.
+   (flag.ts, reversal.ts, consolidation.ts, cup.ts); a family gives the shapes, this file gives the time.
 
    The bars are read once, in order; at bar t the engine knows the bars up to t and nothing later:
    - a pivot of scale s at bar i is known at bar i + s (pivots.ts); every indicator series read is causal (the
