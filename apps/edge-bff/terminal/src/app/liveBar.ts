@@ -224,7 +224,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     price() { const s = this.last(); return s ? this.series.priceToCoordinate(s.value) as number | null : null }
     y() { const y = this.price(); return y == null ? null : y + labelH(font().fs) }
     shown() { return this.series.options().visible !== false && this.price() != null }
-    /* ERRORS M677 (UD235-5, the user: "ya"): the price label itself, at the NEWEST candle's price in its colour, wherever
+    /* ERRORS M681 (UD235-5, the user: "ya"): the price label itself, at the NEWEST candle's price in its colour, wherever
        the chart is dragged (the library's own label read the last visible bar); the countdown under it while live */
     priceView = { coordinate:() => this.price() ?? 0, text:() => { const s = this.last(); return s ? this.series.priceFormatter().format(s.value) : '' },
       textColor:() => '#ffffff', backColor:() => this.last()?.color || '#089981', visible:() => this.shown(), tickVisible:() => true };
@@ -241,7 +241,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
         c.restore();
         c.fillStyle = this.view.backColor(); c.beginPath();
         c.roundRect(left ? bitmapSize.width - w : 0, Math.round(top * vy), Math.min(w, bitmapSize.width), Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
-    /* the series' title tag beside the label in the plot (the library's tag followed its own label: ERRORS M677) */
+    /* the series' title tag beside the label in the plot (the library's tag followed its own label: ERRORS M681) */
     tag = { zOrder:() => 'top' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), name = this.title(); if (!name || !this.shown() || yp == null) return;
       const { fs, family } = font(), h = labelH(fs), pad = fs / 12 * 5, left = (this.series.options().priceScaleId || 'right') === 'left';
       t.useMediaCoordinateSpace(({ context:c, mediaSize }: any) => {
@@ -264,7 +264,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     new CloseLabel(ctx.mainLine, () => { const d = newest(ctx.mainLine); return d ? { value:d.value, color:ctx.mainLine.options().color } : null }, () => ctx.mainTitle?.line || ''),
   ];
   ctx.candle.attachPrimitive(closeLabels[0]); ctx.mainLine.attachPrimitive(closeLabels[1]);
-  if (!ctx.pageLabels) { ctx.pageLabels = true; ctx.applyMainLabels?.() }   // ERRORS M677: set at the series' creation (chart.ts); else now
+  if (!ctx.pageLabels) { ctx.pageLabels = true; ctx.applyMainLabels?.() }   // ERRORS M681: set at the series' creation (chart.ts); else now
   let closeText = '', closeTimer: ReturnType<typeof setTimeout> | null = null;
   /** the countdown's text now: only for the chart's own newest candle while it is live (a weekly or monthly candle ends
       with its last session, which the feed's daily bar does not tell) */

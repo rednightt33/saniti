@@ -21,7 +21,7 @@ export function initChart(ctx: Ctx) {
      a bond keeps its three */
   /* reviewer 2 (2026-11-06): the IDX index feed carries three decimals (IHSG 4,904.287) while the user's decision reads
      "IHSG 2 desimal (7,123.45)": a share or an index shows at most two, derived below that from its own prices */
-  /* ERRORS M678 (UD236 "2A"): from the instrument's recent prices (data/priceFormat.ts recentDecimals), not its whole
+  /* ERRORS M682 (UD236 "2A"): from the instrument's recent prices (data/priceFormat.ts recentDecimals), not its whole
      history: adjusted prices of years ago no longer lift a share to two decimals */
   const PD = ctx.priceDecimals = fi ? 3 : recentDecimals(ohlc as any[], 2);
   ctx.priceText = v => priceText(v, PD);
@@ -65,7 +65,7 @@ export function initChart(ctx: Ctx) {
     return { ...r, priceRange:{ minValue:lo - k * ROOM.bottom, maxValue:hi + k * ROOM.top } };
   };
   ctx.mainTitle = { candle:SYMBOL, line:SYMBOL };
-  ctx.pageLabels = ctx.M.mode === 'live' && !!ctx.M.live;   // ERRORS M677: the page draws the main labels (see below)
+  ctx.pageLabels = ctx.M.mode === 'live' && !!ctx.M.live;   // ERRORS M681: the page draws the main labels (see below)
   const candle = ctx.candle = chart.addSeries(L.CandlestickSeries, {
     title:ctx.pageLabels ? '' : SYMBOL,
     lastValueVisible:!ctx.pageLabels,
@@ -97,7 +97,7 @@ export function initChart(ctx: Ctx) {
     priceLineVisible:false,
     lastValueVisible:false
   });
-  /* ERRORS M677: the library's last-value label shows the last VISIBLE bar (lightweight-charts SeriesPriceAxisView reads
+  /* ERRORS M681: the library's last-value label shows the last VISIBLE bar (lightweight-charts SeriesPriceAxisView reads
      lastValueData(false)), so with the live countdown at the newest candle the two parted when the chart was dragged
      back, and could differ in colour. With the live candles on (M.live, app/liveBar.ts) the page draws the label and the
      title tag itself at the newest candle (decided above, at the series' creation); otherwise the library's stay.

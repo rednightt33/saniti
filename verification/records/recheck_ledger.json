@@ -22401,25 +22401,53 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "branch",
-   "status": "waiting",
-   "from": "fix",
-   "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
-   "key": "errors/M677",
-   "finding_id": "M677",
-   "title": "Terminal: the countdown stands apart from the price label when the chart is scrolled back",
-   "finding": "ERRORS M677 symptom: the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while the countdown box '06:09:58' stands alone near 5,700; also a falling live candle (2,900 -> 2,800) showed a green price label above a red countdown.",
+   "execution": "EXEC-MCAP",
+   "runs_on": "beta",
+   "key": "feature/mcap-daily-and-history",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Data harga: market cap dan free float (EXEC-MCAP)",
+   "finding_id": "MCAP-M1-M3",
+   "title": "Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts",
+   "finding": "Check that (1) the daily run stores market_cap = candle close x TradingView shares and free_float_pct only for a quote of the target session, never labels an older value today, keeps a stored value on a recovery and drops the market cap when the close changes; (2) IDX_Shares_History adds a version only when TradingView's history changes; (3) the M3 history matches TradingView's own quarter/year-end market cap (market_cap_basic_fq_h/_fy_h) and never overwrites TV_DAILY; (4) the narrowed Feature 01 trigger still queues every daily price write and no market-cap write; (5) the Telegram line counts and names only stocks that lost their value; (6) a failed quote never fails the price run.",
    "errors": [
     "M677"
    ],
    "fix_commits": [
-    "81691b9c"
+    "0e0f28f2",
+    "23369697",
+    "ca7ea897",
+    "672968b9"
    ],
-   "fix_note": "apps/edge-bff/terminal/src/app/liveBar.ts CloseLabel (price label, countdown, title tag at the newest candle); chart.ts pageLabels at the series' creation",
-   "author_test": "label probe on the stand-in (price label and countdown at the newest close, one colour, dragged back: label at the newest price); live_check.mjs PASS; live_interact.mjs PASS x6 (long tasks 69-90 ms, as before the change); look_check11.mjs PASS; vitest 1366",
-   "recheck_action": "On the beta with the live feed (or the dummy feed): drag the chart back while the newest price stays in the visible range; the price label and the countdown stay one box at the newest price, in the newest candle's colour, with the ticker tag beside it; line style and Return mode too.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M677"
+   "fix_note": "database/migrations/20261214_001_mcap_columns.sql, _002; apps/idx-price-cron/price_update.py (attach_market_values, daily_market_values, history_rows, write_shares_history, market_monitoring, store_market_step, MARKET_UPDATES); apps/telegram-monitor/telegram_monitor.py market_cap_line; verification/mcap/m3_history_job.py",
+   "author_test": "test_price_mcap.py (14), test_price_mcap_db.py (6, local PostgreSQL 16), test_price_update.py, test_price_no_trade_db.py, telegram-monitor 59; migration DRYRUN e2cbf167 and APPLY dd78dad6 on dev with probes; M3 method on 7 stocks: median deviation 0.0 % from TradingView's quarter/year-end market cap",
+   "recheck_action": "After the idx-price-cron deploy and the M3 write: read a daily run's market_step and Monitoring_Price_ALL row, compare 20 random stocks' market_cap with TradingView's quote and market_cap_basic_fq_h, run a recovery over a session that has a value, and an UPDATE of a market column on a scratch copy to see no Feature 01 queue row.",
+   "evidence": "EXEC.md EXEC-MCAP; verification/mcap/M0.md; DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M1"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md register MC9",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "beta",
+   "key": "errors/M678",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI: tes layanan Python",
+   "finding_id": "M678",
+   "title": "idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only",
+   "finding": "ERRORS M678 symptom: apps/idx-price-cron test_*.py (price, no-trade, intraday, market cap) are named in no .github/workflows/*.yml; 13 apps folders with Python tests had no pytest step, and test_cdb_ci_coverage.py read package.json files only.",
+   "errors": [
+    "M678"
+   ],
+   "fix_commits": [
+    "59820057"
+   ],
+   "fix_note": ".github/workflows/backend-tests.yml job idx-price-cron; apps/edge-bff/tests/test_cdb_ci_coverage.py test_every_python_service_with_tests_is_run_by_a_workflow, PYTHON_UNRUN",
+   "author_test": "clean venv: 69 passed in apps/idx-price-cron with PostgreSQL 16; guard 6 passed, and failed naming apps/idx-price-cron with the job's working-directory changed (mutation)",
+   "recheck_action": "Read the backend-tests run of the push: job idx-price-cron green with its database tests not skipped; remove the job in a scratch branch and see the guard fail; add a test_x.py to a new apps folder and see it fail.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M678"
   },
   {
    "run": "",
@@ -22431,12 +22459,37 @@
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
-   "key": "errors/M678",
-   "finding_id": "M678",
-   "title": "Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices",
-   "finding": "ERRORS M678 symptom: the Terminal draws BBRI's axis as '4,000.00 ... 2,000.00' and its live label '2,800.00', against the decision 'hilangkan .00 decimal harusnya 1,320'.",
+   "key": "errors/M681",
+   "finding_id": "M681",
+   "title": "Terminal: the countdown stands apart from the price label when the chart is scrolled back",
+   "finding": "ERRORS M681 symptom: the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while the countdown box '06:09:58' stands alone near 5,700; also a falling live candle (2,900 -> 2,800) showed a green price label above a red countdown.",
    "errors": [
-    "M678"
+    "M681"
+   ],
+   "fix_commits": [
+    "81691b9c"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/liveBar.ts CloseLabel (price label, countdown, title tag at the newest candle); chart.ts pageLabels at the series' creation",
+   "author_test": "label probe on the stand-in (price label and countdown at the newest close, one colour, dragged back: label at the newest price); live_check.mjs PASS; live_interact.mjs PASS x6 (long tasks 69-90 ms, as before the change); look_check11.mjs PASS; vitest 1366",
+   "recheck_action": "On the beta with the live feed (or the dummy feed): drag the chart back while the newest price stays in the visible range; the price label and the countdown stay one box at the newest price, in the newest candle's colour, with the ticker tag beside it; line style and Return mode too.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M681"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
+   "key": "errors/M682",
+   "finding_id": "M682",
+   "title": "Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices",
+   "finding": "ERRORS M682 symptom: the Terminal draws BBRI's axis as '4,000.00 ... 2,000.00' and its live label '2,800.00', against the decision 'hilangkan .00 decimal harusnya 1,320'.",
+   "errors": [
+    "M682"
    ],
    "fix_commits": [
     "81691b9c"
@@ -22444,7 +22497,7 @@
    "fix_note": "apps/edge-bff/terminal/src/data/priceFormat.ts recentDecimals (last 365 days, at least 20 bars); chart.ts:24; assets.ts assetDecimals",
    "author_test": "vitest price_format (adjusted history -> 0, index -> 2, weekly/monthly/intraday, short series); label probe BBRI '2,800'",
    "recheck_action": "On the beta: BBRI, BBCA and another stock with adjusted history on D, W and M: whole Rupiah on the axis, the label and the legend; IHSG two decimals; a bond three; a compare asset added the same.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M678"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M682"
   },
   {
    "run": "",

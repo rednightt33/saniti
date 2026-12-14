@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 57 item
+## Fitur baru menunggu cek pertama: 58 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -82,8 +82,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak | `feature/smooth-all` | Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles | `8404d989`, `2fccf0c7` | beta |
 | Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher | `feature/sector-windows` | The 22 Sector Analysis expand windows of the final mockups, and the publisher's weight history | `424146d3`, `e1500506`, `39d3bc9e`, `399283a7`, `db9341c6`, `ca2f0e4c`, `1abba293`, `6eb60074`, `e98a2c75`, `8edadde5`, `947942d8`, `c111ad73`, `45fe5b5d` | beta |
 | EDGE: pemuatan halaman (PAGE_LOAD_ARCHITECTURE) | `feature/page-files-warm` | edge-bff fills its page-file caches at start, as the site's owner | `6af5df38` | beta |
+| Data harga: market cap dan free float (EXEC-MCAP) | `feature/mcap-daily-and-history` | Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts | `0e0f28f2`, `23369697`, `ca7ea897`, `672968b9` | beta |
 
-## Menunggu uji ulang: 478 item
+## Menunggu uji ulang: 479 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -183,6 +184,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 0 | 4 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -1129,12 +1131,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M673` | Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag | `5386da09` | beta | M673 | 0 |
 
+### CI: tes layanan Python (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M678` | idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only | `59820057` | beta | M678 | 0 |
+
 ### Terminal (EXEC-TERMINAL-MULTICHART fase 0) (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M677` | Terminal: the countdown stands apart from the price label when the chart is scrolled back | `81691b9c` | branch | M677 | 0 |
-| `errors/M678` | Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices | `81691b9c` | branch | M678 | 0 |
+| `errors/M681` | Terminal: the countdown stands apart from the price label when the chart is scrolled back | `81691b9c` | branch | M681 | 0 |
+| `errors/M682` | Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices | `81691b9c` | branch | M682 | 0 |
 | `errors/M679` | Terminal: full screen ends at every timeframe switch and at a reload | `81691b9c` | branch | M679 | 0 |
 | `errors/M680` | look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day | `81691b9c` | branch | M680 | 0 |
 
@@ -1142,7 +1150,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 478 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 479 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1150,9 +1158,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 57 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 58 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **858** |
+| **Total** | | **860** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

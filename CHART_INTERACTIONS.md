@@ -204,7 +204,7 @@ hours), plus the feed's delay, so it reaches zero when the candle on the screen 
 price glides (C17). There is none for a closed candle, for a candle whose end or delay is not known, and for a candle the
 feed's bar does not end (a weekly or monthly candle). A second of it draws no candle again and takes at most 8 ms. The
 price label itself stands at the NEWEST candle's price, in that candle's colour, wherever the chart is dragged (ERRORS
-M677; the user 2026-12-14, UD235-5: "ya" to "the axis label always the live price with its countdown, also scrolled
+M681; the user 2026-12-14, UD235-5: "ya" to "the axis label always the live price with its countdown, also scrolled
 back"): with the live candles on, the page draws the price label, the countdown and the series' title tag itself
 (`app/liveBar.ts` CloseLabel), because the library's own label shows the last VISIBLE bar. A newest price outside the
 visible price range is not drawn (as the library's label).

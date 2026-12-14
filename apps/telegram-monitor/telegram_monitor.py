@@ -124,6 +124,10 @@ class MonitoringSummary:
     last_error: str | None
     no_trade_tickers: tuple[str, ...] = ()        # EXEC-UNIVERSE-BROKER P2: answered, no bar: no trade, not missing
     price_gaps: tuple[str, ...] = ()              # earlier no-trade pairs the broker summary shows traded (Regular)
+    # EXEC-MCAP M2: market cap and free float counts of the run (None before the step existed or without a price write)
+    market_cap_symbols: int | None = None
+    free_float_symbols: int | None = None
+    market_cap_lost: tuple[str, ...] = ()         # had a market cap on the previous stored session, none now
 
 
 @dataclass(frozen=True)
@@ -169,7 +173,8 @@ def fetch_monitoring_summary(
             SELECT exchange, run_type, trigger_source, update_for_date,
                    expected_symbols, queried_symbols, updated_symbols,
                    missing_symbols, missing_symbol_list, status,
-                   run_time, finished_at, last_error, no_trade_symbol_list, no_trade_contradicted
+                   run_time, finished_at, last_error, no_trade_symbol_list, no_trade_contradicted,
+                   market_cap_symbols, free_float_symbols, market_cap_lost_list
             FROM {MONITORING_TABLE}
             WHERE execution_id = %s
             ORDER BY exchange, asset_type, timeframe
@@ -194,6 +199,9 @@ def fetch_monitoring_summary(
     started_at = min(row[10] for row in rows if row[10] is not None)
     finished_at = max((row[11] or datetime.now(timezone.utc)) for row in rows)
     errors = [str(row[12]).strip() for row in rows if row[12]]
+    caps = [row[15] for row in rows if row[15] is not None]
+    floats = [row[16] for row in rows if row[16] is not None]
+    lost = sorted({str(t).strip().upper() for row in rows for t in (row[17] or []) if str(t).strip()})
 
     return MonitoringSummary(
         execution_id=execution_id,
@@ -213,6 +221,9 @@ def fetch_monitoring_summary(
         last_error=errors[0] if errors else None,
         no_trade_tickers=tuple(no_trade),
         price_gaps=tuple(gaps),
+        market_cap_symbols=sum(caps) if caps else None,
+        free_float_symbols=sum(floats) if floats else None,
+        market_cap_lost=tuple(lost),
     )
 
 
@@ -1336,6 +1347,19 @@ def format_timing(summary: MonitoringSummary) -> str:
     return f"Triggered at: {started} WIB • Finished at: {finished} WIB"
 
 
+def market_cap_line(summary: MonitoringSummary) -> str:
+    """EXEC-MCAP M2: how many rows of the date hold a market cap and a free float, and the stocks that had one on their
+    previous session but none now (stocks TradingView never covered are not listed: they are not news)."""
+    if summary.market_cap_symbols is None:
+        return ""
+    line = f"\n\nMarket cap: {summary.market_cap_symbols} saham • free float: {summary.free_float_symbols or 0}"
+    if summary.market_cap_lost:
+        shown = ", ".join(summary.market_cap_lost[:30])
+        more = f" (+{len(summary.market_cap_lost) - 30})" if len(summary.market_cap_lost) > 30 else ""
+        line += f"\nMarket cap kosong hari ini (kemarin ada): {shown}{more}"
+    return line
+
+
 def build_messages(
     summary: MonitoringSummary, max_length: int = MAX_TELEGRAM_TEXT
 ) -> list[str]:
@@ -1349,6 +1373,7 @@ def build_messages(
         shown = ", ".join(summary.no_trade_tickers[:40])
         more = f" (+{len(summary.no_trade_tickers) - 40})" if len(summary.no_trade_tickers) > 40 else ""
         header_with_timing += f"\n\nTanpa transaksi (bukan error): {shown}{more}"
+    header_with_timing += market_cap_line(summary)
     if not summary.missing_tickers:
         return [header_with_timing]
 

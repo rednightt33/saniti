@@ -140,7 +140,7 @@ export interface Ctx {
   priceDecimals: number;
   formatMode: () => LWC.PriceFormatCustom;
   updateMainDisplay: () => void;
-  /** ERRORS M677: the page draws the main series' last-value labels itself (app/liveBar.ts CloseLabel) at the newest
+  /** ERRORS M681: the page draws the main series' last-value labels itself (app/liveBar.ts CloseLabel) at the newest
       candle, so the library's own label (the last VISIBLE bar's) and its title tag are off; the titles the tags show */
   pageLabels?: boolean;
   mainTitle?: { candle: string; line: string };

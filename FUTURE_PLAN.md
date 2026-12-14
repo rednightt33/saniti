@@ -239,7 +239,7 @@ Untuk 100 pengguna bersamaan tetap perlu bagian 2.
 
 ## TERMINAL-MULTICHART — dipindah ke EXEC.md EXEC-TERMINAL-MULTICHART (2026-12-14)
 
-Rencana implementasi, keputusan user (UD235, UD237, UD238, M678 2A, M679) dan catatan mockup kini di `EXEC.md`
+Rencana implementasi, keputusan user (UD235, UD237, UD238, M682 2A, M679) dan catatan mockup kini di `EXEC.md`
 EXEC-TERMINAL-MULTICHART (user 2026-12-14: "Siapkan implementation plan"). Catatan mockup lengkap ada di riwayat Git
 berkas ini sebelum commit pemindahan.
 

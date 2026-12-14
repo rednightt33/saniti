@@ -33,7 +33,7 @@ export function barDecimals(bars: { open?: number; high?: number; low?: number; 
   return priceDecimals(all(), max);
 }
 
-/* ERRORS M678 (UD236, the user 2026-12-14: "2A", "M678 benarkan juga"): the decimals follow the instrument's recent
+/* ERRORS M682 (UD236, the user 2026-12-14: "2A", "M682 benarkan juga"): the decimals follow the instrument's recent
    prices, not its whole loaded history. 230 shares carry adjusted prices with four or five decimals before 2021-09 (BBRI
    2021-01-04 open 4048.7317); one of them lifted the whole chart to "2,800.00". The recent window is the last RECENT_DAYS
    of the series (the newest bar's time minus a year), and never fewer than the last RECENT_LEAST bars, whatever the

@@ -46,6 +46,31 @@ User 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan da
 - Indexes are not checked (TradingView sends them unadjusted). An error in the check is logged (`scale_check` event)
   and never fails the price run.
 
+## Market cap and free float (EXEC-MCAP M2)
+
+The user 2026-12-14: "Go B tapi free float tidak usah aktif dulu di screener. Data freefloat ini good to have saja dulu."
+and "1A 2A 3A 4A Jalankan." (EXEC.md EXEC-MCAP; schema `20261214_001`). After the candles, a daily or recovery run asks
+TradingView's quote session (same socket, no account) for every written **stock** (`IDX_Stock_Universe."Security Type"`
+`stock`; funds and indices have none): the day's share count (`total_shares_outstanding_calculated`, else
+`total_shares_outstanding`), float shares and the quarter/year histories.
+
+- **Session rule.** A snapshot exists only "now", so it is kept only when `regular_close_time` (Asia/Jakarta) is the
+  target date and `regular_close` equals the candle's close; otherwise the row's values stay NULL (`market_step` in the
+  log counts the reasons: `other_session`, `close_differs`, `no_shares`, `no_quote`, `quote_failed`).
+- **Price row.** `market_cap` = candle close × shares (IDR, whole rupiah; `TV_DAILY`), `free_float_pct` = float ÷ shares
+  × 100 when it lies in (0, 100]. Both are unchanged by splits, so they stay right when the history is pulled again
+  (`UPDATE_TABLE.md` part C). Written in the same upsert as the prices: a run without a value keeps the stored one (a
+  recovery never erases it), unless the close changed (a market cap belongs to its close).
+- **Share counts.** `IDX_Shares_History`: the day's `DAILY` row, and `FQ`/`FY` rows whenever TradingView's history differs
+  from the newest stored version (a split's re-basing becomes a new version). Written in a savepoint: a failure there
+  leaves the prices standing.
+- **Never fails the price run.** A quote error leaves the values NULL (`market_step` `error`).
+- **Monitoring and Telegram.** `Monitoring_Price_ALL.market_cap_symbols`, `free_float_symbols`, `market_cap_lost_list`
+  (stocks with a market cap on their previous stored session but none now); telegram-monitor adds the line
+  "Market cap: N saham • free float: M" and names only the lost stocks.
+- **History before the first daily run:** the EXEC-MCAP M3 job (`TV_FQ_HISTORY`/`TV_FY_HISTORY`).
+- Tests: `test_price_mcap.py` (no database) and `test_price_mcap_db.py` (`PRICE_TEST_POSTGRES_URL`, a scratch database).
+
 ## Candle-date and duplicate safety
 
 Universe entries classified as `index` may publish OHLC without volume. Those

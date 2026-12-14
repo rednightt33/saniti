@@ -35,10 +35,10 @@ describe('price text', () => {
   });
 });
 
-/* ERRORS M678 (UD236, the user 2026-12-14: "2A"): the decimals follow the instrument's recent prices */
+/* ERRORS M682 (UD236, the user 2026-12-14: "2A"): the decimals follow the instrument's recent prices */
 import { recentDecimals } from '../../src/data/priceFormat';
 const day = (d: string, o: number, c = o) => ({ time:d, open:o, high:Math.max(o, c), low:Math.min(o, c), close:c });
-describe('decimals from the recent prices (ERRORS M678)', () => {
+describe('decimals from the recent prices (ERRORS M682)', () => {
   const adjusted = [day('2021-01-04', 4048.7317, 4204.82738), day('2021-09-07', 3795.07622)];
   const lastYear = Array.from({ length:260 }, (_, i) => day(new Date(Date.UTC(2025, 11, 1) + i * 86400000 * 1.4).toISOString().slice(0, 10), 2800 + 10 * (i % 30)));
   it('adjusted prices with decimals years ago do not lift a whole-Rupiah share (BBRI "2,800.00")', () => {
