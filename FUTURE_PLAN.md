@@ -284,6 +284,9 @@ untuk review. Rancangan dari satu sub-agen baca-saja (Fable, effort high); belum
   fokus tanpa garis biru (bayangan lembut, aturan fokus Terminal). Untuk bangunan sebenarnya (usulan C, frame per sel):
   frame menutup seluruh halaman dan tembus pandang, area chart-nya diletakkan di selnya, toolbar-nya tak terlihat di posisi
   toolbar halaman (pop-up muncul di bawah tombol yang ditekan), dan pointer diserahkan ke frame saat di atas selnya.
+- **Masukan user 2026-12-14 (ikon):** "Sudah OK" (mockup dengan perbaikan full screen); "Saya perlu minta 10 opsi in terms of
+  icon2 ini, karna its fat and ugly". Penyebab kesan gemuk: tiap chart digambar sebagai kotak sendiri bergaris 1,5 px
+  (garis ganda di antara chart) dan pilihan aktif berupa kotak hitam penuh. 10 gaya dikirim satu HTML (register UD238).
 - **Ikut dikerjakan:** ERRORS M677 (label harga dan hitung mundur terpisah saat chart digeser ke belakang) dan M678
   (desimal harga, UD236).
 - **Jawaban user 2026-12-14 (UD235):** "2. Panel mengikuti main chart only. 3. ya 4. OK 5. ya". Panel samping dan Flow
