@@ -9023,6 +9023,11 @@ in its staleness check.
 - **Solution:** the pointers rewritten from the check's own messages (full path, the symbol's line), 25 lines; the test
   passes locally (2 of 2). It reaches `main` with the next push of `main`, which waits for the user's confirmation.
 - **Lesson:** after resolving a conflict, run the tests that read the resolved files, not only those of the code.
+- **Recurred 2026-12-14 at `cba2de41`** (run 49204580517, job screener-worker): the warm-up's two lines in
+  `apps/edge-bff/app/main.py` (UD234) moved three cited lines (`TERMINAL_ROUTES`, `SCREENER_CSP`, `screeners.routes`), and
+  the pointer test was not among the targeted tests run before the push. Fixed in the next commit (the three pointers).
+  The class stays open until a change of a cited file runs this test before a push of `main`: register UD227 (the
+  repository-wide guards before a push), asked again.
 
 ### M673 — Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag (found 2026-12-13 on `main` `4b3f1fa7`; fixed in `5386da09`, on the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only; UD232 = A)
 
