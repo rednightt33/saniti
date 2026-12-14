@@ -22225,6 +22225,43 @@ akhir dikunci sebelum penyetelan, perbaikan per kelas kesalahan (bukan per chart
 dan Tidak untuk kalibrasi kualitas. Pola di dalam pola (flag kecil di timeframe lebih kecil di dalam pullback besar)
 dicatat sebagai hubungan induk-anak antar skala dan timeframe.
 
+### Sidik jari: daftar lengkap (user 2026-12-14: "Coba research lagi, tambahkan sebanyak mungkin.")
+
+Semua dicatat per pola, dihitung dari data sampai bar yang diukur saja (saat struktur lengkap dan saat breakout); tidak
+dipakai sebagai syarat sampai terbukti membedakan Layak dari Bukan di set latihan dan dikonfirmasi di set ujian akhir.
+Rumus indikator memakai registry yang ada (`indRegistry.json`, `flowRegistry.json`, `candle-registry.json`).
+
+- **A. Geometri (mesin):** tinggi ÷ ATR, tinggi ÷ harga (tall/short, Bulkowski), lebar dalam bar dibanding median jenisnya,
+  simetri waktu dan harga, retracement ÷ tiang, kemiringan dinormalisasi, residu sentuhan, jumlah sentuhan, kecepatan
+  menyempit, jarak ke apex, kebulatan dan lama di dasar (cup), panjang dan besar tren sebelumnya, posisi di rentang 52
+  minggu (Bulkowski: yearly price range), jarak ke high/low 52 minggu, gap di bar breakout, kekuatan bar breakout (posisi
+  close dalam bar, badan ÷ rentang), jarak tembus ÷ ATR, jeda bar dari struktur lengkap ke breakout, efisiensi arah tiang.
+- **B. Volatilitas:** ATR I30, NATR I31, StdDev I32, Historical Volatility I33, ADR I34, Bollinger I27/%B I28/Bandwidth
+  I29 (tembus band, persentil lebar), Keltner I11 (squeeze: Bollinger di dalam Keltner), Donchian I10, Alpha Volatile I54.
+- **C. Tren:** SMA I01, EMA I02, WMA I03, HMA I04, KAMA I05, Alpha KAMA I58, ADX I07, Aroon I08, Supertrend I09, Parabolic
+  SAR I12, MACD I06, PPO I25, TRIX I22 (posisi harga terhadap EMA50/200, kemiringan, kekuatan ADX).
+- **D. Momentum:** RSI I13, Stoch RSI I14, Stochastic I15, Williams %R I16, ROC I17, Momentum I18, CCI I19, CMO I20, TSI
+  I21, Ultimate I23, Awesome I24, BOP I26 (divergensi antar titik pola, jenuh beli/jual di titik).
+- **E. Volume:** Volume SMA I35/EMA I36, RVOL I37, PVO I38, Volume ROC I39, OBV I40, PVT I41, VWMA I42, VWAP I43, A/D I44,
+  CMF I45, Chaikin Osc I46, MFI I47, Force Index I48, EOM I49, NVI I50, PVI I51, KVO I52, Market FI I53 (tren volume
+  selama pola dan volume bar breakout: Bulkowski mencatat breakout naik lebih baik dengan volume naik selama pola dan
+  volume breakout besar).
+- **F. Candle di titik penting:** 20 pola candle (`candles.ts`) di titik pola dan bar breakout (mis. hammer di lembah
+  kedua), Inside Bar I55, Price Action I56/I57.
+- **G. Broker dan Flow (khas EDGE; data hari H terbaca mulai H+1):** Broker Inventory FL23, Net Buy Persistence
+  FL12/FL35, Silent Accumulation FL27, Institutional vs Retail FL34, Foreign Strength FL55, Broker Strength FL56,
+  Concentration FL13-FL16/FL38, Buy VWAP dan Implied Cost FL17-FL20/FL39/FL45 (biaya broker besar dibanding neckline),
+  Block Money FL09/FL54, Activity Spike FL32/FL40, Insider FL31, Foreign × Domestic FL49/FL50, Loaders FL51.
+- **H. Konteks pasar:** tren dan rezim IHSG, kekuatan relatif sektor (Sector Analysis), breadth pasar, likuiditas
+  (nilai transaksi 20 hari), kelompok kapitalisasi (EXEC-MCAP), aksi korporasi di dekat pola (`idx_event_annotation`).
+- **I. Multi-timeframe:** pola searah di timeframe lebih besar, tren timeframe lebih besar, hubungan induk-anak.
+- **J. Baru (perlu dibuat, belum di registry):** efficiency ratio, R² regresi tiang, Hurst exponent, autokorelasi return.
+- **Hanya untuk hasil, tidak untuk deteksi:** throwback dan pullback sesudah breakout (Bulkowski: tanpa throwback hasilnya
+  lebih baik pada 97% jenis pola breakout naik).
+
+Disiplin: banyak ciri dengan sampel kecil memberi temuan palsu; per jenis pola hanya sedikit ciri yang dinaikkan,
+masing-masing dengan bukti set latihan dan konfirmasi set ujian akhir, dicatat di sini.
+
 ### Fase
 
 - **F0 — Rencana (bagian ini).** Selesai saat dicatat; menunggu jawaban CP1-CP6 dan go.
