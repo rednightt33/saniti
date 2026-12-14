@@ -509,6 +509,9 @@ function listen() {
 function noteVersion(res: Response) {
   let v: string | null = null;
   try { v = res.headers?.get?.(ENTITLEMENTS_HEADER) ?? null } catch { v = null }
+  noteVersionValue(v);
+}
+function noteVersionValue(v: string | null) {
   if (!v || v === entitlements) return;
   const first = entitlements === null; entitlements = v;
   if (!first) { clients.forEach(fn => fn()); post({ type:'entitlements', version:v }); fireVersion(v) }
@@ -569,7 +572,11 @@ export function sessionClient(fetchImpl?: typeof fetch) {
       throw new SessionError(e, accessText(e) || `EDGE answered ${res.status}.`);
     }
     noteVersion(res);
-    const d = await res.json().catch(() => ({}));
+    return accept(await res.json().catch(() => ({})));
+  })().catch(e => { p = null; throw e });
+  /** a session answer's body (`d`, GET /api/v1/auth/session) taken as this page's session: the checks of identity run on
+      it, whether this page read it or adopted its opener's (adopt below) */
+  function accept(d: any): EdgeSessionInfo {
     const owner = d?.owner_key ?? d?.access?.owner_key;
     const s: EdgeSessionInfo = { login:String(d?.login || ''), ownerKey:typeof owner === 'string' && owner ? owner : null,
       csrf:String(d?.csrf_token || ''), access:d?.access ?? null, raw:d };
@@ -596,7 +603,7 @@ export function sessionClient(fetchImpl?: typeof fetch) {
     if (!identity) identity = id;
     now = s;
     return s;
-  })().catch(e => { p = null; throw e });
+  }
 
   /** fetch with the session: a write carries X-CSRF-Token; a 403 CSRF_INVALID (or the old "Invalid CSRF token")
       reads the session again and repeats the write once; a 401 forgets the session. Network failures and session
@@ -694,7 +701,24 @@ export function sessionClient(fetchImpl?: typeof fetch) {
     /** the identity this page opened with ('' before its first session read): owner:<owner key>, else the login */
     get identity() { return identity },
     /** the shell only, on its own sign-out or sign-in: the next session read is a new identity, not a change of user */
-    forget() { invalidate(); identity = '' } };
+    forget() { invalidate(); identity = '' },
+    /** ERRORS M703 (the user's go 2026-12-14, item B): a page opened by a page of the same origin that already reads the
+        session (chart 2-4 of the multi-chart Terminal, a frame of chart 1's page) takes its opener's answer instead of
+        reading it again. `from` gives that answer's body and the entitlements version it carried, or null (a visitor: the
+        page reads its own). The checks of identity run on it as on a read of this page's own; any failure but a refusal of
+        the account falls back to this page's own read. Only before the first read. */
+    adopt(from: () => Promise<{ raw: unknown; version: string | null } | null>) {
+      if (p) return;
+      const mine: Promise<EdgeSessionInfo> = (async () => {
+        const got = await from();
+        if (!got || !got.raw || typeof got.raw !== 'object') throw new Error('no session to adopt');
+        noteVersionValue(got.version);
+        return accept(got.raw);
+      })().catch(e => { if (p === mine) p = null; if (e instanceof SessionError) throw e; return session() });
+      p = mine;
+    },
+    /** the entitlements version the last answer carried (a frame adopting this page's session takes it with it) */
+    get version() { return entitlements } };
 }
 export type SessionClient = ReturnType<typeof sessionClient>;
 

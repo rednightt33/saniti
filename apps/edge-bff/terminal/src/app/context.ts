@@ -239,6 +239,10 @@ export interface Ctx {
      would lose now (an armed drawing tool, drawings.ts): the page waits for it to end before it is built again for a new
      candle. */
   repaintTip?: () => void;
+  /** UD249 2B: the session lines of an intraday chart (app/chart.ts): shown or not, and the one way to switch them */
+  sessionLines?: { on(): boolean; set(on: boolean): void };
+  /** the legend line's own Session lines switch while several charts are shown (app/chart.ts legendSessionSwitch) */
+  legendSwitch?: HTMLElement;
   /** the real value behind a live value on its way to it (liveBar.ts, C17); the value itself otherwise */
   liveReal?: (v: number) => number;
   liveStats?: (from: number, ihsg: boolean) => void;
