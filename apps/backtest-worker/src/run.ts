@@ -126,7 +126,8 @@ function groupsOf(checked: CheckedRequest, datasets: Dataset[], skipUnpublished:
   const tf = checked.timeframe, own = isIntradayTf(tf) ? { timeframe: tf } : {};
   return [{ tickers: [INDEX_TICKER], datasets: ['price'], ...own },
     { tickers: checked.tickers, datasets, skipUnpublished, brokerColumns: checked.columns, ...own },
-    ...(isIntradayTf(tf) ? checked.frames.map(f => ({ tickers: [INDEX_TICKER, ...checked.tickers], datasets: [], timeframe: f.timeframe, frame: true, skipUnpublished: true })) : [])];
+    // EXEC-ALPHA-SMI-MTF: a daily run loads the frames its formulas' timeframe parameters name (the stocks' only)
+    ...checked.frames.map(f => ({ tickers: isIntradayTf(tf) ? [INDEX_TICKER, ...checked.tickers] : checked.tickers, datasets: [] as Dataset[], timeframe: f.timeframe, frame: true, skipUnpublished: true }))];
 }
 /** The market data of what was loaded: a daily request's as it always was; an intraday request's on its bars (IHSG's
     as the calendar and the benchmark, with its daily and higher bars as ihsg_frames), each stock with its daily bars
@@ -153,6 +154,7 @@ function marketOf(loaded: Loaded, checked: CheckedRequest, classification: Recor
     const d: TickerData = { prices: intraday ? own(t) : t.prices!, corporate_actions: t.corporate_actions ?? [], ...(t.flow ? { flow: t.flow } : {}),
       ...(t.broker_columns ? { broker: t.broker_columns } : {}), ...(t.broker_basis ? { basis: t.broker_basis } : {}) };
     if (intraday) { d.daily = t.prices!; d.frames = higher(t.ticker) }
+    else if (checked.frames.length) d.frames = higher(t.ticker);   // EXEC-ALPHA-SMI-MTF: read by the formulas only
     market.tickers[t.ticker] = d;
   }
   return { market, stocks };

@@ -35,7 +35,7 @@ import { timeframesOver } from '../../edge-bff/backtest/src/core/tflimit.ts';
 import type { TfPlace } from '../../edge-bff/backtest/src/core/tflimit.ts';
 import type { Condition as CoreCondition, FlowCondition } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { lineOf, portfolioTickers, validateRun } from '../../edge-bff/backtest/src/core/engine.ts';
-import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
+import { ValidationError, indicatorTimeframes } from '../../edge-bff/backtest/src/core/registry.ts';
 import { RANK_ITEM, byTicker, isIsoDate, requestConditions } from '../../edge-bff/backtest/src/core/signals.ts';
 import { LEGACY } from '../../edge-bff/backtest/src/core/catalog.ts';
 import type { ActiveCondition } from '../../edge-bff/backtest/src/core/signals.ts';
@@ -316,6 +316,14 @@ function timeframesOf(tf: unknown, list: readonly Listed[], allow: Allow, maxTim
     const t = conditionTimeframe(cond, base, field);
     read.push({ timeframe: t, place: field, id: (cond as { id?: string }).id });
     if (t !== base && t !== DAILY && !frames.has(t)) frames.set(t, `${field}.timeframe`);
+    /* EXEC-ALPHA-SMI-MTF (UD246, UD251 A): the timeframes an indicator's parameters name are loaded (lower ones too: the
+       formula reads their last bar inside each bar) and counted in the plan's limit like a condition's */
+    for (const x of indicatorTimeframes(cond, field)) {
+      if (!isTimeframe(x.timeframe)) continue;                 // the parameter's own check names it (resolveParams)
+      if (isIntradayTf(x.timeframe)) requireItem(allow, 'timeframe', x.timeframe, x.place);
+      read.push({ timeframe: x.timeframe, place: x.place, id: (cond as { id?: string }).id });
+      if (x.timeframe !== base && x.timeframe !== DAILY && !frames.has(x.timeframe)) frames.set(x.timeframe, x.place);
+    }
   }
   const over = timeframesOver(base, read, maxTimeframes, 'backtest');
   if (over) throw invalid('LIMIT_EXCEEDED', over.field, over.message, over.details);

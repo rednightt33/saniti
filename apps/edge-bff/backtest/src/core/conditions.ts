@@ -15,10 +15,10 @@ import type { Bars, Num, Out, Params } from '../../../terminal/src/calc/indicato
 import type { FlowData } from './flow.ts';
 import type { BasisAction, BrokerColumns } from './datafile.ts';
 import { brokerNet, rollingSum, top5Accumulation } from './flow.ts';
-import { ValidationError, indicator, resolveParams } from './registry.ts';
+import { ValidationError, indicator, readsTimeframes, resolveParams } from './registry.ts';
 import { projectSignal } from './frames.ts';
 import type { Frames } from './frames.ts';
-import { DAILY, atLeast, isTimeframe } from './timekey.ts';
+import { DAILY, afterSession, atLeast, isTimeframe } from './timekey.ts';
 import lagDoc from './compare-lag.json' with { type: 'json' };
 
 export type Op = 'gt' | 'lt' | 'crosses_above' | 'crosses_below';
@@ -47,6 +47,9 @@ export interface CalcMeta {
       and on a frame's own Calc. A condition of another timeframe is computed on that frame and put on these bars as of
       (conditionSeries). */
   frames?: Frames;
+  /** EXEC-ALPHA-SMI-MTF: a daily run's other timeframes of the ticker, for the formulas that read them only (Calc
+      withFrames); `frames` stays the intraday run's mark */
+  readFrames?: Frames;
 }
 /** What the grammar noted while it read the ticker's broker data (EXEC-BACKTEST-REVAMP P3; the engine turns it into the
     run's FLOW_* warnings for the period and the trades' flags): the most sessions a Flow series read before its bar
@@ -104,8 +107,22 @@ export class Calc {
   out(key: string, params: Params): Out {
     const id = key + JSON.stringify(params);
     let o = this.memo.get(id);
-    if (!o) { o = F[key](this.bars, params); this.memo.set(id, o) }
+    if (!o) { const tfs = readsTimeframes(key, params); o = F[key](tfs.length ? this.withFrames(tfs) : this.bars, params); this.memo.set(id, o) }
     return o;
+  }
+  /** EXEC-ALPHA-SMI-MTF (UD246, UD249 A, UD250 A): the bars of a formula that reads other timeframes, with `mtf`
+      (terminal calc/mtf.ts): this Calc's timeframe, when each bar's close is known and each named timeframe's bars, from
+      the frames the run loaded (frames.ts; a timeframe not loaded or not published has none and gives no value). A Calc
+      without frames is daily, its closes known after each session. The formula puts each value on these bars as of their
+      close, the rule of frames.ts (backtest-worker tests/mtf_align.test.ts). */
+  withFrames(tfs: readonly string[]): Bars {
+    const fr = this.meta.frames ?? this.meta.readFrames, dates = this.meta.dates ?? [], base = fr?.base ?? DAILY, frames: Record<string, unknown> = {};
+    for (const tf of tfs) {
+      if (tf === base) continue;
+      const c = fr?.calc(tf);
+      if (c && c.meta.dates) frames[tf] = { T: c.meta.dates, O: c.bars.O, H: c.bars.H, L: c.bars.L, C: c.bars.C };
+    }
+    return { ...this.bars, T: dates as string[], mtf: { base, close: fr?.close ?? dates.map(afterSession), ends: fr?.ends, frames } } as Bars;
   }
   flowSeries(key: string, make: () => Float64Array): Float64Array {
     let s = this.flowMemo.get(key);
