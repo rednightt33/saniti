@@ -8995,7 +8995,7 @@ in its staleness check.
 - **Recurred the same day (CI run 49289604041, job 151653267194, push `4e810c0c`):** EXEC-ALPHA-SMI-MTF F2 added lines to
   `backtest/src/core/engine.ts` and `conditions.ts`, and three pointers moved (`engine.ts:270` ADJUSTED_HISTORY_BOUNDARY,
   `conditions.ts:274-278` FLOW, `conditions.ts:394` WINDOW_BARS); again only the backtest-worker suite had been run.
-  Fixed in `POINTERS_COMMIT` (276, 291-295, 411); the whole screener-worker suite run (177 of 179: the two heap-limit
+  Fixed in `77301e41` (276, 291-295, 411); the whole screener-worker suite run (177 of 179: the two heap-limit
   tests that fail in this container, as on main). Lesson kept for this session: after any edit of a file the guide
   cites (the Backtest core, the Screener core and generator), the screener-worker suite runs before the push.
 - **Status:** fixed on the branch, not deployed, tested by its author only.
