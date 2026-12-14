@@ -21576,3 +21576,38 @@ It covers the three steps asked: (1) push `main` (edge-bff beta, screener-worker
 fixed-income-price-cron); (2) uploads of terminal-api, terminal-publisher, idx-intraday-cron, stockbit-updater and
 postgres-memory-cron; (3) broker-pnl-worker: a 1 GB volume at `/cache`, `BROKER_PNL_CACHE_DIR=/cache`,
 `BROKER_PNL_CACHE_DIR_BYTES=400000000`, `BROKER_PNL_DOWNLOAD_CONCURRENCY=16`, and its upload.
+
+## EXEC-ALPHA-STOCHASTIC — indikator baru dari Pine untuk Terminal, Screener dan Backtest (lab di beta; permintaan 2026-12-14; batch indikator, dibangun setelah semua Pine diterima)
+
+**Permintaan user 2026-12-14 (verbatim):**
+- "Baca agents MD.. Kita akan buat indikator baru yang bisa dipakai di terminal screener dan backtest. Once ready I'll
+  send in form of pine scripts."
+- Indikator 1 (lampiran: Pine "Nic- Oscilator WT1 V5" dan screenshot daftar alert TradingView): "Nama indikatornya Alpha
+  Stochastic. Screener dan backtest seperti terlampir tapi WT1 di ganti jadi Stochastic. Tapi di tambah time... jadi
+  kalau happen misalkan 5 sessions sblmnya. This indicator 1"
+- Jawaban atas klarifikasi (2026-12-14, dengan screenshot tab Inputs): "1. leave as is saja as WT1 atau WT2 / 2. C /
+  3. B / parameter di terminal, screener dan backtest harus include ini seperti di SS. Kalau paham asya lanjut ke next
+  indicator."
+
+**Tahap:** `lab` (INDICATOR_BETA_TO_LIVE.md Part A): hanya admin di beta; live tidak melihatnya; ke live hanya atas
+permintaan user (Part B). Deploy beta dengan konfirmasi user (AGENTS.md "Deploys"). Indikator berikutnya yang dikirim
+user masuk batch yang sama (satu commit lab, satu deploy beta; "Many indicators at once").
+
+**Indikator 1 (id I63 bila tetap id bebas berikutnya saat dibangun):** Alpha Stochastic, panel. Port persis Pine
+"Nic- Oscilator WT1 V5" (WaveTrend, kausal): esa = EMA(close, 5×Tuner); d = EMA(|close − esa|, 5×Tuner);
+ci = (close − esa) ÷ (0,015 × d); WT1 = EMA(ci, 10×Tuner); WT2 = SMA(WT1, 3); garis tengah = (OB + OS) ÷ 2; garis OB,
+OS, tengah, nol. Warna WT1 (ungu, kuning, biru, merah, aqua) dan WT2 sesuai Pine, hanya tampilan.
+
+- Nama garis: WT1 dan WT2 tetap (jawaban 1: "leave as is").
+- Parameter di Terminal, Screener dan Backtest sama dengan tab Inputs Pine: Show PullBack Signals (bawaan aktif),
+  PullBack Tuner 2-30 (bawaan 5), Overbought Level 0..100 (60), Oversold Level -100..0 (-60).
+- Kondisi Screener dan Backtest: 11 alert Pine, masing-masing dengan "dalam N sesi terakhir". Cross OB/OS dan cross
+  WT1-WT2 di zona: persis Pine (dua arah) plus pilihan per arah, naik dan turun (jawaban 3: B). Kondisi keadaan
+  (Currently OB / OS / OB or OS): "pernah dalam N sesi terakhir" dan "terus-menerus selama N sesi" sebagai dua pilihan
+  (jawaban 2: C).
+
+**Terbuka:** Show PullBack Signals tidak dipakai oleh kode Pine yang dikirim (tidak ada sinyal pullback yang
+digambar); ditanyakan ke user 2026-12-14 apakah ada kode sinyal pullback yang belum ikut. Asumsi lain (berlaku bila user
+tidak keberatan): nilai kosong bila d = 0 (harga datar); warna tidak menjadi kondisi Screener.
+
+**Status 2026-12-14:** definisi indikator 1 disepakati; belum dibangun (menunggu Pine berikutnya untuk satu batch).
