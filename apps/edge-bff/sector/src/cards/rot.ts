@@ -5,7 +5,7 @@ import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, H3, SEG, esc, footNow, footSet, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
 import { SEL_SECTOR } from './ov.ts';
-import { axisTicks, plotClip, putSvg, scatter } from '../scat.ts';
+import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
 
@@ -43,15 +43,6 @@ function multi(c: Ctx, nm: string, add: boolean) {
   if (s.has(nm)) S.pin = nm; else if (!s.size && S.pin === nm) S.pin = null;
   c.redraw();
 }
-const smooth = (P: number[][]) => {
-  if (P.length < 3) return P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-  let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
-  for (let i = 0; i < P.length - 1; i++) {
-    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2, k = 12;
-    d += `C${(p1[0] + (p2[0] - p0[0]) / k).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / k).toFixed(1)},${(p2[0] - (p3[0] - p1[0]) / k).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / k).toFixed(1)},${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-  }
-  return d;
-};
 
 /* ===================== the rotation map (logic.js L378-421, timeline L443-462, IHSG strip L466-485) ===================== */
 export const rotA: Card = {
@@ -85,53 +76,67 @@ export const rotA: Card = {
       scatter(box, { id: 'rot' + (c.win ? ':w' : ''), key: `${K}|${TW}|${T.map(t => t.nm + ':' + t.p.map(p => p[0] + ',' + p[1]).join(' ')).join(';')}`, F, plot: { L, R, T: Tp, B }, xBase: B + 16,
         fx: v => v.toFixed(2), fy: v => v.toFixed(2), sel: () => { const t = T.find(q => q.nm === S.pin); if (!t || sel.length) return null; const l = LST(t); return { x: l[0], y: l[1] } }, draw: (z, full) => {
       const X = (v: number) => L + ((v - z.x0) / (z.x1 - z.x0)) * (R - L), Y = (v: number) => B - ((v - z.y0) / (z.y1 - z.y0)) * (B - Tp);
-      const cx = Math.max(L, Math.min(R, X(100))), cy = Math.max(Tp, Math.min(B, Y(100))), clip = plotClip({ L, R, T: Tp, B });
       const qOf = (x: number, y: number): M.Quad => (x >= 100 ? (y >= 100 ? 'Leading' : 'Weakening') : y >= 100 ? 'Improving' : 'Lagging'), named = new Set<string>();
-      const corners = ([[z.x1, z.y1, R - 8, Tp + 16, 'end', full], [z.x1, z.y0, R - 8, B - 8, 'end', true], [z.x0, z.y0, L + 8, B - 8, 'start', true], [z.x0, z.y1, L + 8, Tp + 16, 'start', true]] as [number, number, number, number, string, boolean][])
+      const corners = ([[z.x1, z.y1, R - 8, Tp + 16, 'end', full], [z.x1, z.y0, R - 8, B - 8, 'end', true], [z.x0, z.y0, L + 8, B - 8, 'start', true], [z.x0, z.y1, L + 8, Tp + 16, 'start', true]] as [number, number, number, number, 'start' | 'end', boolean][])
         .map(([vx, vy, x, y, an, ok]) => ({ t: qOf(vx, vy), x, y, an, ok })).filter(q => q.ok && !named.has(q.t) && named.add(q.t));
       const fmt = (st: number) => (v: number) => v.toFixed(st ? Math.max(1, stepDecimals(st)) : 1);
       const xt = full ? { v: Wd < 420 ? [100 - dx * 0.5, 100, 100 + dx * 0.5] : [100 - dx * 0.66, 100 - dx * 0.33, 100, 100 + dx * 0.33, 100 + dx * 0.66], f: fmt(0) } : (w => ({ v: w.out, f: fmt(w.st) }))(winTicks(z.x0, z.x1, Wd < 420 ? 3 : 4));
       const yt = full ? { v: [100 - dy * 0.66, 100, 100 + dy * 0.66], f: fmt(0) } : (w => ({ v: w.out, f: fmt(w.st) }))(winTicks(z.y0, z.y1, 3));
-      let o = clip.defs + `<rect x="${cx}" y="${Tp}" width="${R - cx}" height="${cy - Tp}" fill="${QB.Leading}"/><rect x="${cx}" y="${cy}" width="${R - cx}" height="${B - cy}" fill="${QB.Weakening}"/><rect x="${L}" y="${cy}" width="${cx - L}" height="${B - cy}" fill="${QB.Lagging}"/><rect x="${L}" y="${Tp}" width="${cx - L}" height="${cy - Tp}" fill="${QB.Improving}"/>`
-        + (X(100) >= L && X(100) <= R ? `<line x1="${cx}" x2="${cx}" y1="${Tp}" y2="${B}" stroke="var(--chart-base)"/>` : '') + (Y(100) >= Tp && Y(100) <= B ? `<line x1="${L}" x2="${R}" y1="${cy}" y2="${cy}" stroke="var(--chart-base)"/>` : '')
-        + corners.map(({ t, x, y, an }) => `<text class="qn" x="${x}" y="${y}" text-anchor="${an}" fill="${QT[t]}">${esc(W.quad[t].toUpperCase())}</text>`).join('')
-        + xt.v.map(v => `<text class="ax" data-ax="x" x="${X(v)}" y="${B + 16}" text-anchor="middle">${xt.f(v)}</text>`).join('')
-        + yt.v.map(v => `<text class="ax" data-ax="yl" x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${yt.f(v)}</text>`).join('')
-        + `<text class="ax t" x="${(L + R) / 2}" y="${Hh - 6}" text-anchor="middle">${esc(W.rot.xAxis)} →</text><text class="ax t" transform="translate(13,${(Tp + B) / 2}) rotate(-90)" text-anchor="middle">${esc(W.rot.yAxis)} →</text>`;
       const op = TW > 4 ? 0.3 : 0.6, lk = !!S.pin && !sel.length;
-      o += `<g clip-path="${clip.ref}">`;
-      T.forEach(t => {
-        const pk = t.nm === S.pin && !sel.length, q = t.q as M.Quad, col = pk ? 'var(--text)' : QC[q] || 'var(--text-3)', P = t.p.map(p => [X(p[0]), Y(p[1])]);
-        o += `<g class="tl${pk ? ' pk' : ''}${sel.includes(t.nm) ? ' on2' : ''}" data-n="${esc(t.nm)}" style="--op:${pk ? 1 : op}"><path d="${smooth(P)}" fill="none" stroke="${col}" stroke-width="${pk ? 2.2 : 1.6}" stroke-linecap="round"/>`
-          + t.p.slice(0, -1).map((p, j) => `<circle cx="${P[j][0].toFixed(1)}" cy="${P[j][1].toFixed(1)}" r="${pk ? 2.4 : 2}" fill="${col}" data-tip="${esc(`<b>${esc(D.short(t.nm))}</b> · ${esc(W.rot.weekEnding(dl(p[2])))}<br>${esc(W.quad[Kc.q[t.nm][p[2]] as M.Quad] || '—')}<br>${esc(W.rot.reading(p[0], p[1]))}`)}"/>`).join('') + '</g>';
-      });
       const inWin = (t: typeof T[0]) => LST(t)[0] >= z.x0 - 1e-9 && LST(t)[0] <= z.x1 + 1e-9 && LST(t)[1] >= z.y0 - 1e-9 && LST(t)[1] <= z.y1 + 1e-9;
-      const heads = T.filter(inWin).map(t => ({ ...t, x: X(LST(t)[0]), y: Y(LST(t)[1]) })), placed: any[] = [], hidden: string[] = [], hit = (p: any, q: any) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b;
-      const labs = heads.map(h => {
-        const w = textW(D.short(h.nm), '600 11px Inter, sans-serif') + 4, hh = 13;
-        for (const [l, t] of [[h.x + 8, h.y - hh / 2], [h.x - 8 - w, h.y - hh / 2], [h.x - w / 2, h.y - 9 - hh], [h.x - w / 2, h.y + 9], [h.x + 7, h.y - 7 - hh], [h.x + 7, h.y + 7], [h.x - 7 - w, h.y - 7 - hh], [h.x - 7 - w, h.y + 7]]) {
-          const r = { l, t, r: l + w, b: t + hh };
-          if (l < L || r.r > R || t < Tp || r.b > B) continue;
-          if (placed.some(p => hit(p, r)) || heads.some(q => hit({ l: q.x - 6, r: q.x + 6, t: q.y - 6, b: q.y + 6 }, r))) continue;
-          placed.push(r); return { h, r };
-        }
-        hidden.push(h.nm); return { h, r: null as any };
-      });
-      heads.forEach(h => {
-        const pk = h.nm === S.pin, q = h.q as M.Quad;
-        o += `<g class="pt${pk ? ' pk' : ''}${sel.includes(h.nm) ? ' on2' : ''}" data-n="${esc(h.nm)}" role="button" tabindex="0" aria-label="${esc(h.nm)}" data-tip="${esc(`<b>${esc(h.nm)}</b> · ${esc(W.quad[q] || '—')}<br>${esc(W.rot.reading(LST(h)[0], LST(h)[1]))}<br><span class="muted">${esc(W.rot.clickPin)}</span>`)}">${pk ? `<circle class="hal" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="16" fill="${QC[q]}" fill-opacity=".18"/>` : ''}<circle class="v" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="${pk ? 9 : 5.5}" fill="${QC[q] || 'var(--text-3)'}" stroke="var(--surface)" stroke-width="1.5"/></g>`;
-      });
-      labs.forEach(({ h, r }) => { if (r) o += `<text data-n="${esc(h.nm)}" class="lb${h.nm === S.pin ? ' b' : ''}${sel.includes(h.nm) ? ' on2' : ''}" x="${(r.l + 2).toFixed(1)}" y="${(r.t + 10).toFixed(1)}">${esc(D.short(h.nm))}</text>` });
-      putSvg(box, `<svg width="${Wd}" height="${Hh}" role="img" aria-label="${esc(W.rot.aria)}">${o}</g></svg>`);
+      const heads = T.filter(inWin).map(t => ({ ...t, x: X(LST(t)[0]), y: Y(LST(t)[1]) }));
+      /* EXEC-SMOOTH-SCATTER: the svg keeps the targets (each trail's weekly points with their hints, each head with its role,
+         name, hint and keys), transparent; the canvas draws */
+      let o = '';
+      T.forEach(t => { o += `<g class="tl" data-n="${esc(t.nm)}">` + t.p.slice(0, -1).map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="4" fill="transparent" data-tip="${esc(`<b>${esc(D.short(t.nm))}</b> · ${esc(W.rot.weekEnding(dl(p[2])))}<br>${esc(W.quad[Kc.q[t.nm][p[2]] as M.Quad] || '—')}<br>${esc(W.rot.reading(p[0], p[1]))}`)}"/>`).join('') + '</g>' });
+      heads.forEach(h => { const pk = h.nm === S.pin, q = h.q as M.Quad;
+        o += `<g class="pt${pk ? ' pk' : ''}${sel.includes(h.nm) ? ' on2' : ''}" data-n="${esc(h.nm)}" role="button" tabindex="0" aria-label="${esc(h.nm)}" data-tip="${esc(`<b>${esc(h.nm)}</b> · ${esc(W.quad[q] || '—')}<br>${esc(W.rot.reading(LST(h)[0], LST(h)[1]))}<br><span class="muted">${esc(W.rot.clickPin)}</span>`)}"><circle class="v" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="${pk ? 10 : 8}" fill="transparent"/></g>` });
+      putSvg(box, `<svg width="${Wd}" height="${Hh}" role="img" aria-label="${esc(W.rot.aria)}">${o}</svg>`);
       box.classList.toggle('lk', lk); box.classList.toggle('sl', sel.length > 0);
-      footSet(el, W.rot.foot(hidden.length > 0) + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
+      const ink = (k: Ink) => {
+        const cx = Math.max(L, Math.min(R, X(100))), cy = Math.max(Tp, Math.min(B, Y(100)));
+        k.rect(cx, Tp, R - cx, cy - Tp, { fill: QB.Leading }); k.rect(cx, cy, R - cx, B - cy, { fill: QB.Weakening }); k.rect(L, cy, cx - L, B - cy, { fill: QB.Lagging }); k.rect(L, Tp, cx - L, cy - Tp, { fill: QB.Improving });
+        if (X(100) >= L && X(100) <= R) k.line(cx, Tp, cx, B, { c: 'var(--chart-base)' });
+        if (Y(100) >= Tp && Y(100) <= B) k.line(L, cy, R, cy, { c: 'var(--chart-base)' });
+        corners.forEach(({ t, x, y, an }) => k.text(W.quad[t].toUpperCase(), x, y, { a: an, font: '700 10.5px', ls: 0.63, c: QT[t], tag: 'qn' }));
+        k.axis('x', { ticks: xt.v, fmt: xt.f, at: B + 16 });
+        k.axis('y', { ticks: yt.v, fmt: yt.f, at: L - 6 });
+        k.text(`${W.rot.xAxis} →`, (L + R) / 2, Hh - 6, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
+        k.vtext(`${W.rot.yAxis} →`, 13, (Tp + B) / 2, { font: '700 11.5px', c: 'var(--text)' });
+        const hot = box.dataset.hot;
+        const tOp = (nm: string) => { const pk = nm === S.pin && !sel.length; return sel.length ? (sel.includes(nm) ? 1 : 0.1) : hot ? (nm === hot ? 1 : lk && !pk ? 0.12 : 0.1) : lk ? (pk ? 1 : 0.12) : pk ? 1 : op };
+        const pOp = (nm: string) => (sel.length ? (sel.includes(nm) ? 1 : 0.25) : lk ? (nm === S.pin ? 1 : 0.25) : 1);
+        const lOp = (nm: string) => (sel.length ? (sel.includes(nm) ? 1 : 0.3) : lk ? (nm === S.pin ? 1 : 0.3) : 1);
+        k.clip(() => {
+          T.forEach(t => {
+            const pk = t.nm === S.pin && !sel.length, q = t.q as M.Quad, col = pk ? 'var(--text)' : QC[q] || 'var(--text-3)', P = t.p.map(p => [X(p[0]), Y(p[1])] as [number, number]), a = tOp(t.nm);
+            k.poly(P, { c: col, w: pk ? 2.2 : 1.6, op: a, smooth: 12 });
+            P.slice(0, -1).forEach(([x, y]) => k.dot(x, y, pk ? 2.4 : 2, { fill: col, op: a }));
+          });
+          // the labels: eight places by each head, clear of the other labels and heads
+          type Bx = { l: number; t: number; r: number; b: number };
+          const placed: Bx[] = [], hidden: string[] = [], hit = (p: Bx, q: Bx) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b;
+          const labs = heads.map(h => {
+            const w = k.textW(D.short(h.nm), '600 11px') + 4, hh = 13, e = k.r(5.5) - 5.5;
+            for (const [l, t] of [[h.x + 8 + e, h.y - hh / 2], [h.x - 8 - e - w, h.y - hh / 2], [h.x - w / 2, h.y - 9 - e - hh], [h.x - w / 2, h.y + 9 + e], [h.x + 7 + e, h.y - 7 - e - hh], [h.x + 7 + e, h.y + 7 + e], [h.x - 7 - e - w, h.y - 7 - e - hh], [h.x - 7 - e - w, h.y + 7 + e]]) {
+              const bx: Bx = { l, t, r: l + w, b: t + hh };
+              if (l < L || bx.r > R || t < Tp || bx.b > B) continue;
+              if (placed.some(p => hit(p, bx)) || heads.some(q => hit({ l: q.x - 6 - e, r: q.x + 6 + e, t: q.y - 6 - e, b: q.y + 6 + e }, bx))) continue;
+              placed.push(bx); return { h, bx };
+            }
+            hidden.push(h.nm); return { h, bx: null as Bx | null };
+          });
+          heads.forEach(h => { const pk = h.nm === S.pin, q = h.q as M.Quad; k.dot(h.x, h.y, k.r(pk ? 9 : 5.5), { fill: QC[q] || 'var(--text-3)', op: pOp(h.nm), stroke: 'var(--surface)', sw: 1.5, n: h.nm, tag: pk ? 'pt pk' : 'pt' }) });
+          labs.forEach(({ h, bx }) => { if (bx) k.text(D.short(h.nm), bx.l + 2, bx.t + 10, { font: h.nm === S.pin ? '700 11px' : '600 11px', c: 'var(--text)', halo: 3, op: lOp(h.nm), tag: 'lb' }) });
+          footSet(el, W.rot.foot(hidden.length > 0) + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
+        });
+      };
       $$('.pt', box).forEach(g => {
         g.onclick = () => pick(c, g.dataset.n as string);
         g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(c, g.dataset.n as string) } };
-        g.onmouseenter = () => { box.classList.add('hv'); $$('.tl', box).forEach(t => t.classList.toggle('on', t.dataset.n === g.dataset.n)) };
-        g.onmouseleave = () => { box.classList.remove('hv'); $$('.tl.on', box).forEach(t => t.classList.remove('on')) };
       });
-      return heads.map(h => [h.x, h.y] as [number, number]);
+      hotWire(box, '.pt');
+      return { dots: heads.map(h => [h.x, h.y] as [number, number]), ink };
       } });
     });
   },
@@ -446,36 +451,52 @@ export const rotC: Card = {
         Tp = T + pad; Bp = B - pad; cy = Y(0);
         QN = QDEF.map(([t, right, upper]) => { const x = right ? R - 4 : L + 4, y = upper ? T + 11 : B - 3, an = right ? 'end' : 'start'; return { t, x, y, an, box: nameBox(t, x, y, an), h: 0 } });
       }
-      let o = `<line x1="${cx}" x2="${cx}" y1="${Tp}" y2="${Bp}" stroke="var(--chart-base)"/><line x1="${L}" x2="${R}" y1="${cy}" y2="${cy}" stroke="var(--chart-base)"/>`
-        + (xtk => xtk.v.filter(v => X(v) > L + 14 && X(v) < R - 18).map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${B}" y2="${B + 4}" stroke="var(--border-2)"/><text class="ax" data-ax="x" x="${X(v)}" y="${B + 18}" text-anchor="middle">${xtk.f(v)}</text>`).join(''))(axisTicks(x0, x1, Wd < 420 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 420 ? 3 : 6))) + `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--border)"/>`
-        + (ytk => ytk.v.map(v => `<text class="ax" data-ax="yl" x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${ytk.f(v)}</text>`).join(''))(axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 4)))
-        + `<text class="ax t" x="${(L + R) / 2}" y="${B + 36}" text-anchor="middle">${esc(W.rotC.xAxis(bn))} →</text><text class="ax t" transform="translate(13,${(T + B) / 2}) rotate(-90)" text-anchor="middle">${esc(W.rotC.yAxis(bn))} →</text>`;
-      const out = (s: typeof st[0]) => s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1, clip = plotClip({ L, R, T, B });
-      if (!full) o = clip.defs + o + `<g clip-path="${clip.ref}">`;
-      [...vis].sort((p, q) => (q.w ?? 0) - (p.w ?? 0)).forEach(s => {
+      const out = (s: typeof st[0]) => s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1;
+      const xtk = axisTicks(x0, x1, Wd < 420 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 420 ? 3 : 6)), ytk = axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 4));
+      const byW = [...vis].sort((p, q) => (q.w ?? 0) - (p.w ?? 0));
+      /* EXEC-SMOOTH-SCATTER: the svg keeps each stock as a transparent target (its role, name, hint and keys); the canvas draws */
+      let o = '';
+      byW.forEach(s => {
         const ob = out(s);
         const tip = `<b>${esc(s.t)}</b> · ${esc(W.quad[s.q])}<br>${esc(s.n || '')}<br>1M ${M.pct(s.r1m)} · ${esc(W.vs(bn))} ${M.pp(s.x)}<br>5D ${M.pct(s.r5d)} · ${esc(W.vs(bn))} ${M.pp(s.y)}<br>${esc(W.cap(D.weightLabel))} ${esc(M.weightText(D.weightBasis, s.w))}${ob ? `<br><span class="muted">${esc(W.rotC.beyond)}</span>` : ''}`;
-        // a dot beyond the axis range is drawn hollow at the edge (defect: outliers clamped without a marker)
-        o += `<g class="dt${s.t === S.rqT ? ' on' : ''}" data-t="${esc(s.t)}" role="button" tabindex="0" aria-label="${esc(s.t)}" data-tip="${esc(tip)}"><circle class="v" cx="${X(s.x).toFixed(1)}" cy="${Y(s.y).toFixed(1)}" r="${rr(s).toFixed(1)}" ${ob ? `fill="var(--surface)" stroke="${s.y >= 0 ? 'var(--up)' : 'var(--down)'}" stroke-width="1.6"` : `fill="${s.y >= 0 ? 'var(--up)' : 'var(--down)'}" fill-opacity=".88" stroke="var(--surface)" stroke-width="1"`}/></g>`;
+        o += `<g class="dt${s.t === S.rqT ? ' on' : ''}" data-t="${esc(s.t)}" role="button" tabindex="0" aria-label="${esc(s.t)}" data-tip="${esc(tip)}"><circle class="v" cx="${X(s.x).toFixed(1)}" cy="${Y(s.y).toFixed(1)}" r="${Math.max(6, rr(s) + 1).toFixed(1)}" fill="transparent"/></g>`;
       });
-      // the quadrant names are drawn over the dots with a halo, and the stock names keep clear of them
-      o += QN.map(q => `<text class="qn" x="${q.x}" y="${q.y}" text-anchor="${q.an}">${esc(W.quad[q.t].toUpperCase())}</text>`).join('');
-      const boxes: any[] = QN.map(q => q.box);
-      [...vis].sort((p, q) => (q.w ?? 0) - (p.w ?? 0)).slice(0, 8).filter(s => s.t !== S.rqT).forEach(s => {
-        const x = X(s.x), y = Y(s.y), r = rr(s), w = textW(s.t, '600 11px Inter, sans-serif') + 4, h = 13;
-        for (const [dx, dy] of [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 2 - h], [-w / 2, r + 2], [r + 2, -r - h], [r + 2, r], [-r - 2 - w, -r - h], [-r - 2 - w, r]]) {
-          const b = { l: x + dx, t: y + dy, r: x + dx + w, b: y + dy + h };
-          // a name keeps 3 px from another name or a quadrant's name, its halo included (check 2 RP2-2: HEAL and SIDO touched)
-          if (b.l < L || b.r > R || b.t < T || b.b > B || boxes.some(o2 => b.l < o2.r + 3 && o2.l < b.r + 3 && b.t < o2.b + 2 && o2.t < b.b + 2)) continue;
-          boxes.push(b); o += `<text class="lb" x="${(b.l + 2).toFixed(1)}" y="${(b.t + 10).toFixed(1)}">${esc(s.t)}</text>`; return;
-        }
-      });
-      const hs = S.rqT ? vis.find(s => s.t === S.rqT) : null;
-      if (hs) {
-        const x = X(hs.x), y = Y(hs.y), r = rr(hs) + 3, col = hs.y >= 0 ? 'var(--up)' : 'var(--down)', lw = textW(hs.t, '700 12px Inter, sans-serif'), lft = x + r + 10 + lw > R;
-        o += `<circle cx="${x}" cy="${y}" r="${r + 7}" fill="${col}" fill-opacity=".18" pointer-events="none"/><circle class="dts" pointer-events="none" cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="var(--surface)" stroke-width="1.2"/><text class="lb b" pointer-events="none" text-anchor="${lft ? 'end' : 'start'}" x="${lft ? x - r - 10 : x + r + 10}" y="${y + 4}">${esc(hs.t)}</text>`;
-      }
-      putSvg(box, `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.rotC.aria(D.short(nm)))}">${o}${full ? '' : '</g>'}</svg>`);
+      putSvg(box, `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.rotC.aria(D.short(nm)))}">${o}</svg>`);
+      const ink = (k: Ink) => {
+        k.line(cx, Tp, cx, Bp, { c: 'var(--chart-base)' }); k.line(L, cy, R, cy, { c: 'var(--chart-base)' });
+        k.axis('x', { ticks: xtk.v, fmt: xtk.f, at: B + 18, mark: [4, 'var(--border-2)'], keep: px => px > L + 14 && px < R - 18 });
+        k.line(L, B + 0.5, R, B + 0.5, { c: 'var(--border)' });
+        k.axis('y', { ticks: ytk.v, fmt: ytk.f, at: L - 6 });
+        k.text(`${W.rotC.xAxis(bn)} →`, (L + R) / 2, B + 36, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
+        k.vtext(`${W.rotC.yAxis(bn)} →`, 13, (T + B) / 2, { font: '700 11.5px', c: 'var(--text)' });
+        const body = () => {
+          // a dot beyond the axis range is drawn hollow at the edge (defect: outliers clamped without a marker)
+          byW.forEach(s => {
+            const col = s.y >= 0 ? 'var(--up)' : 'var(--down)', r = k.r(rr(s));
+            if (out(s)) k.dot(X(s.x), Y(s.y), r, { fill: 'var(--surface)', stroke: col, sw: 1.6, n: s.t, tag: 'dt' });
+            else k.dot(X(s.x), Y(s.y), r, { fill: col, op: 0.88, stroke: 'var(--surface)', sw: 1, sop: 1, n: s.t, tag: 'dt' });
+          });
+          // the quadrant names are drawn over the dots with a halo, and the stock names keep clear of them
+          QN.forEach(q => k.text(W.quad[q.t].toUpperCase(), q.x, q.y, { a: q.an as 'start' | 'end', font: '600 10.5px', ls: 0.4, c: 'var(--text-3)', halo: 4, tag: 'qn' }));
+          const boxes: { l: number; t: number; r: number; b: number }[] = QN.map(q => q.box);
+          byW.slice(0, 8).filter(s => s.t !== S.rqT).forEach(s => {
+            const x = X(s.x), y = Y(s.y), r = k.r(rr(s)), w = k.textW(s.t, '600 11px') + 4, h = 13;
+            for (const [dx, dy] of [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 2 - h], [-w / 2, r + 2], [r + 2, -r - h], [r + 2, r], [-r - 2 - w, -r - h], [-r - 2 - w, r]]) {
+              const b = { l: x + dx, t: y + dy, r: x + dx + w, b: y + dy + h };
+              // a name keeps 3 px from another name or a quadrant's name, its halo included (check 2 RP2-2: HEAL and SIDO touched)
+              if (b.l < L || b.r > R || b.t < T || b.b > B || boxes.some(o2 => b.l < o2.r + 3 && o2.l < b.r + 3 && b.t < o2.b + 2 && o2.t < b.b + 2)) continue;
+              boxes.push(b); k.text(s.t, b.l + 2, b.t + 10, { font: '600 11px', c: 'var(--text)', halo: 3, tag: 'lb' }); return;
+            }
+          });
+          const hs = S.rqT ? vis.find(s => s.t === S.rqT) : null;
+          if (hs) {
+            const x = X(hs.x), y = Y(hs.y), r = k.r(rr(hs)) + 3, col = hs.y >= 0 ? 'var(--up)' : 'var(--down)', lw = k.textW(hs.t, '700 12px'), lft = x + r + 10 + lw > R;
+            k.dot(x, y, r + 7, { fill: col, op: 0.18 }); k.dot(x, y, r, { fill: col, stroke: 'var(--surface)', sw: 1.2, n: hs.t, tag: 'dts' });
+            k.text(hs.t, lft ? x - r - 10 : x + r + 10, y + 4, { a: lft ? 'end' : 'start', font: '700 12px', c: 'var(--text)', halo: 3, tag: 'lb b' });
+          }
+        };
+        if (full) body(); else k.clip(body);
+      };
       const choose = (t: string) => {
         S.rqT = S.rqT === t ? null : t; c.redraw();
       };
@@ -483,7 +504,7 @@ export const rotC: Card = {
         d.onclick = (e: MouseEvent) => { e.stopPropagation(); choose(d.dataset.t as string) };
         d.onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(d.dataset.t as string) } };
       });
-      return vis.map(q => [X(q.x), Y(q.y)] as [number, number]);
+      return { dots: vis.map(q => [X(q.x), Y(q.y)] as [number, number]), ink };
       } });
     });
   },

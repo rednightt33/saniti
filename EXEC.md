@@ -21468,7 +21468,7 @@ telegram-monitor 52, telegram-trigger 18. Dirilis 2026-12-13 atas "Ok" user (RAI
 Sesudah rilis: hapus variabel `PG_RESTART_TIMES_WIB` (tidak dibaca lagi), `DATABASE_SCHEMA.md` dan `DATABASE_CHANGELOG.md`
 dari database live, baris `APPLIED.sha256`.
 
-## EXEC-SMOOTH-SCATTER — scatter dengan zoom yang benar-benar halus (opsi B, dicatat 2026-12-13; belum dieksekusi)
+## EXEC-SMOOTH-SCATTER — scatter dengan zoom yang benar-benar halus (opsi B, dicatat 2026-12-13; go user 2026-12-14)
 
 **Asal (user 2026-12-13, verbatim):** "Gak ada bedanya coy. Coba propose deh satu HTML yang sifatnya scatterplot selain ready
 view lightweight yang bisa dikasih animasi smoothness. Kalau di zoom in atau zoom out," → usulan
@@ -21495,7 +21495,9 @@ di canvas; lempar, Ctrl + kotak, klik 2x dan Reset tetap meluncur.
 Tetap: penanda pilihan opsi 2 (C6a) dan pengecualian card Consistency vs strength dan Non-regular value; chart garis dan
 batang di luar lingkup (bisa diperluas nanti); label teks dekat titik ikut digambar di canvas, hover/klik/tautan tabel tetap.
 
-**Status:** dicatat 2026-12-13, belum dieksekusi; eksekusi menunggu go user.
+**Status:** dicatat 2026-12-13. **Go user 2026-12-14** (setelah ditanya "yang ini sudah sempat jalan belum ya?" dan dijawab
+belum): "Sync with main, proceed." Tafsiran: cabang disamakan dengan `main` (merge `76ab8c87`), lalu opsi B dibangun untuk
+kedelapan target di cabang; deploy beta dengan konfirmasi tersendiri (AGENTS "Deploys").
 
 ## EXEC-SECTOR-WINDOWS — jendela expand Sector Analysis yang interaktif, sesuai mockup final (go user 2026-12-13)
 

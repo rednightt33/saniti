@@ -199,10 +199,10 @@ await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend
 /* ---------- XW-12: the Rotation map window plots the sectors only, in the card's own selected state ---------- */
 await step('XW-12 the Rotation map window plots the sectors only; a stock clicked in its table is marked there only', async () => {
   await open(1440); await tab('rot'); await win('rotA'); const bad = [];
-  const n = await page.evaluate(() => ({ dots: document.querySelectorAll('.xvw .xv-cv svg > g circle[data-tip]').length, sectors: document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]').length }));
+  const n = await page.evaluate(() => ({ dots: (document.querySelector('.xvw .xv-cv')?.__drawn?.dots || []).filter(d => d.tag === 'pt' || d.tag === 'selo').length, sectors: document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]').length }));
   if (n.dots !== n.sectors) bad.push(`${n.dots} dots for ${n.sectors} sectors`);
   await page.locator('.xvw .xv-tw tbody tr[data-k]').first().click(); await settle(300);
-  const m = await page.evaluate(() => ({ on: document.querySelectorAll('.xvw .xv-tw tbody tr.on').length, selo: document.querySelectorAll('.xvw .xv-cv .selo').length }));
+  const m = await page.evaluate(() => ({ on: document.querySelectorAll('.xvw .xv-tw tbody tr.on').length, selo: (document.querySelector('.xvw .xv-cv')?.__drawn?.dots || []).filter(d => d.tag === 'selo').length }));
   if (m.on !== 1 || m.selo) bad.push(`after a stock pick: ${JSON.stringify(m)}`);
   must(!bad.length, bad.join(' | '));
 });

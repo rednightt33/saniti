@@ -15,7 +15,8 @@ import { cloneState, type Ctx, type State, type StocksState } from './ctx.ts';
 import { $, $$, esc, scrollCues, sortLine, sortTh, sortWire, tipHide, tipShow } from './ui.ts';
 import { W } from './words.ts';
 import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.ts';
-import { axHover, dateView, dateZoom, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type DWin, type Win, type Plot } from '../../shared/chart-zoom.ts';
+import { axHover, dateView, dateZoom, scatterView, scatterZoom, winTicks, stepDecimals, EASE_MS, type AxLayer, type DWin, type Win, type Plot } from '../../shared/chart-zoom.ts';
+import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 import type { StocksFile } from './types.ts';
 
 type N = M.N;
@@ -452,7 +453,7 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   if (!Wd || !H) return;
   const pts0 = o.points();
   const xs = pts0.flatMap(p => [p.x, ...(p.tail || []).map(t => t[0])]).concat(o.cx ?? []), ys = pts0.flatMap(p => [p.y, ...(p.tail || []).map(t => t[1])]).concat(o.cy ?? []);
-  if (!xs.length) { box.querySelector(':scope > svg')?.remove(); return }
+  if (!xs.length) { box.querySelector(':scope > svg')?.remove(); smoothClear(box); return }
   let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const px = (x1 - x0) * 0.08 || 0.5;
   // a chart with quadrant names keeps a band of QB px free of dots at its top and bottom for them (the full view)
@@ -461,63 +462,67 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   const z = scatterView(o.id, `${o.key}|${F.x0.toFixed(4)}|${F.x1.toFixed(4)}|${F.y0.toFixed(4)}|${F.y1.toFixed(4)}`, F);
   const P = { L: 70, T: 12, R: Wd - 16, B: H - 44 };
   let ax: AxLayer | null = null, dots: { p: XPoint; x: number; y: number }[] = [], hov: XPoint | null = null;
-  const draw = () => {
-    const pts = o.points(), sel = o.sel?.() || null;
-    const X = (v: number) => P.L + ((v - z.x0) / (z.x1 - z.x0)) * (P.R - P.L), Y = (v: number) => P.T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (P.B - P.T);
-    const cx = o.cx ?? 0, cy = o.cy ?? 0, cid = `xvs${Math.random().toString(36).slice(2, 8)}`;
-    let s = `<defs><clipPath id="${cid}"><rect x="${P.L}" y="${P.T}" width="${P.R - P.L}" height="${P.B - P.T}"/></clipPath></defs>`;
+  /* EXEC-SMOOTH-SCATTER (opsi B, go 2026-12-14): the picture on a canvas (shared/smooth-scatter.ts): the grid moves with the
+     points, the axis numbers fade, the points grow a little as the view zooms in, a zoom glides 350 ms; the svg above it
+     keeps the crosshair and the axis chips */
+  box.querySelector(':scope > svg')?.remove();
+  box.insertAdjacentHTML('afterbegin', `<svg width="${Wd}" height="${H}" aria-hidden="true"></svg>`);
+  const sv = box.querySelector(':scope > svg') as SVGSVGElement;
+  ax = axHover(sv, [P.L, P.R]);
+  const QC = ['var(--up)', 'var(--amber-500,#d97706)', 'var(--down)', 'var(--blue)'], QO = [0.06, 0.06, 0.05, 0.05];
+  const ink = (k: Ink) => {
+    const pts = o.points(), sel = o.sel?.() || null, X = k.X, Y = k.Y;
+    const cx = o.cx ?? 0, cy = o.cy ?? 0;
     if (o.quads) { const qx = Math.max(P.L, Math.min(P.R, X(cx))), qy = Math.max(P.T, Math.min(P.B, Y(cy)));
-      s += `<g class="xv-qbg"><rect x="${qx}" y="${P.T}" width="${P.R - qx}" height="${qy - P.T}" class="q1"/><rect x="${qx}" y="${qy}" width="${P.R - qx}" height="${P.B - qy}" class="q2"/><rect x="${P.L}" y="${qy}" width="${qx - P.L}" height="${P.B - qy}" class="q3"/><rect x="${P.L}" y="${P.T}" width="${qx - P.L}" height="${qy - P.T}" class="q4"/></g>` }
-    const xt = winTicks(z.x0, z.x1, Math.max(3, Math.round((P.R - P.L) / 90))), yt = winTicks(z.y0, z.y1, 4);
-    xt.out.filter(t => t >= z.x0 && t <= z.x1).forEach(t => (s += `<line x1="${X(t)}" x2="${X(t)}" y1="${P.T}" y2="${P.B}" stroke="var(--chart-grid)"/><text x="${X(t)}" y="${P.B + 16}" text-anchor="middle" class="ax" data-ax="x">${esc(o.fx(t))}</text>`));
-    yt.out.filter(t => t >= z.y0 && t <= z.y1).forEach(t => (s += `<line x1="${P.L}" x2="${P.R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--chart-grid)"/><text x="${P.L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax" data-ax="y">${esc(o.fy(t))}</text>`));
-    if (X(cx) >= P.L && X(cx) <= P.R) s += `<line x1="${X(cx)}" x2="${X(cx)}" y1="${P.T}" y2="${P.B}" stroke="var(--chart-base)"/>`;
-    if (Y(cy) >= P.T && Y(cy) <= P.B) s += `<line x1="${P.L}" x2="${P.R}" y1="${Y(cy)}" y2="${Y(cy)}" stroke="var(--chart-base)"/>`;
-    s += `<text x="${(P.L + P.R) / 2}" y="${H - 10}" text-anchor="middle" class="xv-axt">${esc(o.xt)}</text><text transform="translate(14 ${(P.T + P.B) / 2}) rotate(-90)" text-anchor="middle" class="xv-axt">${esc(o.yt)}</text>`;
+      k.rect(qx, P.T, P.R - qx, qy - P.T, { fill: QC[0], op: QO[0] }); k.rect(qx, qy, P.R - qx, P.B - qy, { fill: QC[1], op: QO[1] }); k.rect(P.L, qy, qx - P.L, P.B - qy, { fill: QC[2], op: QO[2] }); k.rect(P.L, P.T, qx - P.L, qy - P.T, { fill: QC[3], op: QO[3] }) }
+    k.axis('x', { ticks: winTicks(z.x0, z.x1, Math.max(3, Math.round((P.R - P.L) / 90))).out, fmt: o.fx, at: P.B + 16, grid: 'var(--chart-grid)' });
+    k.axis('y', { ticks: winTicks(z.y0, z.y1, 4).out, fmt: o.fy, at: P.L - 6, grid: 'var(--chart-grid)' });
+    if (X(cx) >= P.L && X(cx) <= P.R) k.line(X(cx), P.T, X(cx), P.B, { c: 'var(--chart-base)' });
+    if (Y(cy) >= P.T && Y(cy) <= P.B) k.line(P.L, Y(cy), P.R, Y(cy), { c: 'var(--chart-base)' });
+    k.text(o.xt, (P.L + P.R) / 2, H - 10, { a: 'middle', font: '600 11.5px', c: 'var(--text-2)' });
+    k.vtext(o.yt, 14, (P.T + P.B) / 2, { font: '600 11.5px', c: 'var(--text-2)' });
     const qbox: { x0: number; y0: number; x1: number; y1: number }[] = [];
-    if (o.quads) { const qw = (t: string) => t.length * 7.6 + 4;
-      s += `<text x="${P.R - 6}" y="${P.T + 14}" text-anchor="end" class="xv-ql q1">${esc(o.quads[0])}</text><text x="${P.R - 6}" y="${P.B - 8}" text-anchor="end" class="xv-ql q2">${esc(o.quads[1])}</text><text x="${P.L + 6}" y="${P.B - 8}" class="xv-ql q3">${esc(o.quads[2])}</text><text x="${P.L + 6}" y="${P.T + 14}" class="xv-ql q4">${esc(o.quads[3])}</text>`;
-      qbox.push({ x0: P.R - 6 - qw(o.quads[0]), y0: P.T + 2, x1: P.R, y1: P.T + 18 }, { x0: P.R - 6 - qw(o.quads[1]), y0: P.B - 20, x1: P.R, y1: P.B }, { x0: P.L, y0: P.B - 20, x1: P.L + 6 + qw(o.quads[2]), y1: P.B }, { x0: P.L, y0: P.T + 2, x1: P.L + 6 + qw(o.quads[3]), y1: P.T + 18 }) }
-    s += `<g clip-path="url(#${cid})">`;
+    if (o.quads) { const qw = (t: string) => t.length * 7.6 + 4, q = o.quads, f = { font: '700 11px', ls: 0.55, tag: 'xv-ql' };
+      k.text(q[0].toUpperCase(), P.R - 6, P.T + 14, { ...f, a: 'end', c: QC[0] }); k.text(q[1].toUpperCase(), P.R - 6, P.B - 8, { ...f, a: 'end', c: QC[1] });
+      k.text(q[2].toUpperCase(), P.L + 6, P.B - 8, { ...f, c: QC[2] }); k.text(q[3].toUpperCase(), P.L + 6, P.T + 14, { ...f, c: QC[3] });
+      qbox.push({ x0: P.R - 6 - qw(q[0]), y0: P.T + 2, x1: P.R, y1: P.T + 18 }, { x0: P.R - 6 - qw(q[1]), y0: P.B - 20, x1: P.R, y1: P.B }, { x0: P.L, y0: P.B - 20, x1: P.L + 6 + qw(q[2]), y1: P.B }, { x0: P.L, y0: P.T + 2, x1: P.L + 6 + qw(q[3]), y1: P.T + 18 }) }
     const hit = (p: XPoint) => lgOn(x, p.lg);
-    for (const p of pts.filter(q => q.tail)) { const op = (p.tailOp ?? 0.5) * (x.hl ? (hit(p) ? 1.6 : 0.2) : 1); let d = ''; p.tail!.forEach((t, i) => (d += (i ? 'L' : 'M') + X(t[0]).toFixed(1) + ' ' + Y(t[1]).toFixed(1))); d += 'L' + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1);
-      s += `<path d="${d}" fill="none" stroke="${p.tailC || p.fill}" stroke-width="${p.strong ? 2 : 1.1}" stroke-opacity="${Math.min(1, op)}"/>` + p.tail!.map(t => `<circle cx="${X(t[0])}" cy="${Y(t[1])}" r="${p.strong ? 2.4 : 1.6}" fill="${p.tailC || p.fill}" fill-opacity="${Math.min(1, op)}"/>`).join('') }
-    dots = []; const labs: M.LabelIn[] = [], labP: XPoint[] = [];
-    for (const p of pts) {
-      if (sel && p.n === sel.n) continue;                 // the selection is drawn once, in ink at its own size (opsi 2)
-      const cxp = X(p.x), cyp = Y(p.y), op = (p.op ?? 1) * (x.hl ? (hit(p) ? 1.4 : 0.18) : 1);
-      s += `<circle cx="${cxp.toFixed(1)}" cy="${cyp.toFixed(1)}" r="${p.r}" fill="${p.fill}" fill-opacity="${Math.min(1, op)}" stroke="${p === hov ? 'var(--text-2)' : p.stroke || 'var(--surface)'}" stroke-width="${p === hov ? 1.6 : p.sw ?? 1.2}"${p.tip ? ` data-tip="${esc(p.tip)}"` : ''}/>`;
-      dots.push({ p, x: cxp, y: cyp });
-      if (p.label && (!x.hl || hit(p))) { labs.push({ x: cxp, y: cyp, r: p.r, text: p.label, strong: !!p.strong, w: p.label.length * (p.strong ? 6.6 : 6.1) + 2 }); labP.push(p) }
-    }
-    if (sel) { const sx = X(sel.x), sy = Y(sel.y), r = Math.max(5.5, sel.r);
-      if (sx >= P.L - 1 && sx <= P.R + 1 && sy >= P.T - 1 && sy <= P.B + 1) { s += `<g class="selo"><circle cx="${sx}" cy="${sy}" r="${r}" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/></g>`; labs.push({ x: sx, y: sy, r, text: sel.label || sel.n, strong: true, w: (sel.label || sel.n).length * 6.6 + 2 }); labP.push({ ...sel, lc: 'var(--text)', strong: true }); dots.push({ p: sel, x: sx, y: sy }) } }
-    M.placeLabels(labs, { x0: P.L + 2, y0: P.T + 2, x1: P.R - 2, y1: P.B - 2 }, qbox).forEach(l => (s += `<text x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" class="ax xv-lbl" style="fill:${labP[l.i].lc || 'var(--text-2)'};font-weight:${labP[l.i].strong ? 700 : 500}">${esc(labs[l.i].text)}</text>`));
-    s += '</g>';
-    box.querySelector(':scope > svg')?.remove();
-    box.insertAdjacentHTML('afterbegin', `<svg width="${Wd}" height="${H}" aria-hidden="true">${s}</svg>`);
-    const sv = box.querySelector(':scope > svg') as SVGSVGElement;
-    ax = axHover(sv, [P.L, P.R]);
-    showSel();
+    k.clip(() => {
+      for (const p of pts.filter(q => q.tail)) { const op = Math.min(1, (p.tailOp ?? 0.5) * (x.hl ? (hit(p) ? 1.6 : 0.2) : 1)), c = p.tailC || p.fill;
+        k.poly([...p.tail!.map(t => [X(t[0]), Y(t[1])] as [number, number]), [X(p.x), Y(p.y)]], { c, w: p.strong ? 2 : 1.1, op });
+        p.tail!.forEach(t => k.dot(X(t[0]), Y(t[1]), p.strong ? 2.4 : 1.6, { fill: c, op })) }
+      dots = []; const labs: M.LabelIn[] = [], labP: XPoint[] = [];
+      for (const p of pts) {
+        if (sel && p.n === sel.n) continue;                 // the selection is drawn once, in ink at its own size (opsi 2)
+        const cxp = X(p.x), cyp = Y(p.y), op = Math.min(1, (p.op ?? 1) * (x.hl ? (hit(p) ? 1.4 : 0.18) : 1)), r = k.r(p.r);
+        k.dot(cxp, cyp, r, { fill: p.fill, op, stroke: p === hov ? 'var(--text-2)' : p.stroke || 'var(--surface)', sw: p === hov ? 1.6 : p.sw ?? 1.2, sop: 1, n: p.n, tag: 'pt' });
+        dots.push({ p, x: cxp, y: cyp });
+        if (p.label && (!x.hl || hit(p))) { labs.push({ x: cxp, y: cyp, r, text: p.label, strong: !!p.strong, w: p.label.length * (p.strong ? 6.6 : 6.1) + 2 }); labP.push(p) }
+      }
+      if (sel) { const sx = X(sel.x), sy = Y(sel.y), r = Math.max(5.5, k.r(sel.r));
+        if (sx >= P.L - 1 && sx <= P.R + 1 && sy >= P.T - 1 && sy <= P.B + 1) { k.dot(sx, sy, r, { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, n: sel.n, tag: 'selo' }); labs.push({ x: sx, y: sy, r, text: sel.label || sel.n, strong: true, w: (sel.label || sel.n).length * 6.6 + 2 }); labP.push({ ...sel, lc: 'var(--text)', strong: true }); dots.push({ p: sel, x: sx, y: sy }) } }
+      M.placeLabels(labs, { x0: P.L + 2, y0: P.T + 2, x1: P.R - 2, y1: P.B - 2 }, qbox).forEach(l => k.text(labs[l.i].text, l.x, l.y, { c: labP[l.i].lc || 'var(--text-2)', font: `${labP[l.i].strong ? 700 : 500} 10.5px`, halo: 3, tag: 'xv-lbl' }));
+    });
   };
+  const draw = () => { smoothDraw(box, sv, Wd, H, P, z, F, ink); showSel() };
   const showSel = () => { const sel = o.sel?.(); ax?.hide(); if (!sel) return; const X = P.L + ((sel.x - z.x0) / (z.x1 - z.x0)) * (P.R - P.L), Y = P.T + (1 - (sel.y - z.y0) / (z.y1 - z.y0)) * (P.B - P.T);
     if (!(X >= P.L - 0.5 && X <= P.R + 0.5 && Y >= P.T - 0.5 && Y <= P.B + 0.5)) return; const r = Math.max(5.5, sel.r) + 1;
     ax?.show({ lines: [[P.L, Y, X - r, Y], [X, Y + r, X, P.B]], chips: [{ ax: 'yl', x: P.L - 6, y: Y + 3.5, a: 'end', t: o.fy(sel.y) }, { ax: 'x', x: X, y: P.B + 16, a: 'middle', t: o.fx(sel.x) }] }) };
   draw();
   let vt = 0;
   const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => { const full = z.x0 <= F.x0 + 1e-9 && z.x1 >= F.x1 - 1e-9 && z.y0 <= F.y0 + 1e-9 && z.y1 >= F.y1 - 1e-9; o.view?.(full ? null : { ...z }) }, 140) };
-  scatterZoom(box, { z, F, plot: () => P as Plot, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null, paint: () => { draw(); tell() }, reset: W.zoom.reset,
+  scatterZoom(box, { z, F, plot: () => P as Plot, svg: () => sv, paint: () => { draw(); tell() }, reset: W.zoom.reset, ease: EASE_MS,
     hover: (mx, my) => {
       let best: { p: XPoint; x: number; y: number } | null = null, bd = 196;
       for (const d of dots) { const q = (d.x - mx) ** 2 + (d.y - my) ** 2; if (q < Math.max(bd, (d.p.r + 3) ** 2)) { bd = q; best = d } }
-      hov = best ? best.p : null;
+      const was = hov; hov = best ? best.p : null; if (was !== hov) smoothRepaint(box);
       const gx = best ? best.x : mx, gy = best ? best.y : my, vx = best ? best.p.x : z.x0 + ((mx - P.L) / (P.R - P.L)) * (z.x1 - z.x0), vy = best ? best.p.y : z.y0 + ((P.B - my) / (P.B - P.T)) * (z.y1 - z.y0), r = best ? best.p.r + 2 : 0;
       ax?.show({ lines: [[gx, best ? gy + r : P.T, gx, P.B], [P.L, gy, best ? gx - r : P.R, gy]], chips: [{ ax: 'yl', x: P.L - 6, y: gy + 3.5, a: 'end', t: o.fy(vy) }, { ax: 'x', x: gx, y: P.B + 16, a: 'middle', t: o.fx(vx) }] });
-      const svg = box.querySelector(':scope > svg') as SVGSVGElement, sr = svg.getBoundingClientRect();
+      const sr = sv.getBoundingClientRect();
       if (best && best.p.tip) tipShow(best.p.tip, { clientX: sr.left + gx, clientY: sr.top + gy }, { left: sr.left + P.L, top: sr.top + P.T, right: sr.left + P.R, bottom: sr.top + P.B }); else tipHide();
       return !!best;
     },
-    leave: () => { hov = null; tipHide(); showSel() } });
+    leave: () => { if (hov) { hov = null; smoothRepaint(box) } tipHide(); showSel() } });
   box.onclick = e => { if ((box as any).__noClick) return; if (hov && o.click) o.click(hov, e) };
 }
 

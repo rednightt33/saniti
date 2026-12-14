@@ -175,6 +175,31 @@ stays with the page or the library. Checked by `verification/terminal_api/termin
 `fling_check.mjs` (the crosshair stays at the pointer during a glide), the pages' look checks (their zoom steps wait for
 the glide), the arithmetic by `terminal/tests/data/smooth_nav.test.ts` and `sector/tests/chart-zoom.test.ts`.
 
+**C15a. Smooth scatter (opsi B; the standard for a scatter).** The user, 2026-12-13, after the mockup
+`EDGE_proposal_smooth_scatter.html` (left the beta, right the proposal): "Catat kita akan pakai opsi B ya untuk scatterplot",
+the targets "ok catat dulu" (EXEC.md EXEC-SMOOTH-SCATTER), go 2026-12-14: "Sync with main, proceed.". On top of C15:
+- **A zoom, a Ctrl box, a double-click on an axis and Reset glide 350 ms with an ease-out** (cubic), instead of the 70 ms
+  chase; each wheel turn starts a new glide from where the view is to where the turns lead (`scatterZoom` `ease: EASE_MS`).
+  A throw (C15) keeps its friction.
+- **The grid moves with the points and the axis numbers fade:** a tick that enters the axis fades in, one that leaves fades
+  out (its alpha chases its goal with exp(-dt/140)), so a change of step never jumps. The numbers fade only while the view
+  moves; a drawing for new data or a selection puts them in place at once, as does reduced motion.
+- **The points grow a little as the view zooms in:** radius × (zoom)^¼ of the default view, never past 7 px (a point
+  already larger keeps its size), and a label keeps its distance from the larger point.
+- **Drawn on a canvas** (`shared/smooth-scatter.ts` `smoothDraw`: the grid, the numbers, the points, the trails, the labels,
+  the quadrant shading and names, the selected point). The svg above the canvas keeps only what a pointer, a keyboard or a
+  screen reader reaches: the crosshair and the axis chips (C1), the selected point's guides and chips (C6a), and on a card
+  whose points are focusable (Sector) each point as a transparent target with its role, name, hint and keys. Hover, click,
+  the table links and the opsi 2 mark stay as they were.
+- **Where:** the eight scatters of EXEC-SMOOTH-SCATTER, card and window each: Terminal Foreign × Domestic (panel and window),
+  Broker P&L Depth vs size, Leaderboard Net foreign vs price (f4), Consistency vs strength (p5), Non-regular value vs own
+  history (b3), Sector Momentum, Rotation map and Stock momentum quadrant (the Sector windows' `xv.ts` `scatterChart`, which
+  the Pair matrix Beta window shares). Line and bar charts keep C15 (outside this decision). A new scatter draws through
+  `smoothDraw` and binds `scatterZoom` with `ease: EASE_MS`.
+- **Checks:** a canvas has no elements to read, so a browser check reads `host.__drawn` (the points with their tags, the
+  texts with their fonts, the ticks with their opacity; `sector/tests/look/drawn.mjs` measures their boxes) and waits for
+  `[data-fade]` as for `[data-glide]`.
+
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
 
@@ -237,7 +262,7 @@ glide under reduced motion, a new candle growing from its open); its arithmetic 
 the delay, one box with the price label read from the pixels, none for a closed bar or a bar without an end, the cost
 of a second). A failure is fixed or reported to the user, never skipped.
 
-## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY; 2026-12-13 EXEC-SMOOTH-ALL: C15 smooth on every chart that zooms, C6a opsi 2 on every scatter with a selection)
+## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY; 2026-12-13 EXEC-SMOOTH-ALL: C15 smooth on every chart that zooms, C6a opsi 2 on every scatter with a selection; 2026-12-14 EXEC-SMOOTH-SCATTER: C15a on the eight scatters)
 
 2026-12-12: C1 chips and `.ctip` on the Overview's IHSG and Sector Performance, the Radar's Stocks found per day and
 preview, the Sector's Rotation IHSG strip, the Screener's Stock vs IHSG, the Backtest's result charts and the
@@ -257,23 +282,23 @@ chips). "—" = the chart has no such interaction.
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
 | Terminal · Broker inventory window | — | line only, no chips | — | — |
-| Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map | yes, no tooltip (R7) | — | — |
-| Terminal · Foreign × Domestic window | module, `home`, Reset above the map | yes | point ↔ row both ways; the selected point as opsi 2 (C6a) | — |
+| Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map, C15a (canvas) | yes, no tooltip (R7) | — | — |
+| Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
-| Broker P&L · Depth vs size card | module, Ctrl box | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
-| Broker P&L · Depth vs size window | module, Ctrl box | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
+| Broker P&L · Depth vs size card | module, Ctrl box, C15a (canvas) | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
+| Broker P&L · Depth vs size window | module, Ctrl box, C15a (canvas) | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
 | Broker P&L · Who holds the inventory (card, window) | module | yes | layer ↔ list row | — |
 | Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
-| Leaderboard · scatters (card, window) | module, Ctrl box | yes | dot ↔ row marked; no scroll | — |
+| Leaderboard · scatters (card, window) | module, Ctrl box, C15a (canvas) | yes | dot ↔ row marked; no scroll | — |
 | Leaderboard · per-session charts (card, windows) | module | yes | — (p1/b1 tables not linked) | — |
 | Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range | — |
 | Leaderboard · treemap, sector bars | — | line / tooltip | click picks | — |
 | Sector · Cumulative return, · stocks, pair ratio, Breadth vs price | module | yes | row → line or marker; no chart click | — |
-| Sector · Momentum, Rotation map, stock momentum quadrant | module | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |
+| Sector · Momentum, Rotation map, stock momentum quadrant | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |
 | Sector · Rotation timeline, IHSG strip, Rank change | — | tooltip | click picks | — |
 | Sector · expand windows, date charts (Cumulative return, Relative return, · stocks, pair ratio, Breadth vs price; `xv.ts` `lineChart`) | module, C15, the value axis follows the view until stretched | yes | row → line (peek, pick), a line click chooses its sector; the tables recompute for the view | right axis beside the plot (Breadth vs price) |
-| Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15, Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
-| Sector · expand windows, Rotation map and Market map (`xv.ts`) | module, C15 | yes / tooltip | the card's own selected state (map: sectors only; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
+| Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15a (canvas), Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
+| Sector · expand windows, Rotation map and Market map (`xv.ts`) | module; C15a (canvas) on the Rotation map, C15 on the Market map | yes / tooltip | the card's own selected state (map: sectors only; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
 | Overview · % Above EMA | module | yes | — | — |
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |

@@ -13,7 +13,8 @@ import { dateFormat, numberFormat } from '../data/intlCache';
 import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, isAuto, isKept, keepBroker, unkeepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers, type GrowList, type PriceDays } from '../data/invPick';
 import { followPointer } from './viewFollow';
 import { lifeId } from './life';
-import { axHover, dateZoom, scatterZoom, winTicks, zoomSync, type DWin } from '../../../shared/chart-zoom';
+import { axHover, dateZoom, scatterZoom, winTicks, zoomSync, EASE_MS, type DWin } from '../../../shared/chart-zoom';
+import { smoothDraw } from '../../../shared/smooth-scatter';
 /* the refresh icon of a right-panel chart that zoomed: back to the main chart's view (CHART_INTERACTIONS.md) */
 const REFRESH_ICON = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3.2h-3.2"/></svg>';
 
@@ -842,10 +843,12 @@ export function initBroker(ctx: Ctx) {
     const S = Math.max(160, Math.min(300, host.clientWidth - 58));
     let geo: MapGeo | null = null, ax: ReturnType<typeof axHover> | null = null;
     const paint = () => { host.querySelector(':scope > svg')?.remove(); host.querySelector(':scope > .fdm-ytl')?.remove();
-      geo = mapPlot(pts, lim, { S, z:FZ.z!, id:'fdm-z' }); host.insertAdjacentHTML('afterbegin', geo.html); ax = axHover(host.querySelector(':scope > svg') as SVGSVGElement, [geo.P.L, geo.P.R]) };
+      geo = mapPlot(pts, lim, { S, z:FZ.z!, id:'fdm-z' }); host.insertAdjacentHTML('afterbegin', geo.html); const sv = host.querySelector(':scope > svg') as SVGSVGElement;
+      // EXEC-SMOOTH-SCATTER (opsi B): the picture on a canvas under the svg (the grid moves, the numbers fade, the points grow)
+      smoothDraw(host, sv, geo.W!, geo.H!, geo.P, FZ.z!, home, geo.ink!); ax = axHover(sv, [geo.P.L, geo.P.R]) };
     paint();
     // the icon in the band above the map (its top right corner names a quadrant, UD188)
-    scatterZoom(host, { z:FZ.z!, F, home, svg:() => host.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'', resetAbove:true,
+    scatterZoom(host, { z:FZ.z!, F, home, svg:() => host.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'', resetAbove:true, ease:EASE_MS,
       hover:(mx, my) => fdCross(geo!, ax!, pts, mx, my), leave:() => ax?.hide() });
     const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
     if(rb && !rb.classList.contains('rp-refresh')){ rb.innerHTML = REFRESH_ICON; rb.classList.add('rp-refresh'); rb.title = 'The whole map again'; rb.setAttribute('aria-label', rb.title) }

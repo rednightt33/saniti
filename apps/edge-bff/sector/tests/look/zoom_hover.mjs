@@ -72,8 +72,9 @@ const step = async (name, fn) => {
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
 const tab = async t => { await page.click(`#tabs [data-t="${t}"]`); await page.waitForTimeout(500) };
-/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) */
-const settle = async (ms = 200) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
+/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) and no axis
+   still fades its numbers (data-fade, EXEC-SMOOTH-SCATTER) */
+const settle = async (ms = 200) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide],[data-fade]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
 const noSideways = async () => must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'the page scrolls sideways');
 
 const CHARTS = [
@@ -91,22 +92,35 @@ const plotOf = box => page.evaluate(box => {
   const [L, R, T, B] = h.dataset.plot.split(',').map(Number), r = s.getBoundingClientRect();
   return { L: r.left + L, R: r.left + R, T: r.top + T, B: r.top + B, sx: r.left, sy: r.top };
 }, box);
+/** the tick labels of an axis as a canvas drew them (EXEC-SMOOTH-SCATTER: a scatter's picture is a canvas; host.__drawn,
+    shared/smooth-scatter.ts): the label's text, its box measured with the canvas' font, its baseline; a label a chip's box
+    covers counts as hidden (the chip's opaque box sits over it). In the page (passed as source). */
+const CANVAS_TICKS = `(h, s, a, covers) => { const D = h.__drawn; if (!D) return null; const o = s.getBoundingClientRect(), c = document.createElement('canvas').getContext('2d');
+  c.font = '10.5px ' + getComputedStyle(h).fontFamily;
+  return (D.ticks[a === 'x' ? 'x' : a === 'yl' ? 'y' : 'none'] || []).filter(k => k[2] > 0.98).sort((p, q) => p[0] - q[0]).map(k => {
+    const t = D.texts.find(x => x.t === k[1] && x.op > 0.98 && (a === 'x' ? Math.abs(x.x - k[3]) < 0.6 : Math.abs(x.y - k[3]) < 6)), w = c.measureText(k[1]).width;
+    if (!t) return null; const l = o.left + (t.a === 'end' ? t.x - w : t.a === 'middle' ? t.x - w / 2 : t.x), r = { left: l, right: l + w, top: o.top + t.y - 8, bottom: o.top + t.y + 2, width: w, height: 10 };
+    return { t: k[1], r, y: t.y, hidden: covers(r) } }).filter(Boolean) }`;
 /** the hover layer: its lines, its chips (text box and rect box) and the tick labels by axis */
-const layer = box => page.evaluate(box => {
-  const s = document.querySelector(box)?.querySelector(':scope > svg'); if (!s) return { none: 'no svg' };
+const layer = box => page.evaluate(([box, CT]) => {
+  const h = document.querySelector(box), s = h?.querySelector(':scope > svg'); if (!s) return { none: 'no svg' };
   const g = s.querySelector(':scope > g.axh'), b = e => e.getBoundingClientRect();
-  const ticks = a => [...s.querySelectorAll(`text[data-ax="${a}"]`)].map(t => ({ t: t.textContent, r: b(t), y: +t.getAttribute('y'), hidden: t.style.visibility === 'hidden' }));
+  const rects = g ? [...g.querySelectorAll('rect')].map(b) : [], covers = r => rects.some(q => q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top);
+  const fromCanvas = (0, eval)(CT);
+  const ticks = a => fromCanvas(h, s, a, covers) ?? [...s.querySelectorAll(`text[data-ax="${a}"]`)].map(t => ({ t: t.textContent, r: b(t), y: +t.getAttribute('y'), hidden: t.style.visibility === 'hidden' }));
   if (!g) return { none: 'no hover layer' };
   const chips = [...g.querySelectorAll('text')].map(t => ({ a: t.getAttribute('text-anchor'), t: t.textContent, r: b(t), y: +t.getAttribute('y'), rect: b(t.previousElementSibling), rh: +t.previousElementSibling.getAttribute('height') }));
   return { last: s.lastElementChild === g, n: g.childElementCount, lines: [...g.querySelectorAll('line')].map(l => l.getAttribute('stroke-dasharray')), chips, yl: ticks('yl'), yr: ticks('yr'), x: ticks('x') };
-}, box);
+}, [box, CANVAS_TICKS]);
 const texts = async (box, ax) => (await layer(box))[ax]?.map(t => t.t) || [];
 /** the labels of an axis with where they stand (a pan moves them even when their texts stay) */
-const marks = async (box, ax) => JSON.stringify((await layer(box))[ax]?.map(t => [t.t, Math.round(t.r.left), Math.round(t.r.top)]) || []);
+const marks = async (box, ax) => JSON.stringify(((await layer(box))[ax]?.map(t => [t.t, Math.round(t.r.left), Math.round(t.r.top)]) || []).sort((p, q) => p[1] - q[1] || p[2] - q[2]));
 /** what is selected in the card: a pinned or pressed element (a hover's own highlight is not one) */
 /** an axis's labels with where they stand in the chart's own px (a scroll of the page does not move them) */
-const rel = (box, ax) => page.evaluate(([box, ax]) => { const s = document.querySelector(box)?.querySelector(':scope > svg'); if (!s) return '[]'; const o = s.getBoundingClientRect();
-  return JSON.stringify([...s.querySelectorAll(`text[data-ax="${ax}"]`)].map(t => { const r = t.getBoundingClientRect(); return [t.textContent, Math.round(r.left - o.left), Math.round(r.top - o.top)] })) }, [box, ax]);
+const rel = (box, ax) => page.evaluate(([box, ax, CT]) => { const h = document.querySelector(box), s = h?.querySelector(':scope > svg'); if (!s) return '[]'; const o = s.getBoundingClientRect();
+  const c = (0, eval)(CT)(h, s, ax, () => false);
+  if (c) return JSON.stringify(c.map(t => [t.t, Math.round(t.r.left - o.left), Math.round(t.r.top - o.top)]).sort((p, q) => p[1] - q[1] || p[2] - q[2]));
+  return JSON.stringify([...s.querySelectorAll(`text[data-ax="${ax}"]`)].map(t => { const r = t.getBoundingClientRect(); return [t.textContent, Math.round(r.left - o.left), Math.round(r.top - o.top)] })) }, [box, ax, CANVAS_TICKS]);
 const picked = box => page.evaluate(box => document.querySelector(box).closest('[data-card]').querySelectorAll('.pk,[aria-pressed="true"]').length, box);
 const cursor = box => page.evaluate(box => document.querySelector(box).style.cursor, box);
 const resetShown = box => page.evaluate(box => { const b = document.querySelector(box)?.querySelector(':scope > .zrs'); return !!b && !b.hidden }, box);
@@ -179,7 +193,7 @@ for (const theme of ['light', 'dark']) await step(`W4 hover, zoom, pan and reset
         await page.mouse.move(d[0] + 7, d[1] + 7); await settle(120);
         for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -120); await settle(60) }
         await settle(250);
-        const st = await page.evaluate(box => ({ fade: document.querySelector(box).classList.contains('hv') && !document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover'), tip: (() => { const t = document.querySelector('body > .ctip'); return !!t && !t.hidden })(), over: !!document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover') }), box);
+        const st = await page.evaluate(box => ({ fade: !!(document.querySelector(box).classList.contains('hv') || document.querySelector(box).dataset.hot) && !document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover'), tip: (() => { const t = document.querySelector('body > .ctip'); return !!t && !t.hidden })(), over: !!document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover') }), box);
         if (st.fade) bad.push(`${name}: every dot faded after a zoom moved the hovered dot away`);
         if (st.tip && !st.over) bad.push(`${name}: a dot's hint stays after the zoom moved the dot away`);
         for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, 120); await settle(60) }
@@ -267,7 +281,7 @@ await step('W4 a tap in a plot shows the crosshair there (390, touch)', async ()
   const p = await plotOf(box);
   // a place on no dot: the plot's corner area
   const spot = await page.evaluate(([box, p]) => {
-    const dots = [...document.querySelectorAll(box + ' circle.dot')].map(c => c.getBoundingClientRect()).map(r => [r.left + r.width / 2, r.top + r.height / 2]);
+    const h = document.querySelector(box), o = h.querySelector(':scope > canvas.ssc').getBoundingClientRect(), dots = h.__drawn.dots.map(d => [o.left + d.x, o.top + d.y]);
     for (let fy = 0.1; fy < 0.9; fy += 0.05) for (let fx = 0.1; fx < 0.9; fx += 0.05) { const x = p.L + (p.R - p.L) * fx, y = p.T + (p.B - p.T) * fy; if (dots.every(([a, b]) => Math.hypot(a - x, b - y) > 30)) return [x, y] }
     return null;
   }, [box, p]);
@@ -311,9 +325,10 @@ await step('C15 smooth glide, throw and Ctrl box; C6a opsi 2 on the Sector scatt
   const mm = '[data-card=mmCard] .ovx-cv'; await page.locator(mm).evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
   const dot = await page.evaluate(b => { const c = document.querySelector(b + ' .ovx-dot circle:not(.hal)'); const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }, mm);
   await page.mouse.click(dot.x, dot.y); await page.waitForTimeout(250); await page.mouse.move(5, 5); await page.waitForTimeout(250);
-  const o2 = await page.evaluate(b => { const s = document.querySelector(b + ' > svg'), c = s?.querySelector(':scope > g.selo circle'), g = s?.querySelector(':scope > g.axh');
-    if (!c || !g) return null; const cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), ls = [...g.querySelectorAll('line')].map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)));
-    return { fill: c.getAttribute('fill'), stop: ls.length === 2 && ls.every(l => (Math.abs(l[2] - cx) < 0.6 && Math.abs(l[3] - cy) < 0.6) || (Math.abs(l[0] - cx) < 0.6 && Math.abs(l[1] - cy) < 0.6)), chips: g.querySelectorAll('text').length, last: s.lastElementChild === g } }, mm);
+  // the selected dot is on the canvas (EXEC-SMOOTH-SCATTER): read from host.__drawn (tag selo); its guides and chips in the svg
+  const o2 = await page.evaluate(b => { const s = document.querySelector(b + ' > svg'), c = document.querySelector(b).__drawn?.dots.find(d => d.tag === 'selo'), g = s?.querySelector(':scope > g.axh');
+    if (!c || !g) return null; const cx = c.x, cy = c.y, ls = [...g.querySelectorAll('line')].map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)));
+    return { fill: c.fill, stop: ls.length === 2 && ls.every(l => (Math.abs(l[2] - cx) < 0.6 && Math.abs(l[3] - cy) < 0.6) || (Math.abs(l[0] - cx) < 0.6 && Math.abs(l[1] - cy) < 0.6)), chips: g.querySelectorAll('text').length, last: s.lastElementChild === g } }, mm);
   if (!o2 || o2.fill !== 'var(--text)' || !o2.stop || o2.chips !== 2 || !o2.last) bad.push(`Momentum's selected dot is not opsi 2: ${JSON.stringify(o2)}`);
   await page.mouse.click(dot.x, dot.y); await page.waitForTimeout(200);       // clear the pick
   // T10: the heat tiles
