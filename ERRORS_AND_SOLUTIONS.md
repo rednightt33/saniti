@@ -9948,6 +9948,16 @@ in its staleness check.
   the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
   can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is
   named by its content.
+- **Seen again 2026-12-14 (the user: "kok saya akses website lebih lambat, dibanding sebelum price feed aktif?"):** the beta's
+  edge-bff restarted three times in a few hours (the deploys of EXEC-IDX-REDIS-PILOT tahap 1: 02:01, 09:18 and 09:47
+  WIB). Its http log since 08:30 WIB against Saturday evening's: a file the process already holds answers in 1-5 ms, a
+  first read pays the bucket in another region, 0.55-0.83 s for a logo and 0.68-1.16 s for the Radar index and files,
+  2.2 s for a Screener request while the screener-worker woke (503). The calls that read no file (the session, drawings,
+  page frames) were as fast as before. The live prices add no server load: edge-bff CPU 0.5 % on average and 3.7 % at
+  most over 72 hours, memory 80 MB; in the browser one Terminal following the real feed costs 3-9 % of a core (CDP
+  TaskDuration, `hidden_cost` probe in the scratchpad). A kept workspace tab keeps its Terminal following the feed and
+  holding a live stream (hidden with `visibility`, its page not told): asked as UD234. Item C (filling the cache at
+  start, UD197) is weighed again with the user.
 
 ### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 
