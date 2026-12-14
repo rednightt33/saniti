@@ -15,7 +15,7 @@ import type { MetricDefinition } from '../../edge-bff/screener/src/core/catalog.
 import { presetAvailability, presetDefinitions } from '../../edge-bff/screener/src/core/validate.ts';
 import { createApp } from '../src/server.ts';
 import type { WorkerApp } from '../src/server.ts';
-import { PHASE1_FILES } from '../src/snapshot.ts';
+import { MCAP_FILE, OPTIONAL_FILES, PHASE1_FILES } from '../src/snapshot.ts';
 import { startFakeTerminal, universe } from './fake-terminal.mjs';
 import { EDGE_CONTEXT, OWNER_A, PROXY, auth, call, captureLogs, configFor } from './helpers.ts';
 
@@ -24,13 +24,16 @@ const open: { app: WorkerApp; fake: { close(): Promise<void> } }[] = [];
 after(async () => { for (const o of open) { await o.app.close(); await o.fake.close() } });
 
 const U = { security_types: ['stock'], price_min: null, adv20_min_idr: null };
-const READ: readonly string[] = PHASE1_FILES;
+/** the files this build reads: the required ones, and the optional ones when the index names them (EXEC-MCAP M5-4) */
+const READ: readonly string[] = [...PHASE1_FILES, ...OPTIONAL_FILES];
 /** every file a metric of the catalog needs, and those this build does not read */
 const FILES = [...new Set(METRICS_CATALOG.metrics.flatMap(m => m.requires ? [m.requires.file] : []))];
 const UNREAD = FILES.filter(f => !READ.includes(f));
 /** an index entry for a file the bucket does not hold: the worker never downloads a file outside its list */
 const indexed = (names: readonly string[]) => Object.fromEntries(names.map(n => [n, { index: { key: `v1/xsection/${n}.${'0'.repeat(16)}.json.gz`, sha256: '0'.repeat(64), bytes: 1000, rows: 10, as_of: null } }]));
-const pubOf = (finished_at: string, files: readonly string[] = []) => ({ finished_at, ...universe(6, 300), actions: [], files: indexed(files) });
+const pubOf = (finished_at: string, files: readonly string[] = [], mcap?: unknown[][]) => ({ finished_at, ...universe(6, 300), actions: [], files: indexed(files), ...(mcap ? { mcap } : {}) });
+/** EXEC-MCAP M5-4: the mcap file's rows for the fixture's stocks (one without a market cap) */
+const MCAP = (u = universe(6, 300)) => Object.keys(u.prices).filter(t => t !== 'IHSG').map((t, i) => [t, i === 1 ? null : (i + 2) * 1e12, 35]);
 
 async function start(publication: ReturnType<typeof pubOf>) {
   const fake = await startFakeTerminal({ key: PROXY, publication });
@@ -134,7 +137,8 @@ test('an advance (the same files on a new publication) takes availability from t
 
 test('over the whole catalog, with every file a metric needs indexed: a metric is AVAILABLE exactly when a definition with it validates and runs, a refused one carries the catalog\'s availability and reason, an available universe attribute is a field of every universe row, and a preset runs exactly when it is shown AVAILABLE', async () => {
   assert.ok(UNREAD.length > 0);
-  const { port } = await start(pubOf('2026-10-27T13:03:23Z', UNREAD));
+  // the optional files too, as the publisher writes them (EXEC-MCAP M5-4: mcap), so their metrics are shown AVAILABLE
+  const { port } = await start(pubOf('2026-10-27T13:03:23Z', UNREAD, MCAP()));
   const cat = await catalogOf(port);
   const rows = (await call(port, 'GET', '/v1/universe', undefined, auth())).body.rows as Record<string, unknown>[];
   assert.ok(rows.length > 0);
@@ -191,4 +195,36 @@ test('over the whole catalog, with every file a metric needs indexed: a metric i
   }
   // every file this build does not read leaves its metrics unavailable, whatever the index says
   for (const m of METRICS_CATALOG.metrics.filter(x => x.requires && UNREAD.includes(x.requires.file))) assert.notEqual(cat.get(m.id).availability, 'AVAILABLE', m.id);
+});
+
+test('an optional file (EXEC-MCAP M5-4: mcap) is read when the index names it: its metric AVAILABLE and every row carries it; a publication that adds or drops it is a new snapshot', async () => {
+  assert.ok((OPTIONAL_FILES as readonly string[]).includes(MCAP_FILE));
+  const cap = METRICS_CATALOG.metrics.find(m => m.requires?.file === MCAP_FILE)!;
+  assert.ok(cap && cap.kind === 'universe', 'a universe metric reads the mcap file');
+  const { app, fake, port } = await start(pubOf('2026-10-27T13:03:23Z'));
+  const sid0 = app.state().current!.sid;
+  assert.equal((await catalogOf(port)).get(cap.id).availability, 'REQUIRES_DATA', 'without the file');
+  const rows0 = (await call(port, 'GET', '/v1/universe', undefined, auth())).body.rows as Record<string, unknown>[];
+  assert.ok(rows0.every(r => r[cap.id] === null), 'without the file every row has no market cap');
+  // the publisher now writes it: the same price and actions files, a new file read, so a new snapshot (sameFiles)
+  fake.publish(pubOf('2026-10-27T23:00:00Z', [], MCAP()));
+  await app.refresher.tick();
+  const sid1 = app.state().current!.sid;
+  assert.notEqual(sid1, sid0, 'a file that appeared is a change');
+  assert.equal((await catalogOf(port)).get(cap.id).availability, 'AVAILABLE');
+  const rows1 = (await call(port, 'GET', '/v1/universe', undefined, auth())).body.rows as Record<string, unknown>[];
+  const want = new Map(MCAP().map(r => [r[0] as string, r[1]]));
+  for (const r of rows1) assert.equal(r[cap.id], want.get(r.ticker as string) ?? null, `${String(r.ticker)} cap`);
+  // a run filters by it and its rows carry it as market_cap; a stock without one fails the filter
+  const r = await call(port, 'POST', '/v1/run', { schema_version: 1, client_order: { page: 'p', seq: 1 }, options: { exhaustive: true },
+    definition: { universe: { ...U, metric_filters: [{ kind: 'value', metric: { kind: 'universe', attr: cap.id }, op: 'gt', value: 3.5e12 }] }, logic: 'all', conditions: [] } }, auth(OWNER_A));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const kept = [...want].filter(([, v]) => typeof v === 'number' && v > 3.5e12).map(([t]) => t).sort();
+  assert.deepEqual((r.body.rows as any[]).map(x => x.ticker).sort(), kept);
+  assert.ok((r.body.rows as any[]).every(x => x.market_cap === want.get(x.ticker)), 'a result row carries the market cap');
+  // and drops it again: a new snapshot without it
+  fake.publish(pubOf('2026-10-28T01:00:00Z'));
+  await app.refresher.tick();
+  assert.notEqual(app.state().current!.sid, sid1, 'a file that went is a change');
+  assert.equal((await catalogOf(port)).get(cap.id).availability, 'REQUIRES_DATA');
 });

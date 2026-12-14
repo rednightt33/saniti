@@ -8327,6 +8327,26 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
   (kunci file harian memuat isi `stock_traded_value_20d`); halaman: "Value traded" di Market map memakai nilai itu,
   nonaktif dengan alasan di file lama; tes publisher 27, halaman 161, langkah look XW-17 dan XW-1..16 lulus. Penerapan:
   migrasi 004 → 005 → job backfill Feature 08 (update besar) → upload publisher; urutan dan waktunya menunggu MC12.
+- M5-4 dibangun (branch, belum di-deploy): publisher menulis file xsection `mcap` (market cap tiap saham di tanggal pasar
+  terbaru dari `stock_market_cap`, plus free float terakhir; dilewati selama fungsi itu belum ada, jadi publisher bisa
+  di-upload sebelum migrasi 004); screener-worker membaca file itu bila publikasi memuatnya (`OPTIONAL_FILES`) dan
+  menaruh `cap` di baris universe; metrik `cap` di katalog Screener aktif bila file itu terbaca (tanpa file: tetap
+  nonaktif dengan alasannya). Halaman: filter Market Cap (Min/Max dalam Rp T dan kelompok prototipe Mega >200T, Big
+  50-200T, Mid 10-50T, Small 1-10T, Micro <1T, MC7) sebagai satu filter metrik `cap` (tersimpan, preset dan worker
+  membacanya seperti filter lain); kolom "Market cap" di Add column (seperti Sector, keputusan user 2026-11-25); urutan
+  pengganti market cap lalu ADV20 (inti dan halaman); kolom CSV "Market cap (Rp B)". Free float tetap tidak ditawarkan
+  (teks alasannya diperbarui). Aktif di beta sesudah: upload publisher (MC12) + migrasi 004 + deploy screener-worker dan
+  edge-bff (masing-masing dengan konfirmasi user). Item `cap` berstatus `released` dan tidak dikunci per id (atribut
+  baris), jadi ikut ke situs live saat `live` dipindahkan ke commit ini.
+  Tambahan sesudah uji: (1) identitas snapshot worker (`sid`) kini memuat isi market cap (ditemukan saat uji: tanpa itu
+  publikasi yang baru membawa file `mcap` memakai `sid` lama, sehingga cache hasil dan pemasangan snapshot di thread bisa
+  memakai versi tanpa market cap); tanpa file `sid` tetap sama seperti sebelumnya; (2) panel pratinjau "Fundamentals"
+  menampilkan market cap saham terpilih (sebelumnya "—"); (3) metrik `cap` tetap di grup Fundamental (grup prototipe);
+  (4) karena setiap baris hasil membawa market cap, aturan user "1a" (2026-11-19) membuat filter `cap` terbuka untuk
+  semua paket seperti Avg value: ditanyakan sebagai MC13. Uji: halaman vitest 1.164 (tests/page + bundle) + 76 terkait,
+  inti dan halaman lengkap 1.640 (kecuali bundle yang butuh build, lalu lulus 35 sesudah build), worker (snapshot,
+  availability, shown, stock_lists) 21 + suite lengkap, smoke Chromium baru `tests/smoke/m54_market_cap.mjs` (masuk CI
+  "Backtest page smoke"), publisher 375 (10 gagal lama: paket bucket tidak terpasang lokal).
 
 **M5 — inventaris pemakai market cap (2026-12-14, dari kode; pertanyaan user: "Untuk M5 apakah tab/panel/subpanel yg
 pakai mcap hanya ini, atau ada yg lain?"; "Jangan jalankan" — M5 menunggu konfirmasi user):**
@@ -17142,7 +17162,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | MC9 | (answered 2026-12-14: "MC9 layanan lain sekarang": the nine jobs built in backend-tests.yml on the branch (7097d0af), green in CI; the push to main: "1B", with the next deploy) ERRORS M678 part 2: nine more active services hold Python tests that no workflow runs (ai-data-coverage, feature-01-worker, fixed-income-price-cron, market-audit-store, market-sql-governor, market-web-governor, stockbit-broker-backfill, stockbit-updater, telegram-trigger; held in PYTHON_UNRUN of test_cdb_ci_coverage.py): add their CI jobs now (each suite may be red at first and need its own fixes), or one at a time with each service's next change | 2026-12-14 with context | CI coverage of those services | at the next change of any of them |
   | MC10 | (answered 2026-12-14: "MC10 biarkan": the quarterly limit stays, recorded in the Column_Catalog definition at the next catalog change) EXEC-MCAP history: 39 stocks' share count changed between their last quarter (or year) end and 2026-12-14 (corporate actions such as BAJA x1.5, BRNA x1.39, BMAS x1.13, MSKY x0.2; treasury bases such as UNTR x1.06); on history dates after such an action the market cap uses the count before it. Correct those dates from the corporate actions of idx_event_annotation (split, bonus, rights: ex-date and ratio), or keep the quarterly limit | 2026-12-14 with context | the accuracy of history between a corporate action and the next period end | before M5 shows history (Screener history, Sector weights over time) |
   | MC11 | (answered 2026-12-14: "2A": a traded-value function of the Leaderboard's own first, then the Overview and Sector switch; held with M5 until the user confirms M5) EXEC-MCAP M5: the Leaderboard reads overview_stock_size as daily traded value (liquidity gate, card B5), the same function the Overview's tile size will switch to market cap; split it (a traded-value function of its own for the Leaderboard) before M5b; and M5's order and go | 2026-12-14 with context | M5 (Overview, Sector, Screener, AI) | before M5 starts |
-  | MC12 | EXEC-MCAP M5-1/M5-2: the terminal-publisher upload. The publisher runs `f662cf50` (2026-12-13); an upload of the branch carries three changes: M5-1 (the Leaderboard reads stock_traded_value_20d), the Sector weight history per stock (`424146d3`, held by the user on 2026-12-13 "Nanti publisher jalan sekaligus naikin data broker"; its first run recomputes the Sector files once) and the price-break list in the broker-basis Telegram (`1a5f98b7`). Upload now, or with the broker data upload; M5-2's migration waits for it | 2026-12-14 with context | M5-1 live, M5-2 (Overview market cap), M5-3 | before M5-2 is applied |
+  | MC12 | EXEC-MCAP M5-1/M5-2: the terminal-publisher upload. The publisher runs `f662cf50` (2026-12-13); an upload of the branch carries three changes: M5-1 (the Leaderboard reads stock_traded_value_20d), the Sector weight history per stock (`424146d3`, held by the user on 2026-12-13 "Nanti publisher jalan sekaligus naikin data broker"; its first run recomputes the Sector files once) and the price-break list in the broker-basis Telegram (`1a5f98b7`); since 2026-12-14 also M5-3 (the Sector day files' `value_20d`) and M5-4 (the Screener's `mcap` file, skipped until migration 004 is applied). Upload now, or with the broker data upload; M5-2's migration waits for it | 2026-12-14 with context | M5-1 live, M5-2 (Overview market cap), M5-3 | before M5-2 is applied |
+  | MC13 | EXEC-MCAP M5-4: market cap in the Screener for every plan. Every result row and stock-list row now carries the stock's market cap (the table, the CSV, the preview), so under the user's rule of 2026-11-19 ("1a": an attribute every row shows is not locked per item, as last price, 1-day change, average value, history and index membership) the `cap` filter is open to every plan, as Avg value is. Built so; the other way (lock it per plan) needs the worker to take the market cap out of the rows of a plan without it | 2026-12-14 with context | M5-4 on the beta and the live site | before the Screener's beta deploy |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 

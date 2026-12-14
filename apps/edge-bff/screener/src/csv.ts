@@ -36,12 +36,13 @@ export function csvText(rows: Row[], conds: CsvCondition[], meta: CsvMeta): stri
   out.push(line(['# registry_version', meta.registry_version]));
   out.push(line(['# screener_registry_version', meta.screener_registry_version]));
   out.push(line(['# definition_hash', meta.definition_hash]));
-  out.push(line(['# market cap', 'not available']));
-  const head = ['Symbol', 'Name', 'Sector', 'Industry', 'Last', '1D %', 'Avg value 20D (Rp B)', 'Status', 'Met (m/n)', 'Remark'];
+  // EXEC-MCAP M5-4: market cap beside the average value, in the same Rp B (empty for a stock without one)
+  const head = ['Symbol', 'Name', 'Sector', 'Industry', 'Last', '1D %', 'Avg value 20D (Rp B)', 'Market cap (Rp B)', 'Status', 'Met (m/n)', 'Remark'];
   for (const c of conds) head.push(`${c.text} · value`, `${c.text} · status`, `${c.text} · event date`, `${c.text} · bars ago`, `${c.text} · NA reason or remark`);
   out.push(line(head));
   for (const r of rows) {
     const cells: unknown[] = [r.ticker, r.name, r.sector, r.industry, r.last, r.chg_1d_pct, r.adv20_idr == null ? null : Math.round(r.adv20_idr / 1e7) / 100,
+      r.market_cap == null ? null : Math.round(r.market_cap / 1e7) / 100,
       r.status === 'universe' ? 'in universe' : r.status === 'match' ? 'match' : 'near miss', conds.length ? `${r.met}/${conds.length}` : '', remarkCsv(r.remarks)];
     for (const c of conds) {
       const x = r.cells.find(y => y.id === c.id);

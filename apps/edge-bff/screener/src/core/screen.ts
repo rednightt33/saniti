@@ -269,12 +269,13 @@ export function runScreen(def: Definition, env: ScreenEnv, options: ScreenOption
   const rows: ResultRow[] = plan.rows.map(p => {
     const { row: r, t } = byRow.get(p.ticker)!;
     return {
-      ticker: r.ticker, name: r.name, sector: r.sector, industry: r.industry, board: null, market_cap: null,
+      ticker: r.ticker, name: r.name, sector: r.sector, industry: r.industry, board: null, market_cap: r.cap ?? null,
       last: r.last, chg_1d_pct: r.chg_1d_pct, adv20_idr: r.adv20_idr, last_bar_date: r.last_bar, stale: r.stale, remarks: shownRemarks(r.remarks, p.cells, t.dates),
       status: p.status, met: p.met, need: p.need, na_count: p.na_count, cells: p.cells,
     };
   });
-  rows.sort((a, b) => (a.status === b.status ? 0 : a.status === 'match' ? -1 : 1) || b.met - a.met || (b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity) || byTicker(a.ticker, b.ticker));
+  // EXEC-MCAP M5-4 (MC1 "1A": the prototype's tie-break): market cap, then ADV20 (a publication without market cap: ADV20 alone)
+  rows.sort((a, b) => (a.status === b.status ? 0 : a.status === 'match' ? -1 : 1) || b.met - a.met || (b.market_cap ?? -Infinity) - (a.market_cap ?? -Infinity) || (b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity) || byTicker(a.ticker, b.ticker));
   const conditions: ConditionSummary[] = bound.map((b, k) => {
     const s = plan.summaries[b.id], pc = planConds.find(c => c.id === b.id)!, tally = sources.get(b.id)!, f = frames[k];
     return {

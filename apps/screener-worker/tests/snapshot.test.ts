@@ -10,9 +10,9 @@ import { presetDefinitions } from '../../edge-bff/screener/src/core/validate.ts'
 import { declaredDerivedSeries } from '../../edge-bff/screener/src/core/condition.ts';
 import { round12 } from '../../edge-bff/screener/src/core/evaluate.ts';
 import { groupingsOf as backtestGroupings } from '../../backtest-worker/src/catalog.ts';
-import { ThreadSnapshot, buildSnapshot, groupingsOf, materialize, pinnedTail, prewarmChunk, resolvePinned, snapshotDigest } from '../src/snapshot.ts';
+import { ThreadSnapshot, buildSnapshot, filesToRead, groupingsOf, marketCaps, materialize, pinnedTail, prewarmChunk, resolvePinned, snapshotDigest } from '../src/snapshot.ts';
 import { encode, pricePack } from '../../backtest-worker/tests/fake-terminal.mjs';
-import { xsectionPriceDoc } from './fake-terminal.mjs';
+import { xsectionMcapDoc, xsectionPriceDoc } from './fake-terminal.mjs';
 import { CAP, decode, input, market, refOf, state } from './fixtures.ts';
 
 const integrity = (field?: string) => (e: unknown) => { assert.ok(e instanceof DataError && e.code === 'DATA_INTEGRITY', String(e)); if (field) assert.equal((e as DataError).field, field); return true };
@@ -156,4 +156,27 @@ test('groupings: the Backtest rule (backtest-worker catalog.ts groupingsOf) on t
     ['ADRO', 'Adaro', 'stock', 'Energy', 'Coal'], ['BMRI', 'Mandiri', 'stock', 'Financials', 'Banks'], ['ODD', 'Odd', 'stock', 'Energy', '']]);
   assert.deepEqual(groupingsOf(ref), backtestGroupings(ref));
   assert.deepEqual(groupingsOf(ref)[0], { key: 'sector', values: [{ value: 'Energy', tickers: 2 }, { value: 'Financials', tickers: 2 }], unclassified: 1 });
+});
+
+test('EXEC-MCAP M5-4: the mcap file gives each stock row its cap; checked as the publisher writes it; its content names the snapshot, none keeps the id it had', async () => {
+  const u = market(), inp = await input(u.prices, u.ref), stocks = Object.keys(u.prices).filter(t => t !== 'IHSG').sort();
+  assert.deepEqual(filesToRead({ price: {}, actions: {} }), ['price', 'actions']);
+  assert.deepEqual(filesToRead({ price: {}, actions: {}, mcap: {}, fundamentals: {} }), ['price', 'actions', 'mcap'], 'an optional file when indexed, never another');
+  const rows = stocks.map((t, i) => [t, i === 0 ? null : (i + 1) * 1e12, 40]);
+  const base = await buildSnapshot(inp), withCap = await buildSnapshot({ ...inp, mcap: await decode(xsectionMcapDoc(rows)) });
+  assert.ok(base.desc.rows.every(r => r.cap === null), 'without the file: every row null');
+  assert.equal(base.stats.market_cap, 0);
+  for (const r of withCap.desc.rows) assert.equal(r.cap, rows.find(x => x[0] === r.ticker)![1], r.ticker);
+  assert.equal(withCap.stats.market_cap, stocks.length - 1);
+  assert.notEqual(withCap.desc.sid, base.desc.sid, 'market caps are another snapshot');
+  assert.ok(withCap.desc.sid.startsWith(base.desc.sid + ':'), 'appended to the id it had');
+  const allNull = await buildSnapshot({ ...inp, mcap: await decode(xsectionMcapDoc(stocks.map(t => [t, null, null]))) });
+  assert.equal(allNull.desc.sid, base.desc.sid, 'a file without any market cap answers as none: the same snapshot');
+  // the publisher's format, refused otherwise (DATA_INTEGRITY on the mcap file)
+  const bad = (doc: unknown) => assert.throws(() => marketCaps(doc as never), integrity('mcap'));
+  bad({ ...xsectionMcapDoc(rows), columns: ['t', 'free_float_pct'] });
+  bad(xsectionMcapDoc([[stocks[0], 1e12, null], [stocks[0], 2e12, null]]));
+  bad(xsectionMcapDoc([[stocks[0], -5, null]]));
+  bad(xsectionMcapDoc([[stocks[0], 'big', null]]));
+  bad({ ...xsectionMcapDoc(rows), dataset: 'price' });
 });
