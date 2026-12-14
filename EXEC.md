@@ -20748,6 +20748,7 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M663, keputusan regi
   dengan TradingView untuk keempatnya (open, high, low, close, volume). Log beta: 0 peringatan `live_*`. Diperiksa oleh
   penulisnya saja; layar beta Anda sendiri belum dilihat.
 - Push `main` M673 dan M674 (user "Ok push"): `d8c8e0cf`, beta edge-bff `a84dcaf0` SUCCESS 09:18 WIB.
+- Pengecekan interaksi dengan feed asli (user 2026-12-14: "cek juga dari sisi interaksi ..."): `live_interact.mjs`; M675 (badge menutupi legend) diperbaiki `e2d1d861`, deploy dikonfirmasi user ±09:45 WIB: "push"; M676 (header) ditanyakan sebagai UD233.
 
 **Status:** go deploy beta 2026-12-14 (lihat butir di atas); sebelumnya kode di branch, menunggu UD210 dan UD211.
 
