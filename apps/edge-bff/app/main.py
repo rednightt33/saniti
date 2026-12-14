@@ -356,7 +356,7 @@ def create_app(settings=None, store=None, orc=None):
         async def warm_pages():
             await asyncio.sleep(page_files.WARM_DELAY_S)
             try:
-                owner = await asyncio.to_thread(auth.owner_principal, settings.owner)
+                owner = await asyncio.to_thread(auth.owner_principal, auth.configured_owner())
             except Exception as e:
                 startup_log.warning(json.dumps({'event': 'page_files_warm_skipped', 'error': type(e).__name__}))
                 return

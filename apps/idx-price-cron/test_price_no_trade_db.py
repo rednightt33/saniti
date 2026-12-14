@@ -53,6 +53,9 @@ class NoTradeDatabaseTests(unittest.TestCase):
             finished_at, attempt_count, status, execution_id, trigger_source, query_time)
             VALUES ('IDX','stock','DAILY',3,3,2,1,'["BBBB"]','2026-11-02',now(),now(),1,'PARTIAL','old','SCHEDULED',now())''')
         self.c.execute(MIGRATION.read_text())
+        # the shape since EXEC-MCAP 20261214_001: the run writes the market counts too (tested in test_price_mcap_db)
+        self.c.execute('ALTER TABLE public."Monitoring_Price_ALL" ADD COLUMN market_cap_symbols integer, '
+                       'ADD COLUMN free_float_symbols integer, ADD COLUMN market_cap_lost_list jsonb')
         self.universe = [p.Symbol(1, 'A', 'AAAA', 'IDX:AAAA', 'IDX', 'stock'),
                          p.Symbol(2, 'B', 'BBBB', 'IDX:BBBB', 'IDX', 'stock'),
                          p.Symbol(3, 'C', 'CCCC', 'IDX:CCCC', 'IDX', 'stock')]

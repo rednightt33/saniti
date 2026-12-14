@@ -150,3 +150,46 @@ def test_ci_runs_orc_conversation_ownership_against_postgres():
     assert 'image: postgres:16' in orc, 'ORC_TEST_POSTGRES_URL needs a Postgres service in the job'
     # the three test_request_data tests run the SQL Governor's package end to end: its requirements are theirs
     assert '../market-sql-governor/requirements.txt' in (ROOT / 'apps/market-ai-orc/requirements-dev.txt').read_text()
+
+
+# EXEC-MCAP MC8 (the user 2026-12-14: "MC8 tambahkan CI"; ERRORS M678). The package test above reads package.json files
+# only, so a Python service's suites (apps/<folder>/**/test_*.py) could sit in no workflow unseen: idx-price-cron, the
+# daily price job every price Feature depends on, was one of 13. Each folder still unrun is held here with its reason
+# and its owner row; the list may only shrink (a folder that a workflow now runs, or that is gone, must leave it).
+LEGACY = 'service deleted 2026-09-26 (PROJECT_CONTEXT.md, "Deleted on 2026-09-26"); its code is kept for history only'
+OPEN_M678 = 'OPEN: ERRORS M678 part 2, EXEC.md register MC9 (asked 2026-12-14): its suites are not yet in a workflow'
+PYTHON_UNRUN = {
+    'apps/market-ai-backend': LEGACY,
+    'apps/market-analytics-worker': LEGACY,
+    'apps/market-query-sandbox': LEGACY,
+    'apps/ai-data-coverage': OPEN_M678,
+    'apps/feature-01-worker': OPEN_M678,
+    'apps/fixed-income-price-cron': OPEN_M678,
+    'apps/market-audit-store': OPEN_M678,
+    'apps/market-sql-governor': OPEN_M678,
+    'apps/market-web-governor': OPEN_M678,
+    'apps/stockbit-broker-backfill': OPEN_M678,
+    'apps/stockbit-updater': OPEN_M678,
+    'apps/telegram-trigger': OPEN_M678,
+}
+
+
+def python_test_folders():
+    """The apps folders that hold a tracked Python test file, at any depth."""
+    return sorted({'/'.join(p.relative_to(ROOT).parts[:2]) for p in tracked('apps/*test_*.py')})
+
+
+def runs_pytest_in(folder, steps):
+    return any(d and (d == folder or d.startswith(folder + '/')) and 'pytest' in text for _, _, d, text in steps)
+
+
+def test_every_python_service_with_tests_is_run_by_a_workflow():
+    folders = python_test_folders()
+    assert 'apps/idx-price-cron' in folders and 'apps/telegram-monitor' in folders and len(folders) >= 15, folders
+    steps = list(every_step())
+    unrun = [f for f in folders if not runs_pytest_in(f, steps) and f not in PYTHON_UNRUN]
+    assert unrun == [], (f'no workflow step runs pytest in {unrun}: add a job with `working-directory` set to the folder '
+                         'and `python -m pytest` to backend-tests.yml (a Postgres service when its tests need one), as '
+                         'the idx-price-cron job does')
+    stale = [f for f in PYTHON_UNRUN if f not in folders or runs_pytest_in(f, steps)]
+    assert stale == [], f'{stale} are now run by a workflow (or have no tests): take them out of PYTHON_UNRUN'

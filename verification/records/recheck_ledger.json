@@ -22161,54 +22161,6 @@
    "from": "fix"
   },
   {
-   "key": "M679",
-   "execution": "EXEC-SMOOTH-SCATTER",
-   "area": "Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain",
-   "run": "",
-   "finding_id": "M679",
-   "title": "Broker inventory blank after a Y-axis drag once the whole broker history loaded; a kept zoom shifted sessions",
-   "finding": "ERRORS M679 symptom: after the Terminal's right panel has drawn the whole broker history (the second broker answer), a drag on the Broker inventory panel's Y axis replaces its chart with \"The chart shows ... ; broker data covers ...\" although both ranges overlap, and look_check11.mjs stops at its UD188 inventory zoom step (TimeoutError #invBody .inv-plot > svg). A zoom of the inventory made before the whole history arrives shows other sessions after it arrives (22 May - 19 Aug became 15 May - 15 Aug). After a double-click gives the Y axis back, the \"Zoomed: this panel keeps its own view\" note stays.",
-   "errors": [
-    "M679"
-   ],
-   "fix_commits": [
-    "52b2cd1b"
-   ],
-   "fix_note": "apps/edge-bff/terminal/src/app/broker.ts: invRender (the gestures call the current drawing), IZ.dates (the window carried by its dates), the default follows at once",
-   "runs_on": "branch",
-   "author_test": "By its author only: two browser probes (Y drag + double-click; a zoom held across the whole-history answer, with and without the fix), vitest Terminal 1359, look_check11.mjs runs to its end with the inventory items",
-   "status": "waiting",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "recheck_action": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M679",
-   "from": "fix"
-  },
-  {
-   "key": "feature/smooth-scatter",
-   "execution": "EXEC-SMOOTH-SCATTER",
-   "area": "Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar",
-   "run": "",
-   "finding_id": "SMOOTH-SCATTER",
-   "title": "Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots)",
-   "finding": "Check on the beta (EXEC.md EXEC-SMOOTH-SCATTER; the user 2026-12-13 \"Catat kita akan pakai opsi B ya untuk scatterplot\", go 2026-12-14 \"Sync with main, proceed.\"; CHART_INTERACTIONS.md C15a): Terminal Foreign x Domestic panel and window, Broker P&L Depth vs size card and window, Leaderboard Net foreign vs price (f4), Consistency vs strength (p5), Non-regular value vs own history (b3) card and window, Sector Momentum, Rotation map and Stock momentum quadrant card and window: a wheel zoom, a Ctrl box, a double-click on an axis and Reset glide about 350 ms with an ease-out (no jump, no lag); the grid moves with the points; axis numbers fade in and out when the step changes (no jumps); the dots grow a little when zoomed in, capped at 7 px; labels never overlap and keep clear of the larger dots; hover crosshair and chips, the dot hint, click and the table links as before; the selected dot as opsi 2 (C6a) and the card exceptions of p5 and b3 kept; Sector card dots still reached by Tab and Enter; light and dark theme colours right; no console error; a throw still glides on.",
-   "errors": [],
-   "fix_commits": [
-    "84e56444"
-   ],
-   "fix_note": "apps/edge-bff/shared/smooth-scatter.ts (new), shared/chart-zoom.ts (ease), terminal/src/app/fdMap.ts, broker.ts, popout.ts, broker_pnl/src/cards.ts, leaderboard/src/charts.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, xv.ts; look checks of the four pages read host.__drawn",
-   "runs_on": "branch",
-   "author_test": "By its author only (fixtures): typecheck of terminal, sector, leaderboard, broker_pnl, overview; vitest terminal 1359, sector 161, leaderboard 97, broker_pnl 171, overview 28; edge-bff test_ui_consistency, test_3f_public_bundles, test_storage_registry 61; look checks read from the canvas: Leaderboard 44, Broker P&L 116, Sector check1 29, check2 30, check3 16, round2 17, select_hover 4, v11 17, windows 13, zoom_hover 5; look_check11.mjs PASS with its UD188 inventory item left out (it stops there on 76ab8c87 too, ERRORS M679)",
-   "status": "to_check",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "recheck_action": "",
-   "evidence": "EXEC.md EXEC-SMOOTH-SCATTER; CHART_INTERACTIONS.md C15a",
-   "from": "feature"
-  },
-  {
    "key": "feature/sector-windows",
    "execution": "EXEC-SECTOR-WINDOWS",
    "area": "Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher",
@@ -22443,6 +22395,107 @@
    "author_test": "tests/test_page_warm.py (4); page-file and start-up suites 21 passed",
    "recheck_action": "After a deploy of the beta, read edge-bff's page_files_warmed lines, then open every page-file page as a first visitor and time its file reads; repeat with a publication arriving during the warm-up.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M668"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "beta",
+   "key": "feature/mcap-daily-and-history",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Data harga: market cap dan free float (EXEC-MCAP)",
+   "finding_id": "MCAP-M1-M3",
+   "title": "Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts",
+   "finding": "Check that (1) the daily run stores market_cap = candle close x TradingView shares and free_float_pct only for a quote of the target session, never labels an older value today, keeps a stored value on a recovery and drops the market cap when the close changes; (2) IDX_Shares_History adds a version only when TradingView's history changes; (3) the M3 history matches TradingView's own quarter/year-end market cap (market_cap_basic_fq_h/_fy_h) and never overwrites TV_DAILY; (4) the narrowed Feature 01 trigger still queues every daily price write and no market-cap write; (5) the Telegram line counts and names only stocks that lost their value; (6) a failed quote never fails the price run.",
+   "errors": [
+    "M677"
+   ],
+   "fix_commits": [
+    "0e0f28f2",
+    "23369697",
+    "ca7ea897",
+    "672968b9"
+   ],
+   "fix_note": "database/migrations/20261214_001_mcap_columns.sql, _002; apps/idx-price-cron/price_update.py (attach_market_values, daily_market_values, history_rows, write_shares_history, market_monitoring, store_market_step, MARKET_UPDATES); apps/telegram-monitor/telegram_monitor.py market_cap_line; verification/mcap/m3_history_job.py",
+   "author_test": "test_price_mcap.py (14), test_price_mcap_db.py (6, local PostgreSQL 16), test_price_update.py, test_price_no_trade_db.py, telegram-monitor 59; migration DRYRUN e2cbf167 and APPLY dd78dad6 on dev with probes; M3 method on 7 stocks: median deviation 0.0 % from TradingView's quarter/year-end market cap",
+   "recheck_action": "After the idx-price-cron deploy and the M3 write: read a daily run's market_step and Monitoring_Price_ALL row, compare 20 random stocks' market_cap with TradingView's quote and market_cap_basic_fq_h, run a recovery over a session that has a value, and an UPDATE of a market column on a scratch copy to see no Feature 01 queue row.",
+   "evidence": "EXEC.md EXEC-MCAP; verification/mcap/M0.md; DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M1"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md register MC9",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "beta",
+   "key": "errors/M678",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI: tes layanan Python",
+   "finding_id": "M678",
+   "title": "idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only",
+   "finding": "ERRORS M678 symptom: apps/idx-price-cron test_*.py (price, no-trade, intraday, market cap) are named in no .github/workflows/*.yml; 13 apps folders with Python tests had no pytest step, and test_cdb_ci_coverage.py read package.json files only.",
+   "errors": [
+    "M678"
+   ],
+   "fix_commits": [
+    "59820057"
+   ],
+   "fix_note": ".github/workflows/backend-tests.yml job idx-price-cron; apps/edge-bff/tests/test_cdb_ci_coverage.py test_every_python_service_with_tests_is_run_by_a_workflow, PYTHON_UNRUN",
+   "author_test": "clean venv: 69 passed in apps/idx-price-cron with PostgreSQL 16; guard 6 passed, and failed naming apps/idx-price-cron with the job's working-directory changed (mutation)",
+   "recheck_action": "Read the backend-tests run of the push: job idx-price-cron green with its database tests not skipped; remove the job in a scratch branch and see the guard fail; add a test_x.py to a new apps folder and see it fail.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M678"
+  },
+  {
+   "key": "M679",
+   "execution": "EXEC-SMOOTH-SCATTER",
+   "area": "Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain",
+   "run": "",
+   "finding_id": "M679",
+   "title": "Broker inventory blank after a Y-axis drag once the whole broker history loaded; a kept zoom shifted sessions",
+   "finding": "ERRORS M679 symptom: after the Terminal's right panel has drawn the whole broker history (the second broker answer), a drag on the Broker inventory panel's Y axis replaces its chart with \"The chart shows ... ; broker data covers ...\" although both ranges overlap, and look_check11.mjs stops at its UD188 inventory zoom step (TimeoutError #invBody .inv-plot > svg). A zoom of the inventory made before the whole history arrives shows other sessions after it arrives (22 May - 19 Aug became 15 May - 15 Aug). After a double-click gives the Y axis back, the \"Zoomed: this panel keeps its own view\" note stays.",
+   "errors": [
+    "M679"
+   ],
+   "fix_commits": [
+    "52b2cd1b"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/broker.ts: invRender (the gestures call the current drawing), IZ.dates (the window carried by its dates), the default follows at once",
+   "runs_on": "branch",
+   "author_test": "By its author only: two browser probes (Y drag + double-click; a zoom held across the whole-history answer, with and without the fix), vitest Terminal 1359, look_check11.mjs runs to its end with the inventory items",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M679",
+   "from": "fix"
+  },
+  {
+   "key": "feature/smooth-scatter",
+   "execution": "EXEC-SMOOTH-SCATTER",
+   "area": "Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar",
+   "run": "",
+   "finding_id": "SMOOTH-SCATTER",
+   "title": "Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots)",
+   "finding": "Check on the beta (EXEC.md EXEC-SMOOTH-SCATTER; the user 2026-12-13 \"Catat kita akan pakai opsi B ya untuk scatterplot\", go 2026-12-14 \"Sync with main, proceed.\"; CHART_INTERACTIONS.md C15a): Terminal Foreign x Domestic panel and window, Broker P&L Depth vs size card and window, Leaderboard Net foreign vs price (f4), Consistency vs strength (p5), Non-regular value vs own history (b3) card and window, Sector Momentum, Rotation map and Stock momentum quadrant card and window: a wheel zoom, a Ctrl box, a double-click on an axis and Reset glide about 350 ms with an ease-out (no jump, no lag); the grid moves with the points; axis numbers fade in and out when the step changes (no jumps); the dots grow a little when zoomed in, capped at 7 px; labels never overlap and keep clear of the larger dots; hover crosshair and chips, the dot hint, click and the table links as before; the selected dot as opsi 2 (C6a) and the card exceptions of p5 and b3 kept; Sector card dots still reached by Tab and Enter; light and dark theme colours right; no console error; a throw still glides on.",
+   "errors": [],
+   "fix_commits": [
+    "84e56444"
+   ],
+   "fix_note": "apps/edge-bff/shared/smooth-scatter.ts (new), shared/chart-zoom.ts (ease), terminal/src/app/fdMap.ts, broker.ts, popout.ts, broker_pnl/src/cards.ts, leaderboard/src/charts.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, xv.ts; look checks of the four pages read host.__drawn",
+   "runs_on": "branch",
+   "author_test": "By its author only (fixtures): typecheck of terminal, sector, leaderboard, broker_pnl, overview; vitest terminal 1359, sector 161, leaderboard 97, broker_pnl 171, overview 28; edge-bff test_ui_consistency, test_3f_public_bundles, test_storage_registry 61; look checks read from the canvas: Leaderboard 44, Broker P&L 116, Sector check1 29, check2 30, check3 16, round2 17, select_hover 4, v11 17, windows 13, zoom_hover 5; look_check11.mjs PASS with its UD188 inventory item left out (it stops there on 76ab8c87 too, ERRORS M679)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SMOOTH-SCATTER; CHART_INTERACTIONS.md C15a",
+   "from": "feature"
   },
   {
    "key": "check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-01",

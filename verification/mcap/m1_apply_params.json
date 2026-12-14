@@ -1,0 +1,11 @@
+{"mode": "APPLY", "migrations": ["20261214_001_mcap_columns.sql", "20261214_002_mcap_validate_checks.sql"],
+ "probes": [["columns", null, "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='Price_Stock_Indonesia_IDX' AND (column_name LIKE 'market_cap%' OR column_name LIKE 'free_float%') ORDER BY ordinal_position"],
+            ["checks", null, "SELECT conname, convalidated FROM pg_constraint WHERE conrelid='public.\"Price_Stock_Indonesia_IDX\"'::regclass AND conname LIKE '%market_cap%' OR conrelid='public.\"Price_Stock_Indonesia_IDX\"'::regclass AND conname LIKE '%free_float%' ORDER BY 1"],
+            ["trigger", null, "SELECT pg_get_triggerdef(oid) FROM pg_trigger WHERE tgrelid='public.\"Price_Stock_Indonesia_IDX\"'::regclass AND tgname='Price_Stock_Indonesia_IDX_enqueue_feature_01'"],
+            ["shares_history", null, "SELECT count(*) FROM public.\"IDX_Shares_History\""],
+            ["monitoring_columns", null, "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='Monitoring_Price_ALL' AND column_name IN ('market_cap_symbols','free_float_symbols','market_cap_lost_list') ORDER BY 1"],
+            ["catalog_rows", null, "SELECT table_name, count(*), min(documentation_status) FROM public.\"Column_Catalog\" WHERE (table_name='Price_Stock_Indonesia_IDX' AND column_name LIKE ANY (ARRAY['market_cap%','free_float%'])) OR table_name='IDX_Shares_History' OR (table_name='Monitoring_Price_ALL' AND column_name IN ('market_cap_symbols','free_float_symbols','market_cap_lost_list')) GROUP BY 1 ORDER BY 1"],
+            ["table_catalog", null, "SELECT table_name, source_tables FROM public.\"Table_Catalog\" WHERE table_name IN ('IDX_Shares_History','Price_Stock_Indonesia_IDX') ORDER BY 1"],
+            ["ai_reader_new_column", "market_ai_sql_reader", "SELECT count(market_cap) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='BBCA' AND date >= DATE '2026-12-01'"],
+            ["terminal_reader_new_column", "terminal_market_reader", "SELECT count(free_float_pct) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='BBCA' AND date >= DATE '2026-12-01'"],
+            ["f01_queue", null, "SELECT status, count(*) FROM public.\"Feature_Calculation_Queue\" WHERE feature_table='Feature_01_Stock_Daily' GROUP BY 1"]]}

@@ -16,7 +16,7 @@ import time
 import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Iterable
@@ -784,6 +784,19 @@ def price_session_exists(connection: psycopg.Connection, target_date: date) -> b
         return bool(cursor.fetchone()[0])
 
 
+# EXEC-MCAP: a run without a market value keeps the stored one (a recovery never erases it), unless the close changed:
+# a market cap belongs to its close. Free float does not depend on the close. Value and source move together.
+MARKET_UPDATES = """
+    market_cap = CASE WHEN EXCLUDED.market_cap IS NOT NULL THEN EXCLUDED.market_cap
+                      WHEN EXCLUDED.close IS DISTINCT FROM target.close THEN NULL ELSE target.market_cap END,
+    market_cap_source = CASE WHEN EXCLUDED.market_cap IS NOT NULL THEN EXCLUDED.market_cap_source
+                      WHEN EXCLUDED.close IS DISTINCT FROM target.close THEN NULL ELSE target.market_cap_source END,
+    free_float_pct = CASE WHEN EXCLUDED.free_float_pct IS NOT NULL THEN EXCLUDED.free_float_pct
+                          ELSE target.free_float_pct END,
+    free_float_source = CASE WHEN EXCLUDED.free_float_pct IS NOT NULL THEN EXCLUDED.free_float_source
+                             ELSE target.free_float_source END"""
+
+
 def bulk_upsert_prices(
     connection: psycopg.Connection,
     rows: Iterable[dict],
@@ -801,20 +814,22 @@ def bulk_upsert_prices(
             ON COMMIT DROP
             """
         )
-        columns_sql = ", ".join(PRICE_COLUMNS)
+        written = PRICE_COLUMNS + MARKET_COLUMNS
+        columns_sql = ", ".join(written)
         with cursor.copy(f"COPY price_stock_stage ({columns_sql}) FROM STDIN") as copy:
             for row in deduplicated.values():
-                copy.write_row(tuple(row[column] for column in PRICE_COLUMNS))
+                copy.write_row(tuple(row.get(column) if column in MARKET_COLUMNS else row[column]
+                                     for column in written))
 
         updates = ", ".join(
             f"{column} = EXCLUDED.{column}"
             for column in PRICE_COLUMNS
             if column not in {"ticker", "date"}
         )
-        updates = f"{updates}, ingestion_time = EXCLUDED.ingestion_time"
+        updates = f"{updates}, ingestion_time = EXCLUDED.ingestion_time, {MARKET_UPDATES}"
         cursor.execute(
             f"""
-            INSERT INTO {PRICE_TABLE} ({columns_sql}, ingestion_time)
+            INSERT INTO {PRICE_TABLE} AS target ({columns_sql}, ingestion_time)
             SELECT {columns_sql}, statement_timestamp()
             FROM price_stock_stage
             ON CONFLICT (ticker, date) DO UPDATE SET {updates}
@@ -835,6 +850,286 @@ def bulk_upsert_prices(
             f"Database verification failed: expected {len(deduplicated)}, found {verified}"
         )
     return verified
+
+
+# EXEC-MCAP M2 (the user 2026-12-14: "Go B tapi free float tidak usah aktif dulu di screener. Data freefloat ini good to
+# have saja dulu." and "1A 2A 3A 4A Jalankan."; EXEC.md EXEC-MCAP). After the candles, one TradingView quote session (the
+# same socket and framing) gives each written stock's share count and float shares of the day, and its quarter/year
+# histories. The price row keeps only what a split leaves unchanged (market_cap in IDR, free_float_pct); the share counts
+# go to IDX_Shares_History. A snapshot only exists "now", so it is kept only for the session it belongs to: its
+# regular_close_time is the target date and its regular close is the candle's close (no older value is labelled today).
+# The quote step never fails the price run: on an error the values stay NULL and the run log says why.
+MARKET_COLUMNS = ("market_cap", "market_cap_source", "free_float_pct", "free_float_source")
+SHARES_TABLE = 'public."IDX_Shares_History"'
+QUOTE_NOW_FIELDS = (
+    "total_shares_outstanding_calculated", "total_shares_outstanding", "float_shares_outstanding",
+    "market_cap_calc", "regular_close", "regular_close_time", "currency_code",
+)
+QUOTE_HISTORY_FIELDS = (
+    "total_shares_outstanding_fq_h", "total_shares_outstanding_fy_h", "float_shares_outstanding_fy_h",
+    "fiscal_period_end_fq_h", "fiscal_period_end_fy_h",
+)
+QUOTE_GROUP = 50
+QUOTE_WAIT_SECONDS = 40.0
+MARKET_CAP_QUANTUM = Decimal(1)            # whole rupiah
+FREE_FLOAT_QUANTUM = Decimal("0.0001")     # percent, four decimals
+
+
+def fetch_quotes(tv_symbols: list[str], disable_proxy: bool, *, group: int = QUOTE_GROUP,
+                 wait: float = QUOTE_WAIT_SECONDS, connect=None) -> dict[str, dict]:
+    """TradingView quote values per symbol (upper case), groups of `group` symbols on one socket."""
+    connect = connect or (lambda: open_socket(30, disable_proxy))
+    got: dict[str, dict] = {}
+    ws = connect()
+    try:
+        ws.send(frame("set_auth_token", ["unauthorized_user_token"]))
+        for start in range(0, len(tv_symbols), group):
+            part = tv_symbols[start:start + group]
+            quote_session = session_id("qs_")
+            ws.send(frame("quote_create_session", [quote_session]))
+            ws.send(frame("quote_set_fields", [quote_session, *QUOTE_NOW_FIELDS, *QUOTE_HISTORY_FIELDS]))
+            ws.send(frame("quote_add_symbols", [quote_session, *part]))
+            done: set[str] = set()
+            deadline = time.monotonic() + wait
+            while len(done) < len(part) and time.monotonic() < deadline:
+                ws.settimeout(max(0.2, min(5.0, deadline - time.monotonic())))
+                try:
+                    raw = ws.recv()
+                except (WebSocketTimeoutException, socket.timeout):
+                    continue
+                objects, heartbeats = parse_frames(raw)
+                for heartbeat in heartbeats:
+                    ws.send(heartbeat)
+                for obj in objects:
+                    params = obj.get("p") or []
+                    if obj.get("m") == "qsd" and len(params) >= 2 and isinstance(params[1], dict):
+                        name = str(params[1].get("n", "")).upper()
+                        got.setdefault(name, {}).update(params[1].get("v") or {})
+                    elif obj.get("m") == "quote_completed" and len(params) >= 2:
+                        done.add(str(params[1]).upper())
+            ws.send(frame("quote_delete_session", [quote_session]))
+    finally:
+        try:
+            ws.close()
+        except Exception:
+            pass
+    return got
+
+
+def _amount(value) -> Decimal | None:
+    """A positive finite number as Decimal, else None."""
+    if isinstance(value, bool) or not _positive(value):
+        return None
+    return Decimal(str(value))
+
+
+def _session_date(timestamp) -> date | None:
+    if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)) or not math.isfinite(timestamp):
+        return None
+    return datetime.fromtimestamp(timestamp, timezone.utc).astimezone(JAKARTA).date()
+
+
+def free_float_percent(float_shares, shares) -> Decimal | None:
+    """float / shares x 100 when it lies in (0, 100], else None (a 0 or more than all shares is not a free float)."""
+    floated, total = _amount(float_shares), _amount(shares)
+    if floated is None or total is None:
+        return None
+    percent = (floated / total * 100).quantize(FREE_FLOAT_QUANTUM)
+    return percent if Decimal(0) < percent <= Decimal(100) else None
+
+
+def daily_market_values(quote: dict | None, row: dict, target_date: date) -> tuple[dict, dict | None, str | None]:
+    """The day's values for one price row: (the MARKET_COLUMNS values, the DAILY IDX_Shares_History row or None, the
+    reason the market cap is left out or None)."""
+    empty = dict.fromkeys(MARKET_COLUMNS)
+    if not quote:
+        return empty, None, "no_quote"
+    if _session_date(quote.get("regular_close_time")) != target_date:
+        return empty, None, "other_session"
+    close = _amount(row.get("close"))
+    regular_close = _amount(quote.get("regular_close"))
+    if close is None or regular_close is None or regular_close != close:
+        return empty, None, "close_differs"
+    field = next((name for name in ("total_shares_outstanding_calculated", "total_shares_outstanding")
+                  if _amount(quote.get(name)) is not None), None)
+    shares = _amount(quote.get(field)) if field else None
+    floated = _amount(quote.get("float_shares_outstanding"))
+    if quote.get("float_shares_outstanding") == 0:
+        floated = None
+    if shares is None and floated is None:
+        return empty, None, "no_shares"
+    values = dict(empty)
+    if shares is not None:
+        values.update(market_cap=(close * shares).quantize(MARKET_CAP_QUANTUM), market_cap_source="TV_DAILY")
+        percent = free_float_percent(floated, shares)
+        if percent is not None:
+            values.update(free_float_pct=percent, free_float_source="TV_DAILY")
+    snapshot = {
+        "ticker": row["ticker"], "period_type": "DAILY", "period_end": target_date,
+        "shares_outstanding": shares, "float_shares": floated, "shares_field": field if shares is not None else None,
+        "close_price": regular_close, "market_cap": _amount(quote.get("market_cap_calc")),
+    }
+    return values, snapshot, None if shares is not None else "no_shares"
+
+
+def history_rows(ticker: str, quote: dict | None) -> list[dict]:
+    """The quarter (FQ) and year (FY) share counts and year float shares of one quote, one row per period end."""
+    if not quote:
+        return []
+    rows: dict[tuple[str, date], dict] = {}
+    for period_type, ends_field, shares_field, float_field in (
+        ("FQ", "fiscal_period_end_fq_h", "total_shares_outstanding_fq_h", None),
+        ("FY", "fiscal_period_end_fy_h", "total_shares_outstanding_fy_h", "float_shares_outstanding_fy_h"),
+    ):
+        ends = quote.get(ends_field) or []
+        shares = quote.get(shares_field) or []
+        floats = (quote.get(float_field) or []) if float_field else []
+        for index, end in enumerate(ends):
+            if isinstance(end, bool) or not isinstance(end, (int, float)) or not math.isfinite(end):
+                continue
+            period_end = datetime.fromtimestamp(end, timezone.utc).date()
+            count = _amount(shares[index]) if index < len(shares) else None
+            floated = _amount(floats[index]) if index < len(floats) else None
+            if count is None and floated is None:
+                continue
+            rows[(period_type, period_end)] = {
+                "ticker": ticker, "period_type": period_type, "period_end": period_end,
+                "shares_outstanding": count, "float_shares": floated,
+                "shares_field": shares_field if count is not None else None,
+                "close_price": None, "market_cap": None,
+            }
+    return list(rows.values())
+
+
+SHARES_COLUMNS = ("ticker", "period_type", "period_end", "shares_outstanding", "float_shares", "shares_field",
+                  "close_price", "market_cap")
+
+
+def write_shares_history(connection: psycopg.Connection, rows: list[dict], fetched_on: date,
+                         execution_id: str) -> int:
+    """Insert each period whose values differ from its newest stored version (or that has none); a rerun on the same
+    day updates that day's version. Returns the rows written."""
+    if not rows:
+        return 0
+    columns = ", ".join(SHARES_COLUMNS)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"CREATE TEMP TABLE shares_stage ON COMMIT DROP AS SELECT {columns} FROM {SHARES_TABLE} WITH NO DATA"
+        )
+        with cursor.copy(f"COPY shares_stage ({columns}) FROM STDIN") as copy:
+            for row in rows:
+                copy.write_row(tuple(row[column] for column in SHARES_COLUMNS))
+        cursor.execute(
+            f"""
+            INSERT INTO {SHARES_TABLE} ({columns}, fetched_on, source, execution_id)
+            SELECT s.ticker, s.period_type, s.period_end, s.shares_outstanding, s.float_shares, s.shares_field,
+                   s.close_price, s.market_cap, %s, 'TradingView', %s
+            FROM shares_stage s
+            LEFT JOIN LATERAL (
+                SELECT h.shares_outstanding, h.float_shares, h.fetched_on FROM {SHARES_TABLE} h
+                WHERE h.ticker = s.ticker AND h.period_type = s.period_type AND h.period_end = s.period_end
+                ORDER BY h.fetched_on DESC LIMIT 1
+            ) latest ON true
+            WHERE latest.fetched_on IS NULL OR latest.fetched_on = %s
+               OR latest.shares_outstanding IS DISTINCT FROM s.shares_outstanding
+               OR latest.float_shares IS DISTINCT FROM s.float_shares
+            ON CONFLICT (ticker, period_type, period_end, fetched_on) DO UPDATE SET
+                shares_outstanding = EXCLUDED.shares_outstanding, float_shares = EXCLUDED.float_shares,
+                shares_field = EXCLUDED.shares_field, close_price = EXCLUDED.close_price,
+                market_cap = EXCLUDED.market_cap, execution_id = EXCLUDED.execution_id, written_at = now()
+            """,
+            (fetched_on, execution_id, fetched_on),
+        )
+        return cursor.rowcount
+
+
+@dataclass
+class MarketStep:
+    """What the quote step gave a run: the DAILY and FQ/FY share rows to store, and counts for the log."""
+    shares_rows: list
+    reasons: dict
+    error: str | None = None
+    examples: dict = field(default_factory=dict)   # up to 30 tickers per reason a value was left out, for the log
+
+
+def attach_market_values(rows: list[dict], target_date: date, disable_proxy: bool, *, fetch=fetch_quotes) -> MarketStep:
+    """Fill MARKET_COLUMNS on every price row (NULL where nothing applies) and collect the share rows. Never raises."""
+    for row in rows:
+        row.update(dict.fromkeys(MARKET_COLUMNS))
+    stocks = [row for row in rows if row.get("security_type") == "stock"]
+    if not stocks:
+        return MarketStep([], {})
+    try:
+        quotes = fetch(sorted({row["tradingview_symbol"].upper() for row in stocks}), disable_proxy)
+    except Exception as exc:  # noqa: BLE001  (prices are written without market values)
+        return MarketStep([], {"quote_failed": len(stocks)}, f"{type(exc).__name__}: {exc}"[:300])
+    shares_rows: list[dict] = []
+    reasons: dict[str, int] = {}
+    examples: dict[str, list] = {}
+    for row in stocks:
+        quote = quotes.get(row["tradingview_symbol"].upper())
+        values, snapshot, reason = daily_market_values(quote, row, target_date)
+        row.update(values)
+        if snapshot is not None:
+            shares_rows.append(snapshot)
+        shares_rows.extend(history_rows(row["ticker"], quote))
+        key = reason or "market_cap"
+        reasons[key] = reasons.get(key, 0) + 1
+        if reason and len(examples.setdefault(reason, [])) < 30:
+            examples[reason].append(row["ticker"])
+    return MarketStep(shares_rows, reasons, examples=examples)
+
+
+def market_monitoring(connection: psycopg.Connection, universe: list[Symbol], target_date: date) -> dict:
+    """Per (exchange, asset_type) group after the write: symbols with a market cap and a free float on the target date,
+    and the tickers that had a market cap on their previous stored session but none now."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"""
+            SELECT p.ticker, p.market_cap IS NOT NULL, p.free_float_pct IS NOT NULL, prev.market_cap IS NOT NULL
+            FROM {PRICE_TABLE} p
+            LEFT JOIN LATERAL (
+                SELECT q.market_cap FROM {PRICE_TABLE} q
+                WHERE q.ticker = p.ticker AND q.date < p.date ORDER BY q.date DESC LIMIT 1
+            ) prev ON true
+            WHERE p.date = %s
+            """,
+            (target_date,),
+        )
+        found = cursor.fetchall()
+    group_of = {symbol.ticker: (symbol.exchange, symbol.asset_type) for symbol in universe}
+    stats: dict[tuple[str, str], dict] = {}
+    for ticker, has_cap, has_float, had_cap in found:
+        group = group_of.get(ticker)
+        if group is None:
+            continue
+        item = stats.setdefault(group, {"market_cap_symbols": 0, "free_float_symbols": 0, "market_cap_lost_list": []})
+        item["market_cap_symbols"] += int(bool(has_cap))
+        item["free_float_symbols"] += int(bool(has_float))
+        if had_cap and not has_cap:
+            item["market_cap_lost_list"].append(ticker)
+    for item in stats.values():
+        item["market_cap_lost_list"].sort()
+    return stats
+
+
+def store_market_step(connection: psycopg.Connection, market: MarketStep, universe: list[Symbol], records: list[dict],
+                      target_date: date, fetched_on: date, execution_id: str) -> None:
+    """After the price upsert, in a savepoint of the same transaction: the share rows and the monitoring counts. A
+    failure here rolls back only this step (the prices stand) and leaves the counts NULL."""
+    try:
+        with connection.transaction():
+            written = write_shares_history(connection, market.shares_rows, fetched_on, execution_id)
+            stats = market_monitoring(connection, universe, target_date)
+    except Exception as exc:  # noqa: BLE001
+        print(json.dumps({"event": "market_store_failed", "error": f"{type(exc).__name__}: {exc}"[:300]}), flush=True)
+        return
+    for record in records:
+        record.update(stats.get((record["exchange"], record["asset_type"]),
+                                {"market_cap_symbols": 0, "free_float_symbols": 0, "market_cap_lost_list": []}))
+    print(json.dumps({"event": "market_stored", "shares_rows_written": written,
+                      "market_cap_symbols": sum(item["market_cap_symbols"] for item in stats.values()),
+                      "lost": [t for item in stats.values() for t in item["market_cap_lost_list"]][:50]}), flush=True)
 
 
 def prepare_feature04_monitoring(
@@ -895,7 +1190,8 @@ def write_monitoring_rows(
             expected_symbols, queried_symbols, updated_symbols, missing_symbols,
             missing_symbol_list, no_trade_symbols, no_trade_symbol_list, no_trade_contradicted,
             update_for_date, run_time, finished_at,
-            attempt_count, status, last_error, updated_at
+            attempt_count, status, last_error,
+            market_cap_symbols, free_float_symbols, market_cap_lost_list, updated_at
         )
         VALUES (
             %(execution_id)s, %(trigger_source)s, %(query_time)s,
@@ -904,7 +1200,8 @@ def write_monitoring_rows(
             %(missing_symbols)s, %(missing_symbol_list)s, %(no_trade_symbols)s,
             %(no_trade_symbol_list)s, %(no_trade_contradicted)s, %(update_for_date)s,
             %(run_time)s, %(finished_at)s, %(attempt_count)s, %(status)s,
-            %(last_error)s, CURRENT_TIMESTAMP
+            %(last_error)s, %(market_cap_symbols)s, %(free_float_symbols)s, %(market_cap_lost_list)s,
+            CURRENT_TIMESTAMP
         )
         ON CONFLICT (execution_id, exchange, asset_type, timeframe)
         DO UPDATE SET
@@ -922,6 +1219,9 @@ def write_monitoring_rows(
             attempt_count = EXCLUDED.attempt_count,
             status = EXCLUDED.status,
             last_error = EXCLUDED.last_error,
+            market_cap_symbols = EXCLUDED.market_cap_symbols,
+            free_float_symbols = EXCLUDED.free_float_symbols,
+            market_cap_lost_list = EXCLUDED.market_cap_lost_list,
             updated_at = CURRENT_TIMESTAMP
     """
     with connection.cursor() as cursor:
@@ -934,6 +1234,11 @@ def write_monitoring_rows(
                     "no_trade_symbols": record.get("no_trade_symbols", 0),
                     "no_trade_symbol_list": Jsonb(record.get("no_trade_symbol_list", [])),
                     "no_trade_contradicted": Jsonb(record.get("no_trade_contradicted", [])),
+                    # EXEC-MCAP: NULL for a run that wrote no price (and before the market step existed)
+                    "market_cap_symbols": record.get("market_cap_symbols"),
+                    "free_float_symbols": record.get("free_float_symbols"),
+                    "market_cap_lost_list": None if record.get("market_cap_lost_list") is None
+                    else Jsonb(record["market_cap_lost_list"]),
                 }
                 for record in records
             ],
@@ -1338,6 +1643,9 @@ def main() -> int:
                 is_final=True,
                 finalized_at=finalized_at,
             )
+        market = attach_market_values(rows, target_date, args.no_proxy)   # EXEC-MCAP M2; never raises
+        print(json.dumps({"event": "market_step", "reasons": market.reasons, "shares_rows": len(market.shares_rows),
+                          "error": market.error, "examples": market.examples}), flush=True)
 
         if mode in {"daily", "manual"} and not rows:
             valid_prior_bars = [
@@ -1394,6 +1702,8 @@ def main() -> int:
                         "records": records,
                         "scale_check": check_scale_breaks(connection, outcomes, target_date, write=False)
                         if scale_checked else None,
+                        "market_step": {"reasons": market.reasons, "shares_rows": len(market.shares_rows),
+                                        "error": market.error},
                     },
                     default=str,
                 )
@@ -1403,6 +1713,7 @@ def main() -> int:
         try:
             prepare_feature04_monitoring(connection, records, execution_id)
             verified = bulk_upsert_prices(connection, rows, target_date)
+            store_market_step(connection, market, universe, records, target_date, query_date, execution_id)
             seal_feature04_monitoring(connection, execution_id)
             commit_monitoring_and_notify(connection, records, execution_id)
         except Exception as exc:
@@ -1440,6 +1751,8 @@ def main() -> int:
             "queried_symbols": len(queried),
             "updated_symbols": verified,
             "missing_symbols": len(queried) - verified,
+            "market_cap_symbols": sum(record.get("market_cap_symbols") or 0 for record in records),
+            "free_float_symbols": sum(record.get("free_float_symbols") or 0 for record in records),
             "statuses": statuses,
         }
         print(json.dumps(summary), flush=True)

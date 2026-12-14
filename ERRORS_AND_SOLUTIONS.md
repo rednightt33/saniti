@@ -9247,6 +9247,58 @@ in its staleness check.
 - **Lesson for new data:** a view kept across data that arrives in parts is kept in the data's own keys (dates), never in
   the positions of one part.
 
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`), tested by its author only; nine other services OPEN, asked as MC9)
+
+- **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
+  new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"
+  .github/workflows/*.yml`: none). The daily price job, the source of every price-driven Feature, deploys from `main` with
+  its tests run only by the agent who changes it.
+- **Root cause (verified, the workflows read 2026-12-14):** no workflow was added when the job's tests were written, and
+  the guard meant to catch it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`,
+  `test_every_package_with_a_test_script_is_run_by_a_workflow`) reads `package.json` files only: a Python service's
+  `test_*.py` were outside its view. 13 apps folders with Python tests had no workflow step running pytest (3 of them the
+  services deleted 2026-09-26).
+- **Class:** a service whose tests exist but that no workflow lists (every `apps/*` folder with `test_*.py`), so a red
+  change reaches `main` unseen; the same holds for the fixed-income cron and any new loader (cross-asset, macro).
+- **Solution (the user 2026-12-14: "MC8 tambahkan CI"):** `backend-tests.yml` job `idx-price-cron` (PostgreSQL 16
+  service, `PRICE_TEST_POSTGRES_URL`, `requirements.txt` + `requirements-intraday.txt` for TA-Lib): all its suites and
+  `verification/mcap/test_m3_history_job.py`; locally in a clean venv 69 passed (the two TA-Lib tests included). The
+  guard gains `test_every_python_service_with_tests_is_run_by_a_workflow`: every apps folder holding a tracked
+  `test_*.py` needs a workflow step running pytest in it, except those in `PYTHON_UNRUN`, each with its reason (the three
+  deleted services; nine active ones OPEN as MC9); the list may only shrink. Shown by mutation: with the job's
+  working-directory changed, the guard fails naming `apps/idx-price-cron`. Limit: a folder counts as run when one pytest
+  step runs in it, not every file (feature-04-worker runs one file).
+- **Status:** idx-price-cron FIXED in `59820057`, on `main` since 2026-12-14 (`f164af81`) (tested by its author only; Backend tests run 49230916125:
+  job idx-price-cron green, 69 + 7 passed, the database tests not skipped); the nine
+  other services OPEN (MC9).
+- **Lesson:** a new loader's tests are put in CI in the same commit as the loader.
+
+### M677 — TradingView's share-count history has wrong periods: a market cap from it would be off up to 45 times (found 2026-12-14 in the EXEC-MCAP M3 dry run; fixed in the job `verification/mcap/m3_history_job.py` before any write; tested by its author only)
+
+- **Symptom:** the first dry run (job `194a4d41`, a per-stock check of the median deviation from TradingView's own
+  period-end market cap `market_cap_basic_fq_h`/`_fy_h`) refused 7 stocks and accepted others with single periods
+  off by up to 99.8 %. Read per period (2026-12-14): SMMA's share counts are about 1/45 of what TradingView's own market
+  cap implies in every quarter; MITI before 2021 and MNCN throughout are 2x and 1.6x off (a price basis that the share
+  counts do not follow); BNII 2021-12-31: the quarter holds 4.28 billion shares between quarters of 76.22 billion, and
+  TradingView's market cap of that quarter used the same wrong count (so its own check passes), while the year of the
+  same end holds 76.22 billion.
+- **Root cause (verified on the numbers, not TradingView's code):** TradingView's fundamental history (from its
+  third-party supplier) has wrong or differently based periods; a value derived from two of its series (adjusted close x
+  share count) inherits every such period.
+- **Class:** a value derived from two series of one source, where one series can be wrong for some periods; the same
+  holds for later per-share or valuation data (book value per share, P/E history) and for cross-asset or macro series
+  that combine two feeds.
+- **Solution (in the job, before any write):** each period is checked against the source's own derived value where it
+  exists (TradingView's period-end market cap, tolerance 1 %); a failing period is not used: a passing period of the same
+  end takes its place (BNII: the year), else its days stay NULL; a share count more than 50 % off both neighbours that
+  agree within 10 % is a spike and fails too (the BNII quarter); a failing year also blocks an older year's free float.
+  Second dry run `848373fa`: 807 stocks, 1,326,848 market-cap and 1,140,190 free-float rows, 9,580 days of 57 stocks
+  left NULL, 4 stocks with no passing period (BBRM, MNCN, SMMA, VKTR). Tests `verification/mcap/test_m3_history_job.py`.
+- **Status:** FIXED in the job before the write; the history written 2026-12-14 (job `bf15dd50`, EXEC-MCAP M3, the user's
+  "MC5 go sekarang"). Tested by its author only.
+- **Lesson (Part D):** a figure derived from a source's series is checked against the same figure the source publishes,
+  period by period, before it is stored; "no value" is stored rather than an unchecked one.
+
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 
 - **Symptom:** found by `live_interact.mjs`'s hit test and checked with the live feed off: the element at the centre of a
@@ -9295,6 +9347,11 @@ in its staleness check.
   the pointer test was not among the targeted tests run before the push. Fixed in the next commit (the three pointers).
   The class stays open until a change of a cited file runs this test before a push of `main`: register UD227 (the
   repository-wide guards before a push), asked again.
+- **The same push, a second guard:** CI's edge-bff job at `fdf78413` failed
+  `test_principal.py::test_settings_owner_is_read_only_by_the_seed_and_the_switch_off_mapping` (CONTRACT.md section 0: the
+  configured owner is read in `principal.py` only): the warm-up read `settings.owner` in `main.py`. It reads
+  `auth.configured_owner()` now; the edge-bff suite run whole before the push (302 passed here; the one failure,
+  `test_store_fixture`, needs Postgres and fails without this change too).
 
 ### M673 — Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag (found 2026-12-13 on `main` `4b3f1fa7`; fixed in `5386da09`, on the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only; UD232 = A)
 
