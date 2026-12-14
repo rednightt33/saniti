@@ -22469,7 +22469,7 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
   - Tiga cacat struktur yang ditemukan penyusun dari 3 × 20 gambar acak set latihan dan diperbaiki sebelum commit:
     saluran miring terbaca rectangle (kemiringan diukur terhadap rentang titik, yang isinya kemiringan itu sendiri;
     kini terhadap lebar pola); garis dari dua titik berdekatan diperpanjang ratusan bar; lonjakan-dan-surut terbaca
-    segitiga/wedge (`maxDrift`, dan panjang minimum 12-15 bar). Breakout konsolidasi set latihan 8.500 → 4.506.
+    segitiga/wedge (`maxDrift`, dan panjang minimum 12-15 bar). Breakout konsolidasi set latihan 8.479 → 4.506.
   - Tes 33 dari 33 (8 baru di `consolidation.test.ts`, tiga di antaranya dibuktikan gagal bila aturannya dicabut);
     `replay --probe 100`: 8.497 potongan lulus, tidak ada level ≤ 0. Set latihan, profil longgar, dengan breakout:
     rectangle naik 320 / turun 435; ascending triangle naik 312 / turun 589; descending triangle naik 616 / turun 396;

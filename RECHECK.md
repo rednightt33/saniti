@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 62 item
+## Fitur baru menunggu cek pertama: 63 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -87,6 +87,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Mesin chart pattern: inti bersama dan keluarga reversal (double, triple, head and shoulders, dua sisi) | `feature/chart-patterns-reversal` | The engine's shared core (core.ts) and the reversal family (reversal.ts) | `9f4d92a6` | branch |
+| Mesin chart pattern: keluarga konsolidasi (triangle, rectangle, wedge) dan angka baru sidik jari flag | `feature/chart-patterns-consolidation` | The consolidation family (consolidation.ts) and the flag fingerprint's round-1 figures | `4f93acf6`, `a58064b5` | branch |
 
 ## Menunggu uji ulang: 593 item
 
@@ -1426,9 +1427,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 62 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 63 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
-| **Total** | | **980** |
+| **Total** | | **981** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

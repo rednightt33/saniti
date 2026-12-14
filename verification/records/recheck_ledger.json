@@ -25548,6 +25548,30 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS F2; apps/edge-bff/chartpatterns/README.md",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-consolidation",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: keluarga konsolidasi (triangle, rectangle, wedge) dan angka baru sidik jari flag",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-CONSOLIDATION",
+   "title": "The consolidation family (consolidation.ts) and the flag fingerprint's round-1 figures",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F2, the fast lane; the one code review at the end, CP14): (1) look-ahead: the four-point form's lower line through the running last low (last_low_stood, last_leg), the anchor-span and open-width rules read at bar u, measure(c, u), knownBy on real bars; (2) the shapes as consolidation.ts states them: Z is the width at the confirmed low between the two highs, drifts are point differences in Z, flatTol / maxDrift / minConverge, the five shapes and what is none of them; the mirror's names (a view's descending triangle that breaks up is the real chart's ascending triangle breaking down; the view's falling wedge is a Rising Wedge); (3) target = the breakout line + min(width at the first bar, the pattern's range), invalidation = the lower of the last low and the lower line while that line is a price; no level at or below zero; (4) duplicates: one signal per last high, the five-point form first; (5) flag.ts: the figures recorded for round 1 (convergence, last_low_age, last_low_stood, breakout_thrust_atr, pole_speed, pole_wick_share, pole_prominence, pole_skips, pole_gap_share, pole_still_bars, anchor span shares) read bars up to the reference bar only and gate nothing; FLAG_V1_CANDIDATE is not the default of any entry point; (6) judge.ts: the strict recall match.",
+   "errors": [],
+   "fix_commits": [
+    "4f93acf6",
+    "a58064b5"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/consolidation.ts, core.ts, config.ts, types.ts, engine.ts, flag.ts, index.ts; tests/consolidation.test.ts; verification/chart_patterns/judge.ts, replay.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 33 of 33 (8 new in consolidation.test.ts; the last-low, anchor-span and convergence rules shown to fail the tests when removed); replay --probe 100: 8,497 cuts pass, no level at or below zero; flag and reversal training counts unchanged; 3 x 20 random consolidation detections looked at (three structural defects found and fixed before the commit); the analyst's counts for FLAG_V1_CANDIDATE re-run with the engine (141 confirmed; 26 of the 200 judged kept: 4, 12, 10)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS F2 (keluarga konsolidasi), step 1.10; apps/edge-bff/chartpatterns/tests/consolidation.test.ts; verification/chart_patterns/reports/round1_calibration_analysis.md",
+   "from": "feature"
   }
  ]
 }
