@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, not deployed, tested by its author only)
+### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, on the beta since 2026-12-14 (`6dad060f`), tested by its author only)
 
 - **Symptom:** the scatters of EXEC-SMOOTH-SCATTER (Sector Analysis cards and windows, Leaderboard f4/p5/b3, Broker P&L
   Depth vs size) glided smoothly on a fast machine but dropped frames on a slower one. Measured with the browser's CPU
@@ -9023,10 +9023,10 @@ in its staleness check.
   `42363508`: the svg is kept only where the picture is a canvas (`onCanvas`, `shared/smooth-scatter.ts`).
 - **Not changed:** the Terminal's Foreign × Domestic map still draws its small svg each frame (3-4 points; its cost is
   negligible).
-- **Status:** fixed on the session branch (`6d084d4f`, `42363508`), not deployed; tested by its author only; RECHECK row `M704`.
+- **Status:** fixed (`6d084d4f`, `42363508`), on the beta since 2026-12-14 (`6dad060f`, edge-bff `a1f45c61`); tested by its author only; RECHECK row `M704`.
 - **Lesson for new data:** none (a rule of the pages: PAGE_PERFORMANCE.md rule 3 covers a glide or a drag as a view change).
 
-### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`, edge-bff `5706a151`; recorded at the deploy of `6dad060f`); tested by its author only)
 
 - **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang
   sebelah kiri terload terlebih dahulu dibanding bagian sebelah kanan". Measured on the beta (read-only, the owner, ABMM,
@@ -9048,10 +9048,10 @@ in its staleness check.
 - **Checks:** `multichart_check.mjs` (the frame starts 90 ms after the page, before chart 1 is drawn at 192 ms, and reads
   no session), `tests/data/worker_price_first.test.ts`, `tests/data/edge_session_adopt.test.ts`. The beta's timings after
   the deploy are measured again.
-- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M703`.
+- **Status:** fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`, edge-bff `5706a151`; recorded at the deploy of `6dad060f`); tested by its author only; RECHECK row `errors/M703`.
 - **Lesson for new data:** none.
 
-### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`, edge-bff `5706a151`; recorded at the deploy of `6dad060f`); tested by its author only)
 
 - **Symptom:** the user, with chart 1 on D and chart 2 on 15M: "Bagaimana sih bisa menghilangkan session break? Di panel
   chart sebelah kanan." The toolbar showed no Session lines switch.
@@ -9064,7 +9064,7 @@ in its staleness check.
   own; with one chart, the toolbar only, as before.
 - **Checks:** `multichart_check.mjs` (chart 2 selected: the toolbar switch switches chart 2, its legend switch follows; chart
   1 selected: its own; one chart: the toolbar only).
-- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M702`.
+- **Status:** fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`, edge-bff `5706a151`; recorded at the deploy of `6dad060f`); tested by its author only; RECHECK row `errors/M702`.
 - **Lesson for new data:** none.
 
 ### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`); tested by its author only)
@@ -11413,7 +11413,7 @@ in its staleness check.
 - **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
   is drawn again when the theme changes.
 
-### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591` on the session branch, not deployed; tested by its author only)
+### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591`, on the beta since 2026-12-14 (`80f1289a`; recorded at the deploy of `6dad060f`); tested by its author only)
 
 - **Symptom:** CI on `main` at `a1cc0a69`, job edge-bff: `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
   failed with `Locator.wait_for: Timeout 10000ms exceeded` after two automatic reruns (1 failed, 1,342 passed); the same
@@ -11421,7 +11421,7 @@ in its staleness check.
 - **Root cause (suspected, not verified):** a timing-dependent browser test. The commit range `d12e35db..a1cc0a69` changed
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
-- **Status:** fixed in `88a76591` on the session branch, not deployed (2026-12-14); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
+- **Status:** fixed in `88a76591`, on the beta since 2026-12-14 (`80f1289a`; recorded at the deploy of `6dad060f`); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
 - **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
   tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
   timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's

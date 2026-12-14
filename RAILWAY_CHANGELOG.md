@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `6dad060f`: ERRORS M704 (smooth scatters without per-frame work while a view moves); the live site unchanged
+
+- **The user's words (2026-12-14):** "Ok, push ke main dan deploy ke beta", to the push of the M704 fix asked with context
+  (five commits; edge-bff of the beta only, the live site untouched).
+- **Before:** `main` `80f1289a` (the beta's edge-bff `5706a151` SUCCESS on `80f1289a`, another session's multi-chart
+  batch); no deployment waiting or building.
+- **Order:** **`main` `80f1289a` → `6dad060f`** (fast-forward, 17:35 UTC): **`edge-bff` (the beta) `a1f45c61`** SUCCESS
+  17:36 UTC (rollback `5706a151`, commit `80f1289a`). SKIPPED on `6dad060f`: every other GitHub-connected service that
+  answered (market-ai-orc, market-web-governor, market-python-sandbox, telegram-monitor, telegram-command, the Feature 04
+  worker, the fixed-income crons and two more). A deployment of service `523a3135` at 17:38 UTC carries no commit (not
+  from this push).
+- **Checks:** the beta `/version` `6dad060f`, `/ready` 200; its bundles hold the new code (sector-app `index-BK3fgmCU.js`,
+  leaderboard-app `index-DFiSOU0R.js`, broker_pnl-app `index-DVD90ggi.js`: `__restOn`, sector `__unkeep`). The live site
+  `/version` `37ef9a05`.
+- **What the beta shows:** the scatters of Sector Analysis, Leaderboard and Broker P&L glide and drag without the stutter
+  of a slower machine; a list that follows the view updates when the view rests.
+- **Rollback:** redeploy edge-bff `5706a151` (commit `80f1289a`).
+
 ## 2026-12-14 — The beta on `01c011ad`: ERRORS M701 (the Backtest page's module order) and the EXEC-MULTI-TIMEFRAME F5 records; the live site unchanged
 
 - **The user's words (2026-12-14):** "Ok", to the push of two commits to `main` asked with context (the fix of M701 in
