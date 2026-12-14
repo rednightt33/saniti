@@ -25153,29 +25153,30 @@
    "from": "fix"
   },
   {
+   "key": "M704",
+   "execution": "EXEC-SMOOTH-SCATTER",
+   "area": "Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L)",
    "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "runs_on": "branch",
-   "status": "waiting",
-   "from": "fix",
-   "fix_commits": [
-    "f042f750"
-   ],
-   "execution": "EXEC-TERMINAL-MULTICHART",
-   "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
-   "key": "errors/M704",
    "finding_id": "M704",
-   "title": "Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken",
-   "finding": "ERRORS M704 symptom: the user: 'Session line toggle bar ada 4 sekarang. Kemudian session line toggle bar di 4 hours doesn't seem to work' (two switches on the toolbar, one off and one on, plus one in each legend line).",
+   "title": "Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine)",
+   "finding": "ERRORS M704 symptom (the user 2026-12-14: \"Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya.\"): the smooth scatters dropped frames on a slower machine; with the CPU 4x slower the Rotation map card had 25 of 52 frames over 25 ms on five wheel notches and the Leaderboard f4 window 19 of 21.",
    "errors": [
     "M704"
    ],
-   "fix_note": "app/chart.ts legendSessionSwitch (none on 4H) and no toolbar switch; app/flow.ts put (after the date); grid/coordinator.ts sessionSwitch removed",
-   "author_test": "multichart_check.mjs (UD251 steps); look_check11.mjs (public build) session block; tests/data/legend_session_switch.test.ts",
-   "recheck_action": "On the beta as the admin: one chart and two charts on 5M/15M/1H/4H/D: no switch on the toolbar; each intraday chart below 4H has one right after the date; it switches its own chart only and stays put while hovering; none on 4H, D, W, M.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M704; CHART_INTERACTIONS.md C19"
+   "fix_commits": [
+    "6d084d4f",
+    "42363508"
+   ],
+   "fix_note": "shared/chart-zoom.ts (hover layer kept and moved, viewMoving, atRest, writes on change), shared/smooth-scatter.ts (widthOf, cached offsets), sector scat.ts/xv.ts/ui.ts, leaderboard charts.ts, broker_pnl cards.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: vitest sector 161, broker_pnl 171, leaderboard 97; typecheck of six pages; frame probes with the CPU 4x and 2x slower at a 2x screen (scratchpad), before and after; look checks: Sector 8 files (zoom_hover caught the slip fixed in 42363508), Leaderboard 44/44, Broker P&L 116/116, Overview select_hover and map_select, Terminal look_check11 PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "With the CPU 4x slower (DevTools) zoom and drag each scatter (Sector cards and windows, Leaderboard f4/p5/b3, Broker P&L Depth vs size) and count frames over 25 ms; check that the hover cross, the selected point chips, the Reset button, the tooltip and the lists in view still follow the view once it rests; look for other per-frame writes in the date charts. Zoom the date charts too (Pair ratio, Breadth vs price): their picture must follow the wheel.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704",
+   "from": "fix"
   },
   {
    "run": "",
@@ -25192,15 +25193,40 @@
    "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
    "key": "errors/M705",
    "finding_id": "M705",
-   "title": "Multi-chart Terminal: the Main badge's white letters glowed",
-   "finding": "ERRORS M705 symptom: the user: 'badgemain yang saya maksud, warna teks putihnya terang malah aneh. Harusnya just white right?'",
+   "title": "Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken",
+   "finding": "ERRORS M705 symptom: the user: 'Session line toggle bar ada 4 sekarang. Kemudian session line toggle bar di 4 hours doesn't seem to work' (two switches on the toolbar, one off and one on, plus one in each legend line).",
    "errors": [
     "M705"
+   ],
+   "fix_note": "app/chart.ts legendSessionSwitch (none on 4H) and no toolbar switch; app/flow.ts put (after the date); grid/coordinator.ts sessionSwitch removed",
+   "author_test": "multichart_check.mjs (UD251 steps); look_check11.mjs (public build) session block; tests/data/legend_session_switch.test.ts",
+   "recheck_action": "On the beta as the admin: one chart and two charts on 5M/15M/1H/4H/D: no switch on the toolbar; each intraday chart below 4H has one right after the date; it switches its own chart only and stays put while hovering; none on 4H, D, W, M.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M705; CHART_INTERACTIONS.md C19"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f042f750"
+   ],
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta)",
+   "key": "errors/M706",
+   "finding_id": "M706",
+   "title": "Multi-chart Terminal: the Main badge's white letters glowed",
+   "finding": "ERRORS M706 symptom: the user: 'badgemain yang saya maksud, warna teks putihnya terang malah aneh. Harusnya just white right?'",
+   "errors": [
+    "M706"
    ],
    "fix_note": "grid/coordinator.ts labels: text-shadow none on the badge",
    "author_test": "multichart_check.mjs (the badge's text shadow none; screenshot legend_main.png)",
    "recheck_action": "On the beta as the admin, two charts: the Main badge's letters are plain white on black, no glow, in light mode.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M705"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M706"
   },
   {
    "run": "",
@@ -25215,17 +25241,17 @@
    ],
    "execution": "EXEC-UI-CONSISTENCY",
    "area": "Tabel dengan sort (T9, sembilan halaman)",
-   "key": "errors/M706",
-   "finding_id": "M706",
+   "key": "errors/M707",
+   "finding_id": "M707",
    "title": "Tables: a second sort column did not move the table",
-   "finding": "ERRORS M706 symptom: the user: 'Misalkan saya ada sort satu kolom. Kemudian saya sort lagi another kolom. Tidak bergerak tabelnya' and 'ketika kita klik sort yang kedua, tidak ada reaksi di tablenya, while seharusnya dia juga take into account kolom kedua yang kita sort'.",
+   "finding": "ERRORS M707 symptom: the user: 'Misalkan saya ada sort satu kolom. Kemudian saya sort lagi another kolom. Tidak bergerak tabelnya' and 'ketika kita klik sort yang kedua, tidak ada reaksi di tablenya, while seharusnya dia juga take into account kolom kedua yang kita sort'.",
    "errors": [
-    "M706"
+    "M707"
    ],
    "fix_note": "shared/table-sort.ts orderRows (rank sum); leaderboard/src/model.ts multiSort, sector/src/model.ts sortBy, radar/src/app.ts, screener/src/results.ts sortRows, corp_actions/src/model.ts sortRows",
    "author_test": "terminal/tests/data/table_sort.test.ts; the pages' unit tests; look steps: look_check11 broker window, Corporate Actions C1-C4, Leaderboard S1/U4/W3, Broker P&L T1/U2/LU4/IV2/UC1, Sector RB-2 (Radar's steps not run: data outside Git)",
    "recheck_action": "On the beta: on each page with sortable headers (Terminal broker window, Leaderboard, Broker P&L, Sector windows, Watchlist table, Screener results, Radar detail, Backtest results, Corporate Actions) sort by a figure, then add a second column: the rows move, the note says 'Ranked by A + B', the order equals the sum of the two ranks; one key as before; Clear sort gives the default back.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M706; UI_TABLES_LAYOUT.md T9"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M707; UI_TABLES_LAYOUT.md T9"
   }
  ]
 }
