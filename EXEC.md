@@ -16941,7 +16941,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | SW6 | (answered 2026-12-13: "Sw6 2": one beta deploy when all are built; the go for the build given 2026-12-13: "Boleh") Sector windows: deploy to the beta per tab group, or once when all are built; and the go for the build | 2026-12-13 with context | the build | now |
   | SW7 | (answered 2026-12-13: "A - jalankan": a window opens on its card's Custom range; built the same day) Sector windows and a card's Custom range. What it is: the earlier decision UD83-UD84 (check v11 V11) made the windows of Relative return, Stretched pairs and Advancers and decliners open on their card's Custom range; the final mockups' rails (SW decisions, "Boleh") hold presets only, and the new windows open on the card's preset (a date chart's zoom covers any range). Options: (A) a window opens on its card's Custom range when the card is on one (the range as the chart's view, or a "Custom" choice in a table window's rail), for every card with a Custom range; (B) the windows keep the mockups' presets only and the window part of check v11 V11 is retired | 2026-12-13 with context | the window part of check v11 V11 (it fails until answered); nothing else of the build | before the beta deploy of EXEC-SECTOR-WINDOWS |
   | UD235 | (deferred by the user 2026-12-14: "we'll go with A ... nanti sekalian saja setelah pekerjaan itu deploy baru we work on multitimeframe smi") EXEC-ALPHA-STOCHASTIC indicator 4, Alpha SMI Multitimeframe (Pine "Nic - SMI V4 (Custom Timeframe)", option B: one indicator reading three timeframes in the Terminal, the Screener and the Backtest; no Weekly and Monthly). Trigger: the Terminal's 4-window multi chart is deployed; then its plan (PLAN.md ALPHA-SMI-MTF) is written and asked | 2026-12-14 with context | Alpha SMI Multitimeframe | when the multi chart is deployed |
-  | UD236 | (asked 2026-12-14) EXEC-ALPHA-STOCHASTIC: the reference of the formula tests. (A) besides hand-computed values, run the user's four Pine scripts on TradingView through the session's TradingView connector on a few tickers and compare the values bar by bar (the scripts go to the user's own TradingView account); (B) hand-computed values and a second independent implementation only, as EXEC-ALPHA-INDICATORS did | 2026-12-14 with context | step 5 of the plan | before the build |
+  | UD236 | (answered 2026-12-14: "UD236 - BOLEH": option A) EXEC-ALPHA-STOCHASTIC: the reference of the formula tests. (A) besides hand-computed values, run the user's four Pine scripts on TradingView through the session's TradingView connector on a few tickers and compare the values bar by bar (the scripts go to the user's own TradingView account); (B) hand-computed values and a second independent implementation only, as EXEC-ALPHA-INDICATORS did | 2026-12-14 with context | step 5 of the plan | before the build |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -21797,4 +21797,10 @@ pembanding Pine berbeda di bar tertentu: dibandingkan hanya di bar dengan OHLC y
 **Belum termasuk:** Part B (ke live, atas permintaan user), rujukan rumus AI (Part B langkah 6), Alpha SMI
 Multitimeframe (UD235).
 
-**Status 2026-12-14:** definisi keempat indikator disepakati; rencana ditulis; menunggu go eksekusi dan jawaban UD236.
+**Go user 2026-12-14 (verbatim):** "1-4 dan dulu. Might need to sync with latest main before step 5, wait for my
+confirmations. UD236 - BOLEH". Artinya: langkah ringkasan 1-4 yang dilaporkan ke user (rumus dan gambar Terminal;
+pendaftaran di Screener dan Backtest; tes rumus; gerbang look-ahead) dikerjakan di cabang sesi, commit lokal; push dan
+CI (langkah 5) menunggu konfirmasi user, dan cabang disinkronkan dengan `main` terbaru dulu. UD236: A (pembanding Pine
+lewat konektor TradingView sesi ini, ditambah hitungan tangan).
+
+**Status 2026-12-14:** definisi keempat indikator disepakati; langkah 1-4 berjalan; push dan deploy belum.
