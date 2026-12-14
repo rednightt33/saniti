@@ -22548,6 +22548,29 @@
    "author_test": "look_check11.mjs PASS on look14 (broker through the newest price day)",
    "recheck_action": "Run look_check11.mjs on an export taken before and one after the evening broker round: both pass, the second prints that it left the day's broker rows out.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M680"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-MULTICHART",
+   "runs_on": "branch",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta)",
+   "key": "feature/terminal-multichart",
+   "finding_id": "",
+   "title": "Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval",
+   "finding": "What a checker must check (the user's decisions of 2026-12-14, EXEC.md EXEC-TERMINAL-MULTICHART): the 13 arrangements of up to 4 charts (picker by number of charts, UD237; 1 px icons, UD238); chart 1 the main one the side panels and Flow Timeline follow (UD235-2, UD240); the selected chart framed 2 px black and every toolbar control acting on it (indicators per chart); Sync Symbol, Interval, Crosshair, Time, Date range; Maximise (Alt+Enter) and full screen kept after a reload; 'Change interval' by typing (15 -> 15M, no blue ring, unavailable values in red); each chart's own live candle and countdown; the arrangement and the tickers remembered (UD235-3, in the browser); the toolbar still on one line at 1280 px with the right panel open.",
+   "errors": [],
+   "fix_commits": [
+    "2ca88231"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/ (lab build only, src/lab/index.ts), app/labHooks.ts, context.ts store prefix, main.ts hooks",
+   "author_test": "multichart_check.mjs PASS (13 arrangements, picker geometry, toolbar per chart, SMA on chart 2 only, Change interval, Sync Interval and Date range, Maximise and full screen after reload); look_check11.mjs PASS on the public and the lab build; live_check.mjs PASS; vitest 1373; memory 1 chart 15 MB, 4 charts 50-57 MB on the stand-in",
+   "recheck_action": "On the beta as the admin (the lab build) with the live feed or the dummy feed: every item of the finding, at 1440, 1366, 1280 and 1152 px, both panels open and closed; Esc, drags across two charts, a touch screen if available.",
+   "evidence": "EXEC.md EXEC-TERMINAL-MULTICHART"
   }
  ]
 }

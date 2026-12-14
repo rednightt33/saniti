@@ -21856,6 +21856,20 @@ life global).
   setelah ERRORS M680 (cek itu kini menyiapkan sendiri kondisi harga mendahului data broker). Baris recheck M679-M682
   `waiting`.
 
+- **Fase 1 dibangun 2026-12-14 (`2ca88231`, cabang sesi; belum di-deploy):** kode di `terminal/src/app/grid/`, hanya di
+  build lab (`src/lab/index.ts`; bundle publik tidak membawanya, `tests/test_3f_public_bundles.py`); titik sambung
+  `app/labHooks.ts`, awalan penyimpanan per chart `mc.<k>.` (`context.ts`), kunci `ml.grid` dan `mc.` di `STORAGE`.
+  Cek: `multichart_check.mjs` PASS (13 susunan dengan geometri terukur, toolbar per chart, SMA hanya di chart 2, Change
+  interval 15 dan 30, Sync Interval dan Date range, Maximise dan full screen setelah reload); `look_check11.mjs` PASS di
+  build publik dan lab (dua perbaikan dari cek ini: tombol susunan ikut langkah penyempitan toolbar, dan role dialog
+  kotak Change interval dipindah ke elemen yang tersembunyi karena Esc Terminal membaca `[role=dialog]:not([hidden])`);
+  `live_check.mjs` PASS; vitest 1373. Memori di server tiruan: 1 chart 15 MB (siap 0,3 s), 4 chart 50-57 MB (1,1-1,3 s).
+  Ditemukan saat membangun: dua frame bisa memegang pointer bersamaan sehingga chart utama tidak menerima scroll; kini
+  hanya satu frame yang memegangnya.
+- **Belum dibangun dari fase 1:** 1.5 layout tersimpan di server dengan `grid` (kolom baru, migrasi dev): susunan dan
+  ticker kini diingat di browser (`ml.grid`, UD235-3), belum di layout bernama; dikerjakan berikutnya. 1.6 hak akses per
+  plan: di beta cukup build lab (admin), nilai plan disiapkan (UD241) untuk migrasi beta ke live.
+
 ### Risiko dan batas
 - Memori: Terminal tersembunyi sekitar 40 MB (PAGE_PERFORMANCE.md tabel shell); 4 chart diperkirakan 120–200 MB per tab
   EDGE, diukur di 1.7 sebelum deploy.
