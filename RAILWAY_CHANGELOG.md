@@ -1,5 +1,31 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `469b4761`: a saved Terminal layout holds the multi-chart grid (EXEC-TERMINAL-MULTICHART 1.5, lab, admin); the live site unchanged
+
+- **The user's words (2026-12-14):** "go, push ke main dan deploy ke beta" (asked with context: four commits, edge-bff of
+  the beta only, the live site sees nothing, rollback `858351b4`); the step's order "lanjut simpan susunan multi-chart ke
+  layout server".
+- **Before:** `main` `e52cde77` (another session's EXEC-MCAP and SMOOTH-SCATTER records; the beta's edge-bff `858351b4`
+  SUCCESS on `f2bfda5b`, its two later pushes SKIPPED); the session branch had merged `main` (`73aaea6e`); no deployment
+  waiting or building (edge-bff, screener-worker). Migration `20261214_003` (the column `grid`) applied on dev before the
+  code (DATABASE_CHANGELOG 2026-12-14; APPLY `5eacab23`).
+- **Order:** **`main` `e52cde77` → `469b4761`** (fast-forward, 10:52 UTC): **`edge-bff` (the beta) `e80f1fb9`** SUCCESS
+  10:53 UTC (rollback `858351b4`, commit `f2bfda5b`). SKIPPED: screener-worker `456b7943` (no file it watches changed: the
+  change is in `terminal/src/app` and `src/data/layoutsApi.ts`), market-ai-orc `cab92ff7`, telegram-monitor `d0896057`,
+  idx-price-cron `e423ee1c`, feature-04-worker `0f781825`. No deployment on terminal-api, terminal-publisher,
+  broker-pnl-worker, idx-redis-worker.
+- **Checks:** the beta `/version` `469b4761`, `/ready` 200; its public Terminal bundle (`index-SlqBEoMc.js`, the local
+  build's name) holds the layouts code and not the multi-chart (`mcGridBtn`, `mc-frame` absent); `/terminal-app/lab/` 404
+  and `/api/v1/terminal/layouts` 401 without a session; the deployment's log without an error. Not checked signed in (no
+  admin session in the agent's reach): saving and opening a multi-chart layout on the beta is the user's or a checker's
+  (RECHECK `feature/terminal-multichart-layout-grid`). The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the beta shows (the admin, the lab build):** Save layout and Autosave keep the arrangement, the Sync switches,
+  every chart's ticker and the settings of charts 2-4; opening a layout brings them back; the Layout menu's summary reads
+  "4 charts · D · 2 indicators".
+- **What the live site sees:** nothing (`edge-bff-live` `ac4309fa` on `37ef9a05`; its code neither reads nor writes the
+  new column).
+- **Rollback:** redeploy edge-bff `858351b4` (commit `f2bfda5b`); the column stays (expand-only).
+
 ## 2026-12-14 — The beta on `f2bfda5b`: EXEC-SMOOTH-SCATTER, ERRORS M683, the Sector Analysis check SECTOR-QA-20261214 (M684-M700) and the user's UD242-UD245; the live site unchanged
 
 - **The user's words (2026-12-14):** "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." then "Sync dulu to main

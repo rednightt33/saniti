@@ -22579,7 +22579,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "to_check",
    "from": "feature",
    "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta)",

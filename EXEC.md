@@ -21919,8 +21919,9 @@ life global).
 - **Di beta sejak 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`):** user: "push ke main, deploy ke beta - sync dulu";
   fase 0 untuk Terminal biasa di beta, multi-chart di build lab admin; situs live tetap `37ef9a05` (RAILWAY_CHANGELOG
   2026-12-14).
-- **1.5 dibangun 2026-12-14 (`230f19c6`, cabang sesi; belum di-deploy):** user: "lanjut simpan susunan multi-chart ke
-  layout server". Layout tersimpan kini memuat `grid`: susunan, Maximise, saklar Sync, ticker tiap chart (UD235-3) dan
+- **1.5 dibangun 2026-12-14 (`230f19c6`), di beta sejak 2026-12-14 (`469b4761`, edge-bff `e80f1fb9`; user: "go, push ke
+  main dan deploy ke beta"; RAILWAY_CHANGELOG 2026-12-14; situs live tetap `37ef9a05`):** user: "lanjut simpan susunan
+  multi-chart ke layout server". Layout tersimpan kini memuat `grid`: susunan, Maximise, saklar Sync, ticker tiap chart (UD235-3) dan
   pengaturan chart 2-4; pengaturan chart 1 tetap di `state`, jadi kode lama membaca layout seperti biasa.
   - Database: migrasi `20261214_003` (kolom `grid jsonb NULL`, NULL = satu chart) diterapkan di dev 2026-12-14 (DRYRUN
     `e910870c`, APPLY `5eacab23`; DATABASE_CHANGELOG 2026-12-14); 9 layout lama tetap tanpa grid.
