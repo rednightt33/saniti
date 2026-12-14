@@ -17100,6 +17100,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP6 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1" = Sonnet medium) EXEC-CHART-PATTERNS: the scout sub-agents' model: Sonnet medium; what "or red" means (for example Sonnet high as a fallback). Verifiers: Opus 5.5 medium (the user 2026-12-14) | 2026-12-14 with context | the pilot (F1) | before the pilot |
   | CP7 | EXEC-CHART-PATTERNS: the lower-timeframe fingerprint (group K): also computed in the Terminal (the lower timeframe downloaded when a pattern's detail opens) or on the Chart Patterns page only; verifiers also shown the lower-timeframe image | 2026-12-14 with context | F1 fingerprint scope, F4 | before F4 (the verifier part before the pilot) |
   | CP8 | (answered 2026-12-14: "CP2 flag, CP6 Sonnet medium, CP8 ok, go F1") EXEC-CHART-PATTERNS: the user calibrates each round: about 20 random samples plus the verifiers' disputed cases (pilot and every wave) | 2026-12-14 with context | the accuracy figures (F1, F2) | before the pilot |
+  | CP9 | EXEC-CHART-PATTERNS: the model and effort of the independent code reviewer (step 1.3) and of the calibration analyst (step 1.10); proposed Opus 5.5 medium and Opus 5.5 high | 2026-12-14 with context | F1 steps 1.3 and 1.10 | before step 1.3 |
+  | CP10 | EXEC-CHART-PATTERNS: at most 3 tuning rounds (1.4-1.11) on the training set before the final test, or another cap | 2026-12-14 with context | F1 cost | before step 1.4 |
+  | CP11 | EXEC-CHART-PATTERNS: run the scout and verifier rounds through the Workflow tool (deterministic multi-agent orchestration, under 10 agents a round) or one sub-agent at a time from the main session | 2026-12-14 with context | F1 steps 1.6-1.8 | before step 1.6 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -22325,5 +22328,30 @@ belum dijawab: default pilot, verifikator melihat gambar timeframe pola saja; ga
 
 **F1 diperjelas:** pilot = Bullish Flag dan Bearish Flag (#11-12), harian, ±100 saham paling likuid (diturunkan dari nilai
 transaksi, bukan daftar), riwayat 2018-sekarang.
+
+### Rencana ujung ke ujung dengan peran agent (user 2026-12-14: "coba sekarang layout plan dari end to end. Karena setiap pekerjaan akan dilakukan dengan tipe agent yang berbeda")
+
+| Langkah | Pelaku | Hasil | Gerbang |
+|---|---|---|---|
+| 1.1 Snapshot data | sesi utama + kode | OHLCV harian 2018-sekarang ±100 saham likuid dari Railway (baca-saja, di luar Git), id snapshot, pembagian latihan / ujian akhir | — |
+| 1.2 Mesin inti + flag | sesi utama (Opus 5.5) | pivot multi-skala, ATR, detektor flag, tahap, level, sidik jari, pemeriksaan; tes rumus dan tes awalan (kausal) | tes lulus |
+| 1.3 Tinjauan kode independen | agent baru (model: CP9) | temuan look-ahead dan geometri | temuan diperbaiki |
+| 1.4 Putar ulang set latihan | kode | kandidat (setelan longgar) | — |
+| 1.5 Render | kode | gambar polos dan bergaris, jebakan, kontrol | — |
+| 1.6 Pengintai | sub-agent Sonnet medium | pola yang terlihat di chart polos (kelengkapan) | — |
+| 1.7 Verifikator | 2 sub-agent Opus 5.5 medium, buta | Layak / Tidak / Ragu + daftar periksa | — |
+| 1.8 Juri dan angka | kode | suara mayoritas, antrean sengketa, ketepatan, kelengkapan | — |
+| 1.9 Kalibrasi | user | ±20 sampel + sengketa di galeri review | kesepakatan AI-user |
+| 1.10 Analis kalibrasi | agent (model: CP9) | kelas kesalahan, sidik jari Layak vs Tidak, usulan aturan per kelas | — |
+| 1.11 Perbaikan | sesi utama | aturan/ambang diubah, ulang 1.4-1.10 (paling banyak 3 putaran, CP10) | — |
+| 1.12 Ujian akhir | kode + verifikator + user | angka akurasi set ujian akhir (sekali) | user setuju |
+| F2 gelombang | sama dengan 1.2-1.12 per gelombang; intraday sesudah harian | angka per pola dan timeframe | user setuju per gelombang |
+| F3 halaman | sesi utama | endpoint screener-worker, halaman Chart Patterns, cek tampilan dan performa | deploy beta dengan konfirmasi; user mencoba |
+| F4 Terminal | sesi utama | overlay Bullish / Bearish / All | deploy beta dengan konfirmasi |
+| F5 Backtest dan alpha | sesi utama + analis (model ditanyakan saat itu) | kondisi Backtest, statistik hasil pola | user |
+| Cek ulang (AGENTS.md aturan 8) | agent pilihan user | verdict per temuan | hanya dengan persetujuan user |
+
+Orkestrasi 1.6-1.8: satu putaran sub-agent per langkah (di bawah 10 agent), lewat alat Workflow hanya bila user memintanya
+(CP11); tanpa itu, sub-agent dijalankan satu per satu dari sesi utama.
 
 **Status:** rencana dicatat 2026-12-14; go F1 2026-12-14 (menunggu "lanjut" sesudah jawaban soal data); belum ada kode, tidak ada deploy.
