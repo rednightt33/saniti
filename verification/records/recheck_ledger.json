@@ -25525,6 +25525,29 @@
    "recheck_action": "Every ended pattern on real bars: no provisional anchor.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
    "from": "fix"
+  },
+  {
+   "key": "feature/chart-patterns-reversal",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: inti bersama dan keluarga reversal (double, triple, head and shoulders, dua sisi)",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-REVERSAL",
+   "title": "The engine's shared core (core.ts) and the reversal family (reversal.ts)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F2; the user 2026-12-14 \"Go putaran 1\" = the fast lane, families built without a stop per step; the one code review at the end, CP14): (1) the split: core.ts gives the flag exactly what engine.ts gave it (training candidates identical but for scales); (2) look-ahead for the reversal shapes: the running last bottom, the two one-swing rules, the prior-trend window, the sloping neckline, knownBy on real bars; (3) the rules as reversal.ts states them: double, triple, head and shoulders (prominence splits the last two: never both), neckline level or through the two highs, height, target, invalidation, duplicates per neckline high; (4) the mirror for the tops; (5) a sloping line that leaves the price range ends the candidate, no level at or below zero.",
+   "errors": [],
+   "fix_commits": [
+    "9f4d92a6"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/core.ts, flag.ts, reversal.ts, features.ts, engine.ts, config.ts, types.ts, causal.ts; tests/reversal.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 25 of 25 (7 new in reversal.test.ts); flag training candidates compared with 958498bf's (1,698 loose, 355 v0: identical but for scales in 62); replay --probe 100: 9,003 cuts pass; 12 random reversal detections looked at",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS F2; apps/edge-bff/chartpatterns/README.md",
+   "from": "feature"
   }
  ]
 }

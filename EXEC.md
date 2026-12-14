@@ -22428,4 +22428,26 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
   verifikator Opus 5.5 medium (224 item, tiap item 2 verifikator independen, gambar polos dulu lalu bergaris). Bahan
   dirender ulang dari `958498bf` (set latihan 996 kandidat dengan breakout).
 
-**Status:** F1 berjalan: 1.1-1.5 selesai di cabang (2026-12-14), perbaikan M704 diuji penyusunnya saja; tidak ada deploy.
+- **F2 keluarga reversal (2026-12-14, `9f4d92a6`, diuji penyusunnya saja; dibangun sambil putaran 1 berjalan, jalur A).**
+  - Inti mesin dipisah dari aturan flag: `core.ts` (putar ulang, tahap, cermin, duplikat, hasil) dan satu berkas per
+    keluarga (`Detector`, ditulis untuk sisi yang breakout ke atas; inti menjalankannya di tampilan cermin untuk sisi lain).
+    Kandidat flag set latihan sama persis dengan `958498bf` (1.698 longgar, 355 v0), kecuali `scales` kini hanya skala
+    yang tiangnya sendiri lolos (62 pola).
+  - `reversal.ts`: Double Bottom/Top (2 pivot + dasar terakhir berjalan, neckline datar), Triple Bottom/Top (4 pivot,
+    neckline = puncak antara yang lebih tinggi), Inverse H&S / H&S (kepala menonjol ≥ `headProminence`, neckline lewat dua
+    puncak, boleh miring). Lima titik dibaca H&S atau triple, tidak pernah keduanya. Wajib ada tren masuk (≥
+    `minPriorTrend` tinggi pola dalam 60 bar) dan dasar pertama adalah low tren itu. Dasar terakhir dan kenaikan
+    sesudahnya masing-masing satu ayunan (`maxInnerRebound`). Satu sinyal per neckline.
+  - Keputusan kecil yang diambil agent (jalur A): ambang awal reversal di `config.ts` (`REVERSAL_V0`, belum dikalibrasi);
+    duplikat reversal dikelompokkan per puncak neckline terakhir, bentuk lima titik menang atas double di dalamnya.
+  - Cacat yang tertangkap pengaman replay saat membangun: neckline miring H&S yang diperpanjang bisa turun ke ≤ 0;
+    diperbaiki di inti untuk semua garis miring (kandidat berakhir saat garisnya keluar dari rentang harga).
+  - Tes 25 dari 25; `replay --probe 100` 9.003 potongan lulus. Set latihan, profil longgar, dengan breakout: double bottom
+    230, double top 259, triple bottom 88, triple top 87, inverse H&S 238, H&S 261. Dilihat penyusun 12 deteksi acak
+    (bukan angka akurasi): bentuk umumnya terbaca; kelas kesalahan yang sama dengan flag tampak lagi (titik di sumbu
+    candle yang melonjak), dan neckline H&S yang sangat curam.
+  - Daftar cek: `feature/chart-patterns-reversal` (`to_check`).
+- **Berikutnya (jalur A):** hasil putaran 1; keluarga konsolidasi (triangle, rectangle, wedge, pennant) lalu cup; satu
+  putaran gabungan; ujian akhir.
+
+**Status:** F1 putaran 1 berjalan; F2 keluarga reversal selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.
