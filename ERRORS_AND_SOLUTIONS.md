@@ -9028,6 +9028,11 @@ in its staleness check.
   the pointer test was not among the targeted tests run before the push. Fixed in the next commit (the three pointers).
   The class stays open until a change of a cited file runs this test before a push of `main`: register UD227 (the
   repository-wide guards before a push), asked again.
+- **The same push, a second guard:** CI's edge-bff job at `fdf78413` failed
+  `test_principal.py::test_settings_owner_is_read_only_by_the_seed_and_the_switch_off_mapping` (CONTRACT.md section 0: the
+  configured owner is read in `principal.py` only): the warm-up read `settings.owner` in `main.py`. It reads
+  `auth.configured_owner()` now; the edge-bff suite run whole before the push (302 passed here; the one failure,
+  `test_store_fixture`, needs Postgres and fails without this change too).
 
 ### M673 — Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag (found 2026-12-13 on `main` `4b3f1fa7`; fixed in `5386da09`, on the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only; UD232 = A)
 

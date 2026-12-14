@@ -123,7 +123,7 @@ answered 409 `FILE_REPLACED` and the page reads the index again.
 Filled at start (the user 2026-12-14: "2 ya", register UD234, ERRORS M653 seen again; UD197 option B): after an
 edge-bff restart its memory is empty, and the first reader of each file paid the path to the bucket in another region
 (0.6-1.2 s). Five seconds after a start edge-bff reads every page family's index and keeps its files, newest first, up to
-90 % of the family's cache (`app/pages.py` `warm`, `warm_all`; `main.py` `start_loops`), as the site's owner (`EDGE_OWNER`,
+90 % of the family's cache (`app/pages.py` `warm`, `warm_all`; `main.py` `start_loops`), as the site's owner (`auth.configured_owner()`,
 who holds `*`: no quota counted; one audited grant per 16 files). Each body is checked against its sha256 as a reader's
 is; a file of a newer publication meanwhile is read when asked. A visitor in the first seconds after a start still pays
 the bucket for a file not yet kept.
