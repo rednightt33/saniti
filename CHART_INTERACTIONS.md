@@ -127,7 +127,9 @@ group's while the lots pane followed the broker clicked).
 that offers arrow keys (Sector's Breadth) moves and zooms by them as by the gestures. A tap that also picks a line or a dot
 draws the chart again and the crosshair comes back at the tapped point (SECTOR-QA-20261214 F-05). The Sector expand
 windows' date charts take the focus: ← → move the dates by a tenth of the view, + − zoom at its middle, 0 gives the full
-view (E-09, `apps/edge-bff/sector/src/xv.ts` `lineChart`).
+view (E-09, `apps/edge-bff/sector/src/xv.ts` `lineChart`). On a touch screen a long press (half a second, the finger still) does
+what Ctrl or Cmd + click does where a part compares or adds: the Sector expand windows and the Rotation cards (the user
+2026-12-14, UD237 "3A"; `sector/src/ui.ts` `initLongPress`, parts marked `data-cmp`; check `windows.mjs` XW-16).
 
 **C14. Picking a range of dates.** The user, 2026-12-11 (EXEC-IR-TIDY): "Juga fungsi ALT + B dan Hold kiri dan drag (ini
 suruh saya pilih saja nanti ketika saya mau ini di applied)". Two methods:

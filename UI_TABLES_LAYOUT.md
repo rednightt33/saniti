@@ -132,6 +132,15 @@ the header; the first column stays on the card's edge (a 1 px border in `--surfa
 `background-clip: padding-box`, not `border-spacing`, which would move the table off the edge and scroll it 2 px sideways).
 Where it holds: Sector Analysis · Overview · Sector × horizon (its grid), Breadth · Breadth heatmap table.
 
+**T11. One Tab stop per table.** The user, 2026-12-14 (UD238 "4A", on every EDGE page; SECTOR-QA-20261214 G-11: a window's
+70 stock rows were 70 Tab stops): a table whose body rows take the focus is one stop in the Tab order. Tab enters it on its
+current row (the row the focus was on last, else its first) and the next Tab leaves it; ↑ ↓ move between its rows, Home and
+End go to its first and last, Page Up and Page Down by the rows in view; a windowed list scrolls to draw the next row. Enter,
+Space and clicks stay the page's, and a page's own arrow keys come first.
+- Helper: `shared/table-rove.ts`, imported by every page entry (`apps/edge-bff/tests/test_table_rove.py`); a page writes its
+  rows with `tabindex="0"` as before and needs nothing else.
+- Check: `sector/tests/look/windows.mjs` XW-15 (two ↓ reach the third row, Tab leaves the table, Shift+Tab comes back to it).
+
 ## 3. How a page uses the helpers
 
 ```ts

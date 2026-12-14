@@ -84,7 +84,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Data harga: market cap dan free float (EXEC-MCAP) | `feature/mcap-daily-and-history` | Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts | `0e0f28f2`, `23369697`, `ca7ea897`, `672968b9` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | branch |
 
-## Menunggu uji ulang: 560 item
+## Menunggu uji ulang: 571 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -201,6 +201,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214 K14: tombol Reset menutup nama kuadran | EXEC-SECTOR-WINDOWS | 2 | 0 | 0 | 2 | 0 | 0 |
 | Cek SECTOR-QA-20261214 K15: tinggi kartu berubah saat zoom, hover atau pilih | EXEC-SECTOR-WINDOWS | 4 | 0 | 0 | 4 | 0 | 0 |
 | Cek SECTOR-QA-20261214 K16: temuan kecil jendela dan kartu | EXEC-SECTOR-WINDOWS | 26 | 0 | 0 | 26 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD235: apa yang jendela warisi dari kartunya (urutan, pilihan berwarna, urutan matriks, pasangan, mode)) | EXEC-SECTOR-WINDOWS | 6 | 0 | 0 | 6 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD236: urutan jendela tabel saja di HP) | EXEC-SECTOR-WINDOWS | 2 | 0 | 0 | 2 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD237: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD238: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1317,21 +1322,57 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-05` | windows with a stock table (Momentum, Market map, Sector drill-down stocks, Advancers/decliners) · last column "Rp …M/day" · 360–1440 · fixture · small · verifi | `d2802020` | branch | M695 | 0 |
 | `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-07` | rcCard, mmCard, rsL, brH cards and windows, windows rsA, pmT · fixture · small · suspected (separate canvas hover layers, by design) | `d2802020` | branch | M695 | 0 |
 
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD235: apa yang jendela warisi dari kartunya (urutan, pilihan berwarna, urutan matriks, pasangan, mode)) (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-07` | Overview · Sector x horizon window vs its card · 1440 · light · fixture | `8d6da210` | branch | M680 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-09` | Overview · Cumulative return window vs card · 1440 · light · fixture | `8d6da210` | branch | M680 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-07` | pmM · 1440 · fixture · small · verified | `8d6da210` | branch | M680 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-10` | pmS · fixture · small · verified | `8d6da210` | branch | M680 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-01` | Breadth vs price (all five windows start the same way) · 1440 light · fixture · medium · verified | `8d6da210` | branch | M680 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-11` | Breadth heatmap table and Advancers windows · card state not carried · 1440 · fixture · small · verified | `8d6da210` | branch | M680 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD236: urutan jendela tabel saja di HP) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-10` | table-only Breadth windows · 390 light/dark · fixture · small · verified | `8d6da210` | branch | M680 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-12` | windows Rank change, Weekly excess, Sector drill-down · 390 · fixture · small · suspected | `8d6da210` | branch | M680 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD237: cara membandingkan sektor dengan sentuhan) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-14` | pmT · 390 · fixture · small · suspected (confirm with touch emulation) | `8d6da210` | branch | M680 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD238: satu berhenti Tab per tabel (roving tabindex)) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-11` | Tab order · every table window · fixture · small · suspected | `8d6da210`, `27600ed6` | branch | M680 | 0 |
+
+### Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `M696` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | branch | M696 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 560 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 571 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 115 |
+| `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 58 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **952** |
+| **Total** | | **953** |
 
-Dari 115 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

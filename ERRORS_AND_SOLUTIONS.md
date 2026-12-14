@@ -8980,6 +8980,19 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M696 — Sector Analysis: the "Sector" column of the five Breadth windows did not sort (found 2026-12-14 while building UD235 A; fixed in `8d6da210`, on the branch, tested by its author only)
+
+- **Symptom:** a click on "Sector" in the left table of Breadth vs price, Breadth heatmap table, Breadth by sector or Stock
+  detail marked the column sorted, but the rows kept their order.
+- **Root cause (VERIFIED in the code):** the Breadth windows' sector column has the key `sn` (`xv-br.ts` `secCol`), the shown
+  name, and their rows carried only `n` (the full name), so the sort compared nothing; the other windows' sector columns
+  use `n`.
+- **Class:** a table column whose key the rows do not carry; it came up because the Breadth table's card sort, carried into its
+  window (UD235 A), names `sn`.
+- **Solution:** every Breadth row carries `sn`, the name as shown (the market's "IHSG (all)").
+- **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `M696`.
+- **Lesson for new data:** none.
+
 ### M695 — Sector Analysis (SECTOR-QA-20261214, K16): small defects of the expand windows and cards, one by one (found 2026-12-14 by the initial check of 10 agents; fixed in `d2802020` and `c54f8542`, on the branch, tested by its author only; numbered M693 until the merge of `main` `6ea0647b` on 2026-12-14)
 
 - **Symptom (the checkers' findings, ids SECTOR-QA-20261214-…):** B-01 a window chart's tooltip hidden behind the window;
@@ -9214,6 +9227,11 @@ in its staleness check.
   I-07 (cards scroll inside on phones: by design), G-08 (Rotation map colours by quadrant: the mockup's rule), I-06 (no
   written rule). B-10 (week-cell picks over 100 ms), first held as unproven, was measured again beside the code before the
   fixes and is fixed with M692.
+- **The user's decisions (2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas."):** UD235 A (a window opens
+  on everything its card shows), UD236 A (a table window's chooser first on a phone), UD237 A (a long press compares), UD238 A
+  (one Tab stop per table on every EDGE page); built in `8d6da210` and `27600ed6` (the import order of the Terminal and the
+  Backtest), with the checks `windows.mjs` XW-7, XW-15, XW-16 and `tests/test_table_rove.py`; RECHECK rows of A-07, A-09,
+  D-07, D-10, E-01, E-11, E-10, B-12, D-14, G-11 now `waiting`.
 - **Status:** records; the fixes' rows wait for a re-check the user approves (AGENTS rule 8).
 
 ### M679 — The Terminal's Broker inventory panel went blank ("no broker data in view") after a drag on its Y axis once the whole broker history had loaded; a zoom kept from before showed other sessions (found 2026-12-14 by `look_check11.mjs`; fixed in `52b2cd1b`, on the branch, tested by its author only; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14)

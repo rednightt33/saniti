@@ -24617,15 +24617,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD235",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD235 A: the window starts on the card's sort (seedSort) (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/A.md; ERRORS M680; UD235",
    "from": "fix"
   },
@@ -24640,15 +24642,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD235",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD235 A: the card's coloured sectors are compared (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/A.md; ERRORS M680; UD235",
    "from": "fix"
   },
@@ -24663,15 +24667,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD235",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD235 A: one pairOrder for card and window (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/D_report.md; ERRORS M680; UD235",
    "from": "fix"
   },
@@ -24686,15 +24692,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD235",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD235 A: Stretched pairs opens on the page's pair (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/D_report.md; ERRORS M680; UD235",
    "from": "fix"
   },
@@ -24709,15 +24717,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD235",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD235 A: the Breadth windows start on the card's main line (the market's all stocks too) and its compared lines (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/E_report.md; ERRORS M680; UD235",
    "from": "fix"
   },
@@ -24732,15 +24742,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD235",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD235 A: the card's count mode and the Advancers market row and note (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/E_report.md; ERRORS M680; UD235",
    "from": "fix"
   },
@@ -24755,15 +24767,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD236",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD236 A: a table window's chooser first on a phone (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/E_report.md; ERRORS M680; UD236",
    "from": "fix"
   },
@@ -24778,15 +24792,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD236",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD236 A: a table window's chooser first on a phone (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/B_report.md; ERRORS M680; UD236",
    "from": "fix"
   },
@@ -24801,15 +24817,17 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD237",
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "UD237 A: a long press compares (ui.ts initLongPress) (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/D_report.md; ERRORS M680; UD237",
    "from": "fix"
   },
@@ -24824,16 +24842,44 @@
    "errors": [
     "M680"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD238",
+   "fix_commits": [
+    "8d6da210",
+    "27600ed6"
+   ],
+   "fix_note": "UD238 A: one Tab stop per table (shared/table-rove.ts) on every EDGE page (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
+   "runs_on": "branch",
+   "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "",
+   "recheck_action": "Reproduce the original finding on the fixture (and on the beta after the deploy) and check it now follows the user's answer; look for the same mechanism on the other windows and pages; run the tests of the fix commits' files.",
    "evidence": "scratchpad sector_qa_20261214/G_report.md; ERRORS M680; UD238",
+   "from": "fix"
+  },
+  {
+   "key": "M696",
+   "execution": "EXEC-SECTOR-WINDOWS",
+   "area": "Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan",
+   "run": "",
+   "finding_id": "M696",
+   "title": "The Sector column of the Breadth windows did not sort (rows lacked the shown name)",
+   "finding": "ERRORS M696 symptom: a click on \"Sector\" in the left table of Breadth vs price, Breadth heatmap table, Breadth by sector or Stock detail marked the column sorted, but the rows kept their order.",
+   "errors": [
+    "M696"
+   ],
+   "fix_commits": [
+    "8d6da210"
+   ],
+   "fix_note": "apps/edge-bff/sector/src/xv-br.ts: every row carries sn (the shown name)",
+   "runs_on": "branch",
+   "author_test": "By its author only: vitest sector 161; the Breadth table window seeded with the card's sort by sector",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Sort each Breadth window's left table by Sector both ways; look for other columns whose key the rows lack.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M696",
    "from": "fix"
   }
  ]
