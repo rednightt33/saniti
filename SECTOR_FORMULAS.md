@@ -1,6 +1,6 @@
 # Rumus Sector Analysis (dev)
 
-<!-- explained-for: sector.py=bdf8ed0af884afde94e3891a285fed39, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=25282caa1c9ce32ee23d0346ffd38a2e -->
+<!-- explained-for: sector.py=bdf8ed0af884afde94e3891a285fed39, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=8af84c0efe5e155e35d94f4e8a1e10e9 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Sector Analysis** (tab "Sector Analysis" di EDGE) dengan bahasa
 sederhana dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah
@@ -95,7 +95,9 @@ Satu baris per tanggal pasar per kelompok:
 
 - `feature_08_weight(tanggal)` = rata-rata nilai transaksi 20 sesi pasar terakhir: Σ(penutupan × volume) ÷ 20 (hari
   tanpa transaksi dihitung 0). **Ini ukuran likuiditas, bukan market cap.** Label di file: "20-day average traded
-  value" (`weight_basis` = `adv20_value`).
+  value" (`weight_basis` = `adv20_value`). Sejak EXEC-MCAP M5-2 fungsi ini membaca `stock_traded_value_20d` (nilainya
+  sama persis), bukan lagi `overview_stock_size` yang pindah ke market cap; peralihan bobot Sector ke market cap adalah
+  M5-3.
 - Semua bobot halaman memakai basis ini: indeks industri, luas kotak peta, "top-N terbesar", ukuran titik.
 - **weight_sum** = jumlah bobot anggota pada tanggal itu. Contoh 25 Nov 2026: pasar Rp 9,39 T per hari, Financials
   Rp 2,80 T, Banks Rp 2,74 T (97,7% dari Financials). BBCA sendiri Rp 1,10 T per hari.
@@ -405,6 +407,6 @@ Ditulis oleh `scripts/sector_formulas_doc.py --write` dari kode di repo; jangan 
 |---|---|---|
 | `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `bdf8ed0af884afde94e3891a285fed39` |
 | `refresh_feature_08_day` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `04c532e911d08570d5a4e49a4ce26510` |
-| `feature_08_weight` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `25282caa1c9ce32ee23d0346ffd38a2e` |
+| `feature_08_weight` | isi fungsi di `database/migrations/20261214_004_overview_size_market_cap.sql` | `8af84c0efe5e155e35d94f4e8a1e10e9` |
 
 <!-- sector-live:end -->
