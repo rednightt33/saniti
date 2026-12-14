@@ -22144,6 +22144,16 @@ luar, ketiganya OB / OS / di luar, SMI +1 memotong SMI +2 dengan keduanya di ata
   "pernah" dan "terus-menerus"), memori worker diukur (±75 MB per frame, paling banyak 3 frame).
 - **Catatan setiap fase:** tripwire, RECHECK, ERRORS, changelog; deploy beta sesuai UD252.
 
+**F0 selesai di cabang (2026-12-14):** `terminal/src/calc/mtf.ts` (penyelaras: aturan `timekey.ts`/`frames.ts`, tes
+`apps/backtest-worker/tests/mtf_align.test.ts` membuktikan sama pada 75 pasangan timeframe), `alphaSmiMtf` dan
+`smiOfBars` di `terminal/src/lab/index.ts` (belum didaftarkan di F dan DEFAULTS sampai baris registry-nya, karena
+generator registry Backtest menolak kunci DEFAULTS tanpa baris). Pembanding Pine di TradingView (IDX:ANTM, bar
+TradingView sendiri; fixture `terminal/tests/calc/tradingview/antm_smi_mtf_2026-12-14.json`): chart harian 40 bar
+tertutup, SMI 1h, 4h, harian dan EMA-nya selisih <= 5e-11, 14 bit alert sama persis; chart 1h 60 bar, SMI 4h dan harian
+sama persis pada setiap jam (hanya bar terakhir berbeda: candle harian hari itu masih berjalan saat diambil). Perbedaan
+UD250 (istirahat siang) tidak muncul pada ANTM di jendela itu. Tes `alpha_smi_mtf.test.ts` (7): kedua chart, UD249 A,
+UD250 A, timeframe yang tidak ada, tanpa input, kausalitas.
+
 **Pertanyaan ke user (register UD249-UD252), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
 semua done / Boleh push". Artinya: timeframe lebih rendah dari chart memberi nilai bar terakhirnya di dalam bar chart
 (seperti Pine); bar timeframe lebih tinggi dibaca pada jam tutup nominalnya (UD183) di Terminal, Screener dan Backtest;

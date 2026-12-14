@@ -30,6 +30,7 @@
 /* ==== EXEC-ALPHA-INDICATORS (the user 2026-12-06; INDICATOR_BETA_TO_LIVE.md Part A): lab since 2026-12-06 ==== */
 import { DEFAULTS, DRAWINGS, F, SRC, def, ema, rma, sma, srcOf, stdev, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
 import { above, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
+import { frameIndex, mtfOf } from '../calc/mtf';
 
 /* ---- I61 Alpha Bullish Price Structure: the user's Pine v6 "Nic - HH LL" (EXEC-ALPHA-INDICATORS; the user's "B": the
    port plus the HH/HL/LH/LL class of each confirmed swing and the structure state). As the Pine, bar by bar:
@@ -532,3 +533,62 @@ F.alpha_atr_score = def('alpha_atr_score', AS_OUTS, () => 'HLC', (B: Seg, p) => 
   }
   return out;
 });
+
+/* ==== EXEC-ALPHA-SMI-MTF (UD246; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A / 252 B"): lab ====
+   I67 Alpha SMI Multitimeframe: the user's Pine v6 "Nic - SMI V4 (Custom Timeframe)". SMI (%K, %D, EMA: 10, 3, 3; the
+   V4 form `denominator != 0 ? 200 * emaEma(relative, D) / denominator : 0.0`, smiV2) and its EMA are computed on the bars
+   of each of three timeframes (tf1 1h, tf2 4h, tf3 daily by default; 5m, 15m, 1h, 4h or daily) and put on the chart's
+   bars by calc/mtf.ts (request.security with lookahead off: the last bar of the timeframe known by the chart bar's close;
+   a lower timeframe gives its last bar inside the chart bar). Outputs: the three SMI and their EMA, the OB and OS lines,
+   and the Pine's alerts as 0/1 (each SMI OB / OS / outside; SMI +1 and +2 both; all three; SMI +1 crossing SMI +2 with
+   both above OB / below OS, either way as Pine's ta.cross, and each way as the user's "3 B" for Alpha Stochastic). A
+   timeframe the input does not hold (not loaded, no file for the ticker) gives no value. */
+/* Not registered in F and DEFAULTS until its registry row lands (F3): the Backtest registry generator refuses a DEFAULTS
+   key the registry lacks. */
+export const SMI_MTF_DEFAULTS: Params = { k_length: 10, d_length: 3, smi_ema_length: 3, ob_level: 40, os_level: -40, tf1: '1h', tf2: '4h', tf3: 'daily' };
+export const SMI_MTF_TIMEFRAMES = ['5m', '15m', '1h', '4h', 'daily'];
+const SMI_MTF_OUTS = ['smi1', 'smi1_ema', 'smi2', 'smi2_ema', 'smi3', 'smi3_ema', 'ob', 'os',
+  'smi1_ob', 'smi1_os', 'smi1_out', 'smi2_ob', 'smi2_os', 'smi2_out', 'smi3_ob', 'smi3_os', 'smi3_out',
+  'both_ob', 'both_os', 'both_out', 'all_ob', 'all_os', 'all_out',
+  'x12_ob', 'x12_ob_up', 'x12_ob_down', 'x12_os', 'x12_os_up', 'x12_os_down'];
+/** SMI and its EMA on one timeframe's bars (the Pine's smiFunc) */
+export function smiOfBars(H: ArrayLike<number>, L: ArrayLike<number>, C: ArrayLike<number>, K: number, D: number, E: number): { smi: Series; sig: Series } {
+  const n = C.length, hh: Series = new Array<Num>(n).fill(null), ll: Series = new Array<Num>(n).fill(null);
+  for (let i = K - 1; i < n; i++) {
+    let h = -Infinity, l = Infinity, ok = true;
+    for (let j = i - K + 1; j <= i; j++) { const a = H[j], b = L[j]; if (!Number.isFinite(a) || !Number.isFinite(b)) { ok = false; break } if (a > h) h = a; if (b < l) l = b }
+    if (ok) { hh[i] = h; ll[i] = l }
+  }
+  const rel = hh.map((h, i) => h === null || !Number.isFinite(C[i]) ? null : C[i] - (h + (ll[i] as number)) / 2);
+  const rng = hh.map((h, i) => h === null ? null : h - (ll[i] as number));
+  return smiV2(rel, rng, D, E);
+}
+export function alphaSmiMtf(B: Bars, p0: Params = {}): Record<string, Series> {
+  const p: Params = { ...SMI_MTF_DEFAULTS, ...p0 }, n = B.C.length;
+  const out: Record<string, Series> = Object.fromEntries(SMI_MTF_OUTS.map(k => [k, new Array<Num>(n).fill(null)]));
+  const K = Math.floor(Number(p.k_length)), D = Math.floor(Number(p.d_length)), E = Math.floor(Number(p.smi_ema_length));
+  const OB = Number(p.ob_level), OS = Number(p.os_level), tfs = [p.tf1, p.tf2, p.tf3];
+  if (![K, D, E].every(v => v >= 1) || !Number.isFinite(OB) || !Number.isFinite(OS) || !tfs.every(t => SMI_MTF_TIMEFRAMES.includes(t))) return out;
+  const input = mtfOf(B as Parameters<typeof mtfOf>[0]);
+  tfs.forEach((tf: string, k: number) => {
+    const own = tf === input.base, frame = own ? { T: B.T ?? [], H: B.H as ArrayLike<number>, L: B.L as ArrayLike<number>, C: B.C as ArrayLike<number>, O: B.O as ArrayLike<number> } : input.frames[tf];
+    if (!frame) return;
+    const { smi, sig } = smiOfBars(frame.H, frame.L, frame.C, K, D, E);
+    const idx = own ? null : frameIndex(input, tf, frame), a = out[`smi${k + 1}`], b = out[`smi${k + 1}_ema`];
+    for (let i = 0; i < n; i++) { const j = idx ? idx[i] : i; if (j >= 0) { a[i] = smi[j] ?? null; b[i] = sig[j] ?? null } }
+  });
+  const [s1, s2, s3] = [out.smi1, out.smi2, out.smi3];
+  for (let i = 0; i < n; i++) {
+    if (s1[i] !== null || s2[i] !== null || s3[i] !== null) { out.ob[i] = OB; out.os[i] = OS }
+    const zone = (s: Series, k: string) => { const v = s[i]; if (v === null) return null; const ob = v > OB, os = v < OS; out[`${k}_ob`][i] = bit(ob); out[`${k}_os`][i] = bit(os); out[`${k}_out`][i] = bit(ob || os); return { ob, os } };
+    const z1 = zone(s1, 'smi1'), z2 = zone(s2, 'smi2'), z3 = zone(s3, 'smi3');
+    if (z1 && z2) {
+      out.both_ob[i] = bit(z1.ob && z2.ob); out.both_os[i] = bit(z1.os && z2.os); out.both_out[i] = bit((z1.ob || z1.os) && (z2.ob || z2.os));
+      const up = xUp(s1, s2, i), dn = xDn(s1, s2, i);
+      out.x12_ob[i] = bit((up || dn) && z1.ob && z2.ob); out.x12_ob_up[i] = bit(up && z1.ob && z2.ob); out.x12_ob_down[i] = bit(dn && z1.ob && z2.ob);
+      out.x12_os[i] = bit((up || dn) && z1.os && z2.os); out.x12_os_up[i] = bit(up && z1.os && z2.os); out.x12_os_down[i] = bit(dn && z1.os && z2.os);
+      if (z3) { out.all_ob[i] = bit(z1.ob && z2.ob && z3.ob); out.all_os[i] = bit(z1.os && z2.os && z3.os); out.all_out[i] = bit((z1.ob || z1.os) && (z2.ob || z2.os) && (z3.ob || z3.os)) }
+    }
+  }
+  return out;
+}
