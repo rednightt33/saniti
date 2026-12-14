@@ -107,3 +107,16 @@ Fitur per kursi (2026-12-14, `XGB_SEATS=30`): 30 broker teraktif × Asing/Domest
 kursi; hanya fitur kursi: +0,18%. Kepentingan tersebar rata (tidak ada kursi yang menonjol): kursi mentah menambah derau,
 bukan sinyal. Kombinasi kursi (jumlah beberapa broker × jenis investor) perlu dibentuk dulu sebagai fitur (kelompok yang
 dipelajari atau ditemukan), bukan dibiarkan dicari pohon dari kursi satu per satu.
+
+## 9. Kombinasi kursi: Lasso (A) dan kelompok bergerak bareng (B) (2026-12-14)
+
+User 2026-12-14: "Ok, hitung Lasso dan kelompok bergerak bareng untuk 74 saham". `combo_ab.py`, `combo_eval.py`; definisi
+kombinasi per saham per tahun: `verification/research/algo_pick/swing_results/combos.csv`; hasil
+`combo_eval_2026-12-14.txt`, `combo_walkforward.csv`. Walk-forward 2022-2026 (kombinasi dibentuk dari data sebelum tahun
+uji). Lasso menemukan kursi hanya di 111 dari 370 saham-tahun (median 3 kursi) dan sinyalnya rata-rata -0,32% per 10 hari
+(lebih buruk dari semua pemicu +0,04%): tidak dipakai. Kelompok bergerak bareng (B): rata-rata +0,10%; kondisi K0+K2
+(kelompok sempat sangat negatif lalu berbalik positif) +4,8% (menang 48%, 406 kejadian, 72 saham) tetapi bertumpu pada
+2025 dan beberapa trade ekstrem (PADI, BNBR; tanpa 1% trade terbesar +1,9%; 2026 -3,6%; hanya 30 dari 72 saham positif);
+kelompok "asing institusi" K0+K2 paling konsisten (+4,0%, menang 54%, 139 kejadian). Pemilihan aturan per saham
+walk-forward, holding 10 hari: kursi FL56 saja +0,38% (menang 43%), kombinasi saja +1,35% (47%), keduanya +0,48% (45%);
+per tahun berganti-ganti.

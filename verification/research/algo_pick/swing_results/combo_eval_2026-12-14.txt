@@ -1,0 +1,70 @@
+=== 1. pooled test years 2022-2026: mean / win (signals) ===
+every trigger (no filter): 10d +0.0004 / 0.422
+-- FL56 seats
+                   n  mean10   win10   mean5
+method
+FL56 inst-D    35359  0.0028  0.4252 -0.0018
+FL56 inst-F    37392  0.0013  0.4273 -0.0010
+FL56 retail-D  29621  0.0031  0.4111 -0.0013
+FL56 retail-F  33705 -0.0006  0.4340 -0.0037
+-- combinations
+                n  mean10   win10   mean5
+method
+A Lasso     10716 -0.0032  0.4155 -0.0074
+B together  80494  0.0010  0.4102 -0.0026
+-- combinations by condition
+             n  mean10   win10
+k cond
+A K0+K1   2008 -0.0019  0.4054
+  K0+K2    362 -0.0279  0.2707
+  K1      4600 -0.0007  0.4328
+  K2      1574  0.0008  0.4377
+  K3      2172 -0.0084  0.3959
+B K0+K1  15862 -0.0053  0.3963
+  K0+K2   2048  0.0479  0.4819
+  K1     36363 -0.0054  0.4077
+  K2      9454  0.0137  0.4210
+  K3     16767  0.0081  0.4140
+
+=== 2. per-ticker picking, walk-forward (picked before Y, tested in Y) ===
+ year  h              pool  rules  tickers  signals    mean    win
+ 2022  5         FL56 only     51       10       85 -0.0141 0.4000
+ 2022  5 combinations only     26        4       54 -0.0014 0.5000
+ 2022  5              both     77       10      117 -0.0043 0.4530
+ 2022 10         FL56 only     89       16      166 -0.0125 0.3976
+ 2022 10 combinations only     42        8       97 -0.0258 0.3711
+ 2022 10              both    131       18      222 -0.0145 0.4009
+ 2023  5         FL56 only     64       12      125  0.0065 0.3760
+ 2023  5 combinations only     57        8      104  0.0187 0.4519
+ 2023  5              both    121       17      187  0.0089 0.4011
+ 2023 10         FL56 only    119       18      173  0.0151 0.4162
+ 2023 10 combinations only    111       18      182  0.0038 0.4451
+ 2023 10              both    230       28      300  0.0067 0.4300
+ 2024  5         FL56 only     64        9       88  0.0152 0.4886
+ 2024  5 combinations only     79       10       87 -0.0122 0.4368
+ 2024  5              both    143       15      155  0.0019 0.4710
+ 2024 10         FL56 only    139       21      171 -0.0005 0.4444
+ 2024 10 combinations only    109       17      159  0.0003 0.5220
+ 2024 10              both    248       27      310  0.0008 0.4774
+ 2025  5         FL56 only     78       12       98  0.0346 0.4694
+ 2025  5 combinations only     58        9       82  0.0252 0.5488
+ 2025  5              both    136       17      153  0.0331 0.5163
+ 2025 10         FL56 only    161       27      254  0.0487 0.5354
+ 2025 10 combinations only    113       21      191  0.0816 0.5707
+ 2025 10              both    274       34      390  0.0522 0.5385
+ 2026  5         FL56 only    104       15       82 -0.0275 0.3171
+ 2026  5 combinations only     85       20       96 -0.0071 0.3542
+ 2026  5              both    189       28      160 -0.0103 0.3625
+ 2026 10         FL56 only    214       30      205 -0.0445 0.3415
+ 2026 10 combinations only    103       20       93 -0.0441 0.3333
+ 2026 10              both    317       37      281 -0.0431 0.3416
+
+pooled 2022-2026 (signal-weighted):
+                      signals    mean     win
+h  pool
+5  FL56 only            478.0  0.0044  0.4100
+   both                 772.0  0.0063  0.4378
+   combinations only    423.0  0.0052  0.4515
+10 FL56 only            969.0  0.0038  0.4334
+   both                1503.0  0.0048  0.4471
+   combinations only    722.0  0.0135  0.4709
