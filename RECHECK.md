@@ -82,7 +82,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak | `feature/smooth-all` | Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles | `8404d989`, `2fccf0c7` | beta |
 | EDGE: pemuatan halaman (PAGE_LOAD_ARCHITECTURE) | `feature/page-files-warm` | edge-bff fills its page-file caches at start, as the site's owner | `6af5df38` | beta |
 | Data harga: market cap dan free float (EXEC-MCAP) | `feature/mcap-daily-and-history` | Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts | `0e0f28f2`, `23369697`, `ca7ea897`, `672968b9` | beta |
-| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | branch |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
@@ -92,7 +92,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | branch |
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | `feature/alpha-smi-mtf-I67` | Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes) | `810eb22e`, `0d5b8578`, `4e810c0c`, `0e58f727` | branch |
 
-## Menunggu uji ulang: 583 item
+## Menunggu uji ulang: 586 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -193,8 +193,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 2 | 0 | 0 | 2 | 0 | 0 |
+| CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 2 | 2 | 0 | 0 |
 | CI dan halaman Backtest | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -221,6 +221,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 1 | 0 | 0 | 1 | 0 | 0 |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 0 | 2 | 0 | 0 |
 | Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 0 | 1 | 0 | 0 |
+| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1176,14 +1177,16 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M611` | The shell lock box did not close on Escape typed while the focus was still in the Terminal frame (flaky visitor test) | `88a76591` | branch | M611 | 0 |
+| `errors/M611` | The shell lock box did not close on Escape typed while the focus was still in the Terminal frame (flaky visitor test) | `88a76591` | beta | M611 | 0 |
 
-### Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) (2)
+### Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M702` | Multi-chart Terminal: no Session lines switch for chart 2-4 | `7f41db98` | branch | M702 | 0 |
-| `errors/M703` | Multi-chart Terminal: charts 2-4 drawn well after chart 1 | `7f41db98` | branch | M703 | 0 |
+| `errors/M702` | Multi-chart Terminal: no Session lines switch for chart 2-4 | `7f41db98` | beta | M702 | 0 |
+| `errors/M703` | Multi-chart Terminal: charts 2-4 drawn well after chart 1 | `7f41db98` | beta | M703 | 0 |
+| `errors/M705` | Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken | `f042f750` | branch | M705 | 0 |
+| `errors/M706` | Multi-chart Terminal: the Main badge's white letters glowed | `f042f750` | branch | M706 | 0 |
 
 ### CI dan halaman Backtest (1)
 
@@ -1420,11 +1423,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | branch | M704 | 0 |
 
+### Tabel dengan sort (T9, sembilan halaman) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | branch | M707 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 583 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 586 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1434,7 +1443,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 66 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **973** |
+| **Total** | | **976** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

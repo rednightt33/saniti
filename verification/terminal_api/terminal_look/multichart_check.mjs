@@ -238,30 +238,53 @@ const legend1 = await p.evaluate(() => { const tip = document.getElementById('fl
   const i = c.lastTipIdx, a = c.ohlc[i - 1]?.close, z = c.ohlc[i]?.close, dec = c.priceDecimals, d = +(z - a).toFixed(dec), sign = d > 0 ? '+' : d < 0 ? '−' : '';
   const want = `${sign}${Math.abs(d).toLocaleString('en-US', { minimumFractionDigits:dec, maximumFractionDigits:dec })} (${sign}${Math.abs(d / a * 100).toFixed(2)}%)`;
   const chg = tip.querySelector('.lg-chg');
-  return { badge:cs.content, bg:cs.backgroundColor, color:cs.color, before:getComputedStyle(tip, '::before').content, change:chg?.textContent, want, tone:chg?.className,
+  return { badge:cs.content, bg:cs.backgroundColor, color:cs.color, halo:cs.textShadow, before:getComputedStyle(tip, '::before').content, change:chg?.textContent, want, tone:chg?.className,
     last:tip.lastElementChild?.className || '', text:tip.textContent.slice(0, 120) } });
-check('chart 1: "Main" is a badge, white on black, and its legend ends with the candle change against the candle before (UD246, UD249 1A)',
-  legend1.badge === '"Main"' && legend1.bg === 'rgb(23, 23, 23)' && legend1.color === 'rgb(255, 255, 255)' && !/Main/.test(legend1.before) && legend1.change === legend1.want, legend1);
+check('chart 1: "Main" is a badge, white on black without a halo (UD251), and its legend ends with the candle change against the candle before (UD246, UD249 1A)',
+  legend1.badge === '"Main"' && legend1.bg === 'rgb(23, 23, 23)' && legend1.color === 'rgb(255, 255, 255)' && legend1.halo === 'none' && !/Main/.test(legend1.before) && legend1.change === legend1.want, legend1);
 await p.screenshot({ path:join(OUT, 'legend_main.png'), clip:{ x:40, y:40, width:1000, height:90 } });
-/* (3) the Session lines switch: chart 1 on 15M has one in its legend while two charts show, the toolbar's acts on the selected chart */
-const sess = () => p.evaluate(fr => { const f = eval(fr), fd = f.contentDocument, fc = f.contentWindow.__mcChart.ctx, mc = window.__mcChart.ctx, vis = el => !!el && !el.hidden && el.getClientRects().length > 0;
-  return { tfMain:mc.M.tf, tf2:fc.M.tf, mainLegend:!!document.querySelector('#flowTip .lg-ses'), frameLegend:!!fd.querySelector('#flowTip .lg-ses'),
-    frameLegendOn:fd.querySelector('#flowTip .lg-ses input')?.checked ?? null, own:vis(document.getElementById('sessionPill')), grid:vis(document.getElementById('mcSessionPill')),
-    gridOn:document.getElementById('mcTglSession')?.checked ?? null, linesOn:fc.sessionLines?.on() ?? null, stored:localStorage.getItem('mc.1.ml.session.lines') } }, FR(1));
+/* (3) UD251 (the user 2026-12-14, replacing UD249 2B): no Session lines switch on the toolbar; each intraday chart's own in its
+   legend line right after the date (so the changing figures after it never move it); none on 4H */
+const sess = () => p.evaluate(fr => { const f = eval(fr), fd = f.contentDocument, fc = f.contentWindow.__mcChart.ctx, vis = el => !!el && !el.hidden && el.getClientRects().length > 0;
+  const at = d => { const sw = d.querySelector('#flowTip .lg-ses'); return sw ? { afterDate:sw.previousElementSibling === d.querySelector('#flowTip > b'), x:+sw.getBoundingClientRect().left.toFixed(2) } : null };
+  return { toolbar:[...document.querySelectorAll('.ses-pill, #sessionPill, #mcSessionPill'), ...fd.querySelectorAll('.ses-pill, #sessionPill')].some(vis),
+    main:at(document), frame:at(fd), frameOn:fd.querySelector('#flowTip .lg-ses input')?.checked ?? null, linesOn:fc.sessionLines?.on() ?? null,
+    mainOn:window.__mcChart.ctx.sessionLines?.on() ?? null, stored:localStorage.getItem('mc.1.ml.session.lines'), tf2:fc.M.tf } }, FR(1));
 await inChart(1); await p.waitForTimeout(300); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(500);
 const s2 = await sess();
-await toBar(); await p.click('#mcSessionPill'); await p.waitForTimeout(700); await inChart(1);
+await p.evaluate(fr => eval(fr).contentDocument.querySelector('#flowTip .lg-ses').click(), FR(1)); await p.waitForTimeout(700);
 const s2off = await sess();
 await p.evaluate(fr => eval(fr).contentDocument.querySelector('#flowTip .lg-ses').click(), FR(1)); await p.waitForTimeout(700);
 const s2on = await sess();
-await inChart(0); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(600);
-const s1 = await sess();
-check('Session lines (UD249 2B, ERRORS M702): chart 2 selected, the toolbar switch is its own and switches it; its legend switch too; chart 1 selected, its own toolbar switch',
-  s2.grid && !s2.own && s2.frameLegend && s2.mainLegend && s2off.linesOn === false && s2off.stored === '0' && s2off.frameLegendOn === false
-  && s2on.linesOn === true && s2on.gridOn === true && s2on.stored === null && s1.own && !s1.grid, { s2, s2off, s2on, s1 });
+/* the switch stays put while the legend's figures change: two candles of the same month under the pointer */
+const xs = [];
+for (const fx of [.35, .5, .62, .75]) { const r = await p.evaluate(([fr, fx]) => { const w = eval(fr).contentDocument.querySelector('.chart-wrap').getBoundingClientRect(), o = eval(fr).getBoundingClientRect();
+    return { x:o.left + w.left + w.width * fx, y:o.top + w.top + w.height * .45 } }, [FR(1), fx]);
+  await p.mouse.move(r.x, r.y); await p.waitForTimeout(250);
+  xs.push(await p.evaluate(fr => { const d = eval(fr).contentDocument, sw = d.querySelector('#flowTip .lg-ses'), day = d.querySelector('#flowTip > b');
+    return { x:sw ? +sw.getBoundingClientRect().left.toFixed(2) : null, day:day?.textContent, change:d.querySelector('#flowTip .lg-chg')?.textContent } }, FR(1))) }
+const sameMonth = xs.filter(x => x.day && x.day.slice(3) === xs[0].day?.slice(3));
+check('Session lines (UD251): none on the toolbar; chart 1 and chart 2 each have their own right after the date; chart 2\'s switches chart 2 only',
+  !s2.toolbar && s2.main?.afterDate && s2.frame?.afterDate && s2off.linesOn === false && s2off.stored === '0' && s2off.frameOn === false && s2off.mainOn === true
+  && s2on.linesOn === true && s2on.stored === null && s2on.frameOn === true, { s2, s2off, s2on });
+check('Session lines (UD251): the switch does not move while the legend\'s figures change (same month: within 0.5 px)',
+  sameMonth.length >= 2 && sameMonth.every(x => x.x !== null && Math.abs(x.x - sameMonth[0].x) <= 0.5) && new Set(xs.map(x => x.change)).size > 1, xs);
+await p.screenshot({ path:join(OUT, 'legend_session_switch.png'), clip:{ x:0, y:40, width:1440, height:90 } });
+/* 4H: no switch (its lines are drawn only zoomed in, UD251 "Opsi A") */
+await inChart(1); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(300);
+const has4h = await p.$('#timeframeGroup button[data-timeframe="4h"]:not([disabled])');
+if (has4h) {
+  await toBar(); await p.click('#timeframeGroup button[data-timeframe="4h"]');
+  await p.waitForFunction(fr => eval(fr).contentWindow.__mcChart?.ctx?.M?.tf === '4h', FR(1), { timeout:60000 }); await p.waitForTimeout(1200); await inChart(1);
+  const s4 = await sess();
+  check('Session lines (UD251): no switch on a 4H chart, none on the toolbar', s4.tf2 === '4h' && !s4.frame && !s4.toolbar, s4);
+  await toBar(); await p.click('#timeframeGroup button[data-timeframe="1h"]');
+  await p.waitForFunction(fr => eval(fr).contentWindow.__mcChart?.ctx?.M?.tf === '1h', FR(1), { timeout:60000 }); await p.waitForTimeout(1200);
+} else console.log('multichart_check: no 4H button for chart 2: the 4H case is left to tests/data (legend_session_switch.test.ts)');
 await openMenu(); await p.click('.mc-lay[data-a="1"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(500); await inChart(0);
-const one = await p.evaluate(() => ({ legend:!!document.querySelector('#flowTip .lg-ses'), own:!!document.getElementById('sessionPill')?.getClientRects().length, grid:!!document.getElementById('mcSessionPill') }));
-check('one chart shown: the Session lines switch is in the toolbar only (UD249 2B)', !one.legend && one.own && !one.grid, one);
+const one = await p.evaluate(() => ({ legend:document.querySelector('#flowTip .lg-ses')?.previousElementSibling === document.querySelector('#flowTip > b'),
+  toolbar:[...document.querySelectorAll('.ses-pill, #sessionPill, #mcSessionPill')].some(e => e.getClientRects().length > 0) }));
+check('one chart shown: the Session lines switch is in its legend line after the date, none on the toolbar (UD251)', one.legend && !one.toolbar, one);
 await openMenu(); await p.click('.mc-lay[data-a="2h"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await ready(); await p.waitForTimeout(500);
 /* (4) the border between the charts: black with a shadow under the pointer, dragged, kept after a reload, equal again on a double-click */
 const border = () => p.evaluate(() => { const l = document.querySelector('.mc-split.v'), r = l.getBoundingClientRect(), g = JSON.parse(localStorage.getItem('ml.grid'));

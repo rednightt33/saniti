@@ -183,7 +183,7 @@ await step('S1 a window table sorts by its header (and Enter), with aria-sort an
   const v = await page.locator('.fw-r tbody tr[data-t] td:nth-child(3)').evaluateAll(t => t.map(x => +x.textContent.replace(/,/g, '')));
   must(v.every((x, i) => !i || v[i - 1] >= x), `close not sorted ${v.slice(0, 5)}`);
   await page.focus('.fw-r th[data-k="ss"]'); await page.keyboard.press('Enter'); await settle(200);
-  must(/Sorted by .* then/.test(await text('.fw-r .tnote')), 'no two-key note');
+  must(/Ranked by .* \+ /.test(await text('.fw-r .tnote')), 'no two-key note');
 });
 await step('S2 a window search filters, and no match names the query (D-18)', async () => {
   await open(); await page.click('#card-f1 .fwx'); await settle(800);
@@ -593,7 +593,7 @@ await step('U4 sort, sectors, windows and fields: the shared mark and note, a se
   await page.click('#card-spnet th[data-k="n5"]'); await settle(150);
   must(/^\s*Clear sort\s*$/.test(await text('#card-spnet .tnote')) && /▼$/.test((await text('#card-spnet th[data-k="n5"]')).trim()), 'one key: no Clear sort or no ▼');
   await page.click('#card-spnet th[data-k="nv5"]'); await settle(150);
-  must(/Sorted by .*↓, then .*↓ · Clear sort/.test(await text('#card-spnet .tnote')) && /▼2$/.test((await text('#card-spnet th[data-k="nv5"]')).trim()), 'two keys: no note or no rank');
+  must(/Ranked by .*↓ \+ .*↓ · Clear sort/.test(await text('#card-spnet .tnote')) && /▼2$/.test((await text('#card-spnet th[data-k="nv5"]')).trim()), 'two keys: no note or no rank');
   await page.click('#card-spnet .tnote [data-clr]'); await settle(150);
   const sec = await page.locator('#card-p2 g.sr[data-sec]').nth(1).getAttribute('data-sec');
   await page.click(`#card-p2 g.sr[data-sec="${sec}"] text.sl`); await settle(200);

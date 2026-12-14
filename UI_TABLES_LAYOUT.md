@@ -92,8 +92,14 @@ helper is `apps/edge-bff/shared/table-sort.ts` (`sortClick`, `sortRows`, `sortNo
   the darker ink under the pointer. The column keeps room for the widest mark (" ▼3"), so a click never moves the columns
   (T1). `aria-sort` says ascending, descending or none; Enter or Space on a focused header sorts as a click.
 - **Multiple, the default.** A click adds the column to the order (at most three; figures highest first, names A to Z), a
-  second click turns it round, a third takes it out. With two keys or more a line under the table's title names the
-  order: "Sorted by Net ↓, then Share ↓ · Clear sort".
+  second click turns it round, a third takes it out. With two keys or more every column counts (UD250, the user
+  2026-12-14: "ketika kita klik sort yang kedua, tidak ada reaksi di tablenya, while seharusnya dia juga take into account
+  kolom kedua"; "Coba opsi A dulu"): each row takes its rank in each key's column in that key's direction (equal values
+  share a rank, a missing value ranks last), the ranks are added and the rows go from the smallest sum up; equal sums by
+  the keys in order, then the table's own tie rule. The old rule (the second key only breaks exact ties, as Excel's "then
+  by") left a table sorted by a figure that never ties standing still. A line under the table's title names the order:
+  "Ranked by Net ↓ + Share ↓ · Clear sort". One code: `shared/table-sort.ts` `orderRows`; a page gives only its one-key
+  comparison (how a value is read, where a missing one goes).
 - **Single.** A click on another column replaces the order (one key), a second click turns it round, a third gives the
   table's default order back. A table takes single only when the user asks for it for that table.
 - The table's default order shows its mark from the start; tables shown together for one thing (the two broker groups of

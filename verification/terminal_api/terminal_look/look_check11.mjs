@@ -566,8 +566,8 @@ for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ 
     const tb = () => p.evaluate(() => { const bar = document.querySelector('.main-col .tvbar'), br = bar.getBoundingClientRect(), s = document.getElementById('symSearch'), sq = s?.getBoundingClientRect(), sv = s?.querySelector('svg')?.getBoundingClientRect();
       return { over:bar.scrollWidth - bar.clientWidth, past:[...bar.children].filter(c => c.offsetWidth && c.getBoundingClientRect().right > br.right + 0.5).map(c => c.id || c.className),
         search:sq ? +sq.width.toFixed(1) : null, icon:!!sv && sv.width >= 12 && sv.left >= sq.left && sv.right <= sq.right, steps:[...bar.classList].filter(c => c.startsWith('tb-fit')).length,
-        /* the Session lines pill names itself: its words, or on a full bar its mark */
-        ses:(() => { const q = document.getElementById('sessionPill'); if (!q) return null; const w = s => { const e = q.querySelector(s); return e ? e.getBoundingClientRect().width : 0 }; return w('.pt-label') > 1 || w('.pt-ico') >= 12 })() } });
+        /* UD251: the toolbar has no Session lines switch (each chart's is in its legend line) */
+        ses:!document.querySelector('#sessionPill, .ses-pill') } });
     J.tbD = await tb();
     const lefts = () => p.evaluate(() => ['indBtn', 'evBtn', 'modeGroup', 'symSearch', 'fullBtn'].map(i => document.getElementById(i)?.getBoundingClientRect()).map(r => r ? +r.left.toFixed(2) : null));
     J.open = {};
@@ -581,8 +581,8 @@ for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ 
     check(`C1207-J03 (${nm}, right panel open): Indicators and Events as wide open as closed (0.5 px), nothing after them moved`, Object.values(J.open).every(o => Math.abs(o.w1 - o.w0) <= 0.5 && o.moved.every(d => d <= 0.5)), J.open);
     await p.click('[data-timeframe="1h"]'); await p.waitForTimeout(3000); J.tbH = await tb();
     await p.screenshot({ path:`${SP}/look11_c1207_toolbar_${nm}_1h.png`, clip:{ x:0, y:0, width:opt.viewport.width, height:56 } });
-    check(`C1207-J02 (${nm}, right panel open): on D and 1H no toolbar control past the bar's edge, the search box at least 40 px with its icon`,
-      [J.tbD, J.tbH].every(t => t.over <= 0 && !t.past.length && t.search >= 40 && t.icon && t.ses !== false) && J.tbH.ses === true, { D:J.tbD, H1:J.tbH });
+    check(`C1207-J02 (${nm}, right panel open): on D and 1H no toolbar control past the bar's edge, the search box at least 40 px with its icon, no Session lines switch on the bar (UD251)`,
+      [J.tbD, J.tbH].every(t => t.over <= 0 && !t.past.length && t.search >= 40 && t.icon && t.ses === true), { D:J.tbD, H1:J.tbH });
   }
   await ctx.close();
 }
@@ -652,29 +652,33 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
 }
 LOCK.on = false;
 
-/* EXEC-TERMINAL-SESSION-TOGGLE (user 2026-11-24): on an intraday chart the Session lines pill sits right before Search
-   markets on the toolbar row (its middle within 1 px of the search box's, its right edge 8 px from the box), its switch's
-   knob in the middle of its track, and it is not there on D. The intraday bars come from ix_BBRI_15m.json in the data
-   folder (serve.mjs); without that file this block is skipped and says so. The timeframe is built in place (no page load). */
+/* EXEC-TERMINAL-SESSION-TOGGLE (user 2026-11-24), moved by UD251 (the user 2026-12-14): on 5M, 15M and 1H the Session lines
+   switch is in the chart's legend line right after the date, its knob in the middle of its track; none on D, none on the
+   toolbar; it stays put while the legend's figures change (two candles of one month under the pointer). The intraday bars
+   come from ix_BBRI_15m.json in the data folder (serve.mjs); without that file this block is skipped and says so. The
+   timeframe is built in place (no page load). */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('session ' + nm + ' ' + e.message));
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(800);
   const has15 = await p.$('#timeframeGroup button[data-timeframe="15m"]:not([disabled])');
   if (!has15) { console.log(`look_check11: no 15m bars in ${DATA} (ix_BBRI_15m.json): the Session lines block is skipped`); await ctx.close(); continue }
-  const onD = await p.evaluate(() => !!document.getElementById('sessionPill'));
-  check(`session pill (${nm}): not on the daily chart`, !onD, onD);
+  const onD = await p.evaluate(() => !!document.querySelector('#flowTip .lg-ses, #sessionPill, .ses-pill'));
+  check(`session switch (${nm}): none on the daily chart`, !onD, onD);
   const navs = []; p.on('framenavigated', f => { if (f === p.mainFrame()) navs.push(f.url()) });
   await p.click('#timeframeGroup button[data-timeframe="15m"]');
-  await p.waitForFunction(() => !!document.getElementById('sessionPill') && !document.querySelector('.ml-switch'), null, { timeout:30000 }); await p.waitForTimeout(500);
-  const S = await p.evaluate(() => { const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 };
-    const pill = document.getElementById('sessionPill'), box = document.getElementById('symSearch'), t = pill.querySelector('.toggle');
+  await p.waitForFunction(() => !!document.querySelector('#flowTip .lg-ses') && !document.querySelector('.ml-switch'), null, { timeout:30000 }); await p.waitForTimeout(500);
+  const S = await p.evaluate(() => { const sw = document.querySelector('#flowTip .lg-ses'), t = sw.querySelector('.toggle');
     const a = t.querySelector('.track').getBoundingClientRect(), h = t.querySelector('.thumb').getBoundingClientRect();
-    return { shown:!!pill.offsetWidth, dy:box.offsetWidth ? Math.round((mid(pill) - mid(box)) * 10) / 10 : null,
-      gap:box.offsetWidth ? Math.round(box.getBoundingClientRect().left - pill.getBoundingClientRect().right) : null,
+    return { shown:!!sw.offsetWidth, afterDate:sw.previousElementSibling === document.querySelector('#flowTip > b'), toolbar:!!document.querySelector('#sessionPill, .ses-pill'),
       knob:+((h.top + h.height / 2) - (a.top + a.height / 2)).toFixed(2), on:t.querySelector('input').checked } });
-  (R.session ||= {})[nm] = { ...S, reloads:navs.length };
-  check(`session pill (${nm}): shown on 15M, its switch on by default with the knob in the middle of its track`, S.shown && S.on && Math.abs(S.knob) <= 0.5, S);
-  if (S.dy !== null) check(`session pill (${nm}): on the toolbar row beside Search markets (middle within 1 px, 8 px apart)`, Math.abs(S.dy) <= 1 && Math.abs(S.gap - 8) <= 1, S);
+  const xs = [];
+  if (nm === 'd1440') for (const fx of [.4, .55, .7, .85]) { const r = await p.evaluate(fx => { const w = document.querySelector('.chart-wrap').getBoundingClientRect(); return { x:w.left + w.width * fx, y:w.top + w.height * .4 } }, fx);
+    await p.mouse.move(r.x, r.y); await p.waitForTimeout(200);
+    xs.push(await p.evaluate(() => ({ x:+document.querySelector('#flowTip .lg-ses').getBoundingClientRect().left.toFixed(2), day:document.querySelector('#flowTip > b')?.textContent, change:document.querySelector('#flowTip .lg-chg')?.textContent }))) }
+  const same = xs.filter(x => x.day?.slice(3) === xs[0]?.day?.slice(3));
+  (R.session ||= {})[nm] = { ...S, xs, reloads:navs.length };
+  check(`session switch (${nm}): on 15M in the legend line right after the date, on by default, its knob in the middle of its track; none on the toolbar`, S.shown && S.afterDate && !S.toolbar && S.on && Math.abs(S.knob) <= 0.5, S);
+  if (xs.length) check(`session switch (${nm}): it does not move while the legend's figures change (one month: within 0.5 px)`, same.length >= 2 && same.every(x => Math.abs(x.x - same[0].x) <= 0.5), xs);
   check(`timeframe (${nm}): 15M built in place (no page load)`, navs.length === 0, navs);
   await p.screenshot({ path:`${SP}/look11_session_${nm}.png` });
   await ctx.close();
@@ -1009,9 +1013,11 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     await p.locator(TH + ' th[data-s="b"]').click(); await p.waitForTimeout(150); const n2 = await hd();
     await p.locator(W + ' .ir-clr').click(); await p.waitForTimeout(150); const n3 = await hd();
     const val = t => { const m = t.replace('−', '-').match(/([+-]?)Rp ([\d.]+)([KMBT]?)/); return m ? (m[1] === '-' ? -1 : 1) * +m[2] * ({ '':1, K:1e3, M:1e6, B:1e9, T:1e12 })[m[3]] : 0 };
-    E.sort = { n0:n0.m, n1:n1.m, n2:n2.m, note:n2.note, n3:n3.m, desc:n1.net.map(val).every((v, i, a) => !i || a[i - 1] >= v), still:n0.x.join() === n1.x.join() && n1.x.join() === n2.x.join() };
-    check(`EXEC-IR-TIDY window (${nm}): the headers sort (T9, multiple: Share ▼ at first, Net ▼ then Broker ▲2 with the note, Clear sort back), the columns do not move`,
-      n0.m[2] === 'Share ▼' && n1.m[1] === 'Net ▼' && E.sort.desc && n2.m[1] === 'Net ▼1' && n2.m[0] === 'Broker ▲2' && /^Sorted by Net ↓, then Broker ↑/.test(n2.note) && n3.m[2] === 'Share ▼' && E.sort.still, E.sort);
+    // UD250: with two keys both columns count by their ranks, so adding Broker moves the rows (the old rule only broke ties)
+    E.sort = { n0:n0.m, n1:n1.m, n2:n2.m, note:n2.note, n3:n3.m, desc:n1.net.map(val).every((v, i, a) => !i || a[i - 1] >= v), still:n0.x.join() === n1.x.join() && n1.x.join() === n2.x.join(),
+      moved:n1.net.length > 2 && n1.net.join() !== n2.net.join() };
+    check(`EXEC-IR-TIDY window (${nm}): the headers sort (T9, multiple: Share ▼ at first, Net ▼ then Broker ▲2 ranked with Net, the rows moved, the note; Clear sort back), the columns do not move`,
+      n0.m[2] === 'Share ▼' && n1.m[1] === 'Net ▼' && E.sort.desc && n2.m[1] === 'Net ▼1' && n2.m[0] === 'Broker ▲2' && /^Ranked by Net ↓ \+ Broker ↑/.test(n2.note) && E.sort.moved && n3.m[2] === 'Share ▼' && E.sort.still, E.sort);
     const host = W + ' .ir-pane[data-p="1"]', yt = await yDrag(p, host);
     const thumb = () => p.evaluate(W => parseFloat(document.querySelector(W + ' .zsb-th')?.style.left || 'NaN'), W);
     await zoomIn(p, W + ' .ir-pane[data-p="2"]'); const th0 = await thumb();

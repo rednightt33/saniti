@@ -11,7 +11,6 @@ import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
 import { changeText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
-import { inMulti } from './labHooks';
 /** the legend line's candle change (UD249 1A): " +15 (+0.53%)" after its other figures, none on the first candle */
 const candleChange = (ohlc: { close: number }[], i: number, decimals: number) => {
   const c = i > 0 && i < ohlc.length ? changeText(ohlc[i - 1]?.close, ohlc[i]?.close, decimals) : null;
@@ -328,10 +327,10 @@ export function initFlow(ctx: Ctx) {
   };
   /* UD246 / UD249 1A (the user 2026-12-14: "di sebelah kumulatif ditambah plus atau minus berdasarkan perubahan candle"):
      the line ends with the candle's change against the candle before it, signed and coloured, e.g. "+15 (+0.53%)", on
-     every chart and timeframe; with several charts shown, then the chart's own Session lines switch (UD249 2B) */
+     every chart and timeframe; on 5M, 15M and 1H the chart's own Session lines switch stands right after the date (UD251) */
   const put = (i: number, html: string) => {
     const tip = $('flowTip'); tip.innerHTML = html + candleChange(ohlc, i, ctx.priceDecimals);
-    const sw = inMulti() ? legendSessionSwitch(ctx) : null; if (sw) tip.appendChild(sw);
+    const sw = legendSessionSwitch(ctx); if (sw) { const day = tip.querySelector(':scope > b'); if (day) day.after(sw); else tip.appendChild(sw) }   // UD251: after the date
   };
 
   /* ---- keep the two charts locked: time range, price-scale widths, crosshair ---- */

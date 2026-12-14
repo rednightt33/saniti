@@ -242,15 +242,17 @@ back"): with the live candles on, the page draws the price label, the countdown 
 visible price range is not drawn (as the library's label).
 
 **C19. Borders between charts and the legend line of a multi-chart Terminal.** The user, 2026-12-14 (UD247 "2A", UD246,
-UD249 "1A 2B"; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
+UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
 - A border between two charts is dragged to make the charts beside it larger or smaller; a chart stops at 120 px. Under the
   pointer and while dragged it is a black line with a soft shadow (TradingView's border in blue was the model; the user:
   "Kita bordernya warna hitam saja dengan shadow"); a double-click makes that row or column of charts equal again. The
   shares are kept per arrangement in the browser (`ml.grid`) and in a saved layout's grid (`sizes`).
 - Each chart's legend line ends with the hovered candle's change against the candle before it, signed and coloured
-  ("+15 (+0.53%)"), on every chart and timeframe. Chart 1 says "Main" as a badge, white on black.
-- The Session lines switch: with one chart shown, in the toolbar only (as before); with several, in the toolbar (acting on
-  the selected chart) and in each intraday chart's legend line after its change. None on D, W or M.
+  ("+15 (+0.53%)"), on every chart and timeframe. Chart 1 says "Main" as a badge, white on black, without the legend's
+  white halo (UD251: the halo made the letters glow).
+- The Session lines switch (UD251, the user 2026-12-14, replacing UD249 2B): none on the toolbar; each chart on 5M, 15M or
+  1H has its own in its legend line right after the date, with one chart or several, so the figures after it never move
+  it. None on 4H (its lines are drawn only zoomed in, so a switch there seemed broken), D, W or M.
 - Code: `terminal/src/app/grid/arrange.ts` (`tracks`, `dragShares`, `bordersOf`), `coordinator.ts`, `app/flow.ts` (`put`),
   `app/chart.ts` (`legendSessionSwitch`). Check: `verification/terminal_api/terminal_look/multichart_check.mjs`.
 

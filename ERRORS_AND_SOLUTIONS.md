@@ -9125,6 +9125,71 @@ in its staleness check.
   `engine.test.ts` LEVEL_LINES.
 - **Status:** fixed on the branch, not deployed, tested by its author only.
 
+### M708 — The Terminal look check stops at the Indicators window on the lab build (found 2026-12-14 while checking UD251; open, not caused by `f042f750`)
+
+- **Symptom:** `look_check11.mjs` with `TERMINAL_BUILD` set to `static/terminal-app-lab` times out at its first step,
+  waiting for `#indMenu`; on the public build it passes.
+- **Root cause (SUSPECTED, not verified):** on the lab build a click on Indicators opens no `#indMenu` on serve.mjs's
+  stand-in (a probe: the button is there and takes the click, no element `#indMenu` after it). VERIFIED that it is older
+  than `f042f750`: the lab build of `9bb54164` (before the change) does the same in the same probe.
+- **Class:** a look check written for the public build that the lab build no longer meets, so the lab's Terminal look is
+  measured only by `multichart_check.mjs`.
+- **Solution:** none yet. To find: what the lab build opens for Indicators (the multi-chart's window of the selected chart,
+  or a lab menu), then make the check follow it.
+- **Status:** open; the next change of the Terminal's look on the lab reads it (EXEC-TERMINAL-MULTICHART, register).
+- **Lesson for new data:** none.
+
+### M707 — Tables: a second sort column did not move the table (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user: "Misalkan saya ada sort satu kolom. Kemudian saya sort lagi another kolom. Tidak bergerak
+  tabelnya", on every page with sortable headers.
+- **Root cause (VERIFIED in the code):** the shared rule (`shared/table-sort.ts`, T9 "multiple") appended the second column
+  as a tie-break: rows were compared by the first key and the second was read only when the first was exactly equal.
+  Columns of rupiah amounts and percentages almost never tie, so the second key never decided anything; only its mark
+  ("▼2") and the note changed. The same in the pages with their own comparison (Leaderboard, Sector, Radar, Screener,
+  Corporate Actions).
+- **Class:** a multi-key order whose later keys act only on ties, used on columns of continuous figures.
+- **Solution (UD250 "Coba opsi A dulu"):** with two keys or more the rows go by the sum of their ranks in each key's column
+  (`orderRows`, `cmpValue`, `sortRows`); every sortable table of the nine pages uses it; the note says "Ranked by A ↓ + B ↓".
+  One key: as before.
+- **Checks:** `terminal/tests/data/table_sort.test.ts` (the user's case: a first column without ties, the second moves the
+  rows; equal values share a rank; a missing value ranks last); the pages' unit tests; browser steps: Terminal broker
+  window (`look_check11.mjs`: the rows move when Broker is added), Corporate Actions C1-C4 (the rows move), Leaderboard
+  S1/U4/W3, Broker P&L T1/U2/LU4/IV2/UC1, Sector RB-2. The Radar's browser steps could not run here (their saved data is
+  outside Git); Screener, Watchlist and Backtest have no browser sort step.
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M707`.
+- **Lesson for new data:** none.
+
+### M706 — Multi-chart Terminal: the "Main" badge's white letters glowed (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with a screenshot: "warna teks putihnya terang malah aneh. Harusnya just white right?"
+- **Root cause (VERIFIED in the code):** the legend line has a white halo so its words read over the candles
+  (`terminal.css` `.flow-tip` `text-shadow`); the badge (`coordinator.ts` `labels`) inherited it, white around white
+  letters on black.
+- **Class:** an inverted mark (light text on a dark box) inside text that carries a halo for the light background.
+- **Solution:** the badge sets `text-shadow:none` (the legend's switch already did).
+- **Checks:** `multichart_check.mjs` (the badge's text shadow is none).
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M706`.
+- **Lesson for new data:** none.
+
+### M705 — Multi-chart Terminal: four Session lines switches, two of them on the toolbar (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with chart 1 on 4H and chart 2 on 15M: "Session line toggle bar ada 4 sekarang", two on the
+  toolbar (one off, one on) and one in each legend line; and the switch of the 4H chart "doesn't seem to work".
+- **Root cause (VERIFIED in the code):** (1) with chart 2 selected the grid hid chart 1's toolbar switch with the `hidden`
+  attribute, but `.pill-toggle{display:inline-flex}` (`terminal.css`) beats `hidden`, so both showed (M702's fix,
+  `7f41db98`). (2) On 4H a trading day is about two candles, and session lines closer than 24 px are not drawn
+  (`chart.ts` `SESSION_GAP_PX`) so they do not hide the candles: unzoomed, the switch changed nothing visible.
+- **Class:** an element hidden by an attribute its own class overrides; a control shown where its effect cannot be seen.
+- **Solution (UD251, the user's decisions "benar" and "Opsi A — saklar tidak ditampilkan di 4H"):** no switch on the
+  toolbar at all; each chart on 5M, 15M or 1H has its own in its legend line right after the date, with one chart or
+  several; none on 4H, D, W, M.
+- **Checks:** `multichart_check.mjs` (none on the toolbar; chart 1 and 2 after the date; chart 2's switches chart 2 only;
+  it stays within 0.5 px while the figures change; none on 4H; one chart: in its legend), `look_check11.mjs` (15M: after
+  the date, knob centred, none on D, none on the toolbar), `tests/data/legend_session_switch.test.ts`.
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M705`.
+- **Lesson for new data:** none.
+
 ### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, not deployed, tested by its author only)
 
 - **Symptom:** the scatters of EXEC-SMOOTH-SCATTER (Sector Analysis cards and windows, Leaderboard f4/p5/b3, Broker P&L
@@ -9171,7 +9236,7 @@ in its staleness check.
 - **Status:** fixed on the session branch (`6d084d4f`, `42363508`), not deployed; tested by its author only; RECHECK row `M704`.
 - **Lesson for new data:** none (a rule of the pages: PAGE_PERFORMANCE.md rule 3 covers a glide or a drag as a view change).
 
-### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)
 
 - **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang
   sebelah kiri terload terlebih dahulu dibanding bagian sebelah kanan". Measured on the beta (read-only, the owner, ABMM,
@@ -9193,10 +9258,10 @@ in its staleness check.
 - **Checks:** `multichart_check.mjs` (the frame starts 90 ms after the page, before chart 1 is drawn at 192 ms, and reads
   no session), `tests/data/worker_price_first.test.ts`, `tests/data/edge_session_adopt.test.ts`. The beta's timings after
   the deploy are measured again.
-- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M703`.
+- **Status:** fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`, edge-bff `5706a151`); measured there: chart 2 drawn 1.07-1.38 s after a reload (before 1.31-1.83 s), 3.89 s on a first visit (before 4.27 s); it still lags chart 1 by 0.4-0.65 s, the two pages sharing one browser thread and the frame's four reference lists answering slower beside chart 1's (not shared, item B covered the session only); tested by its author only; RECHECK row `errors/M703`.
 - **Lesson for new data:** none.
 
-### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)
 
 - **Symptom:** the user, with chart 1 on D and chart 2 on 15M: "Bagaimana sih bisa menghilangkan session break? Di panel
   chart sebelah kanan." The toolbar showed no Session lines switch.
@@ -9209,7 +9274,7 @@ in its staleness check.
   own; with one chart, the toolbar only, as before.
 - **Checks:** `multichart_check.mjs` (chart 2 selected: the toolbar switch switches chart 2, its legend switch follows; chart
   1 selected: its own; one chart: the toolbar only).
-- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M702`.
+- **Status:** fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only; RECHECK row `errors/M702`.
 - **Lesson for new data:** none.
 
 ### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`); tested by its author only)
@@ -11558,7 +11623,7 @@ in its staleness check.
 - **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
   is drawn again when the theme changes.
 
-### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591` on the session branch, not deployed; tested by its author only)
+### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)
 
 - **Symptom:** CI on `main` at `a1cc0a69`, job edge-bff: `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
   failed with `Locator.wait_for: Timeout 10000ms exceeded` after two automatic reruns (1 failed, 1,342 passed); the same
@@ -11566,7 +11631,7 @@ in its staleness check.
 - **Root cause (suspected, not verified):** a timing-dependent browser test. The commit range `d12e35db..a1cc0a69` changed
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
-- **Status:** fixed in `88a76591` on the session branch, not deployed (2026-12-14); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
+- **Status:** fixed in `88a76591`, on the beta since 2026-12-14 (`80f1289a`, edge-bff `5706a151`); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
 - **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
   tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
   timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's

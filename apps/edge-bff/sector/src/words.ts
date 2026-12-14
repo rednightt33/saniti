@@ -66,7 +66,7 @@ export const W = {
   },
   sort: {
     tip: tap('Click to sort · again to reverse · a third time to remove · click other columns to add sort levels (up to 3)', 'Tap to sort · again to reverse · a third time to remove · tap other columns to add sort levels (up to 3)'),
-    by: (levels: string[]) => `Sorted by ${levels.join(', then ')}`, clear: 'Clear sort',
+    by: (levels: string[]) => `Ranked by ${levels.join(' + ')}`, clear: 'Clear sort',
     byName: 'Sort by sector name', byCol: (h: string) => `Sort by ${h}`,
   },
   search: {
