@@ -8980,6 +8980,27 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; OPEN, the fix is asked)
+
+- **Symptom:** the user: "full size --> refresh atau type new timeframe atau change timeframe lewat menu atas --> balik
+  jadi tidak full size". Reproduced on the real Terminal bundle (the mock-up runs the repository's build): full screen
+  on, then W from the toolbar: full screen off and Broker activity and the Flow Timeline open again; the same after a
+  reload.
+- **Verified cause:** `apps/edge-bff/terminal/src/ui/fullscreen.ts` keeps full screen only in memory (`on`) and in the
+  class `ml-full` on `<html>`, and puts the panels' stored choices back on purpose ("The folding is not remembered"). A
+  timeframe switch builds a new life (`src/main.ts` `restorePage(EMBEDDING)`, which carries only `edge-rail`, then
+  `prepare(stored)` opens the panels as stored); `initFullscreen()` runs again in the new life with `on = false`. A reload
+  starts from nothing.
+- **Class:** any page-level view mode kept only in memory or in a class of `<html>`/`<body>` that a new life or a reload
+  resets (full screen; the grid's maximise of the multi-chart mock-up had the same gap on a reload).
+- **Proposed fix (tried in the mock-up's build only, scratchpad):** full screen is stored as its own key (`ml.full`),
+  set on enter and removed on leave, and `initFullscreen()` enters again when it is set; the panels' stored choices stay
+  as they are, so leaving still opens what was open. In the repository it also needs the key in
+  `apps/edge-bff/shared/edge-session.ts` `STORAGE` (and `static/edge-session.js`), a Vitest case and the look check.
+  Mock-up check: full screen kept after W from the toolbar, after typing 15 and after a reload; leaving opened the panels
+  again.
+- **Status:** OPEN; the change to the Terminal waits for the user's word.
+
 ### M678 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; OPEN, UD236 answered "2A", the build waits for the user's go)
 
 - **Symptom:** the real Terminal bundle on the stand-in server draws BBRI's axis as "4,000.00 … 2,000.00" and its live
