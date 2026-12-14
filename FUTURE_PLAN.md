@@ -1515,3 +1515,35 @@ Features only after every date is fetched.
 Estimated with 1+2+5: broker pages about 25-30 min after Run Now, everything about 60 min; with all: about 20-25 and
 40-45 min. Risk to measure: Postgres working memory (sorts, joins) with two heavy statements at once on 2 GB (the page
 cache is dropped by postgres-memory-cron; working memory above the limit restarts Postgres).
+
+**Measured 2026-12-14 (the user: "Oke, jalankan ketiga pengukurannya sekarang"; "Oke, lanjutkan pengukuran dan cek
+dependensi indeks"). Read-only through pgweb; nothing written. Scripts and plans:
+`/tmp/.../scratchpad/f02` of the session (not kept).**
+- **Postgres has 1 vCPU** (`.railway/railway.ts:20`, `limitOverride.cpu: 1`). Feature 02 for 16 tickers at 1, 2 and 4
+  calls at once: 1.74 / 1.57 / 1.65 s a ticker (JIT off); the work is CPU-bound, so parallel database steps share one
+  processor and gain at most about 10-20%. Parallel steps help only where a step waits on Stockbit: the event step
+  took 787 s on 2026-12-13, of which 694 s were Stockbit requests (corporate actions 31.5 s, insider ticker list 369.3 s,
+  insider pull 293.6 s) and about 90 s the database.
+- **Feature 02 per call (30 random tickers, 2026-12-11, EXPLAIN ANALYZE):** 2.14 s on average as it runs now (JIT on,
+  the server default; the updater does not turn it off), 1.85 s with JIT off. Of a large ticker's 9.0 s (BBRI), the JIT
+  took up to 2.8 s and the 252-session history (`array_agg`, `stddev_samp` over a 252-row window) about 5.9 s, computed
+  for all 312 sessions of every broker pair although only the rows from `p_from` are written.
+- **A prototype with the same formula** (history, day counts and largest buy only for the written rows, joined over
+  their own 252 and 60 sessions; the 60-day sums as three 20-day sums, since a 60-row numeric window recomputed its
+  frame): identical output to the stored function for 30 tickers on one date (EXCEPT ALL both ways, 0 rows) and for
+  4 tickers with 24 dates and a ticker with fewer than 311 sessions (row hashes equal). Time with JIT off: 0.80 s
+  against 2.14 s now (30 tickers), 0.68 s against 2.71 s per ticker for 16 tickers run in a row. With 24 dates it was
+  slower than the current function (BBRI 8.7 s against 6.4 s; ASLC passed pgweb's 30 s limit), so a build keeps the
+  window method for many dates or improves that join first. Estimated Feature 02 for a one-date round: about 33 min now,
+  about 10 min with the prototype and JIT off.
+- **Changed-date search:** one SHADOW comparison so far (2026-11-09 15:08: equal, bounded 0.1 s against full 364.5 s);
+  the other two rounds used the full plan by rule (no full plan in 7 days; `IDX_Stock_Universe` changed). For the round
+  of 2026-12-13, the dates stamped in `broker_summary_date_quality` since the previous watermark (25) held every one of
+  the 24 changed dates, so the bounded plan would have found them.
+- **Index dependencies (code):** the IHSG and 76-entity INDEX steps read `IDX_Broker_Summary`, the index prices and
+  `Stock_List` members and compute their own Feature 01-06 copies in temporary tables
+  (`scripts/backfill_index_features.py:79-201`, `scripts/backfill_index_entities.py:82-135`); neither reads the stocks'
+  Feature 02/03/05/06 nor the IHSG INDEX rows of the other. They can start once the broker rows and the changed-date plan
+  are in.
+- **Not measured yet:** whether the JIT also costs the other per-ticker and per-date calls (Feature 06, 07, 03, the
+  INDEX steps); check with EXPLAIN ANALYZE of their statements, JIT on and off.
