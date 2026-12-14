@@ -22228,6 +22228,10 @@ Live feed: hanya timeframe chart yang bergerak live; frame lain tetap dari file 
   "No 5m bars for ANTM" dan garisnya kosong.
 - Dokumen: `apps/edge-bff/backtest/CONTRACT.md` §14.9, `BACKTEST_END_TO_END.md`, `SCREENER_ONBOARDING.md` (parameter
   `reads_timeframe`).
+- CI merah di `dfb0d589` (ERRORS M709): tes registry Screener melewati 25 menit karena frame pengganti I67 dibangun dan
+  diselaraskan ulang di tiap panggilan probe (I67 826 detik dari 1.886, 40.804 panggilan). `calc/mtf.ts` kini membangun
+  frame saat dibaca dan menyimpan waktu serta penyelarasannya (`6a32f17b`, nilai tidak berubah); cek registry lokal
+  1.187 detik.
 
 **Pertanyaan ke user (register UD253-UD256), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
 semua done / Boleh push". Artinya: timeframe lebih rendah dari chart memberi nilai bar terakhirnya di dalam bar chart

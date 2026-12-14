@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M709 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in the commit after `dfb0d589`, on the branch, not deployed, tested by its author only)
+### M709 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** run 49346516253, job 151855752088: `tests/core/registry-check.test.mjs` "is current: build-screener-registry.mjs
   --check finds no diff" and "is current when every clock ... jumps at random" both "Test timed out in 1500000ms" (the
@@ -8995,7 +8995,7 @@ in its staleness check.
   multiplies the cost of every probe the generator runs for it (its outputs times its options: 27 outputs, three
   timeframe choices of five), and the generator's time is a budget shared by every formula in CI. The next
   multi-timeframe indicator meets the same mechanism.
-- **Solution:** `calc/mtf.ts` builds each stand-in frame only when the formula reads it, keeps the stand-in's times per
+- **Solution (`6a32f17b`):** `calc/mtf.ts` builds each stand-in frame only when the formula reads it, keeps the stand-in's times per
   dates array (the probes scale, shift and poison prices and keep the dates; a cut is a new array), and keeps
   `frameIndex`'s alignment per its arrays (frame times, close keys, session ends, by identity and length). No value
   changes (`terminal/tests/calc/mtf_cache.test.ts`: the frames equal a direct construction on every probe and a cut;
