@@ -25164,7 +25164,8 @@
     "M704"
    ],
    "fix_commits": [
-    "6d084d4f"
+    "6d084d4f",
+    "42363508"
    ],
    "fix_note": "shared/chart-zoom.ts (hover layer kept and moved, viewMoving, atRest, writes on change), shared/smooth-scatter.ts (widthOf, cached offsets), sector scat.ts/xv.ts/ui.ts, leaderboard charts.ts, broker_pnl cards.ts",
    "runs_on": "branch",
@@ -25173,7 +25174,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "recheck_action": "With the CPU 4x slower (DevTools) zoom and drag each scatter (Sector cards and windows, Leaderboard f4/p5/b3, Broker P&L Depth vs size) and count frames over 25 ms; check that the hover cross, the selected point chips, the Reset button, the tooltip and the lists in view still follow the view once it rests; look for other per-frame writes in the date charts.",
+   "recheck_action": "With the CPU 4x slower (DevTools) zoom and drag each scatter (Sector cards and windows, Leaderboard f4/p5/b3, Broker P&L Depth vs size) and count frames over 25 ms; check that the hover cross, the selected point chips, the Reset button, the tooltip and the lists in view still follow the view once it rests; look for other per-frame writes in the date charts. Zoom the date charts too (Pair ratio, Breadth vs price): their picture must follow the wheel.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M704",
    "from": "fix"
   }

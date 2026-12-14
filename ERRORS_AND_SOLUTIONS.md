@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f`, not deployed, tested by its author only)
+### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, not deployed, tested by its author only)
 
 - **Symptom:** the scatters of EXEC-SMOOTH-SCATTER (Sector Analysis cards and windows, Leaderboard f4/p5/b3, Broker P&L
   Depth vs size) glided smoothly on a fast machine but dropped frames on a slower one. Measured with the browser's CPU
@@ -9017,9 +9017,13 @@ in its staleness check.
   CPU 2× slower — Leaderboard f4 window five notches 11 of 65 frames, slowest 50 ms (was 20 of 41, 133 ms). At normal
   speed every Sector scatter, card and window, holds 17 ms per frame, a trackpad pinch and a two-finger swipe too.
   What remains at 4× is the drawing itself (label halos, and in headless Chrome the software canvas copy at commit).
+- **A slip of the fix, caught by the look check (`sector/tests/look/zoom_hover.mjs` W4) before any deploy:** `putSvg` kept the
+  svg of every chart while its view moved, also of the date charts (Pair ratio, Breadth vs price), whose svg is their picture:
+  the wheel moved their window but the picture stayed (the same check passed on the code before `6d084d4f`). Fixed in
+  `42363508`: the svg is kept only where the picture is a canvas (`onCanvas`, `shared/smooth-scatter.ts`).
 - **Not changed:** the Terminal's Foreign × Domestic map still draws its small svg each frame (3-4 points; its cost is
   negligible).
-- **Status:** fixed on the session branch (`6d084d4f`), not deployed; tested by its author only; RECHECK row `M704`.
+- **Status:** fixed on the session branch (`6d084d4f`, `42363508`), not deployed; tested by its author only; RECHECK row `M704`.
 - **Lesson for new data:** none (a rule of the pages: PAGE_PERFORMANCE.md rule 3 covers a glide or a drag as a view change).
 
 ### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
