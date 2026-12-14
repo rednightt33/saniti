@@ -17103,7 +17103,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP9 | (answered 2026-12-14: "Analisis kalibrasi Fable 5.2 high." = the calibration analyst is Fable 5.2 high; "CP9 Opus 5.5 medium, CP10 3 putaran, CP11 Workflow, lanjut 1.3" = the code reviewer of step 1.3 is Opus 5.5 medium) EXEC-CHART-PATTERNS: the model and effort of the independent code reviewer (step 1.3) and of the calibration analyst (step 1.10); proposed Opus 5.5 medium and Opus 5.5 high | 2026-12-14 with context | F1 steps 1.3 and 1.10 | before step 1.3 |
   | CP10 | (answered 2026-12-14: "CP9 Opus 5.5 medium, CP10 3 putaran, CP11 Workflow, lanjut 1.3" = at most 3 tuning rounds) EXEC-CHART-PATTERNS: at most 3 tuning rounds (1.4-1.11) on the training set before the final test, or another cap | 2026-12-14 with context | F1 cost | before step 1.4 |
   | CP11 | (answered 2026-12-14: "CP9 Opus 5.5 medium, CP10 3 putaran, CP11 Workflow, lanjut 1.3" = through the Workflow tool) EXEC-CHART-PATTERNS: run the scout and verifier rounds through the Workflow tool (deterministic multi-agent orchestration, under 10 agents a round) or one sub-agent at a time from the main session | 2026-12-14 with context | F1 steps 1.6-1.8 | before step 1.6 |
-  | CP12 | EXEC-CHART-PATTERNS: the sample size per pattern (the user 2026-12-14: "untuk setiap pattern, berapa banyak total sampel yang kamu cari?"). Recorded so far: the pilot's trust check, about 40 pictures and about 20 for the user. Proposed for the accuracy figures, per pattern type and direction: about 100 engine candidates a tuning round (precision within about 10 points), about 60 plain windows for the scouts (recall), about 150 in the locked final test (within about 8 points), each judged by 2 verifiers, the user about 20 to 30 a round plus the disputed ones; a rare pattern takes every candidate it has and says its count | 2026-12-14 with context | steps 1.4-1.12 and every wave of F2 (token cost and how exact the figures are) | before step 1.4 |
+  | CP12 | (answered 2026-12-14: "CP12 sesuai usulan") EXEC-CHART-PATTERNS: the sample size per pattern (the user 2026-12-14: "untuk setiap pattern, berapa banyak total sampel yang kamu cari?"). Recorded so far: the pilot's trust check, about 40 pictures and about 20 for the user. Proposed for the accuracy figures, per pattern type and direction: about 100 engine candidates a tuning round (precision within about 10 points), about 60 plain windows for the scouts (recall), about 150 in the locked final test (within about 8 points), each judged by 2 verifiers, the user about 20 to 30 a round plus the disputed ones; a rare pattern takes every candidate it has and says its count | 2026-12-14 with context | steps 1.4-1.12 and every wave of F2 (token cost and how exact the figures are) | before step 1.4 |
+  | CP13 | EXEC-CHART-PATTERNS (review R13, ERRORS M704): a bearish flag whose measured target (breakout line minus the pole) is at or below zero, which happens when the pole is taller than the price left: not reported at all (today, MD 03), or reported as a breakdown without a target | 2026-12-14 with context | bearish patterns on stocks that have fallen far (14 signals in 100 stocks) | before step 1.12 |
+  | CP14 | EXEC-CHART-PATTERNS: the independent code review (the user 2026-12-14: "possible untuk tinjauan kode independen dilakukan nanti terakhir saja setelah semua pattern selesai"): one review after all patterns, none per wave (the first review found 14 things before any picture was judged, ERRORS M704), or a short review of each wave's new detector; and the re-check of the 13 fixes of M704 (AGENTS.md rule 8): now, or with that last review | 2026-12-14 with context | F2's cost and when a defect is found | before F2 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -22388,9 +22390,34 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     sumbu candle tunggal yang melonjak membuat garis saluran miring tajam; (b) "flag" sesudah tiang sangat panjang yang
     koreksinya besar dan curam (lebih mirip pembalikan).
   - Masuk daftar cek (`RECHECK.md`, `feature/chart-patterns-f1-engine`, status `to_check`): langkah 1.3.
+- **User 2026-12-14: "CP12 sesuai usulan, lanjut possible untuk tinjauan kode independen dilakukan nanti terakhir saja
+  setelah semua pattern selesai."** (jumlah sampel sesuai usulan; soal tinjauan di akhir: CP14.)
 - **User 2026-12-14: "CP9 Opus 5.5 medium, CP10 3 putaran, CP11 Workflow, lanjut 1.3".** Peninjau kode 1.3 = Opus 5.5 medium; paling banyak 3 putaran penyetelan; putaran
   pengintai dan verifikator lewat Workflow.
-- **1.3 Tinjauan kode independen (2026-12-14, berjalan):** satu agent Opus 5.5 medium, baca-saja, diberi kode dan butir
-  yang harus dicek (baris RECHECK `feature/chart-patterns-f1-engine`), bukan kesimpulan penyusun.
+- **1.3 Tinjauan kode independen (2026-12-14, selesai; perbaikan `d14da8c0`, diuji penyusunnya saja).** Satu agent Opus 5.5
+  medium, baca-saja, diberi kode dan butir yang harus dipatahkan. 14 temuan (R1-R14, 11 direproduksi dengan probe; ERRORS
+  M704; baris RECHECK `check/CP-REVIEW-20261214/R1`-`R14`): 13 diperbaiki, R13 pertanyaan desain (CP13).
+  - Yang terpenting: kandidat yang sudah forming saat pivot terakhirnya diketahui tidak diumumkan (R1); target ≤ 0 bisa
+    keluar sebelum breakout (R2); uji kausalitas hanya membandingkan sebagian field dan uji-dirinya tidak menjalankan
+    mesin bocor (R4); set ujian akhir "terkunci" ternyata ikut dibaca dan dicetak tiap replay, dan universe dipilih dari
+    periode ujian (R9).
+  - Yang dinyatakan sehat oleh peninjau: tidak ada look-ahead pada sinyal, event, titik, garis, level, pemeriksaan dan
+    sidik jari pola terkonfirmasi (kecuali `scales`, R3); cermin persis; id unik.
+  - Sesudah perbaikan: tes 18 dari 18 (7 gagal di mesin `c02916b`); `replay --probe 100`: 10.013 potongan (longgar) dan
+    2.963 (v0) lulus; probe peninjau sendiri: 0 beda, 0 harga ≤ 0.
+  - **Snapshot diganti (R9):** universe = 100 saham biasa dengan nilai transaksi tertinggi 250 sesi SEBELUM 2025-01-01
+    (sejak 2023-12-11), 192.387 bar, id `621e54305a046d08`. Set latihan = semua bar yang dibaca hasil pola sebelum
+    2025-01-01; di antara dua set = embargo. Angka set ujian tidak lagi ditulis atau dicetak tanpa `--final-test`.
+    Sebelum perbaikan, jumlah dan hasil kandidat set ujian sempat tercetak dan dilaporkan ke user (309): tidak ada aturan
+    atau ambang yang diubah berdasarkan itu, dan universenya kini berbeda.
+  - Aturan baru (kelas data, bukan kalibrasi bentuk): pola dengan lebih dari 20% bar tanpa rentang harga (high = low:
+    tidak ada transaksi) bukan pola (`maxStillShare`); 35 dari 1.082 kandidat lama seperti itu.
+- **1.4-1.5 Bahan putaran 1 (2026-12-14, `sample.ts`, selesai).** Dari set latihan saja (986 kandidat dengan breakout,
+  profil longgar): 100 Bullish Flag + 100 Bearish Flag acak, 12 jebakan (garis kandidat lain ditempel di bagian lain saham
+  yang sama), 12 kontrol (flag sintetis bersih yang dikonfirmasi mesin; bukan bukti akurasi), tiap item dua gambar (polos,
+  bergaris) dipotong di bar breakout, id acak; 120 jendela pengintai 120 bar (separuh acak, separuh di sekitar gerak ≥ 4 ATR
+  dalam 10 bar). 568 gambar di `out/round1/` (di luar Git). Kontrol positif dari screenshot TradingView user belum ada.
+- **Berikutnya:** 1.6-1.8 lewat Workflow (2 pengintai Sonnet medium, 6 verifikator Opus 5.5 medium), menunggu go user
+  sesudah laporan temuan ini; CP13, CP14.
 
-**Status:** F1 berjalan: 1.1 dan 1.2 selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.
+**Status:** F1 berjalan: 1.1-1.5 selesai di cabang (2026-12-14), perbaikan M704 diuji penyusunnya saja; tidak ada deploy.

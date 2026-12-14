@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 62 item
+## Fitur baru menunggu cek pertama: 61 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -86,9 +86,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
-| Mesin chart pattern (pilot Bullish/Bearish Flag): pivot, aturan flag, tahap, level, sidik jari, uji kausalitas | `feature/chart-patterns-f1-engine` | The chart pattern engine's first build (apps/edge-bff/chartpatterns) and its pilot harness (verification/chart_patterns) | `c02916b` | branch |
 
-## Menunggu uji ulang: 579 item
+## Menunggu uji ulang: 592 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -214,6 +213,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3 | EXEC-CHART-PATTERNS | 13 | 0 | 0 | 13 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1394,21 +1394,39 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M700` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | beta | M700 | 0 |
 
+### Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3 (13)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/CP-REVIEW-20261214/R1` | A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R2` | A price at or below zero leaves the detector | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R3` | `scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R4` | The causality test, its self-test and the replay probe compared events, levels and signals only | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R5` | Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`) | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R6` | A reported candidate whose rules fail at the last bar (`pending`) is dropped from `patterns` while the comment | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R7` | Fingerprint figures `rsi_pole_end` and `position_52w` were raw for a bearish flag while %B, close location and | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R8` | The fingerprint used ATR(14) while the detector used config.atrLength. | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R9` | The locked final-test set was read on every replay (per-set outcome counts printed, test patterns written to o | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R10` | render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range a | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R11` | Bad input passed silently | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R12` | Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R14` | `channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired. | `d14da8c` | branch | M704 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 579 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 592 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 105 |
+| `open` | belum diperbaiki | 106 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 62 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **965** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 61 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
+| **Total** | | **979** |
 
-Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 106 baris `open`, 41 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

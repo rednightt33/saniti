@@ -8980,6 +8980,51 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M704 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; 13 fixed in `d14da8c0` on the session branch, not deployed; tested by its author only; 1 a design question, CP13)
+
+- **Symptom:** the engine of `c02916b` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
+  own 13 tests and the replay's causality probe, and its author's look at 12 detections. The independent reviewer
+  (Opus 5.5 medium, read-only, given the code and the points to break) found 14 things, 11 of them reproduced by a probe:
+  - **R1** (major, VERIFIED): A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step: the stage did not change on the live bar, so `seen` was skipped). Loose profile: 251 of 1,181 confirmed patterns confirmed straight from the unreported forming state; 2 of 21 forming or awaiting candidates absent from `patterns` at the last bar. Signals unaffected; the forming inventory, firstSeen and the events were wrong. *Fix:* on a live bar an unreported candidate whose rules pass is announced even when its stage did not change.
+  - **R2** (major, VERIFIED): A price at or below zero leaves the detector: the conditional target of an unconfirmed bearish pattern skipped the refusal that ran only at the breakout. 30 of 1,957 patterns carried a negative levels.target (BUMI -83.8, CUAN -564). *Fix:* a gate `target_above_zero` on every bar (a pattern whose target is not above zero is never reported); the replay refuses any level at or below zero.
+  - **R3** (minor (a look-ahead in one field), VERIFIED): `scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout: 15 differences between a prefix scan and the full scan (ANTM [2,3] vs [2,3,5]). *Fix:* scales frozen once the pattern is confirmed or ended.
+  - **R4** (major (the gate had no teeth for most fields), VERIFIED): The causality test, its self-test and the replay probe compared events, levels and signals only: a leak in the fingerprint (mutant m1) or in the checks (m3) passed. The self-test edited a copy of honest events by hand and never ran a leaking engine. *Fix:* src/causal.ts knownBy: the one definition both checks compare (every field of a confirmed pattern); cuts at the breakout + 1 and + 7; a self-test with five mutants of the real engine.
+  - **R5** (minor, VERIFIED): Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`): `pole_top_is_extreme` already forces the second high at or below the pole's end, so flatTol did nothing for the breakout line, contrary to config.ts. *Fix:* the two gates removed; flatTol documented as the far line's limit.
+  - **R6** (minor, VERIFIED): A reported candidate whose rules fail at the last bar (`pending`) is dropped from `patterns` while the comment said reported candidates are kept (1 case at the last bar in 100 stocks). *Fix:* the contract written down (types.ts, engine.ts): `patterns` lists what passes at the last bar or reached a stage; the candidate's last event says `pending`.
+  - **R7** (note, VERIFIED): Fingerprint figures `rsi_pole_end` and `position_52w` were raw for a bearish flag while %B, close location and gap were seen from the pole's side (819 mirrored pairs). *Fix:* both oriented (100 - x, 1 - x); ADX documented as the formula's own.
+  - **R8** (minor, read from code): The fingerprint used ATR(14) while the detector used config.atrLength. *Fix:* one ATR series for both.
+  - **R9** (major (harness), VERIFIED): The locked final-test set was read on every replay (per-set outcome counts printed, test patterns written to out/), 12 training patterns had their outcome bar after test_from, and the universe was chosen on 2025-11-28 to 2026-12-14, inside the test period. *Fix:* replay writes and counts the training set only unless --final-test; training = every bar the result reads is before test_from, else embargo; the universe = the 250 sessions before test_from (new snapshot 621e54305a046d08).
+  - **R10** (minor (harness), VERIFIED): render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range always included the breakout level. *Fix:* a line or level is drawn only when every anchor it uses is at or before the cut.
+  - **R11** (minor, VERIFIED): Bad input passed silently: duplicate or reversed keys, a missing or short volume column (TypeError), NaN volume with health ok; replay.ts dropped bad bars silently. *Fix:* keys must be unique and in time order, columns of one length (bad_data otherwise); health.volumeCoverage; the replay refuses a stock with a dropped bar.
+  - **R12** (note, VERIFIED): Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it: 22 pairs of non-duplicate signals share a pole start (loose; v0 has 0). *Fix:* kept by design: one signal per pole END; a later consolidation on an extended pole is its own pattern (EXEC.md); the verifiers and the analyst judge such pairs.
+  - **R13** (note, VERIFIED): The refusal 'target at or below zero' removes real bearish breakdowns (14 signals on the mirrored series absent from the original): the spec as written, a design question. *Fix:* none: asked of the user (CP13).
+  - **R14** (minor, read from code): `channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired. *Fix:* false once the pattern has ended.
+- **Root cause (VERIFIED by the reviewer's probes and, for each fix, by a test that fails on `c02916b` and passes on
+  `d14da8c0`):** three mechanisms. (1) A candidate has two clocks, the bars it reads while it catches up and the bars
+  it is announced on, and a state written on the first clock hid a change on the second (R1). (2) A rule was applied at
+  one moment of a pattern's life instead of at every moment a figure leaves the detector: the zero-target refusal only
+  at the breakout (R2), the scales and the provisional flag never frozen (R3, R14), one ATR for the gates and another for
+  the fingerprint (R8). (3) The causality check compared what its author thought of (events, levels, signals), not
+  everything a result fixes, and its self-test never ran a leaking engine (R4); the pilot's "locked" set was a label, not a
+  lock (R9).
+- **Class:** any detector of this engine (the 14 patterns still to build share the replay, the catch-up, the stages, the
+  result contract and the harness), and any check that names the fields it compares.
+- **Solution:** per finding above. For the class: `src/causal.ts` `knownBy` is the one definition of "fixed by bar t" (the
+  whole confirmed pattern; a new field is compared without anyone listing it) and the self-test runs five mutants; the
+  replay writes and counts the training set only unless `--final-test`, with an embargo between the sets and the universe
+  chosen on training-period data; the replay refuses a level at or below zero or a stock with a dropped bar.
+- **Checks:** `apps/edge-bff/chartpatterns` tests 18 of 18 (7 fail on `c02916b`'s engine: R1, R2, R3, R7, R11, R14 and the
+  bars-without-range rule); replay `--probe 100`: 10,013 cuts (loose) and 2,963 (v0) pass on the new snapshot
+  `621e54305a046d08`; the reviewer's own strong.ts and pos.ts on `d14da8c0`: 0 differences, 0 prices at or below zero.
+- **Not covered:** R13 (a bearish flag whose measured target is at or below zero is not reported: keep, or report it
+  without a target) waits for the user (CP13). R12 is kept by design (one signal per pole end). Before the fix the
+  replay printed final-test counts and outcomes (in this session's reports to the user: 309 test candidates with a
+  breakout): no rule or threshold was changed on them, and the snapshot and its universe have changed since.
+- **Status:** 13 parts fixed in `d14da8c0` on the session branch, not deployed; tested by its author only (RECHECK rows
+  `check/CP-REVIEW-20261214/R1` to `R14`); R13 open (CP13).
+- **Lesson for new data:** none for data. For a check: compare the whole of what must not change, and prove the check
+  with a mutant.
+
 ### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang

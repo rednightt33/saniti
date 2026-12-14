@@ -25167,13 +25167,361 @@
    "fix_note": "apps/edge-bff/chartpatterns/src/{pivots,config,engine,types,index}.ts, tests/engine.test.ts; verification/chart_patterns/{snapshot.py,replay.ts,render.ts}; .github/workflows/backtest-lookahead.yml job chartpatterns",
    "runs_on": "branch",
    "author_test": "By its author only: npm test in apps/edge-bff/chartpatterns 13 of 13 (synthetic series); replay on the real snapshot 62e26e6b91f3abf6 (100 stocks, 169,958 daily bars, 2018-01-02 to 2026-12-14): health ok 100 of 100, 1,741 patterns, causality probe pass on 12 stocks (904 cuts, 37,292 events compared); 12 random training detections looked at by the author",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
    "recheck_action": "",
-   "evidence": "EXEC.md EXEC-CHART-PATTERNS; apps/edge-bff/chartpatterns/README.md",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS; apps/edge-bff/chartpatterns/README.md; checked in CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3): 14 findings R1-R14, each a row of its own (check/CP-REVIEW-20261214/R..); ERRORS M704",
    "from": "feature"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R1",
+   "title": "A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step",
+   "finding": "CP-REVIEW-20261214, the reviewer, R1, major, VERIFIED: A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step: the stage did not change on the live bar, so `seen` was skipped). Loose profile: 251 of 1,181 confirmed patterns confirmed straight from the unreported forming state; 2 of 21 forming or awaiting candidates absent from `patterns` at the last bar. Signals unaffected; the forming inventory, firstSeen and the events were wrong.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "on a live bar an unreported candidate whose rules pass is announced even when its stage did not change",
+   "runs_on": "branch",
+   "author_test": "By its author only: test 'a candidate that already forms ...' (fails on c02916b)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce with scales [3] on the fixture; count confirmed patterns with no `seen` event that were forming earlier on real bars; look for other transitions the catch-up hides.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R2",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R2",
+   "title": "A price at or below zero leaves the detector",
+   "finding": "CP-REVIEW-20261214, the reviewer, R2, major, VERIFIED: A price at or below zero leaves the detector: the conditional target of an unconfirmed bearish pattern skipped the refusal that ran only at the breakout. 30 of 1,957 patterns carried a negative levels.target (BUMI -83.8, CUAN -564).",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "a gate `target_above_zero` on every bar (a pattern whose target is not above zero is never reported); the replay refuses any level at or below zero",
+   "runs_on": "branch",
+   "author_test": "By its author only: test 'no level at or below zero ...' (fails on c02916b); the reviewer's pos.ts on d14da8c: 0",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Run pos.ts on real bars; mirror a series near zero; every level of every pattern above zero.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R3",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R3",
+   "title": "`scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout",
+   "finding": "CP-REVIEW-20261214, the reviewer, R3, minor (a look-ahead in one field), VERIFIED: `scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout: 15 differences between a prefix scan and the full scan (ANTM [2,3] vs [2,3,5]).",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "scales frozen once the pattern is confirmed or ended",
+   "runs_on": "branch",
+   "author_test": "By its author only: test 'the scales of a pattern ...' (fails on c02916b); strong.ts on d14da8c: 0 differences",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "strong.ts over 100 stocks, both profiles: no field of a confirmed pattern differs.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R4",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R4",
+   "title": "The causality test, its self-test and the replay probe compared events, levels and signals only",
+   "finding": "CP-REVIEW-20261214, the reviewer, R4, major (the gate had no teeth for most fields), VERIFIED: The causality test, its self-test and the replay probe compared events, levels and signals only: a leak in the fingerprint (mutant m1) or in the checks (m3) passed. The self-test edited a copy of honest events by hand and never ran a leaking engine.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "src/causal.ts knownBy: the one definition both checks compare (every field of a confirmed pattern); cuts at the breakout + 1 and + 7; a self-test with five mutants of the real engine",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests 10 and 11; replay --probe 100: 10,013 cuts (loose) and 2,963 (v0) pass",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Mutate the engine (fingerprint, checks, scales, events, signals one bar off): the repository test must fail for each.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R5",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R5",
+   "title": "Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`)",
+   "finding": "CP-REVIEW-20261214, the reviewer, R5, minor, VERIFIED: Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`): `pole_top_is_extreme` already forces the second high at or below the pole's end, so flatTol did nothing for the breakout line, contrary to config.ts.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "the two gates removed; flatTol documented as the far line's limit",
+   "runs_on": "branch",
+   "author_test": "By its author only: gates read; tests 18 of 18",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Vary flatTol: only lower_drift moves; no dead gate left (each check fails somewhere on real bars).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R6",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R6",
+   "title": "A reported candidate whose rules fail at the last bar (`pending`) is dropped from `patterns` while the comment",
+   "finding": "CP-REVIEW-20261214, the reviewer, R6, minor, VERIFIED: A reported candidate whose rules fail at the last bar (`pending`) is dropped from `patterns` while the comment said reported candidates are kept (1 case at the last bar in 100 stocks).",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "the contract written down (types.ts, engine.ts): `patterns` lists what passes at the last bar or reached a stage; the candidate's last event says `pending`",
+   "runs_on": "branch",
+   "author_test": "By its author only: contract text; no behaviour change",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Each seen candidate at the last bar is either in `patterns` or its last event is `pending` or `dead`.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R7",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R7",
+   "title": "Fingerprint figures `rsi_pole_end` and `position_52w` were raw for a bearish flag while %B, close location and",
+   "finding": "CP-REVIEW-20261214, the reviewer, R7, note, VERIFIED: Fingerprint figures `rsi_pole_end` and `position_52w` were raw for a bearish flag while %B, close location and gap were seen from the pole's side (819 mirrored pairs).",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "both oriented (100 - x, 1 - x); ADX documented as the formula's own",
+   "runs_on": "branch",
+   "author_test": "By its author only: mirror test extended (fails on c02916b)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "mirror.ts: which fingerprint figures still differ and why.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R8",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R8",
+   "title": "The fingerprint used ATR(14) while the detector used config.atrLength.",
+   "finding": "CP-REVIEW-20261214, the reviewer, R8, minor, read from code: The fingerprint used ATR(14) while the detector used config.atrLength.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "one ATR series for both",
+   "runs_on": "branch",
+   "author_test": "By its author only: code read; tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Set atrLength to 20: breakout_distance_atr and gap_atr_at_ref use it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R9",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R9",
+   "title": "The locked final-test set was read on every replay (per-set outcome counts printed, test patterns written to o",
+   "finding": "CP-REVIEW-20261214, the reviewer, R9, major (harness), VERIFIED: The locked final-test set was read on every replay (per-set outcome counts printed, test patterns written to out/), 12 training patterns had their outcome bar after test_from, and the universe was chosen on 2025-11-28 to 2026-12-14, inside the test period.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "replay writes and counts the training set only unless --final-test; training = every bar the result reads is before test_from, else embargo; the universe = the 250 sessions before test_from (new snapshot 621e54305a046d08)",
+   "runs_on": "branch",
+   "author_test": "By its author only: replay output (training only); sample.ts refuses a non-training pattern",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "No test-set figure in any output without --final-test; no training pattern reads a bar on or after test_from; the universe query.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R10",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R10",
+   "title": "render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range a",
+   "finding": "CP-REVIEW-20261214, the reviewer, R10, minor (harness), VERIFIED: render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range always included the breakout level.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "a line or level is drawn only when every anchor it uses is at or before the cut",
+   "runs_on": "branch",
+   "author_test": "By its author only: code; the pilot cuts at the breakout bar (unaffected)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Cut before L4 on 100 candidates: no channel line, no breakout level in the range.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R11",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R11",
+   "title": "Bad input passed silently",
+   "finding": "CP-REVIEW-20261214, the reviewer, R11, minor, VERIFIED: Bad input passed silently: duplicate or reversed keys, a missing or short volume column (TypeError), NaN volume with health ok; replay.ts dropped bad bars silently.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "keys must be unique and in time order, columns of one length (bad_data otherwise); health.volumeCoverage; the replay refuses a stock with a dropped bar",
+   "runs_on": "branch",
+   "author_test": "By its author only: test 9 extended (fails on c02916b)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "inputs.ts again; intraday keys; a stock with a bad bar in the replay.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R12",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R12",
+   "title": "Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it",
+   "finding": "CP-REVIEW-20261214, the reviewer, R12, note, VERIFIED: Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it: 22 pairs of non-duplicate signals share a pole start (loose; v0 has 0).",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "kept by design: one signal per pole END; a later consolidation on an extended pole is its own pattern (EXEC.md); the verifiers and the analyst judge such pairs",
+   "runs_on": "branch",
+   "author_test": "By its author only: none (documented)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Whether such pairs read as two patterns to a reviewer.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R13",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R13",
+   "title": "The refusal 'target at or below zero' removes real bearish breakdowns (14 signals on the mirrored series absen",
+   "finding": "CP-REVIEW-20261214, the reviewer, R13, note, VERIFIED: The refusal 'target at or below zero' removes real bearish breakdowns (14 signals on the mirrored series absent from the original): the spec as written, a design question.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [],
+   "fix_note": "none: asked of the user (CP13)",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-CHART-PATTERNS, Pending decisions CP13",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "—",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "scan"
+  },
+  {
+   "key": "check/CP-REVIEW-20261214/R14",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3",
+   "run": "CP-REVIEW-20261214 (1 reviewer Opus 5.5 medium, 2026-12-14, on c02916b, read-only; its probes in the session scratchpad review/: strong.ts, eng.ts, pos.ts, mirror*.ts, inputs.ts, gates.ts, render.ts, the mutants eng_m1-m3)",
+   "finding_id": "CP-REVIEW-20261214-R14",
+   "title": "`channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired.",
+   "finding": "CP-REVIEW-20261214, the reviewer, R14, minor, read from code: `channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired.",
+   "errors": [
+    "M704"
+   ],
+   "fix_commits": [
+    "d14da8c"
+   ],
+   "fix_note": "false once the pattern has ended",
+   "runs_on": "branch",
+   "author_test": "By its author only: test 'an ended pattern has no provisional anchor' (fails on c02916b)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Every ended pattern on real bars: no provisional anchor.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M704; EXEC.md EXEC-CHART-PATTERNS step 1.3",
+   "from": "fix"
   }
  ]
 }
