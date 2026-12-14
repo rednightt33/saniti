@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "518fccfe76f6e5d0",
+  "screener_registry_version": "b637f65229c1874b",
   "registry_version": "78e76eacafad4266",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -21327,8 +21327,8 @@
           "effective_window": {
             "bars": null,
             "reason": "reset",
-            "at": "BBCA@545x0.5",
-            "decay": 0,
+            "at": "UNVR@1709x2",
+            "decay": 1.04,
             "end": null
           },
           "first_valid_bar": 0,
@@ -21493,9 +21493,9 @@
           "effective_window": {
             "bars": null,
             "reason": "reset",
-            "at": "crash@437",
-            "decay": 0,
-            "end": 28.3
+            "at": "recovery@178",
+            "decay": 1.03,
+            "end": 36.9
           },
           "first_valid_bar": 0,
           "inputs": [
@@ -24335,7 +24335,7 @@
           "effective_window": {
             "bars": null,
             "reason": "reach",
-            "at": "uptrend@770"
+            "at": "crash@992"
           },
           "first_valid_bar": 0,
           "inputs": [
@@ -24634,8 +24634,8 @@
           "history_class": "recursive",
           "effective_window": {
             "bars": null,
-            "reason": "reach",
-            "at": "sideways@400"
+            "reason": "discrete",
+            "at": null
           },
           "first_valid_bar": 0,
           "inputs": [
@@ -24785,7 +24785,7 @@
           "effective_window": {
             "bars": null,
             "reason": "reach",
-            "at": "sideways@400"
+            "at": "sideways@1103"
           },
           "first_valid_bar": 0,
           "inputs": [
@@ -24934,8 +24934,8 @@
           "history_class": "recursive",
           "effective_window": {
             "bars": null,
-            "reason": "reach",
-            "at": "crash@400"
+            "reason": "discrete",
+            "at": null
           },
           "first_valid_bar": 0,
           "inputs": [

@@ -87,8 +87,12 @@ export function frameIndex(input: MtfInput, tf: Tf, frame: FrameBars): Int32Arra
 }
 
 /** The bars per daily bar of each intraday timeframe in the probes' stand-in below (fewer than a real session's: the
-    probes measure how a formula behaves, not a market). */
-export const PROBE_SPLIT: Readonly<Record<string, number>> = { '5m': 8, '15m': 6, '1h': 4, '4h': 2 };
+    probes measure how a formula behaves, not a market). The probes' chart is daily, so every intraday bar of a day is
+    known by its close: a timeframe needs a first and a last bar (a lower timeframe gives the last one, UD253 A) and a
+    count of its own, or two timeframes' stand-ins are the same bars and a formula comparing them (SMI +1 crossing SMI
+    +2) never fires (tried with two each: the Screener generator then read I67's cross flags as price changes). Each more
+    bar costs every probe call (ERRORS M710: 8, 6, 4, 2 made a call 12.0 ms, 5, 4, 3, 2 make it 10.0 ms). */
+export const PROBE_SPLIT: Readonly<Record<string, number>> = { '5m': 5, '15m': 4, '1h': 3, '4h': 2 };
 /** The registry generators' and the look-ahead gate's stand-in for other timeframes (never market data): each daily bar
     of `B` split into PROBE_SPLIT bars of each intraday timeframe, opened from 09:00 one bar length apart, their prices on
     the line from the day's open to its close and inside the day's high and low (affine in the day's prices). The frames
