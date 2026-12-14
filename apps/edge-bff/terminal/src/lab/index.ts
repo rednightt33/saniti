@@ -251,3 +251,7 @@ registerFlow('FL57', (c, p) => {
   const pct = Number(p.top_pct), minLots = Number(p.min_lots);
   return { net, shown: bubbleShown(net, String(p.rule ?? 'relative'), pct >= 1 && pct <= 100 ? pct : 20, Math.max(2, K.int(p.lookback, 120)), Number.isFinite(minLots) && minLots >= 0 ? minLots : 100000) };
 });
+
+/* ==== EXEC-TERMINAL-MULTICHART (the user 2026-12-14: "go fase 0 dan 1 ... goal for now adalah BETA dulu"): the
+   multi-chart Terminal, Sync across charts, Maximise and "Change interval", lab on the beta (app/grid/) ==== */
+import '../app/grid';

@@ -174,6 +174,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   the real size (rule 5) runs on the beta with `CHECK_BASE` after the beta deploy (owner: the agent of that deploy; trigger:
   the deploy reaching SUCCESS), then entered in section 1.
 
+- **EXEC-TERMINAL-MULTICHART (lab, 2026-12-14, stand-in `serve.mjs`, Chromium 1440 × 900):** charts 2-4 are the Terminal
+  again in frames. One chart: ready 0.3 s, JS heap 15 MB, 3,515 nodes; two: 0.8 s, 18 MB, 4,145 nodes; four: 1.1-1.3 s,
+  50-57 MB, 9,117-9,705 nodes. To be measured on the beta after its deploy (the stand-in serves from the same machine).
+
 ## 6. Updating this document
 
 A change of a load step, a hint, a cache or a file's parts also updates `PAGE_LOAD_ARCHITECTURE.md` in the same commit.

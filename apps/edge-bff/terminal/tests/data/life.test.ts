@@ -117,7 +117,7 @@ describe('a build of the page is a life', () => {
     expect(main).toMatch(/trackLives\(\);\s*shipPage\(\);/);                    // kept before boot changes <html> (edge-rail)
     expect(sw).toMatch(/disposeLife\(\); liveCtx = null;\s*restorePage\(EMBEDDING\);/);
     expect(sw).not.toMatch(/document\.body\.(innerHTML|className)\s*=/);       // not <body> alone (the defect)
-    expect(main).toMatch(/const EMBEDDING = \['edge-rail'\];/);
+    expect(main).toMatch(/const EMBEDDING = \['edge-rail','ml-cell'\];/);
   });
 
   /* the class of the defect: a state on <html> a new part adds is decided here, rebuilt by the new life (put back as
@@ -142,7 +142,7 @@ describe('a build of the page is a life', () => {
       'fit': 'shipped on <html>; the fixture build alone removes it, and it never switches',
       'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release'
     };
-    const CARRIED = ['edge-rail'];
+    const CARRIED = ['edge-rail', 'ml-cell'];         // ml-cell: a chart frame of a multi-chart Terminal (EXEC-TERMINAL-MULTICHART)
     expect([...found].sort()).toEqual([...Object.keys(REBUILT), ...CARRIED].sort());
     const main = readFileSync(join(src, 'main.ts'), 'utf8');
     expect(main).toContain(`const EMBEDDING = ${JSON.stringify(CARRIED).replace(/"/g, "'")};`);

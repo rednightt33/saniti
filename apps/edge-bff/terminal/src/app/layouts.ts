@@ -26,7 +26,8 @@ export const LAYOUT_KEYS = ['ml.ind.v1', 'ml.tf', 'ml.chart.style', 'ml.chart.mo
 export const NOT_LAYOUT = ['ml.symbol', 'ml.tfs', 'ml.draw.', 'ml.drawings', 'ml.stats.', 'ml.broker.', 'ml.acc.', 'ml.fd.', 'ml.win.',
   'ml.winst.', 'ml.assets.', 'ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.layout.',
   'ml.ir.',                                  // UD185: the Institutional vs Retail section and window (the panel's, as ml.fd.)
-  'ml.full'] as const;                       // ERRORS M679: full screen is the browser's view, not the chart's
+  'ml.full',                                 // ERRORS M679: full screen is the browser's view, not the chart's
+  'ml.grid'] as const;                       // EXEC-TERMINAL-MULTICHART: the arrangement (a layout's grid comes later, step 1.5)
 
 const ACTIVE_KEY = 'ml.layout.active', AUTO_KEY = 'ml.layout.autosave', BASE_KEY = 'ml.layout.base', REBASE_KEY = 'ml.layout.rebase';
 const RECENT = 5, AUTOSAVE_MS = 1500, SETTLE_MAX_MS = 8000;

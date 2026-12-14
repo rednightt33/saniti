@@ -30,7 +30,7 @@ export function initFullscreen() {
     const t = on ? 'Exit full screen' : 'Full screen';
     btn.title = t; btn.setAttribute('aria-label', t); btn.setAttribute('aria-pressed', String(on));
   };
-  const keepStored = () => KEYS.forEach((k, i) => { const v = stored[i]; if (v === null) localStorage.removeItem(k); else store.set(k, v) });
+  const keepStored = () => KEYS.forEach((k, i) => { const v = stored[i]; if (v === null) store.remove(k); else store.set(k, v) });
   function enter() {
     if (on) return;
     on = true; stored = KEYS.map(k => store.get(k));
