@@ -25572,6 +25572,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS F2 (keluarga konsolidasi), step 1.10; apps/edge-bff/chartpatterns/tests/consolidation.test.ts; verification/chart_patterns/reports/round1_calibration_analysis.md",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-cup",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: Cup and Handle dan Inverted Cup and Handle",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-CUP",
+   "title": "Cup and Handle and its inverse (cup.ts)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F2, the fast lane; the one code review at the end, CP14): (1) look-ahead: the left lip found by walking back the swing view, the bottom as the lowest low between the lips (known as that when the right lip is a pivot: its knownAt), the fill, the prior advance window, the handle on the running last low, knownBy on real bars; (2) the rules as cup.ts states them: lips alike, everything between below both lips, the bottom away from either edge, the fill, the advance into the left lip, the handle's depth and length, the walk stopping at the nearest high at the right lip's level; (3) breakout above the right lip's high, target = that level + the depth, invalidation = the handle's low; the mirror (target null when at or below zero); (4) one signal per right lip.",
+   "errors": [],
+   "fix_commits": [
+    "6de30593"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/cup.ts, config.ts, types.ts, engine.ts, index.ts; tests/cup.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 37 of 37 (4 new in cup.test.ts; each no-cup series shown to be a cup once its one rule is taken away); replay --probe 100: 8,505 cuts pass, no level at or below zero; the other families' training counts unchanged; 12 random detections looked at (the structure reads right; V-shaped bottoms still pass)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS F2 (Cup and Handle); apps/edge-bff/chartpatterns/tests/cup.test.ts",
+   "from": "feature"
   }
  ]
 }

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 63 item
+## Fitur baru menunggu cek pertama: 64 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -88,6 +88,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Mesin chart pattern: inti bersama dan keluarga reversal (double, triple, head and shoulders, dua sisi) | `feature/chart-patterns-reversal` | The engine's shared core (core.ts) and the reversal family (reversal.ts) | `9f4d92a6` | branch |
 | Mesin chart pattern: keluarga konsolidasi (triangle, rectangle, wedge) dan angka baru sidik jari flag | `feature/chart-patterns-consolidation` | The consolidation family (consolidation.ts) and the flag fingerprint's round-1 figures | `4f93acf6`, `a58064b5` | branch |
+| Mesin chart pattern: Cup and Handle dan Inverted Cup and Handle | `feature/chart-patterns-cup` | Cup and Handle and its inverse (cup.ts) | `6de30593` | branch |
 
 ## Menunggu uji ulang: 593 item
 
@@ -1427,9 +1428,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 63 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
-| **Total** | | **981** |
+| **Total** | | **982** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
