@@ -33,7 +33,7 @@ export const lineStyle = (k: number) => ({ c: PAL[k % PAL.length], dash: k >= PA
 const secRows = (c: Ctx, fn: (nm: string) => any, ih?: () => any) => [...(ih ? [{ nm: c.D.market, name: c.D.market, ...ih() }] : []), ...c.D.names.map(nm => ({ nm, name: c.D.short(nm), ...fn(nm) }))];
 
 /* ===================== Cumulative Return (logic.js L979-1080) ===================== */
-function rcSel(c: Ctx): string[] {
+export function rcSel(c: Ctx): string[] {
   if (c.S.rcSel) return c.S.rcSel.filter(n => c.D.names.includes(n));
   const K = calc(c.D), s = c.D.names.filter(n => K.retP(c.D.sec(n), c.S.rcW, c.S.rcR) != null)
     .sort((a, b) => (K.retP(c.D.sec(b), c.S.rcW, c.S.rcR) as number) - (K.retP(c.D.sec(a), c.S.rcW, c.S.rcR) as number));

@@ -181,6 +181,28 @@ export const tipHide = () => { for (const el of Object.values(tips)) if (el) el.
 const kindOf = (t: Element): 'c' | 't' => (t.closest('[data-chart]') ? 'c' : 't');
 /** elements with data-tip show it on hover; on touch a tap shows it and a tap elsewhere hides it. Charts that draw their own
     read-out mark their box with data-own-tip so the pointer moving over them does not hide it */
+/* UD237 A (the user 2026-12-14: "3A"; SECTOR-QA-20261214 D-14): on a touch screen a long press (half a second, the finger
+   still) does what Ctrl or Cmd + click does where a part compares or adds (marked [data-cmp]: the expand windows, the Rotation
+   cards): the press sends that click to what it holds; the click the finger's lift may then make is dropped */
+export const LONG_PRESS_MS = 500;
+export function initLongPress() {
+  let t = 0, at: { x: number; y: number; el: Element } | null = null, eat = false;
+  const stop = () => { clearTimeout(t); at = null };
+  document.addEventListener('pointerdown', e => {
+    eat = false; stop();
+    if (e.pointerType !== 'touch') return;
+    const el = e.target as Element | null; if (!el?.closest?.('[data-cmp]')) return;
+    at = { x: e.clientX, y: e.clientY, el };
+    t = window.setTimeout(() => { const a = at; if (!a) return; at = null; eat = true; navigator.vibrate?.(12);
+      a.el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true, clientX: a.x, clientY: a.y })) }, LONG_PRESS_MS);
+  }, true);
+  document.addEventListener('pointermove', e => { if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 10) stop() }, true);
+  document.addEventListener('pointerup', () => { clearTimeout(t); at = null }, true);
+  document.addEventListener('pointercancel', stop, true);
+  document.addEventListener('scroll', stop, true);
+  document.addEventListener('click', e => { if (eat && e.isTrusted) { eat = false; e.stopPropagation(); e.preventDefault() } }, true);
+  document.addEventListener('contextmenu', e => { if ((eat || at) && (e.target as Element)?.closest?.('[data-cmp]')) e.preventDefault() }, true);
+}
 export function initTips() {
   document.addEventListener('mousemove', e => {
     const t = (e.target as Element)?.closest?.('[data-tip]') as HTMLElement | null;

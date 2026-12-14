@@ -12,7 +12,7 @@ import { allStocks, calc, shown } from './ctx.ts';
 import { compare, relSpan, weeks } from './cards/rs.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, basisHead, basisName, basketNote, choose, closesAll, colOf, customOpt, legend, lineChart, PC, railWire, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XSeries, type XV } from './xv.ts';
+import { addTo, seedSort, seedExtra, basisHead, basisName, basketNote, choose, closesAll, colOf, customOpt, legend, lineChart, PC, railWire, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XSeries, type XV } from './xv.ts';
 import { startOf } from './xv-ov.ts';
 
 type N = M.N;
@@ -134,6 +134,8 @@ export const rwWin: XDef = { mode: 'table', open(x) {
   // SW7 A: the card's Custom weeks (cards/rs.ts weeks) as the window's "Custom" choice, chosen
   const D = x.D, cw = weeks(x.c), cr: XCustom | null = cw.custom && cw.K.length ? { b: cw.K[0] - 5, e: cw.e1, label: M.rangeLabel(D.dates[cw.K[0] - 5], D.dates[cw.e1], D.ref) } : null;
   const st = { w: ['4', '8', '12'].includes(x.c.S.rsWn) ? +x.c.S.rsWn : 8, wc: !!cr, base: 'rel', sel: shown(x.c), extra: [] as string[], week: null as number | null, pick: null as string | null };
+  // UD235 A: the sectors in the card's order (its sort, where the window has the column)
+  seedSort(x, 'rw-l', x.c.S.rsWS, null, k => (k === 'sn' ? 'n' : /^w\d+$/.test(k) ? k : null));
   railWire(x, (k, v) => { if (k === 'w') { st.wc = v === 'C'; if (!st.wc) st.w = +v; st.week = null; x.fitted = false } else st.base = v; x.draw() });
   return () => {
     const rel = st.base === 'rel', K = st.wc && cr ? cw.K : M.weekEnds(D.E, st.w), wv = (a: N[], e: number): N => { const r = M.ret(a, e, 5); return rel ? M.minus(r, M.ret(D.IH, e, 5)) : r };
@@ -208,7 +210,9 @@ export const rlWin: XDef = { mode: 'chart', open(x) {
   const D = x.D, PP = ['1M', '3M', '6M', 'YTD'];
   // SW7 A: the card's Custom range (calc().span) as the window's "Custom" choice, chosen
   const cs = x.c.S.rsLw === 'C' ? calc(D).span('C', x.c.S.rsLr) : null, cr: XCustom | null = cs?.custom ? { b: cs.b, e: cs.e, label: M.rangeLabel(D.dates[cs.b], D.dates[cs.e], D.ref) } : null;
-  const st = { p: cr ? 'C' : PP.includes(x.c.S.rsLw) ? x.c.S.rsLw : '3M', show: 'top', sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekT: null as string | null, a: 0, b: 0 };
+  const st = { p: cr ? 'C' : PP.includes(x.c.S.rsLw) ? x.c.S.rsLw : '3M', show: 'top', sel: shown(x.c), extra: [] as string[], pick: x.c.S.rsLh as string | null, peekT: null as string | null, a: 0, b: 0 };
+  // UD235 A: the card's highlighted stock is the window's pick; the IHSG line the card's legend hides is hidden here
+  if (x.c.S.rsLx.includes('__ix')) x.off.add('ih');
   const lo = () => (st.p === 'C' && cr ? cr.b : startOf(D, st.p)), hi = () => (st.p === 'C' && cr ? cr.e : D.E), reset = () => { st.a = lo(); st.b = hi() };
   reset();
   railWire(x, (k, v) => { (st as any)[k] = v; if (k === 'p') reset(); x.draw() });

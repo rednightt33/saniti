@@ -113,6 +113,7 @@ export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean,
   x.esc = () => { const tt = (el.tw as any).__xt as XTable | undefined, r = el.tw.querySelector('tbody tr.on[data-k]') as HTMLElement | null;
     if (!tt?.o.onRow || !r) return false; tt.o.onRow(r.dataset.k as string, new KeyboardEvent('keydown', { key: 'Escape' }) as any, null); return !el.tw.querySelector(`tbody tr.on[data-k="${CSS.escape(r.dataset.k as string)}"]`) };
   splitters(x);
+  x.win.body.dataset.cmp = '';                 // UD237 A: a long press compares here (ui.ts initLongPress)
   /* B-09: one click rule for every window's legend: the window's own items first (× removes a compared sector, a flag such as
      "Other sectors" flips), then any other item naming a series hides or shows it (the last shown one stays, as
      shared/legend.ts); a colour key (data-nt) names no series and does nothing */
@@ -742,6 +743,17 @@ export function addTo(st: { sel: string; extra: string[] }, n: string) {
   if (n === st.sel) return; const i = st.extra.indexOf(n);
   if (i >= 0) st.extra.splice(i, 1); else { if (st.extra.length >= 4) st.extra.shift(); st.extra.push(n) }
 }
+/* UD235 A (the user 2026-12-14: "1A"; SECTOR-QA-20261214 A-07, A-09, D-07, D-10, E-01, E-11): a window opens on what its card
+   shows: its sort, its chosen and compared sectors or stocks, its hidden series and its modes; the window's own choices go
+   on from there. `seedSort`: the card's sort levels in the window table's column keys (`map` gives null for a card column
+   the table has not), the card's default sort when it has none */
+export function seedSort(x: XV, id: string, card: M.SortKey[] | null | undefined, def: M.SortKey | null, map: (k: string) => string | null = k => k) {
+  const out = (card && card.length ? card : def ? [def] : []).map(s => ({ ...s, k: map(s.k) })).filter((s): s is M.SortKey => !!s.k);
+  if (out.length) x.sorts[id] = out;
+}
+/** the card's compared sectors (the market too, where the card has it) as the window's, without its main one, four at most */
+export const seedExtra = (D: M.Data, sel: string, list: readonly (string | null | undefined)[] | null | undefined) =>
+  (list || []).filter((n, i, a): n is string => !!n && n !== sel && (n === D.market || D.names.includes(n)) && a.indexOf(n) === i).slice(-4);
 export function choose(st: { sel: string; extra: string[] }, n: string) { if (n === st.sel) return false; st.extra = st.extra.filter(q => q !== n); st.sel = n; return true }
 export const colOf = (st: { sel: string; extra: string[] }, n: string) => (n === st.sel ? 'var(--text)' : st.extra.includes(n) ? XC[st.extra.indexOf(n)] : null);
 /** a segmented control of the rail (data-rail, its value in data-v) */

@@ -41,6 +41,14 @@ export function setPair(c: Ctx, a: string, b: string, o: { toggle?: boolean; ord
 const corrW = (c: Ctx, a: string, b: string, w: number) => M.corr(M.dailyRets(c.D.sec(a), c.D.E - w, c.D.E), M.dailyRets(c.D.sec(b), c.D.E - w, c.D.E));
 
 /* ===================== the pair matrix (logic.js L579-605) ===================== */
+/** the matrix's rows and columns in order (the card's, and its window's: UD235 A, SECTOR-QA-20261214 D-07): by return (spread)
+    or by average correlation, the rows then by the header's sort levels */
+export function pairOrder(names: string[], val: (x: string, y: string) => M.N, Md: string, rs: Record<string, M.N>, avg: Record<string, number>, SK: M.SortKey[]) {
+  const byRet = Md === 'co' ? (x: string, y: string) => avg[y] - avg[x] : (x: string, y: string) => (rs[y] ?? -Infinity) - (rs[x] ?? -Infinity);
+  let rows = [...names].sort(byRet);
+  if (SK.length) { const R = rows.map(x => { const r: any = { x }; SK.forEach(({ k: cc }) => (r[cc] = x === cc ? null : val(x, cc))); return r }); M.sortBy(R, SK); rows = R.map(r => r.x) }
+  return { rows, cols: [...names].sort(byRet) };
+}
 export const pmM: Card = {
   id: 'pmM', tab: 'pm', cls: 'pm-m',
   render(el, c) {
@@ -50,11 +58,8 @@ export const pmM: Card = {
     const val = (x: string, y: string): M.N => (Md === 'sp' ? M.minus(rs[x], rs[y]) : M.corr(SR[x], SR[y]));
     const avg: Record<string, number> = {};
     if (Md === 'co') D.names.forEach(x => { const v = D.names.filter(y => y !== x).map(y => val(x, y)).filter((z): z is number => z != null); avg[x] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : -Infinity });
-    const byRet = Md === 'co' ? (x: string, y: string) => avg[y] - avg[x] : (x: string, y: string) => (rs[y] ?? -Infinity) - (rs[x] ?? -Infinity);
-    let ord = [...D.names].sort(byRet);
     const SK = (S.pqS = M.sortKeep(S.pqS, k => D.names.includes(k)));
-    if (SK.length) { const R = ord.map(x => { const r: any = { x }; SK.forEach(({ k: cc }) => (r[cc] = x === cc ? null : val(x, cc))); return r }); M.sortBy(R, SK); ord = R.map(r => r.x) }
-    const cols = [...D.names].sort(byRet), all: number[] = [];
+    const { rows: ord, cols } = pairOrder(D.names, val, Md, rs, avg, SK), all: number[] = [];
     ord.forEach(x => cols.forEach(y => { if (x !== y) { const v = val(x, y); if (v != null) all.push(Math.abs(v)) } }));
     const cap = Md === 'co' ? 1 : Math.max(...all) || 1, fmt = (v: number) => (Md === 'sp' ? M.ppx(v, 1) : M.num(v, 2));
     const style = (v: M.N) => {

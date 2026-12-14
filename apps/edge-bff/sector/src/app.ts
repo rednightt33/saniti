@@ -7,7 +7,7 @@ import { FILE, SectorError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
 import * as M from './model.ts';
 import { calc, cloneState, DEFAULT_STATE, TABS, type Card, type Ctx, type State, type StocksState, type TabKey } from './ctx.ts';
-import { $, $$, DOT, esc, escTop, initTips, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
+import { $, $$, DOT, esc, escTop, initTips, initLongPress, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
 import { closeWindow, openWindow, windowOpen } from './windows.ts';
 import { fitTouch } from './touch.ts';
 import { dayDates as pickable, open, stocksFile } from './loader.ts';
@@ -266,7 +266,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
         addEventListener('pagehide', () => { try { parent.document.removeEventListener('pointerdown', close) } catch { /* the shell is gone */ } });
       } catch { /* another origin */ }
     }
-    initTips();
+    initTips(); initLongPress();
     scrollCues($('.bar1'));
     // the touch areas are measured again where the page stopped scrolling: the tab bar stays over it (check 2 MX2-4)
     let st = 0;

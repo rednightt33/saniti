@@ -3,7 +3,7 @@
    lines and rows of at most two lines (XW-2, XW-3; PLAN.md SECTOR-SUBPANEL-WINDOWS 8); equal gaps (XW-4, UI_TABLES_LAYOUT
    T1, L3); a view change keeps the elements within its budget (XW-5, PAGE_PERFORMANCE rule 3 and section 1); Enlarge table
    (XW-6, item 4); a phone stacks the panels (XW-7, L1); a long list draws what is in view (XW-8, rule 4); cues, the legend
-   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A); the budgets at the production's size, the Breadth cards' too (XW-14). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
+   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A); the budgets at the production's size, the Breadth cards' too (XW-14); one Tab stop per table (XW-15, UD238 A); a long press compares (XW-16, UD237 A). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
 
    Usage: npm run build:fixture && node tests/look/windows.mjs   (CHECK_BASE, CHECK_ONLY as tests/look/v11.mjs). */
 import { createRequire } from 'node:module';
@@ -164,14 +164,16 @@ await step('XW-6 Enlarge table gives the table the whole right panel and comes b
 });
 
 /* ---------- XW-7: a phone stacks the panels (L1) ---------- */
-for (const w of [390, 360]) await step(`XW-7 on a phone every window stacks its panels, the chart first, no sideways scroll (${w})`, async () => {
+for (const w of [390, 360]) await step(`XW-7 on a phone every window stacks its panels, the chart first, a table window's chooser first, no sideways scroll (${w})`, async () => {
   await open(w); const bad = [];
   for (const t of TABS) { await tab(t);
     for (const c of await cardsOf(t)) { await win(c); const g = await geo();
       if (!g || !g.narrow) bad.push(`${c}: not stacked`); else if (g.side) bad.push(`${c}: sideways scroll`);
       const o = await page.evaluate(() => { const ch = document.querySelector('.xvw .xv-ch'), l = document.querySelector('.xvw .xv-l'), shown = ch && getComputedStyle(ch).display !== 'none';
-        return { first: !shown || ch.getBoundingClientRect().top < l.getBoundingClientRect().top, cap: [...document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')].every(b => b.clientHeight <= 331) } });
-      if (!o.first) bad.push(`${c}: the chart is not first`); if (!o.cap) bad.push(`${c}: a list is not capped`);
+        // UD236 A: a window of tables only shows its chooser first, then the stocks it chooses
+        const tw = document.querySelector('.xvw .xv-tw'), chooser = shown || !tw || l.getBoundingClientRect().top < tw.getBoundingClientRect().top;
+        return { first: !shown || ch.getBoundingClientRect().top < l.getBoundingClientRect().top, chooser, cap: [...document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')].every(b => b.clientHeight <= 331) } });
+      if (!o.first) bad.push(`${c}: the chart is not first`); if (!o.chooser) bad.push(`${c}: the stocks come before the chooser`); if (!o.cap) bad.push(`${c}: a list is not capped`);
       await closeWin() } }
   must(!bad.length, bad.slice(0, 6).join(' | '));
 });
@@ -243,6 +245,34 @@ await step('XW-13 every card on a Custom range opens its window on it: the rail\
 /* ---------- XW-14: the budgets at the production's size (PAGE_PERFORMANCE section 1, rule 5) ---------- */
 // ?perIndustry=35: about 950 made-up stocks, the largest sector about 105 (the production: 862 stocks); a view change (a pick,
 // a hover) within 100 ms, a choice whose data the page holds (a period, a compared sector) within 250 ms, click to the next frame
+/* ---------- XW-15 (UD238 A, G-11): a table is one Tab stop, the arrow keys move between its rows ---------- */
+await step('XW-15 a window table is one Tab stop; the arrow keys move between its rows; Shift+Tab comes back to the row', async () => {
+  await open(1440); await tab('br'); await win('brH'); const bad = [];
+  const rows = '.xvw .xv-tw tbody tr[data-k]', at = () => page.evaluate(sel => { const a = document.activeElement; const all = [...document.querySelectorAll(sel)]; return { i: all.indexOf(a), row: a?.tagName === 'TR', k: a?.getAttribute?.('data-k') || null } }, rows);
+  await page.locator(rows).first().focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await settle(120);
+  const a = await at(); if (a.i !== 2) bad.push(`two ↓ from the first row reached row ${a.i}`);
+  await page.keyboard.press('Tab'); await settle(80); const b = await at(); if (b.i >= 0) bad.push(`Tab stayed in the table (row ${b.i})`);
+  await page.keyboard.press('Shift+Tab'); await settle(80); const c = await at(); if (c.k !== a.k) bad.push(`Shift+Tab came back to ${c.k || 'no row'}, not ${a.k}`);
+  await page.keyboard.press('End'); await settle(300); const d = await at(); if (!d.row) bad.push('End left the table');
+  await closeWin(); must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-16 (UD237 A, D-14): on a touch screen a long press on a sector row compares it ---------- */
+await step('XW-16 a long press on a window row compares the sector, a tap chooses it', async () => {
+  await open(390, 'light', { touch: true }); await tab('ov'); await win('rcCard'); const bad = [];
+  // the window starts with the card's coloured sectors compared (UD235 A); a long press on one more adds it, below the limit of four
+  await page.evaluate(() => { const b = [...document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]')]; b.slice(2).forEach(x => x.click()) }); await settle(300);
+  const n0 = await page.evaluate(() => document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]').length);
+  const r = await page.evaluate(() => { const cmp = new Set([...document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]')].map(b => b.dataset.lg.slice(2)));
+    const rows = [...document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]')].filter(t => !t.classList.contains('on') && !cmp.has(t.dataset.k)); const t = rows[rows.length - 1]; t.scrollIntoView({ block: 'center' }); const b = t.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2, k: t.dataset.k } });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] }); await settle(700);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settle(400);
+  const n1 = await page.evaluate(k => ({ n: document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]').length, has: !!document.querySelector(`.xvw .xv-lg [data-lg="x:${CSS.escape(k)}"]`) }), r.k);
+  if (!n1.has || n1.n !== n0 + 1) bad.push(`a long press did not compare ${r.k} (compared ${n0} → ${n1.n})`);
+  await closeWin(); must(!bad.length, bad.join(' | '));
+});
+
 if (FIXTURE) await step('XW-14 at the production\'s size a pick or a hover answers within 100 ms, a period or a compared sector within 250 ms', async () => {
   await ctx?.close(); ctx = await browser.newContext({ viewport: { width: 1384, height: 900 }, deviceScaleFactor: 1 });
   page = await ctx.newPage(); errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });

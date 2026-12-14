@@ -2,6 +2,7 @@
    EDGE's one theme (the shell's key, as the other pages) and reads its data from edge-bff only (src/api.ts). The ticket of
    its own address (?ticket=<id>, which the shell passes from /admin?ticket=<id>) opens first. */
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../shared/table-rove.ts';   // UD238 A: one Tab stop per table, the arrow keys between its rows
 import './styles/admin.css';
 import { live } from './api.ts';
 import { start } from './app.ts';

@@ -10,10 +10,10 @@
    spread is its contribution to its sector's basket (SECTOR_FORMULAS.md section 3), A positive and B negative. */
 import * as M from './model.ts';
 import { calc, customSpan, shown } from './ctx.ts';
-import { pair, rankBy } from './cards/pm.ts';
+import { pair, pairOrder, rankBy } from './cards/pm.ts';
 import { corrHeat, esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, basketNote, choose, headW, colOf, customOpt, legend, lineChart, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XPoint, type XSeries, type XV } from './xv.ts';
+import { addTo, seedSort, seedExtra, basketNote, choose, headW, colOf, customOpt, legend, lineChart, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XPoint, type XSeries, type XV } from './xv.ts';
 
 type N = M.N;
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -54,6 +54,10 @@ export const pmWin: XDef = { mode: 'table', open(x) {
     const hzL = c1 ? cr.label : (HZ.find(h => h[0] === st.hz) || ['', st.hz + 'D'])[1] as string, rs: Record<string, N> = {}, SR: Record<string, N[]> = {};
     D.names.forEach(n => { rs[n] = M.retAt(D.sec(n), b0, e0); SR[n] = M.dailyRets(D.sec(n), D.E - st.w, D.E) });
     const val = (r: string, c: string): N => (st.mode === 'sp' ? M.minus(rs[r], rs[c]) : M.corr(SR[r], SR[c]));
+    // UD235 A (D-07): the card's order (by return or average correlation, then the card's header sort)
+    const avg: Record<string, number> = {};
+    if (st.mode === 'co') D.names.forEach(r => { const v = D.names.filter(c => c !== r).map(c => val(r, c)).filter((z): z is number => z != null); avg[r] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : -Infinity });
+    const { rows: ordR, cols: ordC } = pairOrder(D.names, val, st.mode, rs, avg, M.sortKeep(x.c.S.pqS, k => D.names.includes(k)));
     x.el.rail.innerHTML = seg('mode', W.xv.show, [['sp', 'Spread'], ['co', 'Correlation']], st.mode) + seg('hz', 'Spread over', [...HZ.map(([n, l]) => [String(n), l] as [string, string]), ...customOpt(cr)], st.hzc ? 'C' : String(st.hz)) + seg('w', 'Correlation over', [['20', '20D'], ['60', '60D'], ['120', '120D']], String(st.w));
     x.win.setTitle(W.pmM.title, `Spread or correlation of every sector pair, the stocks of the chosen one · ${M.dateIn(D.dates[D.E], D.ref)}`);
     x.el.lt.textContent = 'Every pair'; x.el.ls.textContent = W.xv.pairCell;
@@ -61,8 +65,8 @@ export const pmWin: XDef = { mode: 'table', open(x) {
     // the card's matrix (cards/pm.ts pmM) at one cell size: a row's name, then one column per sector (its short code, the name on hover)
     // each column as wide as its sector's code (SECTOR-QA-20261214 D-06: "NonCyc" and "Energy" were cut at 44 px)
     const cw = Math.max(44, Math.ceil(Math.max(...D.names.map(c => headW(esc(D.abbr(c)))))) + 14), nw = 104;
-    lb.innerHTML = `<table class="xv-pmx" data-chart style="width:${nw + cw * D.names.length}px"><colgroup><col style="width:${nw}px">${D.names.map(() => `<col style="width:${cw}px">`).join('')}</colgroup><thead><tr><th class="l">${st.mode === 'sp' ? 'Row − column' : 'Correlation'}</th>${D.names.map(c => `<th class="${c === st.b ? 'hb' : ''}" title="${esc(c)}">${esc(D.abbr(c))}</th>`).join('')}</tr></thead><tbody>`
-      + D.names.map(r => `<tr><th class="l${r === st.a ? ' ha' : ''}" title="${esc(r)}">${esc(D.short(r))}</th>${D.names.map(c => { if (r === c) return '<td class="mc dg" style="background:var(--surface-2)"></td>'; const v = val(r, c), on = st.chosen && r === st.a && c === st.b;
+    lb.innerHTML = `<table class="xv-pmx" data-chart style="width:${nw + cw * ordC.length}px"><colgroup><col style="width:${nw}px">${ordC.map(() => `<col style="width:${cw}px">`).join('')}</colgroup><thead><tr><th class="l">${st.mode === 'sp' ? 'Row − column' : 'Correlation'}</th>${ordC.map(c => `<th class="${c === st.b ? 'hb' : ''}" title="${esc(c)}">${esc(D.abbr(c))}</th>`).join('')}</tr></thead><tbody>`
+      + ordR.map(r => `<tr><th class="l${r === st.a ? ' ha' : ''}" title="${esc(r)}">${esc(D.short(r))}</th>${ordC.map(c => { if (r === c) return '<td class="mc dg" style="background:var(--surface-2)"></td>'; const v = val(r, c), on = st.chosen && r === st.a && c === st.b;
         const tip = `<b>${esc(D.short(r))} / ${esc(D.short(c))}</b><br>${st.mode === 'sp' ? `Spread ${hzL} ${esc(M.pp(v))}` : `Correlation ${st.w}D ${fin(v) ? f2(v) : '—'}`}<br><span class="mut">${esc(on ? W.xv.pairBack : W.xv.pairOpen)}</span>`;
         return `<td class="mc${on ? ' on' : ''}" data-r="${esc(r)}" data-c="${esc(c)}" data-k="${esc(r + '|' + c)}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(D.short(r) + ' vs ' + D.short(c))}" data-tip="${esc(tip)}" style="${fin(v) ? (st.mode === 'sp' ? heat(v, cap, 0, 1) : corrHeat(v, 2)) : ''}">${fin(v) ? esc(st.mode === 'sp' ? M.ppx(v, Math.abs(v) >= 10 ? 0 : 1) : f2(v)) : '—'}</td>` }).join('')}</tr>`).join('')
       + `</tbody></table><div class="xv-lgd"><span>${esc(st.mode === 'sp' ? 'Green = the row sector ahead of the column sector' : 'Darker = moves together')} · ${st.chosen ? 'chosen' : 'automatic'} pair: <b>${esc(D.short(st.a))}</b> (row) vs <b>${esc(D.short(st.b))}</b> (column)</span></div>`;
@@ -83,6 +87,9 @@ export const prWin: XDef = { mode: 'chart', open(x) {
   const cs = x.c.S.prP === 'C' ? calc(D).span('C', x.c.S.prR, '6M') : null, cr: XCustom | null = cs?.custom ? { b: cs.b, e: cs.e, label: M.rangeLabel(D.dates[cs.b], D.dates[cs.e], D.ref) } : null;
   const st = { p: cr ? 'C' : PP.includes(x.c.S.prP) ? x.c.S.prP : '6M', a: p0.a, b: p0.b, chosen: !p0.auto, pick: null as string | null, va: 0, vb: 0 };
   const auto = pair({ ...x.c, S: { ...x.c.S, pmA: null, pmB: null } } as typeof x.c);
+  // UD235 A: the lines the card's legend hides are hidden here (its ratio line is this window's 'r')
+  x.c.S.prHid.forEach(k => { const id = k === 'v' ? 'r' : k === 'm' || k === 'b' ? k : null; if (id) x.off.add(id) });
+  if (['r', 'm', 'b'].every(k => x.off.has(k))) x.off.clear();
   const MA = x.c.S.prMA || 50, lo = () => Math.max(MA, st.p === 'C' && cr ? cr.b : D.E - D.P(st.p)), hi = () => (st.p === 'C' && cr ? cr.e : D.E), reset = () => { st.va = lo(); st.vb = hi() };
   reset();
   railWire(x, (k, v) => { st.p = v; reset(); x.draw() });
@@ -123,6 +130,8 @@ export const ptWin: XDef = { mode: 'chart', open(x) {
   const cb = x.c.S.btW === 'C' && x.c.S.btR ? customSpan(D, x.c.S.btR, '120D').s : null, cr: XCustom | null = cb ? { b: cb.base, e: cb.last, label: M.rangeLabel(D.dates[cb.base], D.dates[cb.last], D.ref) } : null;
   // D-09: the card's 1Y (252) is a choice of the window too; D-02: it opens on the pair's A (chosen or automatic, SECTOR_FORMULAS 8.4)
   const st = { w: ['20', '60', '120', '252'].includes(x.c.S.btW) ? +x.c.S.btW : 60, wc: !!cr, sel: pair(x.c).a, extra: [] as string[], pick: null as string | null, peekT: null as string | null, inView: null as M.N[] | null };
+  // UD235 A: the sectors in the card's order (its sort; its return column is this window's)
+  seedSort(x, 'pt-l', x.c.S.btS, { k: 'b', dir: -1 }, k => (k === 'rt' ? 'r' : ['n', 'b', 'db', 'c', 'al'].includes(k) ? k : null));
   railWire(x, (k, v) => { st.wc = v === 'C'; if (!st.wc) st.w = +v; st.inView = null; x.draw() });
   x.lgClick = id => { if (!id.startsWith('x:')) return false; addTo(st, id.slice(2)); st.inView = null; return true };
   return () => {
@@ -175,7 +184,9 @@ export const psWin: XDef = { mode: 'table', open(x) {
   const h0 = HZ.find(h => h[1] === x.c.S.stH);
   // SW7 A: the card's Custom "Rank by" range (cards/pm.ts rankBy) as the window's "Custom" choice, chosen
   const rb = rankBy(x.c), cr: XCustom | null = rb.custom ? { b: rb.b, e: rb.e, label: rb.label } : null;
-  const st = { hz: h0 ? h0[0] : mo, hzc: !!cr, show: ['up', 'dn'].includes(x.c.S.stF) ? x.c.S.stF : 'all', a: null as string | null, b: null as string | null, chosen: false, pick: null as string | null };
+  // UD235 A (D-10): the page's chosen pair is the window's chosen one while the list holds it
+  const pg = pair(x.c);
+  const st = { hz: h0 ? h0[0] : mo, hzc: !!cr, show: ['up', 'dn'].includes(x.c.S.stF) ? x.c.S.stF : 'all', a: (pg.auto ? null : pg.a) as string | null, b: (pg.auto ? null : pg.b) as string | null, chosen: !pg.auto, pick: null as string | null };
   railWire(x, (k, v) => { if (k === 'hz') { st.hzc = v === 'C'; if (!st.hzc) st.hz = +v } else st.show = v; x.draw() });
   return () => {
     const c1 = st.hzc && cr, b0 = c1 ? cr.b : D.E - st.hz, e0 = c1 ? cr.e : D.E, hzL = c1 ? cr.label : (HZ.find(h => h[0] === st.hz) || ['', st.hz + 'D'])[1] as string, rr = (n: string, k: number) => M.ret(D.sec(n), D.E, k);
@@ -187,6 +198,7 @@ export const psWin: XDef = { mode: 'table', open(x) {
     const list = all.filter(p => show === 'all' || (show === 'up' ? p.still : !p.still));
     // the automatic pair: the widest gap of the list; a chosen pair stays while the list holds it (UD79 1A: a second click returns here)
     const top = [...list].sort((p, q) => (q.ag ?? -1) - (p.ag ?? -1))[0];
+    if (st.chosen) { const q = list.find(p => (p.a === st.a && p.b === st.b) || (p.a === st.b && p.b === st.a)); if (q) { st.a = q.a; st.b = q.b } }      // the list names the 1M leader first
     if (!st.chosen || !list.some(p => p.a === st.a && p.b === st.b)) { st.a = top ? top.a : null; st.b = top ? top.b : null; st.chosen = false }
     x.el.rail.innerHTML = seg('hz', 'Rank by', [...HZ.map(([n, l]) => [String(n), l] as [string, string]), ...customOpt(cr)], st.hzc ? 'C' : String(st.hz)) + seg('show', W.xv.show, [['all', 'All'], ['up', 'Leader still ahead'], ['dn', 'Leader behind']], show);
     if (same) x.el.rail.querySelectorAll<HTMLButtonElement>('[data-rail="show"] button:not([data-v="all"])').forEach(b => { b.disabled = true; b.title = W.pmS.disabled });

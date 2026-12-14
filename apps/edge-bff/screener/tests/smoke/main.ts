@@ -13,6 +13,7 @@
      ?maxtf=2                                   the session's screener.max_timeframes
      ?intrabars=1                               with ?timeframes: synthetic bars of them, so intraday screens run (the static preview) */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../../shared/table-rove.ts';   // UD238 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/screener.css';
 import '../../../terminal/src/styles/spin.css';
 import { bootPage } from '../../src/app.ts';

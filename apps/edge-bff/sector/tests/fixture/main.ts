@@ -10,6 +10,7 @@
    Test hook of tests/look/windows.mjs (EXEC-SECTOR-WINDOWS, PAGE_PERFORMANCE rule 5): ?perIndustry=<n> makes the made-up files
    with n stocks per industry (35: about 950 stocks, the production's size of 862), so the windows' timings run at that size. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../../shared/table-rove.ts';   // UD238 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/sector.css';
 import { start } from '../../src/app.ts';
 import { SectorError } from '../../src/api.ts';
