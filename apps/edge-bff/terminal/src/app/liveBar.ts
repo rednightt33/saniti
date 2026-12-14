@@ -101,7 +101,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   /* the live check (verification/terminal_api/terminal_look/live_check.mjs) reads the newest candles, the view and the
      cost of each change in place from here; nothing on the page reads it */
   const probe = (window as any).__terminalLive = { draws:0, ms:0, n:() => ctx.N, range:() => ctx.chart.timeScale().getVisibleLogicalRange(),
-    glide:{ started:0, ended:0, frames:0, maxMs:0 }, close:{ ticks:0, maxMs:0, text:() => closeText, y:() => closeLabels.map(l => l.view.visible() ? l.y() : null) }, shown:() => ctx.candle.dataByIndex(ctx.N - 1), label:(v: number) => ctx.candle.priceFormatter().format(v),
+    glide:{ started:0, ended:0, frames:0, maxMs:0 }, close:{ ticks:0, maxMs:0, text:() => closeText, y:() => closeLabels.map(l => l.view.visible() ? l.y() : null), py:() => closeLabels.map(l => l.priceView.visible() ? l.price() : null) }, shown:() => ctx.candle.dataByIndex(ctx.N - 1), label:(v: number) => ctx.candle.priceFormatter().format(v),
     candles:(k = 3) => ohlc.slice(-k).map((b, j) => ({ ...b, v:volume[ohlc.length - Math.min(k, ohlc.length) + j].value })) };
   /** the candles of these bars of the chart's ticker, drawn; the first candle drawn again (Infinity: none) */
   const keyOf = (b: LiveBar) => liveKey(b, live.offset);
@@ -220,11 +220,16 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const labelW = (c: CanvasRenderingContext2D, text: string, fs: number, tick: boolean) => 1 + 2 * (fs / 12) * 5 + Math.ceil(c.measureText(text).width) + (tick ? 5 : 0);
   class CloseLabel {
     text = ''; req: (() => void) | null = null;
-    constructor(private series: any, private last: () => { value: number; color: string } | null) {}
+    constructor(private series: any, private last: () => { value: number; color: string } | null, private title: () => string) {}
     price() { const s = this.last(); return s ? this.series.priceToCoordinate(s.value) as number | null : null }
     y() { const y = this.price(); return y == null ? null : y + labelH(font().fs) }
+    shown() { return this.series.options().visible !== false && this.price() != null }
+    /* ERRORS M677 (UD235-5, the user: "ya"): the price label itself, at the NEWEST candle's price in its colour, wherever
+       the chart is dragged (the library's own label read the last visible bar); the countdown under it while live */
+    priceView = { coordinate:() => this.price() ?? 0, text:() => { const s = this.last(); return s ? this.series.priceFormatter().format(s.value) : '' },
+      textColor:() => '#ffffff', backColor:() => this.last()?.color || '#089981', visible:() => this.shown(), tickVisible:() => true };
     view = { coordinate:() => this.y() ?? 0, text:() => this.text, textColor:() => '#ffffff', backColor:() => this.last()?.color || '#089981',
-      visible:() => !!this.text && this.series.options().visible !== false && this.y() != null, tickVisible:() => false };
+      visible:() => !!this.text && this.shown(), tickVisible:() => false };
     /* one box: the price label and the countdown are lightweight-charts' two labels of their own widths; behind them the
        box in the label's colour, as wide as the wider one, so they read as one */
     back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), s = this.last(); if (!this.view.visible() || yp == null || !s) return;
@@ -236,19 +241,30 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
         c.restore();
         c.fillStyle = this.view.backColor(); c.beginPath();
         c.roundRect(left ? bitmapSize.width - w : 0, Math.round(top * vy), Math.min(w, bitmapSize.width), Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
+    /* the series' title tag beside the label in the plot (the library's tag followed its own label: ERRORS M677) */
+    tag = { zOrder:() => 'top' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), name = this.title(); if (!name || !this.shown() || yp == null) return;
+      const { fs, family } = font(), h = labelH(fs), pad = fs / 12 * 5, left = (this.series.options().priceScaleId || 'right') === 'left';
+      t.useMediaCoordinateSpace(({ context:c, mediaSize }: any) => {
+        c.save(); c.font = `${fs}px ${family}`;
+        const w = Math.ceil(c.measureText(name).width) + 2 * pad + 1, x = left ? 0 : mediaSize.width - w;
+        c.fillStyle = this.priceView.backColor(); c.fillRect(x, Math.round(yp - h / 2), w, Math.round(h));
+        c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.fillText(name, x + pad + .5, Math.round(yp) + .5);
+        c.restore() }) } }) };
     attached(p: any) { this.req = p.requestUpdate }
     detached() { this.req = null }
     updateAllViews() {}
-    priceAxisViews() { return [this.view] }
+    priceAxisViews() { return [this.priceView, this.view] }
     priceAxisPaneViews() { return [this.back] }
+    paneViews() { return [this.tag] }
   }
   const newest = (s: any) => ctx.N ? s.dataByIndex(ctx.N - 1) : null;
   const closeLabels = [
     new CloseLabel(ctx.candle, () => { const d = newest(ctx.candle), o = ctx.candle.options();
-      return d ? { value:d.close, color:d.close >= d.open ? o.upColor : o.downColor } : null }),
-    new CloseLabel(ctx.mainLine, () => { const d = newest(ctx.mainLine); return d ? { value:d.value, color:ctx.mainLine.options().color } : null }),
+      return d ? { value:d.close, color:d.close >= d.open ? o.upColor : o.downColor } : null }, () => ctx.mainTitle?.candle || ''),
+    new CloseLabel(ctx.mainLine, () => { const d = newest(ctx.mainLine); return d ? { value:d.value, color:ctx.mainLine.options().color } : null }, () => ctx.mainTitle?.line || ''),
   ];
   ctx.candle.attachPrimitive(closeLabels[0]); ctx.mainLine.attachPrimitive(closeLabels[1]);
+  if (!ctx.pageLabels) { ctx.pageLabels = true; ctx.applyMainLabels?.() }   // ERRORS M677: set at the series' creation (chart.ts); else now
   let closeText = '', closeTimer: ReturnType<typeof setTimeout> | null = null;
   /** the countdown's text now: only for the chart's own newest candle while it is live (a weekly or monthly candle ends
       with its last session, which the feed's daily bar does not tell) */

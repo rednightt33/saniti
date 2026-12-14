@@ -135,7 +135,7 @@ describe('a build of the page is a life', () => {
     // the shared modules the Terminal loads that put a state on <html> (the smooth navigation's drag cursor)
     for (const m of readFileSync(join(src, '../../shared/smooth-nav.ts'), 'utf8').matchAll(/documentElement\.(?:classList\.(?:add|remove|toggle)|style\.setProperty|setAttribute|dataset\.)\(?'([\w-]+)'/g)) found.add(m[1]);
     const REBUILT: Record<string, string> = {
-      'ml-full': 'full screen (ui/fullscreen.ts): off after a reload, its panels open as stored',
+      'ml-full': 'full screen (ui/fullscreen.ts): set again from ml.full at every start (ERRORS M679), its panels stored as they were',
       'ind-filters-off': 'the indicator filters (drawings.ts): set again from ml.ind.filters at every start',
       'ind-narrow': 'the narrow legend (indicators.ts narrowCheck): measured again at every start',
       '--ax-l': 'the axis widths (flow.ts syncAxisWidths): set again at the first range change', '--ax-r': 'as --ax-l', '--lab-l': 'as --ax-l',
