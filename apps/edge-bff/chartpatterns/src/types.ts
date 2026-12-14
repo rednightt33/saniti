@@ -16,7 +16,9 @@ export interface Line { role: 'upper' | 'lower' | 'pole'; a: { index: number; pr
 export interface Check { rule: string; value: number | null; op: '<=' | '>=' | '>' | '<'; limit: number; pass: boolean }
 export interface Levels {
   /** the breakout line's price at the breakout bar (confirmed) or at the last bar read (before the breakout) */
-  breakout: number; target: number; invalidation: number; height: number;
+  /** target: null when the measured target would be at or below zero (a bearish pattern whose height exceeds the price
+      left; flags.noTarget): the pattern is still reported, it can fail or expire but never reach */
+  breakout: number; target: number | null; invalidation: number; height: number;
   /** true before the breakout: the levels move with the line and the running last anchor */
   conditional: boolean;
 }
@@ -27,13 +29,13 @@ export interface Pattern {
   /** at the last bar read (or the outcome bar): close, signed distance to the breakout line and to the target as
       fractions of the close, progress from the breakout to the target, geometric reward / risk, bars since the
       breakout (else since first seen) */
-  metrics: { close: number; toBreakout: number | null; toTarget: number; progress: number | null; rr: number | null; ageBars: number };
+  metrics: { close: number; toBreakout: number | null; toTarget: number | null; progress: number | null; rr: number | null; ageBars: number };
   /** measured at the breakout bar (confirmed) or the last bar read; every figure from bars up to that bar only */
   fingerprint: Record<string, number | null>;
   checks: Check[];
   /** the id of the pattern on the same pole that was reported first (this one is hidden from an inventory) */
   duplicateOf: string | null;
-  flags: { targetPassedAtConfirmation?: boolean; deadReason?: string };
+  flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string };
 }
 export type EventType = 'seen' | 'stage' | 'confirmed' | 'outcome' | 'dead';
 export interface PatternEvent { t: number; id: string; type: EventType; stage: Stage | 'pending' | 'dead'; detail?: string }

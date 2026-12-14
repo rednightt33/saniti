@@ -102,10 +102,21 @@ test('bearish flag: the mirrored series gives the mirrored pattern on the same b
     assert.ok(Math.abs((b[0].fingerprint[k] as number) - (a[0].fingerprint[k] as number)) < 1e-6, `fingerprint ${k} mirrors`);
 });
 
-test('a bearish flag whose target would be at or below zero is not reported', () => {
-  const down = mirror(fromCloses(flagCloses()), 135);                  // prices 135 - x: the target falls below zero
-  const r = scanFlags(down, FLAG_V0);
-  assert.equal(r.patterns.filter(p => p.times.confirmed !== null).length, 0);
+test('a bearish flag whose target would be at or below zero is reported without a target (CP13)', () => {
+  /* the series to three bars after the breakout, mirrored at 130: every price stays above zero (the lowest is 6.4), the
+     breakdown line is at 12.7 and the pole is 20.4, so the measured target would be -7.7 */
+  const short = fromCloses(flagCloses().slice(0, 65)), down = mirror(short, 130);
+  const r = scanFlags(down, FLAG_V0); assert.equal(r.health.status, 'ok');
+  const f = r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
+  assert.equal(f.length, 1); assert.equal(f[0].type, 'bearish_flag'); assert.equal(f[0].times.confirmed, 61);
+  assert.equal(f[0].levels.target, null); assert.equal(f[0].flags.noTarget, true);
+  assert.equal(f[0].metrics.toTarget, null); assert.equal(f[0].metrics.progress, null); assert.equal(f[0].metrics.rr, null);
+  assert.ok(f[0].levels.breakout > 0 && f[0].levels.invalidation > 0);
+  assert.notEqual(f[0].stage, 'reached', 'a pattern without a target never reaches one');
+  assert.equal(flagSignals(r).bearish_flag[61], 1, 'the breakdown still signals');
+  const same = scanFlags(mirror(short, 400), FLAG_V0).patterns.find(p => p.times.confirmed !== null && !p.duplicateOf)!;
+  assert.ok(same.levels.target !== null && Math.abs((same.levels.breakout - same.levels.target) - 20.4) < 1e-9);
+  assert.deepEqual(f[0].anchors.map(a => a.index), same.anchors.map(a => a.index), 'the same structure as with a target');
 });
 
 test('stages before the breakout: forming, then awaiting; conditional levels; no signal', () => {
@@ -251,16 +262,17 @@ test('the scales of a pattern are those that found it by its breakout: a larger 
   assert.deepEqual(scanFlags(head(B, 64), FLAG_V0_LOOSE).patterns.find(x => x.id === p.id)!.scales, [2]);
 });
 
-test('no level at or below zero leaves the detector, before the breakout or after (review R2)', () => {
-  let patterns = 0, bearish = 0;
+test('no level at or below zero leaves the detector, before the breakout or after: a target that would be is null (review R2, CP13)', () => {
+  let patterns = 0, bearish = 0, none = 0;
   for(const seed of [11, 23, 37, 58, 71]){
     const up = wander(seed, 900), top = Math.max(...up.H);
     for(const B of [up, mirror(up, top + 25)]){                         // the mirror puts the lows of the series near zero
       const r = scanFlags(B, FLAG_V0_LOOSE);
-      for(const p of r.patterns){ patterns++; if(p.dir === -1) bearish++; for(const k of ['breakout', 'target', 'invalidation'] as const) assert.ok(p.levels[k] > 0 && Number.isFinite(p.levels[k]), `${p.id} ${p.stage} ${k} ${p.levels[k]}`) }
+      for(const p of r.patterns){ patterns++; if(p.dir === -1) bearish++; if(p.levels.target === null) { none++; assert.equal(p.flags.noTarget, true); assert.equal(p.dir, -1) }
+        for(const k of ['breakout', 'target', 'invalidation'] as const) assert.ok(p.levels[k] === null ? k === 'target' : (p.levels[k] as number) > 0 && Number.isFinite(p.levels[k]), `${p.id} ${p.stage} ${k} ${p.levels[k]}`) }
     }
   }
-  assert.ok(patterns > 50 && bearish > 20, `${patterns} patterns, ${bearish} bearish`);
+  assert.ok(patterns > 50 && bearish > 20 && none > 0, `${patterns} patterns, ${bearish} bearish, ${none} without a target`);
 });
 
 test('an ended pattern has no provisional anchor (review R14)', () => {

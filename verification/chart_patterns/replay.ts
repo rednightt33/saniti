@@ -47,7 +47,7 @@ if(import.meta.url === `file://${process.argv[1]}`){
   fs.mkdirSync(OUT, { recursive: true });
   const rows: (Pattern & { ticker: string; set: SetName; refDate: string })[] = [];
   const count: Record<string, number> = {}, health: Record<string, number> = {};
-  let hidden = 0, other = 0; const t0 = Date.now();
+  let hidden = 0, other = 0, noTarget = 0; const t0 = Date.now();
   for(const { ticker } of manifest.tickers){
     const s = load(ticker);
     if(s.dropped) throw new Error(`replay: ${ticker} has ${s.dropped} bars without four sound prices; the snapshot must be looked at before it is replayed`);
@@ -55,7 +55,8 @@ if(import.meta.url === `file://${process.argv[1]}`){
     health[r.health.status] = (health[r.health.status] ?? 0) + 1;
     if(r.health.volumeCoverage < 1) health.volume_gaps = (health.volume_gaps ?? 0) + 1;
     for(const p of r.patterns){
-      for(const k of ['breakout', 'target', 'invalidation'] as const) if(!(p.levels[k] > 0)) throw new Error(`replay: ${ticker} ${p.id}: level ${k} is not above zero`);
+      for(const k of ['breakout', 'target', 'invalidation'] as const) if(!(p.levels[k] === null ? k === 'target' : (p.levels[k] as number) > 0)) throw new Error(`replay: ${ticker} ${p.id}: level ${k} is not above zero`);
+      if(p.levels.target === null) noTarget++;
       const { set, refDate } = setOf(p, s.T, testFrom, config.maxOutcomeBars);
       if(set !== want) { other++; continue }
       if(p.duplicateOf) { hidden++; continue }
@@ -67,7 +68,7 @@ if(import.meta.url === `file://${process.argv[1]}`){
   const name = `candidates-${manifest.snapshot_id}-${config.profile}-${want}.json`;
   fs.writeFileSync(path.join(OUT, name), JSON.stringify({ snapshot_id: manifest.snapshot_id, profile: config.profile, test_from: testFrom, set: want, patterns: rows }));
   console.log(JSON.stringify({ snapshot: manifest.snapshot_id, profile: config.profile, set: want, stocks: manifest.tickers.length, health,
-    patterns: rows.length, hidden_duplicates: hidden, ms: Date.now() - t0, file: `out/${name}` }));
+    patterns: rows.length, hidden_duplicates: hidden, without_target: noTarget, ms: Date.now() - t0, file: `out/${name}` }));
   for(const k of Object.keys(count).sort()) console.log(String(count[k]).padStart(6), k);
 
   if(probe > 0){

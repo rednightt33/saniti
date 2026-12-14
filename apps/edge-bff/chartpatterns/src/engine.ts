@@ -106,9 +106,6 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
       ck('closes_below_lower_line', below, '<=', 0),
       ck('closes_above_upper_line', above, '<=', 0),
       ck('bars_without_range', still / (u - c.xs + 1), '<=', config.maxStillShare),
-      /* the target as a real price (a bearish flag's falls below zero when its pole is taller than the price): no
-         level at or below zero ever leaves the detector, before the breakout or at it */
-      ck('target_above_zero', c.d * (lineU(u) + config.targetK * c.P), '>', 0),
     ];
     return { pass: checks.every(x => x.pass), checks };
   };
@@ -127,7 +124,7 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
   const step = (c: Cand, v: View, u: number, isLive: boolean) => {
     if(TERMINAL.has(c.state)) return;
     if(c.state === 'confirmed'){
-      const hitT = v.hi[u] >= c.T, hitI = v.lo[u] < c.I;
+      const hitT = c.d * c.T > 0 && v.hi[u] >= c.T, hitI = v.lo[u] < c.I;   // a pattern without a target (below) can fail or expire, never reach
       if(hitT && hitI) end(c, u, 'ambiguous', 'target and invalidation in one bar', isLive);
       else if(hitT) end(c, u, 'reached', 'target', isLive);
       else if(hitI) end(c, u, 'failed', 'invalidation', isLive);
@@ -146,13 +143,16 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
       c.checks = c.checks.filter(x => x.rule.startsWith('pole_') || x.rule.endsWith('_is_extreme')).concat(g.checks);
       if(!g.pass) return end(c, u, 'dead', 'breakout while a rule fails: ' + g.checks.filter(x => !x.pass).map(x => x.rule).join(', '), true);
       const B = lineU, T = B + config.targetK * c.P, I = Math.min(c.p2, c.p4);
-      if(!(c.d * T > 0)) return end(c, u, 'dead', 'target not above zero', true);
+      /* the target as a real price: a bearish flag's falls to zero or below when its pole is taller than the price left.
+         Such a breakdown is still reported (the user 2026-12-14, CP13: "tetap laporkan"), without a target: no level at
+         or below zero ever leaves the detector (materialize gives null), before the breakout or after it */
+      const hasTarget = c.d * T > 0;
       c.B = B; c.T = T; c.I = I; c.confirmedAt = u; c.state = 'confirmed';
       if(c.structureComplete === null) c.structureComplete = u;
       if(!c.reported) { c.reported = true; c.firstSeen = u }
       emit(u, c, 'confirmed');
       if(v.lo[u] < I) end(c, u, 'ambiguous', 'invalidation touched on the breakout bar', true);
-      else if(v.cl[u] >= T) { c.passedAtConfirm = true; end(c, u, 'reached', 'target passed at the breakout', true) }
+      else if(hasTarget && v.cl[u] >= T) { c.passedAtConfirm = true; end(c, u, 'reached', 'target passed at the breakout', true) }
       return;
     }
     if(c.x4 < 0 || v.lo[u] < c.p4) { c.x4 = u; c.p4 = v.lo[u]; c.structureComplete = null }
@@ -271,7 +271,7 @@ function materialize(c: Cand, v: View, n: number, key: (i: number) => string | n
   const lineU = (x: number) => c.p1 + mU * (x - c.x1), lineD = (x: number) => c.p2 + mD * (x - c.x2);
   const confirmed = c.confirmedAt !== null;
   const B = confirmed ? c.B : lineU(ref), I = confirmed ? c.I : Math.min(c.p2, c.p4);
-  const target = confirmed ? c.T : B + targetK * c.P, atrAtRef = num(f.atr[ref]);
+  const target = confirmed ? c.T : B + targetK * c.P, atrAtRef = num(f.atr[ref]), hasTarget = d * target > 0;
   const hk = (k: 'H' | 'L'): 'H' | 'L' => d === 1 ? k : k === 'H' ? 'L' : 'H';
   const anchor = (role: string, index: number, p: number, kind: 'H' | 'L', knownAt: number, provisional = false): Anchor =>
     ({ role, index, key: key(index), price: real(p), kind: hk(kind), knownAt, provisional });
@@ -289,8 +289,8 @@ function materialize(c: Cand, v: View, n: number, key: (i: number) => string | n
   const at = Math.min(last, TERMINALS.has(c.state) ? (c.outcomeAt ?? last) : last);
   const cl = v.cl[at];
   const stage = c.state as Stage;
-  const progress = confirmed && target > B ? (cl - B) / (target - B) : null;
-  const rr = (stage === 'awaiting' || stage === 'confirmed') && target - cl > 0 && cl - I > 0 ? (target - cl) / (cl - I) : null;
+  const progress = confirmed && hasTarget && target > B ? (cl - B) / (target - B) : null;
+  const rr = (stage === 'awaiting' || stage === 'confirmed') && hasTarget && target - cl > 0 && cl - I > 0 ? (target - cl) / (cl - I) : null;
   const pole = (lo: number, hi: number, g: (x: number) => number | null) => { let m: number | null = null; for(let x = lo; x <= hi; x++){ const w = g(x); if(w !== null && (m === null || w > m)) m = w } return m };
   const mean = (lo: number, hi: number, a: ArrayLike<number | null | undefined>) => { let s = 0, k = 0; for(let x = lo; x <= hi; x++){ const w = a[x]; if(typeof w === 'number' && Number.isFinite(w)) { s += w; k++ } } return k ? s / k : null };
   const ratio = (a: number | null, b: number | null) => a !== null && b !== null && b !== 0 ? a / b : null;
@@ -323,16 +323,16 @@ function materialize(c: Cand, v: View, n: number, key: (i: number) => string | n
     adx_pole_end: num(f.adx[c.x1]), rsi_pole_end: num(f.rsi[c.x1]) === null ? null : d === 1 ? f.rsi[c.x1] as number : 100 - (f.rsi[c.x1] as number),
     position_52w: hi52 > lo52 ? (d === 1 ? (v.cl[ref] - lo52) / (hi52 - lo52) : (hi52 + v.cl[ref]) / (hi52 - lo52)) : null,
   };
-  const rc = real(cl), rB = real(B), rT = real(target);
+  const rc = real(cl), rB = real(B), rT = hasTarget ? real(target) : null;
   return {
     id: c.id, type: d === 1 ? 'bullish_flag' : 'bearish_flag', dir: d, scales: c.scales.slice().sort((a, b) => a - b), stage,
     anchors, lines,
     levels: { breakout: rB, target: rT, invalidation: real(I), height: c.P, conditional: !confirmed },
     times: { start: c.xs, firstSeen: c.firstSeen, structureComplete: c.structureComplete, confirmed: c.confirmedAt, outcome: c.outcomeAt },
-    metrics: { close: rc, toBreakout: confirmed ? null : (rB - rc) / rc, toTarget: (rT - rc) / rc, progress, rr,
+    metrics: { close: rc, toBreakout: confirmed ? null : (rB - rc) / rc, toTarget: rT === null ? null : (rT - rc) / rc, progress, rr,
       ageBars: at - (c.confirmedAt ?? c.firstSeen) },
     fingerprint, checks: c.checks, duplicateOf: null,
-    flags: { ...(c.passedAtConfirm ? { targetPassedAtConfirmation: true } : {}), ...(c.deadReason ? { deadReason: c.deadReason } : {}) },
+    flags: { ...(c.passedAtConfirm ? { targetPassedAtConfirmation: true } : {}), ...(hasTarget ? {} : { noTarget: true }), ...(c.deadReason ? { deadReason: c.deadReason } : {}) },
   };
 }
 const TERMINALS = new Set<string>(['reached', 'failed', 'expired', 'ambiguous']);
