@@ -29,9 +29,9 @@ export const BY_ID: Record<string, RegistryIndicator> = Object.fromEntries(REGIS
     generator; the worker re-checks it against the files at start, so a stale artifact cannot run. */
 export const REGISTRY_VERSION: string = REGISTRY.registry_version;
 const BY_KEY: Record<string, RegistryIndicator> = Object.fromEntries(REGISTRY.indicators.map(r => [r.key, r]));
-/** EXEC-ALPHA-SMI-MTF (UD246): the timeframes an indicator's parameters name for it to read (its `reads_timeframe`
+/** EXEC-ALPHA-SMI-MTF (UD250): the timeframes an indicator's parameters name for it to read (its `reads_timeframe`
     parameters, the value given or the default), each once; none for every other indicator. */
-/** EXEC-ALPHA-SMI-MTF (UD246, UD251 A): every timeframe the indicators referenced anywhere in a condition read through
+/** EXEC-ALPHA-SMI-MTF (UD250, UD255 A): every timeframe the indicators referenced anywhere in a condition read through
     their parameters (an indicator condition, or an indicator reference {kind: 'indicator', indicator, params} inside a
     Screener-form test), with its place in the request; the loader loads those bars and the plan's timeframe limit counts
     them (tflimit.ts). */

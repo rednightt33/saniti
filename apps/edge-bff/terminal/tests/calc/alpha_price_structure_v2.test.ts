@@ -1,5 +1,5 @@
 // EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula Alpha Price Structure V2 (I64; the user's Pine v6 "Nic -
-// HH LL V4") against the Pine itself, run on TradingView (UD247 A: tradingview/antm_alpha_2026-12-14.json, IDX:ANTM 1D):
+// HH LL V4") against the Pine itself, run on TradingView (UD251 A: tradingview/antm_alpha_2026-12-14.json, IDX:ANTM 1D):
 // the SMI (with the Pine's numerator EMA called only where the denominator is not 0), the last swing levels, the
 // developing swing, its state and the events. Plus One Signal per Swing Level, the Terminal's labels (a drawing, never an
 // output), the SMI's 0 where the denominator is 0 or missing, and causality.

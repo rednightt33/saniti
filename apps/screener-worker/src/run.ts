@@ -704,7 +704,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
     if (c) touch(k, c);
     return c;
   };
-  /* EXEC-ALPHA-SMI-MTF (UD246): a series whose formula reads other timeframes (its reference names them through an
+  /* EXEC-ALPHA-SMI-MTF (UD250): a series whose formula reads other timeframes (its reference names them through an
      indicator's parameters) is computed on a Calc that holds them (core Calc withFrames): the snapshot's daily view and
      the frames this task loaded (definitionTimeframes), each as its own dates and bars; its cache key holds the data
      version of every timeframe it reads, so it is never another data's entry, and it is never pinned (snapshot.ts) */

@@ -9019,12 +9019,12 @@ in its staleness check.
   history-class test, the look-ahead gate, the browser check).
 - **Lesson for new data:** a ported `hline(input)` is a guide of its parameter (`guideParams`), never an output.
 
-### M704 — CI red on the session branch `8f716711` (screener-worker job): a line pointer of SCREENER_ONBOARDING.md after UD248 A added lines to the Screener generator (found 2026-12-14; fixed in `810eb22e`, on the branch, not deployed, tested by its author only)
+### M706 — CI red on the session branch `8f716711` (screener-worker job): a line pointer of SCREENER_ONBOARDING.md after UD252 A added lines to the Screener generator (found 2026-12-14; fixed in `810eb22e`, on the branch, not deployed, tested by its author only; numbered M704 until the merge of `main` `80f1289a` on 2026-12-14)
 
 - **Symptom:** run 49282705268, job 151629363484 (`apps/screener-worker/tests/onboarding_pointers.test.ts`):
   "SCREENER_ONBOARDING.md:180 `build-screener-registry.mjs:1267`: `basisReads` is not on the first cited line (it is
   on line ... 1279)".
-- **Verified cause:** UD248 A (`22d6290e`) added 12 lines above `basisReads` in `build-screener-registry.mjs` (the
+- **Verified cause:** UD252 A (`22d6290e`) added 12 lines above `basisReads` in `build-screener-registry.mjs` (the
   `PROBE.level_shift` comment and `levelShift`); the guide cites that function by line. The suites run before the push
   were the Screener page's, the backtest-worker's and the record tests, not the screener-worker's, which holds the
   pointer test.
@@ -9043,7 +9043,7 @@ in its staleness check.
   no red CI run).
 - **Status:** fixed on the branch, not deployed, tested by its author only.
 
-### M703 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9` and M701 until the merge of `main` `01c011ad`, both on 2026-12-14)
+### M705 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9`, M701 until the merge of `main` `01c011ad` and M703 until the merge of `main` `80f1289a`, all on 2026-12-14)
 
 - **Symptom:** the flat-price test of the new formula (`terminal/tests/calc/alpha_stochastic.test.ts`): 300 sessions at
   1500 gave WT1 -68.09 from bar 97, `in_os` 1, colour red, instead of no value.
@@ -9062,7 +9062,7 @@ in its staleness check.
   fixture).
 - **Lesson for new data:** a ported formula is also run on a flat series and on a series flat from its start; an EMA
   of a constant must stay that constant before a difference from it is divided.
-### M702 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; I65 used 0/1 flags in `79210947`; the rule loosened by UD248 A in `22d6290e`, on the branch, not deployed, tested by its author only; numbered M678 and UD237 until the merge of `main` `f31f9da9` on 2026-12-14)
+### M704 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; I65 used 0/1 flags in `79210947`; the rule loosened by UD252 A in `22d6290e`, on the branch, not deployed, tested by its author only; numbered M678 and UD237 until the merge of `main` `f31f9da9`, M702 and UD248 until the merge of `main` `80f1289a`, both on 2026-12-14)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` stopped on the new overlay: "overlay I65.upper: state_level
   needs a level comparable with a bar field (the scaling probe finds price_change)".
@@ -9076,7 +9076,7 @@ in its staleness check.
 - **Solution so far (`79210947`, in the lab commit of EXEC-ALPHA-STOCHASTIC):** I65 keeps its bands as lines and
   gives the Pine's alerts as 0/1 outputs computed with its own parameters (`above_upper`, `below_lower`, `outside`,
   leaving and back inside), the pattern of Alpha Volatile (I54). The generator is unchanged.
-- **Solution of the class (`22d6290e`, the user 2026-12-14: "longgarkan", UD248 A, asked as UD237):** `unitProbe`
+- **Solution of the class (`22d6290e`, the user 2026-12-14: "longgarkan", UD252 A, asked as UD237):** `unitProbe`
   also takes as a price level comparable with the close an output that scales with the prices and moves with a shift by
   one constant factor inside `PROBE.level_shift` (0.5 to 2), the factor the median of (shifted - base) / shift and every
   compared bar agreeing with it (`levelShift`). A dry run of the new rule over every registry indicator before the build

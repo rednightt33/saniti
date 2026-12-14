@@ -1,5 +1,5 @@
 // EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula Alpha ATR Score (I66; the user's Pine v6 "Nic - ATR Score
-// (All Alert States)") against the Pine itself, run on TradingView (UD247 A: tradingview/antm_alpha_2026-12-14.json,
+// (All Alert States)") against the Pine itself, run on TradingView (UD251 A: tradingview/antm_alpha_2026-12-14.json,
 // IDX:ANTM 1D): the score, ATR / close and the alerts with the user's per-direction additions. Plus the user's "2B"
 // (no score until the lookback is full), a score worked by hand, flat prices and causality.
 import { describe, expect, it } from 'vitest';

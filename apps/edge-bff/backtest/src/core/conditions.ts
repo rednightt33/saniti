@@ -110,7 +110,7 @@ export class Calc {
     if (!o) { const tfs = readsTimeframes(key, params); o = F[key](tfs.length ? this.withFrames(tfs) : this.bars, params); this.memo.set(id, o) }
     return o;
   }
-  /** EXEC-ALPHA-SMI-MTF (UD246, UD249 A, UD250 A): the bars of a formula that reads other timeframes, with `mtf`
+  /** EXEC-ALPHA-SMI-MTF (UD250, UD253 A, UD254 A): the bars of a formula that reads other timeframes, with `mtf`
       (terminal calc/mtf.ts): this Calc's timeframe, when each bar's close is known and each named timeframe's bars, from
       the frames the run loaded (frames.ts; a timeframe not loaded or not published has none and gives no value). A Calc
       without frames is daily, its closes known after each session. The formula puts each value on these bars as of their

@@ -1,10 +1,10 @@
-/* EXEC-ALPHA-SMI-MTF F0 (UD246; the user 2026-12-14: "249 A / 250 A / 251 A"): the inputs of a technical indicator that
+/* EXEC-ALPHA-SMI-MTF F0 (UD250; the user 2026-12-14: "249 A / 250 A / 251 A"): the inputs of a technical indicator that
    reads other timeframes of its own ticker (Alpha SMI Multitimeframe, the Pine's request.security with lookahead off),
    and the one rule that puts a timeframe's values on the chart's bars. The rule is the Backtest's (backtest/src/core
    timekey.ts and frames.ts, EXEC-MULTI-TIMEFRAME F0): a value is known at its bar's close (an intraday bar at its open
    plus its length, held to its session's end; a daily bar at its session's end), and a chart bar reads the last bar of
-   the timeframe known by its own close. So a higher timeframe's bar is read from its nominal close (UD183, UD250 A), and
-   a lower timeframe gives the last of its bars inside the chart bar (on a daily bar, the day's last 1h bar; UD249 A).
+   the timeframe known by its own close. So a higher timeframe's bar is read from its nominal close (UD183, UD254 A), and
+   a lower timeframe gives the last of its bars inside the chart bar (on a daily bar, the day's last 1h bar; UD253 A).
    Written here because the Terminal cannot import the Backtest core (one direction: the core imports this folder);
    backtest-worker tests/mtf_align.test.ts holds this module equal to frames.ts alignIndex and knownKeys. Pure module. */
 

@@ -1387,8 +1387,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M702` | Screener unit probe: a price level times a constant (percent band) is a price level (UD248 A) | `22d6290e` | branch | M702 | 0 |
-| `errors/M704` | SCREENER_ONBOARDING.md line pointer to basisReads after UD248 A | `810eb22e`, `77301e41` | branch | M704 | 0 |
+| `errors/M704` | Screener unit probe: a price level times a constant (percent band) is a price level (UD252 A) | `22d6290e` | branch | M704 | 0 |
+| `errors/M706` | SCREENER_ONBOARDING.md line pointer to basisReads after UD252 A | `810eb22e`, `77301e41` | branch | M706 | 0 |
 
 ## Hitungan per status
 

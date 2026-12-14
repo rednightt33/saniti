@@ -1240,7 +1240,7 @@ revisited when the real-time door is opened).
 Daily runs give what they gave before to the byte (`verification/backtest/golden_daily`, ten requests and their full
 results, `origin/main` against the branch).
 
-### 14.9 EXEC-ALPHA-SMI-MTF (2026-12-14): a formula that reads other timeframes (UD246, UD249 A, UD250 A, UD251 A)
+### 14.9 EXEC-ALPHA-SMI-MTF (2026-12-14): a formula that reads other timeframes (UD250, UD253 A, UD254 A, UD255 A)
 
 - An indicator parameter with `reads_timeframe: true` in `indRegistry.json` (carried into `backtest-registry.json` by
   `build-registry.mjs`) names a timeframe whose bars the formula reads (Alpha SMI Multitimeframe I67: `tf1`-`tf3`,
@@ -1249,11 +1249,11 @@ results, `origin/main` against the branch).
 - Such a formula receives `bars.mtf` (terminal `calc/mtf.ts` `MtfInput`): the Calc's timeframe, the key each of its bars'
   close is known at and the bars of each named timeframe (`Calc.withFrames`, from `meta.frames` in an intraday run or
   `meta.readFrames` in a daily run; `readFrames` never marks a run intraday). The formula puts a value on a bar as of
-  that bar's close by the rule of `frames.ts` (a higher timeframe from its nominal close, UD183 and UD250 A; a lower one
-  gives its last bar inside the bar, UD249 A); `backtest-worker/tests/mtf_align.test.ts` holds `calc/mtf.ts` equal to
+  that bar's close by the rule of `frames.ts` (a higher timeframe from its nominal close, UD183 and UD254 A; a lower one
+  gives its last bar inside the bar, UD253 A); `backtest-worker/tests/mtf_align.test.ts` holds `calc/mtf.ts` equal to
   `frames.ts` and `timekey.ts`. A timeframe not loaded or not published gives no value.
 - The worker loads those timeframes for any run, a daily one included (`validate.ts` `timeframesOf` → `checked.frames`,
   `run.ts` `groupsOf` and `marketOf`, `engine.ts` `tickerCalc` builds `readFrames`), requires an intraday one in the
-  plan (`timeframe` item) and counts each in `max_timeframes` at the parameter's place (UD251 A).
+  plan (`timeframe` item) and counts each in `max_timeframes` at the parameter's place (UD255 A).
 - The look-ahead gate runs such a formula with stand-in frames derived from the bars it is given (`calc/mtf.ts`
   `probeMtf`): cut at t, the frames are cut at t too.

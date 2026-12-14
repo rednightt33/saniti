@@ -1,4 +1,4 @@
-/* EXEC-ALPHA-SMI-MTF F1 (UD246): Alpha SMI Multitimeframe (I67, lab) in the lab build of the Terminal on serve.mjs's
+/* EXEC-ALPHA-SMI-MTF F1 (UD250): Alpha SMI Multitimeframe (I67, lab) in the lab build of the Terminal on serve.mjs's
    stand-in, with TradingView's ANTM 1h and 4h bars of the parity fixture (apps/edge-bff/terminal/tests/calc/tradingview/
    antm_smi_mtf_2026-12-14.json; the daily rows are those bars per session). Checked in the browser:
      - on the daily chart the indicator loads the 1h and 4h bars it reads (two /bundle asks with those timeframes) and,

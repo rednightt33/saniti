@@ -17078,13 +17078,13 @@ Order of the services (CONTRACT 17, rollback floors):
   | SW5 | (answered 2026-12-13: "SW5 1": the Sector windows only for now) Legend spotlight (C16): the Sector windows only now, or every EDGE legend (shared/legend.ts) now | 2026-12-13 with context | the legend standard's reach | before the Sector windows build |
   | SW6 | (answered 2026-12-13: "Sw6 2": one beta deploy when all are built; the go for the build given 2026-12-13: "Boleh") Sector windows: deploy to the beta per tab group, or once when all are built; and the go for the build | 2026-12-13 with context | the build | now |
   | SW7 | (answered 2026-12-13: "A - jalankan": a window opens on its card's Custom range; built the same day) Sector windows and a card's Custom range. What it is: the earlier decision UD83-UD84 (check v11 V11) made the windows of Relative return, Stretched pairs and Advancers and decliners open on their card's Custom range; the final mockups' rails (SW decisions, "Boleh") hold presets only, and the new windows open on the card's preset (a date chart's zoom covers any range). Options: (A) a window opens on its card's Custom range when the card is on one (the range as the chart's view, or a "Custom" choice in a table window's rail), for every card with a Custom range; (B) the windows keep the mockups' presets only and the window part of check v11 V11 is retired | 2026-12-13 with context | the window part of check v11 V11 (it fails until answered); nothing else of the build | before the beta deploy of EXEC-SECTOR-WINDOWS |
-  | UD246 | (started 2026-12-14 at the user's word: "sync branch ini dengan main dulu, dan mulai kerjakan UD235 di branch"; the trigger met: the Terminal multi-chart is on the beta as lab since 2026-12-14, EXEC-TERMINAL-MULTICHART) (deferred by the user 2026-12-14: "we'll go with A ... nanti sekalian saja setelah pekerjaan itu deploy baru we work on multitimeframe smi") EXEC-ALPHA-STOCHASTIC indicator 4, Alpha SMI Multitimeframe (Pine "Nic - SMI V4 (Custom Timeframe)", option B: one indicator reading three timeframes in the Terminal, the Screener and the Backtest; no Weekly and Monthly). Trigger: the Terminal's 4-window multi chart is deployed; then its plan (PLAN.md ALPHA-SMI-MTF) is written and asked | 2026-12-14 with context | Alpha SMI Multitimeframe | when the multi chart is deployed |
-  | UD247 | (answered 2026-12-14: "UD236 - BOLEH": option A) EXEC-ALPHA-STOCHASTIC: the reference of the formula tests. (A) besides hand-computed values, run the user's four Pine scripts on TradingView through the session's TradingView connector on a few tickers and compare the values bar by bar (the scripts go to the user's own TradingView account); (B) hand-computed values and a second independent implementation only, as EXEC-ALPHA-INDICATORS did | 2026-12-14 with context | step 5 of the plan | before the build |
-  | UD248 | (answered 2026-12-14: "longgarkan": option A; asked as UD237) ERRORS M702: the Screener generator's unit probe takes an output as a price level (the close-vs-level forms, value_pct_distance, compare lag) only when it moves exactly with a shift of the prices; a level that is a multiple of a price level (I65's percent band, an SMA x 1.05 stop, an envelope) is classed price_change and refused. (A) the probe also takes as a level an output that scales with the prices and moves with a shift by a constant positive factor (every registry indicator is re-probed; the outputs it reclassifies are listed before any build); (B) keep the rule, each such indicator exposes 0/1 flags (as I65 does now) | 2026-12-14 with context | close-vs-level forms on percent bands | before the next indicator with a percent level, or I65's release |
-  | UD249 | (answered 2026-12-14: "249 A": option A) EXEC-ALPHA-SMI-MTF: a timeframe of Alpha SMI Multitimeframe lower than the chart's (SMI 1h on a daily chart, screen or run). (A) as the Pine: the value of the last lower-timeframe bar inside the chart bar (on a daily bar, the day's last 1h bar), known at the bar's close; (B) only timeframes equal to or higher than the chart's, a lower one left empty | 2026-12-14 with context | F0 alignment | before F0 |
-  | UD250 | (answered 2026-12-14: "250 A": option A) EXEC-ALPHA-SMI-MTF: when a higher-timeframe bar becomes known on an intraday chart or run. (A) the system's rule UD183 everywhere: at its nominal close (a morning 4h bar from 13:00 on a 1h chart); (B) as the Pine: when its last constituent bar closes (the same 4h bar from the 11:00 1h bar); only intraday charts and runs differ | 2026-12-14 with context | F0 alignment | before F0 |
-  | UD251 | (answered 2026-12-14: "251 A": option A) EXEC-ALPHA-SMI-MTF: the plan limit on timeframes per screen or backtest (`max_timeframes`, tflimit.ts). (A) the indicator's timeframes count like conditions' (they load the same data); (B) they do not count | 2026-12-14 with context | F2, F3 | before F2 |
-  | UD252 | (answered 2026-12-14: "252 B once semua done": option B) EXEC-ALPHA-SMI-MTF: beta deploys. (A) one per phase (Terminal first, then Backtest, then Screener), each with its own confirmation; (B) one deploy when all phases are built | 2026-12-14 with context | the first beta deploy | before F1 ends |
+  | UD250 | (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD246) (started 2026-12-14 at the user's word: "sync branch ini dengan main dulu, dan mulai kerjakan UD235 di branch"; the trigger met: the Terminal multi-chart is on the beta as lab since 2026-12-14, EXEC-TERMINAL-MULTICHART) (deferred by the user 2026-12-14: "we'll go with A ... nanti sekalian saja setelah pekerjaan itu deploy baru we work on multitimeframe smi") EXEC-ALPHA-STOCHASTIC indicator 4, Alpha SMI Multitimeframe (Pine "Nic - SMI V4 (Custom Timeframe)", option B: one indicator reading three timeframes in the Terminal, the Screener and the Backtest; no Weekly and Monthly). Trigger: the Terminal's 4-window multi chart is deployed; then its plan (PLAN.md ALPHA-SMI-MTF) is written and asked | 2026-12-14 with context | Alpha SMI Multitimeframe | when the multi chart is deployed |
+  | UD251 | (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD247) (answered 2026-12-14: "UD236 - BOLEH": option A) EXEC-ALPHA-STOCHASTIC: the reference of the formula tests. (A) besides hand-computed values, run the user's four Pine scripts on TradingView through the session's TradingView connector on a few tickers and compare the values bar by bar (the scripts go to the user's own TradingView account); (B) hand-computed values and a second independent implementation only, as EXEC-ALPHA-INDICATORS did | 2026-12-14 with context | step 5 of the plan | before the build |
+  | UD252 | (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD248) (answered 2026-12-14: "longgarkan": option A; asked as UD237) ERRORS M704: the Screener generator's unit probe takes an output as a price level (the close-vs-level forms, value_pct_distance, compare lag) only when it moves exactly with a shift of the prices; a level that is a multiple of a price level (I65's percent band, an SMA x 1.05 stop, an envelope) is classed price_change and refused. (A) the probe also takes as a level an output that scales with the prices and moves with a shift by a constant positive factor (every registry indicator is re-probed; the outputs it reclassifies are listed before any build); (B) keep the rule, each such indicator exposes 0/1 flags (as I65 does now) | 2026-12-14 with context | close-vs-level forms on percent bands | before the next indicator with a percent level, or I65's release |
+  | UD253 | (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD249) (answered 2026-12-14: "249 A": option A) EXEC-ALPHA-SMI-MTF: a timeframe of Alpha SMI Multitimeframe lower than the chart's (SMI 1h on a daily chart, screen or run). (A) as the Pine: the value of the last lower-timeframe bar inside the chart bar (on a daily bar, the day's last 1h bar), known at the bar's close; (B) only timeframes equal to or higher than the chart's, a lower one left empty | 2026-12-14 with context | F0 alignment | before F0 |
+  | UD254 | (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD250) (answered 2026-12-14: "250 A": option A) EXEC-ALPHA-SMI-MTF: when a higher-timeframe bar becomes known on an intraday chart or run. (A) the system's rule UD183 everywhere: at its nominal close (a morning 4h bar from 13:00 on a 1h chart); (B) as the Pine: when its last constituent bar closes (the same 4h bar from the 11:00 1h bar); only intraday charts and runs differ | 2026-12-14 with context | F0 alignment | before F0 |
+  | UD255 | (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD251) (answered 2026-12-14: "251 A": option A) EXEC-ALPHA-SMI-MTF: the plan limit on timeframes per screen or backtest (`max_timeframes`, tflimit.ts). (A) the indicator's timeframes count like conditions' (they load the same data); (B) they do not count | 2026-12-14 with context | F2, F3 | before F2 |
+  | UD256 | (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD252) (answered 2026-12-14: "252 B once semua done": option B) EXEC-ALPHA-SMI-MTF: beta deploys. (A) one per phase (Terminal first, then Backtest, then Screener), each with its own confirmation; (B) one deploy when all phases are built | 2026-12-14 with context | the first beta deploy | before F1 ends |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -21816,9 +21816,9 @@ postgres-memory-cron; (3) broker-pnl-worker: a 1 GB volume at `/cache`, `BROKER_
 
 **Nomor keputusan dan ERRORS diganti (2026-12-14, saat `main` `f31f9da9` digabung ke cabang):** register di `main` sudah
 memakai UD235-UD245 (Terminal multi-chart, Sector windows) dan ERRORS M677-M700 (EXEC-MCAP dan lainnya). Di dokumen ini
-nomor eksekusi ini kini: UD235 = UD246 (Alpha SMI Multitimeframe), UD236 = UD247 (pembanding TradingView), UD237 =
-UD248 (level persen di Screener); M677 = M703 (harga datar Alpha Stochastic; M701 sampai merge `main` `01c011ad`, yang memakai M701), M678 = M702 (level persen). Kata-kata user
-yang dikutip tetap memakai nomor lama (mis. "UD236 - BOLEH" = UD247 A); pesan commit `79210947` dan `e2e47da0` memakai
+nomor eksekusi ini kini: UD235 = UD250 (Alpha SMI Multitimeframe), UD236 = UD251 (pembanding TradingView), UD237 =
+UD252 (level persen di Screener); M677 = M705 (harga datar Alpha Stochastic; M701 sampai merge `main` `01c011ad`, yang memakai M701), M678 = M704 (level persen). Kata-kata user
+yang dikutip tetap memakai nomor lama (mis. "UD236 - BOLEH" = UD251 A); pesan commit `79210947` dan `e2e47da0` memakai
 nomor lama.
 
 **Permintaan user 2026-12-14 (verbatim):**
@@ -21904,7 +21904,7 @@ Backtest); rinciannya ditulis sebagai rencana tersendiri dan diajukan ke user se
 **Indikator 4, ditunda (2026-12-14):** jawaban user: "Weekyly dan monthly tidak usah ada - we'll go with A karna saat
 ini sedang di build terminal bisa ada 4 window multi chart, nanti sekalian saja setelah pekerjaan itu deploy baru we work
 on multitimeframe smi." Alpha SMI Multitimeframe keluar dari batch ini, tanpa Weekly dan Monthly; pemicunya deploy
-Terminal multi chart 4 jendela (PLAN.md ALPHA-SMI-MTF, register UD246).
+Terminal multi chart 4 jendela (PLAN.md ALPHA-SMI-MTF, register UD250).
 
 **Indikator 5 (id I66 bila tetap id bebas berikutnya saat dibangun):** Alpha ATR Score, panel. Permintaan: Pine "Nic -
 ATR Score (All Alert States)". Jawaban 2026-12-14: "2B" (kosong sampai Lookback sesi rasio ATR tersedia), "OK" (nama
@@ -22009,7 +22009,7 @@ belum ada.
 5. Tes rumus `terminal/tests/calc/<key>.test.ts` per indikator: nilai hitung tangan di deret kecil, bar valid
    pertama, nilai kosong, deret datar dan pendek, parameter di batas, dan titik khas Pine: I63 warna dan cross dua
    arah; I64 SMI 0 saat pemanasan, satu sinyal per level, penjangkaran mundur; I65 keluar dan kembali masuk pita; I66
-   kosong sampai Lookback penuh dan arah skor. Plus pembanding Pine (UD247).
+   kosong sampai Lookback penuh dan arah skor. Plus pembanding Pine (UD251).
 6. Gerbang look-ahead (`apps/backtest-worker/tests/lookahead.test.ts`) memuat keempatnya dari registry tanpa tes baru
    (data dipotong di t); tidak ada tes yang dilewati.
 7. Tripwire (Part A, ERRORS M553): `--record-release --ids I63,I64,I65,I66`, `--record-core`, `--record` dengan kata-kata
@@ -22035,16 +22035,16 @@ Screener tidak mengubah hasil (diminta user); perbedaan data TradingView dan dat
 pembanding Pine berbeda di bar tertentu: dibandingkan hanya di bar dengan OHLC yang sama.
 
 **Belum termasuk:** Part B (ke live, atas permintaan user), rujukan rumus AI (Part B langkah 6), Alpha SMI
-Multitimeframe (UD246).
+Multitimeframe (UD250).
 
 **Go user 2026-12-14 (verbatim):** "1-4 dan dulu. Might need to sync with latest main before step 5, wait for my
 confirmations. UD236 - BOLEH". Artinya: langkah ringkasan 1-4 yang dilaporkan ke user (rumus dan gambar Terminal;
 pendaftaran di Screener dan Backtest; tes rumus; gerbang look-ahead) dikerjakan di cabang sesi, commit lokal; push dan
-CI (langkah 5) menunggu konfirmasi user, dan cabang disinkronkan dengan `main` terbaru dulu. UD247: A (pembanding Pine
+CI (langkah 5) menunggu konfirmasi user, dan cabang disinkronkan dengan `main` terbaru dulu. UD251: A (pembanding Pine
 lewat konektor TradingView sesi ini, ditambah hitungan tangan).
 
 **Temuan saat membangun langkah 1-4 (2026-12-14, diperiksa pada kode dan pada TradingView):**
-1. **Pembanding TradingView (UD247 A).** Keempat Pine user dijalankan di TradingView (IDX:ANTM 1D, konektor sesi; Pine
+1. **Pembanding TradingView (UD251 A).** Keempat Pine user dijalankan di TradingView (IDX:ANTM 1D, konektor sesi; Pine
    user ditambah plot untuk membaca kondisi alert) dan rumus lab dijalankan pada 650 bar TradingView yang sama; 99 bar
    tertutup terakhir dibandingkan: I63 WT1/WT2 selisih maks 2,35e-7 (sisa pemanasan dari awal 650 bar), warna dan semua
    19 kondisi sama persis (bawaan, dan OB 30 / OS -35 di mana setiap kondisi muncul); I64 SMI 2,5e-14, level swing,
@@ -22055,15 +22055,15 @@ lewat konektor TradingView sesi ini, ditambah hitungan tangan).
    denominator : 0.0` memanggil EMA pembilang hanya di bar yang penyebutnya bukan 0 (TradingView memberi peringatan).
    Diport persis (`smiV2`): EMA pembilang bergerak dan mulai hanya pada bar itu. Tanpa ini SMI berbeda di awal data dan
    pada saham yang rentang 14 sesinya persis 0.
-3. **I63: harga datar memberi angka palsu (ERRORS M703).** Dengan bentuk EMA α·x + (1−α)·EMA, EMA harga konstan bergeser
+3. **I63: harga datar memberi angka palsu (ERRORS M705).** Dengan bentuk EMA α·x + (1−α)·EMA, EMA harga konstan bergeser
    oleh pembulatan (2e-13), sehingga WT1 = rasio dua sisa pembulatan terbaca ±68 pada saham yang tidak ditransaksikan.
    EMA Alpha Stochastic kini EMA + α·(x − EMA) (sama hingga pembulatan, tepat pada deret datar): harga datar memberi
    kosong, sesuai asumsi yang diterima user. Pembanding TradingView tetap sama persis. Pindai semua indikator registry
    pada harga datar: tidak ada lagi yang terkena.
-4. **I65: pita persen tidak dianggap "level harga" oleh Screener (ERRORS M702, UD248).** Generator Screener menerima
+4. **I65: pita persen tidak dianggap "level harga" oleh Screener (ERRORS M704, UD252).** Generator Screener menerima
    bentuk close-vs-level hanya untuk keluaran yang bergeser persis sebesar pergeseran harga; pita SMA × (1 ± %) bergeser
    (1 ± %) kali. Pita atas dan bawah tetap digambar; kondisi "di atas pita atas" dan "di bawah pita bawah" menjadi
-   keluaran 0/1 (`above_upper`, `below_lower`, pola I54). Celah umumnya ditanyakan ke user (UD248).
+   keluaran 0/1 (`above_upper`, `below_lower`, pola I54). Celah umumnya ditanyakan ke user (UD252).
 5. **Peringatan `or` malas Pine v6 di skrip user** (I63 alert "WT1 Cross OB or OS" dan "Cross Above OB or Below OS",
    I66 "Cross Any Band"): panggilan `ta.cross` kedua tidak dijalankan pada bar yang bagian pertamanya benar. Keluaran
    kita memakai definisi tanpa celah itu; beda hanya bila garis menembus kedua level pada dua bar berturutan, dan pada
@@ -22072,12 +22072,12 @@ lewat konektor TradingView sesi ini, ditambah hitungan tangan).
    keluaran); warna garis level bisa diubah di tab Style.
 
 **Keputusan user 2026-12-14, sesudah langkah 1-4 (verbatim):** "longgarkan. sync branch ini dengan main dulu, dan mulai
-kerjakan UD235 di branch". Artinya: UD248 (diajukan sebagai UD237) = A, aturan level harga Screener dilonggarkan untuk
+kerjakan UD235 di branch". Artinya: UD252 (diajukan sebagai UD237) = A, aturan level harga Screener dilonggarkan untuk
 level kelipatan harga (semua indikator registry diprobe ulang dan keluaran yang berubah kelasnya dilaporkan); cabang
-digabung dengan `main` `f31f9da9` (merge `f4a361bc`); UD246 (Alpha SMI Multitimeframe, diajukan sebagai UD235) dimulai
+digabung dengan `main` `f31f9da9` (merge `f4a361bc`); UD250 (Alpha SMI Multitimeframe, diajukan sebagai UD235) dimulai
 di cabang: rencana dan pertanyaannya ditulis dulu (PLAN.md ALPHA-SMI-MTF), lalu dibangun.
 
-**UD248 A dibangun (2026-12-14, cabang sesi; ERRORS M702):** `unitProbe` (generator Screener) menerima sebagai level
+**UD252 A dibangun (2026-12-14, cabang sesi; ERRORS M704):** `unitProbe` (generator Screener) menerima sebagai level
 harga keluaran yang ikut skala harga dan bergeser oleh satu faktor tetap dari pergeseran harga di `PROBE.level_shift`
 (0,5 sampai 2). Uji kering sebelum dibangun atas semua indikator registry: hanya dua keluaran berubah kelas, `upper`
 (faktor 1,01) dan `lower` (0,99) dari I65; I01-I64 dan I66 tidak berubah. Pita I65 kini punya bentuk close-vs-level
@@ -22096,12 +22096,12 @@ LEVEL_LINES: level swing I64 dan SMA I65). RECHECK.md: empat baris `to_check`
 (`feature/alpha-stochastic-I63`, `feature/alpha-price-structure-v2-I64`, `feature/alpha-sma-band-I65`,
 `feature/alpha-atr-score-I66`). Berikutnya (menunggu konfirmasi user): sinkron `main`, push dan baca CI (langkah 5),
 lalu deploy beta dengan konfirmasi (langkah 6 rencana: backtest-worker lalu `main`).
-## EXEC-ALPHA-SMI-MTF — indikator Alpha SMI Multitimeframe: satu indikator membaca tiga timeframe di Terminal, Screener dan Backtest (UD246; dimulai 2026-12-14, rencana dijawab, F0-F3 dibangun di cabang)
+## EXEC-ALPHA-SMI-MTF — indikator Alpha SMI Multitimeframe: satu indikator membaca tiga timeframe di Terminal, Screener dan Backtest (UD250; dimulai 2026-12-14, rencana dijawab, F0-F3 dibangun di cabang)
 
 **Keputusan user (verbatim):** "Opsi B" dan "Alpha SMI Multitimeframe" (2026-12-14, EXEC-ALPHA-STOCHASTIC indikator 4);
 "Weekyly dan monthly tidak usah ada - we'll go with A karna saat ini sedang di build terminal bisa ada 4 window multi
 chart, nanti sekalian saja setelah pekerjaan itu deploy baru we work on multitimeframe smi."; lalu "sync branch ini
-dengan main dulu, dan mulai kerjakan UD235 di branch" (2026-12-14; UD235 = UD246). Multi chart Terminal ada di beta
+dengan main dulu, dan mulai kerjakan UD235 di branch" (2026-12-14; UD235 = UD250). Multi chart Terminal ada di beta
 sebagai lab sejak 2026-12-14 (EXEC-TERMINAL-MULTICHART).
 
 **Yang di-port:** Pine "Nic - SMI V4 (Custom Timeframe)": SMI (%K 10, %D 3, EMA 3; 200 x EMA(EMA(close - mid, D), D)
@@ -22130,19 +22130,19 @@ luar, ketiganya OB / OS / di luar, SMI +1 memotong SMI +2 dengan keduanya di ata
 - **F0 — inti bersama.** Jenis parameter baru `timeframe` di registry (tf1, tf2, tf3; pilihan 5m, 15m, 1h, 4h,
   harian); kontrak rumus multi-timeframe: rumus menerima `frames` (bar per timeframe yang diminta parameternya) di
   samping bar chart; satu modul penyelaras bersama Terminal, Backtest dan Screener (nilai timeframe lain pada bar
-  chart t: bar terakhir yang sudah selesai saat bar t tutup; timeframe lebih rendah sesuai UD249); rumusnya
+  chart t: bar terakhir yang sudah selesai saat bar t tutup; timeframe lebih rendah sesuai UD253); rumusnya
   (`smiV2` per timeframe, EMA, 20 alert sebagai keluaran 0/1 ditambah arah per cross seperti jawaban "3 B" untuk
-  Alpha Stochastic); tes rumus dan pembanding Pine di TradingView pada chart harian dan 1h (cara UD247 A).
+  Alpha Stochastic); tes rumus dan pembanding Pine di TradingView pada chart harian dan 1h (cara UD251 A).
 - **F1 — Terminal.** Pemuat bar timeframe lain untuk ticker yang sama (`/bundle` dengan timeframe, cache per ticker
   dan timeframe), hitung ulang saat bar tiba (seperti indikator Flow), tiga garis SMI dan garis EMA-nya (40 %),
   gradasi OB/OS, garis level; timeframe yang tidak ada untuk saham itu: garis kosong dengan keterangan di legend.
 - **F2 — Backtest.** Validasi dan pemuatan bar untuk timeframe yang disebut parameter indikator (termasuk run harian
-  yang membaca intraday), `Calc` meneruskan `frames` ke rumus, batas timeframe per plan (UD251), gerbang look-ahead
+  yang membaca intraday), `Calc` meneruskan `frames` ke rumus, batas timeframe per plan (UD255), gerbang look-ahead
   dengan fixture 5m dan 15m dan kasus indikator multi-timeframe.
 - **F3 — Screener.** Frame untuk timeframe parameter indikator pada screen harian dan intraday, probe generator untuk
   rumus multi-timeframe (fixture sintetis multi-timeframe), registry dan overlay (20 alert dan arahnya, "dalam N sesi",
   "pernah" dan "terus-menerus"), memori worker diukur (±75 MB per frame, paling banyak 3 frame).
-- **Catatan setiap fase:** tripwire, RECHECK, ERRORS, changelog; deploy beta sesuai UD252.
+- **Catatan setiap fase:** tripwire, RECHECK, ERRORS, changelog; deploy beta sesuai UD256.
 
 **F0 selesai di cabang (2026-12-14):** `terminal/src/calc/mtf.ts` (penyelaras: aturan `timekey.ts`/`frames.ts`, tes
 `apps/backtest-worker/tests/mtf_align.test.ts` membuktikan sama pada 75 pasangan timeframe), `alphaSmiMtf` dan
@@ -22151,8 +22151,8 @@ generator registry Backtest menolak kunci DEFAULTS tanpa baris). Pembanding Pine
 TradingView sendiri; fixture `terminal/tests/calc/tradingview/antm_smi_mtf_2026-12-14.json`): chart harian 40 bar
 tertutup, SMI 1h, 4h, harian dan EMA-nya selisih <= 5e-11, 14 bit alert sama persis; chart 1h 60 bar, SMI 4h dan harian
 sama persis pada setiap jam (hanya bar terakhir berbeda: candle harian hari itu masih berjalan saat diambil). Perbedaan
-UD250 (istirahat siang) tidak muncul pada ANTM di jendela itu. Tes `alpha_smi_mtf.test.ts` (7): kedua chart, UD249 A,
-UD250 A, timeframe yang tidak ada, tanpa input, kausalitas.
+UD254 (istirahat siang) tidak muncul pada ANTM di jendela itu. Tes `alpha_smi_mtf.test.ts` (7): kedua chart, UD253 A,
+UD254 A, timeframe yang tidak ada, tanpa input, kausalitas.
 
 **F1 (plumbing Terminal) di cabang (2026-12-14, `0d5b8578`):** `data/live.ts` `frameRows` memuat bar satu timeframe
 ticker (baris harian atau bar intraday lewat job yang sama dan cache file browser; 12 terakhir disimpan);
@@ -22166,7 +22166,7 @@ Live feed: hanya timeframe chart yang bergerak live; frame lain tetap dari file 
 2. `core/conditions.ts` `Calc.out`: rumus yang membaca timeframe mendapat `bars.mtf` dari `meta.frames` (Frames
    ditambah `ends`), di run harian dan intraday.
 3. Backtest worker: `validate.ts` `timeframesOf` menambah timeframe parameter indikator (kondisi `indicator` dan
-   rujukan dalam grammar), dihitung dalam `max_timeframes` (UD251 A, `tflimit.ts`); `run.ts` `groupsOf` dan `marketOf`
+   rujukan dalam grammar), dihitung dalam `max_timeframes` (UD255 A, `tflimit.ts`); `run.ts` `groupsOf` dan `marketOf`
    memuat frame juga untuk run harian; `engine.ts` `tickerCalc` membuat `frameSet` untuk run harian bila ada frame.
 4. Screener: `validate.ts` (`walkRefs`) dan `screen.ts` `frameOf` memuat frame untuk timeframe parameter indikator
    (termasuk screen harian), `metrics.ts` Calc dengan frames; screener-worker memuat frame-nya.
@@ -22177,7 +22177,7 @@ Live feed: hanya timeframe chart yang bergerak live; frame lain tetap dari file 
 7. Cek di browser: build lab Terminal menggambar tiga garis pada chart harian dan 1h.
 
 **F2 di cabang (2026-12-14, `4e810c0c`):** butir 1-3 di atas (Backtest: registry `reads_timeframe`, `Calc.withFrames`,
-`CalcMeta.readFrames` untuk run harian, validasi dan batas timeframe UD251 A, pemuatan frame run harian).
+`CalcMeta.readFrames` untuk run harian, validasi dan batas timeframe UD255 A, pemuatan frame run harian).
 
 **F3 di cabang (2026-12-14, `0e58f727`):**
 - Screener: `screener/src/core/validate.ts` memeriksa timeframe parameter indikator (harus disajikan) dan menghitungnya
@@ -22206,7 +22206,7 @@ Live feed: hanya timeframe chart yang bergerak live; frame lain tetap dari file 
 - Dokumen: `apps/edge-bff/backtest/CONTRACT.md` §14.9, `BACKTEST_END_TO_END.md`, `SCREENER_ONBOARDING.md` (parameter
   `reads_timeframe`).
 
-**Pertanyaan ke user (register UD249-UD252), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
+**Pertanyaan ke user (register UD253-UD256), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
 semua done / Boleh push". Artinya: timeframe lebih rendah dari chart memberi nilai bar terakhirnya di dalam bar chart
 (seperti Pine); bar timeframe lebih tinggi dibaca pada jam tutup nominalnya (UD183) di Terminal, Screener dan Backtest;
 timeframe indikator dihitung dalam batas `max_timeframes` plan; satu deploy beta sesudah F0-F3 selesai (dengan
