@@ -168,7 +168,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 4 | 0 | 4 | 0 | 0 | 0 |
-| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 8 | 0 | 7 | 1 | 0 | 0 |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 8 | 0 | 8 | 0 | 0 | 0 |
 | Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 2 | 0 | 0 | 0 |
 | EDGE: waktu muat halaman (shell dan halaman berbingkai) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes halaman dan penunjuk baris | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -181,7 +181,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener: bangun tidur tanpa terbitan campur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1045,7 +1045,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M667` | The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL) | `9e4edac4`, `e603a06c` | beta | M667 | 0 |
 | `errors/M670` | A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar | `9bfddace` | beta | M670 | 0 |
 | `errors/M672` | The Terminal's live candle check failed on every run three days after its data, whatever the code | `9c6c3b2f` | beta | M672 | 0 |
-| `errors/M674` | CI red on main 31e12954: SCREENER_ONBOARDING.md's line pointers after the merge | `6d96dcad` | branch | M674 | 0 |
+| `errors/M674` | CI red on main 31e12954: SCREENER_ONBOARDING.md's line pointers after the merge | `6d96dcad` | beta | M674 | 0 |
 
 ### Terminal: panel kanan (crosshair) (2)
 
@@ -1124,7 +1124,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M673` | Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag | `5386da09` | branch | M673 | 0 |
+| `errors/M673` | Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag | `5386da09` | beta | M673 | 0 |
 
 ## Hitungan per status
 

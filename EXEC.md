@@ -20738,6 +20738,16 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M663, keputusan regi
   `EDGE_LIVE_REDIS_URL` di edge-bff dan push `main` (beta edge-bff, idx-price-cron, idx-price-recovery-cron,
   telegram-monitor); situs live tidak berubah. M673 dikerjakan sesudahnya (UD232 = A).
 
+- **Cek bursa pertama di Railway (2026-12-14 09:06-09:19 WIB, permintaan user "Coba cek, skeg jam bursa"):** worker
+  membaca ulang universe 08:30 WIB (`scope_unchanged`, 951 harian, 908 intraday); semalam 5 sambung-ulang dari TradingView,
+  masing-masing tersambung lagi dalam 2 s; 56 dari 56 koneksi terbuka, memori 32-37 MB. Data sesi masuk ±09:10 WIB (delay
+  10 menit): 09:16 WIB 200.942 perubahan bar. Redis (job runner baca-saja) memegang bar 2026-12-14 untuk D, 15m dan 5m
+  BBCA, BBRI, TLKM dan IHSG; tautan bar pertama hari ini sama persis dengan candle tersimpan terakhir (D 11 Des, 15m
+  16:00, 5m 16:10, IHSG 5m 16:00), jadi Terminal menyambungnya. Bar 5m 09:00 yang sudah tutup (`next_bar`) sama persis
+  dengan TradingView untuk keempatnya (open, high, low, close, volume). Log beta: 0 peringatan `live_*`. Diperiksa oleh
+  penulisnya saja; layar beta Anda sendiri belum dilihat.
+- Push `main` M673 dan M674 (user "Ok push"): `d8c8e0cf`, beta edge-bff `a84dcaf0` SUCCESS 09:18 WIB.
+
 **Status:** go deploy beta 2026-12-14 (lihat butir di atas); sebelumnya kode di branch, menunggu UD210 dan UD211.
 
 ## EXEC-INST-RETAIL — Institutional vs Retail di panel kanan, pita STD FL34, indikator FL57 Group Activity Bubbles (go 2026-12-10)

@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M674 — CI red on `main` `31e12954` (look-ahead gate, screener-worker job): the Screener guide's line pointers after this session's merge of `main` (found 2026-12-14; fixed on the branch in `6d96dcad`, not deployed, tested by its author only)
+### M674 — CI red on `main` `31e12954` (look-ahead gate, screener-worker job): the Screener guide's line pointers after this session's merge of `main` (found 2026-12-14; fixed in `6d96dcad`, on `main` and the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only)
 
 - **Symptom:** after the push of `main` `4b3f1fa7` → `31e12954` (the beta deploy of EXEC-IDX-REDIS-PILOT tahap 1) the
   workflow "Backtest look-ahead gate", job `screener-worker`, failed in `tests/onboarding_pointers.test.ts`: 58 pointers of
@@ -8996,7 +8996,7 @@ in its staleness check.
   passes locally (2 of 2). It reaches `main` with the next push of `main`, which waits for the user's confirmation.
 - **Lesson:** after resolving a conflict, run the tests that read the resolved files, not only those of the code.
 
-### M673 — Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag (found 2026-12-13 on `main` `4b3f1fa7`; fixed on the branch in `5386da09`, not deployed, tested by its author only; UD232 = A)
+### M673 — Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag (found 2026-12-13 on `main` `4b3f1fa7`; fixed in `5386da09`, on the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only; UD232 = A)
 
 - **Symptom:** `verification/terminal_api/terminal_look/look_check11.mjs` fails its UD188 item "inv Y axis (d1440)" and
   "(d1152)": "a drag down and up both change the scale, a double-click gives it back"; the axis labels read
@@ -9034,7 +9034,7 @@ in its staleness check.
   Radar suites pass (the backtest suite's 8 failures are the same without this change in this container).
 - **Class:** every value axis of a Terminal panel that is dragged by hand and given back by a double-click (Broker
   inventory, Institutional vs Retail, the Flow panes) once the smooth axis owns its scale.
-- **Status:** fixed on the branch in `5386da09`, not deployed (a push of `main` deploys the beta: the user's confirmation), tested by its author only.
+- **Status:** on the beta since 2026-12-14 09:18 WIB (`d8c8e0cf`, edge-bff `a84dcaf0`, the user's "Ok push"), tested by its author only.
 
 ### M672 — The Terminal's live candle check failed on every run three days after its data, whatever the code (found 2026-12-13; fixed in `9c6c3b2f`, on the beta since 2026-12-14 (`31e12954`), tested by its author only)
 

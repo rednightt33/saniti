@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `d8c8e0cf`: the shared zoom module's glide starts from the chart's current window (ERRORS M673) and the Screener guide's pointers (M674); the live site unchanged
+
+- **The user's words (2026-12-14 ±02:20 WIB):** "Ok push" (to the push of `main` with M673 and M674 after the market
+  check of 09:14 WIB; that check passed first, see EXEC-IDX-REDIS-PILOT).
+- **Before:** the beta on `31e12954` (edge-bff `2b1a0828`); `main` `31e12954`, behind the session branch (fast-forward); no
+  deployment waiting or building.
+- **Order:** **`main` `31e12954` → `d8c8e0cf`** (fast-forward, 02:18 UTC): **`edge-bff` (the beta) `a84dcaf0`** on
+  `d8c8e0cf` SUCCESS 02:18:03 UTC (rollback `2b1a0828`, `31e12954`); every other service SKIPPED (no watched path).
+- **Checks:** the beta `/version` `d8c8e0cf`, `/ready` 200; the live site unchanged (`37ef9a05`).
+- **What the live site sees:** nothing.
+
 ## 2026-12-14 — The beta on `31e12954`: the Terminal's live candles from Redis (EXEC-IDX-REDIS-PILOT tahap 1, lab, the owner only); idx-price-cron, idx-price-recovery-cron and telegram-monitor with the price-break alert; the live site unchanged
 
 - **The user's words (2026-12-14 ±01:45 WIB):** "Opsi A." (step 4 of the four asked with context: `EDGE_LIVE_REDIS_URL`
