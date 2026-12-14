@@ -26,6 +26,21 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## WORKSPACE-TABS — dipindah ke `EXEC.md` EXEC-WORKSPACE-TABS (go user 2026-12-10: "ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch")
 
+## ALPHA-SMI-MTF — indikator Alpha SMI Multitimeframe (disetujui 2026-12-14 sebagai opsi B; ditunda sampai multi chart Terminal di-deploy, UD235)
+
+Asal: EXEC-ALPHA-STOCHASTIC indikator 4. Pine "Nic - SMI V4 (Custom Timeframe)": SMI (%K 10, %D 3, EMA 3, OB 40, OS
+-40) di tiga timeframe dalam satu indikator, 20 alert (per SMI, gabungan +1 dan +2, gabungan ketiganya, SMI+1 memotong
+SMI+2 di zona). User 2026-12-14: "Opsi B" (port persis, satu indikator membaca tiga timeframe di Terminal, Screener dan
+Backtest), "Alpha SMI Multitimeframe", lalu "Weekyly dan monthly tidak usah ada - we'll go with A karna saat ini sedang
+di build terminal bisa ada 4 window multi chart, nanti sekalian saja setelah pekerjaan itu deploy baru we work on
+multitimeframe smi."
+- Pemilik: sesi yang mengerjakan indikator ini. Pemicu: deploy multi chart 4 jendela Terminal ke beta.
+- Pilihan timeframe: 5m, 15m, 1h, 4h, harian (tanpa Weekly dan Monthly).
+- Yang perlu ditulis dan ditanyakan saat itu: jalur indikator membaca bar timeframe lain di Terminal (data intraday per
+  saham dari `/bundle`), di Screener dan Backtest (bingkai EXEC-MULTI-TIMEFRAME, dibaca di bar selesai terakhir,
+  setara Pine `lookahead_off`), nilai timeframe yang lebih kecil dari chart (bar intraday terakhir hari itu), memori
+  worker, dan bentuk kondisi gabungan.
+
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 
 **Kata user:** "saya mau screener ini dijadikan page baru" (2026-11-12); "Sekarang kita akan fokus ke S1 sampai S7 tadi.
