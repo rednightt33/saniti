@@ -21635,5 +21635,20 @@ I61 (V1) tidak berubah.
   ("pernah dalam N sesi" dan "terus-menerus N sesi"), (7) swing high terakhir belum ditembus, (8) close di atas / di
   bawah swing high terakhir, swing low terakhir, atau harga swing yang sedang terbentuk.
 
-**Status 2026-12-14:** definisi indikator 1 dan 2 disepakati; belum dibangun (menunggu Pine berikutnya untuk satu
-batch).
+**Indikator 2, terbuka:** user menjawab "2C / 2B" (2026-12-14) tanpa opsi C pada pertanyaan terakhir; ditanyakan
+kembali dengan konteks (A: terapkan pilihan indikator 1, kondisi keadaan dua mode dan kejadian tembus per arah untuk
+kondisi 8; B: tambah HH/HL seperti V1; C: maksud lain).
+
+**Indikator 3 (id I65 bila tetap id bebas berikutnya saat dibangun):** Alpha SMA Band, di chart harga. Permintaan
+(verbatim): Pine "Nic - SMA Percent Band (Adjustable)", "Ini kira2 pakai indikator alertnya seperti ALPHA volatile..
+coba cek dan conrirm"; jawaban 2026-12-14: "Ok Alpha SMA Band / Sudah OK" (nama dan daftar kondisi).
+- Rumus: SMA(close, Length); pita atas = SMA × (1 + Band%/100); pita bawah = SMA × (1 − Band%/100); area di antaranya.
+- Parameter (ketiga permukaan): SMA Length (50, minimal 1), Band Width % (1,0, langkah 0,1, minimal 0: Pine tanpa batas,
+  angka negatif menukar pita).
+- Kondisi Screener dan Backtest (semua dengan "dalam N sesi terakhir"; keadaan dengan "pernah" dan "terus-menerus"):
+  (1) close di atas pita atas, (2) di bawah pita bawah, (3) di luar pita, (4) di dalam pita, (5) keluar pita ke atas /
+  ke bawah / salah satu, (6) kembali masuk pita dari atas / dari bawah / salah satu (pola Alpha Volatile I54),
+  (7) close menembus SMA ke atas / ke bawah, (8) nilai SMA, pita atas, pita bawah, jarak close ke SMA (%).
+
+**Status 2026-12-14:** definisi indikator 1 dan 3 disepakati, indikator 2 hampir (satu pertanyaan terbuka); belum
+dibangun (menunggu Pine berikutnya untuk satu batch).
