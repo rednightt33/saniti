@@ -7,8 +7,8 @@
    (tests/data/fixture_bundle.test.mjs). */
 // 3f (CONTRACT.md 8 "Lab code"): the lab formulas, registered before anything reads the formula maps; nothing in the
 // public build (src/lab/none.ts), src/lab/index.ts in the lab build edge-bff serves only to the admin on the beta
-import '../../shared/table-rove.ts';   // UD238 A: one Tab stop per table, the arrow keys between its rows
 import '@edge-lab';
+import '../../shared/table-rove.ts';   // UD238 A: one Tab stop per table, the arrow keys between its rows
 import './styles/terminal.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
