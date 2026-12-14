@@ -131,6 +131,25 @@ export function initStats(ctx: Ctx) {
   }
   const volRatio = new Float64Array(N).fill(NaN);     // volume / trailing 20D average
   for(let i=19;i<N;i++){ let s=0; for(let k=i-19;k<=i;k++) s+=volume[k].value; volRatio[i] = volume[i].value/(s/20); }
+  /* EXEC-IDX-REDIS-PILOT tahap 1 (D-2, the user 2026-12-10: "sesuai saran"): a live change of candle `from` (app/liveBar.ts,
+     closes and volume changed in place) computes the series above again from it, by the same formulas (a candle's return
+     reads its previous close, a 20-candle window reads the 19 before it); IHSG, once read, is read again with its live
+     bars; the panel draws once (scheduleStats, nothing while it is folded) */
+  ctx.liveStats = (from: number, ihsg: boolean) => {
+    for(let i=Math.max(1, from);i<N;i++){
+      dayRet[i] = BPS ? closes[i]-closes[i-1] : closes[i]/closes[i-1]-1;
+      logRet[i] = BPS ? closes[i]-closes[i-1] : Math.log(closes[i]/closes[i-1]);
+    }
+    for(let i=Math.max(20, from);i<N;i++){
+      let m=0; for(let k=i-19;k<=i;k++) m+=logRet[k]; m/=20;
+      let v=0; for(let k=i-19;k<=i;k++) v+=(logRet[k]-m)**2;
+      vol20[i] = Math.sqrt(v/19*PER)*100;
+    }
+    for(let i=Math.max(19, from);i<N;i++){ let s=0; for(let k=i-19;k<=i;k++) s+=volume[k].value; volRatio[i] = volume[i].value/(s/20); }
+    if(ihsg && ihsgSeries.length && ctx.M.live && !FI)
+      ctx.M.live.ihsg().then(sr => { if (sr.some(p => Number.isFinite(p.value))) { ihsgSeries = sr; scheduleStats() } }, () => {});
+    scheduleStats();
+  };
   /* live: IHSG is read the first time the open panel draws Relative performance (EXEC-TERMINAL-UI-1026 U5) */
   let ihsgSeries = ctx.M.ihsg, ihsgAsked = false, ihsgFailed = false, ihsgNone = false;
   // 3e: IHSG the principal does not hold (LockedData): its row says Locked and opens the lock box

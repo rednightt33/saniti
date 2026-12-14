@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 49 item
+## Fitur baru menunggu cek pertama: 57 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -66,6 +66,13 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | `feature/workspace-tabs` | Workspace tabs in the EDGE shell (beta only): strip, new tab search, Terminal ticker per tab, kept pages | `a7088265` | beta |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | `feature/workspace-tab-logo` | A Terminal workspace tab shows its issuer's logo in place of the page icon (beta tabs only) | `a6db5cc2` | beta |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | `feature/workspace-tab-price` | A Terminal tab shows its last close and daily change (UD194, shape C6) | `bf3252e0` | beta |
+| Fitur: worker candle 15m IDX ke Redis (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-pilot` | IDX 15m Redis pilot worker: universe from IDX_Stock_Universe by Ticker, per-type rules from Security Type, index bars without volume kept; closed-bar marking, 5-day retention and --compare (choices A and X, 2026-12-10) | `96d03663`, `b211ad0d`, `2acc1c11`, `dcfb19ff` | beta |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-worker-v2` | IDX Redis worker v2: 5m, 15m, 1h, 4h and D, scope from the data, the sites' read-only Redis user | `565395dd` | beta |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/edge-live-stream` | edge-bff live price stream GET /api/v1/live/bars (lab on the beta) | `00024232` | beta |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-candles` | Terminal: live candles from Redis (last candle, volume, price indicators, Statistics, compare lines; lab on the beta) | `d6a6d6b4` | beta |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-daily-check` | IDX Redis daily check: the session's closed Redis bars against the database, differences to Telegram | `7adda574` | beta |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-glide` | Terminal: the newest live candle glides to its new values in 250 ms (UD228, CHART_INTERACTIONS.md C17) | `9b751e96066d16063907550e305c4a7b6ffc3115` | beta |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-countdown` | Terminal: the countdown to the newest live candle's close under its price on the axis (UD229, CHART_INTERACTIONS.md C18) | `e7bb0f3cdfc5fd6f115791e2cd33ec849d69fc19` | beta |
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-section-controls` | Institutional vs Retail section: Rolling days and Display on one line when they fit, the formula line removed | `d30449f1` | beta |
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-window-rev9` | Institutional vs Retail window rebuilt from the approved revision 9 mockup | `27b59a8b` | beta |
 | Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | `feature/first-read-hints` | The Screener, the Backtest and the Terminal start their first reads with their frame's document (UD199 option 2) | `0be09280` | beta |
@@ -73,9 +80,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari) | `feature/ui-enhance-batch` | The user's batch of UI items 1-13 (Leaderboard rank chart, scatter selection opsi 2, tabs, windows, Corporate Actions sort and widths, the workspace tab strip) | `e449e25b`, `608ee5f3`, `dd002770` | beta |
 | Terminal: geser dan zoom chart yang halus (main chart, Flow Timeline, Flow Timeline aset) | `feature/terminal-smooth-nav` | The Terminal's smooth navigation (the user's guide, interactions only) | `b5dd2bfc` | beta |
 | Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak | `feature/smooth-all` | Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles | `8404d989`, `2fccf0c7` | beta |
-| Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher | `feature/sector-windows` | The 22 Sector Analysis expand windows of the final mockups, and the publisher's weight history | `424146d3`, `e1500506`, `39d3bc9e`, `399283a7`, `db9341c6`, `ca2f0e4c`, `1abba293`, `6eb60074`, `e98a2c75`, `8edadde5`, `947942d8`, `c111ad73`, `45fe5b5d` | branch |
+| Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher | `feature/sector-windows` | The 22 Sector Analysis expand windows of the final mockups, and the publisher's weight history | `424146d3`, `e1500506`, `39d3bc9e`, `399283a7`, `db9341c6`, `ca2f0e4c`, `1abba293`, `6eb60074`, `e98a2c75`, `8edadde5`, `947942d8`, `c111ad73`, `45fe5b5d` | beta |
+| EDGE: pemuatan halaman (PAGE_LOAD_ARCHITECTURE) | `feature/page-files-warm` | edge-bff fills its page-file caches at start, as the site's owner | `6af5df38` | branch |
 
-## Menunggu uji ulang: 464 item
+## Menunggu uji ulang: 474 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -161,6 +169,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 9 | 0 | 9 | 0 | 0 | 0 |
 | Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 2 | 0 | 0 | 0 |
 | EDGE: waktu muat halaman (shell dan halaman berbingkai) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes halaman dan penunjuk baris | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -173,6 +182,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener: bangun tidur tanpa terbitan campur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1025,6 +1035,20 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M647` | With the tabs: a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address query, a new tab read tickers unasked | `a7088265` | beta | M647 | 0 |
 | `errors/M648` | After a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened | `690e6ba4` | beta | M648 | 0 |
 
+### Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) (9)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M664` | IDX Redis worker: memory grew about 1 MB per reconnect | `565395dd` | beta | M664 | 0 |
+| `errors/M665` | IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss | `565395dd`, `00024232` | beta | M665 | 0 |
+| `errors/M666` | IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf) | `02d3f87d` | beta | M666 | 0 |
+| `errors/M668` | A split, bonus or rights adjustment TradingView makes late leaves two scales in the stored history without a warning (PSSI, BMAS) | `1a5f98b7` | beta | M668 | 0 |
+| `errors/M667` | The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL) | `9e4edac4`, `e603a06c` | beta | M667 | 0 |
+| `errors/M670` | A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar | `9bfddace` | beta | M670 | 0 |
+| `errors/M672` | The Terminal's live candle check failed on every run three days after its data, whatever the code | `9c6c3b2f` | beta | M672 | 0 |
+| `errors/M674` | CI red on main 31e12954: SCREENER_ONBOARDING.md's line pointers after the merge | `6d96dcad` | beta | M674 | 0 |
+| `errors/M675` | Terminal: the live badge covered the chart legend | `e2d1d861` | beta | M675 | 0 |
+
 ### Terminal: panel kanan (crosshair) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -1098,11 +1122,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M656-UD207` | A filter asked right after a quiet spell waits longer than the pages' retries (8 x 5 s) while the woken worker loads 34-47 s | `c62ae761`, `414de0cf` | beta | M656 | 0 |
 
+### Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M673` | Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag | `5386da09` | beta | M673 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 464 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 474 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1110,9 +1140,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 49 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 57 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **836** |
+| **Total** | | **854** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
