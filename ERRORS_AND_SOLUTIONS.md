@@ -8980,6 +8980,25 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M709 — CI red on `main` `42c6034c`: a document pointer and the Leaderboard formulas document did not follow the sort change (found 2026-12-14; fixed on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the run of `42c6034c` (the beta since 2026-12-14): "Backtest look-ahead gate" red on
+  `apps/screener-worker/tests/onboarding_pointers.test.ts` ("`resNote` is not on the first cited line of
+  apps/edge-bff/screener/src/results.ts:192 (it is on line 188)"); "Generated files are current" red on
+  `scripts/tests/test_leaderboard_formulas_doc.py` (LEADERBOARD_FORMULAS_DRIFT).
+- **Root cause (VERIFIED):** `f042f750` (M707) made `screener/src/results.ts` four lines shorter above the pointer of
+  SCREENER_ONBOARDING.md:675, and changed `leaderboard/src/model.ts`, whose fingerprint LEADERBOARD_FORMULAS.md records
+  (AGENTS.md "Leaderboard formulas": the document is rewritten in the same commit). The author ran each page's tests,
+  not these two repository-wide checks.
+- **Class:** a code change that moves a line a document points to, or changes a file a formulas document fingerprints,
+  without its document.
+- **Solution:** the pointer reads `results.ts:188`; `scripts/leaderboard_formulas_doc.py --write`, the explained-for line
+  set, and a paragraph on the table order (rank sum) in LEADERBOARD_FORMULAS.md section 5.
+- **Checks:** `onboarding_pointers.test.ts` 2/2 and `test_leaderboard_formulas_doc.py` 6/6 locally.
+- **Status:** fixed on the session branch, not deployed; tested by its author only.
+- **Lesson for new data:** none. For the agent: after a change to a page's source, run
+  `scripts/tests/test_*_formulas_doc.py` and `apps/screener-worker/tests/onboarding_pointers.test.ts` before the push.
+
 ### M708 — The Terminal look check stops at the Indicators window on the lab build (found 2026-12-14 while checking UD251; open, not caused by `f042f750`)
 
 - **Symptom:** `look_check11.mjs` with `TERMINAL_BUILD` set to `static/terminal-app-lab` times out at its first step,

@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=479b2aca641eccb9c400eb890112bd76, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=a21b2402eceb2bfd87f09c0358768907 -->
+<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=a21b2402eceb2bfd87f09c0358768907 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -316,6 +316,13 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
   selalu ≤ angka tanpa filter (cek C1207-A06; sebelumnya penyebutnya nilai broker itu sendiri + nilai Regular pasar,
   campuran dua populasi). Ubin 1D, 5D, 1M perlu nilai Regular setiap sesi jendelanya; tanpa itu kosong.
 
+- **Urutan tabel saat diklik header** (UI_TABLES_LAYOUT.md T9, UD250, ERRORS M707; `model.ts` `multiSort`). Satu kolom:
+  urut menurut kolom itu, baris tanpa angka di bawah ke dua arah. Dua kolom atau lebih: setiap baris diberi peringkat di
+  tiap kolom menurut arah kolom itu (angka sama = peringkat sama, tanpa angka = peringkat terakhir), peringkatnya
+  dijumlah, lalu urut dari jumlah terkecil; jumlah sama diurut menurut kolom pertama. Contoh: Net 5D ↓ lalu Ticker ↑,
+  saham A peringkat 1 dan 40 (jumlah 41), saham B peringkat 5 dan 3 (jumlah 8): B di atas A. Catatan di bawah judul:
+  "Ranked by Net 5D ↓ + Ticker ↑". Angka tabel tidak berubah, hanya urutannya.
+
 ## 6. Ukuran file (dev, data 9 Nov 2026)
 
 | File | Mentah | gzip | Dasar |
@@ -388,7 +395,7 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 |---|---|
 | `leaderboard.py` | `8b83cd2840b5108735a7307ddcccb2e8` |
 | `src/leaderboard.ts` | `aa3616f3c47260cdc45c5c0f0a60dcf6` |
-| `page/model.ts` | `479b2aca641eccb9c400eb890112bd76` |
+| `page/model.ts` | `93ec3a3bc6df786d003f008af20f84e8` |
 | `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |
 | `page/panels.ts` | `c101121cacfc47657e82c7e5b9d977aa` |
 | `page/cards.ts` | `a21b2402eceb2bfd87f09c0358768907` |
