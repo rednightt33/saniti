@@ -22465,6 +22465,8 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
 - **1.9 Kalibrasi user (2026-12-14, dikirim):** galeri 41 gambar (4 layak, 15 sengketa, 16 tidak layak acak, 3 kontrol, 3
   jebakan; tanpa menampilkan vonis AI), jawaban disalin user ke chat.
 - **1.10 Analis kalibrasi (2026-12-14, berjalan):** satu agent Fable 5.2 high, baca-saja, set latihan saja.
+  User 2026-12-14: "Analisa kalibrasi pakai fable 5.2 high saja from now on." (berlaku untuk setiap putaran dan setiap
+  keluarga pola berikutnya; tidak ditanyakan lagi.)
 - **Berikutnya (jalur A):** putaran penyetelan 1 dari 3 untuk flag sesudah analis dan kalibrasi user; keluarga konsolidasi
   (triangle, rectangle, wedge, pennant) lalu cup; satu putaran gabungan; ujian akhir.
 
