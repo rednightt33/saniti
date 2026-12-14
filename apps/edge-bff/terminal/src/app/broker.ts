@@ -238,7 +238,12 @@ export function initBroker(ctx: Ctx) {
   /* `base`: the dates the panel shows while it follows (the chart's view, or the panel's whole range before the chart has
      told it its view): the default the refresh icon gives back and the one atView compares with (UD188: compared with the
      chart's view alone, the first drawing, made before the chart's view came, counted as zoomed and showed the icon) */
-  const IZ: { z: DWin | null; F: DWin | null; view: DWin | null; base: DWin | null; follow: boolean; yAuto: boolean; lastY: number[] | null; autoNow: number[] | null } = { z:null, F:null, view:null, base:null, follow:true, yAuto:true, lastY:null, autoNow:null };
+  const IZ: { z: DWin | null; F: DWin | null; view: DWin | null; base: DWin | null; follow: boolean; yAuto: boolean; lastY: number[] | null; autoNow: number[] | null; dates: string[] | null } = { z:null, F:null, view:null, base:null, follow:true, yAuto:true, lastY:null, autoNow:null, dates:null };
+  /* ERRORS M677: the panel's drawing of the broker answer now on screen. The gestures are bound once (below) but the panel is
+     drawn again for every broker answer (EXEC-BROKER-FULL: the recent years, then the whole history), each with its own
+     dates; the gestures call this, never the drawing they were bound with (a stretch of the Y axis drew with the first
+     answer's 440 days a window kept in the whole history's 2,610: "no broker data in view") */
+  let invRender: () => void = () => {};
   if(live){
     /* EXEC-TERMINAL-LAG (user 2026-10-29: "slide cross hair di main chart ... sangat laggy"): redrawn once the chart stops
        moving for a moment, not on every frame of a drag (each redraw sums every broker day of the view) */
@@ -630,7 +635,21 @@ export function initBroker(ctx: Ctx) {
   /* an axis date as the rest of the page writes it, "02 Jan", with its year when the span crosses one (re-test N-4) */
   const axDay = (f: number, t: number, d: number) => { const x = dateFormat('en-GB', { day:'2-digit', month:'short', timeZone:'UTC' }).format(new Date(bkDates[d] + 'T00:00:00Z')).replace('Sept', 'Sep');
     return bkDates[f].slice(0, 4) === bkDates[t].slice(0, 4) ? x : `${x} ${bkDates[d].slice(2, 4)}` };
+  invRender = () => renderInvLive();
   function renderInvLive(){
+    /* ERRORS M677: a window kept from another broker answer (its own dates) is carried over by its dates: the same sessions
+       in this answer's index (a session it lacks: the nearest one after it) */
+    if(IZ.dates !== bkDates){
+      const old = IZ.dates; IZ.dates = bkDates;
+      // a session of the old answer -> its index in this one (the first session on or after its date)
+      const idx = (i: number) => { const d = (old as string[])[Math.max(0, Math.min((old as string[]).length - 1, i))]; const k = bkDates.findIndex(v => v >= d); return k < 0 ? BK_DAYS - 1 : k };
+      // base is the view object: each window carried once; the first and last sessions drawn (ceil x0, floor x1) move to their
+      // dates' index, with the window's fraction beyond them kept (the same sessions are drawn)
+      for(const w of new Set([IZ.z, IZ.base, IZ.view])) if(w && old && old.length){
+        const i0 = Math.ceil(w.x0 - 1e-9), i1 = Math.floor(w.x1 + 1e-9), a = idx(i0), b = Math.max(a, idx(i1));
+        w.x0 = a - (i0 - w.x0); w.x1 = b + (w.x1 - i1);
+      }
+    }
     const picks = [...invSel], r = ctx.chart.timeScale().getVisibleLogicalRange();
     const [a, b] = visibleBars(r, ctx.N);
     const va = ctx.dates[a].slice(0, 10), vb = ctx.endDates[b];   // EXEC-TERMINAL-WM: to the last session of the last candle (an intraday key's session: its date)
@@ -692,6 +711,10 @@ export function initBroker(ctx: Ctx) {
     if(!IZ.yAuto && IZ.autoNow && Math.abs(z.y0 - IZ.autoNow[0]) < 1e-9 && Math.abs(z.y1 - IZ.autoNow[1]) < 1e-9) IZ.yAuto = true;
     if(IZ.yAuto){ z.y0 = ay0; z.y1 = ay1; IZ.lastY = [ay0, ay1] }
     IZ.autoNow = [ay0, ay1];
+    /* ERRORS M677 (second part): a double-click that gives the Y axis back makes this drawing the default again (the axis is
+       the automatic one once more, just above); the panel follows again now, so its note and its state agree in this drawing
+       (the gesture's commit came after it: "Zoomed" stayed under a panel that was no longer zoomed) */
+    if(!IZ.follow && IZ.yAuto && IZ.base && Math.abs(z.x0 - IZ.base.x0) < 1e-6 && Math.abs(z.x1 - IZ.base.x1) < 1e-6) IZ.follow = true;
     const W = Math.max(200, host.clientWidth), H = 150, L = 48, R = W - 4, T = 8, B = H - 20, X = (d: number) => L + (d - z.x0) / (z.x1 - z.x0) * (R - L), Y = (v: number) => T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (B - T);
     const tk = winTicks(z.y0, z.y1, 4);
     let g = `<defs><clipPath id="invc"><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}"/></clipPath></defs>`;
@@ -718,10 +741,10 @@ export function initBroker(ctx: Ctx) {
       const atView = () => !!IZ.base && !!IZ.z && Math.abs(IZ.z.x0 - IZ.base.x0) < 1e-6 && Math.abs(IZ.z.x1 - IZ.base.x1) < 1e-6 && IZ.yAuto;
       dateZoom(host, { view:() => IZ.z && IZ.F ? { z:IZ.z, F:IZ.F } : null, svg:() => host.querySelector(':scope > svg'), plot:() => IG ? IG.P : { L:0, R:0, T:0, B:0 }, min:{ x:4 }, reset:'',
         home:() => ({ ...IZ.z!, y0:IZ.autoNow ? IZ.autoNow[0] : IZ.z!.y0, y1:IZ.autoNow ? IZ.autoNow[1] : IZ.z!.y1 }),
-        atDefault:atView, toDefault:() => { IZ.follow = true; IZ.yAuto = true; IZ.lastY = null; IZ.z = null; renderInvLive(); zoomSync(host) },
+        atDefault:atView, toDefault:() => { IZ.follow = true; IZ.yAuto = true; IZ.lastY = null; IZ.z = null; invRender(); zoomSync(host) },
         commit:() => { IZ.follow = atView() },
         /* a stretched axis is no longer the automatic one: known before deciding whether the panel still follows the chart */
-        paint:() => { if(IZ.z && IZ.lastY && (IZ.z.y0 !== IZ.lastY[0] || IZ.z.y1 !== IZ.lastY[1])) IZ.yAuto = false; IZ.follow = atView(); renderInvLive() },
+        paint:() => { if(IZ.z && IZ.lastY && (IZ.z.y0 !== IZ.lastY[0] || IZ.z.y1 !== IZ.lastY[1])) IZ.yAuto = false; IZ.follow = atView(); invRender() },
         hover:(mx, my) => { const g = IG; if(!g) return; const zz = g.z, i = Math.max(0, Math.min(g.n - 1, Math.round(zz.x0 + (mx - g.P.L) / (g.P.R - g.P.L) * (zz.x1 - zz.x0)) - g.f)), d = g.day(g.f + i), ci = ctx.idxByTime.get(ctx.M.barOf ? ctx.M.barOf(d) ?? d : d);
           /* EXEC-TERMINAL-LAG: a crosshair put on the chart from code fires no crosshair event, so this panel draws its own line */
           if(ci !== undefined) ctx.crosshairAt(ci);
