@@ -9958,6 +9958,9 @@ in its staleness check.
   TaskDuration, `hidden_cost` probe in the scratchpad). A kept workspace tab keeps its Terminal following the feed and
   holding a live stream (hidden with `visibility`, its page not told): asked as UD234. Item C (filling the cache at
   start, UD197) is weighed again with the user.
+- **Item C built 2026-12-14 (UD234, the user: "2 ya"):** edge-bff fills every page family's cache five seconds after a
+  start, as the site's owner (`app/pages.py` `warm`/`warm_all`, `tests/test_page_warm.py`; PAGE_LOAD_ARCHITECTURE.md
+  section 4); tested by its author only, on the beta with the next push of `main`.
 
 ### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 

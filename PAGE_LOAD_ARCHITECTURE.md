@@ -120,9 +120,13 @@ One rule under all of it (`PAGE_PERFORMANCE.md` rule 6): a thing is kept by its 
 new publication or a deploy is never hidden by a copy. A file read with a sha256 that is no longer the published one is
 answered 409 `FILE_REPLACED` and the page reads the index again.
 
-Not kept on purpose: after an edge-bff restart its memory is empty, so the first reader of each file pays the path to the
-bucket in another region (0.6-1.1 s). Filling it at start needs an identity to ask terminal-api with (ERRORS M651 C,
-register UD197: left).
+Filled at start (the user 2026-12-14: "2 ya", register UD234, ERRORS M653 seen again; UD197 option B): after an
+edge-bff restart its memory is empty, and the first reader of each file paid the path to the bucket in another region
+(0.6-1.2 s). Five seconds after a start edge-bff reads every page family's index and keeps its files, newest first, up to
+90 % of the family's cache (`app/pages.py` `warm`, `warm_all`; `main.py` `start_loops`), as the site's owner (`EDGE_OWNER`,
+who holds `*`: no quota counted; one audited grant per 16 files). Each body is checked against its sha256 as a reader's
+is; a file of a newer publication meanwhile is read when asked. A visitor in the first seconds after a start still pays
+the bucket for a file not yet kept.
 
 ## 5. A file that grows with history
 

@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .backtest import Backtests
 from . import catalog, live_prices, logs, releases, shell_files, terminal_access
+from . import pages as page_files
 from .client import OrcClient, OrcError, public_data
 from .config import LIVE, Settings
 from .errors import Refusal, UnexpectedErrors, http_refusal, refusal, set_registration_open, validation_refusal
@@ -350,6 +351,17 @@ def create_app(settings=None, store=None, orc=None):
             startup_log.error(json.dumps({'event': 'email_sender_off', 'site': settings.site}))
         if live is not None:
             started['tasks'].append(asyncio.create_task(live.run()))
+        # UD234 (the user 2026-12-14: "2 ya"): the page files' caches are filled as the site's owner a few seconds after
+        # the start, so the first visitor after a deploy no longer waits for the bucket in another region per file
+        async def warm_pages():
+            await asyncio.sleep(page_files.WARM_DELAY_S)
+            try:
+                owner = await asyncio.to_thread(auth.owner_principal, settings.owner)
+            except Exception as e:
+                startup_log.warning(json.dumps({'event': 'page_files_warm_skipped', 'error': type(e).__name__}))
+                return
+            await page_files.warm_all(settings, owner)
+        started['tasks'].append(asyncio.create_task(warm_pages()))
         if not settings.worker_enabled:
             return
         if settings.ai_worker:
