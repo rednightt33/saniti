@@ -14,7 +14,9 @@ import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
 import { keyedMarkers } from '../data/chartTime';
 import { ColorBoxHost, lineOptions, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
-import { onCandles, UNIT } from '../data/timeframe';
+import { isIntraday, onCandles, UNIT } from '../data/timeframe';
+import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mtf';
+import { frameRows } from '../data/live';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
 import { withPicked } from '../data/brokerAgg';
@@ -91,9 +93,42 @@ export function initIndicators(ctx: Ctx) {
     const seen = i - run.from + 1;
     return run.at >= run.to ? `Needs more ${one}s of history to settle (${seen} so far)` : `Needs ${run.at - run.from + 1} ${one}s of history to settle (${seen} so far)`;
   };
+  /* EXEC-ALPHA-SMI-MTF F1 (UD246; the user 2026-12-14: "249 A / 250 A"): an indicator whose registry parameters name
+     timeframes it reads (`reads_timeframe`, Alpha SMI Multitimeframe's tf1-tf3) gets them beside the chart's bars
+     (`bars.mtf`, calc/mtf.ts): the chart's timeframe, when each candle's close is known (a daily candle at its session's
+     end, an intraday one at its close held to the session's end, a weekly or monthly one at its last session's end) and
+     the bars of each other timeframe, loaded on first ask (data/live.ts frameRows; the daily sessions an intraday chart
+     already holds are used as they are). Until a timeframe's bars arrive its line is empty, then the indicator is computed
+     again; a timeframe the ticker or the plan does not have stays empty and the legend says so. */
+  const MTF_BASE = TF === 'D' ? 'daily' : TF;                // 'W' and 'M' equal no timeframe an indicator reads
+  const MTF_ENDS = isIntraday(TF) ? sessionEnds(TF, BARS.T) : undefined;
+  const MTF_CLOSE = TF === 'D' ? BARS.T.map(d => d + '~') : MTF_ENDS ? BARS.T.map(k => closeKey(k, TF, MTF_ENDS.get(k.slice(0, 10))))
+    : BARS.T.map((k, i) => ((ctx.M.endDates || [])[i] || k) + '~');
+  const mtfFrames: Record<string, FrameBars | null> = {}, mtfAsked = new Set<string>();
+  if(DAY) mtfFrames.daily = { T:DAY.days, O:DAY.daily.map(r => r.o), H:DAY.daily.map(r => r.h), L:DAY.daily.map(r => r.l), C:DAY.daily.map(r => r.c) };
+  const mtfTfs = (r, p) => [...new Set((r.params || []).filter(q => q.reads_timeframe).map(q => String(p[q.k])))] as string[];
+  const mtfInput = (tfs: string[]): MtfInput => {
+    const frames: Record<string, FrameBars> = {};
+    for(const tf of tfs){
+      if(tf === MTF_BASE) continue;
+      const f = mtfFrames[tf];
+      if(f) frames[tf] = f;
+      else if(f === undefined && !mtfAsked.has(tf) && ctx.M.mode === 'live'){
+        mtfAsked.add(tf);
+        const life = lifeId();
+        frameRows(ctx.SYMBOL, tf).then(rows => { mtfFrames[tf] = rows }, () => { mtfFrames[tf] = null })
+          .then(() => { if(life === lifeId()) list.forEach(inst => { if(inst.def.mtf) recompute(inst) }) });
+      }
+    }
+    return { base:MTF_BASE, close:MTF_CLOSE, ends:MTF_ENDS, frames };
+  };
+  /** the legend's word for a timeframe the indicator reads and has no bars of (not published or not in the plan; or loading) */
+  const mtfNote = (r, p) => mtfTfs(r, p).filter(tf => tf !== MTF_BASE).map(tf =>
+    mtfFrames[tf] === null || (!(tf in mtfFrames) && ctx.M.mode !== 'live') ? `No ${tf} bars for ${ctx.SYMBOL}` : !(tf in mtfFrames) ? `Loading ${tf} bars` : '').filter(Boolean).join(' · ');
   function regDef(r) {
     const u = unitFormat(r.unit);
     const settle = SETTLE[r.key], onDays = !!DAY && dailyOnly(r), unitOne = onDays ? 'day' : UNIT[TF].one;
+    const mtf = (r.params || []).some(q => q.reads_timeframe);
     const calc = (bars, p) => {
       if(!settle) return onDays ? onTheCandles(F[r.key](bars, p)) : F[r.key](bars, p);
       const { out, runs } = settled(F[r.key], bars, p, settle, r.req || 'OHLC', cutOf(settle, onDays ? 'D' : TF));
@@ -119,7 +154,8 @@ export function initIndicators(ctx: Ctx) {
       drawing:DRAWINGS[r.key] ? (p => DRAWINGS[r.key](BARS, p)) : null, layers:Array.isArray(r.layers) && r.layers.length ? r.layers : null,
       pane:r.zone === 'panel' ? 'sub' : r.zone,              // 'overlay' (candle pane, price axis) | 'volume' (volume axis) | 'sub' (own pane)
       format:u.fmt, minMove:u.minMove,
-      compute:p => calc(onDays ? DAILY_BARS : BARS, p),
+      compute:p => mtf ? F[r.key]({ ...BARS, mtf:mtfInput(mtfTfs(r, p)) } as any, p) : calc(onDays ? DAILY_BARS : BARS, p),
+      ...(mtf ? { mtf:true, note:(_i: number, _raw, p) => mtfNote(r, p), noteOuts:r.outs.map(o => o.k) } : {}),
       /* UD33 option B: why the outputs the rule names are empty on bar i (the display bar, its Offset taken back); shown
          beside the other outputs' values too (EMA X), only while one of those outputs is switched on (noteOuts) */
       ...(settle ? { note:(i: number, raw, _p, off = 0) => settleNote(raw?._settle, onDays ? DAY.dayOf[i - off] : i - off, unitOne), noteOuts:settle.hides } : {}),
