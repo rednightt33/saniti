@@ -192,13 +192,16 @@ function glideStep(g: Glide) {
 const glideRun = (g: Glide) => { moving(g, true); if (!g.raf) { g.last = performance.now(); g.raf = requestAnimationFrame(() => glideStep(g)) } };
 /** the window glides to `target` (a zoom, a box, a reset); with reduced motion it is there at once */
 function glideTo(host: any, target: Wd) {
-  const g = glideOf(host); g.vx = g.vy = 0;
+  /* ERRORS M673: a glide starts from the window the chart holds now (g.z() takes it). A chart that put a new window object
+     in place since its last glide (the Terminal's Broker inventory does on every drawing while it follows the chart) would
+     otherwise see it on the first frame as new data and drop this glide: a double-click on its axis did nothing */
+  const g = glideOf(host); g.z(); g.vx = g.vy = 0;
   if (reducedMotion()) { const z = g.z(); if (z) Object.assign(z, target); g.tgt = null; g.frame(); return }
   g.tgt = { ...target }; glideRun(g);
 }
 /** a drag released while moving glides on at its speed (px/ms) and slows down; a slow release does not */
 function glideThrow(host: any, vx: number, vy: number) {
-  const g = glideOf(host); g.tgt = null;
+  const g = glideOf(host); g.z(); g.tgt = null;                     // from the window held now, as glideTo (M673)
   if (reducedMotion() || Math.hypot(vx, vy) < 0.06) return;
   g.vx = vx; g.vy = vy; glideRun(g);
 }

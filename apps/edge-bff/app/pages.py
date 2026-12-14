@@ -75,6 +75,11 @@ COUNTED_MAX = 200_000      # the remembered (reader, file) pairs of a process; t
 # Phase 3d: the page families of this process, as PageFiles registers them; a file <family>-<one of these> carries
 # that page's content (module docstring)
 FAMILIES: set[str] = set()
+# UD234 (the user 2026-12-14: "2 ya"; ERRORS M653 seen again): every family's instance, for warm_all at start
+INSTANCES: list = []
+WARM_NAMES = 16             # names per grant: terminal-api's MAX_XSECTION_NAMES (one audit row per grant)
+WARM_DELAY_S = 5            # after the start: the loops and the live reader first
+WARM_SHARE = 0.9            # of CACHE_BYTES a family's warm-up fills at most (room for the files read later)
 
 
 def messages(family, label, names, base=None):
@@ -116,6 +121,7 @@ class PageFiles:
         self.bodies: dict[str, bytes] = {}                # sha256 -> gzip bytes relayed (oldest first)
         self.counted: dict[tuple, float] = {}             # R1-5: (owner, visitor key, sha256) -> when it was counted
         FAMILIES.add(family)
+        INSTANCES.append(self)
 
     def carried(self, name):
         """Phase 3d: the other page whose content the file carries (watchlist-radar: radar), or None."""
@@ -184,6 +190,45 @@ class PageFiles:
             return None
         self.cached, self.cached_at = data, now
         return data
+
+    async def warm(self, p, sent):
+        """UD234 (the user 2026-12-14: "2 ya", ERRORS M653 seen again, register UD197 option B): after a restart the cache is
+        empty and the first reader of each file waited 0.6-1.2 s for the bucket in another region. This reads the family's
+        index and keeps its files, newest first (as_of, then name), until WARM_SHARE of CACHE_BYTES, in grants of
+        WARM_NAMES names, each body checked against its sha256 as body_of checks it. `p` holds '*' (warm_all), so no
+        quota is counted. Returns (files kept, bytes); nothing raises."""
+        data = await self.index(p, sent, fresh=True)
+        if not data:
+            return 0, 0
+        entries = sorted(((n, f) for n, f in data['files'].items() if isinstance(f, dict) and f.get('sha256')),
+                         key=lambda x: (str(x[1].get('as_of') or ''), x[0]), reverse=True)
+        chosen, room = [], WARM_SHARE * CACHE_BYTES - sum(len(b) for b in self.bodies.values())
+        for name, f in entries:
+            size = int(f.get('bytes') or 0)
+            if f['sha256'] in self.bodies or size <= 0 or size > room:
+                continue
+            chosen.append(name); room -= size
+        kept = kept_bytes = 0
+        for i in range(0, len(chosen), WARM_NAMES):
+            names = chosen[i:i + WARM_NAMES]
+            try:
+                granted = await self.terminal(sent, 'POST', self.family, body=json.dumps({'names': names}).encode())
+                if granted.status_code != 200:
+                    logger.warning(json.dumps({'event': 'page_files_warm_refused', 'family': self.family,
+                                               'status': granted.status_code}))
+                    break
+                for f in granted.json()['files']:
+                    want = data['files'].get(f.get('name'), {}).get('sha256')
+                    if f.get('sha256') != want:
+                        continue                                   # another publication meanwhile: read when asked
+                    body = await self.fetch(f['url'], int(f.get('bytes') or 0))
+                    if body is not None and hashlib.sha256(body).hexdigest() == want:
+                        self.keep(want, body); kept += 1; kept_bytes += len(body)
+            except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError) as e:
+                logger.warning(json.dumps({'event': 'page_files_warm_failed', 'family': self.family,
+                                           'error': type(e).__name__}))
+                break
+        return kept, kept_bytes
 
     def reader_key(self, p, sent, sha):
         """R1-5: who reads the file, as terminal-api counts it (the owner, and a visitor's own key on the guest owner)."""
@@ -351,3 +396,22 @@ class PageFiles:
         shell_files.first_read(app, base.split('/')[0], f'/api/v1/{base}/index')
         app.get(f'/api/v1/{base}/index', name=f'{route}_index')(page_index)
         app.get(f'/api/v1/{base}/file/{{name}}', name=f'{route}_file')(page_file)
+
+
+async def warm_all(settings, principal):
+    """UD234: fills every family's cache once after a start (main.py start_loops), as `principal` (the site's owner,
+    who holds '*': no quota counted; a principal without '*' warms nothing). One family after the other, so the start
+    asks terminal-api and the bucket for a few files at a time; each family's result is logged."""
+    if principal is None or not terminal_access.admin(principal) or not settings.terminal_url:
+        logger.warning(json.dumps({'event': 'page_files_warm_skipped'}))
+        return
+    try:
+        sent = terminal_access.headers(settings, principal)
+    except Exception as e:                                    # a refusal of the owner's headers: warm nothing
+        logger.warning(json.dumps({'event': 'page_files_warm_skipped', 'error': type(e).__name__}))
+        return
+    for files in list(INSTANCES):
+        t0 = time.monotonic()
+        kept, size = await files.warm(principal, sent)
+        logger.info(json.dumps({'event': 'page_files_warmed', 'family': files.family, 'files': kept, 'bytes': size,
+                                'seconds': round(time.monotonic() - t0, 2)}))

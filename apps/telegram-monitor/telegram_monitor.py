@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import math
 import os
 import re
 import socket
@@ -66,6 +67,12 @@ BASIS_SOURCE = "Broker_Basis_Report"
 # character; sent as plain text, as every message here). The description, the images and the addresses never come here:
 # they are in the admins' email and on the admin page.
 SUPPORT_SOURCE = "EDGE_Support"
+# EXEC-IDX-REDIS-PILOT tahap 1, 1.6 (user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"; the plan: "candle
+# tutup di Redis dibandingkan dengan price_stock_idx_intraday dan Price_Stock_Indonesia_IDX; selisih dilaporkan ke
+# Telegram"): idx-redis-worker's daily check after the crons and the publisher. Only the worker reads Redis, so the
+# counts come with the request, accepted only in the fixed shape parse_redis_check checks: dates, counts per timeframe,
+# tickers, enumerations and an error class, never free text.
+REDIS_CHECK_SOURCE = "IDX_Redis_Check"
 PUBLISH_SIGNAL_TABLE = "public.terminal_publish_signal"
 PUBLISH_TRIGGER_SOURCES = PRICE_MONITORING_SOURCES | {STOCKBIT_SOURCE, PUBLISH_REQUEST_SOURCE}
 RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
@@ -76,7 +83,8 @@ mutation RunCronNow($input: DeploymentInstanceExecutionCreateInput!) {
 """
 SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT_SOURCE, FRESHNESS_SOURCE, HEALTH_SOURCE,
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
-                                                PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE}
+                                                PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
+                                                REDIS_CHECK_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -491,6 +499,96 @@ def build_consensus_message(report: ConsensusReport) -> str:
     return "\n".join(lines)[:MAX_TELEGRAM_TEXT]
 
 
+REDIS_CHECK_ID = re.compile(r"^idx-redis-check-(manual-)?(\d{4}-\d{2}-\d{2})(-\d{4})?$")
+REDIS_CHECK_TIMEFRAMES = ("5m", "15m", "1h", "4h", "D")
+REDIS_CHECK_KINDS = {
+    "differing": "beda nilai",
+    "missing_in_redis": "tidak ada di Redis",
+    "missing_in_postgres": "tidak ada di database",
+    "not_closed": "belum ditutup di Redis",
+}
+REDIS_CHECK_TOTALS = ("tickers", "postgres_bars", "redis_closed", "matching", *REDIS_CHECK_KINDS)
+REDIS_CHECK_TICKER = re.compile(r"^[A-Z0-9][A-Z0-9._-]{0,19}$")
+HOUR_MINUTE = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+
+
+@dataclass(frozen=True)
+class RedisCheckReport:
+    execution_id: str
+    manual: bool
+    session_date: date
+    run_time: datetime
+    error: str | None
+    timeframes: dict
+    items: tuple
+    more_items: int
+
+
+def parse_redis_check(execution_id: str, details: object) -> RedisCheckReport:
+    """idx-redis-worker's daily check, checked field by field; anything else is a ValueError (400)."""
+    match = REDIS_CHECK_ID.fullmatch(execution_id)
+    if (not match or bool(match.group(1)) != bool(match.group(3)) or not isinstance(details, dict)
+            or set(details) != {"session_date", "run_time", "error", "timeframes", "items", "more_items"}
+            or details["session_date"] != match.group(2)):
+        raise ValueError("invalid redis check report")
+    whole = lambda v, top: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= top
+    try:
+        session = date.fromisoformat(match.group(2))
+        run_time = datetime.strptime(str(details["run_time"]), "%Y-%m-%d %H:%M").replace(tzinfo=JAKARTA_TZ)
+    except ValueError:
+        raise ValueError("invalid redis check report time") from None
+    error, timeframes, raw_items = details["error"], details["timeframes"], details["items"]
+    if error is not None and not (isinstance(error, str) and ERROR_CLASS.fullmatch(error)):
+        raise ValueError("invalid redis check report detail")
+    if (not isinstance(timeframes, dict) or not isinstance(raw_items, list) or len(raw_items) > 25
+            or not whole(details["more_items"], 100_000)
+            or (error is None and set(timeframes) != set(REDIS_CHECK_TIMEFRAMES))
+            or (error is not None and (timeframes or raw_items))):
+        raise ValueError("invalid redis check report detail")
+    for totals in timeframes.values():
+        if (not isinstance(totals, dict) or set(totals) != set(REDIS_CHECK_TOTALS)
+                or not all(whole(totals[k], 10_000_000) for k in REDIS_CHECK_TOTALS)):
+            raise ValueError("invalid redis check report detail")
+    items = []
+    for item in raw_items:
+        if not (isinstance(item, dict) and set(item) == {"ticker", "tf", "kind", "count", "first"}
+                and isinstance(item["ticker"], str) and REDIS_CHECK_TICKER.fullmatch(item["ticker"])
+                and item["tf"] in REDIS_CHECK_TIMEFRAMES and item["kind"] in REDIS_CHECK_KINDS
+                and whole(item["count"], 100_000) and isinstance(item["first"], str)
+                and HOUR_MINUTE.fullmatch(item["first"])):
+            raise ValueError("invalid redis check report item")
+        items.append((item["ticker"], item["tf"], item["kind"], item["count"], item["first"]))
+    return RedisCheckReport(execution_id, bool(match.group(1)), session, run_time, error,
+                            {tf: dict(timeframes[tf]) for tf in REDIS_CHECK_TIMEFRAMES if tf in timeframes},
+                            tuple(items), details["more_items"])
+
+
+def build_redis_check_message(report: RedisCheckReport) -> str:
+    head = (f"Cek harga live (Redis) lawan database{' (manual)' if report.manual else ''} — sesi "
+            f"{report.session_date.strftime('%a %d %b %Y')}, dicek {report.run_time.strftime('%H:%M')} WIB")
+    where = "Lihat log layanan idx-redis-worker di Railway."
+    if report.error:
+        return f"❌ {head}\nPengecekan gagal: {report.error}. Harga live di Terminal tidak terpengaruh.\n{where}"
+    problems = sum(t[kind] for t in report.timeframes.values() for kind in REDIS_CHECK_KINDS)
+    lines = [f"{'⚠️' if problems else '✅'} {head}",
+             "Candle yang sudah tutup di Redis dibandingkan dengan candle tersimpan (Redis tidak pernah menulis ke "
+             "database)."]
+    for tf, t in report.timeframes.items():
+        found = ", ".join(f"{t[kind]} {label}" for kind, label in REDIS_CHECK_KINDS.items() if t[kind])
+        lines.append(f"{tf}: {t['matching']} dari {t['postgres_bars']} candle tersimpan cocok, {t['tickers']} ticker"
+                     + (f"; {found}" if found else ""))
+    if not problems:
+        lines.append("Semua candle tutup sama dengan database.")
+    for ticker, tf, kind, count, first in report.items:
+        lines.append(f"• {ticker} {tf}: {count} candle {REDIS_CHECK_KINDS[kind]}, mulai {first} WIB")
+    if report.more_items:
+        lines.append(f"… dan {report.more_items} baris lain di log.")
+    if problems:
+        lines.append(f"{where} Cek satu ticker: idx_redis_worker.py --compare TICKER --tf 15m --date "
+                     f"{report.session_date.isoformat()}")
+    return "\n".join(lines)[:MAX_TELEGRAM_TEXT]
+
+
 AUDIT_QUEUE_ID = re.compile(r"^audit-queue-(audit-store|sandbox|sql-governor)-(stuck|gaveup|recovered)-\d{4}-\d{2}-\d{2}$")
 AUDIT_QUEUES = {
     "audit-store": ("jejak setiap jawaban EDGE AI", "market-audit-store"),
@@ -696,17 +794,23 @@ class BrokerBasisReport:
     date: str
     total: int
     items: tuple[tuple[str, str, str, str, str | None], ...]   # ticker, ex date, type, status, price
+    # ERRORS M668: the open price breaks (price_scale_break): ticker, ratio, old through, first seen, ex date, type
+    breaks: tuple[tuple[str, float, str, str, str | None, str | None], ...] = ()
+    breaks_total: int = 0
 
 
 def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
     """terminal-publisher's daily broker basis report, checked field by field; anything else is a ValueError (400)."""
     match = BASIS_ID.fullmatch(execution_id)
-    if not match or not isinstance(details, dict) or set(details) != {"date", "total", "items"}:
+    base = {"date", "total", "items"}
+    if not match or not isinstance(details, dict) or set(details) not in (base, base | {"breaks", "breaks_total"}):
         raise ValueError("invalid broker basis report")
     day, total, items = details["date"], details["total"], details["items"]
-    if day != match.group(1) or isinstance(total, bool) or not isinstance(total, int) or not 1 <= total <= 100_000:
+    breaks = parse_price_breaks(details) if "breaks" in details else ((), 0)
+    least = 0 if breaks[1] else 1                     # a report of price breaks only lists no action (ERRORS M668)
+    if day != match.group(1) or isinstance(total, bool) or not isinstance(total, int) or not least <= total <= 100_000:
         raise ValueError("invalid broker basis report")
-    if not isinstance(items, list) or not 1 <= len(items) <= min(total, BASIS_MAX_ITEMS):
+    if not isinstance(items, list) or not min(total, 1) <= len(items) <= min(total, BASIS_MAX_ITEMS):
         raise ValueError("invalid broker basis items")
     out = []
     for item in items:
@@ -724,7 +828,39 @@ def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
                 or not (status in ("pending", "unresolved") or price == "raw")):
             raise ValueError("invalid broker basis item")
         out.append((ticker, ex, typ, status, price))
-    return BrokerBasisReport(execution_id, day, total, tuple(out))
+    return BrokerBasisReport(execution_id, day, total, tuple(out), *breaks)
+
+
+def _iso_day(value: object) -> bool:
+    if not (isinstance(value, str) and len(value) == 10):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def parse_price_breaks(details: dict) -> tuple[tuple, int]:
+    """ERRORS M668: the report's open price breaks, checked field by field: ticker, ratio (a number > 0 and != 1), the
+    newest date on the old scale, the date first seen, and the action after them (ex date and type, both or neither)."""
+    breaks, count = details["breaks"], details["breaks_total"]
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100_000:
+        raise ValueError("invalid price breaks")
+    if not isinstance(breaks, list) or not 1 <= len(breaks) <= min(count, BASIS_MAX_ITEMS):
+        raise ValueError("invalid price breaks")
+    out = []
+    for item in breaks:
+        if not isinstance(item, dict) or set(item) != {"ticker", "ratio", "through", "since", "ex", "type"}:
+            raise ValueError("invalid price break")
+        ticker, ratio, through, since, ex, typ = (item[k] for k in ("ticker", "ratio", "through", "since", "ex", "type"))
+        if (not (isinstance(ticker, str) and BASIS_TICKER.fullmatch(ticker)) or isinstance(ratio, bool)
+                or not isinstance(ratio, (int, float)) or not math.isfinite(ratio) or ratio <= 0 or ratio == 1
+                or not _iso_day(through) or not _iso_day(since) or (ex is None) != (typ is None)
+                or not (ex is None or (_iso_day(ex) and typ in BASIS_TYPES))):
+            raise ValueError("invalid price break")
+        out.append((ticker, float(ratio), through, since, ex, typ))
+    return tuple(out), count
 
 
 def pack_lines(lines: list[str], max_length: int = MAX_TELEGRAM_TEXT) -> list[str]:
@@ -748,7 +884,9 @@ def build_broker_basis_messages(report: BrokerBasisReport, max_length: int = MAX
 
 def build_broker_basis_message(report: BrokerBasisReport) -> str:
     when = lambda d: datetime.strptime(d, "%Y-%m-%d").strftime("%d %b %Y")
-    lines = [f"⚠️ Basis harga lawan data broker ({when(report.date)}): {report.total} aksi korporasi perlu perhatian"]
+    heads = ([f"{report.total} aksi korporasi perlu perhatian"] if report.total else []) + (
+        [f"{report.breaks_total} patahan harga"] if report.breaks_total else [])
+    lines = [f"⚠️ Basis harga lawan data broker ({when(report.date)}): {'; '.join(heads)}"]
     for ticker, ex, typ, status, price in report.items:
         why = []
         if price == "raw":
@@ -760,6 +898,15 @@ def build_broker_basis_message(report: BrokerBasisReport) -> str:
         lines.append(f"• {ticker} {BASIS_TYPES[typ]}, ex {when(ex)}: {'; '.join(why)}")
     if report.total > len(report.items):
         lines.append(f"… dan {report.total - len(report.items)} lainnya (log terminal-publisher, event broker_basis).")
+    if report.breaks:                                      # ERRORS M668: idx-price-cron's check against TradingView
+        lines.append("Patahan harga: riwayat harga harian tersimpan beda skala dengan TradingView (perlu tarik ulang):")
+        ratio = lambda r: f"{r:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+        for ticker, r, through, since, ex, typ in report.breaks:
+            after = f"; sesudah {BASIS_TYPES[typ]} ex {when(ex)}" if ex else ""
+            lines.append(f"• {ticker}: harga sampai {when(through)} = TradingView × {ratio(r)}{after}; "
+                         f"terlihat sejak {when(since)}")
+        if report.breaks_total > len(report.breaks):
+            lines.append(f"… dan {report.breaks_total - len(report.breaks)} patahan lainnya (tabel price_scale_break).")
     lines.append("Langkah sesudah aksi korporasi: UPDATE_TABLE.md bagian C. Backtest mengosongkan nilai yang belum cocok.")
     return "\n".join(lines)
 
@@ -1531,6 +1678,8 @@ class TelegramMonitor:
             health = parse_broker_basis(execution_id, details)
         if source_table == SUPPORT_SOURCE:
             health = parse_edge_support(execution_id, details)
+        if source_table == REDIS_CHECK_SOURCE:
+            health = parse_redis_check(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
             loader, changed = parse_publish_request(execution_id, details)
             with psycopg.connect(self.database_url) as connection:
@@ -1596,6 +1745,8 @@ class TelegramMonitor:
                         message_ids.append(self.send_message(self.token, self.chat_id, message))
                 elif isinstance(summary, SupportNotice):         # Phase 4: each support message, once per ticket
                     message_ids.append(self.send_message(self.token, self.chat_id, build_support_message(summary)))
+                elif isinstance(summary, RedisCheckReport):      # the worker sends a scheduled one only with a finding
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_redis_check_message(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_consensus_message(summary)))
                 elif isinstance(summary, StockbitUpdateSummary):

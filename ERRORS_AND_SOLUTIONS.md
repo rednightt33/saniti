@@ -195,7 +195,7 @@ A new table (any asset class, any frequency) is ready for the AI only when every
 | D19 | 2026-09-12 | First Feature 01 migration failed | A renamed CTE alias; PostgreSQL rolled the whole transaction back | Alias corrected, absence of partial objects verified, re-applied | FIXED | Migrations run in one transaction and are rehearsed on a scratch database |
 | D20 | 2026-10-11 | Fixed-income prices had separate daily/recovery crons and monitoring rows, but no Feature04 enqueue or Telegram tracking path | Feature04 and telegram-monitor recognized only the IDX price source; the fixed-income updater source was deployed separately and is not present in this repository | Universe-classified database triggers enqueue only fixed-income `price/1D` tickers and translate each committed `Monitoring_Fixed_Income` row into a source-specific price event plus gated Feature04 run. Existing worker/monitor/trigger services were extended; cron services and schedules stay independent. Rollback trigger tests, 24-ticker backfill, and live Telegram completion passed | FIXED | A new source with its own scheduler needs a committed monitoring-to-feature bridge and source-specific notification acknowledgement; do not couple it through a hardcoded ticker list |
 | D21 | 2026-10-25 | Stockbit insider (`/insider/company/majorholder`, pulled 2026-10-25, not loaded): 38 percentage values are `±922337203685477.62`; 475 rows show previous % `0.00` although previous shares > 0 (e.g. ABBA 2020-02-25, 1,592,831,618 shares); 2.8% of previous/current % do not match shares ÷ shares outstanding; change % differs from current % − previous % in 22% of rows; the API `id` repeats across rows | Verified by recomputation (shares outstanding derived per ticker and date from holders ≥5%): 93.1% of 209,438 values match exactly and 3.3% within one last digit. The sentinel is an int64 overflow (division by a missing share base). Previous % uses the share base of the previous report: after a rights issue or placement it differs (546 of 1,278 previous-only mismatches match an earlier base, e.g. ACST 2020-09-07 86.13% → 73.11% with no change in shares). Change % is change shares ÷ current base (97% match), not the difference of the rounded percentages (78%), except when the base changed. `id` is the holder id, not a transaction id (153 rows stay identical on every transaction field). Shares: current − previous = change in 104,738 of 104,738 rows | Planned for `idx_event_annotation` (PLAN.md, EVENT-ANNOTATION): sentinel and placeholder 0 stored as NULL with a reason; a percentage-quality flag per row; key = transaction fields + sequence number | OPEN | A percentage needs its denominator: declare which base (previous or current report) each percentage uses and validate it by recomputation on the full history, not a sample; a source `id` is not a row key until its uniqueness is measured (A1.1, A1.4, A3.15a) |
-| D22 | 2026-10-27 | Split history is mixed in `Price_Stock_Indonesia_IDX`: PBSA closes 845 on 2026-10-13 and 384 on 2026-10-14 (its split ex-date) with every older row on the pre-split scale, while RAJA is adjusted across its 2026-07-16 split. Every indicator over such a boundary is distorted (Feature 04 PBSA 2026-10-27: `rsi_14` 22.8, `sma_50` 706.4 against a close near 300); the Backtest warns with `ADJUSTED_HISTORY_BOUNDARY` 2026-09-12 (CONTRACT.md K4). Second observed instance, FORU (rights issue, ex-date 2026-09-22): close 2,560 → 176, Feature 04 `bb_lower_20` negative on 16 sessions 2026-09-25..10-16 (lowest −2,114.1) and `sma_50` 1,484.04 against a close of 94 on 2026-10-27. Derived count (live 2026-10-28: `idx_event_annotation` family `CORPORATE_ACTION`, type in `PRICE_ACTION_TYPES` (`apps/edge-bff/backtest/src/core/datafile.ts:236`), ex-date from `ADJUSTED_HISTORY_BOUNDARY` to the last bar 2026-10-27): 8 price-affecting actions on 8 tickers: rights issues FORU 09-22, BAJA 09-28, ENRG 10-05 (1,440 → 1,030), VKTR 10-07 (835 → 670), AHAP 10-09, BRNA 10-09, BUVA 10-14 and the PBSA split 10-14; 5 more are dated later (MGLV, CBRE, PPGL, BMAS, PRDA, 2026-11-02..12-18). Found by the Screener audit (`verification/screener/AUDIT.md`) | Verified from code: `apps/idx-price-cron/price_update.py` asks TradingView for split-adjusted candles (`request_symbol`, `"adjustment": "splits"`) but only the last `--request-bars` (default 5) per run, and upserts them; rows loaded earlier are never rewritten, so a split after a row was loaded leaves that row on the old scale. Suspected, not verified: the history before 2026-09-12 was adjusted once at the bulk load. Verified 2026-10-31 (PRICE-GAP-0917, `verification/price_gap_0917/full_scan.py`, read-only): all 1,331,073 stored rows of 844 stocks against TradingView now: 829 stocks equal on every day since 2018 (the bulk-load history is adjusted, e.g. AGRO 2020-12-02 close 591.928975); AHAP, BUVA, ENRG, FORU, PBSA and VKTR on the raw scale from their first row to the day before the ex-date (constant ratio); 9 stocks differ by at most 0.0004 % on 2020-12-02 only. User decision 2026-10-31: the current TradingView version is correct for the six; plan PRICE-GAP-0917 (full re-pull of the six, Feature 01/04 full recalculation; S8 proposes detection in the daily price run). Done 2026-10-31 (EXEC-PRICE-GAP-0917): the six stocks' 10,229 stored rows replaced with TradingView's candles (PBSA 2026-10-08 from the stored candle ÷ 2, M313), Feature 01 and Feature 04 recalculated in full for them; every other stock already equals TradingView. Still OPEN as a class: the next price-affecting actions (MGLV 2026-11-02, PPGL and CBRE 2026-11-03, BMAS 2026-11-24, PRDA 2026-12-18) leave the same scale break until handled by hand with the same procedure (user: "S7 saja", S8 not approved). **Class:** any incrementally loaded series whose source revises history retroactively (splits, bonus shares, rights; later index rebasing, macro revisions); every consumer computed from it (Feature 01/04, Terminal, Backtest, Screener, AI answers) inherits it | None yet. The fix belongs to the data layer: on a split/bonus/rights event (`idx_event_annotation`), re-pull or rescale the ticker's full history, then let Feature 04 recalculate the affected suffix (needs the user's go). Until then the Backtest warns (`ADJUSTED_HISTORY_BOUNDARY`), and the Screener applies a TEMPORARY rule (user decision P4, 2026-10-28, `EXEC.md` EXEC-SCREENER): a ticker with such an action between the boundary and its last bar is hidden by default; when the user shows it through the filter, its row and its values are shown with a remark naming the action and the ex-date. Proposal: `FUTURE_PLAN.md` E2. 2026-11-16 (EXEC-BACKTEST-REVAMP P9.4, user "opsi A"): the daily terminal-publisher run reports on Telegram the corporate actions of the last 60 days whose published close was not pulled again after them (`Broker_Basis_Report`), and `UPDATE_TABLE.md` part C lists the steps; the pull itself stays manual (S7) | OPEN | A3.14: a source that adjusts history retroactively needs a history refresh triggered by the corporate-action event, not only a daily tail |
+| D22 | 2026-10-27 | Split history is mixed in `Price_Stock_Indonesia_IDX`: PBSA closes 845 on 2026-10-13 and 384 on 2026-10-14 (its split ex-date) with every older row on the pre-split scale, while RAJA is adjusted across its 2026-07-16 split. Every indicator over such a boundary is distorted (Feature 04 PBSA 2026-10-27: `rsi_14` 22.8, `sma_50` 706.4 against a close near 300); the Backtest warns with `ADJUSTED_HISTORY_BOUNDARY` 2026-09-12 (CONTRACT.md K4). Second observed instance, FORU (rights issue, ex-date 2026-09-22): close 2,560 → 176, Feature 04 `bb_lower_20` negative on 16 sessions 2026-09-25..10-16 (lowest −2,114.1) and `sma_50` 1,484.04 against a close of 94 on 2026-10-27. Derived count (live 2026-10-28: `idx_event_annotation` family `CORPORATE_ACTION`, type in `PRICE_ACTION_TYPES` (`apps/edge-bff/backtest/src/core/datafile.ts:236`), ex-date from `ADJUSTED_HISTORY_BOUNDARY` to the last bar 2026-10-27): 8 price-affecting actions on 8 tickers: rights issues FORU 09-22, BAJA 09-28, ENRG 10-05 (1,440 → 1,030), VKTR 10-07 (835 → 670), AHAP 10-09, BRNA 10-09, BUVA 10-14 and the PBSA split 10-14; 5 more are dated later (MGLV, CBRE, PPGL, BMAS, PRDA, 2026-11-02..12-18). Found by the Screener audit (`verification/screener/AUDIT.md`) | Verified from code: `apps/idx-price-cron/price_update.py` asks TradingView for split-adjusted candles (`request_symbol`, `"adjustment": "splits"`) but only the last `--request-bars` (default 5) per run, and upserts them; rows loaded earlier are never rewritten, so a split after a row was loaded leaves that row on the old scale. Suspected, not verified: the history before 2026-09-12 was adjusted once at the bulk load. Verified 2026-10-31 (PRICE-GAP-0917, `verification/price_gap_0917/full_scan.py`, read-only): all 1,331,073 stored rows of 844 stocks against TradingView now: 829 stocks equal on every day since 2018 (the bulk-load history is adjusted, e.g. AGRO 2020-12-02 close 591.928975); AHAP, BUVA, ENRG, FORU, PBSA and VKTR on the raw scale from their first row to the day before the ex-date (constant ratio); 9 stocks differ by at most 0.0004 % on 2020-12-02 only. User decision 2026-10-31: the current TradingView version is correct for the six; plan PRICE-GAP-0917 (full re-pull of the six, Feature 01/04 full recalculation; S8 proposes detection in the daily price run). Done 2026-10-31 (EXEC-PRICE-GAP-0917): the six stocks' 10,229 stored rows replaced with TradingView's candles (PBSA 2026-10-08 from the stored candle ÷ 2, M313), Feature 01 and Feature 04 recalculated in full for them; every other stock already equals TradingView. Still OPEN as a class: the next price-affecting actions (MGLV 2026-11-02, PPGL and CBRE 2026-11-03, BMAS 2026-11-24, PRDA 2026-12-18) leave the same scale break until handled by hand with the same procedure (user: "S7 saja", S8 not approved). **Class:** any incrementally loaded series whose source revises history retroactively (splits, bonus shares, rights; later index rebasing, macro revisions); every consumer computed from it (Feature 01/04, Terminal, Backtest, Screener, AI answers) inherits it | None yet. The fix belongs to the data layer: on a split/bonus/rights event (`idx_event_annotation`), re-pull or rescale the ticker's full history, then let Feature 04 recalculate the affected suffix (needs the user's go). Until then the Backtest warns (`ADJUSTED_HISTORY_BOUNDARY`), and the Screener applies a TEMPORARY rule (user decision P4, 2026-10-28, `EXEC.md` EXEC-SCREENER): a ticker with such an action between the boundary and its last bar is hidden by default; when the user shows it through the filter, its row and its values are shown with a remark naming the action and the ex-date. Proposal: `FUTURE_PLAN.md` E2. 2026-11-16 (EXEC-BACKTEST-REVAMP P9.4, user "opsi A"): the daily terminal-publisher run reports on Telegram the corporate actions of the last 60 days whose published close was not pulled again after them (`Broker_Basis_Report`), and `UPDATE_TABLE.md` part C lists the steps; the pull itself stays manual (S7). 2026-12-11 (user go UD219/UD223): PPGL, PSSI, BMAS and RDTX pulled again, daily and intraday, with Feature 01/04 recomputed (`UPDATE_TABLE.md` C2, `DATABASE_CHANGELOG.md` 2026-12-11); these four instances are done, the class stays OPEN | OPEN | A3.14: a source that adjusts history retroactively needs a history refresh triggered by the corporate-action event, not only a daily tail |
 | D23 | 2026-10-27 | `Universe_Equity_Description` has `Sector` and `Industry` swapped relative to `IDX_Stock_Universe`: 844 of 844 rows are consistent with a swap; 841 differ, the other 3 are `Undefined` in both columns (XCID, XCIS, XSPI) (ADRO: Sector `Coal`, Industry `Energy`; BBCA: Sector `Banks`, Industry `Financials`; pgweb query 2026-10-27, re-checked 2026-10-28). The table is in the AI backend's table list (`apps/market-ai-backend/app/tools.py`) | Verified: `IDX_Stock_Universe` took its classification from this table on 2026-09-07 (migration `20260907_001`), and D01's swap (2026-09-12) corrected `IDX_Stock_Universe` only. **Class:** a column-meaning fix applied to one table while copies of the same columns live in other tables | None yet: a one-transaction swap of the two columns, verified against `IDX_Stock_Universe`, needs the user's go. The Screener reads classification from `IDX_Stock_Universe` only. Proposal: `FUTURE_PLAN.md` E3 | OPEN | A1.4: after fixing a column's meaning, search every table and catalog row that carries the same column and fix or document each |
 | D24 | 2026-10-27 | stockbit-updater round `3323340d` (`Monitoring_Stockbit_Update`, APPLY, deployment `255ca937`, 2026-10-27 14:18:02–14:24:52 UTC) ended `FAILED` with `TypeError: Object of type date is not JSON serializable`, after its broker step (no pending date, 0 rows) and its Feature step were recorded and before `index_result` (pgweb read 2026-10-28). The next round, `51a399f1` of a new deployment `168cfa9e` (14:28–14:53 UTC), succeeded; its `index_result` carries `"mode": "incremental"` and a `tickers.IHSG.price` block with first and last dates. None of these IDs is in `RAILWAY_CHANGELOG.md` or this file. Found by the Screener audit (`verification/screener/AUDIT.md`; `verification/screener/audit/verify_flow.json`, additional findings) | Suspected: the deployed index step returned `date` objects inside `index_result`, and `record()` wraps a dict in psycopg `Jsonb` (`apps/stockbit-updater/updater.py:59-62`), which serialises with plain `json.dumps` (no `default=str`, unlike `emit()` at :44). Verified: the code of both deployments is not in Git: `refresh_index` at HEAD and at `origin/main` `010af1e` returns only `newest` and `seconds` (`apps/stockbit-updater/refresh.py:157-180`), no branch holds `incremental` or `p_from` there, and `deploy.sh` uploads the local working tree. Check: the `round_failed` trace in the log of deployment `255ca937`, and the uploaded source of `168cfa9e` compared with Git. **Class:** every JSON column written from Python values through `Jsonb` without a serialiser (dates, `Decimal`); every CLI-uploaded service deployed from a tree that is not committed (M217) | None yet: commit the deployed stockbit-updater code (from whoever deployed it), then give `record()` an explicit serialiser (`Jsonb(v, dumps=...)` with `default=str`) and a test that records each step's real payload; needs the user's go | OPEN | A load log writes its payloads with an explicit serialiser and is tested with the types the steps really return; the code a service runs is in Git before it is deployed |
 | D25 | 2026-10-27 | `Monitoring_Stockbit_Update` row `e3331473` (APPLY, deployment `255ca937`, started 2026-10-27 14:25:02 UTC, 10 s after round `3323340d` of the same deployment failed, D24) is still `RUNNING`: no `finished_at`, `updated_at` 14:25:08, broker step recorded, Feature step not (pgweb read 2026-10-28). Round `51a399f1` (deployment `168cfa9e`) started 14:28:31 and succeeded. A reader that waits for "no RUNNING row" would wait forever. Found by the Screener audit (`verification/screener/AUDIT.md`; `verification/screener/audit/verify_flow.json`, additional findings) | Suspected: the process was stopped during the Feature step, most likely when deployment `168cfa9e` replaced `255ca937` at 14:28:31. `updater.py` writes the final status only on a normal return or a caught `Exception` (`apps/stockbit-updater/updater.py:129-169`); it has no signal handler, and no start closes an earlier `RUNNING` row. Unknown: why a second round ran in the same deployment while the documented restart policy is `NEVER` (`apps/stockbit-updater/railway.json`, `PROJECT_CONTEXT.md:35`; `.railway/railway.ts:170-174` sets none). Check: the events and log of deployment `255ca937` (a restart; a SIGTERM at 14:28) and the live restart policy (`railway config plan`). **Class:** every run-log row whose writer can be killed by a deploy, a restart or the OOM killer (the `Monitoring_*` tables; per-date control rows such as `stockbit_full_broker_import_status` `fetching`) | None yet: at start, close older `RUNNING` rows of the service as `FAILED` with a `last_error` that names the abandoned round (the table's CHECK allows only `RUNNING`, `SUCCESS`, `FAILED`), and record `FAILED` on SIGTERM; readers take the newest row by `started_at` (as `UPDATE_TABLE.md` §0 reads it) or the publisher's `broker_through` (M243). Needs the user's go. The Screener gates on the newest row, never on the absence of a `RUNNING` row | OPEN | A run-log row reaches a final state even when its process is killed; a `RUNNING` row is never read as "a load is in progress" without a staleness rule |
@@ -8966,6 +8966,416 @@ in its staleness check.
   Moved by the file's line diff (+7: `:951`) in the next commit; the pointer test passes. The same lesson: the pointer
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
+- **Recurrence 2026-12-11 (EXEC-IDX-REDIS-PILOT, caught on the session branch by CI, before `main`; fixed in the commit
+  that adds this line):** the screener-worker job was red from `1258f3ee` to `0c2a2103` (job 149821714132: 28 pointers),
+  for two causes of the same class. (1) `abf3b26a` added `verification/idx_redis_pilot/fanout_bench/publisher.py`, so
+  every bare `publisher.py:` pointer of the guide named two files; (2) `1a5f98b7` added 4, 1, 1, 19 and 4 lines to
+  `apps/terminal-publisher/publisher.py`, which moved the cited lines below them. Every one of the 36 pointers into that
+  file was mapped through the file's diff against `origin/main` (not only the 28 that failed: a pointer without a symbol
+  moves silently) and spelled with its full path, so a later file of the same name cannot make it ambiguous; the pointer
+  test passes. In the same runs the records job was red from `978ade3a` (job 149821713271): the M667 heading said "not
+  deployed" without citing its fix commit (rule 9); it now cites `9e4edac4`. Neither was seen before the push: the
+  pointer test was not run because the change was in the publisher, and `scripts/tests/test_record_status.py` skips on a
+  shallow clone, which a cloud session starts with (`git fetch --unshallow origin` lets it run). This is the third
+  recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
+  guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
+
+### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
+
+- **Symptom:** found by `live_interact.mjs`'s hit test and checked with the live feed off: the element at the centre of a
+  header button is the right panel's title, so the button takes no click. 1440 px: none; 1366: Full screen; 1280: Search
+  markets, Full screen; 1152: Return, Save or open a chart layout, Search markets, Full screen. Not caused by the live
+  prices (the same with the feed off).
+- **Verified cause:** the header's control row is one line that does not shrink; with the Statistics and Broker activity
+  panels open the centre column is narrower than the row, and the row runs under the right panel.
+- **Class:** every row of controls in a column whose width depends on panels beside it (the Terminal header, the Flow
+  Timeline's filter row); `look_check11.mjs` checks that a control row is one line, not that its end stays reachable.
+- **Status:** OPEN: the layout at narrow widths (a row that scrolls, an overflow menu, or two lines) is the user's choice
+  (UD233); not changed.
+
+### M675 — Terminal: the live badge covered the chart legend (intraday at 1440 px, every timeframe at 1152 px) (found 2026-12-14; fixed in `e2d1d861`, on the beta since 2026-12-14 (`b00e6530`), tested by its author only)
+
+- **Symptom:** `live_interact.mjs` on a replayed real feed (2026-12-14 09:24-09:28 WIB, BBRI and IHSG): on 5M the note
+  "5M history from 04 Nov 2026 · Live · 10 min delay · updated …" ran over the legend's "No broker data yet (through Fri
+  11 Dec)"; at 1152 px the badge met the legend on every timeframe (screenshots in the scratchpad).
+- **Verified cause:** the note sits top right of the plot on one line (`white-space:nowrap`, `terminal.css` `.tf-note`);
+  the live badge (EXEC-IDX-REDIS-PILOT 1.5) made it long enough to run left into the legend, whose length changes with its
+  text and the plot's width.
+- **Class:** any note drawn over a chart beside text of changing length (the legend, a hover chip).
+- **Solution (`e2d1d861`):** the intraday note with the badge is two right-aligned lines (its text unchanged, "head · badge"),
+  and the note moves under the legend whenever their drawn text would meet, measured on each paint and on a resize
+  (`liveBar.ts` `placeNote`). Checked: `live_interact.mjs` PASS at 1440 and 1152 px (its new note-against-legend check on
+  every timeframe), `live_check.mjs` PASS, `look_check11.mjs` PASS, vitest 1,359.
+- **Status:** on the beta since 2026-12-14 09:47 WIB (`b00e6530`, edge-bff `5530de49`, the user's "push"), tested by its author only.
+
+### M674 — CI red on `main` `31e12954` (look-ahead gate, screener-worker job): the Screener guide's line pointers after this session's merge of `main` (found 2026-12-14; fixed in `6d96dcad`, on `main` and the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only)
+
+- **Symptom:** after the push of `main` `4b3f1fa7` → `31e12954` (the beta deploy of EXEC-IDX-REDIS-PILOT tahap 1) the
+  workflow "Backtest look-ahead gate", job `screener-worker`, failed in `tests/onboarding_pointers.test.ts`: 58 pointers of
+  `SCREENER_ONBOARDING.md` named no single file (`publisher.py:NNN`) or a line that no longer holds their symbol
+  (run `49150547406`). The other jobs and workflows of that commit passed; nothing that runs was affected (a document).
+- **Verified cause:** at the merge of `main` `4b3f1fa7` (2026-12-13) this session resolved the guide's conflict by taking
+  `main`'s copy whole. That copy writes the publisher as `publisher.py:NNN`, while this branch had added a second file of
+  that name (`verification/idx_redis_pilot/fanout_bench/publisher.py`), which makes the short name ambiguous, and this
+  branch's publisher changes moved the cited lines; the pointer test was not among the tests run after the merge.
+- **Class:** any document a test reads whose conflict is resolved by taking one side (the guide, the generated records):
+  its test belongs to the merge's targeted tests. A new file that shares a cited file's name breaks every short pointer.
+- **Solution:** the pointers rewritten from the check's own messages (full path, the symbol's line), 25 lines; the test
+  passes locally (2 of 2). It reaches `main` with the next push of `main`, which waits for the user's confirmation.
+- **Lesson:** after resolving a conflict, run the tests that read the resolved files, not only those of the code.
+
+### M673 — Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag (found 2026-12-13 on `main` `4b3f1fa7`; fixed in `5386da09`, on the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only; UD232 = A)
+
+- **Symptom:** `verification/terminal_api/terminal_look/look_check11.mjs` fails its UD188 item "inv Y axis (d1440)" and
+  "(d1152)": "a drag down and up both change the scale, a double-click gives it back"; the axis labels read
+  `−5M 0`, `−10M 0`, `−6M −4M −2M 0`, `−6M −4M −2M 0` (the last two equal, so the double-click did not restore the
+  first). The same failure on a build of `main` `4b3f1fa7` itself and on this branch after its merge; the other items of
+  the check pass.
+- **Cause (suspected, not verified):** main's smooth axes changed after UD188 was checked (EXEC-TERMINAL-SMOOTH-NAV
+  `b5dd2bfc`, EXEC-SMOOTH-ALL `8404d989`, `2fccf0c7` "an auto-fitted value axis narrows as fast as it widens"). The check
+  that would confirm it: the same look check on the commits before and after each of them.
+- **Checked after the user's pointer (2026-12-13: "Ya, cara halaman sudah dibuat berbeda. Kau bisa refer ke page
+  interaction bagian smooth"):** CHART_INTERACTIONS.md C15 says a double-click on an axis glides it back to its
+  default (C5), and that the look checks wait for the glide. The check already waits for it after the double-click
+  (`glideDone`); waiting for it, and then 1.5 s more, before the first reading changed nothing: the first reading stays
+  `−5M 0`, and after the double-click the axis keeps the scale the drag up left (`−6M −4M −2M 0`, the same as before
+  the double-click). The Institutional vs Retail and Foreign × Domestic panels, through the same helper, give it back.
+  So it is not the check reading too early. The panel's default is `home` with `IZ.autoNow` as its y range
+  (`apps/edge-bff/terminal/src/app/broker.ts`, its `dateZoom` call; `apps/edge-bff/shared/chart-zoom.ts` `ondblclick`).
+  Which of the two does not hold has not been read yet.
+- **Verified cause (2026-12-14, a probe on the built Terminal):** the double-click reaches the panel and the shared
+  module starts a glide back to the default, but the glide is dropped on its first frame: the module keeps the window
+  object it saw last (`apps/edge-bff/shared/chart-zoom.ts`, the glide's `ref`), and a different object counts as new data
+  that stops a glide (`gl.z()`). The inventory panel puts a new window object in place on each drawing while it follows
+  the chart (`apps/edge-bff/terminal/src/app/broker.ts`, `IZ.z = { ...IZ.base, ... }`); a drag works because it writes to
+  the current object directly. A second double-click worked (the reference had caught up): `−6M −4M −2M 0` then `−5M 0`.
+  The rule "a new window object stops the glide" is right for a glide already running, wrong for one started after the
+  object changed.
+- **Class:** every chart of the shared module (`dateZoom`, `scatterZoom`) whose page replaces its window object between
+  gestures: the Terminal's right panels, the Sector windows, Overview, Broker P&L, Leaderboard; any glide (a double-click,
+  the reset, a wheel step, a Ctrl box, a throw) as its first gesture after such a drawing. Not this class: the
+  lightweight-charts charts (`shared/smooth-nav.ts`, their own view).
+- **Solution (`5386da09`, the module's layer):** `glideTo` and `glideThrow` take the window the chart holds now (`g.z()`)
+  before they set their target, so a glide started after a new window object runs on it; a glide already running still
+  stops for new data. Checked: the probe (the first double-click gives `−5M 0` back), `look_check11.mjs` PASS (its UD188
+  inventory items at 1440 and 1152 included), vitest Terminal 1,359 and the Sector, Overview, Leaderboard, Broker P&L and
+  Radar suites pass (the backtest suite's 8 failures are the same without this change in this container).
+- **Class:** every value axis of a Terminal panel that is dragged by hand and given back by a double-click (Broker
+  inventory, Institutional vs Retail, the Flow panes) once the smooth axis owns its scale.
+- **Status:** on the beta since 2026-12-14 09:18 WIB (`d8c8e0cf`, edge-bff `a84dcaf0`, the user's "Ok push"), tested by its author only.
+
+### M672 — The Terminal's live candle check failed on every run three days after its data, whatever the code (found 2026-12-13; fixed in `9c6c3b2f`, on the beta since 2026-12-14 (`31e12954`), tested by its author only)
+
+- **Symptom:** `verification/terminal_api/terminal_look/live_check.mjs` passed on 2026-12-11 and failed on 2026-12-13 on
+  both the merged branch and the commit before the merge: "daily: the live session is the newest candle" got the stored
+  2026-12-09 candle instead of the live 2026-12-10 one, and no live badge.
+- **Verified cause:** the page asks the live stream for the bars from `since` = its now minus three days
+  (`apps/edge-bff/terminal/src/data/liveFeed.ts` `SINCE_SECONDS`), and the stand-in (`serve.mjs`), like edge-bff, serves
+  only bars from `since`. The check's live bars are its real data's newest session (2026-12-10), so from 2026-12-13 the
+  stream held none. A first fix with Playwright's clock (`clock.setSystemTime`) moved the timers and performance marks
+  too: the rebuild's timing marks were empty and the view was read before it settled.
+- **Class:** a browser check that serves fixed-date real data through an endpoint that filters by the page's own clock
+  (the live stream's `since`; any later "recent" window). Not this class: the look checks that read files by name.
+- **Solution:** the check moves only the page's date (`Date.now` and `new Date()`, by `addInitScript`) to 15:00 WIB of
+  the session after its data's newest one; timers, frames and performance marks stay the browser's own; the countdown's
+  bar end uses the same shifted clock. Run on the merged build 2026-12-13: PASS (rebuild 64 ms daily, 30 ms 15M).
+- **Status:** fixed on the branch, tested by its author only.
+- **Lesson:** a check whose data has a date sets the page's date to that data, not to the day it runs.
+
+### M671 — The documented Overview republish (mode variable, then Run Now) ran the daily mode (2026-12-11; records corrected, no code; the republish waits for the user's deploy confirmation, UD230; numbered M663 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** after the re-pull of PPGL, PSSI, BMAS and RDTX (UD219) the Market Overview was to be republished (UD230,
+  the user: "UD212 ya jalankan"). `TERMINAL_PUBLISH_MODE=overview` was set on terminal-publisher with `--skip-deploys`
+  (read back) and Run Now pressed at 20:14 WIB. The run logged `mode daily`, `files_planned 0`, `done` after 594.1 s
+  (13:24:24 UTC); the Overview was not rebuilt and the run reported success.
+- **Verified cause:** Run Now starts the service's latest deployment with the variables of that deployment; a variable
+  set with `--skip-deploys` is read only by the next deployment. The latest deployment was `39bf531a` (2026-12-10, mode
+  `daily`). The route written in AGENTS.md (Postgres memory, item 4), OVERVIEW_FORMULAS.md and UPDATE_TABLE.md C2 step 5
+  was "variable, Run Now" and left out the upload. Every earlier manual mode run that worked had a CLI upload between
+  the variable and Run Now (RAILWAY_CHANGELOG: `leaderboard` upload `7c3326e3`, `broker-days` `98e34fb1`, `watchlist`
+  `885892ec`), and the publisher's own docstring asks for a new deployment (`apps/terminal-publisher/publisher.py:77-79`,
+  ERRORS M229).
+- **Class:** every manual mode of a cron job service that reads its mode from a variable (terminal-publisher's
+  `overview`, `radar`, `watchlist`, `broker-range`, `broker-days`, `intraday`, `backfill`, and any later service run the
+  same way): a route written as "variable, Run Now" runs the previous mode and still ends in success. Not this class:
+  a service whose run takes its input from the database or an argument at run time (the runner's jobs read
+  `params.json` from the upload itself).
+- **Solution:** the three documents corrected to the route that worked: the mode variable (`--skip-deploys`), a CLI
+  upload of the commit the publisher already runs (`git archive`, so no undeployed change ships with it), Run Now, then
+  `daily` again and a second upload (no run). Both uploads are deploys and wait for the user's confirmation (AGENTS.md
+  "Deploys"). The variable was set back to `daily` the same night (read back); no deployment was made. The general fix
+  (one script that runs a manual mode end to end and reads every step back) is proposed to the user as UD231.
+- **Status:** records corrected; the Overview republish waits for the user's deploy confirmation (UD230); the script
+  waits for UD231.
+- **Lesson:** a manual procedure is written from the run that worked (its RAILWAY_CHANGELOG entry), and after Run Now
+  the mode in the run's first log line is read before the run is awaited.
+
+### M670 — IDX Redis pilot: a new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar (2026-12-11; found in the market test; fixed in `9bfddace`, on the beta since 2026-12-14 (`31e12954`; the worker's upload `3f88a261`), tested by its author only; numbered M655 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M662 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** in the 15-minute recording of the worker's live messages (2026-12-11 14:36-14:51 WIB, 69,599 messages),
+  1,324 of 1,341 new 5m bars carried no link (`p` null), also where the bar before them was held and closed in the same
+  frame. In Redis, of the 14:40 WIB 5m bars 353 had no link and 25 had one. With solution B (M667) the Terminal would
+  have read every such bar as a hole and stopped the live at nearly every new 5m and 15m candle.
+- **Root cause (verified with a read-only probe on one anonymous TradingView socket, 07:51-07:58 UTC):** TradingView
+  sends a new bar of a running socket as a `timescale_update` that holds that one bar (DOID, BBRI and BMRI at the
+  14:45 WIB bar: `timescale_update [1796975100]`, then `du`), not only as a `du`. The worker treated every
+  `timescale_update` as a socket's snapshot, whose first bar keeps only the link it already holds; a new bar holds none,
+  so it got none, and the pushes after it kept that none. The unit tests fed new bars only as `du`.
+  **Class:** a rule keyed on the message type where the meaning is the socket's state (first snapshot since connect or
+  not); the same holds for 15m, D and the 1h/4h links derived from 15m, and for any other TradingView feed the worker
+  may read (crypto, macro).
+- **Solution:** one rule for the first bar of a `timescale_update` and for a `du`: a bar held keeps its link; a new bar
+  after this socket's first snapshot follows the newest bar; otherwise none (`process`, `idx_redis_worker.py`). The bars
+  after the first in one `timescale_update` still follow the bar before them. Test:
+  `test_a_new_bar_sent_as_a_one_bar_snapshot_links_to_the_bar_before_it` (and the first snapshot of a new socket still
+  links nothing it cannot prove); 60 pass. The local market-test worker was restarted on the fix at 14:57 WIB; read
+  from its Redis at 15:02 WIB, the 5m bars of 14:45 (458) and 14:50 (359) all carry a link, none without (before the
+  fix: 14:40 WIB 171 with, 306 without; 14:35 WIB 261 with, 210 without).
+- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Lesson:** a test of a feed's protocol feeds each message type in every role the live feed gives it; read a
+  recording of the live feed before calling a rule on it done.
+
+### M668 — Intraday loader: a split, bonus or rights adjustment that TradingView makes a session late is written over the last few sessions only, so the intraday history keeps two scales without a warning (PSSI, BMAS; 2026-12-11, found in the IDX Redis market test; OPEN; numbered M653 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M660 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** a read-only comparison on 2026-12-11 (stored closes against TradingView now, the price cron's own client,
+  run from the session's scratchpad; real data is not kept in Git):
+  - PSSI (bonus 30:1, ex-date 2026-11-06): 2,134 of 2,159 stored daily rows differ, all of them before the ex-date, by
+    one ratio, 1.03333. In the intraday table the 15m bars are on the old scale up to 2026-10-29 14:15 WIB and on the
+    new scale after it. The 1h break is at 2026-11-02, the 4h break at 11-03 and the 5m break at 10-21.
+  - BMAS (rights, ex-date 2026-11-24): 1,969 of 1,982 daily rows differ by 1.02561. The intraday breaks are at
+    2026-11-13 10:30 (15m), 11-18 (1h), 11-19 (4h) and 10-27 (5m).
+  - Inside each daily history one day differs by the ratio squared (BMAS 2026-11-18, PSSI 2026-11-02); not traced.
+  - Neither stock was ever named by idx-intraday-cron's "skala berubah" notice, unlike PPGL (M667). VKTR and FORU (rights
+    of 2026-09-22 and 10-07, pulled again on 2026-10-31) and MGLV (rights 2026-11-05, which TradingView did not adjust)
+    equal TradingView on every daily and intraday bar compared.
+- **Root cause:** the scale check of `apps/idx-price-cron/intraday_update.py` (`scale_check`, lines 82-92) holds a series
+  only when every bar it compares differs by one ratio. It compares only the bars of the window it asks for (the
+  sessions since the newest stored bar plus `DAILY_OVERLAP_SESSIONS` 3, times `BARS_PER_SESSION`, lines 37-41 and
+  75-79). Verified:
+  - the first new-scale bar of BMAS 15m (2026-11-13 10:45 WIB) was written by the run of 2026-11-25, the day after the
+    ex-date;
+  - PSSI's (2026-10-29 14:30 WIB) was written by the run of 2026-11-09, the first session after its ex-date.
+  Inferred from those write times, not yet read in the run's log: on the ex-date run TradingView had not adjusted its
+  history yet, so the ex-date session was written as it traded. On the next run the window held old-scale bars (ratio
+  1.026) and the ex-date bars (ratio 1). That verdict is `REVISED`, and the window's bars were written over the stored
+  ones on the new scale. The break therefore moved to the start of the window, a different bar per timeframe, and no
+  notice was sent. PPGL was suspended, so its window held old-scale bars only and it was held, as designed.
+  The daily price table has no such check at all (ERRORS D22, OPEN class): its rows before the ex-date stay on the old
+  scale.
+  **Class:** an incremental loader that detects a retroactive revision of its source only within the recent window it
+  reads again. Any revision whose window also holds unrevised bars escapes. A revision that lands after the window has
+  moved past it is never seen. The same holds for the daily price cron (no check), for the next split (PRDA 1:5,
+  ex-date 2026-12-18: a fake step of about −80% inside the intraday history), and for any later source that revises
+  its past (macro series, index rebasing, foreign stocks' splits).
+- **Solution:** user 2026-12-11 (UD218): "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker -->
+  execute setelah ini".
+  - idx-price-cron asks 60 bars per ticker in its one daily request. It compares the bars older than the target date
+    with the stored closes (`price_update.scale_break`): a break is at least 3 bars that differ by one ratio, older
+    than every bar that equals TradingView. The check finds an action of any size, on the day TradingView applies it.
+  - The open breaks are kept in `public.price_scale_break` (migration `20261211_100`) and listed by terminal-publisher
+    in the daily "Basis harga lawan data broker" Telegram.
+  - Read-only replay 2026-12-11: PSSI (1.033334 through 2026-11-05), BMAS (1.025611 through 2026-11-23) and PPGL
+    (1.666667 through 2026-09-04) flagged; VKTR, FORU, MGLV and BBCA clean.
+  - The same replay over the universe (904 stocks answered; EDGE, PANS and TOTO refused, M669): 899 SAME, 1 REVISED
+    (PBSA, one bar), 4 BREAK. The fourth is **RDTX**: ratio 20.0 through 2026-11-23. Its stored closes drop from 12,800
+    on 2026-11-23 to 615 on 2026-11-24 (a split 1:20, inferred), and `idx_event_annotation` has no action for it, so
+    no other check could name it. Its re-pull is asked (EXEC.md register UD223).
+  - The intraday part (the mixed-window guard and holding a stock's intraday bars) waits for the user's answer (UD221).
+  - The intraday part: by the user's answer the guard is not built (UD221 = A, notify only); the daily check names the
+    stock and the re-pull of `UPDATE_TABLE.md` C2 repairs its intraday bars.
+  - **Repaired 2026-12-11** (UD219, UD222, UD223): PPGL, PSSI, BMAS and RDTX pulled again by `UPDATE_TABLE.md` C2:
+    daily 7,169 rows, intraday 16 series (72,402 bars changed; 3,670 bars beyond TradingView's reach times the factor,
+    `verification/price_gap_0917/jobs/intraday_job.py`), Feature 01 and 04 daily and intraday recomputed. Read back
+    against TradingView the same evening: every stored daily row equals TradingView's except the two days written by
+    the M313 rule (PSSI 2026-11-02, BMAS 2026-11-18); every intraday bar TradingView gives equals the stored one; the
+    last multiplied bar of each of 495 sessions closes at that day's daily close (`DATABASE_CHANGELOG.md` 2026-12-11).
+- **Status:** daily part built on the session branch (`1a5f98b7`), not deployed, migration not applied; tested by its
+  author only (`verification/records/recheck_ledger.json` `errors/M668`). Intraday guard not built by decision (UD221 = A).
+  Repair of the four stocks DONE on dev 2026-12-11.
+- **Lesson:** a check for a retroactive revision compares bars the revision would change and the loader would not
+  rewrite (older than its window), not only the window it writes.
+
+### M669 — The universe holds a delisted stock, and TradingView refuses two listed ones (EDGE, PANS, TOTO; 2026-12-11, found in the IDX Redis market test; OPEN; numbered M654 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M661 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** the market test's worker logged `symbol_error` for EDGE, PANS and TOTO on every timeframe from its first
+  minute (2026-12-11 08:51 WIB).
+  - Probed again at 09:24 WIB in three ways: the anonymous socket answered "invalid symbol", the TradingView quote
+    "Quote data not found", and the symbol search lists no IDX code for them. BBCA and BBRI resolved in the same probe.
+  - `IDX_Stock_Universe` still lists all three as stocks.
+  - EDGE's stored prices stop on 2026-02-09.
+  - PANS and TOTO have daily and intraday rows through 2026-12-10.
+- **Root cause:** EDGE was verified from the press: the exchange removed Indointernet (EDGE) from its listing from
+  2026-12-01, after a voluntary tender offer to go private (Bisnis.com, 2026-11-30), and nothing removes a delisted
+  stock from the universe. PANS and TOTO are not known: no delisting news was found, and the exchange's list of 18
+  delistings of 2026-11-10 does not name them. **Class:** a universe kept by hand while the exchange and the data source
+  change their lists; each loader and the worker read it as it is.
+- **Solution:** none yet. The question is in the EXEC.md register (UD220). Tonight's price runs (17:00 and 17:30 WIB)
+  show whether PANS and TOTO fail there too.
+- **Status:** OPEN.
+- **Lesson:** a stock the source no longer knows is reported once, with the reason when it is known, and asked; it is not
+  kept silently in the universe.
+
+### M667 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; fixed in `9e4edac4`, on the beta since 2026-12-14 (`31e12954`), tested by its author only; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M652 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M659 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
+  worker's daily check of session 2026-12-10 counted PPGL bars in Redis that storage lacks (15m 23, 1h 7, 4h 2). PPGL's
+  stored intraday bars end on 2026-09-04 (15m, last close 468), its daily rows go on to 2026-12-10 (13 traded sessions
+  since its suspension ended on 2026-11-24), and Redis holds its 15m bars of 2026-12-09 and 12-10 at 107. The Terminal's
+  hand-off (`handOff`, `apps/edge-bff/terminal/src/data/liveFeed.ts:58-63`) appends every live bar newer than the newest
+  stored candle, so PPGL's 15m chart on the beta would draw 468 → 107 between two neighbouring candles, with no mark for
+  the 13 sessions between them.
+- **Root cause (verified):** (1) storage is behind on purpose: `apps/idx-price-cron/intraday_update.py` holds a series
+  whose stored bars all differ from TradingView by one ratio (`scale_check`, `SCALE_CHANGED`, lines 82-92 and 268-269).
+  PPGL's bonus shares (ex-date 2026-11-03) are an instance of D22 (OPEN, handled by hand, S7). `Monitoring_Price_ALL`
+  has a NEEDS_REVIEW row "INTRADAY: 5m/15m/1h/4h: skala berubah (perlu tarik ulang riwayat): PPGL" on 24 dates, from
+  2026-11-09 to 2026-12-10 (read-only, 2026-12-11). (2) The chart hides it: the hand-off checks only that a live bar
+  comes after the newest stored one, never that the live bars continue from it. A read-only count on 2026-12-11 (each
+  stock's last 15m session against its newest traded session in the daily table, the publisher's `lagging` rule,
+  `apps/terminal-publisher/publisher.py:1213-1223`): PPGL is the only stock behind today.
+  **Class:** a stored history joined to a live tail with nothing that checks the tail starts where the history ends.
+  Other ways into the same hole:
+  - a loader that missed one or more sessions (idx-intraday-cron or idx-price-cron failed);
+  - the next price-affecting action held by the same guard (PRDA, 2026-12-18);
+  - a worker outage longer than the history it asks for at reconnect (`FEEDS`,
+    `apps/idx-redis-worker/idx_redis_worker.py:89`: 5m 2 bars, that is 10 minutes; 15m 24 bars; D 2 bars). This one is
+    suspected, not observed: a 5m chart would join the bars before and after the outage.
+  The same function joins IHSG and every compare series (`withLive`, `apps/edge-bff/terminal/src/data/live.ts:445-448`).
+  A later live feed (cross-asset, macro) joined to its stored history meets the same mechanism.
+- **Solution:** option B (UD217; the user 2026-12-11: "untuk solusi kita lakai B which A ditambah kesinambungan worker",
+  "Bangun solusi B --> execute setelah ini"), built as a chain of links:
+  - The worker writes on every bar its link `prev_s` (message field `p`): the open of the bar before it in TradingView's
+    sequence, only when it received both (`apps/idx-redis-worker/idx_redis_worker.py` `process`, `update`, `derive`;
+    README "Links"). A snapshot links each bar to the one before it in the snapshot; its first bar keeps the link it
+    holds; a push after the socket's snapshot links to the newest bar received; a bar pushed before the snapshot, or the
+    first bar after a gap longer than the snapshot, has none. A 1h or 4h bar links to the bucket of its first 15m bar's
+    link when every 15m bar in it is linked. A restart reads the links back; a bar a failed write dropped keeps its link.
+  - The gateway passes it (`apps/edge-bff/app/live_prices.py` `link`, `bar_of_hash`, `bar_of_message`).
+  - The guard at the hand-off (A's place): `joinCheck` (`apps/edge-bff/terminal/src/data/liveFeed.ts`) takes the live
+    bars after the newest stored candle only when the first one links to the newest stored candle or an older one and
+    each next one links to the one before; `handOff` returns none otherwise, for the chart's ticker, IHSG and every
+    compare series alike (`withLive`). The chart draws and builds nothing while the chain is refused
+    (`apps/edge-bff/terminal/src/app/liveBar.ts` `draw`), and the badge says why: "Live off · stored prices end Wed 09
+    Dec; back after the next price update" (`behind`), "Live off · live feed missed bars; back after the next price
+    update" (`gap`) (`liveCandles.ts` `badgeText`).
+  - A is derived from the worker's links, not from the daily table: the link of the first live bar names the bar before it
+    in TradingView's own sequence, so a stored history that is behind (PPGL) is refused without reading the daily table,
+    and a session Redis still holds fills the hole instead of being refused. The daily table would have refused every
+    Monday too: Redis drops the bars older than two days (`REDIS_CANDLE_TTL_S`), so on a Monday no live bar of the
+    stored Friday is left to compare with, while Monday's first bar still links to Friday's last.
+  - Covers: a stored history held behind (PPGL, the next action such as PRDA), a loader that missed sessions, a worker
+    outage longer than its snapshot, a restart, and IHSG and the compare series. Does not cover: a hole in TradingView's
+    own data (the stored history has the same hole); 5m after an outage longer than 10 minutes stays off until the next
+    price update (option C, a deeper 5m snapshot, measured later); a refused IHSG or compare series is only left without
+    its live tail, the badge speaks of the chart's ticker.
+  - Tests: `apps/idx-redis-worker/test_idx_redis_worker.py` (5 new: the links of a snapshot and a push, a reconnect
+    after a gap, a failed write, 1h and 4h, the restore; 59 pass); `apps/edge-bff/tests/test_live_prices.py` (the link
+    from a hash and a message; 7 pass, 4 need Postgres); `apps/edge-bff/terminal/tests/data/live_candles.test.ts` (the
+    join over a weekend, `behind`, `gap`, the badge; the Terminal suite 1,340 pass);
+    `verification/terminal_api/terminal_look/live_check.mjs` (every bar linked from the data's own sequence; a 15M bar
+    after a missed one is not drawn, no build, the badge says why: PASS on the built page with real rows) and
+    `look_check11.mjs` PASS.
+  - UD226 (a) (the user 2026-12-11: "UD208 b"; built in the commit that adds this line): a hole in the feed no longer
+    drops the live candles before it. `joinPart` (`liveFeed.ts`) returns the chain of live bars that joins the stored
+    candles up to the first missing link and why the rest does not; `handOff` (also on a reload or a change of
+    timeframe) takes that chain, and `draw` (`liveBar.ts`) draws only bars of it. The badge says "Live stopped at Fri 11
+    Dec 09:15 · live feed missed bars; back after the next price update"; with no bar before the hole it still says
+    "Live off · ...". Nothing joins when the stored prices are behind or the first bar has no link (it cannot be told).
+    Tests: `live_candles.test.ts` (the chain before a hole, a later chain after it, a reload, the badge; 22 pass),
+    `live_check.mjs` (the bar before the hole stays drawn, the one after it does not, also after a reload: PASS).
+    (b), the worker filling the hole itself, is measured against TradingView before it is built (register UD226).
+- **Status:** fixed on the branch, not deployed (the beta deploy 1.9 waits for UD210); tested by its author only.
+- **Lesson:** a join of two sources checks continuity at the join, from a source that knows the sessions (the daily
+  table, the worker's own reconnect), not only their order.
+
+### M666 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the beta since 2026-12-14 (`31e12954`); tested by its author only; numbered M643 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M651 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M658 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** CI of `8a870fdf` (branch `claude/peaceful-allen-ntlwnr`, nothing deployed): (1) Backend tests, edge-bff:
+  `tests/test_contract_requirements.py::test_every_429_an_answer_is_built_with_says_when_to_try_again` failed on
+  `live_prices.py:416`; (2) Backtest look-ahead gate, screener-worker: `tests/onboarding_pointers.test.ts` failed on
+  `SCREENER_ONBOARDING.md:682`, whose pointer `apps/edge-bff/app/main.py:944` no longer named `screeners.routes`.
+- **Root cause (verified in the job logs, runs 48606185641 and 48606185707):** (1) the live stream's limit of open streams
+  (`LIVE_STREAMS_LIMIT`, `00024232`) answered 429 without the `Retry-After` header and `details.retry_after_s` that
+  CONTRACT.md section 3 asks of every 429, and the page waited a fixed 30 s of its own; (2) the stream's route, added to
+  `apps/edge-bff/app/main.py` in the same commit, moved the lines below it by 10, and the guide cites a line number. Both
+  were caught by the guards that exist for this class; the local run before the push covered the stream's own tests only.
+  **Class:** a new answer or a new block of code in a shared file meets a repository-wide guard (an answer contract, a doc
+  pointer) that a targeted test run does not reach; the same holds for any later route of edge-bff (crypto, macro).
+- **Solution:** (1) the refusal carries `Retry-After` and `details.retry_after_s` (`LIMIT_RETRY_SECONDS` 30), and the page
+  waits what the answer names (`retryAfterMs` in `apps/edge-bff/terminal/src/data/liveFeed.ts`, within 1 s and 10
+  minutes, 30 s when the header is missing), so the server owns the value; tests: `tests/test_live_prices.py` (the
+  header equals the details), `tests/data/live_candles.test.ts` (45 s named, 45 s waited; the bounds); (2) the pointer
+  reads `:954`. CI of every push is read to its end (AGENTS.md "Deploys").
+- **Status:** FIXED on the branch (`02d3f87d`), not deployed. Tested by its author only.
+- **Lesson:** before pushing a new route or answer of edge-bff, run the repository-wide guards that read every route or
+  every pointer (`tests/test_contract_requirements.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`) along
+  with the targeted tests.
+
+### M665 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the beta since 2026-12-14 (`31e12954`; the worker's upload `3f88a261`); tested by its author only; numbered M642 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M650 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M657 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** three gaps of the first worker (`apps/idx-redis-worker`, recorded under "Known limits" of its README and
+  approved for fixing by the user on 2026-12-10, "perbaiki empat celah"): (1) after a reconnect TradingView's snapshot
+  rewrote the bars this process had already closed without `revised_after_close_ms`, and a restart started from nothing;
+  (2) a bar's changes carried no number, so a reader could not tell an older change from a newer one; (3) a reader of the
+  updates (planned pub/sub) loses what is sent while it is away and cannot know it lost it.
+- **Root cause (verified in the code):** the state of the bars lived only in the memory of one socket's reader and was
+  lost with it; the hash had no sequence field; nothing published after the keys were written, and redis-py's own
+  `PubSub` subscribes again by itself on its next read after a dropped connection
+  (`redis/asyncio/client.py` `PubSub.connect` registers `on_connect`, read 2026-12-10, redis 5.2.1), so a loss is silent.
+  **Class:** a stream that keeps state in one connection and a reader that trusts a channel that can drop messages; the
+  same mechanism applies to any later live source (crypto, macro, another exchange) and any other page that reads it.
+- **Solution:** the worker keeps every series across reconnects and scope reloads, writes a bar only when a value changes,
+  reads the newest 32 bars of each series back from Redis at start, sets the first close once (`hsetnx`), and numbers
+  every change (`seq`, microseconds, strictly increasing in the process); it publishes on `idx:live` after the keys are
+  written. edge-bff's reader (`app/live_prices.py`) makes a new `PubSub` after any error and raises a generation on every
+  subscribe; every stream then sends a snapshot read from the keys, so the keys stay the truth. Tests:
+  `apps/idx-redis-worker/test_idx_redis_worker.py` (resend writes nothing, seq order, restore, write order),
+  `apps/edge-bff/tests/test_live_prices.py::test_after_a_lost_subscription_every_stream_reads_the_keys_again`.
+- **Status:** FIXED on the branch (`565395dd`, `00024232`), not deployed. Tested by its author only.
+- **Lesson:** a live source keeps its state where a restart can read it, numbers its changes, and treats a broadcast as a
+  hint: the reader reloads from the stored state after every reconnect.
+
+### M664 — IDX Redis worker: memory grew about 1 MB per reconnect (2026-12-10; fixed in `565395dd`, on the beta since 2026-12-14 (`31e12954`; the worker's upload `3f88a261`); tested by its author only; numbered M641 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M649 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M656 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** in the IDX live run of 2026-12-10 (843 stocks and IHSG, 17 sockets) the worker went 57.7 → 83.9 MB over 28
+  reconnects (about 1 MB each); the 1-hour crypto run rose about 1-2 MB per reconnect.
+- **Root cause (verified with a memory trace, 2026-12-10):** a trace with 400 crypto pairs and 8 sockets cut every 70 s
+  held the closed sockets (56 after 48 cuts, the process 56 → 128 MB); one full `gc.collect()` dropped them to 17 and
+  Python's own memory to 13 MB while the process kept 129 MB. websockets' `ClientConnection` refers to itself (its
+  `LoggerAdapter` carries `{'websocket': self}`, and the keepalive task's `CancelledError` traceback holds a frame with
+  `self`), so a closed socket is freed only by the cyclic collector's oldest generation, which runs seldom; the memory it
+  frees then stays with glibc's allocator. **Class:** a long-running process that opens and drops objects with reference
+  cycles holding large buffers (TLS read buffers, deflate state); the same holds for any other WebSocket or streaming
+  client the project runs for days (a later crypto or macro feed, a Telegram or broker stream).
+- **Solution:** after sockets end (2 s later, one pass for the sockets dropped together) the worker runs `gc.collect()`
+  and `malloc_trim(0)` (`release_memory`, `reaper`), and once after a scope change. The same trace on the new worker (400
+  pairs as D, 15m and 5m: 1,200 series on 24 sockets, every socket cut every 70 s, 13 minutes): 240 cuts, open
+  connections 24-25, Python's memory 21.5 → 21.9 MB, the process 96.4 → 99.2 MB (about 0.01 MB a reconnect), no bar
+  dropped.
+- **Status:** FIXED on the branch (`565395dd`), not deployed. Tested by its author only (the trace with a local Redis); the
+  market-hours run of 2026-12-11 measures it with the full IDX scope.
+- **Lesson:** a process that reconnects for days is measured with forced reconnects before it runs; a growth per
+  reconnect is traced to what holds the closed objects (`gc.get_referrers`), not only watched.
+
+### M663 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, on the beta since 2026-12-14 (`31e12954`; the worker's upload `3f88a261`); tested by its author only; numbered M640 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M648 until the merge of `main` `2b6c51a4` on 2026-12-11; numbered M655 until the merge of `main` `4b3f1fa7` on 2026-12-13)
+
+- **Symptom:** review of the user's package `idx_redis_pilot.zip` (EXEC-IDX-REDIS-PILOT): `candles_from_event` kept a bar
+  only with six finite values and a volume of at least 0. A live read of TradingView on 2026-12-07 (BBCA and IHSG, 15m)
+  gave every IHSG bar five values (no volume), so with `IDX_PILOT_TICKERS=ALL` the index would never reach Redis and
+  no log line would say so. The package also matched the pilot list as `IDX:{name}` against the TradingView symbols, so `IHSG` failed
+  to match `IDX:COMPOSITE`, and one universe row with an unsupported TradingView symbol stopped the worker at start.
+- **Root cause (verified):** the package applied the stock rule to every row instead of reading the per-type rule the
+  universe already carries (`Security Type`), which `apps/idx-price-cron/price_update.py` applies (index: volume may
+  be NULL, adjustment none). **Class:** a new reader of `IDX_Stock_Universe` that hard-codes one security type's shape;
+  the same applies to any planned cross-asset or macro source whose bars lack a field.
+- **Solution:** the rules come from the row: `Security Type = index` allows a missing volume (stored `"null"`) and asks
+  without split adjustment; the key and the pilot list use `Ticker`; unusable rows are skipped and counted
+  (`universe_skipped`); dropped bars are logged (`bar_dropped`). Tests: `apps/idx-redis-worker/test_idx_redis_worker.py`.
+- **Status:** FIXED in `96d03663` on the session branch, not deployed. Tested by its author only (21 tests, a live read
+  without Redis).
+- **Number:** written as M616 in the commit messages of `96d03663` and `a73b5841`; renumbered M629 at the merge of `main`
+  (another session took M616 the same day). Renumbered M663 at the next merge of `main` (2026-12-10 evening: `main` had used M629-M639).
+- **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
+  every bar it drops.
 
 ### M662 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; minor; fixed in `90f2ca93`, on dev since 2026-12-13: main `f662cf50` and the uploads of terminal-publisher `72a6fa0c`, idx-intraday-cron `6e554a75`, stockbit-updater `d32ac37b`, postgres-memory-cron `c97b0bc7`; tested by its author only)
 
@@ -9538,6 +9948,19 @@ in its staleness check.
   the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
   can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is
   named by its content.
+- **Seen again 2026-12-14 (the user: "kok saya akses website lebih lambat, dibanding sebelum price feed aktif?"):** the beta's
+  edge-bff restarted three times in a few hours (the deploys of EXEC-IDX-REDIS-PILOT tahap 1: 02:01, 09:18 and 09:47
+  WIB). Its http log since 08:30 WIB against Saturday evening's: a file the process already holds answers in 1-5 ms, a
+  first read pays the bucket in another region, 0.55-0.83 s for a logo and 0.68-1.16 s for the Radar index and files,
+  2.2 s for a Screener request while the screener-worker woke (503). The calls that read no file (the session, drawings,
+  page frames) were as fast as before. The live prices add no server load: edge-bff CPU 0.5 % on average and 3.7 % at
+  most over 72 hours, memory 80 MB; in the browser one Terminal following the real feed costs 3-9 % of a core (CDP
+  TaskDuration, `hidden_cost` probe in the scratchpad). A kept workspace tab keeps its Terminal following the feed and
+  holding a live stream (hidden with `visibility`, its page not told): asked as UD234. Item C (filling the cache at
+  start, UD197) is weighed again with the user.
+- **Item C built 2026-12-14 (UD234, the user: "2 ya"):** edge-bff fills every page family's cache five seconds after a
+  start, as the site's owner (`app/pages.py` `warm`/`warm_all`, `tests/test_page_warm.py`; PAGE_LOAD_ARCHITECTURE.md
+  section 4); tested by its author only, on the beta with the next push of `main`.
 
 ### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 
@@ -10457,6 +10880,12 @@ in its staleness check.
   `Locator.wait_for: Timeout 5000ms exceeded` after its reruns (1 failed, 1,447 passed). The commit changed nothing under
   `apps/edge-bff` (EXEC-PG-EVICT: telegram-monitor, telegram-trigger, scripts and records; edge-bff's deployment was
   SKIPPED). The job was re-run the same day; the investigation is asked again (register UD208).
+- **Recurred 2026-12-14:** CI on `main` at `31e12954` (the beta deploy of EXEC-IDX-REDIS-PILOT tahap 1; run 49150547464,
+  job 151196197136, edge-bff "Backend tests"): `test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
+  timed out waiting for the sign-in dialog to close (10 s), beside `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`
+  (M510's family: the "Add bookmark" button of the phone history not visible in 5 s). The commit's edge-bff changes are
+  the live-price gateway and the Terminal's live code, which a visitor never opens (the live right is the owner's); the
+  shell's history was not touched. Re-run of the failed job (attempt 2, job 151206550327): success. UD208 stays asked.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
