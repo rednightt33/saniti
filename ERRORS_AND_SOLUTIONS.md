@@ -8980,6 +8980,22 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M677 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; OPEN, fixed with the multi-chart work by the user's word)
+
+- **Symptom:** the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while
+  the countdown box "06:09:58" stands alone near 5,700 ("labelnya seperti SS kaya mencar sendiri").
+- **Verified cause (probe on the built Terminal, a live daily bar, the chart dragged back; scratchpad
+  `mc/label_scrolled_back.png`):** lightweight-charts' own axis label of a series shows the close of the last VISIBLE bar
+  (4,150 in the probe), while the countdown (`apps/edge-bff/terminal/src/app/liveBar.ts` `CloseLabel`) is drawn at the
+  NEWEST candle's price (2,950). At the newest candles the two coincide; scrolled back they part.
+- **Class:** any mark drawn beside the library's own label by a second rule of where that label is (the countdown; the
+  box behind both; a later bid/ask or alert mark on the axis).
+- **Proposed fix (shown in the multi-chart mock-up):** one box drawn by the page itself, the live price and under it the
+  countdown, at the live price whatever part of the history is in view (as TradingView), instead of the library's
+  last-visible-bar label plus a second label. That changes what the label says when scrolled back (the live price, not
+  the last visible bar's close): asked with the mock-up (register UD235).
+- **Status:** OPEN; the user: "ini nanti dibenarkan alongside my request" (the multi-chart).
+
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 
 - **Symptom:** found by `live_interact.mjs`'s hit test and checked with the live feed off: the element at the centre of a

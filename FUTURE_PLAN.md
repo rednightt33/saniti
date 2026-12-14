@@ -237,6 +237,36 @@ Untuk 100 pengguna bersamaan tetap perlu bagian 2.
 
 ## WORKSPACE-TABS — dipindah ke `PLAN.md` WORKSPACE-TABS (disetujui user 2026-12-10: "ok semua"), lalu ke `EXEC.md` EXEC-WORKSPACE-TABS (go 2026-12-10)
 
+## TERMINAL-MULTICHART — beberapa chart dalam satu Terminal, seperti TradingView (usulan 2026-12-14, menunggu persetujuan mockup dan jawaban UD235)
+
+Permintaan user 2026-12-14: "saya berpikir kita bisa buat 1 terminal jadi beberapa chart dan layout, ini versi trading
+view"; "ini nanti akan dipakai oleh user, tapi sekarang dipakai dulu oleh saya. Design arsitektur sedemikian rupa agar
+bisa dipakai per user nantinya (di live)"; pengecekan memakai "continous data dummy agar pengecekan tidak rely dengan
+data real time dan bisa dijalankan kapanpun". Mockup HTML satu file (harga dummy, di scratchpad, tidak di Git) dikirim
+untuk review. Rancangan dari satu sub-agen baca-saja (Fable, effort high); belum disetujui, belum dibangun.
+
+- **Fakta kode (terverifikasi agen):** halaman dibangun untuk tepat satu chart: satu `Ctx`, ±240 pencarian id tetap
+  (`$('chart')`), siklus hidup global yang mengganti seluruh `<body>` saat ganti timeframe dan saat candle live baru
+  (`src/app/life.ts:90`), satu `liveFeed` dengan satu timeframe per aliran, kunci `ml.symbol`/`ml.tf` dipakai bersama.
+- **Susunan sebagai data:** pohon belah `{dir, sizes, children}`; katalog `[{id, n, tree}]` menggambar pemilih, grid dan
+  pembatasnya, jadi susunan baru = satu entri data.
+- **Jalur bertahap (usulan C, hibrida):** fase 0 kunci penyimpanan per sel (tanpa perubahan tampilan); fase 1 lab di
+  beta: grid, pembatas, sel aktif, maximise, sinkron crosshair, cek baru, feed dummy; fase 2 penyimpanan di server, batas
+  per plan, satu aliran live gabungan; fase 3 preview lalu released; fase 4 (bila terukur perlu) sel di dalam satu dokumen.
+  Titik keputusan: panel samping di tepi halaman yang mengikuti chart aktif (seperti mockup) menuntut pemisahan siklus
+  hidup per sel lebih dulu (pekerjaan besar); panel di dalam tiap sel + Maximise jauh lebih kecil.
+- **Per user di live:** kolom baru `grid jsonb` (NULL = satu chart) di tabel layout, `state` tetap sel pertama, jadi kode
+  lama di live membuka layout grid sebagai satu chart dan tidak menghapusnya (migrasi expand-only); batas baru
+  `terminal.charts_max` dari plan (plafon keras di kode), ditegakkan server saat menyimpan dan pada aliran live.
+- **Feed live untuk N sel:** satu aliran per dokumen yang membawa pasangan (timeframe, ticker), ditambahkan di samping
+  parameter lama; fase 1 boleh satu aliran per sel (4 dari jatah 6 per akun).
+- **Feed dummy untuk cek:** generator berbenih dengan jam virtual di `verification/terminal_api/terminal_look/serve.mjs`
+  (tingkat halaman) dan mode `--simulate` worker ke Redis lokal (tingkat pipa: snapshot satu bar M670, restore, penutup
+  candle). Tetap perlu pasar nyata: bentuk dan waktu frame TradingView, delay, tutup sesi, beban seluruh universe, SSE
+  lewat proxy Railway, serah-terima malam.
+- **Ikut dikerjakan:** ERRORS M677 (label harga dan hitung mundur terpisah saat chart digeser ke belakang).
+- **Pertanyaan ke user:** register UD235.
+
 ## PRE-RALLY — Terminal: panel untuk mengenali fase pra-reli (usulan 2026-11-07, menunggu pilihan user)
 
 - Kata user, 2026-11-07: "bisa siapkan lagi kira-kira, just using a dummy data, mungkin 20 opsi dalam satu HTML, yang
