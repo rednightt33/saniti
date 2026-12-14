@@ -22,12 +22,12 @@ import { F } from '../../apps/edge-bff/terminal/src/calc/indicators.ts';
 import { FLAG_V0, scanFlags, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { load, type Stock } from './replay.ts';
 import { renderSvg, renderWindow } from './render.ts';
+import { rng, synthetic, transplant } from './items.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), DATA = path.join(HERE, 'data'), OUT = path.join(HERE, 'out');
 const opt = (name: string, d: string) => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const ROUND = opt('--round', '1'), PER = Number(opt('--per', '100')), WINDOWS = Number(opt('--windows', '120')), SEED = Number(opt('--seed', '20261214'));
 const TRAPS = Math.round(PER * 0.12), CONTROLS = 6, VERIFY_BATCHES = 3, SCOUT_BATCHES = 2, WIN = 120;
-function rng(seed: number) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 const R = rng(SEED + Number(ROUND) * 7919);
 const shuffle = <T>(a: T[]): T[] => { for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
 
@@ -54,29 +54,11 @@ for(const type of ['bullish_flag', 'bearish_flag']){
     const s = stock(p.ticker), x1 = p.anchors[1].index, shift = (R() < 0.5 ? -1 : 1) * (60 + Math.floor(R() * 90));
     const lo = p.anchors[0].index + shift, hi = (p.times.confirmed as number) + shift;
     if(lo < 60 || hi >= s.C.length || s.T[hi] >= testFrom) continue;
-    const k = s.C[x1 + shift] / s.C[x1], mv = (i: number) => i + shift;
-    const q: Pattern = { ...p, anchors: p.anchors.map(a => ({ ...a, index: mv(a.index), price: a.price * k })),
-      lines: p.lines.map(l => ({ ...l, slope: l.slope * k, a: { index: mv(l.a.index), price: l.a.price * k }, b: { index: mv(l.b.index), price: l.b.price * k } })),
-      levels: { ...p.levels, breakout: p.levels.breakout * k },
-      times: { ...p.times, start: mv(p.times.start), confirmed: hi } };
+    const q = transplant(p, s, shift);
     items.push({ kind: 'trap', type, ticker: p.ticker, patternId: p.id + '@' + shift, s, p: q }); made++;
   }
 }
-/* controls: clean synthetic flags (not market data, not evidence) */
-function synthetic(seed: number, dir: 1 | -1): Stock {
-  const r = rng(seed), c: number[] = []; let p = 1000;
-  for(let i = 0; i < 70; i++) { p += (r() - 0.5) * 8; c.push(p) }
-  for(let i = 0; i < 3; i++) { p -= 4 + r() * 3; c.push(p) }
-  const pole = 6 + Math.floor(r() * 5); for(let i = 0; i < pole; i++) { p += 22 + r() * 10; c.push(p) }
-  const top = p, legs = [[-1, 3 + Math.floor(r() * 2)], [1, 3], [-1, 3 + Math.floor(r() * 2)]];
-  for(const [sg, n] of legs) for(let i = 0; i < n; i++) { p += sg * (sg < 0 ? 9 + r() * 4 : 6 + r() * 3); c.push(p) }
-  for(let i = 0; i < 4; i++) { p += 16 + r() * 8; c.push(p) }
-  void top;
-  const closes = dir === 1 ? c : c.map(v => 2600 - v);
-  const s: Stock = { ticker: 'SYNTHETIC', T: [], O: [], H: [], L: [], C: [], V: [], dropped: 0 };
-  closes.forEach((v, i) => { const o = i ? closes[i - 1] : v, w = 2 + r() * 3; s.T.push('s' + String(i).padStart(4, '0')); s.O.push(o); s.C.push(v); s.H.push(Math.max(o, v) + w); s.L.push(Math.min(o, v) - w); s.V.push(1000) });
-  return s;
-}
+/* controls: clean synthetic flags (not market data, not evidence): items.ts */
 for(const dir of [1, -1] as const){
   let made = 0;
   for(let seed = 1; seed < 400 && made < CONTROLS; seed++){
