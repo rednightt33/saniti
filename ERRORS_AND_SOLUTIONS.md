@@ -8980,6 +8980,25 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M703 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9` and M701 until the merge of `main` `01c011ad`, both on 2026-12-14)
+
+- **Symptom:** the flat-price test of the new formula (`terminal/tests/calc/alpha_stochastic.test.ts`): 300 sessions at
+  1500 gave WT1 -68.09 from bar 97, `in_os` 1, colour red, instead of no value.
+- **Verified cause:** the EMA helper updates as a x x + (1 - a) x prev (Pine's own form); for a constant 1500 that is
+  not exactly 1500 (rounding, about 2e-13), so close - EMA and the EMA of its size were both rounding noise and WT1 their
+  ratio. TradingView's arithmetic is the same form, so the user's Pine on TradingView shows the same noise on such a
+  stock.
+- **Class:** a ratio of two quantities that are both 0 in exact arithmetic (x - EMA(x) over an EMA of its size, a
+  z-score of a constant). A scan of every registry formula on a flat series (2026-12-14) found no other output that
+  reads rounding noise.
+- **Solution (`79210947`):** the three EMAs of Alpha Stochastic update as prev + a x (x - prev) (`emaExact`,
+  `apps/edge-bff/terminal/src/lab/index.ts`): the same number up to rounding, exact on a flat series, so d = 0 and WT1
+  has no value there (the user's accepted assumption "nilai kosong bila d = 0"). The TradingView comparison on ANTM is
+  unchanged (WT1 within 2.4e-7, every flag and colour exact).
+- **Status:** fixed on the branch, not deployed, tested by its author only (the flat-price test, the TradingView
+  fixture).
+- **Lesson for new data:** a ported formula is also run on a flat series and on a series flat from its start; an EMA
+  of a constant must stay that constant before a difference from it is divided.
 ### M702 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; I65 used 0/1 flags in `79210947`; the rule loosened by UD248 A in `22d6290e`, on the branch, not deployed, tested by its author only; numbered M678 and UD237 until the merge of `main` `f31f9da9` on 2026-12-14)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` stopped on the new overlay: "overlay I65.upper: state_level
@@ -9005,25 +9024,32 @@ in its staleness check.
   `engine.test.ts` LEVEL_LINES.
 - **Status:** fixed on the branch, not deployed, tested by its author only.
 
-### M701 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9` on 2026-12-14)
+### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405` on the session branch, not deployed; tested by its author only)
 
-- **Symptom:** the flat-price test of the new formula (`terminal/tests/calc/alpha_stochastic.test.ts`): 300 sessions at
-  1500 gave WT1 -68.09 from bar 97, `in_os` 1, colour red, instead of no value.
-- **Verified cause:** the EMA helper updates as a x x + (1 - a) x prev (Pine's own form); for a constant 1500 that is
-  not exactly 1500 (rounding, about 2e-13), so close - EMA and the EMA of its size were both rounding noise and WT1 their
-  ratio. TradingView's arithmetic is the same form, so the user's Pine on TradingView shows the same noise on such a
-  stock.
-- **Class:** a ratio of two quantities that are both 0 in exact arithmetic (x - EMA(x) over an EMA of its size, a
-  z-score of a constant). A scan of every registry formula on a flat series (2026-12-14) found no other output that
-  reads rounding noise.
-- **Solution (`79210947`):** the three EMAs of Alpha Stochastic update as prev + a x (x - prev) (`emaExact`,
-  `apps/edge-bff/terminal/src/lab/index.ts`): the same number up to rounding, exact on a flat series, so d = 0 and WT1
-  has no value there (the user's accepted assumption "nilai kosong bila d = 0"). The TradingView comparison on ANTM is
-  unchanged (WT1 within 2.4e-7, every flag and colour exact).
-- **Status:** fixed on the branch, not deployed, tested by its author only (the flat-price test, the TradingView
-  fixture).
-- **Lesson for new data:** a ported formula is also run on a flat series and on a series flat from its start; an EMA
-  of a constant must stay that constant before a difference from it is divided.
+- **Symptom:** "Backend tests" job edge-bff on `main` `f31f9da9` (run 49270510658, job 151587437293) and on the session
+  branch (run 49270015452): `tests/test_example_storage.py::test_every_view_only_page_holds_its_storage_in_memory_before_any_other_module_runs`
+  failed: "backtest: ../../shared/example-storage.ts must be the first module request (after @edge-lab), not
+  ['../../shared/table-rove.ts']".
+- **Root cause (VERIFIED in the code and the CI history):** `27600ed6` (UD245 A, another session, 2026-12-14) put
+  `import '../../shared/table-rove.ts'` right after `@edge-lab` in `apps/edge-bff/backtest/src/main.ts`, ahead of
+  `example-storage.ts`, which a view-only page must run first after the lab module (ERRORS M527: an example keeps nothing
+  of the browser). Of the ten pages that import `table-rove.ts`, only the Backtest page has both modules in that order
+  (read 2026-12-14). The red stayed unseen through two beta deploys (`f2bfda5b`, `469b4761`) because every "Backend
+  tests" run on `main` between `6ea0647b` (green) and `f31f9da9` was cancelled by the next push
+  (`backend-tests.yml` `concurrency: cancel-in-progress`), and a cancelled run was read as "not red".
+- **Effect:** none seen: `table-rove.ts` reads no storage at import (it reads none at all), so the example keeps nothing of
+  the browser either way; the guard keeps the order so that a later module that does read storage cannot slip in first.
+- **Class:** (1) an entry-order rule a page's imports must keep, broken by a change for another reason; (2) a red CI hidden
+  by cancelled runs: whenever pushes follow each other within the 27-minute "Backend tests" job, no run of `main` ends, and
+  the commit deployed was never tested whole (the same mechanism can hide any red of that workflow).
+- **Solution:** the Backtest page imports `example-storage.ts` first after `@edge-lab`, then `table-rove.ts` (session
+  branch). Checked: `tests/test_example_storage.py` and `tests/test_table_rove.py` 6 passed, the Backtest page's suite
+  134 passed after its build. For (2): the CI report after a deploy names the last *completed* run of each workflow on the
+  deployed commit or before it, and a cancelled one is reported as "not run", never as "not red" (this session's reading
+  rule; a change of the workflow is the user's, AGENTS "Deploys").
+- **Status:** fixed in `f7810405` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M701`.
+- **Lesson for new data:** none.
+
 ### M700 — Sector Analysis: the "Sector" column of the five Breadth windows did not sort (found 2026-12-14 while building UD242 A; fixed in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M696 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** a click on "Sector" in the left table of Breadth vs price, Breadth heatmap table, Breadth by sector or Stock
@@ -11376,6 +11402,11 @@ in its staleness check.
   the live-price gateway and the Terminal's live code, which a visitor never opens (the live right is the owner's); the
   shell's history was not touched. Re-run of the failed job (attempt 2, job 151206550327): success. UD208 stays asked.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
+- **Recurred again 2026-12-14 (fifth time):** CI on `main` at `f31f9da9` (run 49270510658, job 151587437293, "Backend
+  tests") and on the session branch (run 49270015452): the same test failed after its two automatic reruns, the same wait
+  (`get_by_role("dialog")` still attached after Escape, 24 polls on `div.dialog.locked-dialog`, `:74`); the commit changed
+  only records. UD208 (investigate now or keep deferring) is still open.
+
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
 - **Symptom (the user's screenshot, 2026-12-06: "font FA harusnya CAPS."):** in the Screener's Add a condition, FL54

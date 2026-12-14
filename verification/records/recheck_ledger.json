@@ -22454,6 +22454,31 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI dan halaman Backtest",
+   "key": "errors/M701",
+   "finding_id": "M701",
+   "title": "CI edge-bff red on main f31f9da9: the Backtest page imported the table module before the storage module",
+   "finding": "ERRORS M701 symptom: tests/test_example_storage.py::test_every_view_only_page_holds_its_storage_in_memory_before_any_other_module_runs failed on main f31f9da9 (run 49270510658): 'backtest: ../../shared/example-storage.ts must be the first module request (after @edge-lab), not [../../shared/table-rove.ts]'; the red was unseen through two beta deploys because every Backend tests run on main between 6ea0647b and f31f9da9 was cancelled by the next push.",
+   "errors": [
+    "M701"
+   ],
+   "fix_commits": [
+    "f7810405"
+   ],
+   "fix_note": "apps/edge-bff/backtest/src/main.ts: example-storage.ts first after @edge-lab, then table-rove.ts",
+   "author_test": "tests/test_example_storage.py and tests/test_table_rove.py 6 passed; the Backtest page vitest 134 passed after its build",
+   "recheck_action": "Run tests/test_example_storage.py and tests/test_table_rove.py; read every page entry that imports both modules; on the beta, open the Backtest page as a guest example and check that it keeps nothing in localStorage; read the next completed Backend tests run on main (not a cancelled one).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M701"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
    "runs_on": "beta",
    "status": "waiting",
@@ -25034,9 +25059,9 @@
    "finding_id": "ALPHA-STOCH-I63",
    "title": "Lab technical indicator I63 Alpha Stochastic (WaveTrend)",
    "errors": [
-    "M701"
+    "M703"
    ],
-   "finding": "Check on the beta as the admin (lab stage): I63 draws WT1 coloured as the Pine 'Nic- Oscilator WT1 V5' (aqua, purple on a WT1/WT2 cross in the middle zone, red, blue, yellow in a zone) and WT2 (red at or beyond OB/OS), the OB, OS and dashed middle lines following the parameters; the parameters are Show PullBack Signals (changes nothing, as in the Pine), PullBack Tuner 2-30, Overbought, Oversold in the Terminal, the Screener and the Backtest; the Screener and the Backtest offer the eleven Pine alerts and their per-direction versions with 'within N sessions', and the 'currently OB/OS' states with 'ever in N' and 'N in a row'; a stock with a flat price shows no WT1 and is not screened as oversold (ERRORS M701); values match the Pine on TradingView on two real stocks; a visitor and the live site see none of it.",
+   "finding": "Check on the beta as the admin (lab stage): I63 draws WT1 coloured as the Pine 'Nic- Oscilator WT1 V5' (aqua, purple on a WT1/WT2 cross in the middle zone, red, blue, yellow in a zone) and WT2 (red at or beyond OB/OS), the OB, OS and dashed middle lines following the parameters; the parameters are Show PullBack Signals (changes nothing, as in the Pine), PullBack Tuner 2-30, Overbought, Oversold in the Terminal, the Screener and the Backtest; the Screener and the Backtest offer the eleven Pine alerts and their per-direction versions with 'within N sessions', and the 'currently OB/OS' states with 'ever in N' and 'N in a row'; a stock with a flat price shows no WT1 and is not screened as oversold (ERRORS M703); values match the Pine on TradingView on two real stocks; a visitor and the live site see none of it.",
    "fix_note": "lab/index.ts alpha_stochastic (emaExact), indRegistry.json I63, releases.json lab, screener-overlay.json I63, regenerated registries, tripwire records, ind_menu and cwviews Alpha pins",
    "author_test": "vitest alpha_stochastic (7) (the TradingView fixture tests/calc/tradingview/antm_alpha_2026-12-14.json: the user's Pine run on TradingView, IDX:ANTM 1D, 99 closed bars) plus edges and causality; terminal 1383; look-ahead gate green (backtest-worker 316 of 318: the two heap-limit tests fail in this container, as on main); screener page 1628 with the bundle built; edge-bff release, allow, catalog and lab page tests 111 on a local Postgres; public Terminal, Backtest and Screener bundles hold no key, id or name of the four",
    "recheck_action": "Run the Pine 'Nic- Oscilator WT1 V5' on TradingView on two other stocks and compare WT1, WT2, the colours and every alert bar by bar; screen and backtest with a level crossing and a 'currently oversold' state in both window modes; check a flat or suspended stock; probe the public bundles and the live site for the id.",
