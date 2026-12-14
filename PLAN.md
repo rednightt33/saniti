@@ -43,7 +43,8 @@ untuk 30 saham satu tanggal; banyak tanggal belum terbukti).
 
 **Pertanyaan terbuka:** berapa round SHADOW yang sama sebelum BOUNDED (langkah 4); biaya dan waktu menaikkan CPU
 (langkah 5: perubahan batas me-restart Postgres, butuh konfirmasi deploy tersendiri); rencana eksekusi dan "go" sebelum
-membangun.
+membangun. Jalur perubahan batas Postgres saat ini menolak dari sesi agent (ERRORS M674, UD233), jadi uji 2 vCPU
+menunggu jawaban UD233.
 
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 

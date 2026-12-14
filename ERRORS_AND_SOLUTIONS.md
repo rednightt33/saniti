@@ -8980,6 +8980,27 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M674 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD233)
+
+- **Symptom:** the user asked for a temporary 2 vCPU test of Postgres ("Oke, jalankan uji 2 vCPU sementara sekarang").
+  The guards of the documented path (AGENTS.md "Postgres memory after large updates": `set_postgres_memory.py`, the
+  only script that changes a Postgres limit) refused at 15:46 UTC with two hard refusals: "a cron runs within the
+  margin: postgres-memory-cron (15,45 * * * *) at 15:15 UTC" and "the other sessions cannot be read here (no superuser,
+  no pg_read_all_stats): a job would look idle (ERRORS M443)". Nothing was changed.
+- **Verified root cause:** (1) `set_postgres_memory.py:58` calls `restart_postgres.checks` without `self_service`, so
+  `crons_due` (`scripts/restart_postgres.py:226-237`) counts postgres-memory-cron; since EXEC-PG-EVICT it runs every 30
+  minutes (`15,45 * * * *`), so every minute of the day is within 45 minutes of a tick. (2) The script reads the
+  database through pgweb (`verification/terminal_api/pgq.py`), a role that cannot see other roles' statements (17
+  sessions read as insufficient privilege on 2026-12-14), and the guard refuses then, as designed for M443. AGENTS.md
+  also says nobody restarts Postgres by hand from an agent session; a limit change restarts it.
+- **General class:** a guard written for a once-a-day restart (cron margin) meets a frequent cron, and a check that
+  needs a privileged view runs from a place without it; every path that restarts Postgres (memory, CPU, any later
+  limit) shares both.
+- **Solution:** open. Options asked as UD233: run limit changes where the jobs can be read (postgres-memory-cron, like
+  the "Restart Postgres" button, which waits for running jobs) and skip its own eviction cron in the margin; or the user
+  changes the limit in the Railway dashboard after the agent's read of what it can see.
+- **Lesson for new data:** none (operations).
+
 ### M673 — Terminal Broker inventory: dragging its Y axis no longer changes the scale both ways, and a double-click does not give it back (found 2026-12-13 on `main` `4b3f1fa7`; OPEN, cause not verified; asked as UD232)
 
 - **Symptom:** `verification/terminal_api/terminal_look/look_check11.mjs` fails its UD188 item "inv Y axis (d1440)" and
