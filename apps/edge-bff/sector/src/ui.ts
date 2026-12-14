@@ -40,16 +40,13 @@ export const SELECT = (key: string, label: string, opts: [string, string][], on:
     (check 1 BD-1, RP-5: a legend that wrapped after the draw pushed the axis title onto the card's border) */
 export const footNow = (el: HTMLElement, fallback: string) => esc(el.dataset.foot ?? fallback);
 /** SECTOR-QA-20261214 (F-01, F-02; C11 and PAGE_PERFORMANCE rule 3: a view change moves nothing but the drawing): the part of a
-    card's foot that follows the chart's view (the in-view count, a hint that names hide at this zoom, the dates shown) sits
-    in a `.vw` span of one line: it takes the room the steady text leaves, never wraps the foot, ends in "…" when it does not
-    fit and then gives its whole text on hover, tap and to a screen reader (data-tip) */
-export const footView = (el: HTMLElement) => `<span class="vw" data-view>${esc(el.dataset.fview ?? '')}</span>`;
-export function viewText(v: HTMLElement, text: string) {
-  if (v.textContent !== text) v.textContent = text;
-  const cut = !!text && v.scrollWidth > v.clientWidth + 0.5;
-  if (cut) { if (v.dataset.tip !== text) { v.dataset.tip = text; v.tabIndex = 0; v.setAttribute('aria-label', text) } }
-  else if (v.dataset.tip != null) { delete v.dataset.tip; v.removeAttribute('tabindex'); v.removeAttribute('aria-label') }
-}
+    card's foot that follows the chart's view (the in-view count, the hint that names hide at this zoom, the dates shown) sits
+    in a `.vw` slot that holds, hidden, its longest form (`longest`): the foot takes the same lines whatever the view shows, and
+    no text is cut (check 1: a legend's text is never cut with "…") */
+export const footView = (el: HTMLElement, longest: string) => `<span class="vw"><span class="ph" aria-hidden="true">${esc(longest)}</span><span data-view>${esc(el.dataset.fview ?? '')}</span></span>`;
+/** the hidden longest form of a slot: one-digit numbers written with two (a day of the month, a count) */
+export const longestOf = (t: string) => t.replace(/(^|[^\d.,])(\d)(?![\d.,])/g, (_, a: string, d: string) => a + '0' + d);
+export function viewText(v: HTMLElement, text: string) { if (v.textContent !== text) v.textContent = text }
 export function footSet(el: HTMLElement, text: string, view = '') {
   const f = $('[data-foot]', el); if (!f) return;
   el.dataset.foot = text; el.dataset.fview = view;

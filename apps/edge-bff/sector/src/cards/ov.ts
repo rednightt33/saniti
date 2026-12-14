@@ -4,7 +4,7 @@ import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { cumChart, cumHover, cumSync, type Geo, type Line } from '../charts.ts';
 import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
-import { $, $$, DOT, H3, SEG, STEPS, esc, footNow, footSet, footView, heat, selEsc, sortLine, sortTh, sortWire, na, onSeg, openRange, termTool, textW, wireTool } from '../ui.ts';
+import { $, $$, DOT, H3, SEG, STEPS, esc, footNow, footSet, footView, longestOf, heat, selEsc, sortLine, sortTh, sortWire, na, onSeg, openRange, termTool, textW, wireTool } from '../ui.ts';
 import { W } from '../words.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
 
@@ -116,7 +116,7 @@ export const mmCard: Card = {
     const D = c.D, S = c.S, K = calc(D);
     const opts = (v: string, other: string) => `${AXES.map(h => `<option value="${h}"${h === v ? ' selected' : ''}${h === other ? ` disabled` : ''}>${h}</option>`).join('')}`;
     el.innerHTML = H3(W.mm.title, W.mm.sub, `<span class="sgrp"><span class="sxw"><select class="sx-sel" data-sel="x" aria-label="${esc(W.mm.xAxis)}">${opts(S.mmX, S.mmY)}</select></span><span class="plab">${esc(W.mm.vs)}</span><span class="sxw"><select class="sx-sel" data-sel="y" aria-label="${esc(W.mm.yAxis)}">${opts(S.mmY, S.mmX)}</select></span></span>`, c.win ? null : 'mmCard')
-      + `<div class="ovx-b"><div class="ovx-cv mm" data-chart></div></div><div class="lgd"><span data-foot>${footNow(el, W.mm.foot(mmReading(c, S.mmX, S.mmY).corner, false))}</span>${footView(el)}</div>`;
+      + `<div class="ovx-b"><div class="ovx-cv mm" data-chart></div></div><div class="lgd"><span data-foot>${footNow(el, W.mm.foot(mmReading(c, S.mmX, S.mmY).corner, false))}</span>${footView(el, longestOf(W.mm.hidHint + ` · ${W.zoom.inView(D.names.length + 1, D.names.length + 1, W.mm.what)}`))}</div>`;
     ($('[data-sel=x]', el) as HTMLSelectElement).onchange = e => { S.mmX = (e.target as HTMLSelectElement).value; c.redraw() };
     ($('[data-sel=y]', el) as HTMLSelectElement).onchange = e => { S.mmY = (e.target as HTMLSelectElement).value; c.redraw() };
     const box = $('[data-chart]', el), rd = mmReading(c, S.mmX, S.mmY);

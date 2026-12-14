@@ -3,7 +3,7 @@
    lines and rows of at most two lines (XW-2, XW-3; PLAN.md SECTOR-SUBPANEL-WINDOWS 8); equal gaps (XW-4, UI_TABLES_LAYOUT
    T1, L3); a view change keeps the elements within its budget (XW-5, PAGE_PERFORMANCE rule 3 and section 1); Enlarge table
    (XW-6, item 4); a phone stacks the panels (XW-7, L1); a long list draws what is in view (XW-8, rule 4); cues, the legend
-   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A); the budgets at the production's size (XW-14). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
+   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A); the budgets at the production's size, the Breadth cards' too (XW-14). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
 
    Usage: npm run build:fixture && node tests/look/windows.mjs   (CHECK_BASE, CHECK_ONLY as tests/look/v11.mjs). */
 import { createRequire } from 'node:module';
@@ -97,15 +97,28 @@ for (const w of [1440, 1152]) await step(`XW-1 every card opens its new window, 
   must(!bad.length, bad.slice(0, 6).join(' | '));
 });
 
-/* ---------- XW-2/3: headers of at most two lines, never cut; rows of at most two lines ---------- */
-await step('XW-2 XW-3 every window table: headers of at most two lines and never cut, rows of at most two lines', async () => {
+/* ---------- XW-2/3: headers of at most two lines, never cut; rows of at most two lines; whole rows (T2) ---------- */
+await step('XW-2 XW-3 every window table: headers of at most two lines and never cut, rows of at most two lines, whole rows (T2)', async () => {
   await open(1440); const bad = [];
   for (const t of TABS) { await tab(t);
     for (const c of await cardsOf(t)) { await win(c);
       const m = await page.evaluate(() => { const out = [];
         for (const th of document.querySelectorAll('.xvw .xv-t thead th:not(.hid)')) { const g = document.createRange(); g.selectNodeContents(th); const tops = new Set([...g.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top)));
           if (tops.size > 2) out.push(`header "${th.textContent.trim()}" on ${tops.size} lines`); if (th.scrollWidth > th.clientWidth + 1) out.push(`header "${th.textContent.trim()}" cut`) }
-        for (const tr of document.querySelectorAll('.xvw .xv-t tbody tr:not(.xv-vsp)')) if (tr.offsetHeight > 40) { out.push(`a row ${tr.offsetHeight}px "${tr.textContent.trim().slice(0, 20)}"`); break }
+        /* a row's lines are its cells' text lines (SECTOR-QA-20261214 K9: a row may grow to make whole rows, T2, without a
+           second line) */
+        rows: for (const tr of document.querySelectorAll('.xvw .xv-t tbody tr:not(.xv-vsp)')) for (const td of tr.cells) {
+          // boxes that overlap in height are one line (a ticker in bold and its name in a smaller font stand on one line)
+          const g = document.createRange(); g.selectNodeContents(td); let lines = 0, bot = -1e9;
+          for (const r of [...g.getClientRects()].filter(r => r.width > 1).sort((p, q) => p.top - q.top)) { if (r.top >= bot - 1) { lines++; bot = r.bottom } else bot = Math.max(bot, r.bottom) }
+          if (lines > 2) { out.push(`a row on ${lines} lines "${tr.textContent.trim().slice(0, 20)}"`); break rows } }
+        /* T2 (UI_TABLES_LAYOUT; SECTOR-QA-20261214 A-06, D-05): a list that scrolls shows whole rows: the last row in view ends
+           at the list's bottom (above a sticky foot) within 0.5 px */
+        for (const box of document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')) {
+          if (box.scrollHeight <= box.clientHeight + 1 || box.scrollTop > 0.5) continue;
+          const b = box.getBoundingClientRect(), ft = box.querySelector('tfoot'), bottom = b.top + box.clientTop + box.clientHeight - (ft ? ft.getBoundingClientRect().height : 0);
+          const rs = [...box.querySelectorAll('tbody tr:not(.xv-vsp)')].map(r => r.getBoundingClientRect()).filter(r => r.top < bottom - 0.5);
+          const last = rs[rs.length - 1]; if (last && Math.abs(last.bottom - bottom) > 0.5) out.push(`T2: the last row in view cut by ${(last.bottom - bottom).toFixed(1)} px`) }
         return out });
       bad.push(...m.map(x => `${c}: ${x}`)); await closeWin() } }
   must(!bad.length, [...new Set(bad)].slice(0, 6).join(' | '));
@@ -251,6 +264,14 @@ if (FIXTURE) await step('XW-14 at the production\'s size a pick or a hover answe
   await closeWin(); await tab('br'); await win('brH'); await settle(800);
   await meas('Breadth vs price: compare sector', '.xvw .xv-lb tbody tr:nth-child(2)', 250, { ctrl: true });
   await meas('Breadth vs price: a period', '.xvw [data-rail=p] button[data-v="1Y"]', 250);
+  /* SECTOR-QA-20261214 J-01, J-02 (ERRORS M690): the Breadth tab's cards redraw together; a chip within 250 ms, a view toggle
+     within 100 ms, and the Distance to EMA card makes only the rows in view (rule 4) */
+  await closeWin(); await settle(800);
+  await meas('Breadth vs price card: EMA200', '[data-card=brH] [data-seg=m] button[data-v="200"]', 250);
+  await meas('Breadth vs price card: 1Y', '[data-card=brH] [data-seg=p] button[data-v="1Y"]', 250);
+  await meas('Breadth table card: stock count', '[data-card=brT] [data-seg=c] button[data-v="cnt"]', 100);
+  const drawn = await page.evaluate(() => document.querySelectorAll('[data-card=brD] tbody tr[data-t]').length);
+  seen.push(`Distance to EMA rows drawn ${drawn}`); if (!drawn || drawn > 120) bad.push(`Distance to EMA draws ${drawn} rows (rule 4: the rows in view only)`);
   console.log('   XW-14 timings: ' + seen.join(' · '));
   must(!bad.length, bad.join(' | '));
 });

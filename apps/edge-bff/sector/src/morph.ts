@@ -41,8 +41,23 @@ function node(o: Node, n: Node) {
 function kids(o: Node, n: Node) {
   const old = [...o.childNodes], byKey = new Map<string, Node>(), used = new Set<Node>();
   for (const c of old) { const k = keyOf(c); if (k && !byKey.has(k)) byKey.set(k, c) }
-  let ref: Node | null = o.firstChild, i = 0;
-  for (const c of [...n.childNodes]) {
+  /* a list whose keyed children are almost all new (another sector's stocks) is replaced at once: removed and added one by
+     one, 80 rows cost about 10 ms more than the markup written whole (SECTOR-QA-20261214 B-10); not while the focus is in it */
+  if (byKey.size > 20) {
+    let nk = 0, hit = 0;
+    for (const c of n.childNodes) { const k = keyOf(c); if (k) { nk++; if (byKey.has(k)) hit++ } }
+    const a = document.activeElement;
+    if (nk > 20 && hit * 4 < nk && !(a && a !== document.body && o.contains(a))) {
+      const f = document.createDocumentFragment(); for (const c of [...n.childNodes]) f.appendChild(document.importNode(c, true));
+      (o as Element).replaceChildren(f); return;
+    }
+  }
+  // first which old node each new one keeps, then the old ones nobody keeps go, then the kept ones are placed: a list whose
+  // window moves (rows gone at its top, new ones at its foot) moves none of the rows it keeps, so a focused row keeps the
+  // focus (moving a node blurs it; SECTOR-QA-20261214 J-06: Tab lost the focus as the pair windows' lists scrolled)
+  const news = [...n.childNodes], pair: (Node | undefined)[] = [];
+  let i = 0;
+  for (const c of news) {
     const k = keyOf(c);
     let m: Node | undefined;
     if (k) { m = byKey.get(k); if (m && (used.has(m) || !same(m, c))) m = undefined }
@@ -50,13 +65,19 @@ function kids(o: Node, n: Node) {
       while (i < old.length && (used.has(old[i]) || keyOf(old[i]))) i++;
       if (i < old.length && same(old[i], c)) m = old[i++];
     }
-    if (m) {
-      used.add(m); node(m, c);
-      if (m !== ref) o.insertBefore(m, ref);          // moving a node blurs it: only one out of place moves
-      ref = m.nextSibling;
-    } else o.insertBefore(document.importNode(c, true), ref);
+    if (m) used.add(m);
+    pair.push(m);
   }
   for (const c of old) if (!used.has(c) && c.parentNode === o) o.removeChild(c);
+  let ref: Node | null = o.firstChild;
+  news.forEach((c, j) => {
+    const m = pair[j];
+    if (m) {
+      node(m, c);
+      if (m !== ref) o.insertBefore(m, ref);          // only a node out of place moves
+      ref = m.nextSibling;
+    } else o.insertBefore(document.importNode(c, true), ref);
+  });
 }
 
 /** puts the markup `html` in place of `el`'s children, keeping what stays (see above); the focus stays or is taken again */

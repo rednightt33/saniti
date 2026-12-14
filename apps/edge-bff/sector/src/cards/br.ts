@@ -4,7 +4,7 @@
    file's (G6, G7), and their close and volume too (G8). EMA50 and EMA200 only (decision C1). */
 import * as M from '../model.ts';
 import { allStocks, customSpan, stockReturns, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, DOT, H3, SEG, esc, escPush, heat, sortLine, sortTh, sortWire, na, onSeg, scrollCues, tipHide, tipShow, viewText } from '../ui.ts';
+import { $, $$, DOT, H3, SEG, esc, escPush, heat, sortLine, sortTh, sortWire, na, onSeg, scrollCues, tipHide, tipShow, viewText, longestOf } from '../ui.ts';
 import { axHover, clampWin, dateView, dateZoom, stepDecimals, widen, winTicks, zoomSync, type AxLayer, type Chip, type DWin } from '../../../shared/chart-zoom.ts';
 import { putSvg } from '../scat.ts';
 import { morph } from '../morph.ts';
@@ -99,7 +99,7 @@ export const brH: Card = {
       + SEG('m', W.brH.above, [[50, 'EMA50'], [200, 'EMA200']], MS) + SEG('p', W.brH.period, periodOpts(['3M', '6M', '1Y', 'C']), presetOn()), c.win ? null : 'brH')
       + `<div class="bhk"><b>${now == null ? '—' : Math.round(now) + '%'}</b><span>${esc(W.brH.head(lab, today))}${d5 == null ? '' : ` · <span class="${M.cls(d5, 1)}">${M.ppx(d5, 1)} pp</span> ${esc(W.brH.vs5)}`}</span></div><div class="bhl">${legend}</div>`
       + `<div class="bhc bz" data-chart tabindex="0" aria-label="${esc(W.brH.aria(lab))}"></div>`
-      + `<div class="lgd"><span>${esc(W.brH.foot(hi, lo, c.example))}</span>${S.bhV ? '' : rangeNote(cs?.note ?? null)}<span class="vw r" data-range>${esc(`${M.rangeLabel(D.dates[v0], D.dates[v1], D.ref)}${DOT}${W.sessions(v1 - v0 + 1)}`)}</span></div>`;
+      + `<div class="lgd"><span>${esc(W.brH.foot(hi, lo, c.example))}</span>${S.bhV ? '' : rangeNote(cs?.note ?? null)}<span class="vw r"><span class="ph" aria-hidden="true">${esc(longestOf(`${M.rangeLabel(D.dates[FIRST], D.dates[E], D.ref)}${DOT}${W.sessions(E - FIRST + 1)}`))}</span><span data-range>${esc(`${M.rangeLabel(D.dates[v0], D.dates[v1], D.ref)}${DOT}${W.sessions(v1 - v0 + 1)}`)}</span></span></div>`;
     function presetOn() { if (S.bhV) return ''; if (S.bhP === 'C') return custom ? 'C' : '6M'; return S.bhP }
     wireLegend($('.bhl', el), (h, on) => { if (on) HID.delete(h); else HID.add(h); S.bhHid = [...HID]; draw(); if (lastP) hover(...lastP); c.save?.() });
     onSeg(el, 'm', v => { S.bhM = +v as 50 | 200; S.bdS = []; c.redraw() });

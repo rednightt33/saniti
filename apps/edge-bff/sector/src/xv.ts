@@ -315,9 +315,19 @@ export function table<R>(x: XV, box: HTMLElement, o: XTableOpts<R>) {
     morph(tb, (virt && a > 0 ? `<tr class="xv-vsp" data-k="__top" aria-hidden="true"><td colspan="${o.cols.length}" style="height:${a * t.rh}px;padding:0;border:0"></td></tr>` : '') + html.slice(a, b + 1).join('')
       + (virt && b < html.length - 1 ? `<tr class="xv-vsp" data-k="__end" aria-hidden="true"><td colspan="${o.cols.length}" style="height:${(html.length - 1 - b) * t.rh}px;padding:0;border:0"></td></tr>` : '')) };
   const top = box.scrollTop;
-  if (!t.el || t.head !== head || t.cls !== cls || t.widths.join() !== widths.join()) {
-    box.innerHTML = `<table class="${cls}"><colgroup>${widths.map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead>${head}</thead><tbody></tbody>${o.foot ? `<tfoot>${foot}</tfoot>` : ''}</table>`;
-    t.el = box.firstElementChild as HTMLTableElement; t.head = head; t.cls = cls; t.widths = widths; t.foot = foot; t.keys = []; t.html = [];
+  const cg = widths.map(w => `<col style="width:${w}px">`).join('');
+  let shell = false;
+  if (!t.el || !!t.el.tFoot !== !!o.foot) {
+    box.innerHTML = `<table class="${cls}"><colgroup>${cg}</colgroup><thead>${head}</thead><tbody></tbody>${o.foot ? `<tfoot>${foot}</tfoot>` : ''}</table>`;
+    t.el = box.firstElementChild as HTMLTableElement; t.head = head; t.cls = cls; t.widths = widths; t.foot = foot; t.keys = []; t.html = []; shell = true;
+    if (!o.nosort) sortWire(box, keys, k => { x.sorts[o.id] = k; x.draw() }, { def: o.def, text: k => !!o.cols.find(c => c.k === k)?.txt, sel: 'th[data-k]' });
+  } else if (t.head !== head || t.cls !== cls || t.widths.join() !== widths.join()) {
+    /* SECTOR-QA-20261214 B-10: the table's frame (its class, column widths, header) is brought up to date in place and its rows
+       stay; written whole, its empty body took every row away and the drawing made them all again (a week pick 60-210 ms) */
+    if (t.cls !== cls) { t.el.className = cls; t.cls = cls }
+    if (t.widths.join() !== widths.join()) { (t.el.querySelector(':scope > colgroup') as HTMLElement).innerHTML = cg; t.widths = widths }
+    if (t.head !== head) { morph(t.el.tHead as HTMLElement, head); t.head = head }
+    shell = true;
     if (!o.nosort) sortWire(box, keys, k => { x.sorts[o.id] = k; x.draw() }, { def: o.def, text: k => !!o.cols.find(c => c.k === k)?.txt, sel: 'th[data-k]' });
   }
   if (t.foot !== foot) { const tf = t.el.tFoot; if (tf) tf.innerHTML = foot; t.foot = foot }
@@ -371,21 +381,27 @@ export function table<R>(x: XV, box: HTMLElement, o: XTableOpts<R>) {
      at most 1.5 times, to fill the space exactly"): the rows of a list that scrolls grow so the room under its header (and
      above its sticky foot) holds a whole number of them; a list that does not scroll keeps its rows' height */
   t.fitRows = () => {
-    const r0 = [...t.el.tBodies[0].rows].find(r => !r.classList.contains('xv-vsp') && r.cells.length === o.cols.length) as HTMLElement | undefined; if (!r0) return;
-    box.style.removeProperty('--rh'); const row = r0.offsetHeight; if (!row) return;
-    const h = box.clientHeight - ((t.el.tHead as HTMLElement | null)?.offsetHeight || 0) - ((t.el.tFoot as HTMLElement | null)?.offsetHeight || 0);
+    /* the rows' natural height is measured once per table (B-10: taking the grown height off and back on at every drawing
+       cost two layouts a pick); the style is written only when the height changes */
+    if (!t.row0) {
+      const r0 = [...t.el.tBodies[0].rows].find(r => !r.classList.contains('xv-vsp') && r.cells.length === o.cols.length) as HTMLElement | undefined; if (!r0) return;
+      const had = box.style.getPropertyValue('--rh'); if (had) box.style.removeProperty('--rh');
+      t.row0 = r0.offsetHeight; if (had) box.style.setProperty('--rh', had); if (!t.row0) return;
+    }
+    const row = t.row0, h = box.clientHeight - ((t.el.tHead as HTMLElement | null)?.offsetHeight || 0) - ((t.el.tFoot as HTMLElement | null)?.offsetHeight || 0);
     let rh = row;
     if (h > 0 && t.keys.length * row > h + 0.5) { const k = Math.max(1, Math.floor((h + 0.5) / row)); rh = Math.min(row * 1.5, h / k) }
-    if (rh - row > 0.01) box.style.setProperty('--rh', rh.toFixed(3) + 'px');
+    const want = rh - row > 0.01 ? rh.toFixed(3) + 'px' : '';
+    if (box.style.getPropertyValue('--rh') !== want) { if (want) box.style.setProperty('--rh', want); else box.style.removeProperty('--rh') }
     if (Math.abs(rh - t.rh) > 0.01) { t.rh = rh; if (t.virt) { const s0 = box.scrollTop; body(); box.scrollTop = s0 } }
   };
   t.regap = () => { regap0(); t.fitRows() };
-  if (changed || !(box as any).__xt) requestAnimationFrame(() => { if (t.el.isConnected) { const r0 = t.el.tBodies[0].rows[virt && t.i0 > 0 ? 1 : 0] as HTMLElement | undefined; if (r0 && r0.offsetHeight) t.rh = r0.offsetHeight; t.regap() } });
+  if (changed || shell || !(box as any).__xt) requestAnimationFrame(() => { if (t.el.isConnected) { const r0 = t.el.tBodies[0].rows[virt && t.i0 > 0 ? 1 : 0] as HTMLElement | undefined; if (r0 && r0.offsetHeight) t.rh = r0.offsetHeight; t.regap() } });
   box.toggleAttribute('data-foot', !!o.foot); (box as any).__xt = t; x.tables.add(t);
   if (o.note) { const tx = sortLine(keys, k => (o.cols.find(c => c.k === k)?.name || lab(o.cols.find(c => c.k === k) as XCol<R>) || k).replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/­/g, '')); if (o.note.innerHTML !== tx) { o.note.innerHTML = tx; o.note.hidden = !tx; $$('.rsr', o.note).forEach(bb => (bb.onclick = e => { e.stopPropagation(); x.sorts[o.id] = []; x.draw() })) } }
   return t;
 }
-export interface XTable { need?: number; nat?: number; /** K9: whole rows (T2) */ fitRows(): void; id: string; el: HTMLTableElement; head: string; foot: string; cls: string; keys: string[]; html: string[]; i0: number; i1: number; rh: number; widths: number[]; shown: any[]; virt?: boolean; o: XTableOpts; reveal(k: string): void; regap(): void; redraw(): void }
+export interface XTable { need?: number; nat?: number; /** K9: whole rows (T2); row0 the rows' natural height */ fitRows(): void; row0?: number; id: string; el: HTMLTableElement; head: string; foot: string; cls: string; keys: string[]; html: string[]; i0: number; i1: number; rh: number; widths: number[]; shown: any[]; virt?: boolean; o: XTableOpts; reveal(k: string): void; regap(): void; redraw(): void }
 /** SECTOR-QA-20261214 (K7: D-04, B-06, H-02, H-03): the note of a window whose Contribution or Share columns add up to the
     EDGE basket: the basket's return beside the official index's (SECTOR_FORMULAS 8.8: "the window writes both side by side"),
     and, when a stock file has no weight history, which day's weights it used. `parts`: each sector's basket and its official

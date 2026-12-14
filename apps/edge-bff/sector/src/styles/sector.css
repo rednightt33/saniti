@@ -69,8 +69,8 @@ svg{display:block;flex:none}
 .tc .tb>*{flex:1 1 auto}
 .lgd{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-4) var(--s-7);padding:var(--s-5) var(--s-8);border-top:1px solid var(--border);font-size:var(--fs-12);color:var(--text-3);margin-top:auto}
 .lgd .sp{flex:1}
-/* SECTOR-QA-20261214 (F-01, F-02): the part of a foot that follows the chart's view is one line that never wraps the foot */
-.lgd .vw{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgd .vw.r{text-align:right}
+/* SECTOR-QA-20261214 (F-01, F-02): the part of a foot that follows the chart's view holds its longest form, hidden (ui.ts footView) */
+.lgd .vw{display:inline-grid;flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums}.lgd .vw>*{grid-area:1/1;min-width:0}.lgd .vw>.ph{visibility:hidden}.lgd .vw.r{justify-items:end;text-align:right}
 /* C-07: the slot of "Open TICK in Terminal" in a title row (ui.ts termTool) */
 /* H-06: a figure from fewer returns than its window */.xv-t td.cov sup{font-size:9px;color:var(--text-3);margin-left:1px;vertical-align:4px}
 .tslot{display:inline-grid;flex:none}.tslot>*{grid-area:1/1}.tslot>.ph{visibility:hidden;pointer-events:none}

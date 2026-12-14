@@ -3,7 +3,7 @@
    timeline and IHSG strip, direction and speed, rotation detail and the stock momentum quadrant of one sector. */
 import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, H3, SEG, esc, footNow, footSet, footView, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
+import { $, $$, H3, SEG, esc, footNow, footSet, footView, longestOf, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
 import { SEL_SECTOR } from './ov.ts';
 import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
@@ -55,7 +55,7 @@ export const rotA: Card = {
     el.innerHTML = H3(W.rot.title, V === 'map' ? W.rot.sub(D.market, dl(K), TW) : W.rot.subTl(M.rangeLabel(D.dates[wk[0]], D.dates[D.E], D.ref), dl(K)),
       SEG('v', '', [['map', W.rot.map], ['tl', W.rot.timeline]], V) + (V === 'map' ? SEG('t', W.rot.tail, [[4, '4W'], [8, '8W'], [12, '12W']], TW) : '')
       + `<button class="ihq${S.rotIh ? ' on' : ''}" type="button" data-ih aria-pressed="${S.rotIh}" title="${esc(W.rot.ihTip(S.rotIh, D.market))}">${esc(D.market)}</button>`, c.win ? null : 'rotA')
-      + `<div class="tb"><div class="ihc" data-strip></div><div class="rrg${V === 'tl' && !tlFill(c) ? ' tlh' : ''}" data-chart${V === 'tl' && !tlFill(c) && el.dataset.tlh ? ` style="--tlh:${el.dataset.tlh}px"` : ''}></div></div><div class="lgd">${V === 'map' ? `<span data-foot>${footNow(el, W.rot.foot(false))}</span>${footView(el)}` : `<span class="qlg">${M.QUADS.map(q => `<span><i style="background:${QC[q]}"></i>${esc(W.quad[q])}</span>`).join('')}</span>`}<span class="sp"></span><button type="button" class="dchip" data-tip="${esc(esc(W.rot.formulaTip(D.market)))}" aria-label="${esc(W.rot.formula + ': ' + W.rot.formulaTip(D.market))}"><i></i>${esc(W.rot.formula)}</button></div>`;
+      + `<div class="tb"><div class="ihc" data-strip></div><div class="rrg${V === 'tl' && !tlFill(c) ? ' tlh' : ''}" data-chart${V === 'tl' && !tlFill(c) && el.dataset.tlh ? ` style="--tlh:${el.dataset.tlh}px"` : ''}></div></div><div class="lgd">${V === 'map' ? `<span data-foot>${footNow(el, W.rot.foot(false))}</span>${footView(el, longestOf(W.rot.hidHint + ` · ${W.zoom.inView(D.names.length + 1, D.names.length + 1, W.mm.what)}`))}` : `<span class="qlg">${M.QUADS.map(q => `<span><i style="background:${QC[q]}"></i>${esc(W.quad[q])}</span>`).join('')}</span>`}<span class="sp"></span><button type="button" class="dchip" data-tip="${esc(esc(W.rot.formulaTip(D.market)))}" aria-label="${esc(W.rot.formula + ': ' + W.rot.formulaTip(D.market))}"><i></i>${esc(W.rot.formula)}</button></div>`;
     onSeg(el, 'v', v => { S.rotV = v; c.redraw() });
     onSeg(el, 't', v => { S.rotT = +v; c.redraw() });
     ($('[data-ih]', el) as HTMLElement).onclick = () => { S.rotIh = !S.rotIh; c.redraw() };
