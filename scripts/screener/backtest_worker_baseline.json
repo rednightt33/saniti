@@ -2,16 +2,16 @@
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
   "base_commit": "f31f9da91949ed3969a1f43c7465973cf7c261f2",
-  "recorded_on": "e2e47da02a9933ff7c421e8206694b04d37be30f",
+  "recorded_on": "f4a361bca1cf998dd7d66a847578651e8b862fca",
   "recorded_at": "2026-12-14",
-  "engine_version": "1590c20733f0294b",
+  "engine_version": "7af167cff8c106cf",
   "base_engine_version": "c64d07733754a454",
   "registry_version": "c9a5f81270c4b739",
-  "worker_tree": "273fcbb163b350f4a54dabeeeee0b0d33f8c72d343dc96edc1a312d47f327caa",
+  "worker_tree": "011bf7ec31668feb3dedae980c9aa71ddc52978506b7912cc5655e41ac213663",
   "worker_files": 71,
   "exec": {
     "section": "EXEC-ALPHA-STOCHASTIC",
-    "decision": "\"1-4 dan dulu. Might need to sync with latest main before step 5, wait for my confirmations. UD236 - BOLEH\" (2026-12-14, the go for steps 1-4 of the plan of EXEC-ALPHA-STOCHASTIC: four lab indicators from the user's Pine scripts); \"Semua sudah for this round. Generate implementation plan.\" (2026-12-14); \"sync branch ini dengan main dulu\" (2026-12-14)"
+    "decision": "\"longgarkan\" (2026-12-14: UD248 A, asked as UD237, ERRORS M702: a price level may move with a shift of the prices by a constant factor); the go for steps 1-4 of EXEC-ALPHA-STOCHASTIC: \"1-4 dan dulu. Might need to sync with latest main before step 5, wait for my confirmations. UD236 - BOLEH\" (2026-12-14)"
   },
-  "note": "tests/engine.test.ts LEVEL_LINES: the derived price lines now hold I64 swing_high, swing_low, developing_price and I65 sma (ERRORS M554 guard; the comment names M702 and UD248, numbered M678 and UD237 before the merge of main f31f9da9); no worker code changed"
+  "note": "tests/engine.test.ts LEVEL_LINES: the derived price lines now hold I64 swing_high, swing_low, developing_price and I65 sma, upper, lower (ERRORS M554 guard; M702, UD248 A); no worker code changed"
 }

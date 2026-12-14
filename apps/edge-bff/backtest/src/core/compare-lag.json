@@ -89,7 +89,9 @@
       "developing_price"
     ],
     "I65": [
-      "sma"
+      "sma",
+      "upper",
+      "lower"
     ]
   }
 }

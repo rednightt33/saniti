@@ -168,6 +168,9 @@ export const PROBE = Object.freeze({
   seed: 20261028, bars: 4000, start: '2016-01-04', cut_at: 1000,
   scale_price: 3.7, scale_volume: 5.3, shift_price_of_median: 0.5, shift_volume_of_median: 0.5,
   tolerance: 1e-9, unit_tolerance: 1e-6, unit_from: 2000, min_common_bars: 100, converged_ratio: 1e-3,
+  // UD248 A (the user 2026-12-14: "longgarkan", ERRORS M702): a price level may move with a shift of the prices by a
+  // constant factor in this range (SMA x (1 + w): 1 + w), not only by the shift itself (unitProbe)
+  level_shift: Object.freeze([0.5, 2]),
   cost_bars: 10000, cost_long_length: 1000, cost_measure: 'v8_block_coverage_executed_source_chars', cost_tier: '--max-opt=1',
   cost_growth: 2, cost_margin: 2,
   // the reach probe (reachProbe): every shape cut at cut_from, cut_from + cut_every, ... while cut_margin bars remain
@@ -641,9 +644,18 @@ export function historyByOption(params, defaults, hasAnchor, start, historyAt, s
 }
 
 /** Scaling and shift probes: OHLC x k, volume x m, OHLC + s, volume + sv. A price level scales with k and moves with s
-    (comparable with close); a price change scales with k and ignores s; a volume level scales with m and moves with sv
+    (comparable with close), or by a constant factor of s inside PROBE.level_shift (a level times a constant: a percent
+    band, SMA x 0.95; UD248 A, ERRORS M702); a price change scales with k and ignores s; a volume level scales with m and moves with sv
     (comparable with volume); a volume quantity (OBV, A/D) scales with m only; a product of both is price_x_volume;
     an output neither moves is dimensionless; anything else is 'other' (EOM, Market FI). */
+/** Whether `other` is `base` moved by one constant factor of the shift s, the factor inside PROBE.level_shift: the
+    factor is the median of (other - base) / s over the compared bars, then every bar must agree with it (related). */
+export function levelShift(base, other, s) {
+  const r = base.map((v, i) => isN(v) && isN(other[i]) && i >= PROBE.unit_from ? (other[i] - v) / s : null).filter(isN).sort((a, b) => a - b);
+  if (!r.length) return false;
+  const f = r[Math.floor(r.length / 2)], [lo, hi] = PROBE.level_shift;
+  return f >= lo && f <= hi && related(base, other, x => x + f * s);
+}
 export function unitProbe(run, B) {
   const k = PROBE.scale_price, m = PROBE.scale_volume, s = PROBE.shift_price_of_median * median(B.C), sv = PROBE.shift_volume_of_median * median(B.V);
   const base = run(B), byK = run(mapBars(B, { p: x => x * k, v: x => x })), byM = run(mapBars(B, { p: x => x, v: x => x * m }));
@@ -655,7 +667,7 @@ export function unitProbe(run, B) {
     const vm = related(base[o], byM[o], x => x * m), v0 = related(base[o], byM[o], x => x);
     const shiftP = related(base[o], byS[o], x => x + s), shiftV = related(base[o], bySv[o], x => x + sv);
     let unit = 'other', comparable = null;
-    if (pk && v0) { unit = shiftP ? 'price' : 'price_change'; if (shiftP) comparable = 'close' }
+    if (pk && v0) { const level = shiftP || levelShift(base[o], byS[o], s); unit = level ? 'price' : 'price_change'; if (level) comparable = 'close' }
     else if (p0 && vm) { unit = 'volume'; if (shiftV) comparable = 'volume' }
     else if (p0 && v0) unit = 'dimensionless';
     else if (pk && vm) unit = 'price_x_volume';

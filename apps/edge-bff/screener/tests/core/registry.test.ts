@@ -164,6 +164,17 @@ describe('probes on the synthetic series (report 6.8)', () => {
     expect(u('obv').obv).toEqual({ unit: 'volume', comparable_with: null });
     expect(u('force_index').force_index).toEqual({ unit: 'price_x_volume', comparable_with: null });
     expect(u('eom').eom.unit).toBe('other');
+    // UD248 A (ERRORS M702): a level that is a price level times a constant moves with a shift by that constant: a level
+    expect(u('alpha_sma_band').upper).toEqual({ unit: 'price', comparable_with: 'close' });
+    expect(u('alpha_sma_band').lower).toEqual({ unit: 'price', comparable_with: 'close' });
+  });
+  it('the shift factor of a price level: inside PROBE.level_shift and the same on every bar', () => {
+    const base = Array.from({ length: 2400 }, (_, i) => 1000 + 100 * Math.sin(i / 9)), s = 50;
+    expect(G.levelShift(base, base.map(v => v + 1.01 * s), s)).toBe(true);       // a band 1 % above a level
+    expect(G.levelShift(base, base.map(v => v + 0.9 * s), s)).toBe(true);        // a stop 10 % under it
+    expect(G.levelShift(base, base, s)).toBe(false);                             // a price change ignores the shift
+    expect(G.levelShift(base, base.map(v => v + 3 * s), s)).toBe(false);         // outside the range
+    expect(G.levelShift(base, base.map((v, i) => v + (i % 2 ? 1 : 1.2) * s), s)).toBe(false);   // not one factor
   });
 
   it('poison: inputs follow the chosen source; a source-free indicator keeps its own fields', () => {

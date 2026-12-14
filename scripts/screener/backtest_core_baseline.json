@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "b65ad66514b92894a3980c1741f550a5fc0b4582",
-  "recorded_on": "4eb12a500b824dc60450e786a00f9c045e0887d9",
+  "base_commit": "f31f9da91949ed3969a1f43c7465973cf7c261f2",
+  "recorded_on": "f4a361bca1cf998dd7d66a847578651e8b862fca",
   "recorded_at": "2026-12-14",
-  "engine_version": "1590c20733f0294b",
+  "engine_version": "7af167cff8c106cf",
   "base_engine_version": "c64d07733754a454",
   "registry_version": "c9a5f81270c4b739",
-  "core_tree": "2a9923686614e9c7a55db69c682a02b8a5d045e6349f1ac6ed9dc6810212ffd2",
+  "core_tree": "e69fd0b8d82552174caf70ec6ad2be1aebcd65ec2b52be0b1ab77264512ba516",
   "core_files": 22,
   "exec": {
     "section": "EXEC-ALPHA-STOCHASTIC",
-    "decision": "\"1-4 dan dulu. Might need to sync with latest main before step 5, wait for my confirmations. UD236 - BOLEH\" (2026-12-14, the go for steps 1-4 of the plan of EXEC-ALPHA-STOCHASTIC: four lab indicators from the user's Pine scripts); \"Semua sudah for this round. Generate implementation plan.\" (2026-12-14)",
+    "decision": "\"longgarkan\" (2026-12-14: UD248 A, asked as UD237, ERRORS M702: a price level may move with a shift of the prices by a constant factor); the go for steps 1-4 of EXEC-ALPHA-STOCHASTIC: \"1-4 dan dulu. Might need to sync with latest main before step 5, wait for my confirmations. UD236 - BOLEH\" (2026-12-14)",
     "date": "2026-12-14"
   },
-  "note": "the regenerated backtest-registry.json (I63-I66 entries, registry_version) and compare-lag.json (I64 and I65 level outputs); no core code changed"
+  "note": "the regenerated backtest-registry.json (I63-I66) and compare-lag.json (price levels: I64 swing_high, swing_low, developing_price; I65 sma, upper, lower since UD248 A); no core code changed"
 }

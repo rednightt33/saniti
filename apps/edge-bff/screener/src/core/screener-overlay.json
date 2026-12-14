@@ -5224,10 +5224,72 @@
           ]
         },
         "upper": {
-          "tests": []
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the upper band",
+                "lt": "Close below the upper band"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the upper band",
+                "crosses_below": "Close crosses below the upper band"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
         },
         "lower": {
-          "tests": []
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the lower band",
+                "lt": "Close below the lower band"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the lower band",
+                "crosses_below": "Close crosses below the lower band"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
         },
         "distance_pct": {
           "tests": [

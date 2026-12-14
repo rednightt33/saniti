@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "cdbb6cdd338cfa05",
+  "screener_registry_version": "bd5473ec25f528e7",
   "registry_version": "c9a5f81270c4b739",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -22,7 +22,7 @@
     {
       "role": "overlay",
       "file": "apps/edge-bff/screener/src/core/screener-overlay.json",
-      "sha256": "567f9b57c03bd45973abbcd25e934d7e3da1c44a87aac0601272d271c33539c9"
+      "sha256": "050d69b40a27532f9259130bf065fb8e7244671bc98081679a47d2f2a8e6c2ce"
     },
     {
       "role": "oracle",
@@ -32,7 +32,7 @@
     {
       "role": "generator",
       "file": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
-      "sha256": "cf32cf8e39948bc4cbb0b2eb0f83de17c7e1c6f2f68e7d56424a56bcd3427ffc"
+      "sha256": "ceed698b950437ccc3590b2ba070f3d222495796911a6753cd0fa3b8e8317449"
     },
     {
       "role": "flow_registry",
@@ -89,6 +89,10 @@
     "unit_from": 2000,
     "min_common_bars": 100,
     "converged_ratio": 0.001,
+    "level_shift": [
+      0.5,
+      2
+    ],
     "cost_bars": 10000,
     "cost_long_length": 1000,
     "cost_measure": "v8_block_coverage_executed_source_chars",
@@ -19803,9 +19807,9 @@
           "key": "upper",
           "label": "Upper Band",
           "display_unit": "price",
-          "unit": "price_change",
-          "level_comparable": false,
-          "comparable_with": null,
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
           "price_compare_lag": {
             "gt": 0,
             "lt": 0
@@ -19816,16 +19820,47 @@
             "C"
           ],
           "inputs_by_source": {},
-          "tests": [],
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the upper band",
+                "lt": "Close below the upper band"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the upper band",
+                "crosses_below": "Close crosses below the upper band"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
           "disabled_tests": []
         },
         {
           "key": "lower",
           "label": "Lower Band",
           "display_unit": "price",
-          "unit": "price_change",
-          "level_comparable": false,
-          "comparable_with": null,
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
           "price_compare_lag": {
             "gt": 0,
             "lt": 0
@@ -19836,7 +19871,38 @@
             "C"
           ],
           "inputs_by_source": {},
-          "tests": [],
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the lower band",
+                "lt": "Close below the lower band"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the lower band",
+                "crosses_below": "Close crosses below the lower band"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
           "disabled_tests": []
         },
         {
