@@ -6,18 +6,30 @@
    and writes what they return (tests/data/multichart.test.ts). */
 import type { LayoutGrid } from '../../data/layoutsApi';
 import { TICKER } from '../tab';
-import { ARRANGEMENTS, MAX_CHARTS, arrangement, count, type Arrangement } from './arrange';
+import { ARRANGEMENTS, MAX_CHARTS, arrangement, count, shares, type Arrangement, type Sizes } from './arrange';
 
 export const GRID_VERSION = 1;
 export type Switches = Record<string, boolean>;
 
 /** what a layout holds of the grid: null with one chart. `ticker(k)` and `state(k)` are chart k's (0 = the main chart,
     whose settings are the layout's own `state`); a ticker not known yet is left out */
-export function gridOf(p: { a: Arrangement; max: boolean; sync: Switches; ticker: (k: number) => string; state: (k: number) => Record<string, string> }): LayoutGrid | null {
+export function gridOf(p: { a: Arrangement; max: boolean; sync: Switches; ticker: (k: number) => string; state: (k: number) => Record<string, string>; sizes?: Sizes }): LayoutGrid | null {
   const n = count(p.a); if (n < 2) return null;
   const cells: LayoutGrid['cells'] = {};
   for (let k = 0; k < n; k++) { const s = p.ticker(k); cells[k] = { ...(TICKER.test(s) ? { s } : {}), ...(k ? { state:p.state(k) } : {}) } }
-  return { v:GRID_VERSION, a:p.a.id, max:p.max, sync:{ ...p.sync }, cells };
+  const sizes = sizesOf(p.a, p.sizes);
+  return { v:GRID_VERSION, a:p.a.id, max:p.max, sync:{ ...p.sync }, cells, ...(sizes ? { sizes } : {}) };
+}
+
+/** UD247: the dragged shares of an arrangement as a layout keeps them: only the ones that fit it and are not equal,
+    rounded to 1/10,000 (the last one takes the rest, so they add up to 1); null when every share is equal */
+export function sizesOf(a: Arrangement, sz: Sizes | null | undefined): Sizes | null {
+  const one = (f: number[] | undefined, n: number) => {
+    const sh = shares(f, n); if (sh.every(x => Math.abs(x - 1 / n) < 1e-4)) return undefined;
+    const r = sh.slice(0, -1).map(x => Math.round(x * 1e4) / 1e4); return [...r, Math.round((1 - r.reduce((t, x) => t + x, 0)) * 1e4) / 1e4];
+  };
+  const c = one(sz?.c, a.m[0].length), r = one(sz?.r, a.m.length);
+  return c || r ? { ...(c ? { c } : {}), ...(r ? { r } : {}) } : null;
 }
 
 /** the arrangement a layout's grid opens in: its own; one this build does not know opens as the first arrangement of as
@@ -38,5 +50,6 @@ export function openGrid(g: LayoutGrid | null, now: Switches) {
   const sync: Switches = {}; for (const k of Object.keys(now)) sync[k] = many && g!.sync?.[k] === true;
   const tickers: Record<number, string> = {}, states: Record<number, Record<string, string>> = {};
   if (many) for (let k = 0; k < n; k++) { const c = g!.cells?.[k]; if (c?.s && TICKER.test(c.s)) tickers[k] = c.s; if (k) states[k] = c?.state && typeof c.state === 'object' ? c.state : {} }
-  return { a, max:many && g!.max === true, sync, tickers, states };
+  const sizes = many ? sizesOf(a, g!.sizes as Sizes | undefined) : null;
+  return { a, max:many && g!.max === true, sync, tickers, states, sizes };
 }

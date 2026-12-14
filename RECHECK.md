@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 63 item
+## Fitur baru menunggu cek pertama: 64 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -88,8 +88,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Leaderboard: batas likuiditas (EXEC-MCAP M5-1) | `feature/mcap-m5-1-leaderboard-traded-value` | The Leaderboard reads stock_traded_value_20d, its own liquidity source, not the Overview's size function | `c7c4836c` | branch |
 | Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3) | `feature/mcap-m5-2-m5-3-overview-sector-market-cap` | Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value | `c8a6d1148` | branch |
 | Screener: market cap (EXEC-MCAP M5-4) | `feature/mcap-m5-4-screener-market-cap` | Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview | `e04f5b44b` | branch |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | branch |
 
-## Menunggu uji ulang: 576 item
+## Menunggu uji ulang: 580 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -190,7 +191,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI dan halaman Backtest | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
+| CI dan halaman Backtest | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214 K1: tabel jendela tetap memakai sesi zoom lama setelah subjek grafik berganti | EXEC-SECTOR-WINDOWS | 3 | 0 | 3 | 0 | 0 | 0 |
@@ -213,6 +214,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 2 | 0 | 0 | 2 | 0 | 0 |
+| Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1168,7 +1172,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M701` | CI edge-bff red on main f31f9da9: the Backtest page imported the table module before the storage module | `f7810405` | branch | M701 | 0 |
+| `errors/M701` | CI edge-bff red on main f31f9da9: the Backtest page imported the table module before the storage module | `f7810405` | beta | M701 | 0 |
 
 ### Terminal (EXEC-TERMINAL-MULTICHART fase 0) (4)
 
@@ -1380,11 +1384,30 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M700` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | beta | M700 | 0 |
 
+### CI dan kerangka EDGE (dialog dan menu) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M611` | The shell lock box did not close on Escape typed while the focus was still in the Terminal frame (flaky visitor test) | `88a76591` | branch | M611 | 0 |
+
+### Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M702` | Multi-chart Terminal: no Session lines switch for chart 2-4 | `7f41db98` | branch | M702 | 0 |
+| `errors/M703` | Multi-chart Terminal: charts 2-4 drawn well after chart 1 | `7f41db98` | branch | M703 | 0 |
+
+### Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | branch | M704 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 576 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 580 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1392,9 +1415,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 63 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **963** |
+| **Total** | | **968** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -38,25 +38,28 @@ export const SELECT = (key: string, label: string, opts: [string, string][], on:
 /** a legend text known only once the chart is drawn (labels hidden, dots beyond the axis): the card prints the one it
     drew last before it draws, so the legend's height, and the chart's box with it, does not change after the draw
     (check 1 BD-1, RP-5: a legend that wrapped after the draw pushed the axis title onto the card's border) */
-export const footNow = (el: HTMLElement, fallback: string) => esc(el.dataset.foot ?? fallback);
+/* SMOOTH-SCATTER-PERF: the foot's latest texts are kept as properties of the card element (written as data- attributes every
+   frame of a glide, they restyled the whole card) */
+type FootEl = HTMLElement & { __foot?: string; __fview?: string };
+export const footNow = (el: HTMLElement, fallback: string) => esc((el as FootEl).__foot ?? fallback);
 /** SECTOR-QA-20261214 (F-01, F-02; C11 and PAGE_PERFORMANCE rule 3: a view change moves nothing but the drawing): the part of a
     card's foot that follows the chart's view (the in-view count, the hint that names hide at this zoom, the dates shown) sits
     in a `.vw` slot that holds, hidden, its longest form (`longest`): the foot takes the same lines whatever the view shows, and
     no text is cut (check 1: a legend's text is never cut with "…") */
-export const footView = (el: HTMLElement, longest: string) => `<span class="vw"><span class="ph" aria-hidden="true">${esc(longest)}</span><span data-view>${esc(el.dataset.fview ?? '')}</span></span>`;
+export const footView = (el: HTMLElement, longest: string) => `<span class="vw"><span class="ph" aria-hidden="true">${esc(longest)}</span><span data-view>${esc((el as FootEl).__fview ?? '')}</span></span>`;
 /** the hidden longest form of a slot: one-digit numbers written with two (a day of the month, a count) */
 export const longestOf = (t: string) => t.replace(/(^|[^\d.,])(\d)(?![\d.,])/g, (_, a: string, d: string) => a + '0' + d);
 export function viewText(v: HTMLElement, text: string) { if (v.textContent !== text) v.textContent = text }
 export function footSet(el: HTMLElement, text: string, view = '') {
   const f = $('[data-foot]', el); if (!f) return;
-  el.dataset.foot = text; el.dataset.fview = view;
+  (el as FootEl).__foot = text; (el as FootEl).__fview = view;
   const v = $('[data-view]', el);
   /* while a chart of the card glides (C15, shared/chart-zoom.ts data-glide) its in-view count changes every frame; the legend
      changes once, when the glide ends, so the card's size changes once (the card is drawn again at most three times in two
      seconds when its box keeps changing size, app.ts watchSize, and a glide's frames used them up: the chart kept a stale
      height) */
   if (el.querySelector('[data-glide]')) {
-    if (!f.dataset.wait) { f.dataset.wait = '1'; el.addEventListener('glideend', () => { delete f.dataset.wait; const t = el.dataset.foot ?? ''; if (f.textContent !== t) f.textContent = t; if (v) viewText(v, el.dataset.fview ?? '') }, { once: true }) }
+    if (!f.dataset.wait) { f.dataset.wait = '1'; el.addEventListener('glideend', () => { delete f.dataset.wait; const t = (el as FootEl).__foot ?? ''; if (f.textContent !== t) f.textContent = t; if (v) viewText(v, (el as FootEl).__fview ?? '') }, { once: true }) }
     return;
   }
   if (f.textContent !== text) f.textContent = text;

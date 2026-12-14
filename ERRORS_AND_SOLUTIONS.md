@@ -8980,7 +8980,94 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405` on the session branch, not deployed; tested by its author only)
+### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, not deployed, tested by its author only)
+
+- **Symptom:** the scatters of EXEC-SMOOTH-SCATTER (Sector Analysis cards and windows, Leaderboard f4/p5/b3, Broker P&L
+  Depth vs size) glided smoothly on a fast machine but dropped frames on a slower one. Measured with the browser's CPU
+  4× slower at a 2× screen (fixture `?perIndustry=35`, scratchpad probes): Rotation map card, five wheel notches, 25 of 52
+  frames over 25 ms; Stock quadrant card 27 of 55; Leaderboard f4 window 19 of 21 frames slow (slowest 183 ms).
+- **Root cause (VERIFIED by profile and mutation counts per frame):** the canvas itself was cheap; the work around it was
+  not. Each frame of a glide or a drag:
+  1. the Sector cards rebuilt their whole svg overlay of hit targets (`scat.ts` `putSvg`, `insertAdjacentHTML`), and with
+     it the hover layer (`axHover`), whose chips measured every tick label (`getBBox`);
+  2. the hover layer of the selected point was hidden and made again (`showSel`: `hide()` then `show()`, 188-318 node
+     changes per gesture in the Momentum window);
+  3. the painter and the pages measured every label and tick text again (`measureText`), and read boxes that force a
+     layout (`getBoundingClientRect` in `smoothDraw` and in `placeReset`);
+  4. attributes and styles were written with the same value: the cursor flipped `grab`/`grabbing` on each move (the
+     scatter binder's `sync` set `grab` inside a drag), `data-plot`, `data-fade`, `hidden` of the tooltip and the Reset
+     button, the card foot's `data-foot` on `.card` (a restyle of the card);
+  5. a list that follows the view was filtered and drawn every frame (the Leaderboard and Broker P&L windows' `onView`,
+     the Broker P&L count note), and the Sector windows built every point's tooltip text every frame (`o.points()`).
+- **Class:** per-frame DOM work during a view change: anything a glide or a drag recomputes or rewrites although it did
+  not change. It reaches every chart bound to `shared/chart-zoom.ts` and every hover layer (`axHover`, also the date
+  charts of the Overview, the Backtest, Broker P&L and the Terminal).
+- **Solution (shared layer first):** `shared/chart-zoom.ts`: the hover layer keeps its elements and moves them, a hide
+  followed by a show in the same task changes nothing, chip and tick boxes are measured once; `viewMoving(host)` and
+  `atRest(host, fn)` (a list or count that follows the view is drawn once when the view rests); cursor, `hidden`,
+  `data-plot` and the Reset button's place written only when they change (the place read once while the view moves);
+  `data-drag` and a `dragend` event. `shared/smooth-scatter.ts`: text widths cached by font and text (`widthOf`), the
+  overlay's offsets cached, `data-fade` written on change. Pages: Sector cards keep the svg overlay while the view
+  moves and draw it once at the end (`scat.ts`), the windows keep their points while the view moves and follow the
+  view at rest (`xv.ts`), the foot texts are properties, not attributes (`ui.ts`); Leaderboard and Broker P&L lists
+  through `atRest`, tooltips and notes written on change.
+- **Measured after (same probes):** CPU 4× slower — Rotation map card five notches 13 of 63 frames over 25 ms (was 25 of
+  52), Stock quadrant card 11 of 64 (was 27 of 55), Momentum card 1 of 72 (was 21 of 60), Rotation map window 14 of 61
+  with the slowest 34 ms (was 22 of 56, 66 ms), the Momentum window's script per frame median 3.3 ms (was 15.4 ms).
+  CPU 2× slower — Leaderboard f4 window five notches 11 of 65 frames, slowest 50 ms (was 20 of 41, 133 ms). At normal
+  speed every Sector scatter, card and window, holds 17 ms per frame, a trackpad pinch and a two-finger swipe too.
+  What remains at 4× is the drawing itself (label halos, and in headless Chrome the software canvas copy at commit).
+- **A slip of the fix, caught by the look check (`sector/tests/look/zoom_hover.mjs` W4) before any deploy:** `putSvg` kept the
+  svg of every chart while its view moved, also of the date charts (Pair ratio, Breadth vs price), whose svg is their picture:
+  the wheel moved their window but the picture stayed (the same check passed on the code before `6d084d4f`). Fixed in
+  `42363508`: the svg is kept only where the picture is a canvas (`onCanvas`, `shared/smooth-scatter.ts`).
+- **Not changed:** the Terminal's Foreign × Domestic map still draws its small svg each frame (3-4 points; its cost is
+  negligible).
+- **Status:** fixed on the session branch (`6d084d4f`, `42363508`), not deployed; tested by its author only; RECHECK row `M704`.
+- **Lesson for new data:** none (a rule of the pages: PAGE_PERFORMANCE.md rule 3 covers a glide or a drag as a view change).
+
+### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang
+  sebelah kiri terload terlebih dahulu dibanding bagian sebelah kanan". Measured on the beta (read-only, the owner, ABMM,
+  chart 1 D, chart 2 15M): chart 2 drawn 1.3-1.8 s after a reload against 0.6-0.9 s for chart 1, and 4.3 s against 1.8 s
+  on a first visit.
+- **Root cause (VERIFIED in the code and the timings):** (1) `app/grid/coordinator.ts` `place` created a chart's frame only
+  once chart 1's page was built (`S.main`), so chart 2 started 0.6-0.9 s late; (2) each frame read
+  `/api/v1/auth/session` again (0.1-0.4 s on its path to its first draw); (3) its data worker downloaded the broker and
+  events files beside its price, so on a first visit its price was read 1.6 s after its bundle (chart 1: 0.6 s).
+- **Not verified:** that one chart is slower than before. A possible cause is the live prices' wait for their first
+  snapshot (up to 1.5 s, `LIVE_WAIT_MS`); outside the market hours it was 0 ms. Check: the same timing during the
+  market hours.
+- **Class:** chart 2-4 treated as separate pages queued after chart 1 instead of parts of one page: every arrangement, every
+  chart after the first.
+- **Solution (the user's go 2026-12-14, items A, B, C):** every chart with a known ticker starts with the page; a frame
+  adopts chart 1's session (`shared/edge-session.ts` `adopt`: the same identity checks, its own read when there is none to
+  take); a frame's worker reads its price before its broker and events files (`data/worker.ts` `priceFirst`). The broker
+  files stay (the legend line shows Net and Cumulative). PAGE_LOAD_ARCHITECTURE.md section 7a.
+- **Checks:** `multichart_check.mjs` (the frame starts 90 ms after the page, before chart 1 is drawn at 192 ms, and reads
+  no session), `tests/data/worker_price_first.test.ts`, `tests/data/edge_session_adopt.test.ts`. The beta's timings after
+  the deploy are measured again.
+- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M703`.
+- **Lesson for new data:** none.
+
+### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with chart 1 on D and chart 2 on 15M: "Bagaimana sih bisa menghilangkan session break? Di panel
+  chart sebelah kanan." The toolbar showed no Session lines switch.
+- **Root cause (VERIFIED in the code):** the switch is chart 1's own (`app/chart.ts` `sessionPill`, an intraday chart only)
+  and the multi-chart's toolbar did not forward it to the selected chart (`coordinator.ts` `FWD` lists the timeframes,
+  the chart type, Price/Return, Indicators, Events, + and the search only), so chart 2-4 had no way to switch theirs.
+- **Class:** a toolbar control of one chart's page that the multi-chart did not make act on the selected chart.
+- **Solution (UD249 "2B"):** one way to switch (`ctx.sessionLines.set`); with several charts shown the toolbar's switch acts
+  on the selected chart (the grid's own switch in its place for chart 2-4) and each intraday chart's legend line has its
+  own; with one chart, the toolbar only, as before.
+- **Checks:** `multichart_check.mjs` (chart 2 selected: the toolbar switch switches chart 2, its legend switch follows; chart
+  1 selected: its own; one chart: the toolbar only).
+- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M702`.
+- **Lesson for new data:** none.
+
+### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`); tested by its author only)
 
 - **Symptom:** "Backend tests" job edge-bff on `main` `f31f9da9` (run 49270510658, job 151587437293) and on the session
   branch (run 49270015452): `tests/test_example_storage.py::test_every_view_only_page_holds_its_storage_in_memory_before_any_other_module_runs`
@@ -9003,7 +9090,7 @@ in its staleness check.
   134 passed after its build. For (2): the CI report after a deploy names the last *completed* run of each workflow on the
   deployed commit or before it, and a cancelled one is reported as "not run", never as "not red" (this session's reading
   rule; a change of the workflow is the user's, AGENTS "Deploys").
-- **Status:** fixed in `f7810405` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M701`.
+- **Status:** fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`, edge-bff `e99d6c80`; the bundle holds the storage module first); tested by its author only; RECHECK row `errors/M701`.
 - **Lesson for new data:** none.
 
 ### M700 — Sector Analysis: the "Sector" column of the five Breadth windows did not sort (found 2026-12-14 while building UD242 A; fixed in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M696 until the merge of `main` `bae39177` on 2026-12-14)
@@ -11331,7 +11418,7 @@ in its staleness check.
 - **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
   is drawn again when the theme changes.
 
-### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; open: flaky, cause not found)
+### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** CI on `main` at `a1cc0a69`, job edge-bff: `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
   failed with `Locator.wait_for: Timeout 10000ms exceeded` after two automatic reruns (1 failed, 1,342 passed); the same
@@ -11339,7 +11426,7 @@ in its staleness check.
 - **Root cause (suspected, not verified):** a timing-dependent browser test. The commit range `d12e35db..a1cc0a69` changed
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
-- **Status:** OPEN (flaky). Owner: the next session touching the Terminal visitor tests; trigger: its next red.
+- **Status:** fixed in `88a76591` on the session branch, not deployed (2026-12-14); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
 - **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
   tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
   timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's
@@ -11367,6 +11454,26 @@ in its staleness check.
   tests") and on the session branch (run 49270015452): the same test failed after its two automatic reruns, the same wait
   (`get_by_role("dialog")` still attached after Escape, 24 polls on `div.dialog.locked-dialog`, `:74`); the commit changed
   only records. UD208 (investigate now or keep deferring) is still open.
+- **Investigated 2026-12-14 (the user: "Selidiki", UD208 A). Root cause (VERIFIED by a probe on the built page and a
+  test that fails without the fix):** the lock box is the shell's `DialogShell` (`static/edge-app.js`), opened from a
+  click inside the Terminal's frame; it listened for Escape on the top document only and moves the focus into itself one
+  frame later (`requestAnimationFrame`). A probe opened the box 30 times and read the focus the moment the box showed
+  (when the test presses Escape): still in the frame (`IFRAME`) 5 times, in the box 25 times; with the focus put back
+  into the frame, Escape left the box open (it closed once the focus was in the box). That is the failure CI saw: after
+  Escape the dialog stayed attached for 10 s. CI's flake itself did not reproduce locally (20 runs plain and 15 with every
+  CPU busy passed), as expected of a race of one frame.
+- **Class:** every shell overlay that can be open while the focus or the pointer is in a page: all EDGE pages run in
+  same-origin frames (and the multi-chart's chart frames inside the Terminal's), so a key or click there never reaches the
+  top document. The shell's dialog (lock and upgrade boxes), the pages menu, the account menu and the popover closed on
+  Escape or an outside click heard on the top document only. Not covered: the Monitor's own panels and the text-selection
+  menu (the Monitor page is not in a frame).
+- **Solution:** `onAllDocuments(type, handler)` in the shell listens on the top document and every same-origin frame
+  document, nested ones too, and again on a frame that loads a new document while the overlay is open. `DialogShell`
+  hears Escape from any of them and Tab typed in a frame brings the focus into the box; the pages menu, the account menu
+  and the popover hear Escape and outside clicks from the frames. New test
+  `test_the_lock_box_closes_on_escape_and_keeps_tab_while_the_focus_is_in_the_terminal_frame` (fails without the change).
+  Checked: the visitor file 4 passed and 20 of 20 runs of the original and the new test without reruns; the shell's
+  browser tests 99 + 22 passed (Radar and admin built); 113 shell tests passed.
 
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
@@ -14803,6 +14910,13 @@ in its staleness check.
 - **Status:** the composer test's cause FIXED and deployed on dev 2026-11-20 (edge-bff `b11278c3`); the marks test's
   race FIXED in the test; the other tests' causes OPEN; the TEMPORARY rerun stays until they are found.
 - **Lesson:** a browser test needs a run on the slowest machine it is held to before it gates a deploy.
+- **Recurred 2026-12-14:** CI on `main` at `01c011ad` (run 49279339809, job 151617766241, edge-bff "Backend tests", 1
+  failed, 1,506 passed): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]` after its two
+  reruns ("Add bookmark" not visible in 5 s after Enter on "Remove bookmark" in the phone history). Suspected, not
+  verified: the history panel moves the focus to its first control one frame after it opens (`edge-app.js` "panel-focus",
+  `requestAnimationFrame`), which can land after the test focused "Remove bookmark", so Enter acts on another control
+  (the class of M611: a focus moved a frame late). Check that would confirm it: read `document.activeElement` just before
+  the Enter over repeated runs, or delay that frame on purpose.
 
 ### M509 — CI: edge-bff's suite never ran in GitHub after the fix round, because the runner's OS moved past the pinned Playwright (2026-11-19/20; FIXED in CI, verified by the next run)
 

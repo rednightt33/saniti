@@ -92,3 +92,43 @@ describe('the grid in a saved layout', () => {
     expect(arrangementOf(g('4t')).id).toBe('4t');
   });
 });
+
+/* UD247 (the user 2026-12-14: "2A"): the borders between charts dragged, kept with the arrangement and in a saved layout */
+import { bordersOf, cellsOf as cellsOf2, dragShares, MIN_TRACK_PX, shares, tracks } from '../../src/app/grid/arrange';
+import { gridOf as gridOf2, openGrid as openGrid2, sizesOf } from '../../src/app/grid/layoutGrid';
+import { arrangement as arr2 } from '../../src/app/grid/arrange';
+describe('the borders between charts (UD247)', () => {
+  it('equal shares draw the tracks as before (the last takes the rest)', () => {
+    expect(tracks(1000, 2)).toEqual([[0, 499], [500, 500]]);
+    expect(tracks(1000, 3)).toEqual([[0, 332], [333, 332], [666, 334]]);
+    expect(tracks(1000, 3, [1 / 3, 1 / 3, 1 / 3])).toEqual(tracks(1000, 3));
+  });
+  it('a drag moves one border; the two charts beside it change, the others keep theirs, none under the minimum', () => {
+    const f = dragShares(undefined, 3, 1002, 0, 200);                  // the border between columns 1 and 2 to 200 px
+    const t = tracks(1002, 3, f);
+    expect(t[0][1]).toBe(200); expect(t[2][1]).toBe(tracks(1002, 3)[2][1]);
+    expect(f.reduce((a, x) => a + x, 0)).toBeCloseTo(1, 9);
+    const g = dragShares(undefined, 2, 1001, 0, 5);                    // dragged past the left edge
+    expect(tracks(1001, 2, g)[0][1]).toBe(MIN_TRACK_PX);
+  });
+  it('shares that do not fit the arrangement fall back to equal ones', () => {
+    expect(shares([0.7, 0.3], 3)).toEqual([1 / 3, 1 / 3, 1 / 3]);
+    expect(shares([0.7, 0.4], 2)).toEqual([0.5, 0.5]);
+  });
+  it('the borders of an arrangement follow its matrix: 3l has a full column border and a row border on the right only', () => {
+    const b = bordersOf(arr2('3l')!, 1001, 601);
+    expect(b.filter(x => x.axis === 'c').map(x => [x.x, x.h])).toEqual([[500, 301], [500, 300]]);
+    expect(b.filter(x => x.axis === 'r').map(x => [x.x, x.y, x.w])).toEqual([[501, 300, 500]]);
+    const cells = cellsOf2(arr2('3l')!, 1001, 601, { c:[0.3, 0.7] });
+    expect(cells[0].w).toBe(Math.floor(1000 * 0.3)); expect(cells[1].x).toBe(cells[0].w + 1);
+  });
+  it('a layout keeps the dragged shares (rounded, adding up to 1) and opens with them; equal ones are not kept', () => {
+    const a = arr2('2h')!;
+    expect(sizesOf(a, { c:[0.30780346, 0.69219654] })).toEqual({ c:[0.3078, 0.6922] });
+    expect(sizesOf(a, { c:[0.5, 0.5] })).toBeNull();
+    const g = gridOf2({ a, max:false, sync:{}, ticker:() => 'BBRI', state:() => ({}), sizes:{ c:[0.25, 0.75] } })!;
+    expect(g.sizes).toEqual({ c:[0.25, 0.75] });
+    expect(openGrid2(g, {}).sizes).toEqual({ c:[0.25, 0.75] });
+    expect(gridOf2({ a, max:false, sync:{}, ticker:() => 'BBRI', state:() => ({}) })!.sizes).toBeUndefined();
+  });
+});

@@ -169,11 +169,25 @@ def test_a_grid_is_saved_read_kept_and_cleared(app):
     {**GRID, 'cells': {'0': {'s': 'BBRI', 'state': {}}}},                              # chart 1's settings are the layout's state
     {**GRID, 'cells': {'1': {'state': []}}}, {**GRID, 'cells': {'1': {'state': {'other': '1'}}}},
     {**GRID, 'cells': {'1': {'state': {'ml.tf': 5}}}}, {**GRID, 'cells': {'1': {'state': {'ml.tf': 'D\x00'}}}},
-    {**GRID, 'cells': {'1': {'state': {f'ml.k{i}': '1' for i in range(65)}}}}])
+    {**GRID, 'cells': {'1': {'state': {f'ml.k{i}': '1' for i in range(65)}}}},
+    # UD247: the dragged shares of the columns and rows
+    {**GRID, 'sizes': {}}, {**GRID, 'sizes': []}, {**GRID, 'sizes': {'x': [0.5, 0.5]}}, {**GRID, 'sizes': {'c': [1]}},
+    {**GRID, 'sizes': {'c': [0.2, 0.2, 0.2, 0.2, 0.2]}}, {**GRID, 'sizes': {'c': [0.6, 0.6]}}, {**GRID, 'sizes': {'c': [0, 1]}},
+    {**GRID, 'sizes': {'c': [True, 0.5]}}, {**GRID, 'sizes': {'c': ['0.5', '0.5']}}, {**GRID, 'sizes': {'c': 0.5}}])
 def test_a_grid_out_of_shape_is_refused_by_field(app, change):
     r = put(app, A, grid=change)
     assert r.status_code == 422 and r.json()['error']['code'] == 'INVALID_INPUT' and r.json()['error']['field'] == 'grid', r.text
     assert app.get('/api/v1/terminal/layouts').json()['layouts'] == []
+
+
+def test_a_grid_keeps_the_dragged_shares_of_its_charts(app):
+    """UD247 (the user 2026-12-14: "2A"): the shares of the columns and rows the user dragged the borders to are a part of
+    the grid, checked by their shape (2 to 4 shares above 0 and below 1 adding up to 1), never against an arrangement."""
+    g = {**GRID, 'sizes': {'c': [0.3078, 0.6922], 'r': [0.4, 0.6]}}
+    r = put(app, A, grid=g)
+    assert r.status_code == 201 and r.json()['grid']['sizes'] == g['sizes'] and stored_grid(app)['sizes'] == g['sizes']
+    three = {**GRID, 'sizes': {'c': [0.2, 0.3, 0.5]}}                                # the page falls back when it does not fit
+    assert put(app, A, revision=1, grid=three).json()['grid']['sizes'] == {'c': [0.2, 0.3, 0.5]}
 
 
 def test_a_grid_is_checked_by_its_shape_not_by_a_list_of_arrangements_or_switches(app):

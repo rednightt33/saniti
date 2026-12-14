@@ -58,3 +58,13 @@ export function recentDecimals(bars: Timed[], max = 4, days = RECENT_DAYS, least
   if (Number.isFinite(end)) { const edge = end - days * 86400; let i = n; while (i > 0 && secondsOf(bars[i - 1].time) >= edge) i--; from = Math.min(from, i) }
   return barDecimals(bars.slice(from), max);
 }
+
+/** UD246 / UD249 1A (the user 2026-12-14): a candle's change against the candle before it, as the legend line writes it:
+    the price change in the instrument's decimals and the percent with two, signed ("+15 (+0.53%)", U+2212 for a fall,
+    no sign for none), with its tone; null without both closes */
+export function changeText(prev: number | null | undefined, close: number | null | undefined, decimals: number): { text: string; tone: 'up' | 'down' | 'flat' } | null {
+  if (typeof prev !== 'number' || typeof close !== 'number' || !Number.isFinite(prev) || !Number.isFinite(close) || prev === 0) return null;
+  const d = +(close - prev).toFixed(decimals), tone = d > 0 ? 'up' : d < 0 ? 'down' : 'flat', sign = d > 0 ? '+' : d < 0 ? '\u2212' : '';
+  const pct = Math.abs(d / prev * 100).toFixed(2);
+  return { text:`${sign}${priceText(Math.abs(d), decimals)} (${sign}${pct}%)`, tone };
+}

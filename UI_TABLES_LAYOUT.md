@@ -141,6 +141,22 @@ Space and clicks stay the page's, and a page's own arrow keys come first.
   rows with `tabindex="0"` as before and needs nothing else.
 - Check: `sector/tests/look/windows.mjs` XW-15 (two ↓ reach the third row, Tab leaves the table, Shift+Tab comes back to it).
 
+**T12. Resizable columns: the whole border, and only where the user approved.** The user, 2026-12-14 (UD248, on the
+Corporate Actions page: "Harusnya kalau bordernya dibesar atau dikecilkan dengan cara meng-hold seluruh kolom dari atas
+sampai bawah instead of kolom header saja", then "3A --> masukan ke page interaction, tapi hanya table yang kolomnya bisa di
+resize dan harus berdasarkan persetujuan user apabila respective table kolomnya mau di apply bisa di resize (tidak semua
+table kolomnya applicable tuk di resize)"):
+- A table's columns are resizable only where the user approved it for that table; the list below (section 5, "resizable
+  columns") names them. A table without that approval has fixed columns (T1 sets its gaps).
+- On such a table a column's width is changed by dragging its border anywhere over the table's visible height, the header
+  included, not by a handle in the header alone. Under the pointer and while dragged the border is a black line with a soft
+  shadow (as the multi-chart Terminal's borders between charts, CHART_INTERACTIONS.md C19); a double-click gives the column
+  its default width back; a drag never sorts.
+- Helper: `shared/col-borders.ts` (and `.css`): one layer of handles in the table's scroll box, sticky at its top, on each
+  column's right edge as the header cell is drawn.
+- Check: `corp_actions/tests/look/check.mjs` C4 (the border dragged among the rows, far below the header; its look under
+  the pointer; the double-click).
+
 ## 3. How a page uses the helpers
 
 ```ts
@@ -167,7 +183,7 @@ window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has
 
 ## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
 
-2026-12-12: T9 through `shared/table-sort.ts` on every sortable table (multiple; Corporate Actions too since UI-ENHANCE-BATCH 8, its columns' widths draggable on the header edges), T5
+2026-12-12: T9 through `shared/table-sort.ts` on every sortable table (multiple; Corporate Actions too since UI-ENHANCE-BATCH 8, its columns' widths draggable, over the table's whole height since 2026-12-14, T12), T5
 `tr.on` and 36/30 px rows on every page but the Terminal, L6 the shared window on every expand window (Leaderboard,
 Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 
@@ -182,6 +198,11 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
 | Screener · results table, the Market cap column of Add column (EXEC-MCAP M5-4, 2026-12-14; the default table unchanged) | not measured | not measured | n/a | `tests/smoke/m54_market_cap.mjs` (the column after Avg value, its cells, its sort T9 shared); T1/T2 wait for the Screener's page-wide audit (EXEC-UD188-PANELS) |
 | Terminal · multi-chart arrangement menu (lab, EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred) |
+
+**Resizable columns (T12), approved by the user table by table:** Corporate Actions · the events table (UI-ENHANCE-BATCH
+item 9, 2026-12-12; whole-height borders UD248, 2026-12-14). No other EDGE table has resizable columns (read 2026-12-14:
+the other drag handles of the pages, the Screener's and Backtest's panes, the Terminal's side panel, the Sector windows' and
+Broker P&L's splits, resize panes, not columns).
 
 "Not measured" is not a failure found, only a check not yet run. A table enters this list as measured the first time its
 page is changed after 2026-12-10, or when the user asks for a page-wide audit (the open item in `EXEC.md`,

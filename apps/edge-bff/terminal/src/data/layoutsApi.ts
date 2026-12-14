@@ -12,7 +12,9 @@ export interface LayoutMeta { layout_id: string; name: string; summary: string; 
     chart), its ticker (UD235-3) and, for charts 2-4, its settings in the shape of `state`. edge-bff checks the shape and
     the size (apps/edge-bff/app/layouts.py checked_grid); null = a layout of one chart. */
 export interface LayoutGrid { v: 1; a: string; max?: boolean; sync?: Record<string, boolean>;
-  cells: Record<string, { s?: string; state?: Record<string, string> }> }
+  cells: Record<string, { s?: string; state?: Record<string, string> }>;
+  /** UD247: the shares of the columns (c) and rows (r) where the user dragged the borders; absent: equal */
+  sizes?: { c?: number[]; r?: number[] } }
 export interface Layout extends LayoutMeta { state: Record<string, string>; grid?: LayoutGrid | null }
 /** a save: without `grid` the stored grid stays as it is (the page of one chart); null makes it a layout of one chart */
 export interface LayoutBody { name: string; state: Record<string, string>; summary: string; revision?: number; grid?: LayoutGrid | null }

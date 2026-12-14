@@ -337,6 +337,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:1px solid 
 .flow-tip{pointer-events:none;padding:0;border:0;border-radius:0;background:none;font-size:11px;color:var(--text-2);white-space:nowrap;font-family:var(--mono)}
 .flow-tip b{font-weight:500;color:var(--text)}
 .flow-tip .up{color:var(--green)}.flow-tip .down{color:var(--red)}
+/* UD246 / UD249 (the user 2026-12-14): the candle's change at the end of the legend line, and with several charts shown
+   the chart's own Session lines switch after it (app/flow.ts put; app/chart.ts legendSessionSwitch). The line itself lets
+   the pointer through (a crosshair over it); the switch takes it */
+.flow-tip .lg-chg{font-weight:500}
+.flow-tip .lg-chg.flat{color:var(--text-2)}
+.flow-tip .lg-ses{display:inline-flex;align-items:center;gap:5px;margin-left:10px;vertical-align:-4px;pointer-events:auto;cursor:pointer;color:var(--text-2);text-shadow:none}
+.flow-tip .lg-ses .toggle{--w:26px;--h:15px;--pad:2px}
 
 @media(max-width:1400px){.side.left{display:block}.workspace{--left-w:268px}.workspace.left-collapsed{--left-w:44px}}
 @media(max-width:900px){.workspace,.workspace.left-collapsed{grid-template-columns:minmax(0,1fr)}.side.left{display:none}}

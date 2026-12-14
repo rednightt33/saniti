@@ -320,22 +320,41 @@ export { sessionStarts };
    chart only; it shows or hides the lines at once (no reload). '0' in ml.session.lines hides them. */
 const SESSION_KEY = 'ml.session.lines';
 const sessionLinesOn = () => store.get(SESSION_KEY) !== '0';
-function sessionPill(onChange: (on: boolean) => void) {
-  const search = $('symSearch'); if (!search || $('sessionPill')) return;
+const SESSION_ICON = '<svg class="pt-ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'
+  + '<path d="M8 1.5v13" stroke-dasharray="2 2"/><path d="M3.5 5v6M12.5 4v7"/></svg>';
+/** the Session lines switch as the toolbar shows it (`id` the pill's, `inputId` its checkbox's): the multi-chart's toolbar
+    switch for charts 2-4 is the same (app/grid/coordinator.ts, UD249 2B) */
+export function sessionPillEl(id: string, inputId: string, on: boolean): HTMLLabelElement {
   const pill = document.createElement('label');
-  pill.className = 'pill-toggle ses-pill'; pill.id = 'sessionPill';
+  pill.className = 'pill-toggle ses-pill'; pill.id = id;
   pill.title = 'Show or hide the line at the start of each trading day';
   /* C1207-J02: on a full toolbar (app/toolbarFit.ts, tb-fit3) the words give way to a mark of a line between two days */
-  pill.innerHTML = '<svg class="pt-ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'
-    + '<path d="M8 1.5v13" stroke-dasharray="2 2"/><path d="M3.5 5v6M12.5 4v7"/></svg>'
-    + '<span class="pt-label">Session lines</span><span class="toggle t02"><input type="checkbox" id="tglSession" role="switch"'
-    + (sessionLinesOn() ? ' checked' : '') + ' aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
+  pill.innerHTML = SESSION_ICON + '<span class="pt-label">Session lines</span><span class="toggle t02"><input type="checkbox" id="' + inputId + '" role="switch"'
+    + (on ? ' checked' : '') + ' aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
+  return pill;
+}
+function sessionPill(set: (on: boolean) => void) {
+  const search = $('symSearch'); if (!search || $('sessionPill')) return;
+  const pill = sessionPillEl('sessionPill', 'tglSession', sessionLinesOn());
   search.before(pill);
-  (pill.querySelector('input') as HTMLInputElement).addEventListener('change', e => {
-    const on = (e.target as HTMLInputElement).checked;
-    if (on) store.remove(SESSION_KEY); else store.set(SESSION_KEY, '0');
-    onChange(on);
-  });
+  (pill.querySelector('input') as HTMLInputElement).addEventListener('change', e => set((e.target as HTMLInputElement).checked));
+}
+/* UD249 2B (the user 2026-12-14: "jika yang di display ada multi-chart, maka Saklar 2B dua-duanya"): with several charts
+   shown, each chart's legend line also has its own switch (flow.ts, after the candle's change); off a timeframe with
+   session lines (D, W, M) there is none */
+export function legendSessionSwitch(ctx: Ctx): HTMLElement | null {
+  const sl = ctx.sessionLines; if (!sl) return null;
+  let el = ctx.legendSwitch;
+  if (!el) {
+    el = document.createElement('label'); el.className = 'lg-ses'; el.title = 'Session lines: the line at the start of each trading day';
+    el.innerHTML = SESSION_ICON + '<span class="toggle t02"><input type="checkbox" role="switch" aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
+    const box = el.querySelector('input') as HTMLInputElement;
+    box.addEventListener('change', () => sl.set(box.checked));
+    el.addEventListener('pointerdown', e => e.stopPropagation());
+    ctx.legendSwitch = el;
+  }
+  const box = el.querySelector('input') as HTMLInputElement; if (box.checked !== sl.on()) box.checked = sl.on();
+  return el;
 }
 function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], container: HTMLElement) {
   const starts = sessionStarts(keys);
@@ -367,7 +386,15 @@ function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], cont
     }
   }
   series.forEach(s => { const l = new SessionLines(); lines.push(l); s.attachPrimitive(l) });
-  sessionPill(on => { linesOn = on; lines.forEach(l => l.req?.()) });
+  /* one way to switch: the toolbar's switch, the legend's (UD249 2B) and the multi-chart's toolbar switch all call this */
+  const set = (on: boolean) => {
+    if (on) store.remove(SESSION_KEY); else store.set(SESSION_KEY, '0');
+    linesOn = on; lines.forEach(l => l.req?.());
+    const pill = document.getElementById('tglSession') as HTMLInputElement | null; if (pill && pill.checked !== on) pill.checked = on;
+    const lg = ctx.legendSwitch?.querySelector('input') as HTMLInputElement | null | undefined; if (lg && lg.checked !== on) lg.checked = on;
+  };
+  ctx.sessionLines = { on:() => linesOn, set };
+  sessionPill(set);
   if (!keys.length) return;
   const day = (k: string) => dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(k.slice(0, 10) + 'T00:00:00Z')).replace('Sept', 'Sep');
   const tf = String(ctx.M.tf || '').toUpperCase(), last = keys[keys.length - 1];

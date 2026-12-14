@@ -3,6 +3,7 @@
    chart shown (html.ml-cell, grid.css), placed by the main page through the CSS variables of #mc-size. Its ticker is the
    frame address's `s` (app/tab.ts), so choosing another ticker in it reloads that chart only. */
 import { setStoreSpace, store } from '../context';
+import { edge } from '../../../../shared/edge-session';
 import { TF_LIST } from './interval';
 
 /* read at import: the lab formulas' tests import src/lab/index.ts in Node, which has no page (no location, no window) */
@@ -13,6 +14,10 @@ export const cellSpace = (k: number) => `mc.${k}.`;
 
 export function cellBoot() {
   setStoreSpace(cellSpace(CELL));
+  /* ERRORS M703 (item B): the session chart 1's page reads (or is reading) is this chart's too, so it is not read again;
+     the shared module runs its identity checks on it and reads its own when there is none to take (a visitor) */
+  const opener = (() => { try { return (window.parent as any).__mcEdge || null } catch { return null } })();
+  if (opener) edge.adopt(async () => { const s = await opener.session(); return s && !s.guest ? { raw:s.raw, version:opener.version } : null });
   document.documentElement.classList.add('ml-cell');
   const tf = P.get('tf');
   if (tf && TF_LIST.includes(tf) && !store.get('ml.tf')) store.set('ml.tf', tf);

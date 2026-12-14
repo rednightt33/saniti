@@ -15,7 +15,7 @@ import { cloneState, type Ctx, type State, type StocksState } from './ctx.ts';
 import { $, $$, esc, na, scrollCues, sortLine, sortTh, sortWire, tipHide, tipShow } from './ui.ts';
 import { W } from './words.ts';
 import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.ts';
-import { axHover, dateView, dateZoom, scatterView, scatterZoom, winTicks, stepDecimals, zoomSync, EASE_MS, type AxLayer, type DWin, type Win, type Plot } from '../../shared/chart-zoom.ts';
+import { atRest, axHover, dateView, dateZoom, scatterView, scatterZoom, winTicks, stepDecimals, zoomSync, viewMoving, EASE_MS, type AxLayer, type DWin, type Win, type Plot } from '../../shared/chart-zoom.ts';
 import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 import { morph, morphOne, morphing } from './morph.ts';
 import type { StocksFile } from './types.ts';
@@ -597,7 +597,14 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   if (!Wd || !H) return;
   const pts0 = o.points();
   // B-09: a series hidden in the legend is not drawn and cannot be pointed at; the view keeps every point's range (no jump)
-  const shown = () => o.points().filter(p => !p.lg || !x.off.has(p.lg));
+  /* SMOOTH-SCATTER-PERF: while the view moves (a glide, a drag) the points are the same: they are built once (their tips'
+     text included) and kept until the view rests; at rest every paint builds them again (a legend, a pick) */
+  let kept: XPoint[] | null = null;
+  const shown = () => { if (kept && viewMoving(box)) return kept;
+    const v = o.points().filter(p => !p.lg || !x.off.has(p.lg)); kept = viewMoving(box) ? v : null; return v };
+  const bk = box as HTMLElement & { __unkeep?: () => void; __unkeepOn?: boolean };
+  bk.__unkeep = () => { kept = null };
+  if (!bk.__unkeepOn) { bk.__unkeepOn = true; const un = () => bk.__unkeep?.(); box.addEventListener('glideend', un); box.addEventListener('dragend', un) }
   const xs = pts0.flatMap(p => [p.x, ...(p.tail || []).map(t => t[0])]).concat(o.cx ?? []), ys = pts0.flatMap(p => [p.y, ...(p.tail || []).map(t => t[1])]).concat(o.cy ?? []);
   if (!xs.length) { box.querySelector(':scope > svg')?.remove(); smoothClear(box); return }
   let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -663,7 +670,8 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     ax?.show({ lines: [[P.L, Y, X - r, Y], [X, Y + r, X, P.B]], chips: [{ ax: 'yl', x: P.L - 6, y: Y + 3.5, a: 'end', t: o.fy(sel.y) }, { ax: 'x', x: X, y: P.B + 16, a: 'middle', t: o.fx(sel.x) }] }) };
   draw();
   let vt = 0;
-  const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => { const full = z.x0 <= F.x0 + 1e-9 && z.x1 >= F.x1 - 1e-9 && z.y0 <= F.y0 + 1e-9 && z.y1 >= F.y1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }, 140) };
+  // the table follows the view once it rests (a table drawn in the middle of a glide cost a frame)
+  const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => atRest(box, () => { const full = z.x0 <= F.x0 + 1e-9 && z.x1 >= F.x1 - 1e-9 && z.y0 <= F.y0 + 1e-9 && z.y1 >= F.y1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }), 140) };
   // the dot under a point (svg px): the nearest within 14 px, or within its own radius and 3 px
   const nearAt = (mx: number, my: number) => { let best: { p: XPoint; x: number; y: number } | null = null, bd = 196;
     for (const d of dots) { const q = (d.x - mx) ** 2 + (d.y - my) ** 2; if (q < Math.max(bd, (d.p.r + 3) ** 2)) { bd = q; best = d } } return best };
@@ -718,7 +726,7 @@ export function treemap(x: XV, box: HTMLElement, o: { id: string; key: string; a
   };
   draw();
   let vt = 0;
-  const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => { const full = z.x0 <= 1e-9 && z.x1 >= o.ar - 1e-9 && z.y0 <= 1e-9 && z.y1 >= 1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }, 140) };
+  const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => atRest(box, () => { const full = z.x0 <= 1e-9 && z.x1 >= o.ar - 1e-9 && z.y0 <= 1e-9 && z.y1 >= 1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }), 140) };
   scatterZoom(box, { z, F, plot: () => P as Plot, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null, paint: () => { draw(); tell() }, reset: W.zoom.reset,
     hover: (mx, my) => {
       hovXY = [mx, my]; near = null; nearG = null;
