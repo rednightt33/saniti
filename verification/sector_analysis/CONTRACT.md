@@ -87,7 +87,7 @@ Rows aligned by `i` (the index in `meta.stocks`); every common stock with a fina
 ```
 { "schema": 1, "date": "...", "prior_date": "...",
   "stocks": {"i": [...], "close": [...], "volume": [...], "r1d": [...], "r5d": [...], "r1m": [...], "r3m": [...],
-             "weight": [...], "above_ema50": [1|0|null], "above_ema200": [...],
+             "weight": [...], "value_20d": [...], "above_ema50": [1|0|null], "above_ema200": [...],
              "d_ema50": [% distance, close/ema_50 − 1, ×100], "d_ema200": [...],
              "days50": [sessions in the current status vs EMA50, ≥1], "days200": [...],
              "since50": ["YYYY-MM-DD" first session of that status], "since200": [...]} }
@@ -151,3 +151,9 @@ The example files for visitors are made as the Overview's (`apps/terminal-publis
   storing it as a choice; a second click on the chosen sector, cell or pair returns to it. The Stretched pairs window
   shows only its spread per horizon (1D-3M), ranked, filtered and limited by the card's controls. The layout changes
   (windows that end level, the aligned tables, the Rotation detail list, the Rotation map's Timeline) read no other data.
+
+Amended 2026-12-14 (EXEC-MCAP M5-3, the user "Bangun sektor dan screener dulu"): `sector-day-<date>` `stocks.value_20d`
+is each stock's 20-session average traded value (`public.stock_traded_value_20d(date)`, Rp), null without one or before
+migration 20261214_003; the Market map window's "Value traded" tile size reads it (the weight is market cap once
+20261214_005 is applied). Expand-only: a page that does not read it is unchanged. A day file's key holds the body of
+`stock_traded_value_20d`, so a new body builds the day files again.

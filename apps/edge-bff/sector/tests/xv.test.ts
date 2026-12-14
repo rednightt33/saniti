@@ -59,3 +59,12 @@ describe('equal gaps (UI_TABLES_LAYOUT T1) with text columns on the left and fig
     expect(gapExtrasLR([100, 60], [80, 40], [true, false], 30)[1]).toBeCloseTo(30, 9);
   });
 });
+
+describe('EXEC-MCAP M5-3: a rail choice can be disabled with its reason', () => {
+  it('renders disabled and the tip, the others as before', async () => {
+    const { seg } = await import('../src/xv.ts');
+    const html = seg('size', 'Tile size', [['w', 'Weight'], ['val', 'Value traded', 'not in this publication', true]], 'w');
+    expect(html).toContain('data-v="val" title="not in this publication" disabled');
+    expect(html).not.toMatch(/data-v="w"[^>]*disabled/);
+  });
+});

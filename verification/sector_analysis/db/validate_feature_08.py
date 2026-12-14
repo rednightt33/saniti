@@ -3,9 +3,10 @@
 For each date it reads the raw rows (the final daily prices of the market's 21 newest sessions up to the date and each
 member's own previous close, the Feature 04 rows of the date, the stock universe, the SECTOR and MARKET entities) and
 recomputes in Python, by its own code and not by the SQL of the migration, every column of every group: members,
-EMA50/EMA200 breadth (the Overview's rule), advancers/unchanged/decliners, the weight sum (adv20_value: sum of close x
-volume over the 20 market sessions up to the date / 20), the weighted return with the previous date's weights, and the
-level against the previous row (level / previous non-NULL level - 1 = ret / 100). It reports every difference.
+EMA50/EMA200 breadth (the Overview's rule), advancers/unchanged/decliners, the weight sum on the date's stored basis
+(adv20_value: sum of close x volume over the 20 market sessions up to the date / 20; market_cap since EXEC-MCAP M5-3: the
+market_cap of the newest row of those 20 sessions that holds one), the weighted return with the previous date's weights,
+and the level against the previous row (level / previous non-NULL level - 1 = ret / 100). It reports every difference.
 
   python validate_feature_08.py <date> [<date> ...]     (DATABASE_URL in the environment; prints OUT lines, VERDICT)
   import: validate(conn, date) -> [differences]          (backfill_job.py runs it on its check dates)
@@ -29,9 +30,11 @@ def close_enough(a, b):
     return a == b
 
 
-def expected(q, d):
+def expected(q, d, basis=None):
     """{(group_kind, group_name): {column: value}} of date d recomputed from the raw rows, or None when d is not a
-    market date. q(sql, params) -> rows (a psycopg connection's, or a read-only relay's)."""
+    market date. q(sql, params) -> rows (a psycopg connection's, or a read-only relay's). basis: the weight basis to
+    recompute (adv20_value or market_cap); None reads the basis the stored MARKET row of d names (adv20_value without
+    one)."""
     import datetime as dt
     d = dt.date.fromisoformat(d) if isinstance(d, str) else d
     market = q("SELECT ticker FROM public.\"Feature_Index_Entity\" WHERE entity_kind = 'MARKET'")[0][0]
@@ -44,12 +47,17 @@ def expected(q, d):
     universe = q('SELECT "Ticker", "Sector", "Industry" FROM public."IDX_Stock_Universe" WHERE "Security Type" = \'stock\'')
     stocks = {t: (s, i) for t, s, i in universe}
     # every price row of the 21 sessions (every security: the weight function sizes funds and indexes too)
-    rows = q(f"SELECT ticker, date, close::float8, volume::float8 FROM {PRICE} WHERE timeframe = 'Daily' AND is_final "
-             'AND date = ANY(%s)', (days,))
-    by = {}
-    for t, day, c, v in rows:
+    if basis is None:
+        stored = q('SELECT weight_basis FROM public."Feature_08_Group_Daily" WHERE date = %s AND group_kind = %s', (d, 'MARKET'))
+        basis = (stored[0][0] if stored else None) or 'adv20_value'
+    rows = q(f"SELECT ticker, date, close::float8, volume::float8, market_cap::float8 FROM {PRICE} WHERE timeframe = 'Daily' "
+             'AND is_final AND date = ANY(%s)', (days,))
+    by, caps = {}, {}
+    for t, day, c, v, cap in rows:
         day = dt.date.fromisoformat(day[:10]) if isinstance(day, str) else day
         by.setdefault(t, {})[day] = (float(c), None if v is None else float(v))
+        if cap is not None:
+            caps.setdefault(t, {})[day] = float(cap)
 
     def adv20(at):
         window = days[at:at + 20]
@@ -61,7 +69,19 @@ def expected(q, d):
             if vals and sum(vals) > 0:
                 out[t] = sum(vals) / 20
         return out
-    w0, w1 = adv20(0), adv20(1)
+    def mcap(at):
+        # the market cap of the newest of the 20 sessions up to days[at] that holds one (stock_market_cap)
+        window = days[at:at + 20]
+        if not window:
+            return {}
+        out = {}
+        for t, series in caps.items():
+            held = [x for x in window if x in series]
+            if held:
+                out[t] = series[max(held)]
+        return out
+    weigh = mcap if basis == 'market_cap' else adv20
+    w0, w1 = weigh(0), weigh(1)
     closes = {t: by[t][d][0] for t in stocks if t in by and d in by[t]}
     prev = {t: None if c is None else float(c) for t, c in q(
         f"SELECT x.t, (SELECT p.close::float8 FROM {PRICE} p WHERE p.ticker = x.t AND p.timeframe = 'Daily' "
@@ -90,7 +110,7 @@ def expected(q, d):
             'adv_1d': sum(1 for t in m if prev.get(t) is not None and closes[t] > prev[t]),
             'unch_1d': sum(1 for t in m if prev.get(t) is not None and closes[t] == prev[t]),
             'dec_1d': sum(1 for t in m if prev.get(t) is not None and closes[t] < prev[t]),
-            'weight_basis': 'adv20_value' if ws else None, 'weight_sum': sum(ws) if ws else None,
+            'weight_basis': basis if ws else None, 'weight_sum': sum(ws) if ws else None,
             'ret_1d_w': 100 * sum(w1[t] * (closes[t] / prev[t] - 1) for t in both) / sum(w1[t] for t in both) if both else None}
     return out
 

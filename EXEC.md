@@ -8318,6 +8318,15 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
   25 saham kecil tanpa market cap TradingView kehilangan kotaknya (nilai transaksi bersama Rp 30 M/hari), 30 Jun 2025: 778
   saham Rp 11.690 T; Sector 0 beda; 41 ms. Ditemukan: `feature_08_weight` memanggil `overview_stock_size`, jadi tanpa
   kunci itu bobot Sector ikut pindah diam-diam. Diterapkan hanya sesudah upload publisher (MC12).
+- User 2026-12-14: "Bangun sektor dan screener dulu. Setelahnya I'll decide mau upload publisher sekarang atau gimana."
+- M5-2 direvisi (belum diterapkan): fungsi baru `stock_market_cap(date)` = satu sumber market cap per tanggal;
+  `overview_stock_size` membacanya.
+- M5-3 dibangun (branch, belum diterapkan): migrasi `20261214_005` (`feature_08_weight` = `stock_market_cap`, basis
+  `market_cap`); validator independen Feature 08 menghitung kedua basis; gladi `bdeb1332` (004 + 005 + refresh 8 tanggal
+  2021-2026 dalam satu transaksi yang dibatalkan): 0 beda. Publisher `sector.py`: `value_20d` per saham di file harian
+  (kunci file harian memuat isi `stock_traded_value_20d`); halaman: "Value traded" di Market map memakai nilai itu,
+  nonaktif dengan alasan di file lama; tes publisher 27, halaman 161, langkah look XW-17 dan XW-1..16 lulus. Penerapan:
+  migrasi 004 → 005 → job backfill Feature 08 (update besar) → upload publisher; urutan dan waktunya menunggu MC12.
 
 **M5 — inventaris pemakai market cap (2026-12-14, dari kode; pertanyaan user: "Untuk M5 apakah tab/panel/subpanel yg
 pakai mcap hanya ini, atau ada yg lain?"; "Jangan jalankan" — M5 menunggu konfirmasi user):**

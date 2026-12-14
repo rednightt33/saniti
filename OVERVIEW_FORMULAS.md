@@ -1,6 +1,6 @@
 # Rumus Market Overview (dev)
 
-<!-- explained-for: overview.py=28cfa7546645534fc8d6b9bba399d5ac, model.ts=0a9652f146aaa0e5569ce466c0b8b5e6, overview_stock_size=a406fa6e17dc7b5d0210be5827d1c8e3 -->
+<!-- explained-for: overview.py=28cfa7546645534fc8d6b9bba399d5ac, model.ts=0a9652f146aaa0e5569ce466c0b8b5e6, overview_stock_size=c92044bc9b3f37ce497a4fa30212a332 -->
 
 Dokumen ini menjelaskan **setiap angka di halaman Market Overview** (tab "Overview" di EDGE) dengan bahasa sederhana
 dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka
@@ -132,7 +132,8 @@ ETF dan kode indeks tidak dihitung.
 - Sumber satu-satunya: fungsi `overview_stock_size(tanggal)`. File menyimpan nama dasarnya (`size_basis`) dan halaman
   menuliskannya ("size: market cap").
 - Sejak EXEC-MCAP M5-2 (keputusan user 2026-11-15 "bisa di re-direct nanti", MC2 "2A" 2026-12-14; migrasi
-  `20261214_004`): `market_cap`.
+  `20261214_004`, disiapkan, belum diterapkan): `market_cap`, dibaca dari fungsi `stock_market_cap(tanggal)` (satu sumber
+  market cap per tanggal, juga untuk bobot Sector Analysis di M5-3).
   - ukuran = market cap saham (Rp) dari baris harga final terbaru pada atau sebelum tanggal itu yang punya market cap,
     paling jauh 20 sesi pasar ke belakang (`Price_Stock_Indonesia_IDX.market_cap`: harian dari TradingView, atau untuk
     riwayat harga TradingView × jumlah saham kuartal/tahun);
@@ -423,6 +424,6 @@ Ditulis oleh `scripts/overview_formulas_doc.py --write` dari kode di repo; janga
 |---|---|---|
 | `overview.py` | `apps/terminal-publisher/overview.py` (= `CODE` publisher) | `28cfa7546645534fc8d6b9bba399d5ac` |
 | `model.ts` | `apps/edge-bff/overview/src/model.ts` | `0a9652f146aaa0e5569ce466c0b8b5e6` |
-| `overview_stock_size` | isi fungsi di `database/migrations/20261214_004_overview_size_market_cap.sql` | `a406fa6e17dc7b5d0210be5827d1c8e3` |
+| `overview_stock_size` | isi fungsi di `database/migrations/20261214_004_overview_size_market_cap.sql` | `c92044bc9b3f37ce497a4fa30212a332` |
 
 <!-- overview-live:end -->

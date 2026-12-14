@@ -1,6 +1,6 @@
 # Rumus Sector Analysis (dev)
 
-<!-- explained-for: sector.py=bdf8ed0af884afde94e3891a285fed39, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=8af84c0efe5e155e35d94f4e8a1e10e9 -->
+<!-- explained-for: sector.py=b4580c857da4dcb6bacc31f92eceaeca, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=d50d377f4793bc09e0715d8899709ebe -->
 
 Dokumen ini menjelaskan **setiap angka halaman Sector Analysis** (tab "Sector Analysis" di EDGE) dengan bahasa
 sederhana dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah
@@ -103,6 +103,17 @@ Satu baris per tanggal pasar per kelompok:
   Rp 2,80 T, Banks Rp 2,74 T (97,7% dari Financials). BBCA sendiri Rp 1,10 T per hari.
 - Ganti ke market cap nanti = versi baru fungsi ini (nama basis baru), lalu hitung ulang semua tanggal (job backfill).
   Halaman membaca labelnya dari file, jadi halaman tidak berubah.
+- **EXEC-MCAP M5-3 (disiapkan 2026-12-14, belum diterapkan; MC2 "2A"):** migrasi `20261214_005` membuat
+  `feature_08_weight` = `stock_market_cap(tanggal)`, basis `market_cap` (label "market capitalisation"): market cap baris
+  harga final terbaru pada atau sebelum tanggal itu yang punya market cap, paling jauh 20 sesi pasar ke belakang. Sesudah
+  migrasi, job backfill (`verification/sector_analysis/db/backfill/backfill_job.py`) menghitung ulang setiap tanggal
+  `Feature_08_Group_Daily` supaya tidak ada deret yang mencampur dua basis; validator independen kini menghitung kedua
+  basis (gladi `bdeb1332`: 8 tanggal 2021-2026, 0 beda; total pasar 14 Des 2026 Rp 8.325 T). Contoh: return 1 hari
+  tertimbang pasar 14 Des 2026 = −0,56 % (bobot market cap 11 Des).
+- **"Value traded" di Market map** (SW4): sejak M5-3 file harian membawa `value_20d` per saham
+  (`stock_traded_value_20d`, rata-rata nilai transaksi 20 sesi). Pilihan "Value traded" menggambar kotak dengan nilai
+  itu, "Weight" dengan bobot (market cap); file lama tanpa kolom itu menampilkan pilihan "Value traded" nonaktif dengan
+  alasannya.
 - **Riwayat bobot per saham di file per sektor** (`sector-stocks-<indeks>`, EXEC-SECTOR-WINDOWS, keputusan user 13 Des
   2026 "SW1 A --> siapkan port nanti utk updoate ke MCAP"): untuk tiap anggota dan tiap tanggal seri (300 sesi):
   - `raw_weight` = `feature_08_weight` tanggal itu (Rp per hari untuk basis `adv20_value`);
@@ -405,8 +416,8 @@ Ditulis oleh `scripts/sector_formulas_doc.py --write` dari kode di repo; jangan 
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `bdf8ed0af884afde94e3891a285fed39` |
+| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `b4580c857da4dcb6bacc31f92eceaeca` |
 | `refresh_feature_08_day` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `04c532e911d08570d5a4e49a4ce26510` |
-| `feature_08_weight` | isi fungsi di `database/migrations/20261214_004_overview_size_market_cap.sql` | `8af84c0efe5e155e35d94f4e8a1e10e9` |
+| `feature_08_weight` | isi fungsi di `database/migrations/20261214_005_sector_weight_market_cap.sql` | `d50d377f4793bc09e0715d8899709ebe` |
 
 <!-- sector-live:end -->

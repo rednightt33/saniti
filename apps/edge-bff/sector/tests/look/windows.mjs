@@ -306,6 +306,22 @@ if (FIXTURE) await step('XW-14 at the production\'s size a pick or a hover answe
   must(!bad.length, bad.join(' | '));
 });
 
+/* ---------- XW-17 (EXEC-MCAP M5-3, SW4): the Market map's "Value traded" sizes the tiles by the traded value, not the weight ---------- */
+await step('XW-17 the Market map\'s Tile size "Value traded" draws the map by the traded value and names it; "Weight" by the weight', async () => {
+  await open(1440); await tab('ov'); await win('mkCard'); const bad = [];
+  const state = () => page.evaluate(() => { const w = document.querySelector('.xvw'), b = w.querySelector('[data-rail=size] button[data-v=val]');
+    return { sub: w.querySelector('.xv-chs').textContent, dis: b ? b.disabled : null, on: b ? b.getAttribute('aria-pressed') : null,
+             n: w.querySelectorAll('.xv-cv svg rect, .xv-cv [data-n]').length } });
+  const w0 = await state();
+  if (w0.dis !== false) bad.push(`the Value traded choice is disabled or missing (${w0.dis})`);
+  if (!/size = weight \(/.test(w0.sub)) bad.push(`weight subtitle: ${w0.sub}`);
+  await page.click('.xvw [data-rail=size] button[data-v=val]'); await settle(500);
+  const w1 = await state();
+  if (w1.on !== 'true' || !/size = value traded \(20-day average\)/.test(w1.sub)) bad.push(`value traded: ${JSON.stringify(w1)}`);
+  if (!w1.n) bad.push('no tile drawn by the traded value');
+  await closeWin(); must(!bad.length, bad.join(' | '));
+});
+
 await browser.close(); local?.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log('\n' + fails.join('\n')); process.exit(1) }
