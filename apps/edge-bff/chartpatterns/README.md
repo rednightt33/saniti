@@ -11,13 +11,14 @@ engine that changes every round must not move the version of the live Backtest a
 | `src/core.ts` | the shared causal replay and life cycle (forming, awaiting, confirmed, reached / failed / expired / ambiguous), the mirror view, duplicates, the result |
 | `src/flag.ts` | Bullish Flag, Bearish Flag |
 | `src/reversal.ts` | Double Bottom / Top, Triple Bottom / Top, Inverse Head and Shoulders / Head and Shoulders |
+| `src/consolidation.ts` | Triangle (ascending, descending, symmetrical), Rectangle, Falling Wedge, Rising Wedge: two lines through swing points, five-point and four-point forms; a shape that breaks either way has an `_up` and a `_down` type |
 | `src/pivots.ts` | fixed local extrema (known `scale` bars later; the earliest of equal extremes) and the alternating swing view |
 | `src/features.ts` | the indicator series and helpers a fingerprint reads |
-| `src/config.ts` | the detection profile: every threshold, validated, hashed. `FLAG_V0` (first guess), `FLAG_V0_LOOSE` (the pilot's wide net), both for every family |
+| `src/config.ts` | the detection profile: every threshold, validated, hashed. `FLAG_V0` (first guess), `FLAG_V0_LOOSE` (the pilot's wide net), both for every family; `FLAG_V1_CANDIDATE` (round 1's proposal for the flag, not adopted) |
 | `src/causal.ts` | `knownBy`: what a scan fixes by bar t, the one definition the causality checks compare |
 | `src/engine.ts` | entry points: `scanPatterns`, `patternSignals` (the Screener's and the Backtest's view) |
 | `src/types.ts` | the result contract (EXEC.md "Output mesin") |
-| `tests/engine.test.ts`, `tests/reversal.test.ts` | formula tests on synthetic series, the mirror tests, the causality probe and its mutation self-test |
+| `tests/engine.test.ts`, `tests/reversal.test.ts`, `tests/consolidation.test.ts` | formula tests on synthetic series, the mirror tests, the causality probe and its mutation self-test |
 
 A new family is one file: a `Detector` (core.ts) written for the side that breaks up; the core runs it on the mirrored
 view for the other side, and gives it the timing, the stages, the levels' freezing and the causality checks.

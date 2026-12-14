@@ -4,7 +4,10 @@
 export type Dir = 1 | -1;
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired' | 'ambiguous';
 export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'double_bottom', 'double_top', 'triple_bottom', 'triple_top',
-  'inverse_head_and_shoulders', 'head_and_shoulders'] as const;
+  'inverse_head_and_shoulders', 'head_and_shoulders',
+  /* the consolidation family: a type has one direction, so a shape that breaks either way has two types */
+  'ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
+  'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge'] as const;
 export type PatternType = typeof PATTERN_TYPES[number];
 
 export interface Anchor {

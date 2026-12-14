@@ -22449,6 +22449,36 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     (bukan angka akurasi): bentuk umumnya terbaca; kelas kesalahan yang sama dengan flag tampak lagi (titik di sumbu
     candle yang melonjak), dan neckline H&S yang sangat curam.
   - Daftar cek: `feature/chart-patterns-reversal` (`to_check`).
+- **F2 keluarga konsolidasi (2026-12-14, diuji penyusunnya saja; dibangun sambil menunggu kalibrasi user, jalur A).**
+  - `consolidation.ts`: Triangle (ascending, descending, symmetrical), Rectangle, Falling Wedge, Rising Wedge. Dua garis
+    lewat titik ayunan: garis atas (garis breakout) lewat dua puncak terkonfirmasi; garis bawah lewat dua lembah
+    terkonfirmasi (bentuk lima titik) atau lewat satu lembah terkonfirmasi dan low terakhir yang berjalan (bentuk empat
+    titik; low itu baru dihitung setelah bertahan sebanyak bar skalanya dan merupakan kaki turun yang nyata). Bentuk
+    dibaca dari seberapa lebih tinggi/rendah titik kedua tiap garis terhadap titik pertamanya, dalam lebar pola. Target =
+    garis breakout + lebar awal (paling besar rentang pola); invalidation = low terakhir atau garis bawah, mana yang lebih
+    rendah. Satu sinyal per puncak terakhir (bentuk lima titik menang atas empat titik).
+  - Pelajaran putaran 1 flag dipakai di sini sebagai aturan sejak awal, bukan ambang: (1) low yang baru berumur 1-3 bar
+    tidak boleh menentukan garis (`last_low_stood`); (2) garis hanya dipercaya di dekat titik-titiknya: dua titik tiap
+    garis harus merentang minimal `minAnchorSpan` dari panjang pola (kelas "garis tuas" analis, G1); (3) breakout di
+    ujung pertemuan garis bukan breakout (`minOpenWidth`).
+  - Keputusan kecil yang diambil agent (jalur A): (a) satu tipe = satu arah, jadi bentuk dua arah punya dua tipe
+    (`rectangle_up` / `rectangle_down`, `ascending_triangle_up` / `_down`, `descending_triangle_up` / `_down`,
+    `symmetrical_triangle_up` / `_down`; `falling_wedge` naik, `rising_wedge` turun), nama mengikuti bentuk di chart
+    asli; halaman bisa mengelompokkannya per bentuk; (b) ambang awal `CONSOLIDATION_V0` dan `_LOOSE` di `config.ts`,
+    belum dikalibrasi; (c) `Detector.measure` menerima bar yang dibaca (garis bawah di bar itu).
+  - Tiga cacat struktur yang ditemukan penyusun dari 3 × 20 gambar acak set latihan dan diperbaiki sebelum commit:
+    saluran miring terbaca rectangle (kemiringan diukur terhadap rentang titik, yang isinya kemiringan itu sendiri;
+    kini terhadap lebar pola); garis dari dua titik berdekatan diperpanjang ratusan bar; lonjakan-dan-surut terbaca
+    segitiga/wedge (`maxDrift`, dan panjang minimum 12-15 bar). Breakout konsolidasi set latihan 8.500 → 4.506.
+  - Tes 33 dari 33 (8 baru di `consolidation.test.ts`, tiga di antaranya dibuktikan gagal bila aturannya dicabut);
+    `replay --probe 100`: 8.497 potongan lulus, tidak ada level ≤ 0. Set latihan, profil longgar, dengan breakout:
+    rectangle naik 320 / turun 435; ascending triangle naik 312 / turun 589; descending triangle naik 616 / turun 396;
+    symmetrical triangle naik 221 / turun 284; falling wedge 732; rising wedge 601. Flag dan reversal tidak berubah
+    (429 / 567; 230, 259, 88, 87, 238, 261). Bukan angka akurasi: itu tugas putaran verifikasi gabungan.
+  - Belum: Pennant (tiang + segitiga kecil) ikut putaran perbaikan flag, karena memakai geometri flag yang sama dan 118
+    dari 200 kandidat flag putaran 1 justru berbentuk menyempit; Cup and Handle; tumpang-tindih antar keluarga (pivot
+    yang sama bisa terbaca flag dan segitiga) diselesaikan bersama pennant.
+  - Daftar cek: `feature/chart-patterns-consolidation` (`to_check`).
 - **1.6-1.8 Putaran 1 selesai (2026-12-14, Workflow `wf_93f5d2d3-487`: 8 agent, 0 gagal; juri `judge.ts`).** Set latihan,
   profil longgar, 200 kandidat flag dengan breakout + 12 jebakan + 12 kontrol:
   - Verifikator: 12 dari 12 jebakan ditolak oleh keduanya; kontrol sintetis diterima 19 dari 24 suara; dua verifikator
@@ -22499,4 +22529,4 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
 - **Berikutnya (jalur A):** putaran penyetelan 1 dari 3 untuk flag sesudah analis dan kalibrasi user; keluarga konsolidasi
   (triangle, rectangle, wedge, pennant) lalu cup; satu putaran gabungan; ujian akhir.
 
-**Status:** F1 putaran 1 berjalan; F2 keluarga reversal selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.
+**Status:** F1 putaran 1: verifikasi dan analisis selesai, menunggu kalibrasi user (galeri dua langkah) dan CP17; F2 keluarga reversal dan konsolidasi selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.

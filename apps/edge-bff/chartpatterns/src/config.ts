@@ -21,11 +21,29 @@ export interface ReversalConfig {
       neckline high to the last bottom) no rebound is larger than maxInnerRebound of the height */
   containTol: number; maxInnerRebound: number;
 }
+/** The consolidation family's rules (consolidation.ts): Triangle, Rectangle, Falling and Rising Wedge. */
+export interface ConsolidationConfig {
+  /** the pattern's size Z (its width: the upper line above the confirmed low between the two highs, at that low's
+      bar) in ATR (ATR at the first point) */
+  minHeightAtr: number;
+  /** the confirmed points span at least minBars; the formation lasts at most maxBars */
+  minBars: number; maxBars: number;
+  /** A line is level when its second point is within flatTol of Z of its first, and no line moves by more than
+      maxDrift of Z; a wedge's width shrinks by at least minConverge of the width at the first bar */
+  flatTol: number; maxDrift: number; minConverge: number;
+  /** at the breakout the lines are still at least minOpenWidth of that first width apart, and each line's two points
+      span at least minAnchorSpan of the pattern's length (a line is trusted only near its points) */
+  minOpenWidth: number; minAnchorSpan: number;
+  /** a close, or the last low, may pass a line by this share of Z; a four-point pattern's last leg (the last high to
+      the last low) spans at least minLastLeg of Z */
+  containTol: number; minLastLeg: number;
+}
 export interface FlagConfig {
   profile: string;
-  /** the pattern families a scan looks for (flag, reversal) */
+  /** the pattern families a scan looks for (flag, reversal, consolidation) */
   families: string[];
   reversal: ReversalConfig;
+  consolidation: ConsolidationConfig;
   /** pivot scales: a pivot at scale s is the extreme of s bars on its left and s on its right, known s bars later */
   scales: number[];
   atrLength: number;
@@ -65,15 +83,17 @@ export const REVERSAL_V0_LOOSE: ReversalConfig = {
   ...REVERSAL_V0, minHeightAtr: 3, minPriorTrend: 1.2, extremumTol: 0.25, necklineTol: 0.4,
   headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, minSeparation: 4, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6,
 };
+export const CONSOLIDATION_V0: ConsolidationConfig = { minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.15, minAnchorSpan: 0.4, containTol: 0.1, minLastLeg: 0.4 };
+export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, containTol: 0.15, minLastLeg: 0.3 };
 export const FLAG_V0: FlagConfig = {
-  profile: 'flag-v0-uncalibrated', families: ['flag', 'reversal'], reversal: REVERSAL_V0, scales: [2, 3, 5, 8], atrLength: 14,
+  profile: 'flag-v0-uncalibrated', families: ['flag', 'reversal', 'consolidation'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, scales: [2, 3, 5, 8], atrLength: 14,
   minPoleAtr: 4, maxPoleBars: 25, minPoleEff: 0.55, maxPoleSkips: 2, maxPolePause: 0.25,
   maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5,
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
   breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
-  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE,
+  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE,
   minPoleAtr: 3, maxPoleBars: 35, minPoleEff: 0.4, maxPolePause: 0.35,
   maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
@@ -95,7 +115,11 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
   ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
 ];
-export const FAMILIES = ['flag', 'reversal'];
+export const FAMILIES = ['flag', 'reversal', 'consolidation'];
+const CONSOLIDATION_RULES: [keyof ConsolidationConfig, number, number, boolean][] = [
+  ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['flatTol', 0, 5, false], ['maxDrift', 0, 20, false],
+  ['minConverge', 0, 1, false], ['minOpenWidth', 0, 1, false], ['minAnchorSpan', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
+];
 const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minPriorTrend', 0, 20, false], ['trendLookback', 5, 1000, true], ['extremumTol', 0, 1, false],
   ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
@@ -116,6 +140,10 @@ export function configProblems(c: FlagConfig): string[] {
   for(const [k, lo, hi, int] of REVERSAL_RULES){
     const v = c?.reversal?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`reversal.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
+  for(const [k, lo, hi, int] of CONSOLIDATION_RULES){
+    const v = c?.consolidation?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`consolidation.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
   return out;
 }

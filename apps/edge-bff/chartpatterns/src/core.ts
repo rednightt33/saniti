@@ -1,5 +1,5 @@
 /* EXEC-CHART-PATTERNS: the shared causal replay of the chart pattern engine. One life cycle for every pattern family
-   (flag.ts, reversal.ts, later the others); a family gives the shapes, this file gives the time.
+   (flag.ts, reversal.ts, consolidation.ts, later the others); a family gives the shapes, this file gives the time.
 
    The bars are read once, in order; at bar t the engine knows the bars up to t and nothing later:
    - a pivot of scale s at bar i is known at bar i + s (pivots.ts); every indicator series read is causal (the
@@ -65,7 +65,7 @@ export interface Detector {
   /** before the breakout: the reason the candidate is over at bar u (a rule that cannot recover), or null */
   over(env: Env, c: Cand, v: View, u: number): { how: 'expired' | 'failed'; reason: string } | null;
   /** at bar u, in view prices: the measured height and the invalidation level */
-  measure(c: Cand): { M: number; I: number };
+  measure(c: Cand, u: number): { M: number; I: number };
   /** the lines to draw, in view prices, as far as bar `end` */
   lines(c: Cand, end: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
@@ -145,7 +145,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       const g = det.gates(env, c, v, u);
       c.checks = c.staticChecks.concat(g);
       if(!g.every(x => x.pass)) return end(c, u, 'dead', 'breakout while a rule fails: ' + g.filter(x => !x.pass).map(x => x.rule).join(', '), true);
-      const { M, I } = det.measure(c), B = line, T = B + config.targetK * M;
+      const { M, I } = det.measure(c, u), B = line, T = B + config.targetK * M;
       const hasTarget = c.d * T > 0;                                      // module header: a target at or below zero is null
       c.B = B; c.T = T; c.I = I; c.M = M; c.confirmedAt = u; c.state = 'confirmed';
       if(c.structureComplete === null) c.structureComplete = u;
@@ -223,7 +223,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
 function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Pattern {
   const d = c.d, real = (p: number) => d * p, last = env.n - 1;
   const ref = c.confirmedAt ?? (c.outcomeAt ?? last);                    // the bar the levels and the fingerprint are read at
-  const confirmed = c.confirmedAt !== null, now = confirmed ? { M: c.M, I: c.I } : det.measure(c);
+  const confirmed = c.confirmedAt !== null, now = confirmed ? { M: c.M, I: c.I } : det.measure(c, ref);
   const B = confirmed ? c.B : det.line(c, Math.min(ref, c.lineAt)), I = now.I;   // an ended pattern's line is read where it last was a price
   const target = confirmed ? c.T : B + env.config.targetK * now.M, hasTarget = d * target > 0;
   const hk = (k: 'H' | 'L'): 'H' | 'L' => d === 1 ? k : k === 'H' ? 'L' : 'H';
