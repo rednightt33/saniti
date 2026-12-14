@@ -29,6 +29,16 @@ ih = json.load(open(f'{D}/ihsg.json')); ihsg = pd.DataFrame(ih['rows'], columns=
 ihsg['date'] = pd.to_datetime(ihsg.date); ihsg = ihsg.set_index('date').close.astype(float)
 
 
+SEATN = int(os.environ.get('XGB_SEATS', 0)); TOPB = []
+if SEATN:
+    tot = {}
+    for t in TICKERS:
+        b = json.load(open(f'{D}/{t}/br.json')); df = pd.DataFrame(b['rows'], columns=b['columns'])
+        v = (pd.to_numeric(df.buy_value) + pd.to_numeric(df.sell_value)).groupby(df.broker).sum()
+        for k, x in v.items(): tot[k] = tot.get(k, 0) + x
+    TOPB = [k for k, _ in sorted(tot.items(), key=lambda kv: -kv[1])[:SEATN]]
+
+
 def frame(t):
     b = json.load(open(f'{D}/{t}/br.json')); br = pd.DataFrame(b['rows'], columns=b['columns'])
     br['date'] = pd.to_datetime(br.trade_date)
@@ -47,6 +57,13 @@ def frame(t):
             f[f'bs_{k}'] = S / (50 * adv); f[f'bsz_{k}'] = (S - m) / sd; f[f'bsd_{k}'] = (S - S.shift(5)) / (50 * adv)
             f[f'bsbelow_{k}'] = ((S < lo) & (S < 0)).astype(float).shift(1).rolling(5).max()
             f[f'bsback_{k}'] = ((S.shift(1) < lo.shift(1)) & (S >= lo)).astype(float).rolling(6, min_periods=1).max()
+    if TOPB:
+        seat = br[br.broker.isin(TOPB)].assign(seat=lambda d: d.broker + '_' + d.investor_type.str[0])
+        P = seat.pivot_table(index='date', columns='seat', values='net', aggfunc='sum').reindex(idx).fillna(0.0)
+        for b_ in TOPB:
+            for i_ in ('F', 'D'):
+                k = f'{b_}_{i_}'; x = (P[k] if k in P.columns else pd.Series(0.0, index=idx)).rolling(50).sum()
+                f[f'seat_{k}'] = x / (50 * adv); f[f'seatd_{k}'] = (x - x.shift(5)) / (50 * adv)
     for k in (20, 50, 100, 200): f[f'c_sma{k}'] = c / c.rolling(k).mean() - 1
     a, pdi, mdi, atr = adx(px); f['adx'] = a; f['di'] = pdi - mdi; f['atrp'] = atr / c
     f['er20'] = (c - c.shift(20)).abs() / c.diff().abs().rolling(20).sum()
@@ -70,6 +87,7 @@ DROP = os.environ.get('XGB_DROP', '')            # ablation: 'bs' drops the Brok
 if DROP == 'bs': FEATS = [c for c in FEATS if not c.startswith('bs')]
 if DROP == 'mkt': FEATS = [c for c in FEATS if not c.startswith('ihsg')]
 if DROP == 'onlybs': FEATS = [c for c in FEATS if c.startswith('bs')] + ['ladv']
+if DROP == 'onlyseat': FEATS = [c for c in FEATS if c.startswith('seat')] + ['ladv']
 TOP = float(os.environ.get('XGB_TOP', 0.8))
 print(f'{len(F)} trigger events, {F.ticker.nunique()} tickers, {len(FEATS)} features; all events: mean 10d {F.y10.mean():+.4f}, win {(F.y10 > 0).mean():.3f}')
 from xgboost import XGBClassifier
@@ -109,7 +127,7 @@ for Y in range(2022, 2027):
     for name, s in (('ALL triggers', te), ('POOLED XGB top 20%', sel_pool), ('TICKER XGB top 20%', sel_t), ('BSPA rules (picked before Y)', sel_b)):
         rows.append({'year': Y, 'method': name, 'n': len(s), 'tickers': s.ticker.nunique(), 'mean10': s.y10.mean(), 'win10': (s.y10 > 0).mean(),
                      'median10': s.y10.median(), 'mean5': s.y5.mean(), 'win5': (s.y5 > 0).mean()})
-Rr = pd.DataFrame(rows); Rr.to_csv(f"{OUT}/xgb_bspa_walkforward{('_' + DROP) if DROP else ''}{('_top' + str(int(round((1 - TOP) * 100)))) if TOP != 0.8 else ''}.csv", index=False)
+Rr = pd.DataFrame(rows); Rr.to_csv(f"{OUT}/xgb_bspa_walkforward{('_seats' + str(SEATN)) if SEATN else ''}{('_' + DROP) if DROP else ''}{('_top' + str(int(round((1 - TOP) * 100)))) if TOP != 0.8 else ''}.csv", index=False)
 pd.set_option('display.width', 220)
 print('\n=== walk-forward by year (selected triggers in the test year) ===')
 print(Rr.round(4).to_string(index=False))
@@ -120,4 +138,9 @@ agg = Rr.groupby('method').apply(lambda x: pd.Series({'n': x.n.sum(), 'mean10': 
                                                       'years_beat_all': int(sum(x.mean10.values > Rr[(Rr.method == 'ALL triggers') & Rr.year.isin(x.year)].mean10.values))}))
 print(agg.round(4).to_string())
 print('\nPOOLED XGB feature importance (mean over years, top 15):')
-print(pd.concat(imp, axis=1).mean(axis=1).sort_values(ascending=False).head(15).round(4).to_string())
+I = pd.concat(imp, axis=1).mean(axis=1).sort_values(ascending=False)
+print(I.head(15).round(4).to_string())
+if SEATN:
+    si = I[I.index.str.startswith('seat')]
+    print(f'\nseat features: {len(si)}, their share of the importance {si.sum():.0%}; top 15 seats:')
+    print(si.head(15).round(4).to_string())
