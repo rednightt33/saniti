@@ -8300,6 +8300,10 @@ penulisan riwayat (M3) dan langkah pemakai (Screener, Sector/Overview, AI) tetap
 - M2 di-deploy (MC6, "Langsung update saja cronnya"): `main` `f164af81`; idx-price-cron `a787f2d9`,
   idx-price-recovery-cron `49a24c97`, telegram-monitor `bf6b79e8`, beta edge-bff `e8bfa1b0` SUCCESS. Run harian pertama
   dengan market cap: 17:00 WIB 2026-12-14, dibaca balik pukul 17:25 WIB.
+- Run harian pertama (eksekusi `41fb2880`, 17:01-17:03 WIB): 808 market cap `TV_DAILY`, 705 free float, 24 saham tanpa
+  data saham di TradingView, 0 ditolak aturan sesi (selisih 20 saham di M0 adalah efek pasar buka); semua sama dengan
+  `market_cap_calc` TradingView; Telegram terkirim. 39 saham berbeda > 5 % antara jumlah saham riwayat (kuartal/tahun)
+  dan harian (aksi korporasi sesudah akhir periode, basis saham treasuri): MC10 (`verification/mcap/M0.md` M0b).
 
 Mencakup: 820 saham (harian), 779 saham (riwayat kuartal, kira-kira 2018 sampai hari ini), free float sebanyak yang ada di
 riwayat tahunan (diukur di M0). Tidak mencakup: 24 saham tanpa data harian, 65 tanpa riwayat, perubahan di tengah
@@ -17061,6 +17065,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD239 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: the go to build phase 0 and phase 1 on the session branch. Answered 2026-12-14 (the user: "go fase 0 dan 1 ... goal for now adalah BETA dulu"); each beta deploy is still asked | 2026-12-14; answered 2026-12-14 | the whole execution | done |
   | UD240 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: the main chart. Answered 2026-12-14 (the user: "chart utama selalu chart 1 - paling banyak 4"): always chart 1 at the top left, at most 4 charts | 2026-12-14; answered 2026-12-14 | phase 1 step 1.2 | done |
   | UD241 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: charts per layout per plan on the live site. Answered 2026-12-14 (the user: "free user 1, guest 1, paid user 4. ini nanti saja ... nanti akan kita finalize backend beta dan kita migrasi all at once. disiapkan saja dulu"): free 1, guest 1, paid 4, prepared in the catalog; applied to the live site when the beta backend is finalized and migrated at once (trigger: that migration) | 2026-12-14; answered 2026-12-14 | phase 2 | at the beta-to-live migration |
+  | UD242 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: the window takes over everything the card shows (sort, coloured picks, matrix order, the page pair in Stretched pairs, the Breadth card's all stocks and compared lines, the Advancers count mode); built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 A-07, A-09, D-07, D-10, E-01, E-11 (ERRORS M684): what a Sector expand window takes over from its card when it opens. Today it takes the period, the horizon and the chosen sector; it does not take the card's sort (A-07), the stocks picked in colour on the card (A-09), the pair matrix's row order (D-07), "Stretched pairs" on the page's own pair (D-10), the Breadth card's "all stocks" and compared lines (E-01), nor the count mode of Advancers and decliners (E-11). Options: (A) the window takes all of them, as the card shows them; (B) only the selection ones (picks, pair, compared lines), the sort and the modes start fresh; (C) as today (the window starts from the mockup's defaults) | 2026-12-14 in the report | the six findings stay open (RECHECK rows open) | before the Sector windows' release |
+  | UD243 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: on a phone the chooser comes first, then the stocks; built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 E-10, B-12 (ERRORS M684): on a phone every table-only Sector window (12 of the 22, among them Breadth table, Advancers and decliners, Rank change, Weekly excess, Sector drill-down) stacks the chooser table under the stock table (`sector.css` `.xv-wb.narrow>.xv-r{order:-1}`), so the viewer scrolls past every stock before choosing a sector. Options: (A) the chooser first, then the stocks; (B) as today (the stocks first, as on a wide screen's right side) | 2026-12-14 in the report | the phone order of 12 windows | before the Sector windows' release on phones |
+  | UD244 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: a long press compares; built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 D-14 (ERRORS M684): comparing a second sector needs Ctrl or Cmd + click, which a touch screen has no way to do. Options: (A) a long press compares; (B) a "Compare" switch in the window's rail turns a tap into compare; (C) none on touch (compare stays a desktop action) | 2026-12-14 in the report | compare on phones and tablets | before the Sector windows' release on phones |
+  | UD245 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: one Tab stop per table, the arrow keys move between rows, on every EDGE page; built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 G-11 (ERRORS M684): every table row is its own Tab stop (a long table takes many Tabs to pass). Options: (A) one Tab stop per table, the arrow keys move between rows (roving tabindex), on every EDGE page; (B) the Sector windows only; (C) as today | 2026-12-14 in the report | keyboard use of long tables | no date (accessibility) |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
   | UD205 | (answered in part 2026-12-12: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK", recorded in PLAN.md UI-CONSISTENCY; still open: 2, 6, 9, the faint ⇅ of 1, where "Open in Terminal" goes under 3A, the Terminal's scope, and the selected state per chart type the user asked for the same day: "coba group by chart type dulu. kita execut ealongside diatas nanti biar barengan"; asked 2026-12-12 with context after the maps of selected state per chart type, search fields and every clickable (PLAN.md UI-CONSISTENCY): A1/A2 the selected look per chart type, R1/R2 the Sector Rotation map's dimming, P1/P2/P3 where a selection is kept, S1/S2 the search-field standard) FUTURE_PLAN.md UI-CONSISTENCY (asked 2026-12-11 with context; the user: "Mungkin kamu boleh mapping terlebih dahulu, and then I'll decide mana yang bisa dijadikan patokan"): the benchmark per dimension of the EDGE modules' look and interaction, mapped from the code and the beta (10 modules, 13 tabs). Proposed: (1) sort = T9 (▼/▲ after the label with the rank, multiple; Corporate Actions keeps single by UD92), and whether an unsorted sortable header shows a faint ⇅; (2) ticker = "full" (logo 20 px, bold ticker, grey name under it) where there is room, "compact" (ticker only, name in the tooltip) in bar lists, treemaps, chips and chart labels; (3) a click on a stock or sector point = select and mark with its table row linked (C6), and whether a small popover with "Open in Terminal" goes with it; (4) one window (modal, draggable, resizable, ×/Esc/backdrop, `#i-expand`), the Terminal an exception or not; (5) one tooltip (C1 chips + `.ctip`); (6) segments per rule 3 (white raised), the Radar and black filter bars an exception or not; (7) one shared number formatter, the Backtest's id-ID exception ended or not; (8) rows per rule 6 (36 px, `tr.on`); (9) one loading (skeleton) and empty (sentence + one action) state; (10) clickable legends above multi-series charts | 2026-12-11 with context | the shared components, the guard test and the module-by-module migration | the user's choice |
   | SW1 | (answered 2026-12-13: "SW1 A --> siapkan port nanti utk updoate ke MCAP": the traded-value basket with weight history in the publisher, built so a market-cap basis plugs in later) Sector windows: basis of "Contribution" / "Share of the spread" (A traded-value basket with weight history added to the publisher; B day-file weights, approximate; C drop the columns; D wait for market cap) | 2026-12-13 with context | the stock tables of Cumulative return, Market map, Relative return, Pair matrix | before the Sector windows build |
@@ -17079,6 +17087,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | MC7 | (answered 2026-12-14: "MC7 pakai batas prototipe": Mega >= 200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro < 1T) EXEC-MCAP M5a: the Screener's market-cap buckets (prototype Mega >= 200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro < 1T; on 2026-12-14: 9 / 21 / 106 / 301 / 398 of 835 stocks) | 2026-12-14 with context | the Screener's market-cap filter and buckets (MC1 "1A") | before M5a |
   | MC8 | (answered 2026-12-14: "MC8 tambahkan CI"; built: backend-tests.yml job idx-price-cron and the Python folder guard in apps/edge-bff/tests/test_cdb_ci_coverage.py) ERRORS M678: put idx-price-cron's tests in CI (a workflow job with PostgreSQL, and a test that every apps folder with tests is in a workflow) | 2026-12-14 with context | CI coverage of the daily price job | before the next idx-price-cron change after EXEC-MCAP |
   | MC9 | ERRORS M678 part 2: nine more active services hold Python tests that no workflow runs (ai-data-coverage, feature-01-worker, fixed-income-price-cron, market-audit-store, market-sql-governor, market-web-governor, stockbit-broker-backfill, stockbit-updater, telegram-trigger; held in PYTHON_UNRUN of test_cdb_ci_coverage.py): add their CI jobs now (each suite may be red at first and need its own fixes), or one at a time with each service's next change | 2026-12-14 with context | CI coverage of those services | at the next change of any of them |
+  | MC10 | EXEC-MCAP history: 39 stocks' share count changed between their last quarter (or year) end and 2026-12-14 (corporate actions such as BAJA x1.5, BRNA x1.39, BMAS x1.13, MSKY x0.2; treasury bases such as UNTR x1.06); on history dates after such an action the market cap uses the count before it. Correct those dates from the corporate actions of idx_event_annotation (split, bonus, rights: ex-date and ratio), or keep the quarterly limit | 2026-12-14 with context | the accuracy of history between a corporate action and the next period end | before M5 shows history (Screener history, Sector weights over time) |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -21607,7 +21616,7 @@ telegram-monitor 52, telegram-trigger 18. Dirilis 2026-12-13 atas "Ok" user (RAI
 Sesudah rilis: hapus variabel `PG_RESTART_TIMES_WIB` (tidak dibaca lagi), `DATABASE_SCHEMA.md` dan `DATABASE_CHANGELOG.md`
 dari database live, baris `APPLIED.sha256`.
 
-## EXEC-SMOOTH-SCATTER — scatter dengan zoom yang benar-benar halus (opsi B, dicatat 2026-12-13; belum dieksekusi)
+## EXEC-SMOOTH-SCATTER — scatter dengan zoom yang benar-benar halus (opsi B, dicatat 2026-12-13; go user 2026-12-14)
 
 **Asal (user 2026-12-13, verbatim):** "Gak ada bedanya coy. Coba propose deh satu HTML yang sifatnya scatterplot selain ready
 view lightweight yang bisa dikasih animasi smoothness. Kalau di zoom in atau zoom out," → usulan
@@ -21634,7 +21643,27 @@ di canvas; lempar, Ctrl + kotak, klik 2x dan Reset tetap meluncur.
 Tetap: penanda pilihan opsi 2 (C6a) dan pengecualian card Consistency vs strength dan Non-regular value; chart garis dan
 batang di luar lingkup (bisa diperluas nanti); label teks dekat titik ikut digambar di canvas, hover/klik/tautan tabel tetap.
 
-**Status:** dicatat 2026-12-13, belum dieksekusi; eksekusi menunggu go user.
+**Status:** dicatat 2026-12-13. **Go user 2026-12-14** (setelah ditanya "yang ini sudah sempat jalan belum ya?" dan dijawab
+belum): "Sync with main, proceed." Tafsiran: cabang disamakan dengan `main` (merge `76ab8c87`), lalu opsi B dibangun untuk
+kedelapan target di cabang; deploy beta dengan konfirmasi tersendiri (AGENTS "Deploys").
+
+- **Dibangun 2026-12-14 di cabang** (`84e56444`, merge `main` `f04bdb72`): `shared/smooth-scatter.ts` (`smoothDraw`: grid ikut
+  titik, angka sumbu memudar dengan exp(-dt/140), titik membesar × zoom^¼ maksimal 7 px, `host.__drawn` untuk cek browser) dan
+  `chart-zoom.ts` `scatterZoom` `ease: EASE_MS` (350 ms, ease-out kubik). Kedelapan target, card dan jendela: Terminal
+  Foreign × Domestic (panel dan jendela; satu "pen" untuk SVG dan canvas, `fdMap.ts`), Broker P&L Depth vs size, Leaderboard
+  f4/p5/b3, Sector Momentum, Rotation map, Stock momentum quadrant (kartu Sector menyimpan titik transparan yang tetap bisa
+  difokus keyboard) dan `xv.ts` `scatterChart` jendela Sector, yang juga dipakai jendela Beta Pair matrix (ikut opsi B karena
+  satu komponen). Standar: CHART_INTERACTIONS.md C15a. Ledger RECHECK `feature/smooth-scatter` (`to_check`).
+- **Diuji oleh penulisnya saja (fixture):** typecheck terminal, sector, leaderboard, broker_pnl, overview; vitest terminal 1359,
+  sector 161, leaderboard 97, broker_pnl 171, overview 28; edge-bff `test_ui_consistency`, `test_3f_public_bundles`,
+  `test_storage_registry` 61. Look check (dibaca dari canvas): Sector check1 29, check2 30, check3 16, round2 17, select_hover 4,
+  v11 17, windows 13, zoom_hover 5; Broker P&L 116; Leaderboard 44; `look_check11.mjs` PASS tanpa langkah inventory (M683).
+- **M683 (user 2026-12-14: "Selesaikan dulu M683"):** `look_check11.mjs` berhenti di langkah zoom Broker inventory karena gestur
+  panel itu menggambar dengan jawaban broker pertama setelah riwayat penuh datang; diperbaiki di `52b2cd1b` (ERRORS M683, ledger
+  `M683` `waiting`); `look_check11.mjs` kini berjalan sampai akhir.
+- **Deploy beta 2026-12-14:** bersama cek awal Sector (`main` `f2bfda5b`, edge-bff `858351b4` SUCCESS 10:25 UTC; kata user
+  "Deploy alongside pilihan saya 1-4 diatas"); kedelapan scatter di canvas kini di beta; live tetap. Baris RECHECK
+  `feature/smooth-scatter` tetap `to_check` (cek Sector hanya mencakup scatter Sector).
 
 ## EXEC-SECTOR-WINDOWS — jendela expand Sector Analysis yang interaktif, sesuai mockup final (go user 2026-12-13)
 
@@ -21672,8 +21701,29 @@ implementation plan ke saya"; keputusan "SW1 A --> siapkan port nanti utk updoat
   pembanding, Weekly excess, Sector · stocks, Pair matrix spread, Pair ratio, Beta, Stretched pairs, Breadth vs price,
   Advancers and decliners) atau kolom "Up <rentang>" di Breadth heatmap table; rentang dihitung dengan fungsi kartu itu
   sendiri; v11 V11 ditulis ulang untuk jendela baru dan lulus, `windows.mjs` XW-13 memeriksa kesebelas jendela dan kolom itu. (b) Pengukuran waktu di ukuran nyata (PAGE_PERFORMANCE aturan 5): `windows.mjs` dengan `CHECK_BASE` di beta;
-  pemicu: deploy beta EXEC-SECTOR-WINDOWS mencapai SUCCESS; pemilik: agen deploy itu. (c) Contoh angka nyata kontribusi di
-  SECTOR_FORMULAS.md 8.8: pemicu: run publisher pertama setelah deploy yang menulis riwayat bobot; pemilik: agen deploy itu.
+  pemicu: deploy beta EXEC-SECTOR-WINDOWS mencapai SUCCESS; pemilik: agen deploy itu. **Selesai 2026-12-13:** diukur pada
+  file buatan seukuran produksi (954 saham, `windows.mjs` XW-14): pilih/sorot 5-34 ms, periode/sektor pembanding 7-65 ms,
+  di bawah anggaran 100/250 ms (PAGE_PERFORMANCE.md). (c) Contoh angka nyata kontribusi di SECTOR_FORMULAS.md 8.8: pemicu:
+  run publisher pertama setelah publisher diunggah (bagian d); pemilik: agen unggahan itu.
+  (d) **Unggahan terminal-publisher** (`424146d3`, riwayat bobot di `sector-stocks-*`): ditunda atas kata user 2026-12-13
+  ("1 - sekarang lagi ingestion data broker. Nanti publisher jalan sekaligus naikin data broker."); pemicu: user meminta
+  unggahan publisher bersama data broker; pemilik: agen yang diminta. Run pertamanya menghitung ulang bagian Sector sekali
+  (20 file harian, bobot 300 tanggal); halaman lain tidak tersentuh. Sampai itu, kontribusi di jendela memakai bobot file
+  harian tanggal halaman dan menuliskannya.
+- **Cek awal SECTOR-QA-20261214** (perintah user 2026-12-14: "Jalankan cek awal kondisi existing halaman Sector Analysis
+  dengan 10 subagent, model Sonnet 5.5, effort medium"): agen A-J memeriksa semua kartu dan 22 jendela di fixture (beta butuh
+  login: tak satu pun bisa masuk). 101 temuan: 83 diperbaiki per kelas di cabang sesi (ERRORS M685-M699, commit `d2802020`,
+  `c54f8542` dan sesudahnya), 10 menunggu keputusan user (UD242-UD245, register "Pending decisions"), 8 tidak terbukti
+  dengan alasannya (ERRORS M684). Ledger: `feature/sector-windows` menjadi `checked`; tiap temuan barisnya sendiri
+  `check/SECTOR-QA-20261214/*` (83 `waiting`, 10 `open`). Uji ulang (aturan 8) menunggu persetujuan user beserta model dan
+  effort-nya; deploy menunggu konfirmasi user.
+- **Deploy beta 2026-12-14:** `main` `bae39177` → `f2bfda5b` (kata user: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4
+  diatas", lalu "Sync dulu to main karna main sudah maju"): edge-bff `858351b4` SUCCESS 10:25 UTC membawa perbaikan cek awal
+  (ERRORS M684-M700) dan keputusan UD242-UD245 (dibangun `8d6da210`, `27600ed6`); live tetap. Uji ulang (aturan 8) masih
+  menunggu persetujuan user beserta model dan effort.
+- **Deploy beta 2026-12-13:** `main` `4246b316` → `4b3f1fa7` (16:35 UTC), edge-bff `c14efb45` SUCCESS, layanan lain SKIPPED;
+  live tetap `37ef9a05` (RAILWAY_CHANGELOG.md). Kata user: "1 - sekarang lagi ingestion data broker. Nanti publisher jalan
+  sekaligus naikin data broker."
 
 ## EXEC-WAKE-FIXES — terbitan campur di terminal-api (M661), notifikasi saat layanan tidur (M662), worker Broker P&L bangun lebih cepat (UD207) (go user 2026-12-13)
 

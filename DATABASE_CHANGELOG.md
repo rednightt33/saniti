@@ -1,5 +1,20 @@
 # Database changelog
 
+## 2026-12-14 — EXEC-MCAP M2: the first daily market cap and free float (idx-price-cron, 17:00 WIB)
+
+The user 2026-12-14: "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data update setiap hari." (main
+`f164af81`, RAILWAY_CHANGELOG.md 2026-12-14 EXEC-MCAP M2).
+
+- **Run:** idx-price-cron execution `41fb2880-3d77-45ec-a2b9-836ad52ca32a` (SCHEDULED, 17:01-17:03 WIB), target
+  2026-12-14: 900 of 951 symbols written (EDGE refused, ERRORS M669; status PARTIAL as on the days before); market step:
+  808 `TV_DAILY` market caps, 705 free floats, 24 stocks without TradingView shares, 0 refused by the session rule;
+  `IDX_Shares_History` 32,570 rows written (808 DAILY); Telegram SENT (message 915).
+- **Read back** (jobs `5c23c2e6`, `9105fe59`, read only; `verification/mcap/m2_first_run_readback.log`): every market cap
+  equals TradingView's `market_cap_calc` (largest relative difference 8.6e-12); `Monitoring_Price_ALL` stock row
+  `market_cap_symbols` 808, `free_float_symbols` 705, `market_cap_lost_list` []; Feature 01 queue of the date 856 DONE.
+- **Step from the history:** 39 of 774 stocks differ more than 5 % between the 2026-12-11 history count and today's
+  count (corporate actions after the last period end, treasury bases); `verification/mcap/M0.md` M0b, register MC10.
+
 ## 2026-12-14 — EXEC-MCAP M3: market cap and free float history written into `Price_Stock_Indonesia_IDX` (dev)
 
 The user's go 2026-12-14: "MC5 go sekarang" (EXEC.md EXEC-MCAP, register MC5); earlier "Kita perlu data sekarang, dan

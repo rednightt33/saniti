@@ -10,6 +10,7 @@
 import '@edge-lab';
 // EXEC-TERMINAL-MULTICHART: the page's own lab code (the multi-chart Terminal), the lab build only; none in the public one
 import '@edge-lab-page';
+import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/terminal.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
