@@ -264,6 +264,16 @@ untuk review. Rancangan dari satu sub-agen baca-saja (Fable, effort high); belum
   (tingkat halaman) dan mode `--simulate` worker ke Redis lokal (tingkat pipa: snapshot satu bar M670, restore, penutup
   candle). Tetap perlu pasar nyata: bentuk dan waktu frame TradingView, delay, tutup sesi, beban seluruh universe, SSE
   lewat proxy Railway, serah-terima malam.
+- **Masukan user 2026-12-14 atas mockup interaktif:** "kotak biru ganti saja jadi kotak hitam tebal di bagian chart yang
+  dipilih"; "tadi saya cek HTML terakhir, fitur di nomor 3 blm functional" (Sync across charts); "kasih saya 10 opsi on how
+  to display 2 dalam 1 HTML" (bagian Charts di pemilih susunan). Diterapkan di mockup (scratchpad, tidak di Git): chart
+  terpilih bergaris hitam 2 px (`--text`); sinkron berfungsi: Symbol dan Interval mengikuti perubahan chart mana pun (chart
+  utama ganti ticker = halaman dimuat ulang, seperti Terminal hari ini), Crosshair menggambar garis silang di chart lain
+  pada bar yang memuat waktu itu, Time menyamakan waktu tepi kanan dengan zoom masing-masing, Date range menyamakan rentang
+  tanggal; Time dan Date range saling meniadakan. Mockup memakai build Terminal dari repositori dengan satu baris khusus
+  mockup (`window.__mcCtx`, akses ke chart) dan mencatat bahwa Terminal mengikat semua listener, timer dan observer ke satu
+  "life" (`app/life.ts` `trackLives`): bangunan multi-chart yang sebenarnya harus memasang perilaku grid di luar life atau
+  per life. 10 opsi pemilih dikirim satu HTML (register UD237).
 - **Ikut dikerjakan:** ERRORS M677 (label harga dan hitung mundur terpisah saat chart digeser ke belakang) dan M678
   (desimal harga, UD236).
 - **Jawaban user 2026-12-14 (UD235):** "2. Panel mengikuti main chart only. 3. ya 4. OK 5. ya". Panel samping dan Flow
