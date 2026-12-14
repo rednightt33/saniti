@@ -4,7 +4,7 @@
 (rumus FL56). K1 = strength negatif tapi lebih tinggi dari 5 hari lalu; K2 = dari negatif (5 hari lalu) menjadi positif;
 K0 = dalam 5 candle sebelumnya strength di bawah rata-rata - 1 SD dari 120 hari sebelumnya (band FL34). Sumber:
 `fs_pa.py`, `swing_results/pa_summary.csv`. Catatan: angka tinggi Ritel-Domestik K2 hampir seluruhnya dari ARTO 2019
-(lihat 03_broker_strength_seat_groups.md, koreksi); per saham: `pa_per_ticker.xlsx`.
+(lihat ../../notes/03_broker_strength_seat_groups.md, koreksi); per saham: `pa_per_ticker.xlsx` (folder ini).
 
 ### Return 5 hari (rata-rata per sinyal setelah biaya 0,4%; angka dalam kurung = jumlah sinyal)
 

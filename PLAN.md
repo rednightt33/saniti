@@ -1789,8 +1789,8 @@ banyak aturan K3 yang lolos sebelumnya terbentuk dari sinyal beruntun pada kejad
 Filter tren tambahan (user 2026-12-13, "Sure, boleh ditambahkan"): ADX(14) >= 25 dan +DI > -DI; SMA20 > SMA50 > SMA200;
 Efficiency Ratio 20 >= 0,3; Supertrend (ATR 10, faktor 3) naik.
 Gerbang aturan (user 2026-12-14: "1-7 dan 9 masukan sekarang"; `verification/research/algo_pick/bspa_gates.py`): (9) bisa
-dieksekusi: rata-rata nilai transaksi 20 sesi >= Rp 5 miliar (angka sementara agent, belum dipilih user) dan hari masuk
+dieksekusi: rata-rata nilai transaksi 20 sesi >= Rp 5 miliar dan hari masuk
 tidak terkunci; (1) >= 20 sinyal dan >= 8 kejadian terpisah; edge user; (2) rata-rata > pembanding saham itu; (3) peluang
 kebetulan <= 10%; (6) median > 0; (4) positif di >= 2 periode (2019-2021, 2022-2023, 2024-2026); (5) tanpa trade terbaik
 tetap > 0; (7) dengan cut loss di low candle A: R rata-rata >= 0,3 dan payoff >= 1,5. Hasil 74 saham: 6.165 aturan ->
-157 aturan di 20 saham.
+157 aturan di 20 saham. User 2026-12-14: likuiditas "5M oke", kejadian terpisah "tetap 8 Ok". Spesifikasi lengkap aturan: `signals/bspa/RULE.md`.

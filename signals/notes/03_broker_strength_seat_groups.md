@@ -28,7 +28,7 @@
   0 yang menang di ketiga set). Terbaik: Ritel-Domestik berbalik positif + SMA100/200, +8,3% s.d. +8,7% dalam 20 hari vs
   +3,2% s.d. +3,3% (t sekitar 1, 2 dari 3 set). Terburuk dan konsisten: Institusi-Asing sangat negatif lalu berbalik
   positif (K0+K2), -3% s.d. -5% di bawah pembanding (t -2 s.d. -3,8).
-- **Koreksi setelah breakdown per saham (`findings/pa_per_ticker.xlsx`, `pa_excel.py`):** keunggulan Ritel-Domestik K2
+- **Koreksi setelah breakdown per saham (`signals/bspa/results/pa_per_ticker.xlsx`, `pa_excel.py`):** keunggulan Ritel-Domestik K2
   hampir seluruhnya dari ARTO 2019 (tiga sinyal Agustus 2019 dengan return 20 hari +600% s.d. +817%, kenaikan harga yang
   memang terjadi). Tanpa ARTO: +3,7% vs +2,3% (> SMA100) dan +3,1% vs +2,5% (> SMA200); median per sinyal sama dengan
   pembanding; hanya 23 dari 52 saham di atas pembandingnya. Jadi tidak ada kombinasi yang unggul secara umum. Kombinasi

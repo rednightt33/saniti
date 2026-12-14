@@ -59,3 +59,5 @@ The user 2026-12-13: per ticker, find the broker group and the technical conditi
   every set (CONFIRM with the group buying vs not: A -4.9% vs +6.2%, B +4.1% vs +4.8%, C -1.9% vs +2.6% per trade); the
   daily ENTRY +0.7% (C). The group's behaviour at the swings is real, but read at the swing; neither rule turns it into
   a forward signal.
+
+Catatan dan aturan yang diturunkan dari riset ini dipindah ke `signals/` (user 2026-12-14): `signals/bspa/RULE.md`, `signals/bspa/results/`, `signals/notes/`. Skrip tetap di sini.
