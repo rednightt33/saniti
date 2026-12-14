@@ -5997,5 +5997,455 @@
 "info": "Rasio ATR 14 dibagi close dibandingkan dengan 100 sesi terakhir: skor = persentase sesi yang rasionya lebih besar dari hari ini. Skor di atas 70 (Liquid) berarti volatilitas hari ini rendah dibanding sejarahnya; di bawah 30 (Noisy) berarti tinggi. Kosong sampai 100 sesi rasio tersedia. Screener dan Backtest: posisi skor terhadap kedua batas dan persilangannya per arah. Terjemahan skrip Pine user 'Nic - ATR Score (All Alert States)'.",
 "display": "Garis skor biru dengan batas Upper dan Lower di panel terpisah",
 "position": "Separate indicator pane"
+},
+{
+"id": "I67",
+"cat": "Momentum",
+"collections": [
+"Alpha"
+],
+"name": "Alpha SMI Multitimeframe",
+"key": "alpha_smi_mtf",
+"short": "Alpha SMI MTF",
+"req": "HLC",
+"zone": "panel",
+"unit": "oscillator",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "smi1",
+"label": "SMI +1",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "SMI (%K, %D, EMA) on the SMI +1 timeframe, as of each bar's close (a lower timeframe: its last bar inside the bar).",
+"colors": [
+"#2962ff"
+]
+},
+{
+"k": "smi1_ema",
+"label": "SMI +1 EMA",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "EMA of SMI +1.",
+"colors": [
+"#2962ff"
+],
+"alpha": 0.4
+},
+{
+"k": "smi2",
+"label": "SMI +2",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "SMI on the SMI +2 timeframe.",
+"colors": [
+"#9c27b0"
+]
+},
+{
+"k": "smi2_ema",
+"label": "SMI +2 EMA",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "EMA of SMI +2.",
+"colors": [
+"#9c27b0"
+],
+"alpha": 0.4
+},
+{
+"k": "smi3",
+"label": "SMI +3",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 2,
+"rule": "single_line",
+"cond": "SMI on the SMI +3 timeframe.",
+"colors": [
+"#ff9800"
+]
+},
+{
+"k": "smi3_ema",
+"label": "SMI +3 EMA",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "EMA of SMI +3.",
+"colors": [
+"#ff9800"
+],
+"alpha": 0.4
+},
+{
+"k": "smi1_ob",
+"label": "SMI +1 Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 is above Overbought."
+},
+{
+"k": "smi1_os",
+"label": "SMI +1 Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 is below Oversold."
+},
+{
+"k": "smi1_out",
+"label": "SMI +1 OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 is above Overbought or below Oversold."
+},
+{
+"k": "smi2_ob",
+"label": "SMI +2 Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +2 is above Overbought."
+},
+{
+"k": "smi2_os",
+"label": "SMI +2 Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +2 is below Oversold."
+},
+{
+"k": "smi2_out",
+"label": "SMI +2 OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +2 is above Overbought or below Oversold."
+},
+{
+"k": "smi3_ob",
+"label": "SMI +3 Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +3 is above Overbought."
+},
+{
+"k": "smi3_os",
+"label": "SMI +3 Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +3 is below Oversold."
+},
+{
+"k": "smi3_out",
+"label": "SMI +3 OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +3 is above Overbought or below Oversold."
+},
+{
+"k": "both_ob",
+"label": "Both SMI Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 and SMI +2 are both above Overbought."
+},
+{
+"k": "both_os",
+"label": "Both SMI Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 and SMI +2 are both below Oversold."
+},
+{
+"k": "both_out",
+"label": "Both SMI OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while SMI +1 and SMI +2 are both outside the bounds."
+},
+{
+"k": "all_ob",
+"label": "All 3 SMI Overbought",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the three SMI are above Overbought."
+},
+{
+"k": "all_os",
+"label": "All 3 SMI Oversold",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the three SMI are below Oversold."
+},
+{
+"k": "all_out",
+"label": "All 3 SMI OB or OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 while the three SMI are outside the bounds."
+},
+{
+"k": "x12_ob",
+"label": "SMI +1 cross SMI +2 ABOVE OB",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses SMI +2, either way, with both above Overbought."
+},
+{
+"k": "x12_ob_up",
+"label": "SMI +1 cross SMI +2 ABOVE OB (up)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses above SMI +2 with both above Overbought."
+},
+{
+"k": "x12_ob_down",
+"label": "SMI +1 cross SMI +2 ABOVE OB (down)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses below SMI +2 with both above Overbought."
+},
+{
+"k": "x12_os",
+"label": "SMI +1 cross SMI +2 BELOW OS",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses SMI +2, either way, with both below Oversold."
+},
+{
+"k": "x12_os_up",
+"label": "SMI +1 cross SMI +2 BELOW OS (up)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses above SMI +2 with both below Oversold."
+},
+{
+"k": "x12_os_down",
+"label": "SMI +1 cross SMI +2 BELOW OS (down)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when SMI +1 crosses below SMI +2 with both below Oversold."
+}
+],
+"params": [
+{
+"k": "k_length",
+"label": "%K Length",
+"type": "integer",
+"def": 10,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1
+},
+{
+"k": "d_length",
+"label": "%D Length",
+"type": "integer",
+"def": 3,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Both EMAs of the SMI"
+},
+{
+"k": "smi_ema_length",
+"label": "SMI EMA Length",
+"type": "integer",
+"def": 3,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1
+},
+{
+"k": "ob_level",
+"label": "Overbought",
+"type": "integer",
+"def": 40,
+"ev": "PROPOSED_DEFAULT",
+"min": -100,
+"max": 100,
+"step": 1
+},
+{
+"k": "os_level",
+"label": "Oversold",
+"type": "integer",
+"def": -40,
+"ev": "PROPOSED_DEFAULT",
+"min": -100,
+"max": 100,
+"step": 1
+},
+{
+"k": "tf1",
+"label": "SMI +1 Timeframe",
+"type": "enum",
+"def": "1h",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"5m",
+"15m",
+"1h",
+"4h",
+"daily"
+],
+"reads_timeframe": true,
+"hint": "A lower timeframe than the chart gives its last bar inside each bar"
+},
+{
+"k": "tf2",
+"label": "SMI +2 Timeframe",
+"type": "enum",
+"def": "4h",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"5m",
+"15m",
+"1h",
+"4h",
+"daily"
+],
+"reads_timeframe": true
+},
+{
+"k": "tf3",
+"label": "SMI +3 Timeframe",
+"type": "enum",
+"def": "daily",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"5m",
+"15m",
+"1h",
+"4h",
+"daily"
+],
+"reads_timeframe": true
+}
+],
+"fills": [
+{
+"a": "smi1",
+"color": "#f23645",
+"color2": "rgba(0,0,0,0)",
+"opacity": 0.25,
+"level": "ob_level"
+},
+{
+"a": "smi1",
+"color": "rgba(0,0,0,0)",
+"color2": "#4caf50",
+"opacity": 0.25,
+"level": "os_level"
+},
+{
+"a": "smi2",
+"color": "#880e4f",
+"color2": "rgba(0,0,0,0)",
+"opacity": 0.25,
+"level": "ob_level"
+},
+{
+"a": "smi2",
+"color": "rgba(0,0,0,0)",
+"color2": "#00897b",
+"opacity": 0.25,
+"level": "os_level"
+}
+],
+"guides": [
+0.0
+],
+"guideParams": [
+"ob_level",
+"os_level"
+],
+"guideStyle": {
+"color": "#787b86",
+"width": 1,
+"style": "solid"
+},
+"fill": null,
+"tip": "SMI di tiga timeframe sekaligus (bawaan 1h, 4h, harian) dalam satu panel, dengan batas Overbought dan Oversold.",
+"info": "SMI (%K 10, %D 3, EMA 3) dihitung di tiga timeframe pilihan (5m, 15m, 1h, 4h atau harian; bawaan 1h, 4h, harian) dan ditampilkan di chart mana pun: timeframe yang lebih besar dibaca pada bar terakhirnya yang sudah selesai, yang lebih kecil memakai bar terakhirnya di dalam candle chart. Screener dan Backtest: tiap SMI Overbought/Oversold, SMI +1 dan +2 keduanya, ketiganya, dan SMI +1 memotong SMI +2 di atas OB / di bawah OS. Terjemahan skrip Pine user 'Nic - SMI V4 (Custom Timeframe)'.",
+"display": "Tiga garis SMI dan EMA-nya dengan gradasi Overbought/Oversold di panel terpisah",
+"position": "Separate indicator pane"
 }
 ]

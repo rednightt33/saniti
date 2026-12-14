@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "registry_version": "c9a5f81270c4b739",
+  "registry_version": "78e76eacafad4266",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "f4b918d8f4fe3e26b0fd91a827ac6a09887c12b1ffe7daf808c6c1e553cc575d"
+      "sha256": "9c80eea6cb374e5f9cb1bb980e648c33a7bc7a5f84b808e498bb032448b8200d"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
@@ -2918,6 +2918,128 @@
           "min": 0,
           "max": 100,
           "step": 1
+        }
+      ],
+      "not_accepted": [],
+      "available_for_backtest": true
+    },
+    {
+      "id": "I67",
+      "key": "alpha_smi_mtf",
+      "name": "Alpha SMI Multitimeframe",
+      "category": "Momentum",
+      "function": "F.alpha_smi_mtf",
+      "inputs": [
+        "H",
+        "L",
+        "C"
+      ],
+      "price_input": "close",
+      "outputs": [
+        "smi1",
+        "smi1_ema",
+        "smi2",
+        "smi2_ema",
+        "smi3",
+        "smi3_ema",
+        "smi1_ob",
+        "smi1_os",
+        "smi1_out",
+        "smi2_ob",
+        "smi2_os",
+        "smi2_out",
+        "smi3_ob",
+        "smi3_os",
+        "smi3_out",
+        "both_ob",
+        "both_os",
+        "both_out",
+        "all_ob",
+        "all_os",
+        "all_out",
+        "x12_ob",
+        "x12_ob_up",
+        "x12_ob_down",
+        "x12_os",
+        "x12_os_up",
+        "x12_os_down"
+      ],
+      "params": [
+        {
+          "key": "k_length",
+          "type": "integer",
+          "default": 10,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "d_length",
+          "type": "integer",
+          "default": 3,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "smi_ema_length",
+          "type": "integer",
+          "default": 3,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "ob_level",
+          "type": "integer",
+          "default": 40,
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "os_level",
+          "type": "integer",
+          "default": -40,
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "tf1",
+          "type": "enum",
+          "default": "1h",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "reads_timeframe": true
+        },
+        {
+          "key": "tf2",
+          "type": "enum",
+          "default": "4h",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "reads_timeframe": true
+        },
+        {
+          "key": "tf3",
+          "type": "enum",
+          "default": "daily",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "reads_timeframe": true
         }
       ],
       "not_accepted": [],

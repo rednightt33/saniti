@@ -36,15 +36,22 @@ const BY_KEY: Record<string, RegistryIndicator> = Object.fromEntries(REGISTRY.in
     Screener-form test), with its place in the request; the loader loads those bars and the plan's timeframe limit counts
     them (tflimit.ts). */
 export function indicatorTimeframes(node: unknown, place: string, out: { timeframe: string; place: string }[] = []): { timeframe: string; place: string }[] {
-  if (Array.isArray(node)) node.forEach((x, i) => indicatorTimeframes(x, `${place}[${i}]`, out));
-  else if (node !== null && typeof node === 'object') {
-    const o = node as Record<string, unknown>, r = o.kind === 'indicator' && typeof o.indicator === 'string' ? BY_ID[o.indicator] : undefined;
+  // an explicit stack, not recursion: a request nested thousands of levels deep is read like a flat one (ERRORS M524)
+  const stack: [unknown, string][] = [[node, place]];
+  while (stack.length) {
+    const [x, at] = stack.pop()!;
+    if (Array.isArray(x)) { for (let i = x.length - 1; i >= 0; i--) stack.push([x[i], `${at}[${i}]`]); continue }
+    if (x === null || typeof x !== 'object') continue;
+    const o = x as Record<string, unknown>, r = o.kind === 'indicator' && typeof o.indicator === 'string' ? BY_ID[o.indicator] : undefined;
     if (r) for (const q of r.params) if (q.reads_timeframe)
-      out.push({ timeframe: String((o.params as Record<string, unknown> | undefined)?.[q.key] ?? q.default), place: `${place}.params.${q.key}` });
-    for (const [k, v] of Object.entries(o)) if (v !== null && typeof v === 'object') indicatorTimeframes(v, `${place}.${k}`, out);
+      out.push({ timeframe: String((o.params as Record<string, unknown> | undefined)?.[q.key] ?? q.default), place: `${at}.params.${q.key}` });
+    const keys = Object.keys(o);
+    for (let i = keys.length - 1; i >= 0; i--) { const v = o[keys[i]]; if (v !== null && typeof v === 'object') stack.push([v, `${at}.${keys[i]}`]) }
   }
   return out;
 }
+/** Whether a resolved series reads other timeframes anywhere in its reference (never pinned in a daily snapshot). */
+export const readsFrames = (ref: unknown): boolean => indicatorTimeframes(ref, '').length > 0;
 export function readsTimeframes(key: string, params: Params): string[] {
   const r = BY_KEY[key];
   if (!r) return [];

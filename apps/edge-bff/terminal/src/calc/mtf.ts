@@ -74,3 +74,30 @@ export function mtfOf(bars: { T?: ReadonlyArray<string>; C: ArrayLike<unknown>; 
 export function frameIndex(input: MtfInput, tf: Tf, frame: FrameBars): Int32Array {
   return alignIndex(knownKeys(frame.T, tf, input.ends ?? new Map()), input.close);
 }
+
+/** The bars per daily bar of each intraday timeframe in the probes' stand-in below (fewer than a real session's: the
+    probes measure how a formula behaves, not a market). */
+export const PROBE_SPLIT: Readonly<Record<string, number>> = { '5m': 8, '15m': 6, '1h': 4, '4h': 2 };
+/** The registry generators' and the look-ahead gate's stand-in for other timeframes (never market data): each daily bar
+    of `B` split into PROBE_SPLIT bars of each intraday timeframe, opened from 09:00 one bar length apart, their prices on
+    the line from the day's open to its close and inside the day's high and low (affine in the day's prices). The frames
+    are derived from the bars given, so every probe of those bars (a scale, a shift, a cut at t, a lost field) moves them
+    the same way and a frame bar never holds a later day. Bars without dates are dated one day apart from 2001-01-01. */
+export function probeMtf(B: { T?: ReadonlyArray<string>; O: ArrayLike<unknown>; H: ArrayLike<unknown>; L: ArrayLike<unknown>; C: ArrayLike<unknown> }): MtfInput {
+  const n = B.C.length, num = (x: unknown) => typeof x === 'number' ? x : NaN;
+  const dates = Array.from({ length: n }, (_, i) => B.T?.[i] ?? new Date(Date.UTC(2001, 0, 1 + i)).toISOString().slice(0, 10));
+  const frames: Record<Tf, FrameBars> = {};
+  for (const [tf, k] of Object.entries(PROBE_SPLIT)) {
+    const len = tfMinutes(tf), T: string[] = [], O: number[] = [], H: number[] = [], L: number[] = [], C: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const o = num(B.O[i]), h = num(B.H[i]), l = num(B.L[i]), c = num(B.C[i]), top = Math.max(o, c), bottom = Math.min(o, c);
+      for (let s = 0; s < k; s++) {
+        const m = 9 * 60 + s * len, a = o + (c - o) * s / k, b = o + (c - o) * (s + 1) / k;
+        T.push(`${dates[i]}T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+        O.push(a); C.push(b); H.push(Math.max(a, b) + (h - top)); L.push(Math.min(a, b) - (bottom - l));
+      }
+    }
+    frames[tf] = { T, O, H, L, C };
+  }
+  return { base: DAILY, close: dates.map(afterSession), frames };
+}

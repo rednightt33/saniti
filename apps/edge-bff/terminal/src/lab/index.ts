@@ -539,15 +539,16 @@ F.alpha_atr_score = def('alpha_atr_score', AS_OUTS, () => 'HLC', (B: Seg, p) => 
    V4 form `denominator != 0 ? 200 * emaEma(relative, D) / denominator : 0.0`, smiV2) and its EMA are computed on the bars
    of each of three timeframes (tf1 1h, tf2 4h, tf3 daily by default; 5m, 15m, 1h, 4h or daily) and put on the chart's
    bars by calc/mtf.ts (request.security with lookahead off: the last bar of the timeframe known by the chart bar's close;
-   a lower timeframe gives its last bar inside the chart bar). Outputs: the three SMI and their EMA, the OB and OS lines,
-   and the Pine's alerts as 0/1 (each SMI OB / OS / outside; SMI +1 and +2 both; all three; SMI +1 crossing SMI +2 with
+   a lower timeframe gives its last bar inside the chart bar). Outputs: the three SMI and their EMA and the Pine's alerts
+   as 0/1 (each SMI OB / OS / outside; SMI +1 and +2 both; all three; SMI +1 crossing SMI +2 with
    both above OB / below OS, either way as Pine's ta.cross, and each way as the user's "3 B" for Alpha Stochastic). A
-   timeframe the input does not hold (not loaded, no file for the ticker) gives no value. */
-/* Not registered in F and DEFAULTS until its registry row lands (F3): the Backtest registry generator refuses a DEFAULTS
-   key the registry lacks. */
+   timeframe the input does not hold (not loaded, no file for the ticker) gives no value. The OB and OS lines are the
+   Pine's `hline(input)`: guide levels of their parameters in the Terminal (indRegistry.json `guideParams`), not outputs:
+   a series of a parameter's value says nothing a condition's value does not, and where it would be drawn follows the
+   SMI's whole history on a suspended stock (KOCI, the Screener's history-class test on real prices). */
 export const SMI_MTF_DEFAULTS: Params = { k_length: 10, d_length: 3, smi_ema_length: 3, ob_level: 40, os_level: -40, tf1: '1h', tf2: '4h', tf3: 'daily' };
 export const SMI_MTF_TIMEFRAMES = ['5m', '15m', '1h', '4h', 'daily'];
-const SMI_MTF_OUTS = ['smi1', 'smi1_ema', 'smi2', 'smi2_ema', 'smi3', 'smi3_ema', 'ob', 'os',
+const SMI_MTF_OUTS = ['smi1', 'smi1_ema', 'smi2', 'smi2_ema', 'smi3', 'smi3_ema',
   'smi1_ob', 'smi1_os', 'smi1_out', 'smi2_ob', 'smi2_os', 'smi2_out', 'smi3_ob', 'smi3_os', 'smi3_out',
   'both_ob', 'both_os', 'both_out', 'all_ob', 'all_os', 'all_out',
   'x12_ob', 'x12_ob_up', 'x12_ob_down', 'x12_os', 'x12_os_up', 'x12_os_down'];
@@ -561,7 +562,12 @@ export function smiOfBars(H: ArrayLike<number>, L: ArrayLike<number>, C: ArrayLi
   }
   const rel = hh.map((h, i) => h === null || !Number.isFinite(C[i]) ? null : C[i] - (h + (ll[i] as number)) / 2);
   const rng = hh.map((h, i) => h === null ? null : h - (ll[i] as number));
-  return smiV2(rel, rng, D, E);
+  /* a bar without its high, low or close has no SMI (the Pine's 0 before its denominator exists is for a bar with prices:
+     a Pine series has no bar without them); found by the Screener generator's poison probe, which lost a field */
+  const lost = (i: number) => !Number.isFinite(H[i]) || !Number.isFinite(L[i]) || !Number.isFinite(C[i]);
+  const { smi } = smiV2(rel, rng, D, E);
+  for (let i = 0; i < n; i++) if (lost(i)) smi[i] = null;
+  return { smi, sig: ema(smi, E) };
 }
 export function alphaSmiMtf(B: Bars, p0: Params = {}): Record<string, Series> {
   const p: Params = { ...SMI_MTF_DEFAULTS, ...p0 }, n = B.C.length;
@@ -579,7 +585,6 @@ export function alphaSmiMtf(B: Bars, p0: Params = {}): Record<string, Series> {
   });
   const [s1, s2, s3] = [out.smi1, out.smi2, out.smi3];
   for (let i = 0; i < n; i++) {
-    if (s1[i] !== null || s2[i] !== null || s3[i] !== null) { out.ob[i] = OB; out.os[i] = OS }
     const zone = (s: Series, k: string) => { const v = s[i]; if (v === null) return null; const ob = v > OB, os = v < OS; out[`${k}_ob`][i] = bit(ob); out[`${k}_os`][i] = bit(os); out[`${k}_out`][i] = bit(ob || os); return { ob, os } };
     const z1 = zone(s1, 'smi1'), z2 = zone(s2, 'smi2'), z3 = zone(s3, 'smi3');
     if (z1 && z2) {
@@ -592,3 +597,5 @@ export function alphaSmiMtf(B: Bars, p0: Params = {}): Record<string, Series> {
   }
   return out;
 }
+DEFAULTS.alpha_smi_mtf = SMI_MTF_DEFAULTS;
+F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];

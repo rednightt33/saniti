@@ -50,6 +50,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { computeFlow } from '../../terminal/src/calc/flow.ts';
+import { probeMtf } from '../../terminal/src/calc/mtf.ts';
 import { probeContext, probeLength, scaledBars, scaledLots, turnedContext } from '../src/core/flowprobe.ts';
 import { computeEntry } from '../src/core/flowscreener.ts';
 import { movingBars } from '../src/core/effective.ts';
@@ -869,8 +870,10 @@ export async function costWork({ module, bars, groups }) {
   const { F } = await import(pathToFileURL(module).href);
   const B = fixture({ bars }), out = [];
   for (const g of groups) {
-    const fn = F[g.key];
-    if (typeof fn !== 'function') throw new Error(`cost probe: ${module} has no function ${g.key}`);
+    const f0 = F[g.key];
+    if (typeof f0 !== 'function') throw new Error(`cost probe: ${module} has no function ${g.key}`);
+    // EXEC-ALPHA-SMI-MTF: a formula that reads other timeframes gets the probes' stand-in for them (calc/mtf.ts probeMtf)
+    const fn = g.mtf ? (b, p) => f0({ ...b, mtf: probeMtf(b) }, p) : f0;
     const measured = [];
     let cls = 'O(N)';
     for (const v of g.variants) {
@@ -1355,7 +1358,8 @@ export function costJob(base, overlay, DEFAULTS) {
   const groups = base.indicators.flatMap(r => {
     const { offered, defaults } = startConfig(r, overlay.indicators[r.id], DEFAULTS);
     const variants = [{}, ...r.params.filter(e => e.type === 'enum').flatMap(e => offered[e.key].filter(o => o !== defaults[e.key]).map(o => ({ [e.key]: o })))];
-    return r.params.filter(p => p.type === 'integer').map(p => ({ id: r.id, key: r.key, param: p.key, value: p.default, base: defaults, variants }));
+    const mtf = r.params.some(p => p.reads_timeframe) ? { mtf: true } : {};
+    return r.params.filter(p => p.type === 'integer').map(p => ({ id: r.id, key: r.key, param: p.key, value: p.default, base: defaults, variants, ...mtf }));
   });
   return { module: at(PATHS.calc), bars: PROBE.cost_bars, groups };
 }
@@ -1376,7 +1380,9 @@ export async function build({ against = null } = {}) {
   if (lowered.length) throw new Error(costLoweringRefusal(lowered, committed.from));
 
   const indicators = base.indicators.map(r => {
-    const ov = overlay.indicators[r.id], ti = byTerminal[r.id], fn = F[r.key];
+    /* EXEC-ALPHA-SMI-MTF: a formula whose parameters name timeframes it reads is probed with the stand-in frames derived
+       from each probe's own bars (calc/mtf.ts probeMtf), so every derived field measures its intraday outputs too */
+    const ov = overlay.indicators[r.id], ti = byTerminal[r.id], fn = r.params.some(p => p.reads_timeframe) ? (b, p) => F[r.key]({ ...b, mtf: probeMtf(b) }, p) : F[r.key];
     if (!fn || !ti) throw new Error(`${r.id}: no function or terminal entry`);
     const { offered, starts, defaults } = startConfig(r, ov, DEFAULTS);
     const startParams = resolveParams(BY_ID[r.id], starts, `overlay ${r.id}.params`);

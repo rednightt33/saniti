@@ -22176,6 +22176,36 @@ Live feed: hanya timeframe chart yang bergerak live; frame lain tetap dari file 
    registry dibangun ulang, tripwire, RECHECK, dokumen (BACKTEST_END_TO_END.md, CONTRACT.md, SCREENER_ONBOARDING.md).
 7. Cek di browser: build lab Terminal menggambar tiga garis pada chart harian dan 1h.
 
+**F2 di cabang (2026-12-14, `4e810c0c`):** butir 1-3 di atas (Backtest: registry `reads_timeframe`, `Calc.withFrames`,
+`CalcMeta.readFrames` untuk run harian, validasi dan batas timeframe UD251 A, pemuatan frame run harian).
+
+**F3 di cabang (2026-12-14):**
+- Screener: `screener/src/core/validate.ts` memeriksa timeframe parameter indikator (harus disajikan) dan menghitungnya
+  dalam batas timeframe; screener-worker `run.ts` memuat frame-nya (juga untuk screen harian), menghitung deret rumus
+  itu dengan frame (`withFrames`, kunci cache memuat versi data frame) dan `snapshot.ts` tidak pernah menyimpan deret yang
+  membaca frame di snapshot.
+- Generator registry Screener: rumus yang membaca timeframe diprobe dengan frame pengganti yang diturunkan dari bar probe
+  itu sendiri (`calc/mtf.ts` `probeMtf`; cost, unit, history, cut, poison). Probe poison menemukan SMI tetap 0 saat
+  H/L/C hilang: `smiOfBars` kini kosong pada bar tanpa H/L/C (ERRORS M708; diperbaiki sebelum baris registry di-commit,
+  tidak pernah tayang).
+- Garis OB dan OS bukan keluaran lagi (ERRORS M707): tes kelas riwayat Screener pada harga nyata
+  menemukan garis itu, yang ada di mana SMI ada, berbeda pada KOCI sesudah suspensi panjang (SMI V4 baru ada lagi
+  setelah pembilangnya terisi). Garis level parameter (Pine `hline(input)`) kini garis panduan Terminal dari
+  parameternya (field registry baru `guideParams`, arsiran `fills` boleh menyebut `level`); tampilan sama.
+- Baris registry I67 (8 parameter, 27 keluaran, koleksi Alpha seperti I63-I66), `releases.json` lab, overlay Screener
+  (bawaan: SMI +1 memotong SMI +2 di bawah OS dalam 5 sesi), registry Backtest dan Screener dibangun ulang (generator
+  ±29 menit di kontainer ini; hanya `formula_version` indikator lain yang berubah).
+- Gerbang look-ahead: rumus multi-timeframe dijalankan dengan frame pengganti yang dipotong bersama chart. Frame intraday
+  pengganti dimulai pada hari ke-200 (riwayat intraday nyata lebih pendek dari harian, UD176), sehingga awal deret
+  intraday juga dipotong gerbang; tidak ada pengecualian baru.
+  Tes kondisi (`conditions.test.ts`) dan tes kelas riwayat Screener (`reach.test.mjs`) memakai frame pengganti yang sama,
+  jadi keluaran intraday I67 dibandingkan, bukan ditolak sebagai kosong. Dua tes run harian I67 di `intraday.test.ts`.
+- Cek browser (`verification/terminal_api/terminal_look/smi_mtf_check.mjs`, build lab, data ANTM): bundle meminta D, 1h,
+  4h dan 5m; nilai terakhir SMI 1h/4h/harian di chart harian sama dengan TradingView; pilihan 5m tanpa bar memberi legend
+  "No 5m bars for ANTM" dan garisnya kosong.
+- Dokumen: `apps/edge-bff/backtest/CONTRACT.md` §14.9, `BACKTEST_END_TO_END.md`, `SCREENER_ONBOARDING.md` (parameter
+  `reads_timeframe`).
+
 **Pertanyaan ke user (register UD249-UD252), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
 semua done / Boleh push". Artinya: timeframe lebih rendah dari chart memberi nilai bar terakhirnya di dalam bar chart
 (seperti Pine); bar timeframe lebih tinggi dibaca pada jam tutup nominalnya (UD183) di Terminal, Screener dan Backtest;

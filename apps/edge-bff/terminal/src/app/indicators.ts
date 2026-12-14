@@ -147,7 +147,8 @@ export function initIndicators(ctx: Ctx) {
       id:r.key, name:r.name, reg:r, multi:true, inputs, style:[], fill:fill && fill.length === 2 ? fill : null,
       /* EXEC-PINE-INDICATORS: areas between two outputs as the source draws them (registry `fills`: {a, b, color, color2?,
          opacity}), each in its own colour, two colours where `color2` is given (a >= b in color, else color2: Alpha
-         Extract's cloud between BDO and Signal); they follow the indicator's fill switch */
+         Extract's cloud between BDO and Signal); they follow the indicator's fill switch. `level` (a parameter's key) in
+         place of `b`: the area between `a` and that parameter's level (EXEC-ALPHA-SMI-MTF) */
       fills:Array.isArray(r.fills) && r.fills.length ? r.fills : null,
       /* EXEC-PINE-INDICATORS: a drawing on the price chart beside the outputs (calc/indicators.ts DRAWINGS: labels on
          earlier candles, segments, a level ray, background ranges), in the layers the registry names (`layers`) */
@@ -202,7 +203,7 @@ export function initIndicators(ctx: Ctx) {
       if(o.refOf) { const used = new Set(Object.values(out).flatMap((m: any) => [m.color, m.color2])); s.color = ['#171717', '#e53935', '#0070f3', '#7928ca', '#00a86b'].find(c => !used.has(c)) || '#171717'; s.width = 1 }
       out[o.k] = s;
     });
-    return { out, guides:{ on:r.guides.length > 0, levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:10 }, opacity:100, offset:0,
+    return { out, guides:{ on:r.guides.length > 0 || !!(r.guideParams && r.guideParams.length), levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:10 }, opacity:100, offset:0,
       ...(Array.isArray(r.layers) && r.layers.length ? { layers:Object.fromEntries(r.layers.map(l => [l.k, l.on !== false])) } : {}) };
   }
   /* EXEC-PINE-INDICATORS (the user 2026-11-23, "A": the labels as TradingView draws them): a label as Pine's
@@ -779,7 +780,11 @@ export function initIndicators(ctx: Ctx) {
     const strip = inst.parts.length && inst.parts.every(pt => pt.kind === 'strip');
     if(panel) { chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:.2, bottom:.06 } }); layoutPanes() }   // top band is kept free for the legend row
   }
-  const guideLevels = inst => { const lv = String(inst.style.guides.levels).split(/[,;|\s]+/).filter(Boolean).map(Number).filter(Number.isFinite); return inst.def.guidesFor ? inst.def.guidesFor(inst.params, lv) : lv };
+  /* EXEC-ALPHA-SMI-MTF: a registry row's `guideParams` names parameters whose values are guide levels too (Pine's
+     `hline(input)`: Overbought and Oversold), so a level follows its parameter and is never a data series of the
+     Screener and the Backtest; they are drawn and scaled with the row's own guides and its guide switch */
+  const paramLevels = inst => (inst.def.reg?.guideParams || []).map(k => Number(inst.params[k])).filter(Number.isFinite);
+  const guideLevels = inst => { const lv = String(inst.style.guides.levels).split(/[,;|\s]+/).filter(Boolean).map(Number).filter(Number.isFinite); return [...(inst.def.guidesFor ? inst.def.guidesFor(inst.params, lv) : lv), ...paramLevels(inst)] };
   const STATE_COLORS = ['#089981', '#8b5a2b', '#0070f3', '#d6409f'];   // Market Facilitation: green, fade, fake, squat
   /* EXEC-QA5-FIX (re-test 2026-11-07, agent 5 N1): Lightweight Charts 5.2 joins the points on either side of a whitespace
      item, so a gap is made by colouring the segment into it transparent: a point's colour is the colour of the segment
@@ -976,8 +981,10 @@ export function initIndicators(ctx: Ctx) {
         labels:marks.filter(m => m.style === 'label' && isN(m.price)).map(m => ({ i:m.i, price:conv(m.price), text:m.text || '', bg:alpha(m.color, op), fg:m.textColor || '#ffffff', dir:m.position === 'aboveBar' ? 'down' : 'up', size:m.size })) } : null);
     }
     (inst.fillPrims || []).forEach(({ f, prim }) => {
-      const pa = inst.parts.find(x => x.o.k === f.a), pb = inst.parts.find(x => x.o.k === f.b), A = inst.disp[f.a], Bv = inst.disp[f.b];
-      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && shown(pb), o = (f.opacity ?? .12) * op;
+      /* `level` instead of `b`: the area between an output and a parameter's level (EXEC-ALPHA-SMI-MTF, `guideParams`) */
+      const lvl = f.level ? Number(inst.params[f.level]) : NaN, pa = inst.parts.find(x => x.o.k === f.a), A = inst.disp[f.a];
+      const pb = f.level ? Number.isFinite(lvl) : inst.parts.find(x => x.o.k === f.b), Bv = f.level ? A && A.map(() => lvl) : inst.disp[f.b];
+      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && (f.level || shown(pb)), o = (f.opacity ?? .12) * op;
       prim.set(on ? { breaks, a:A.map(v => v === null ? null : conv(v)), b:Bv.map(v => v === null ? null : conv(v)), color:alpha(f.color, o),
         ...(f.color2 ? { colors:A.map((v, i) => v === null || Bv[i] === null ? null : alpha(v >= Bv[i] ? f.color : f.color2, o)) } : {}) } : null);
     });
@@ -2033,7 +2040,9 @@ export function initIndicators(ctx: Ctx) {
   save();
   const Indicators = {
     defs: DEFS,
-    list: () => list.map(i => ({ uid:i.uid, def:i.def.id, params:{ ...i.params }, values:i.disp || i.vals })),
+    /* `guides`: the levels of the guide lines drawn now (the browser checks read them: smi_mtf_check.mjs, `guideParams`) */
+    list: () => list.map(i => ({ uid:i.uid, def:i.def.id, params:{ ...i.params }, values:i.disp || i.vals,
+      guides:(i.guideLines || []).map(([, pl]) => pl.options().price) })),
     export: () => JSON.stringify(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on }))),
     import: json => { [...list].forEach(remove); restore(JSON.parse(json)); save() },
     add, count: () => list.length,

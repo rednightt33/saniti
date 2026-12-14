@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "bd5473ec25f528e7",
-  "registry_version": "c9a5f81270c4b739",
+  "screener_registry_version": "b6b590dbfa6ddbb0",
+  "registry_version": "78e76eacafad4266",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
     {
       "role": "base",
       "file": "apps/edge-bff/backtest/src/core/backtest-registry.json",
-      "sha256": "e2d65dcb3b3e3d87d5d4128df74983d4523684080ccc227b619a238194387209"
+      "sha256": "37db4ae5c7805ad2447df509dfacc0ab03daa182b478337291f1102a41a51dc3"
     },
     {
       "role": "terminal",
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "f4b918d8f4fe3e26b0fd91a827ac6a09887c12b1ffe7daf808c6c1e553cc575d"
+      "sha256": "9c80eea6cb374e5f9cb1bb980e648c33a7bc7a5f84b808e498bb032448b8200d"
     },
     {
       "role": "calc",
@@ -22,7 +22,7 @@
     {
       "role": "overlay",
       "file": "apps/edge-bff/screener/src/core/screener-overlay.json",
-      "sha256": "050d69b40a27532f9259130bf065fb8e7244671bc98081679a47d2f2a8e6c2ce"
+      "sha256": "9ed190e050ebe4f177a2fc3db9c921a624eba98a8804ca4a78ec6630fac21572"
     },
     {
       "role": "oracle",
@@ -32,7 +32,7 @@
     {
       "role": "generator",
       "file": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
-      "sha256": "ceed698b950437ccc3590b2ba070f3d222495796911a6753cd0fa3b8e8317449"
+      "sha256": "ea4dd7c7241b94d6d671e681167da2c8a9d1532b1b290e9287f3cb6ea2863298"
     },
     {
       "role": "flow_registry",
@@ -396,7 +396,7 @@
       "name": "Simple Moving Average",
       "category": "Trend",
       "short": "SMA",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -598,7 +598,7 @@
       "name": "Exponential Moving Average",
       "category": "Trend",
       "short": "EMA",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -878,7 +878,7 @@
       "name": "Weighted Moving Average",
       "category": "Trend",
       "short": "WMA",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -1038,7 +1038,7 @@
       "name": "Hull Moving Average",
       "category": "Trend",
       "short": "HMA",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -1198,7 +1198,7 @@
       "name": "Kaufman Adaptive Moving Average",
       "category": "Trend",
       "short": "KAMA",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -1425,7 +1425,7 @@
       "name": "MACD",
       "category": "Trend",
       "short": "MACD",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "fast_length",
@@ -2112,7 +2112,7 @@
       "name": "Average Directional Index",
       "category": "Trend",
       "short": "DMI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "di_length",
@@ -2535,7 +2535,7 @@
       "name": "Aroon Indicator",
       "category": "Trend",
       "short": "Aroon",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -2663,7 +2663,7 @@
       "name": "Supertrend",
       "category": "Trend",
       "short": "Supertrend",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "atr_length",
@@ -2822,7 +2822,7 @@
       "name": "Donchian Channels",
       "category": "Trend",
       "short": "DC",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -2990,7 +2990,7 @@
       "name": "Keltner Channels",
       "category": "Trend",
       "short": "KC",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -3794,7 +3794,7 @@
       "name": "Parabolic SAR",
       "category": "Trend",
       "short": "SAR",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "start",
@@ -3956,7 +3956,7 @@
       "name": "Relative Strength Index",
       "category": "Momentum",
       "short": "RSI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -4216,7 +4216,7 @@
       "name": "Stochastic RSI",
       "category": "Momentum",
       "short": "Stoch RSI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "rsi_length",
@@ -4482,7 +4482,7 @@
       "name": "Stochastic Oscillator",
       "category": "Momentum",
       "short": "Stoch",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "k_length",
@@ -4640,7 +4640,7 @@
       "name": "Williams %R",
       "category": "Momentum",
       "short": "%R",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -4783,7 +4783,7 @@
       "name": "Rate of Change",
       "category": "Momentum",
       "short": "ROC",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -4946,7 +4946,7 @@
       "name": "Momentum",
       "category": "Momentum",
       "short": "Mom",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -5080,7 +5080,7 @@
       "name": "Commodity Channel Index",
       "category": "Momentum",
       "short": "CCI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -5192,7 +5192,7 @@
       "name": "Chande Momentum Oscillator",
       "category": "Momentum",
       "short": "CMO",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -5327,7 +5327,7 @@
       "name": "True Strength Index",
       "category": "Momentum",
       "short": "TSI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "long_length",
@@ -5828,7 +5828,7 @@
       "name": "TRIX",
       "category": "Momentum",
       "short": "TRIX",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -6022,7 +6022,7 @@
       "name": "Ultimate Oscillator",
       "category": "Momentum",
       "short": "UO",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "fast_length",
@@ -6172,7 +6172,7 @@
       "name": "Awesome Oscillator",
       "category": "Momentum",
       "short": "AO",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "fast_length",
@@ -6271,7 +6271,7 @@
       "name": "Percentage Price Oscillator",
       "category": "Momentum",
       "short": "PPO",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "fast_length",
@@ -6876,7 +6876,7 @@
       "name": "Balance of Power",
       "category": "Momentum",
       "short": "BOP",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -6956,7 +6956,7 @@
       "name": "Bollinger Bands",
       "category": "Volatility",
       "short": "BB",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -7426,7 +7426,7 @@
       "name": "Bollinger %B",
       "category": "Volatility",
       "short": "%B",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -7651,7 +7651,7 @@
       "name": "Bollinger Bandwidth",
       "category": "Volatility",
       "short": "BBW",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -7877,7 +7877,7 @@
       "name": "Average True Range",
       "category": "Volatility",
       "short": "ATR",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -8093,7 +8093,7 @@
       "name": "Normalized ATR",
       "category": "Volatility",
       "short": "NATR",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -8314,7 +8314,7 @@
       "name": "Standard Deviation",
       "category": "Volatility",
       "short": "StdDev",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -8491,7 +8491,7 @@
       "name": "Historical Volatility",
       "category": "Volatility",
       "short": "HV",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -8672,7 +8672,7 @@
       "name": "Average Daily Range",
       "category": "Volatility",
       "short": "ADR",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -8763,7 +8763,7 @@
       "name": "Volume SMA",
       "category": "Volume",
       "short": "Vol SMA",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -8867,7 +8867,7 @@
       "name": "Volume EMA",
       "category": "Volume",
       "short": "Vol EMA",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -9022,7 +9022,7 @@
       "name": "Relative Volume",
       "category": "Volume",
       "short": "RVOL",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -9132,7 +9132,7 @@
       "name": "Percentage Volume Oscillator",
       "category": "Volume",
       "short": "PVO",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "fast_length",
@@ -9420,7 +9420,7 @@
       "name": "Volume Rate of Change",
       "category": "Volume",
       "short": "VROC",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -9506,7 +9506,7 @@
       "name": "On-Balance Volume",
       "category": "PriceVolume",
       "short": "OBV",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -9610,7 +9610,7 @@
       "name": "Price Volume Trend",
       "category": "PriceVolume",
       "short": "PVT",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -9714,7 +9714,7 @@
       "name": "Volume Weighted Moving Average",
       "category": "PriceVolume",
       "short": "VWMA",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -9882,7 +9882,7 @@
       "name": "Volume Weighted Average Price",
       "category": "PriceVolume",
       "short": "VWAP",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "anchor",
@@ -10364,7 +10364,7 @@
       "name": "Accumulation/Distribution Line",
       "category": "PriceVolume",
       "short": "ADL",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -10470,7 +10470,7 @@
       "name": "Chaikin Money Flow",
       "category": "PriceVolume",
       "short": "CMF",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -10559,7 +10559,7 @@
       "name": "Chaikin Oscillator",
       "category": "PriceVolume",
       "short": "Chaikin Osc",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "fast_length",
@@ -10742,7 +10742,7 @@
       "name": "Money Flow Index",
       "category": "PriceVolume",
       "short": "MFI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -10831,7 +10831,7 @@
       "name": "Elder's Force Index",
       "category": "PriceVolume",
       "short": "EFI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -10977,7 +10977,7 @@
       "name": "Ease of Movement",
       "category": "PriceVolume",
       "short": "EOM",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "length",
@@ -11082,7 +11082,7 @@
       "name": "Negative Volume Index",
       "category": "PriceVolume",
       "short": "NVI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "initial_value",
@@ -11200,7 +11200,7 @@
       "name": "Positive Volume Index",
       "category": "PriceVolume",
       "short": "PVI",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "initial_value",
@@ -11318,7 +11318,7 @@
       "name": "Klinger Volume Oscillator",
       "category": "PriceVolume",
       "short": "KVO",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "fast_length",
@@ -11628,7 +11628,7 @@
       "name": "Market Facilitation Index",
       "category": "PriceVolume",
       "short": "MFI (BW)",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "volume_scale",
@@ -11723,7 +11723,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "ma_type",
@@ -12699,7 +12699,7 @@
       "name": "Inside Bar Detection",
       "category": "Trend",
       "short": "Inside Bar",
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -12901,7 +12901,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "lookback_length",
@@ -13337,7 +13337,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "lookback_length",
@@ -13773,7 +13773,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "kama_length",
@@ -14519,7 +14519,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "ma_type",
@@ -16057,7 +16057,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "swing_mode",
@@ -16444,7 +16444,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "smi_k_length",
@@ -16900,7 +16900,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "freq_source",
@@ -17695,7 +17695,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "show_pullback",
@@ -19044,7 +19044,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "smi_k_length",
@@ -19706,7 +19706,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "sma_length",
@@ -20400,7 +20400,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "c9a5f81270c4b739",
+      "formula_version": "78e76eacafad4266",
       "params": [
         {
           "key": "atr_length",
@@ -21155,6 +21155,3937 @@
         "default_test": {
           "form": "event_value",
           "output": "cross_up_upper",
+          "op": "crosses_above",
+          "value": 0.5,
+          "within": 5
+        }
+      },
+      "probe_params": null,
+      "oracle": [],
+      "oracle_note": null
+    },
+    {
+      "id": "I67",
+      "key": "alpha_smi_mtf",
+      "name": "Alpha SMI Multitimeframe",
+      "category": "Momentum",
+      "short": "Alpha SMI MTF",
+      "collections": [
+        "Alpha"
+      ],
+      "formula_version": "78e76eacafad4266",
+      "params": [
+        {
+          "key": "k_length",
+          "type": "integer",
+          "label": "%K Length",
+          "default": 10,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N·n)"
+        },
+        {
+          "key": "d_length",
+          "type": "integer",
+          "label": "%D Length",
+          "default": 3,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "smi_ema_length",
+          "type": "integer",
+          "label": "SMI EMA Length",
+          "default": 3,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "ob_level",
+          "type": "integer",
+          "label": "Overbought",
+          "default": 40,
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "exclusive_min": true,
+          "integer": true,
+          "narrowing": [
+            {
+              "rule": "exclusive_min",
+              "source": "degeneracy_probe",
+              "evidence": "at ob_level = -100: smi1_ob is constant (1)"
+            }
+          ],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "os_level",
+          "type": "integer",
+          "label": "Oversold",
+          "default": -40,
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "exclusive_min": true,
+          "integer": true,
+          "narrowing": [
+            {
+              "rule": "exclusive_min",
+              "source": "degeneracy_probe",
+              "evidence": "at os_level = -100: smi1_os is constant (0)"
+            }
+          ],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "tf1",
+          "type": "enum",
+          "label": "SMI +1 Timeframe",
+          "default": "1h",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "tf2",
+          "type": "enum",
+          "label": "SMI +2 Timeframe",
+          "default": "4h",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "tf3",
+          "type": "enum",
+          "label": "SMI +3 Timeframe",
+          "default": "daily",
+          "options": [
+            "5m",
+            "15m",
+            "1h",
+            "4h",
+            "daily"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        }
+      ],
+      "start_params": {
+        "k_length": 10,
+        "d_length": 3,
+        "smi_ema_length": 3,
+        "ob_level": 40,
+        "os_level": -40,
+        "tf1": "1h",
+        "tf2": "4h",
+        "tf3": "daily"
+      },
+      "default_offered": true,
+      "hidden_params": [],
+      "fixed_params": [],
+      "outputs": [
+        {
+          "key": "smi1",
+          "label": "SMI +1",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reset",
+            "at": "BBCA@545x0.5",
+            "decay": 0,
+            "end": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "with_output": "smi2",
+              "labels": {
+                "gt": "smi1 above smi2",
+                "lt": "smi1 below smi2"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smi2",
+              "labels": {
+                "crosses_above": "smi1 crosses above smi2",
+                "crosses_below": "smi1 crosses below smi2"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi1_ema",
+          "label": "SMI +1 EMA",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reset",
+            "at": "crash@437",
+            "decay": 0,
+            "end": 28.3
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi2",
+          "label": "SMI +2",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reset",
+            "at": "recovery@67",
+            "decay": null,
+            "end": 10.8
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "with_output": "smi3",
+              "labels": {
+                "gt": "smi2 above smi3",
+                "lt": "smi2 below smi3"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smi3",
+              "labels": {
+                "crosses_above": "smi2 crosses above smi3",
+                "crosses_below": "smi2 crosses below smi3"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi2_ema",
+          "label": "SMI +2 EMA",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reset",
+            "at": "sideways@363",
+            "decay": null,
+            "end": 11.4
+          },
+          "first_valid_bar": 1,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi3",
+          "label": "SMI +3",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "no_decay",
+            "at": "uptrend@30",
+            "decay": null,
+            "end": 8.06
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi3_ema",
+          "label": "SMI +3 EMA",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "no_decay",
+            "at": "crash@252",
+            "decay": null,
+            "end": 2.27
+          },
+          "first_valid_bar": 2,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi1_ob",
+          "label": "SMI +1 Overbought",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi1_os",
+          "label": "SMI +1 Oversold",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi1_out",
+          "label": "SMI +1 OB or OS",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi2_ob",
+          "label": "SMI +2 Overbought",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "uptrend@770"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +2 Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi2_os",
+          "label": "SMI +2 Oversold",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +2 Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi2_out",
+          "label": "SMI +2 OB or OS",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +2 OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi3_ob",
+          "label": "SMI +3 Overbought",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "uptrend@363"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +3 Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi3_os",
+          "label": "SMI +3 Oversold",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +3 Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smi3_out",
+          "label": "SMI +3 OB or OS",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +3 OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "both_ob",
+          "label": "Both SMI Overbought",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@104"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Both SMI Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "both_os",
+          "label": "Both SMI Oversold",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Both SMI Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "both_out",
+          "label": "Both SMI OB or OS",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Both SMI OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "all_ob",
+          "label": "All 3 SMI Overbought",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@363"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "All 3 SMI Overbought"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "all_os",
+          "label": "All 3 SMI Oversold",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "All 3 SMI Oversold"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "all_out",
+          "label": "All 3 SMI OB or OS",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "All 3 SMI OB or OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "x12_ob",
+          "label": "SMI +1 cross SMI +2 ABOVE OB",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@992"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 ABOVE OB on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 ABOVE OB"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "x12_ob_up",
+          "label": "SMI +1 cross SMI +2 ABOVE OB (up)",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "uptrend@770"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 ABOVE OB (up) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 ABOVE OB (up)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "x12_ob_down",
+          "label": "SMI +1 cross SMI +2 ABOVE OB (down)",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@992"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 ABOVE OB (down) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 ABOVE OB (down)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "x12_os",
+          "label": "SMI +1 cross SMI +2 BELOW OS",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@400"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 BELOW OS on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 BELOW OS"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "x12_os_up",
+          "label": "SMI +1 cross SMI +2 BELOW OS (up)",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@400"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 BELOW OS (up) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 BELOW OS (up)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "x12_os_down",
+          "label": "SMI +1 cross SMI +2 BELOW OS (down)",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@400"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "O",
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "tf1": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf2": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "tf3": {
+              "5m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "15m": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "1h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "4h": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ],
+              "daily": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "SMI +1 cross SMI +2 BELOW OS (down) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "SMI +1 cross SMI +2 BELOW OS (down)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        }
+      ],
+      "history_class": "recursive",
+      "cost_class": "O(N·n)",
+      "description": "The SMI of three timeframes at once (1h, 4h and daily by default), each as of the bar's close, against Overbought and Oversold.",
+      "overlay": {
+        "shape": "osc",
+        "synonyms": [
+          "Alpha SMI Multitimeframe",
+          "SMI MTF",
+          "multi timeframe SMI",
+          "stochastic momentum index",
+          "Nic SMI V4"
+        ],
+        "default_test": {
+          "form": "event_value",
+          "output": "x12_os_up",
           "op": "crosses_above",
           "value": 0.5,
           "within": 5

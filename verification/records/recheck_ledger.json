@@ -25152,6 +25152,34 @@
    "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4)"
   },
   {
+   "key": "feature/alpha-smi-mtf-I67",
+   "finding_id": "ALPHA-SMI-MTF-I67",
+   "title": "Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes)",
+   "errors": [
+    "M707",
+    "M708"
+   ],
+   "finding": "Check on the beta as the admin (lab stage): I67 draws three SMI lines and their EMAs (40 % opacity) in one pane on any chart, SMI +1 / +2 / +3 on 1h, 4h and daily by default (each 5m, 15m, 1h, 4h or daily), the Overbought / Oversold guides at their parameters (40, -40; a changed parameter moves its guide) with the red and green gradient fills of SMI +1 and +2 beyond them, the 0 guide; a higher timeframe is read on its last bar known by the chart bar's close (UD183 rule, the user's \"250 A\"), a lower one gives its last bar inside the chart bar (\"249 A\"); a timeframe the stock has no bars for leaves its line empty with \"No 5m bars for X\" in the legend; values match the Pine 'Nic - SMI V4 (Custom Timeframe)' on TradingView on the daily and 1h charts; the Screener and the Backtest offer the 20 alerts and their per-direction crosses with 'within N sessions', 'ever in N' and 'N in a row', a daily screen or run loads the intraday bars the parameters name and counts them in the plan's timeframe limit (\"251 A\"); a visitor and the live site see none of it.",
+   "fix_note": "lab/index.ts alphaSmiMtf, smiOfBars (M708); calc/mtf.ts; Terminal app/indicators.ts bars.mtf, guideParams and level fills (M707), data/live.ts frameRows; Backtest core registry reads_timeframe, Calc.withFrames, readFrames; backtest-worker validate and run; Screener validate, screener-worker run and snapshot; generator probeMtf; indRegistry.json I67, releases.json lab, screener-overlay.json I67, regenerated registries, tripwire records, Alpha pins",
+   "author_test": "vitest alpha_smi_mtf (7: the TradingView fixture tests/calc/tradingview/antm_smi_mtf_2026-12-14.json, the user's Pine on IDX:ANTM daily and 1h; UD249 A, UD250 A, a missing timeframe, causality); backtest-worker mtf_align (75 timeframe pairs equal to frames.ts), the look-ahead gate with the stand-in frames, conditions and intraday tests (320 of 321: the heap-limit test fails in this container, as on main); Screener history-class test on real prices; browser check verification/terminal_api/terminal_look/smi_mtf_check.mjs (bundles asked D, 1h, 4h, 5m; last values equal TradingView; the 5m legend; guides -40, 0, 40 and 60 after a change)",
+   "recheck_action": "Run the Pine 'Nic - SMI V4 (Custom Timeframe)' on TradingView on two other stocks on the daily, 4h and 1h charts and compare the three SMI and every alert bar by bar; screen and backtest a daily and an intraday definition with 'SMI +1 crosses SMI +2 below OS within 5' and check the timeframe limit of a plan; choose a timeframe a stock has no bars for; check a suspended stock; probe the public bundles and the live site for the id.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-SMI-MTF",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
+   "fix_commits": [
+    "810eb22e",
+    "0d5b8578",
+    "4e810c0c"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-SMI-MTF (the user's requests and answers of 2026-12-14, the plan, F0-F3 status)"
+  },
+  {
    "key": "errors/M702",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",

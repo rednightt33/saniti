@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
-  "base_commit": "01c011ad13b3f44445bc73b7deddb1d308e3befd",
-  "recorded_on": "e540b12d704a4f1e3bd8aaa299bc21c63227e1d1",
+  "base_commit": "80f1289aa064fa50284ada125e1541e1c2be8648",
+  "recorded_on": "3142fc51e6a48136513622494d444e7ba9631fd4",
   "recorded_at": "2026-12-14",
-  "engine_version": "8e25ba6672c939d5",
+  "engine_version": "82f8f72bdd851571",
   "base_engine_version": "c64d07733754a454",
-  "registry_version": "c9a5f81270c4b739",
-  "worker_tree": "bfdf001a99f231029c05331a06934de2e889cd51849e2ffffd59b84ed4ac8269",
+  "registry_version": "78e76eacafad4266",
+  "worker_tree": "31fa62bf8b23ca9e8e56e2d5614c2ad35dd376a620e824731ce35de78581fd77",
   "worker_files": 72,
   "exec": {
     "section": "EXEC-ALPHA-SMI-MTF",
-    "decision": "\"mulai kerjakan UD235 di branch\" and \"249 A 250 A 251 A 252 B once semua done Boleh push\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2: the Backtest reads the timeframes an indicator names); the registries of EXEC-ALPHA-STOCHASTIC: \"1-4 dan dulu ... UD236 - BOLEH\" and \"longgarkan\" (2026-12-14)"
+    "decision": "\"mulai kerjakan UD235 di branch\", \"249 A / 250 A / 251 A / 252 B once semua done / Boleh push\" and \"lanjut F3\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2-F3)"
   },
-  "note": "F2: build-registry.mjs carries reads_timeframe; validate.ts timeframesOf adds and counts the indicator timeframes (UD251 A); run.ts loads frames for a daily run; tests/mtf_align.test.ts (F0). Plus EXEC-ALPHA-STOCHASTIC engine.test.ts LEVEL_LINES"
+  "note": "F2 worker (build-registry reads_timeframe, validate timeframesOf, run frames for daily runs) and F3 tests: the look-ahead gate's stand-in frames from day 200, conditions.test.ts stand-in frames, two I67 daily-run tests in intraday.test.ts"
 }

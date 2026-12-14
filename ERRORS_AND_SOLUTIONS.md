@@ -8980,6 +8980,45 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M708 — Alpha SMI Multitimeframe: the SMI stayed 0 on bars that lost their high, low or close (found 2026-12-14 by the Screener generator's poison probe before the registry row was committed; fixed in the F3 commit of EXEC-ALPHA-SMI-MTF, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** `npm run registry` in `apps/edge-bff/screener` refused I67: the poison probe (a field of some bars set to
+  no value) found SMI values on bars without a high, low or close.
+- **Verified cause:** `smiOfBars` (`apps/edge-bff/terminal/src/lab/index.ts`) follows the Pine V4 form
+  `denominator != 0 ? ... : 0.0`; a bar without a high, low or close gave a 0 range and so an SMI of 0, a value made
+  from no data.
+- **Class:** a formula whose "no movement" branch gives a number (the Pine's `: 0.0`) where the input is missing rather
+  than flat; the generator's poison probe checks every registry formula for it.
+- **Solution:** `smiOfBars` gives no SMI on a bar whose high, low or close is not a finite number, and the SMI's EMA is
+  taken over those values; a flat bar (a real 0 range) keeps the Pine's 0.
+- **Status:** fixed on the branch before the row was committed, not deployed, tested by its author only (the generator's
+  poison probe, `alpha_smi_mtf.test.ts`).
+- **Lesson for new data:** a missing field is not a 0 range: a ported "else 0" applies to a flat bar only.
+
+### M707 — Alpha SMI Multitimeframe: the Overbought and Oversold lines were outputs whose presence followed the SMI's whole history (found 2026-12-14 by the Screener's history-class test on real prices before the row was committed; fixed in the F3 commit of EXEC-ALPHA-SMI-MTF, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** `apps/edge-bff/screener/tests/core/reach.test.mjs` ("every output the registry classes window reads no bar
+  before its window"): "I67.ob (Alpha SMI Multitimeframe, lab) is classed window, but on KOCI cut at bar 326 its value
+  still differs 49 bar(s) before its window" (and I67.os). Before that the look-ahead gate's coverage check had found the
+  two outputs never changing after its first cut (`apps/backtest-worker/tests/lookahead.test.ts`).
+- **Verified cause:** I67 put the OB and OS parameters on every bar where an SMI had a value. KOCI is flat at 50 from
+  before bar 326 to bar 374; the SMI's numerator EMA (the Pine V4 conditional form) is seeded only on bars that move, so
+  on the history cut at 326 the first SMI after the flat run (bar 374) has no value while the full history has one. The
+  generator's synthetic shapes hold no long flat run, so it classed the lines window.
+- **Class:** a parameter's level emitted as a data series (the Pine's `hline(input)`): its value says nothing a value
+  condition does not, it has no change for the look-ahead gate to cut at, and where it is drawn inherits another
+  output's history. I63's OB, OS and middle lines are emitted the same way; they pass both checks on these fixtures
+  (classed window from bar 97, present wherever WT1 is), and stay as they are.
+- **Solution:** the lines are guide levels of the Terminal, not outputs: the registry field `guideParams`
+  (`["ob_level", "os_level"]`) draws a guide at each named parameter's value beside the row's own guides, and a fill may
+  name `level` (a parameter) instead of `b` (`apps/edge-bff/terminal/src/app/indicators.ts`, `INDICATOR_BETA_TO_LIVE.md`
+  Part A). I67 has 27 outputs; the Screener and the Backtest compare an SMI with a value. The look-ahead gate's stand-in
+  intraday frames now start at day 200 (the intraday history is shorter than the daily one), so an intraday series'
+  start is cut too.
+- **Status:** fixed on the branch before the row was committed, not deployed, tested by its author only (the
+  history-class test, the look-ahead gate, the browser check).
+- **Lesson for new data:** a ported `hline(input)` is a guide of its parameter (`guideParams`), never an output.
+
 ### M704 — CI red on the session branch `8f716711` (screener-worker job): a line pointer of SCREENER_ONBOARDING.md after UD248 A added lines to the Screener generator (found 2026-12-14; fixed in `810eb22e`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** run 49282705268, job 151629363484 (`apps/screener-worker/tests/onboarding_pointers.test.ts`):
@@ -8998,6 +9037,10 @@ in its staleness check.
   Fixed in `77301e41` (276, 291-295, 411); the whole screener-worker suite run (177 of 179: the two heap-limit
   tests that fail in this container, as on main). Lesson kept for this session: after any edit of a file the guide
   cites (the Backtest core, the Screener core and generator), the screener-worker suite runs before the push.
+- **Caught before the push on 2026-12-14 (EXEC-ALPHA-SMI-MTF F3):** F3's lines in `apps/screener-worker/src/run.ts`,
+  `snapshot.ts`, `apps/edge-bff/screener/src/core/validate.ts` and the generator moved 21 pointers; the screener-worker
+  suite run before the push named them, and each was moved to its symbol's new line in the F3 commit (the lesson held:
+  no red CI run).
 - **Status:** fixed on the branch, not deployed, tested by its author only.
 
 ### M703 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9` and M701 until the merge of `main` `01c011ad`, both on 2026-12-14)

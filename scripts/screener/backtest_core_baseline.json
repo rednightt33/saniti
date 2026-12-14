@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "01c011ad13b3f44445bc73b7deddb1d308e3befd",
-  "recorded_on": "e540b12d704a4f1e3bd8aaa299bc21c63227e1d1",
+  "base_commit": "80f1289aa064fa50284ada125e1541e1c2be8648",
+  "recorded_on": "3142fc51e6a48136513622494d444e7ba9631fd4",
   "recorded_at": "2026-12-14",
-  "engine_version": "8e25ba6672c939d5",
+  "engine_version": "82f8f72bdd851571",
   "base_engine_version": "c64d07733754a454",
-  "registry_version": "c9a5f81270c4b739",
-  "core_tree": "3e565dab70aa64431389c200ce74d7d13c1d0a4d2e05254ad619040a8d113d73",
+  "registry_version": "78e76eacafad4266",
+  "core_tree": "b90283f9f66e2bfd918a264b823d07ec9ce6a90a32d8644ec16ae98c7023060b",
   "core_files": 22,
   "exec": {
     "section": "EXEC-ALPHA-SMI-MTF",
-    "decision": "\"mulai kerjakan UD235 di branch\" and \"249 A 250 A 251 A 252 B once semua done Boleh push\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2: the Backtest reads the timeframes an indicator names); the registries of EXEC-ALPHA-STOCHASTIC: \"1-4 dan dulu ... UD236 - BOLEH\" and \"longgarkan\" (2026-12-14)",
+    "decision": "\"mulai kerjakan UD235 di branch\" and \"249 A / 250 A / 251 A / 252 B once semua done / Boleh push\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2: the Backtest reads the timeframes an indicator names), \"lanjut F3\" (2026-12-14: the registries with I67); the registries of EXEC-ALPHA-STOCHASTIC: \"1-4 dan dulu ... UD236 - BOLEH\" and \"longgarkan\" (2026-12-14)",
     "date": "2026-12-14"
   },
-  "note": "F2: registry.ts reads_timeframe, readsTimeframes, indicatorTimeframes; conditions.ts Calc.withFrames (bars.mtf for formulas that read timeframes; CalcMeta.readFrames for a daily run); frames.ts Frames.ends; engine.ts tickerCalc builds readFrames for a daily run with frames. Plus EXEC-ALPHA-STOCHASTIC's regenerated backtest-registry.json and compare-lag.json"
+  "note": "F2 core (registry reads_timeframe, Calc.withFrames, readFrames, Frames.ends, engine daily frames) and the registries rebuilt with I67 (27 outputs, ERRORS M707)"
 }
