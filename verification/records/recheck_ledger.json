@@ -22423,6 +22423,31 @@
    "author_test": "test_price_mcap.py (14), test_price_mcap_db.py (6, local PostgreSQL 16), test_price_update.py, test_price_no_trade_db.py, telegram-monitor 59; migration DRYRUN e2cbf167 and APPLY dd78dad6 on dev with probes; M3 method on 7 stocks: median deviation 0.0 % from TradingView's quarter/year-end market cap",
    "recheck_action": "After the idx-price-cron deploy and the M3 write: read a daily run's market_step and Monitoring_Price_ALL row, compare 20 random stocks' market_cap with TradingView's quote and market_cap_basic_fq_h, run a recovery over a session that has a value, and an UPDATE of a market column on a scratch copy to see no Feature 01 queue row.",
    "evidence": "EXEC.md EXEC-MCAP; verification/mcap/M0.md; DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M1"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md register MC9",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "errors/M678",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI: tes layanan Python",
+   "finding_id": "M678",
+   "title": "idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only",
+   "finding": "ERRORS M678 symptom: apps/idx-price-cron test_*.py (price, no-trade, intraday, market cap) are named in no .github/workflows/*.yml; 13 apps folders with Python tests had no pytest step, and test_cdb_ci_coverage.py read package.json files only.",
+   "errors": [
+    "M678"
+   ],
+   "fix_commits": [
+    "59820057"
+   ],
+   "fix_note": ".github/workflows/backend-tests.yml job idx-price-cron; apps/edge-bff/tests/test_cdb_ci_coverage.py test_every_python_service_with_tests_is_run_by_a_workflow, PYTHON_UNRUN",
+   "author_test": "clean venv: 69 passed in apps/idx-price-cron with PostgreSQL 16; guard 6 passed, and failed naming apps/idx-price-cron with the job's working-directory changed (mutation)",
+   "recheck_action": "Read the backend-tests run of the push: job idx-price-cron green with its database tests not skipped; remove the job in a scratch branch and see the guard fail; add a test_x.py to a new apps folder and see it fail.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M678"
   }
  ]
 }
