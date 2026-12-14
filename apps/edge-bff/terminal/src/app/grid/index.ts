@@ -1,5 +1,7 @@
-/* EXEC-TERMINAL-MULTICHART: the multi-chart Terminal joins the page through app/labHooks.ts. This module is imported by
-   src/lab/index.ts only, so it is in the lab build alone (edge-bff serves that build to the admin on the beta). */
+/* EXEC-TERMINAL-MULTICHART: the multi-chart Terminal joins the page through app/labHooks.ts. This module is the alias
+   '@edge-lab-page' of the lab build only (vite.config.ts; the public build gets src/lab/none.ts), so it is in the lab
+   build alone, which edge-bff serves to the admin on the beta. It is not under src/lab: the workers import '@edge-lab'
+   (src/lab/index.ts) in Node for the lab formulas, and this page module must not reach them. */
 import './grid.css';
 import { labHooks } from '../labHooks';
 import type { Ctx } from '../context';

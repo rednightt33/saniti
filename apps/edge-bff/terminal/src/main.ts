@@ -8,6 +8,8 @@
 // 3f (CONTRACT.md 8 "Lab code"): the lab formulas, registered before anything reads the formula maps; nothing in the
 // public build (src/lab/none.ts), src/lab/index.ts in the lab build edge-bff serves only to the admin on the beta
 import '@edge-lab';
+// EXEC-TERMINAL-MULTICHART: the page's own lab code (the multi-chart Terminal), the lab build only; none in the public one
+import '@edge-lab-page';
 import './styles/terminal.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
