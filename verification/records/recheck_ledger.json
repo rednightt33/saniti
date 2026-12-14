@@ -22455,7 +22455,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
@@ -22480,7 +22480,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
@@ -22505,7 +22505,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
@@ -22530,7 +22530,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "area": "Terminal (EXEC-TERMINAL-MULTICHART fase 0)",
@@ -22555,7 +22555,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-MULTICHART",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "to_check",
    "from": "feature",
    "area": "Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta)",
@@ -22588,7 +22588,7 @@
     "52b2cd1b"
    ],
    "fix_note": "apps/edge-bff/terminal/src/app/broker.ts: invRender (the gestures call the current drawing), IZ.dates (the window carried by its dates), the default follows at once",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: two browser probes (Y drag + double-click; a zoom held across the whole-history answer, with and without the fix), vitest Terminal 1359, look_check11.mjs runs to its end with the inventory items",
    "status": "waiting",
    "open_row": "",
@@ -22611,7 +22611,7 @@
     "84e56444"
    ],
    "fix_note": "apps/edge-bff/shared/smooth-scatter.ts (new), shared/chart-zoom.ts (ease), terminal/src/app/fdMap.ts, broker.ts, popout.ts, broker_pnl/src/cards.ts, leaderboard/src/charts.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, xv.ts; look checks of the four pages read host.__drawn",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (fixtures): typecheck of terminal, sector, leaderboard, broker_pnl, overview; vitest terminal 1359, sector 161, leaderboard 97, broker_pnl 171, overview 28; edge-bff test_ui_consistency, test_3f_public_bundles, test_storage_registry 61; look checks read from the canvas: Leaderboard 44, Broker P&L 116, Sector check1 29, check2 30, check3 16, round2 17, select_hover 4, v11 17, windows 13, zoom_hover 5; look_check11.mjs PASS with its UD188 inventory item left out (it stops there on 76ab8c87 too, ERRORS M683)",
    "status": "to_check",
    "open_row": "",
@@ -22636,7 +22636,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M685 says (K1)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22661,7 +22661,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M685 says (K1)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22686,7 +22686,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M685 says (K1)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22711,7 +22711,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M686 says (K2)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22736,7 +22736,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M687 says (K3)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22761,7 +22761,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M687 says (K3)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22786,7 +22786,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M687 says (K3)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22811,7 +22811,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M687 says (K3)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22836,7 +22836,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22861,7 +22861,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22886,7 +22886,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22911,7 +22911,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22936,7 +22936,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22961,7 +22961,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -22986,7 +22986,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23011,7 +23011,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23036,7 +23036,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23061,7 +23061,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M688 says (K4)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23086,7 +23086,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23112,7 +23112,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23138,7 +23138,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11) ; 260 Tabs in each of the 22 windows: 0 focus losses (pmM 6, pmR 11, pmS 7 before)",
    "status": "waiting",
    "open_row": "",
@@ -23163,7 +23163,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23188,7 +23188,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23213,7 +23213,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M689 says (K5)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23238,7 +23238,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23263,7 +23263,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23288,7 +23288,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23313,7 +23313,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23338,7 +23338,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23363,7 +23363,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M690 says (K6)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23388,7 +23388,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23413,7 +23413,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23438,7 +23438,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23463,7 +23463,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23488,7 +23488,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23513,7 +23513,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M691 says (K7)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23539,7 +23539,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M692 says (K9)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23565,7 +23565,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M692 says (K9)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23590,7 +23590,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M693 says (K10)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23615,7 +23615,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M694 says (K11)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23640,7 +23640,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M694 says (K11)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23665,7 +23665,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M694 says (K11)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23690,7 +23690,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23715,7 +23715,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23740,7 +23740,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23765,7 +23765,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23790,7 +23790,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M695 says (K12)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23816,7 +23816,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11) ; re-measured at the production size (?perIndustry=35): Breadth chips 16-28 ms, Breadth table 16-26 ms, Advancers 14-20 ms",
    "status": "waiting",
    "open_row": "",
@@ -23842,7 +23842,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11) ; re-measured at the production size (?perIndustry=35): Breadth chips 16-28 ms, Breadth table 16-26 ms, Advancers 14-20 ms",
    "status": "waiting",
    "open_row": "",
@@ -23868,7 +23868,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23893,7 +23893,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23918,7 +23918,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M696 says (K13)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11) ; week-cell picks 48-108 ms against 53-122 ms for the code before the fixes (763bfacd), measured side by side",
    "status": "waiting",
    "open_row": "",
@@ -23943,7 +23943,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M697 says (K14)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23968,7 +23968,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M697 says (K14)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -23994,7 +23994,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M698 says (K15)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24020,7 +24020,7 @@
     "dd9652df"
    ],
    "fix_note": "as ERRORS M698 says (K15)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24045,7 +24045,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M698 says (K15)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24070,7 +24070,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M698 says (K15)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24095,7 +24095,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24120,7 +24120,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24145,7 +24145,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24170,7 +24170,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24195,7 +24195,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24220,7 +24220,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24245,7 +24245,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24270,7 +24270,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24295,7 +24295,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24320,7 +24320,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24345,7 +24345,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24370,7 +24370,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24395,7 +24395,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24420,7 +24420,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24445,7 +24445,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24470,7 +24470,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24495,7 +24495,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24520,7 +24520,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24545,7 +24545,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24570,7 +24570,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24595,7 +24595,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24620,7 +24620,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24645,7 +24645,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24670,7 +24670,7 @@
     "c54f8542"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24695,7 +24695,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24720,7 +24720,7 @@
     "d2802020"
    ],
    "fix_note": "as ERRORS M699 says (K16)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reproduced on the fixture, typecheck (sector, terminal, leaderboard, broker_pnl, overview), sector vitest 161, sector look checks (windows, check1-3, zoom_hover, round2, select_hover, v11)",
    "status": "waiting",
    "open_row": "",
@@ -24745,7 +24745,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: the window starts on the card's sort (seedSort) (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24770,7 +24770,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: the card's coloured sectors are compared (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24795,7 +24795,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: one pairOrder for card and window (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24820,7 +24820,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: Stretched pairs opens on the page's pair (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24845,7 +24845,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: the Breadth windows start on the card's main line (the market's all stocks too) and its compared lines (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24870,7 +24870,7 @@
     "8d6da210"
    ],
    "fix_note": "UD242 A: the card's count mode and the Advancers market row and note (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24895,7 +24895,7 @@
     "8d6da210"
    ],
    "fix_note": "UD243 A: a table window's chooser first on a phone (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24920,7 +24920,7 @@
     "8d6da210"
    ],
    "fix_note": "UD243 A: a table window's chooser first on a phone (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24945,7 +24945,7 @@
     "8d6da210"
    ],
    "fix_note": "UD244 A: a long press compares (ui.ts initLongPress) (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24971,7 +24971,7 @@
     "27600ed6"
    ],
    "fix_note": "UD245 A: one Tab stop per table (shared/table-rove.ts) on every EDGE page (the user's answer 2026-12-14: \"1A 2A 3A 4A\")",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: windows.mjs XW-7, XW-15, XW-16 and a browser probe of the cards' state carried (Sector x horizon sorted 3M, Cumulative return compares the 3 coloured sectors, Breadth vs price on IHSG (all) with 117 stocks, Breadth table \"3/9\", Advancers market row and note, Stretched pairs on the page's pair), vitest of all 11 pages, test_table_rove.py",
    "status": "waiting",
    "open_row": "",
@@ -24996,7 +24996,7 @@
     "8d6da210"
    ],
    "fix_note": "apps/edge-bff/sector/src/xv-br.ts: every row carries sn (the shown name)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: vitest sector 161; the Breadth table window seeded with the card's sort by sector",
    "status": "waiting",
    "open_row": "",

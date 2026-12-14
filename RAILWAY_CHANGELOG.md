@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `f2bfda5b`: EXEC-SMOOTH-SCATTER, ERRORS M683, the Sector Analysis check SECTOR-QA-20261214 (M684-M700) and the user's UD242-UD245; the live site unchanged
+
+- **The user's words (2026-12-14):** "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." then "Sync dulu to main
+  karna main sudah maju." (the deploy question named the beta's edge-bff only, the live site untouched).
+- **Before:** `main` `bae39177` (the beta's edge-bff `6ed0a8c9` SUCCESS on it); no deployment waiting or building; the
+  session branch merged `main` twice (`6ea0647b`, `bae39177`; this session's ERRORS and UD renumbered at each, M683-M700 and
+  UD242-UD245). Checks on the merged code: typecheck of the 11 pages, vitest of every page (Terminal 1,373, Screener 1,628,
+  Sector 161, the others whole), the look checks of Sector (8), Leaderboard (its K1 follows UD245 A), Broker P&L, Corporate
+  Actions, Overview, Radar and the Terminal's look_check11; CI not waited for (the user 2026-12-14: "Abaikan CI").
+- **Order:** **`main` `bae39177` → `f2bfda5b`** (fast-forward, 10:25 UTC): **`edge-bff` (the beta) `858351b4`** SUCCESS
+  10:25:51 UTC (rollback `6ed0a8c9`, commit `bae39177`). **telegram-monitor `9a5c5196`** started a build from the same push
+  (its watch path `/apps/telegram-monitor/**` is in the push's commits through this branch's merge of `main` `6ea0647b`, which
+  carries EXEC-MCAP's change it already ran since `f164af81`) and ended SKIPPED 10:26:32 UTC: it keeps its running deployment.
+  Every other service SKIPPED.
+- **What the beta shows:** the eight scatters on a canvas (EXEC-SMOOTH-SCATTER), the Broker inventory after a Y drag (M683),
+  the Sector Analysis fixes of the initial check, and UD242 A (a window opens on its card's state), UD243 A (a table window's
+  chooser first on a phone), UD244 A (a long press compares), UD245 A (one Tab stop per table on every EDGE page, the
+  Terminal's tables too).
+- **Rollback:** redeploy edge-bff `6ed0a8c9` (commit `bae39177`).
+
 ## 2026-12-14 — EXEC-MCAP M2: idx-price-cron and idx-price-recovery-cron store market cap and free float daily, telegram-monitor shows them; the beta on `f164af81` (no code change for it); the live site unchanged
 
 - **The user's words (2026-12-14 ±15:40 WIB):** "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data
