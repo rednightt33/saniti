@@ -22551,6 +22551,35 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
   "flag mana yang lebih mungkin berhasil" dicari dengan membandingkan flag yang berhasil DENGAN yang gagal (bukan hanya
   yang berhasil: ciri yang sama banyaknya di keduanya tidak berguna), dibanding pembanding acak p0, dan harus sepakat di
   dua periode lalu di set ujian akhir.
+- **User 2026-12-14, sesudah jawaban metode: "Yes, sudah benar."** = pembacaan CP17 sebagai opsi C dan penjelasan metode
+  dua tahap dikonfirmasi; go membangun "flag ketat" (pennant bersama putaran perbaikan flag saluran: batas flag/pennant
+  adalah satu ambang yang sama, "seberapa sejajar", yang menunggu jawaban galeri).
+- **Pola tambahan (user 2026-12-14): "Rally Base Rally (RBR) is one of the four core price-action patterns—alongside
+  Drop Base Rally (DBR), Rally Base Drop (RBD), and Drop Base Drop (DBD). Ini nanti terakhir saja setelah semua pattern
+  sudah fully covered."** Dicatat sebagai keluarga terakhir (sesudah 16 pola inti dan putaran verifikasi gabungannya):
+  RBR, DBR, RBD, DBD (dua kaki searah atau berlawanan dengan sebuah base di antaranya). Belum dirancang.
+- **Sidik jari tiang (user 2026-12-14: kecuraman naik/turun "60-70 derajat", panjang kenaikan, "apakah flagnya sama
+  dengan 1/2 tiang atau 1/3", dan "ADX-nya juga perlu dikalibrasi, dia pakai yang lengthnya berapa").**
+  `verification/chart_patterns/fingerprint_pole.py` (set latihan, 996 flag longgar, pembanding p0, dua periode):
+  - Sudah direkam sebelumnya: `pole_speed` (ATR per bar), `pole_atr`, `pole_pct`, `pole_bars`, `pole_efficiency`;
+    flag terhadap tiang: `rollback` (dalam), `width_to_pole` (lebar), `duration_ratio` (lama). Ditambahkan ke mesin
+    (`flag.ts`, tanpa menjadi gerbang): `pole_pct_per_bar`, `pole_angle_deg` (pole_speed sebagai sudut, konvensi 1 ATR
+    per bar = 45°; sudut di layar bergantung zoom chart), `pole_r2` (kelurusan), `adx7_pole_end`, `adx7_rise_over_pole`.
+  - Tiang mesin sekarang: median 15 bar, 6,0 ATR, 23% harga, 0,45 ATR per bar (1,7% per bar; sudut konvensi 24°, p90
+    44°). Tiang "60-70°" berarti ≥ 1,7 ATR per bar: di atas p90. Tiang mesin lebih panjang dan landai daripada yang
+    dimaksud user (kelas L1 analis: tiang lambat atau mulai terlalu awal).
+  - Kecuraman terhadap hasil: tidak ada hubungan stabil (kuartil tercuram +2 poin di atas p0; +3 / 0 per periode).
+  - Flag ÷ tiang, gerak 20 hari sesudah breakout di atas gerak biasa saham (ATR; 2018-21 / 2022-24): dalam flag 1/3-1/2
+    tiang +0,28 / +0,14, 1/4-1/3 +0,33 / +0,01, ≤ 1/4 +0,41 / −0,86, > 1/2 +0,53 / −0,48; lebar saluran ≤ 1/5 tiang −0,39 /
+    −1,03, 1/5-1/3 +0,38 / +0,23; lama flag 1-2× lama tiang +0,38 / +0,26, > 2× +0,43 / +0,34, < 1× tidak stabil. Dengan
+    ukuran target-sebelum-invalidation, flag yang dangkal/sempit/singkat konsisten di bawah p0 (dalam ≤ 1/4: 7% lawan
+    17%; lebar ≤ 1/5: 4% lawan 16%; lama ≤ 1/2: 14% lawan 21%; kedua periode). Eksploratif, n kecil di tepi (45-87).
+  - ADX per panjang (di ujung tiang): ADX tidak mengikuti kecuraman (korelasi peringkat dengan `pole_speed` −0,04
+    sampai +0,13 di semua panjang); ia mengikuti besar tiang dalam ATR (5: 0,56; 7: 0,64; 10: 0,65; 14: 0,58; 20: 0,45).
+    Kenaikan ADX selama tiang: 5: +11,0; 7: +7,4; 10: +3,5; 14: +1,9; 20: +0,5. Di atas median saham itu sendiri: 84%, 81%,
+    76%, 70%, 66% tiang. Dipilih panjang 7 untuk membaca tiang (ADX 14 hampir tidak bergerak selama tiang ±15 bar);
+    ADX 14 tetap direkam (sama dengan Terminal). Terhadap hasil: ADX tinggi = tiang besar = target jauh (korelasi dengan
+    p0 −0,2); tidak ada keunggulan stabil.
 - **Studi sidik jari flag (2026-12-14; user: "Bagaimana behavior atau fingerprint indikator-indikator ketika tiang
   tersebut terjadi? Apakah apa kita bisa menemukan cluster flag yang berhasil dan yang tidak berdasarkan
   indikator-indikator yang tadi sudah kita sepakati?").** `verification/chart_patterns/fingerprint_study.ts` (data per

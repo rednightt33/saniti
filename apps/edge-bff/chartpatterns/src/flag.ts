@@ -111,6 +111,14 @@ export const flag: Detector = {
     }
     for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
     const wick = (Math.min(v.op[l0.x], v.cl[l0.x]) - v.lo[l0.x]) + (v.hi[h1.x] - Math.max(v.op[h1.x], v.cl[h1.x]));
+    /* how straight the pole is: R squared of its closes against time (1 = a straight line) */
+    let r2: number | null = null;
+    if(poleBars >= 2){
+      const n = poleBars + 1; let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+      for(let x = l0.x; x <= h1.x; x++){ const k = x - l0.x, y = v.cl[x]; sx += k; sy += y; sxx += k * k; sxy += k * y; syy += y * y }
+      const vx = sxx - sx * sx / n, vy = syy - sy * sy / n, cov = sxy - sx * sy / n;
+      r2 = vx > 0 && vy > 0 ? cov * cov / (vx * vy) : null;
+    }
     return {
       pole_atr: P / atrRef, pole_pct: P / Math.abs(l0.p), pole_bars: poleBars, pole_efficiency: eff,
       consolidation_bars: ref - h1.x, duration_ratio: (ref - h1.x) / poleBars,
@@ -130,11 +138,17 @@ export const flag: Detector = {
       /* seen from the pole's side, as the %B figures are: RSI and the place in the 52-week range read 100 - x and 1 - x for
          a bearish flag. ADX is the formula's own (it is not symmetric under a mirror of the prices) */
       adx_pole_end: num(f.adx[h1.x]), rsi_pole_end: viewRsi(f, d, h1.x),
+      adx7_pole_end: num(f.adx7[h1.x]), adx7_rise_over_pole: num(f.adx7[h1.x]) !== null && num(f.adx7[l0.x]) !== null ? (f.adx7[h1.x] as number) - (f.adx7[l0.x] as number) : null,
       position_52w: position52w(f, d, v.cl[ref], ref),
       /* + converging, - diverging: `parallel` with its sign (the shape that tells a flag from a pennant or a wedge) */
       convergence: wRef > 0 && c.x4 >= 0 ? (mD - mU) * (c.x4 - h1.x) / wRef : null,
       last_low_age: c.x4 >= 0 ? ref - c.x4 : null, last_low_stood: c.x4 >= 0 ? (ref - c.x4 >= c.scale ? 1 : 0) : null,
       breakout_thrust_atr: confirmed && atrAtRef && ref >= 1 ? (v.cl[ref] - before) / atrAtRef : null,
+      /* steepness (the user 2026-12-14): a chart's angle in degrees depends on its zoom, so the pole's slope is kept in
+         units that do not: ATR per bar (pole_speed), percent per bar, and pole_speed as an angle on the convention that
+         one ATR per bar is 45 degrees. How far the flag stands against the pole is rollback (depth), width_to_pole
+         (width) and duration_ratio (time) above */
+      pole_pct_per_bar: P / Math.abs(l0.p) / poleBars, pole_angle_deg: Math.atan(P / atrRef / poleBars) * 180 / Math.PI, pole_r2: r2,
       pole_speed: P / atrRef / poleBars, pole_wick_share: wick / P, pole_prominence: prior > 0 ? P / prior : null,
       pole_skips: c.data.skips, pole_gap_share: gap / P, pole_still_bars: stillPole,
       upper_anchor_span_share: ref > h1.x ? (h3.x - h1.x) / (ref - h1.x) : null,

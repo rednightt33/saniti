@@ -41,6 +41,11 @@ for(const [ticker, list] of byTicker){
   let drift = 0, dn = 0;
   for(let x = 20; x + 20 < s.C.length && s.T[x + 20] < manifest.split.test_from; x++){ const w = num(atr[x]); if(w && w >= 0.002 * s.C[x]) { drift += (s.C[x + 20] - s.C[x]) / w; dn++ } }
   drift = dn ? drift / dn : 0;
+  /* ADX at several lengths (the user 2026-12-14: "ADX-nya juga perlu dikalibrasi, dia pakai yang lengthnya berapa") */
+  const ADX_N = [5, 7, 10, 14, 20];
+  const adxBy = ADX_N.map(n => F.adx(bars, { di_length: n, adx_smoothing: n }));
+  /* each length's usual level on this stock (its median over the training bars): what a pole's ADX is read against */
+  const adxMedian = adxBy.map(A => { const w = (A.adx as (number | null)[]).filter((x, i) => typeof x === 'number' && Number.isFinite(x) && s.T[i] < manifest.split.test_from) as number[]; w.sort((x, y) => x - y); return w.length ? w[w.length >> 1] : null });
   const vol20 = (x: number) => { let a = 0, k = 0; for(let i = Math.max(0, x - 20); i < x; i++) if(Number.isFinite(s.V[i])) { a += s.V[i]; k++ } return k ? a / k : null };
   for(const p of list){
     const d = p.dir as 1 | -1, l0 = p.anchors[0].index, h1 = p.anchors[1].index, t = p.times.confirmed as number, P = Math.abs(p.anchors[1].price - p.anchors[0].price);
@@ -62,6 +67,8 @@ for(const [ticker, list] of byTicker){
     const own = {
       volume_pole_to_before: (() => { const a = mean(l0 + 1, h1, x => Number.isFinite(s.V[x]) ? s.V[x] : null), b = vol20(l0); return a !== null && b ? a / b : null })(),
       rsi_pole_max: maxOf(l0, h1, ind.rsi), pctb_above_band_bars: (() => { let k = 0; for(let x = l0; x <= h1; x++){ const w = ind.pctb(x); if(w !== null && w > 1) k++ } return k })(),
+      ...Object.fromEntries(ADX_N.flatMap((n, k) => { const A = adxBy[k], e = num(A.adx[h1]), b0 = num(A.adx[l0]), pd = num(A.plus_di[h1]), md = num(A.minus_di[h1]);
+        return [[`adx${n}_pole_end`, e], [`adx${n}_rise_over_pole`, e !== null && b0 !== null ? e - b0 : null], [`di${n}_spread_pole_end`, pd !== null && md !== null ? d * (pd - md) : null], [`adx${n}_at_breakout`, num(A.adx[t])], [`adx${n}_stock_median`, adxMedian[k]]] })),
       pctb_at_breakout: ind.pctb(t), rsi_at_breakout: ind.rsi(t), adx_at_breakout: num(f.adx[t]),
       rsi_cons_min: maxOf(h1 + 1, t, x => { const w = ind.rsi(x); return w === null ? null : -w }) !== null ? -(maxOf(h1 + 1, t, x => { const w = ind.rsi(x); return w === null ? null : -w }) as number) : null,
       mfi_pole_end: mfi ? (() => { const w = num((mfi as any).mfi?.[h1]); return w === null ? null : d === 1 ? w : 100 - w })() : null,

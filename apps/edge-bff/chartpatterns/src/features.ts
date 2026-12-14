@@ -5,12 +5,15 @@
 import { F, type Bars } from '../../terminal/src/calc/indicators.ts';
 
 type S = (number | null)[];
-export interface Feats { pctb: S; bw: S; rvol: S; ema50: S; adx: S; rsi: S; bbU: S; bbL: S; kU: S; kL: S; atr: S;
+export interface Feats { pctb: S; bw: S; rvol: S; ema50: S; adx: S; adx7: S; rsi: S; bbU: S; bbL: S; kU: S; kL: S; atr: S;
   V: ArrayLike<number | null | undefined>; H: ArrayLike<number | null | undefined>; L: ArrayLike<number | null | undefined> }
 export function features(B: Bars, atr: S): Feats {
   const bb = F.bollinger(B, {}), kc = F.keltner(B, {});
   return { pctb: F.bollinger_pctb(B, {}).percent_b, bw: F.bollinger_width(B, {}).bandwidth, rvol: F.rvol(B, {}).rvol,
-    ema50: F.ema(B, { length: 50 }).ema, adx: F.adx(B, {}).adx, rsi: F.rsi(B, {}).rsi, bbU: bb.upper, bbL: bb.lower,
+    ema50: F.ema(B, { length: 50 }).ema, adx: F.adx(B, {}).adx,
+    /* the short ADX reads a pole (round 1's pole study: length 7 follows the pole's size best and moves while it forms;
+       length 14 hardly moves over a pole of some 15 bars) */
+    adx7: F.adx(B, { di_length: 7, adx_smoothing: 7 }).adx, rsi: F.rsi(B, {}).rsi, bbU: bb.upper, bbL: bb.lower,
     kU: kc.upper, kL: kc.lower, atr, V: B.V, H: B.H, L: B.L };
 }
 export const num = (v: unknown): number | null => typeof v === 'number' && Number.isFinite(v) ? v : null;
