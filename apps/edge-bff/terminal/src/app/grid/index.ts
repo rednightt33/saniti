@@ -17,6 +17,7 @@ labHooks.boot = () => {
   if (CELL) { cellBoot(); return }
   if (window.parent !== window && new URLSearchParams(location.search).has('cell')) return;   // never a grid inside a chart
   grid = startGrid();
+  labHooks.layoutGrid = grid.layout;                         // step 1.5: a saved layout holds the grid (app/layouts.ts)
 };
 labHooks.life = (ctx: Ctx) => {
   (window as any).__mcChart = { ctx };                      // the grid's bridge to this chart (sync, the toolbar's state)

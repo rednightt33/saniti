@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { ARRANGEMENTS, MAX_CHARTS, cellsOf, count, icon } from '../../src/app/grid/arrange';
 import { parseInterval, TF_LIST } from '../../src/app/grid/interval';
+import { arrangementOf, gridOf, openGrid } from '../../src/app/grid/layoutGrid';
+import { arrangement } from '../../src/app/grid/arrange';
 
 describe('arrangements', () => {
   it('13 of them, 1 to 4 charts, chart 1 at the top left of each', () => {
@@ -46,5 +48,47 @@ describe('Change interval', () => {
     expect(parseInterval('3d').tf).toBeUndefined();
     expect(parseInterval('x').tf).toBeUndefined();
     expect(parseInterval('')).toEqual({ hint:'' });
+  });
+});
+
+/* step 1.5: the grid's part of a saved layout (src/app/grid/layoutGrid.ts; the server's shape: apps/edge-bff/app/layouts.py
+   checked_grid, tests/test_layouts.py) */
+describe('the grid in a saved layout', () => {
+  const SYNC = { symbol:false, interval:true, crosshair:false, time:false, range:false };
+  const T = ['BBRI', 'BBCA', 'IHSG', 'FR0100'];
+  const state = (k: number) => ({ 'ml.tf':['D', '1h', '15m', 'W'][k] });
+  const of = (id: string, max = false) => gridOf({ a:arrangement(id)!, max, sync:SYNC, ticker:k => T[k], state });
+  it('every arrangement id starts with its number of charts (the server reads the number from it)', () => {
+    expect(ARRANGEMENTS.filter(a => !new RegExp(`^${count(a)}[a-z]{0,3}$`).test(a.id)).map(a => a.id)).toEqual([]);
+  });
+  it('one chart has no grid; more charts hold the arrangement, Maximise, the switches, every ticker and the settings of charts 2-4', () => {
+    expect(of('1')).toBeNull();
+    expect(of('3l', true)).toEqual({ v:1, a:'3l', max:true, sync:SYNC,
+      cells:{ '0':{ s:'BBRI' }, '1':{ s:'BBCA', state:{ 'ml.tf':'1h' } }, '2':{ s:'IHSG', state:{ 'ml.tf':'15m' } } } });
+  });
+  it('a ticker not known yet is left out, never sent as an empty text', () => {
+    const g = gridOf({ a:arrangement('2h')!, max:false, sync:SYNC, ticker:() => '', state });
+    expect(g!.cells).toEqual({ '0':{}, '1':{ state:{ 'ml.tf':'1h' } } });
+  });
+  it('opening a layout gives back what was saved', () => {
+    const o = openGrid(of('4q', true), { ...SYNC, interval:false });
+    expect({ a:o.a.id, max:o.max, sync:o.sync }).toEqual({ a:'4q', max:true, sync:SYNC });
+    expect(o.tickers).toEqual({ 0:'BBRI', 1:'BBCA', 2:'IHSG', 3:'FR0100' });
+    expect(o.states).toEqual({ 1:{ 'ml.tf':'1h' }, 2:{ 'ml.tf':'15m' }, 3:{ 'ml.tf':'W' } });
+  });
+  it('a layout of one chart opens as one chart with every switch off', () => {
+    const o = openGrid(null, { ...SYNC, crosshair:true });
+    expect({ a:o.a.id, max:o.max, sync:o.sync, tickers:o.tickers, states:o.states })
+      .toEqual({ a:'1', max:false, sync:{ symbol:false, interval:false, crosshair:false, time:false, range:false }, tickers:{}, states:{} });
+  });
+  it('a switch the layout does not hold is off, one this page does not know is dropped, a chart without settings opens with none', () => {
+    const o = openGrid({ v:1, a:'2v', sync:{ crosshair:true, drawings:true }, cells:{ '1':{ s:'bad ticker' } } }, SYNC);
+    expect(o.sync).toEqual({ symbol:false, interval:false, crosshair:true, time:false, range:false });
+    expect([o.tickers, o.states]).toEqual([{}, { 1:{} }]);
+  });
+  it('an arrangement this build does not know opens with as many charts, at most 4: no chart of the layout is dropped', () => {
+    const g = (a: string) => ({ v:1 as const, a, cells:{} });
+    expect([arrangementOf(g('3zz')), arrangementOf(g('2x')), arrangementOf(g('9z')), arrangementOf(g('x')), arrangementOf(null)].map(count)).toEqual([3, 2, 4, 1, 1]);
+    expect(arrangementOf(g('4t')).id).toBe('4t');
   });
 });

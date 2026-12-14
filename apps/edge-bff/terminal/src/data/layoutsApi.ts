@@ -7,7 +7,15 @@
 
 export interface LayoutMeta { layout_id: string; name: string; summary: string; favorite: boolean; revision: number;
   created_at: string; updated_at: string; opened_at: string }
-export interface Layout extends LayoutMeta { state: Record<string, string> }
+/** EXEC-TERMINAL-MULTICHART step 1.5: what a layout of a multi-chart Terminal holds beside chart 1's settings (`state`):
+    the arrangement (its id starts with the number of charts), Maximise, Sync across charts and, per chart ("0" = the main
+    chart), its ticker (UD235-3) and, for charts 2-4, its settings in the shape of `state`. edge-bff checks the shape and
+    the size (apps/edge-bff/app/layouts.py checked_grid); null = a layout of one chart. */
+export interface LayoutGrid { v: 1; a: string; max?: boolean; sync?: Record<string, boolean>;
+  cells: Record<string, { s?: string; state?: Record<string, string> }> }
+export interface Layout extends LayoutMeta { state: Record<string, string>; grid?: LayoutGrid | null }
+/** a save: without `grid` the stored grid stays as it is (the page of one chart); null makes it a layout of one chart */
+export interface LayoutBody { name: string; state: Record<string, string>; summary: string; revision?: number; grid?: LayoutGrid | null }
 
 import { accessText, edge, isAccessRefusal, readError, SessionError, type EdgeError } from '../../../shared/edge-session';
 
@@ -80,12 +88,12 @@ export const newLayoutId = () => 'lay_' + [...crypto.getRandomValues(new Uint8Ar
 export const layoutsApi = {
   list: () => call<{ layouts: LayoutMeta[]; limit: number }>('GET', ''),
   get: (id: string) => call<Layout>('GET', `/${id}`),
-  put: (id: string, body: { name: string; state: Record<string, string>; summary: string; revision?: number }) => call<Layout>('PUT', `/${id}`, body),
+  put: (id: string, body: LayoutBody) => call<Layout>('PUT', `/${id}`, body),
   mark: (id: string, body: { favorite?: boolean; opened?: true }) => call<LayoutMeta>('PATCH', `/${id}`, body),
   remove: (id: string) => call<void>('DELETE', `/${id}`),
   prime: () => { token().catch(() => {}) },
   /** QA round 3 (L2): a change still waiting for its autosave is sent as the page goes away (keepalive; no answer read) */
-  putOnLeave: (id: string, body: { name: string; state: Record<string, string>; summary: string; revision: number }) => {
+  putOnLeave: (id: string, body: LayoutBody & { revision: number }) => {
     const csrfNow = edge.current?.csrf;
     if (!csrfNow) return;
     try { fetch(`${BASE}/${id}`, { method:'PUT', keepalive:true, credentials:'same-origin', headers:{ 'x-csrf-token':csrfNow, 'content-type':'application/json' }, body:JSON.stringify(body) }) } catch { /* the page is leaving */ }

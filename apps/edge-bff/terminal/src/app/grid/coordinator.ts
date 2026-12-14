@@ -7,16 +7,22 @@
    selected chart framed in 2 px black and the toolbar acting on it; Sync across charts (Symbol, Interval, Crosshair,
    Time, Date range) working; Maximise (Alt+Enter); "Change interval" by typing (interval.ts); full screen kept (M679).
    Everything registered here outlives a build of the page (its own AbortSignal; app/life.ts ties only listeners
-   without one to a life); timers are timeouts and animation frames, which a life does not clear. */
+   without one to a life); timers are timeouts and animation frames, which a life does not clear.
+   Step 1.5: the grid is part of a saved layout (layoutGrid.ts; app/layouts.ts through labHooks.layoutGrid). */
 import { store } from '../context';
-import { followTab } from '../tab';
+import { followTab, symbolNow } from '../tab';
+import { applyState, snapshotOf } from '../layouts';
 import type { Ctx } from '../context';
+import type { LayoutGrid } from '../../data/layoutsApi';
+import type { LayoutGridHook } from '../labHooks';
+import { gridOf, openGrid } from './layoutGrid';
 import { ARRANGEMENTS, MAX_CHARTS, arrangement, cellsOf, count, icon, type Arrangement, type Cell } from './arrange';
 import { cellSpace } from './cell';
 import { intervalBox, opensInterval, TF_LIST } from './interval';
 
 const STATE_KEY = 'ml.grid';
 const NEW_TF = ['', '1h', '15m', 'W'];                       // a new chart: the main chart's ticker on another timeframe
+const GESTURE_MS = 1500;                                     // a change this soon after the user's pointer or key is the user's (app/layouts.ts)
 const TFL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
 type Sync = { symbol: boolean; interval: boolean; crosshair: boolean; time: boolean; range: boolean };
 interface GridState { a: string; active: number; max: boolean; sync: Sync; cells: Record<number, { s: string }> }
@@ -36,6 +42,7 @@ export function startGrid() {
     frames:[] as Frame[], cellRects:{} as Record<number, Cell>, G:null as null | { x: number; y: number; w: number; h: number; dw: number }, key:'', driver:0,
     main:null as Ctx | null };
   const keep = () => store.set(STATE_KEY, JSON.stringify({ a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells }));
+  let gestureAt = 0;                                         // the user's last pointer or key in any chart (the layout's "changed by the user")
   const phone = () => matchMedia('(max-width: 720px)').matches;
   const arr = () => phone() ? ARRANGEMENTS[0] : S.a;
 
@@ -86,10 +93,10 @@ export function startGrid() {
       const s = new URLSearchParams(w.location.search).get('s');      // a ticker chosen in the chart (app/search.ts) reloads it with its own `s`
       if (s && s !== S.cells[k]?.s) { S.cells[k] = { s }; keep() }
       on(d, 'pointermove', e => { if (empty(e.target)) { if (!modal[k]) release(k) } else only(k) }, true);
-      on(d, 'pointerdown', e => { if (empty(e.target)) { setTimeout(() => { if (!popupOpen(d)) release(k) }, 0); return } select(k); S.driver = k }, true);
+      on(d, 'pointerdown', e => { gestureAt = Date.now(); if (empty(e.target)) { setTimeout(() => { if (!popupOpen(d)) release(k) }, 0); return } select(k); S.driver = k }, true);
       on(d, 'click', () => setTimeout(() => { if (modal[k] && !popupOpen(d)) release(k); mirror() }, 60), true);
       on(w, 'wheel', () => { S.driver = k }, true);
-      on(w, 'keydown', e => { key(e); if (e.key === 'Escape') setTimeout(() => { if (!popupOpen(d)) release(k) }, 0) }, true);
+      on(w, 'keydown', e => { key(e); toPage(e); if (e.key === 'Escape') setTimeout(() => { if (!popupOpen(d)) release(k) }, 0) }, true);
       S.key = ''; size();
     });
     return S.frames[k] = fr;
@@ -138,7 +145,7 @@ export function startGrid() {
     for (const fr of S.frames) { if (!fr || fr.f.style.display === 'none' || (fr.f.style.pointerEvents !== 'auto' && !modal[fr.k])) continue;
       try { if (popupOpen(fr.f.contentDocument!)) { up = true; break } } catch { /* loading */ } }
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);
-    if (S.active) mirror(); labels(); watch(); hook();
+    if (S.active) mirror(); labels(); watch(); hook(); layoutTick();
     setTimeout(tick, 250) };
   setTimeout(tick, 250);
   /* the pointer over another chart's cell: its frame takes it (and gives it back over its empty area) */
@@ -163,7 +170,7 @@ export function startGrid() {
     const tf = tfOf(0); document.querySelectorAll<HTMLElement>('#timeframeGroup button').forEach(b => { const onIt = b.dataset.timeframe === tf; b.classList.toggle('active', onIt); b.setAttribute('aria-pressed', String(onIt)) });
     for (const g of ['styleGroup', 'modeGroup']) document.querySelectorAll<HTMLElement>(`#${g} button`).forEach(b => b.classList.toggle('active', g === 'styleGroup' ? b.dataset.style === (store.get('ml.chart.style') || 'candle') : b.dataset.mode === (store.get('ml.chart.mode') || 'price'))) };
   function select(k: number) { if (S.active === k) return; const was = S.active; S.active = k; S.key = ''; keep(); if (k) mirror(); else if (was) unmirror() }
-  on(document, 'pointerdown', e => { if ((e.target as HTMLElement).closest?.('.chart-wrap')) { select(0); S.driver = 0 } }, true);
+  on(document, 'pointerdown', e => { gestureAt = Date.now(); if ((e.target as HTMLElement).closest?.('.chart-wrap')) { select(0); S.driver = 0 } }, true);
   on(document, 'wheel', e => { if ((e.target as HTMLElement).closest?.('.chart-wrap')) S.driver = 0 }, true);
   let passMain = false;                                    // a click the grid itself sends to the main chart's buttons
   const FWD = '#timeframeGroup button, #styleGroup button, #modeGroup button, #indBtn, #evBtn, #toggleAddPanel, #symbolPill, #symSearch';
@@ -256,6 +263,7 @@ export function startGrid() {
   const ivl = intervalBox({ signal:ctl.signal, apply:tf => { if (tfOf(S.active) !== tf) setTf(S.active, tf) },
     where:() => { const c = S.cellRects[S.active] || { x:0, y:0, w:S.G?.w || 600, h:S.G?.h || 400 }; return { x:(S.G?.x || 0) + c.x, y:(S.G?.y || 0) + c.y, w:c.w, h:c.h } } });
   function key(e: KeyboardEvent) {
+    gestureAt = Date.now();
     if (opensInterval(e) && !ivl.isOpen()) { e.preventDefault(); e.stopPropagation(); ivl.open(e.key); return }
     if (e.altKey && e.key === 'Enter' && count(arr()) > 1) { e.preventDefault(); S.max = !S.max; S.key = ''; keep(); if (!menu.hidden) renderMenu() }
     if (e.key === 'Escape') close();
@@ -299,9 +307,52 @@ export function startGrid() {
     if (m && count(S.a) > 1) { S.max = !S.max; S.key = ''; keep(); renderMenu() } });
   on(document, 'click', e => { if (!menu.hidden && !menu.contains(e.target as Node) && !btn?.contains(e.target as Node)) close() });
 
+  /* the Layout menu's keys are the main page's (a chart frame has no Layout menu): Ctrl/Cmd+S saves the layout, "." opens
+     the list, also with the focus in chart 2-4 (there Ctrl+S would open the browser's own Save dialog) */
+  function toPage(e: KeyboardEvent) {
+    const save = (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's', t = e.target as HTMLElement | null;
+    const list = e.key === '.' && !e.ctrlKey && !e.metaKey && !e.altKey && !(t && (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable || t.closest?.('[role=dialog]')));
+    if (!save && !list) return;
+    e.preventDefault(); e.stopPropagation();
+    document.body?.dispatchEvent(new KeyboardEvent('keydown', { key:e.key, ctrlKey:e.ctrlKey, metaKey:e.metaKey, bubbles:true, cancelable:true }));
+  }
+
+  /* ---- the grid in a saved layout (step 1.5; layoutGrid.ts). A chart's ticker is the one asked for (S.cells, the main
+     chart's own), so a chart still loading its new ticker already counts; its settings are what it stored (`mc.<k>.`).
+     Whatever changes it (the picker, a switch, Maximise, a ticker, a setting written by a chart frame) is noticed by
+     comparing, every tick, what a layout would hold with what it held: no list of causes to keep complete. ---- */
+  const cellGet = (k: number) => (key: string) => { try { return localStorage.getItem(cellSpace(k) + key) } catch { return null } };
+  const layoutGet = (): LayoutGrid | null => gridOf({ a:S.a, max:S.max, sync:S.sync,
+    ticker:k => k ? S.cells[k]?.s || symOf(k) || S.main?.SYMBOL || '' : S.main?.SYMBOL || symbolNow(() => store.get('ml.symbol')) || '',
+    state:k => snapshotOf(cellGet(k)) });
+  let heard: ((byUser: boolean) => void) | null = null, held: string | null = null;
+  function layoutTick() {
+    if (!heard) return;
+    const now = JSON.stringify(layoutGet()); if (now === held) return;
+    const first = held === null; held = now;                 // the first look after a build of the page is no change by the user
+    try { heard(!first && Date.now() - gestureAt < GESTURE_MS) } catch (e) { console.error('Terminal grid: layout', e) }
+  }
+  /** a layout is being opened (the page reloads next): its grid, its tickers and the settings of charts 2-4 become the page's */
+  function layoutOpen(g: LayoutGrid | null) {
+    const o = openGrid(g, S.sync);
+    S.a = o.a; S.max = o.max; S.active = 0; S.sync = o.sync as Sync;
+    for (let k = 1; k < count(o.a); k++) {
+      if (o.tickers[k]) S.cells[k] = { s:o.tickers[k] };
+      if (o.states[k]) applyState(o.states[k], (key, v) => { try { localStorage.setItem(cellSpace(k) + key, v) } catch { /* storage off: the chart keeps its own */ } },
+        key => { try { localStorage.removeItem(cellSpace(k) + key) } catch { /* storage off */ } });
+    }
+    if (o.tickers[0]) { store.set('ml.symbol', o.tickers[0]); followTab(o.tickers[0]) }
+    keep(); held = null;
+  }
+  const layout: LayoutGridHook = {
+    get:layoutGet, apply:layoutOpen,
+    ready:() => !!S.main && shown().every(k => !!ctxOf(k)),
+    watch:fn => { heard = fn; held = null },
+  };
+
   return {
     /** after every build of the main page: its chart, its toolbar button, its label */
     life(ctx: Ctx) { S.main = ctx; ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook() },
-    state:S, ctxOf, tfOf, symOf, select, setTf, open, close,
+    state:S, ctxOf, tfOf, symOf, select, setTf, open, close, layout,
   };
 }

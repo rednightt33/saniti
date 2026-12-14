@@ -1,7 +1,7 @@
 /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06): what a chart layout holds, and that every stored setting of the page is placed
    on one side (part of a layout, or listed as not part of one) */
 import { describe, expect, it } from 'vitest';
-import { LAYOUT_KEYS, NOT_LAYOUT, applyState, canonical, snapshotOf, summaryOf } from '../../src/app/layouts';
+import { LAYOUT_KEYS, NOT_LAYOUT, applyState, canonical, chartsOf, gridCanonical, snapshotOf, summaryOf } from '../../src/app/layouts';
 
 const SOURCES = import.meta.glob('../../src/**/*.ts', { query:'?raw', import:'default', eager:true }) as Record<string, string>;
 
@@ -36,5 +36,20 @@ describe('layout settings', () => {
     expect(summaryOf({})).toBe('D · 0 indicators');
     expect(summaryOf({ 'ml.tf':'1h', 'ml.ind.v1':'[{"def":"a"}]' })).toBe('1H · 1 indicator');
     expect(summaryOf({ 'ml.tf':'W', 'ml.ind.v1':'not json' })).toBe('W · 0 indicators');
+  });
+  /* EXEC-TERMINAL-MULTICHART step 1.5: a layout's grid */
+  it('the summary of a multi-chart layout starts with its number of charts', () => {
+    const grid = { v:1 as const, a:'4q', cells:{} };
+    expect(summaryOf({ 'ml.tf':'D', 'ml.ind.v1':'[{"def":"a"},{"def":"b"}]' }, grid)).toBe('4 charts · D · 2 indicators');
+    expect(summaryOf({}, null)).toBe('D · 0 indicators');
+    expect([chartsOf(grid), chartsOf({ ...grid, a:'2v' }), chartsOf(null), chartsOf(undefined), chartsOf({ ...grid, a:'x' })]).toEqual([4, 2, 1, 1, 1]);
+  });
+  it('the unsaved-changes check of the grid ignores key order at every depth; one chart is the empty text', () => {
+    const a = { v:1 as const, a:'2h', max:false, sync:{ symbol:false, interval:true }, cells:{ '0':{ s:'BBRI' }, '1':{ s:'BBCA', state:{ 'ml.tf':'1h', 'ml.ind.v1':'[]' } } } };
+    const b = { cells:{ '1':{ state:{ 'ml.ind.v1':'[]', 'ml.tf':'1h' }, s:'BBCA' }, '0':{ s:'BBRI' } }, sync:{ interval:true, symbol:false }, max:false, a:'2h', v:1 as const };
+    expect(gridCanonical(a)).toBe(gridCanonical(b));
+    expect(gridCanonical({ ...a, cells:{ ...a.cells, '1':{ s:'TLKM', state:a.cells['1'].state } } })).not.toBe(gridCanonical(a));
+    expect(gridCanonical({ ...a, max:true })).not.toBe(gridCanonical(a));
+    expect([gridCanonical(null), gridCanonical(undefined)]).toEqual(['', '']);
   });
 });

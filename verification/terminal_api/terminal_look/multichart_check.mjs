@@ -9,6 +9,10 @@
      - the toolbar acts on the selected chart: a timeframe button, Indicators (an SMA lands in that chart only);
      - "Change interval": typing 15 then Enter switches the selected chart; 30 is said not available;
      - Sync: Interval follows a change; Crosshair, Date range follow the chart moved;
+     - step 1.5, the grid in a saved layout (the stand-in's /api/v1/terminal/layouts): Save layout keeps the arrangement,
+       the switches, every chart's ticker and the settings of charts 2-4; a change of the arrangement or of a chart 2-4
+       is saved by Autosave; Ctrl+S in a chart frame saves the layout; a new layout is one chart; opening the layout
+       brings back its charts with their tickers and settings (chart 1's too), without an unsaved change or a save;
      - Maximise (Alt+Enter) and full screen (M679) stay after a reload; no page error in any frame.
    Usage: node multichart_check.mjs OUT DATA   (DATA as the other look checks: px_/ix_/bk_ files of BBRI and IHSG) */
 import { createRequire } from 'node:module';
@@ -57,7 +61,7 @@ function bars(t, seed) {
   out.push({ tf:'D', t, b:D0, o:d.o, h:d.h, l:d.l, c:d.c, v:d.v, st:'live', seq:seq++, p:Date.parse(px.at(-1)[0] + 'T02:00:00Z') / 1000, e:CLOSE });
   return out;
 }
-const { origin, close, live:LIVE } = await serve(DATA, 'BBRI');
+const { origin, close, live:LIVE, layouts:LAYOUTS } = await serve(DATA, 'BBRI');
 LIVE.on = true; LIVE.bars = [...bars('BBRI', 7), ...bars('IHSG', 11)];
 /* it keeps moving: the newest bar of each series steps every 2 seconds */
 const mover = setInterval(() => { const out = []; for (const b of LIVE.bars) if (b.st === 'live') { const step = b.t === 'IHSG' ? .25 : tick(b.c); const c = Math.max(step, b.c + step * (Math.random() < .5 ? -1 : 1));
@@ -152,6 +156,54 @@ const m1 = await p.evaluate(() => { const r = document.querySelector('#chart').g
 await p.mouse.move(m1.x, m1.y); await p.mouse.wheel(0, 400); await p.waitForTimeout(800);
 const after = await p.evaluate(() => [...document.querySelectorAll('.mc-frame')].map(f => JSON.stringify(f.contentWindow.__mcChart.ctx.chart.timeScale().getVisibleRange())));
 check('Sync Date range: zooming chart 1 moves the others', after.some((a, i) => a !== before[i]), { before, after });
+
+/* ---- step 1.5: the grid in a saved layout ---- */
+const stored = name => [...LAYOUTS.rows.values()].find(r => r.name === name);
+const layMenu = async () => { await toBar(); await p.click('#layoutBtn'); await p.waitForTimeout(350) };
+const nameDlg = async name => { await p.fill('.lay-dlg .lay-in', name); await p.keyboard.press('Enter'); await p.waitForTimeout(900) };
+const lay = () => p.evaluate(() => ({ name:window.marketLabLayouts.active()?.name || null, dirty:window.marketLabLayouts.dirty(), btn:document.querySelector('#layoutBtn .lay-name')?.textContent }));
+const puts = () => LAYOUTS.calls.filter(c => c.startsWith('PUT')).length;
+const inds = v => { try { return JSON.parse(v || '[]').length } catch { return -1 } };
+await layMenu(); await p.click('.lay-menu [data-act="save"]'); await nameDlg('Four');
+const g4 = structuredClone(stored('Four') || {}), c4 = g4.grid?.cells || {};
+check('Save layout keeps the grid: 4q, the switches, every chart\'s ticker, the settings of charts 2-4 (chart 1\'s are the layout\'s state)',
+  g4.grid?.v === 1 && g4.grid.a === '4q' && Object.keys(c4).join() === '0,1,2,3' && Object.values(c4).every(c => c.s === 'BBRI') && !c4[0].state
+  && c4[1].state['ml.tf'] === '15m' && inds(c4[1].state['ml.ind.v1']) === 1 && inds(c4[2].state['ml.ind.v1']) === 0 && inds(g4.state['ml.ind.v1']) === 0
+  && g4.grid.sync.range === true && g4.grid.sync.crosshair === true && g4.grid.sync.interval === false && g4.grid.max === false
+  && g4.summary.startsWith('4 charts · '), { summary:g4.summary, grid:g4.grid && { ...g4.grid, cells:Object.fromEntries(Object.entries(c4).map(([k, c]) => [k, { s:c.s, keys:c.state && Object.keys(c.state).sort() }])) }, lay:await lay() });
+/* Autosave: the arrangement, then a setting of chart 2 changed from the toolbar (a write of the chart frame) */
+await openMenu(); await p.click('.mc-lay[data-a="2v"]'); await p.keyboard.press('Escape'); await ready(); await p.waitForTimeout(2800);
+const g2 = structuredClone(stored('Four'));
+check('Autosave saves a change of the arrangement (2v: two charts)', g2.revision === 2 && g2.grid.a === '2v' && Object.keys(g2.grid.cells).join() === '0,1' && g2.summary.startsWith('2 charts · ') && !(await lay()).dirty,
+  { revision:g2.revision, a:g2.grid.a, cells:Object.keys(g2.grid.cells), summary:g2.summary, lay:await lay() });
+const c2v = await cell(1);
+await p.mouse.move(c2v.x, c2v.y); await p.mouse.move(c2v.x + 4, c2v.y); await p.mouse.click(c2v.x + 4, c2v.y); await p.waitForTimeout(400);
+await toBar(); await p.click('#timeframeGroup button[data-timeframe="1h"]'); await p.waitForTimeout(4500);
+const g1h = structuredClone(stored('Four'));
+check('Autosave saves a setting of chart 2 changed from the toolbar (its timeframe 1H)', g1h.revision === 3 && g1h.grid.cells[1].state['ml.tf'] === '1h' && inds(g1h.grid.cells[1].state['ml.ind.v1']) === 1 && !(await lay()).dirty,
+  { revision:g1h.revision, tf:g1h.grid.cells[1].state['ml.tf'], lay:await lay(), S:await S() });
+/* Ctrl+S with the focus in chart 2: the layout's own save (nothing to save now), never the browser's dialog */
+await p.mouse.move(c2v.x, c2v.y); await p.mouse.click(c2v.x, c2v.y); await p.keyboard.press('Control+s'); await p.waitForTimeout(500);
+const toast = await p.evaluate(() => { const t = document.querySelector('.lay-toast'); return t.classList.contains('show') ? t.textContent : '' });
+check('Ctrl+S in a chart frame reaches the Layout menu\'s save', /already saved/.test(toast), toast);
+/* a new layout is one empty chart; the first one keeps its grid on the server */
+await layMenu(); await p.click('.lay-menu [data-act="new"]'); await nameDlg('Blank');
+await p.waitForFunction(() => window.__mcChart?.ctx?.chart && document.querySelector('#mcGridBtn') && window.marketLabLayouts?.active()?.name === 'Blank', null, { timeout:60000 }); await p.waitForTimeout(4500);
+const blank = { S:await S(), grid:stored('Blank')?.grid, kept:stored('Four').grid.a, lay:await lay(), gridNow:await p.evaluate(() => window.marketLabLayouts.grid()) };
+check('Create new layout opens one chart (no grid); the other layout keeps its two charts', blank.S.frames.length === 0 && blank.grid === null && blank.kept === '2v' && blank.gridNow === null && !blank.lay.dirty, blank);
+/* the layout as another device saved it: chart 1 on IHSG; opening it brings back both charts, tickers and settings */
+stored('Four').grid.cells[0].s = 'IHSG';
+const putsBefore = puts();
+await layMenu(); await p.click(`.lay-menu [data-open="${stored('Four').layout_id}"]`);
+await p.waitForFunction(() => window.__mcChart?.ctx?.SYMBOL === 'IHSG' && document.querySelector('#mcGridBtn') && window.marketLabLayouts?.active()?.name === 'Four', null, { timeout:60000 });
+await ready(); await p.waitForTimeout(6000);
+const opened = { S:await S(), lay:await lay(), puts:puts() - putsBefore, a:await p.evaluate(() => JSON.parse(localStorage.getItem('ml.grid')).a),
+  sma:await p.evaluate(() => ({ cell:[...document.querySelectorAll('.mc-frame')].find(f => f.style.display !== 'none').contentDocument.querySelector('.chart-legend').textContent.includes('SMA'), main:document.querySelector('.chart-legend').textContent.includes('SMA') })),
+  sync:await p.evaluate(() => JSON.parse(localStorage.getItem('ml.grid')).sync) };
+check('opening the layout brings back its charts: chart 1 on its ticker, chart 2 on 1H with its SMA, the switches; nothing unsaved, nothing saved again',
+  opened.S.main === 'IHSG 15m' && opened.S.frames.join() === 'BBRI 1h' && opened.a === '2v' && opened.sma.cell && !opened.sma.main && opened.sync.range === true && opened.sync.crosshair === true
+  && !opened.lay.dirty && opened.puts === 0, opened);
+await p.screenshot({ path:join(OUT, 'layout_opened.png') });
 
 /* ---- Maximise and full screen after a reload ---- */
 await p.mouse.click(m1.x, m1.y); await p.keyboard.press('Alt+Enter'); await p.waitForTimeout(500); await toBar(); await p.click('#fullBtn'); await p.waitForTimeout(500);

@@ -3,7 +3,7 @@
    Terminal's ticker is the tab's own, so choosing a ticker in one tab never changes the chart of another tab. Without `s`
    (the Terminal opened alone, the fixture) the ticker is ml.symbol, as before. A choice still writes ml.symbol: it is the
    account's last ticker, the one a new Terminal tab opens on. Nothing here changes the look of the page. */
-const TICKER = /^[A-Z0-9]{1,12}$/;
+export const TICKER = /^[A-Z0-9]{1,12}$/;
 
 /** the tab's own ticker (`s` of the page's address), or null outside a workspace tab or for a value that is no ticker */
 export function tabSymbol(search: string = location.search): string | null {
