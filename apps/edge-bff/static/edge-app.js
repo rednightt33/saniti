@@ -570,6 +570,21 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
 
 /* EXEC-OVERVIEW QA (user 2026-11-15: "1B"): the pages of the left menu, for a phone, where that menu is hidden. The same
    list and rule (nav, navShown); closes on a choice, a tap outside or Escape; arrows move between the pages */
+/* ERRORS M611 (UD208, the user 2026-12-14: "Selidiki"): a shell overlay (a dialog such as the lock box, a menu) can be
+   open while the focus or the pointer is still in a page: every page runs in a same-origin frame (the Terminal's
+   multi-chart frames inside its own), and a key or a click there never reaches the top document. Measured: the lock box
+   opened from the Terminal had the focus still in the frame in 5 of 30 opens when it showed, and Escape typed there
+   left it open. An overlay listens through onAllDocuments: the top document and every same-origin frame document,
+   nested ones too, again when a frame loads a new document while the overlay is open. Returns the function that
+   removes every listener. */
+function onAllDocuments(type, handler) {
+ const docs = new Set(), frames = new Set();
+ const reload = e => { try { add(e.currentTarget.contentDocument); } catch { /* another origin */ } };
+ const watch = f => { if (!frames.has(f)) { frames.add(f); f.addEventListener("load", reload); } try { add(f.contentDocument); } catch { /* another origin */ } };
+ const add = doc => { if (!doc || docs.has(doc)) return; docs.add(doc); doc.addEventListener(type, handler); for (const f of doc.querySelectorAll("iframe")) watch(f); };
+ add(document);
+ return () => { for (const d of docs) d.removeEventListener(type, handler); for (const f of frames) f.removeEventListener("load", reload); docs.clear(); frames.clear(); };
+}
 function PagesMenu({ route, go, close, trigger }) {
  const view = currentView, menu = (view.refs.menu ??= { current: null });
  onLifecycle(view, "dismiss", () => {
@@ -581,9 +596,9 @@ function PagesMenu({ route, go, close, trigger }) {
      if (!items.length) return;
      e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
    };
-   document.addEventListener("pointerdown", outside); document.addEventListener("keydown", key);
+   const off = [onAllDocuments("pointerdown", outside), onAllDocuments("keydown", key)];   // ERRORS M611: a page's frame too
    requestAnimationFrame(() => (menu.current?.querySelector('[aria-current="page"]') || menu.current?.querySelector("button"))?.focus());
-   return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", key); };
+   return () => off.forEach(f => f());
  }, []);
  return element("div", { ref: menu, className: "pages-menu", role: "menu", "aria-label": EdgeLabels.shell.pagesMenu },
    nav.filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
@@ -597,9 +612,9 @@ function AccountMenu({signOut,close,trigger,openSettings,openSecurity,openAdmin}
  onLifecycle(view,"dismiss",()=>{
    const outside=e=>{if(!menu.current?.contains(e.target)&&!trigger.current?.contains(e.target))close(false);};
    const key=e=>{if(e.key==="Escape"){e.preventDefault();close();}};
-   document.addEventListener("pointerdown",outside);document.addEventListener("keydown",key);
+   const off=[onAllDocuments("pointerdown",outside),onAllDocuments("keydown",key)];   // ERRORS M611: a page's frame too
    requestAnimationFrame(()=>menu.current?.querySelector("button")?.focus());
-   return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",key);};
+   return()=>off.forEach(f=>f());
  },[]);
  return element("div",{ref:menu,className:"account-menu",role:"menu"},
    // EXEC-UI-1015C (phone): settings left the phone header and opens here
@@ -619,7 +634,11 @@ function DialogShell({ title, description, close, children, className = "", retu
         closeRef.current();
         return;
     } if (e.key !== "Tab" || !dialog.current)
-        return; const focusable = Array.from(dialog.current.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')); if (!focusable.length) {
+        return; if (e.target?.ownerDocument && e.target.ownerDocument !== document) {   // ERRORS M611: Tab in a page's frame
+        e.preventDefault();
+        (dialog.current.querySelector("[data-dialog-initial-focus]") ?? dialog.current).focus();
+        return;
+    } const focusable = Array.from(dialog.current.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')); if (!focusable.length) {
         e.preventDefault();
         dialog.current.focus();
         return;
@@ -630,7 +649,7 @@ function DialogShell({ title, description, close, children, className = "", retu
     else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
         first.focus();
-    } }; document.addEventListener("keydown", onKey); requestAnimationFrame(() => { const initial = dialog.current?.querySelector("[data-dialog-initial-focus]"); (initial ?? dialog.current)?.focus(); }); return () => { document.removeEventListener("keydown", onKey); requestAnimationFrame(() => { (returnFocusRef?.current ?? previousFocus)?.focus(); }); }; }, []);
+    } }; const offKey = onAllDocuments("keydown", onKey); requestAnimationFrame(() => { const initial = dialog.current?.querySelector("[data-dialog-initial-focus]"); (initial ?? dialog.current)?.focus(); }); return () => { offKey(); requestAnimationFrame(() => { (returnFocusRef?.current ?? previousFocus)?.focus(); }); }; }, []);
     return element("div", { className: "dialog-backdrop", onMouseDown: e => { if (e.target === e.currentTarget)
             close(); } },
         element("div", { className: `dialog ${className}`, role: "dialog", "aria-modal": "true", "aria-labelledby": "dialog-title", "aria-describedby": "dialog-description", tabIndex: -1, ref: dialog },
@@ -1905,8 +1924,8 @@ function EdgeModelSelector(){
   onLifecycle(view,"outside",()=>{
     if(!open)return;
     const close=event=>{if(event.type==="keydown"?event.key==="Escape":!anchor.current?.contains(event.target))setOpen(false);};
-    document.addEventListener("mousedown",close);document.addEventListener("keydown",close);
-    return ()=>{document.removeEventListener("mousedown",close);document.removeEventListener("keydown",close);};
+    const off=[onAllDocuments("mousedown",close),onAllDocuments("keydown",close)];   // ERRORS M611: a page's frame too
+    return ()=>off.forEach(f=>f());
   },[open]);
   const data=edgeModels.data;
   if(!data){

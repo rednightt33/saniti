@@ -83,6 +83,36 @@ def test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window(liv
             browser.close()
 
 
+def test_the_lock_box_closes_on_escape_and_keeps_tab_while_the_focus_is_in_the_terminal_frame(live_site):
+    """ERRORS M611 (UD208, the user 2026-12-14: "Selidiki"): the lock box opens in the shell while the click was in the
+    Terminal's frame, and the focus moves into the box one frame later (DialogShell, requestAnimationFrame); measured,
+    in 5 of 30 opens the focus was still in the frame when the box showed, and Escape typed there left it open (the test
+    above then waited 10 s for it to close). The shell listens on every same-origin frame document (onAllDocuments): here
+    the focus is put back into the frame on purpose, then Tab brings it into the box and Escape closes it."""
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=live_site.terminal.browser_args())
+        try:
+            page = browser_context(browser).new_page()
+            page.goto(live_site.origin + '/terminal')
+            frame = terminal_frame(page)
+            lock = frame.locator('#flowLock')
+            lock.wait_for(timeout=15000)
+            in_box = "() => !!document.activeElement?.closest?.('[role=dialog]')"
+            for key in ('Tab', 'Escape'):
+                lock.click()
+                page.get_by_role('dialog').wait_for(timeout=10000)
+                page.wait_for_function(in_box, timeout=5000)                 # the box took the focus
+                frame.locator('#evBtn').focus()                              # back into the Terminal's frame
+                assert not page.evaluate(in_box)
+                page.keyboard.press(key)
+                if key == 'Tab':
+                    page.wait_for_function(in_box, timeout=5000)             # Tab in the frame: the focus is in the box
+                    page.keyboard.press('Escape')
+                page.get_by_role('dialog').wait_for(state='detached', timeout=5000)
+        finally:
+            browser.close()
+
+
 def test_a_locked_intraday_timeframe_opens_the_lock_box_not_a_not_published_note(live_site):
     with playwright.sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=live_site.terminal.browser_args())
