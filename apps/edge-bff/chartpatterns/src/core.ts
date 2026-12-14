@@ -58,8 +58,9 @@ export interface Detector {
   /** New candidates from one scale's swing view (highs and lows in turn, view kinds), called at the bar its newest
       point, a view high, became known. A draft's static checks have all passed; a refusal names its rule. */
   propose(env: Env, v: View, sw: Pivot[], t: number): (Draft | { refused: string; anchors: number[] })[];
-  /** the breakout line at bar x (view price) */
-  line(c: Cand, x: number): number;
+  /** the breakout line at bar x (view price). A line that follows the bars (a tight flag's) reads the view, and only
+      bars before x */
+  line(c: Cand, x: number, v: View): number;
   /** the rules that read the running last low, at bar u */
   gates(env: Env, c: Cand, v: View, u: number): Check[];
   /** before the breakout: the reason the candidate is over at bar u (a rule that cannot recover), or null */
@@ -132,7 +133,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       else if(u - (c.confirmedAt as number) >= config.maxOutcomeBars) end(c, u, 'expired', 'no outcome in time', isLive);
       return;
     }
-    const line = det.line(c, u), buffer = config.breakoutBufferAtr * (num(atr[u]) ?? 0), isPrice = c.d * line > 0;
+    const line = det.line(c, u, v), buffer = config.breakoutBufferAtr * (num(atr[u]) ?? 0), isPrice = c.d * line > 0;
     if(isPrice) c.lineAt = u;
     const expired = det.over(env, c, v, u);
     if(expired && expired.how === 'expired') return end(c, u, c.reported ? 'expired' : 'dead', expired.reason, isLive);
@@ -224,7 +225,7 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
   const d = c.d, real = (p: number) => d * p, last = env.n - 1;
   const ref = c.confirmedAt ?? (c.outcomeAt ?? last);                    // the bar the levels and the fingerprint are read at
   const confirmed = c.confirmedAt !== null, now = confirmed ? { M: c.M, I: c.I } : det.measure(c, ref);
-  const B = confirmed ? c.B : det.line(c, Math.min(ref, c.lineAt)), I = now.I;   // an ended pattern's line is read where it last was a price
+  const B = confirmed ? c.B : det.line(c, Math.min(ref, c.lineAt), v), I = now.I;   // an ended pattern's line is read where it last was a price
   const target = confirmed ? c.T : B + env.config.targetK * now.M, hasTarget = d * target > 0;
   const hk = (k: 'H' | 'L'): 'H' | 'L' => d === 1 ? k : k === 'H' ? 'L' : 'H';
   const anchors: Anchor[] = c.pts.map(p => ({ role: p.role, index: p.x, key: env.key(p.x), price: real(p.p), kind: hk(p.kind), knownAt: p.knownAt, provisional: false }));

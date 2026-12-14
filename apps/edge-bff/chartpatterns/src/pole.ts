@@ -1,0 +1,88 @@
+/* EXEC-CHART-PATTERNS: the pole, shared by every pattern that starts with one (flag.ts: the channel flag; tightflag.ts:
+   the tight flag; later the pennant). One search for its start and one set of figures, so that a pole means the same
+   thing in each. Written for the side that breaks UP (core.ts mirrors). */
+import { check, type Cand, type Env, type Point, type View } from './core.ts';
+import { maxOver, mean, num, position52w, ratio, squeeze, viewPctb, viewRsi, type Feats } from './features.ts';
+import type { Pivot } from './pivots.ts';
+import type { Check } from './types.ts';
+
+export interface Pole { l0: Pivot; h1: Pivot; P: number; poleBars: number; atrRef: number; eff: number; skips: number; checks: Check[] }
+/** The pole that ends at the swing high `sw[hi]`: it starts at the swing low before it, or further back over at most
+    maxPoleSkips shallow pauses of the same scale (a pause is shallow up to maxPolePause of the pole so far). Its three
+    checks (height in ATR, bars, efficiency) are returned, passed or not. */
+export function findPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { refused: string; l0: Pivot } {
+  const { config, atr } = env, h1 = sw[hi];
+  let s = hi - 1;
+  for(let k = 0; k < config.maxPoleSkips && s - 2 >= 0; k++){             // skip shallow pauses of the pole
+    const lower = sw[s - 2], pauseHigh = sw[s - 1];
+    if(!(lower.price < sw[s].price && pauseHigh.price < h1.price)) break;
+    if(pauseHigh.price - sw[s].price > config.maxPolePause * (h1.price - lower.price)) break;
+    if(h1.index - lower.index > config.maxPoleBars) break;
+    s -= 2;
+  }
+  const l0 = sw[s], P = h1.price - l0.price, poleBars = h1.index - l0.index, a = num(atr[l0.index]);
+  if(!(P > 0) || poleBars < 1) return { refused: 'no pole', l0 };
+  if(a === null || !(a > 0)) return { refused: 'ATR not ready at the pole start', l0 };
+  let path = 0;
+  for(let x = l0.index + 1; x <= h1.index; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
+  const eff = path > 0 ? Math.abs(v.cl[h1.index] - v.cl[l0.index]) / path : 0;
+  return { l0, h1, P, poleBars, atrRef: a, eff, skips: (hi - 1 - s) / 2, checks: [
+    check('pole_atr', P / a, '>=', config.minPoleAtr), check('pole_bars', poleBars, '<=', config.maxPoleBars), check('pole_efficiency', eff, '>=', config.minPoleEff)] };
+}
+
+/** The figures of a pole and of what follows it up to `ref` (the breakout bar, or the last bar read): the pole itself,
+    how far the consolidation stands against it, and the indicators around both. `low` is the consolidation's lowest
+    low so far. Each reads bars up to `ref` only; recorded, gating nothing. */
+export function poleFingerprint(c: Cand, v: View, f: Feats, ref: number, l0: Point, h1: Point, low: number | null): Record<string, number | null> {
+  const d = c.d, { P, poleBars, atrRef, eff } = c.data, confirmed = c.confirmedAt !== null, atrAtRef = num(f.atr[ref]);
+  const volPole = mean(l0.x + 1, h1.x, f.V), volCons = mean(h1.x + 1, Math.max(h1.x + 1, ref - (confirmed ? 1 : 0)), f.V);
+  const half = Math.floor((ref - h1.x) / 2);
+  const e50 = num(f.ema50[l0.x]), e50b = l0.x >= 10 ? num(f.ema50[l0.x - 10]) : null, rng = v.hi[ref] - v.lo[ref];
+  let prior = 0, gap = 0, stillPole = 0, before = -Infinity;
+  for(let a = Math.max(0, l0.x - 60); a + poleBars <= l0.x - 1; a++){     // the largest move of the pole's length in the 60 bars before it
+    let hi = -Infinity, lo = Infinity;
+    for(let x = a; x <= a + poleBars; x++){ if(v.hi[x] > hi) hi = v.hi[x]; if(v.lo[x] < lo) lo = v.lo[x] }
+    if(hi - lo > prior) prior = hi - lo;
+  }
+  for(let x = l0.x; x <= h1.x; x++){
+    if(v.hi[x] === v.lo[x]) stillPole++;
+    if(x > l0.x) gap = Math.max(gap, Math.abs(v.op[x] - v.cl[x - 1]));
+  }
+  for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
+  const wick = (Math.min(v.op[l0.x], v.cl[l0.x]) - v.lo[l0.x]) + (v.hi[h1.x] - Math.max(v.op[h1.x], v.cl[h1.x]));
+  /* how straight the pole is: R squared of its closes against time (1 = a straight line) */
+  let r2: number | null = null;
+  if(poleBars >= 2){
+    const n = poleBars + 1; let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+    for(let x = l0.x; x <= h1.x; x++){ const k = x - l0.x, y = v.cl[x]; sx += k; sy += y; sxx += k * k; sxy += k * y; syy += y * y }
+    const vx = sxx - sx * sx / n, vy = syy - sy * sy / n, cov = sxy - sx * sy / n;
+    r2 = vx > 0 && vy > 0 ? cov * cov / (vx * vy) : null;
+  }
+  return {
+    pole_atr: P / atrRef, pole_pct: P / Math.abs(l0.p), pole_bars: poleBars, pole_efficiency: eff,
+    /* steepness (the user 2026-12-14): a chart's angle in degrees depends on its zoom, so the pole's slope is kept in
+       units that do not: ATR per bar (pole_speed), percent per bar, and pole_speed as an angle on the convention that
+       one ATR per bar is 45 degrees */
+    pole_speed: P / atrRef / poleBars, pole_pct_per_bar: P / Math.abs(l0.p) / poleBars, pole_angle_deg: Math.atan(P / atrRef / poleBars) * 180 / Math.PI, pole_r2: r2,
+    pole_wick_share: wick / P, pole_prominence: prior > 0 ? P / prior : null, pole_skips: c.data.skips, pole_gap_share: gap / P, pole_still_bars: stillPole,
+    /* the consolidation against the pole: its length, and how much of the pole it gives back */
+    consolidation_bars: ref - h1.x, duration_ratio: (ref - h1.x) / poleBars, rollback: low === null ? null : (h1.p - low) / P,
+    bb_pctb_pole_max: maxOver(l0.x, h1.x, x => viewPctb(f, d, x)), bb_pctb_pole_end: viewPctb(f, d, h1.x),
+    bb_width_ratio: ratio(num(f.bw[ref]), num(f.bw[h1.x])), squeeze_at_ref: squeeze(f, ref),
+    volume_consolidation_to_pole: ratio(volCons, volPole),
+    volume_late_to_early: half >= 1 ? ratio(mean(h1.x + half + 1, ref - (confirmed ? 1 : 0), f.V), mean(h1.x + 1, h1.x + half, f.V)) : null,
+    rvol_at_ref: num(f.rvol[ref]), close_location_at_ref: rng > 0 ? (v.cl[ref] - v.lo[ref]) / rng : null,
+    gap_atr_at_ref: ref > 0 && atrAtRef ? (v.op[ref] - v.cl[ref - 1]) / atrAtRef : null,
+    breakout_distance_atr: confirmed && atrAtRef ? (v.cl[ref] - c.B) / atrAtRef : null,
+    breakout_thrust_atr: confirmed && atrAtRef && ref >= 1 ? (v.cl[ref] - before) / atrAtRef : null,
+    trend_vs_ema50_atr: e50 !== null ? d * ((d * l0.p) - e50) / atrRef : null,
+    ema50_slope_atr: e50 !== null && e50b !== null ? d * (e50 - e50b) / atrRef : null,
+    /* seen from the pole's side, as the %B figures are: RSI and the place in the 52-week range read 100 - x and 1 - x for
+       a bearish pattern. ADX is the formula's own (it is not symmetric under a mirror of the prices); the short one
+       (length 7) is the one that moves while a pole forms */
+    adx_pole_end: num(f.adx[h1.x]), rsi_pole_end: viewRsi(f, d, h1.x),
+    adx7_pole_end: num(f.adx7[h1.x]), adx7_rise_over_pole: num(f.adx7[h1.x]) !== null && num(f.adx7[l0.x]) !== null ? (f.adx7[h1.x] as number) - (f.adx7[l0.x] as number) : null,
+    position_52w: position52w(f, d, v.cl[ref], ref),
+    last_low_age: c.x4 >= 0 ? ref - c.x4 : null, last_low_stood: c.x4 >= 0 ? (ref - c.x4 >= c.scale ? 1 : 0) : null,
+  };
+}

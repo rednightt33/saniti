@@ -10,6 +10,8 @@ engine that changes every round must not move the version of the live Backtest a
 |---|---|
 | `src/core.ts` | the shared causal replay and life cycle (forming, awaiting, confirmed, reached / failed / expired / ambiguous), the mirror view, duplicates, the result |
 | `src/flag.ts` | Bullish Flag, Bearish Flag |
+| `src/tightflag.ts` | Bullish / Bearish Tight Flag: a pole and one pullback, the breakout line fitted to the pullback's highs |
+| `src/pole.ts` | the pole shared by the flags: the search for its start and its fingerprint (steepness, straightness, ADX 7 and 14, the consolidation against it) |
 | `src/reversal.ts` | Double Bottom / Top, Triple Bottom / Top, Inverse Head and Shoulders / Head and Shoulders |
 | `src/consolidation.ts` | Triangle (ascending, descending, symmetrical), Rectangle, Falling Wedge, Rising Wedge: two lines through swing points, five-point and four-point forms; a shape that breaks either way has an `_up` and a `_down` type |
 | `src/cup.ts` | Cup and Handle, Inverted Cup and Handle: two lips at one level, the lowest low between them, a handle |
@@ -19,7 +21,7 @@ engine that changes every round must not move the version of the live Backtest a
 | `src/causal.ts` | `knownBy`: what a scan fixes by bar t, the one definition the causality checks compare |
 | `src/engine.ts` | entry points: `scanPatterns`, `patternSignals` (the Screener's and the Backtest's view) |
 | `src/types.ts` | the result contract (EXEC.md "Output mesin") |
-| `tests/engine.test.ts`, `tests/reversal.test.ts`, `tests/consolidation.test.ts`, `tests/cup.test.ts` | formula tests on synthetic series, the mirror tests, the causality probe and its mutation self-test |
+| `tests/engine.test.ts`, `tests/reversal.test.ts`, `tests/consolidation.test.ts`, `tests/cup.test.ts`, `tests/tightflag.test.ts` | formula tests on synthetic series, the mirror tests, the causality probe and its mutation self-test |
 
 A new family is one file: a `Detector` (core.ts) written for the side that breaks up; the core runs it on the mirrored
 view for the other side, and gives it the timing, the stages, the levels' freezing and the causality checks.

@@ -4,7 +4,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Bars } from '../../terminal/src/calc/indicators.ts';
-import { FLAG_V0, FLAG_V0_LOOSE, Swings, configHash, configProblems, flagSignals, highPivotAt, lowPivotAt, knownBy, scanFlags, type FlagConfig, type ScanResult } from '../src/index.ts';
+import { FLAG_V0 as ALL_V0, FLAG_V0_LOOSE as ALL_LOOSE, Swings, configHash, configProblems, flagSignals, highPivotAt, lowPivotAt, knownBy, scanFlags, type FlagConfig, type ScanResult } from '../src/index.ts';
+/* this file tests the core and the channel flag: its fixtures are read with the flag family alone (a channel flag's
+   first pullback is also a tight flag, tests/tightflag.test.ts); the causality probes on random walks run every family */
+const FLAG_V0: FlagConfig = { ...ALL_V0, families: ['flag'] }, FLAG_V0_LOOSE: FlagConfig = { ...ALL_LOOSE, families: ['flag'] };
 
 function rng(seed: number) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
@@ -193,7 +196,7 @@ function probe(engine: Engine, B: Raw, config: FlagConfig): { cuts: number; bad:
 
 test('causality: a scan of the bars up to t gives exactly what the full scan fixes by t (every field of a confirmed pattern)', () => {
   let confirmed = 0, cuts = 0, multiScale = 0; const types = new Set<string>(), outcomes = new Set<string>();
-  for(const seed of [11, 23, 37, 58]) for(const config of [FLAG_V0, FLAG_V0_LOOSE]){
+  for(const seed of [11, 23, 37, 58]) for(const config of [ALL_V0, ALL_LOOSE]){
     const r = probe(scanFlags, wander(seed, 900), config);
     assert.equal(r.full.health.status, 'ok');
     assert.deepEqual(r.bad, [], `seed ${seed} ${config.profile}: cuts that differ`);
@@ -237,7 +240,7 @@ test('a candidate that already forms when its last pivot becomes known is announ
   assert.deepEqual(at59.map(x => [x.id, x.stage]), [[p.id, 'forming']], 'listed in the inventory at bar 59');
   /* on the wandering series: every pattern's first event is on its firstSeen bar */
   for(const seed of [11, 37]){
-    const w = scanFlags(wander(seed, 900), FLAG_V0_LOOSE);
+    const w = scanFlags(wander(seed, 900), ALL_LOOSE);
     for(const q of w.patterns){ const e = w.events.find(x => x.id === q.id)!; assert.equal(e.t, q.times.firstSeen); assert.ok(e.type === 'seen' || e.type === 'confirmed') }
   }
 });
@@ -267,7 +270,7 @@ test('no level at or below zero leaves the detector, before the breakout or afte
   for(const seed of [11, 23, 37, 58, 71]){
     const up = wander(seed, 900), top = Math.max(...up.H);
     for(const B of [up, mirror(up, top + 25)]){                         // the mirror puts the lows of the series near zero
-      const r = scanFlags(B, FLAG_V0_LOOSE);
+      const r = scanFlags(B, ALL_LOOSE);
       for(const p of r.patterns){ patterns++; if(p.dir === -1) bearish++; if(p.levels.target === null) { none++; assert.equal(p.flags.noTarget, true); assert.equal(p.dir, -1) }
         for(const k of ['breakout', 'target', 'invalidation'] as const) assert.ok(p.levels[k] === null ? k === 'target' : (p.levels[k] as number) > 0 && Number.isFinite(p.levels[k]), `${p.id} ${p.stage} ${k} ${p.levels[k]}`) }
     }
@@ -277,7 +280,7 @@ test('no level at or below zero leaves the detector, before the breakout or afte
 
 test('an ended pattern has no provisional anchor (review R14)', () => {
   let ended = 0;
-  for(const seed of [11, 23]) for(const p of scanFlags(wander(seed, 900), FLAG_V0_LOOSE).patterns)
+  for(const seed of [11, 23]) for(const p of scanFlags(wander(seed, 900), ALL_LOOSE).patterns)
     if(p.stage === 'failed' || p.stage === 'expired' || p.times.confirmed !== null) { ended++; assert.ok(p.anchors.every(a => !a.provisional), p.id) }
   assert.ok(ended > 10);
 });
@@ -298,5 +301,5 @@ test('determinism: the same bars and profile give the same result', () => {
 test('diagnostics: refused candidates keep their reason, bounded', () => {
   const r = scanFlags(wander(5, 600), { ...FLAG_V0, diagnostics: true, maxRejections: 50 });
   assert.ok(r.rejections.length > 0 && r.rejections.length <= 50);
-  assert.ok(r.rejections.every(x => typeof x.reason === 'string' && /^(flag|reversal|consolidation|cup): /.test(x.reason) && x.anchors.length >= 2));
+  assert.ok(r.rejections.every(x => typeof x.reason === 'string' && /^(flag|tight_flag|reversal|consolidation|cup): /.test(x.reason) && x.anchors.length >= 2));
 });

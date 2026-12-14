@@ -22580,6 +22580,33 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     76%, 70%, 66% tiang. Dipilih panjang 7 untuk membaca tiang (ADX 14 hampir tidak bergerak selama tiang ±15 bar);
     ADX 14 tetap direkam (sama dengan Terminal). Terhadap hasil: ADX tinggi = tiang besar = target jauh (korelasi dengan
     p0 −0,2); tidak ada keunggulan stabil.
+- **F2 flag ketat (2026-12-14, CP17 opsi C, diuji penyusunnya saja).**
+  - `pole.ts`: tiang dipisah menjadi satu modul bersama (`findPole`, `poleFingerprint`) supaya flag saluran dan flag ketat
+    memakai tiang dan sidik jari tiang yang sama. Kandidat set latihan sesudah pemisahan sama persis dengan sebelumnya
+    (12.271 pola, tiap field).
+  - `tightflag.ts`: `bullish_tight_flag` / `bearish_tight_flag`. Tiang berakhir di puncak ayunan terkonfirmasi; sesudahnya
+    satu koreksi (low terakhir yang berjalan). Garis breakout = tepi turun koreksi itu: garis kuadrat-terkecil dari high
+    sejak puncak tiang sampai low koreksi, dinaikkan sampai tidak ada high di atasnya; ada setelah koreksi minimal
+    `minPullbackBars` bar dan `minRollback` tiang (sebelum itu garisnya = puncak tiang). Garis hanya dipercaya di dekat
+    bar tempat ia dicocokkan (`minAnchorSpan`). Target = garis + tiang; invalidation = low koreksi. `Detector.line` kini
+    menerima tampilan bar (`core.ts`).
+  - Cacat rancangan yang tertangkap tes pertama dan diperbaiki sebelum commit: garis "tangen dari puncak tiang" selalu
+    bertumpu di candle tepat di sebelah puncak (hampir setinggi puncak), jadi keluar datar dan baru ditembus di puncak
+    lama; diganti garis yang dicocokkan ke seluruh high koreksi.
+  - Tes 41 dari 41 (4 baru di `tightflag.test.ts`; `engine.test.ts` kini membaca fixture flag saluran dengan keluarga
+    flag saja, uji kausalitas acak dan uji "tidak ada level ≤ 0" dengan semua keluarga). `replay --probe 100`: 8.359
+    potongan lulus. Set latihan dengan breakout: longgar 2.847 bullish + 3.157 bearish; v0 714 + 801; kandidat v1 1.460 +
+    1.783. Flag saluran tidak berubah (429 / 567).
+  - Tanda pengintai, pencocokan ketat (ujung tiang ±2 bar, breakout di dalam tanda): flag ketat longgar 30 dari 40
+    (flag saluran 4); v0 16; kandidat v1 23. Keyakinan sedang/tinggi: 14 dari 17 (longgar).
+  - Dilihat penyusun 12 deteksi acak (longgar): susunannya benar, tetapi banyak tiang kecil (3 ATR dalam 2-3 bar, satu
+    candle melonjak) dan koreksi 2 bar; ketepatan belum diukur (putaran verifikasi gabungan). Median tiang 12 bar, 0,48
+    ATR per bar; koreksi median 3 bar, 0,41 tiang.
+  - Catatan kepatuhan: satu hitungan bantu sempat memindai semua periode untuk 20 saham dan mencetak tiga JUMLAH flag
+    ketat (termasuk bar set ujian akhir; tanpa pola, tanggal atau hasil). Angka itu tidak dipakai, tidak dicatat, dan
+    tidak ada ambang yang dipilih darinya; hitungan di atas dari `replay.ts` (set latihan saja).
+  - Pennant: bersama putaran perbaikan flag saluran (batasnya = ambang kesejajaran yang menunggu galeri).
+  - Daftar cek: `feature/chart-patterns-tight-flag` (`to_check`).
 - **Studi sidik jari flag (2026-12-14; user: "Bagaimana behavior atau fingerprint indikator-indikator ketika tiang
   tersebut terjadi? Apakah apa kita bisa menemukan cluster flag yang berhasil dan yang tidak berdasarkan
   indikator-indikator yang tadi sudah kita sepakati?").** `verification/chart_patterns/fingerprint_study.ts` (data per
@@ -22605,4 +22632,4 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
 - **Berikutnya (jalur A):** putaran penyetelan 1 dari 3 untuk flag sesudah analis dan kalibrasi user; keluarga konsolidasi
   (triangle, rectangle, wedge, pennant) lalu cup; satu putaran gabungan; ujian akhir.
 
-**Status:** F1 putaran 1: verifikasi dan analisis selesai, menunggu kalibrasi user (galeri dua langkah) dan CP17; F2 keluarga reversal, konsolidasi dan cup and handle selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.
+**Status:** F1 putaran 1: verifikasi dan analisis selesai, menunggu kalibrasi user (galeri dua langkah) dan CP17; F2 keluarga reversal, konsolidasi, cup and handle dan flag ketat selesai di cabang (2026-12-14), diuji penyusunnya saja; tidak ada deploy.
