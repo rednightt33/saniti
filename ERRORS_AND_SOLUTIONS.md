@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M678 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; OPEN, asked as UD236)
+### M678 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; OPEN, UD236 answered "2A", the build waits for the user's go)
 
 - **Symptom:** the real Terminal bundle on the stand-in server draws BBRI's axis as "4,000.00 … 2,000.00" and its live
   label "2,800.00", against the user's decision of 2026-11-06 ("hilangkan .00 decimal harusnya 1,320").
@@ -8996,7 +8996,8 @@ in its staleness check.
   the Statistics figures that use the same decimals; later cross-asset data with its own adjusted history).
 - **Proposed fix:** the decimals follow a rule that an adjustment cannot move (the instrument's recent prices, or its
   kind), derived at run time, not a list of tickers; asked as UD236 with the options.
-- **Status:** OPEN.
+- **The user's decision 2026-12-14 (UD236):** "2A": the decimals follow the instrument's recent prices.
+- **Status:** OPEN; the build waits for the user's go.
 
 ### M677 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; OPEN, fixed with the multi-chart work by the user's word)
 
