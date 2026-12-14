@@ -9265,6 +9265,101 @@ in its staleness check.
 - **Lesson for new data:** a view kept across data that arrives in parts is kept in the data's own keys (dates), never in
   the positions of one part.
 
+### M682 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; UD236 answered "2A"; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.2), not deployed, tested by its author only; numbered M678 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M678)
+
+- **Symptom:** the real Terminal bundle on the stand-in server draws BBRI's axis as "4,000.00 … 2,000.00" and its live
+  label "2,800.00", against the user's decision of 2026-11-06 ("hilangkan .00 decimal harusnya 1,320").
+- **Verified cause:** `apps/edge-bff/terminal/src/app/chart.ts:24` sets the decimals with
+  `barDecimals(ohlc, 2)` over every bar loaded (`src/data/priceFormat.ts` `priceDecimals`: the fewest decimals that
+  write EVERY price exactly). BBRI's stored rows from 2018-01-02 to 2021-09-07 are adjusted prices with four or five
+  decimals (893 of 2,160 rows, for example 2021-01-04 open 4048.7317); any one of them lifts the whole chart to two.
+  Read-only on dev: 230 stocks have such rows since 2016.
+- **Suspected, not yet checked:** that the beta shows the same. It does when the page loads that history; the check is
+  BBRI on the beta's Terminal, daily, at the default range.
+- **Class:** any figure whose format is derived from the whole loaded history, where a corporate-action adjustment
+  writes fractional prices into an instrument that trades in whole units (the axis, the live label, the legend's OHLC,
+  the Statistics figures that use the same decimals; later cross-asset data with its own adjusted history).
+- **Proposed fix:** the decimals follow a rule that an adjustment cannot move (the instrument's recent prices, or its
+  kind), derived at run time, not a list of tickers; asked as UD236 with the options.
+- **The user's decision 2026-12-14 (UD236):** "2A": the decimals follow the instrument's recent prices.
+- **The user 2026-12-14:** "M682 benarkan juga"; "recent prices" planned as the last 250 daily sessions.
+- **Solution (step 0.2, `81691b9c`):** `terminal/src/data/priceFormat.ts` `recentDecimals`: the decimals of the bars of the last 365
+  days before the newest bar (at least the last 20 bars), for every timeframe (a weekly or monthly chart of the same
+  adjusted days too); used by the chart (`app/chart.ts:24`) and the compare assets (`app/assets.ts` `assetDecimals`). An
+  older adjusted price shows rounded to those decimals.
+- **Tests:** vitest `price_format.test.ts` (adjusted history -> 0, index -> 2, weekly/monthly/intraday, short series, no
+  time); the label probe shows BBRI '2,800'.
+- **Status:** fixed on the branch, not deployed.
+
+### M681 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.3), not deployed, tested by its author only; fixed with the multi-chart work by the user's word; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M677)
+
+- **Symptom:** the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while
+  the countdown box "06:09:58" stands alone near 5,700 ("labelnya seperti SS kaya mencar sendiri").
+- **Verified cause (probe on the built Terminal, a live daily bar, the chart dragged back; scratchpad
+  `mc/label_scrolled_back.png`):** lightweight-charts' own axis label of a series shows the close of the last VISIBLE bar
+  (4,150 in the probe), while the countdown (`apps/edge-bff/terminal/src/app/liveBar.ts` `CloseLabel`) is drawn at the
+  NEWEST candle's price (2,950). At the newest candles the two coincide; scrolled back they part.
+- **Class:** any mark drawn beside the library's own label by a second rule of where that label is (the countdown; the
+  box behind both; a later bid/ask or alert mark on the axis).
+- **Proposed fix (shown in the multi-chart mock-up):** one box drawn by the page itself, the live price and under it the
+  countdown, at the live price whatever part of the history is in view (as TradingView), instead of the library's
+  last-visible-bar label plus a second label. That changes what the label says when scrolled back (the live price, not
+  the last visible bar's close): asked with the mock-up (register UD235).
+- **Second symptom, same class (found 2026-12-14 in the mock-up v2 render):** on a falling live candle (dummy 2,900 →
+  2,800) the library's price box is green while the candle and the countdown box under it are red: the countdown takes
+  the newest candle's direction (`liveBar.ts` `CloseLabel`, close against open) and the library box follows its own
+  rule. One page-drawn box, coloured by the newest candle, removes both.
+- **Answer 2026-12-14 (UD235 5):** "ya": the label is always the live price with its countdown, also scrolled back.
+- **Solution (step 0.3, `81691b9c`):** with the live candles on (`M.live`), the page draws the price label, the countdown and the
+  series' title tag itself at the NEWEST candle (`terminal/src/app/liveBar.ts` CloseLabel `priceView`, `view`, `tag`), in
+  that candle's colour; the library's own label and tag are off for the candle and the main line from the series'
+  creation (`terminal/src/app/chart.ts` `ctx.pageLabels`). Setting them at creation, not after, keeps the page build's
+  cost: a first try that applied the options after the build added about 30 ms to the first long task of
+  `live_interact.mjs` (95-115 ms against 53-89 ms before the change); at creation 69-90 ms. `CHART_INTERACTIONS.md` C18.
+- **Tests:** a label probe on the stand-in (a falling dummy live candle 2,900 -> 2,800: one red box '2,800' / '01:04:12',
+  the ticker tag beside it; dragged back, the label stays at the newest price); `live_check.mjs` PASS; `live_interact.mjs`
+  PASS six times; `look_check11.mjs` PASS; vitest 1366.
+- **Status:** fixed on the branch (EXEC-TERMINAL-MULTICHART step 0.3), not deployed; the user: "ini nanti dibenarkan alongside my request".
+
+### M680 — look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day (found 2026-12-14; fixed in `81691b9c` on the branch, a check change, tested by its author only)
+
+- **Symptom:** `look_check11.mjs` failed C1207-I03 and "UD188 first state" (d1440, d1152) on the code before and after
+  EXEC-TERMINAL-MULTICHART phase 0 alike: no "No broker data yet" note at the last candle.
+- **Verified cause:** those checks read the state where the prices run past the broker data; the export used (BBRI
+  through 2026-12-11, broker rows through 2026-12-11, taken after the broker round) did not have it.
+- **Class:** a check whose precondition depends on when its data was exported or on the clock (as M672).
+- **Solution:** `look_check11.mjs` `priceRunsPastBroker` makes the state itself: when the broker rows reach the newest
+  price day, a copy of DATA leaves that day's broker rows out (it says so in its output).
+- **Tests:** `look_check11.mjs` PASS on that export.
+- **Lesson:** a check states the data state it reads and makes it when the data does not have it.
+
+### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.1), not deployed, tested by its author only)
+
+- **Symptom:** the user: "full size --> refresh atau type new timeframe atau change timeframe lewat menu atas --> balik
+  jadi tidak full size". Reproduced on the real Terminal bundle (the mock-up runs the repository's build): full screen
+  on, then W from the toolbar: full screen off and Broker activity and the Flow Timeline open again; the same after a
+  reload.
+- **Verified cause:** `apps/edge-bff/terminal/src/ui/fullscreen.ts` keeps full screen only in memory (`on`) and in the
+  class `ml-full` on `<html>`, and puts the panels' stored choices back on purpose ("The folding is not remembered"). A
+  timeframe switch builds a new life (`src/main.ts` `restorePage(EMBEDDING)`, which carries only `edge-rail`, then
+  `prepare(stored)` opens the panels as stored); `initFullscreen()` runs again in the new life with `on = false`. A reload
+  starts from nothing.
+- **Class:** any page-level view mode kept only in memory or in a class of `<html>`/`<body>` that a new life or a reload
+  resets (full screen; the grid's maximise of the multi-chart mock-up had the same gap on a reload).
+- **Proposed fix (tried in the mock-up's build only, scratchpad):** full screen is stored as its own key (`ml.full`),
+  set on enter and removed on leave, and `initFullscreen()` enters again when it is set; the panels' stored choices stay
+  as they are, so leaving still opens what was open. In the repository it also needs the key in
+  `apps/edge-bff/shared/edge-session.ts` `STORAGE` (and `static/edge-session.js`), a Vitest case and the look check.
+  Mock-up check: full screen kept after W from the toolbar, after typing 15 and after a reload; leaving opened the panels
+  again.
+- **The user's decision 2026-12-14:** "M679 juga di benarkan".
+- **Solution (step 0.1, `81691b9c`):** `terminal/src/ui/fullscreen.ts` stores `ml.full` on entering and removes it on leaving;
+  `initFullscreen()` enters again when it is stored; the key is in `shared/edge-session.ts` `STORAGE` (browser) and in
+  `app/layouts.ts` `NOT_LAYOUT` (not a layout setting).
+- **Tests:** vitest `fullscreen.test.ts` (the next life and a reload keep it; leaving opens what was open), `life.test.ts`
+  (ml-full rebuilt from ml.full), `layouts.test.ts`; `tests/test_storage_registry.py`.
+- **Status:** fixed on the branch, not deployed.
+
 ### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`), tested by its author only; nine other services OPEN, asked as MC9)
 
 - **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the

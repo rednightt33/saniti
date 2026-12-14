@@ -117,7 +117,7 @@ describe('a build of the page is a life', () => {
     expect(main).toMatch(/trackLives\(\);\s*shipPage\(\);/);                    // kept before boot changes <html> (edge-rail)
     expect(sw).toMatch(/disposeLife\(\); liveCtx = null;\s*restorePage\(EMBEDDING\);/);
     expect(sw).not.toMatch(/document\.body\.(innerHTML|className)\s*=/);       // not <body> alone (the defect)
-    expect(main).toMatch(/const EMBEDDING = \['edge-rail'\];/);
+    expect(main).toMatch(/const EMBEDDING = \['edge-rail','ml-cell'\];/);
   });
 
   /* the class of the defect: a state on <html> a new part adds is decided here, rebuilt by the new life (put back as
@@ -135,14 +135,14 @@ describe('a build of the page is a life', () => {
     // the shared modules the Terminal loads that put a state on <html> (the smooth navigation's drag cursor)
     for (const m of readFileSync(join(src, '../../shared/smooth-nav.ts'), 'utf8').matchAll(/documentElement\.(?:classList\.(?:add|remove|toggle)|style\.setProperty|setAttribute|dataset\.)\(?'([\w-]+)'/g)) found.add(m[1]);
     const REBUILT: Record<string, string> = {
-      'ml-full': 'full screen (ui/fullscreen.ts): off after a reload, its panels open as stored',
+      'ml-full': 'full screen (ui/fullscreen.ts): set again from ml.full at every start (ERRORS M679), its panels stored as they were',
       'ind-filters-off': 'the indicator filters (drawings.ts): set again from ml.ind.filters at every start',
       'ind-narrow': 'the narrow legend (indicators.ts narrowCheck): measured again at every start',
       '--ax-l': 'the axis widths (flow.ts syncAxisWidths): set again at the first range change', '--ax-r': 'as --ax-l', '--lab-l': 'as --ax-l',
       'fit': 'shipped on <html>; the fixture build alone removes it, and it never switches',
       'nav-grab': 'the cursor of a chart drag (shared/smooth-nav.ts, with nav-ns, nav-ew, nav-box-on): on for a held button only, off at its release'
     };
-    const CARRIED = ['edge-rail'];
+    const CARRIED = ['edge-rail', 'ml-cell'];         // ml-cell: a chart frame of a multi-chart Terminal (EXEC-TERMINAL-MULTICHART)
     expect([...found].sort()).toEqual([...Object.keys(REBUILT), ...CARRIED].sort());
     const main = readFileSync(join(src, 'main.ts'), 'utf8');
     expect(main).toContain(`const EMBEDDING = ${JSON.stringify(CARRIED).replace(/"/g, "'")};`);

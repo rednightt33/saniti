@@ -181,6 +181,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   rows in view (rule 4); re-measured at the production's size: 14-28 ms, no long task. The other cards of the five tabs hold
   8-13 rows. Guard: `windows.mjs` XW-14 times the Breadth cards' chips and toggle and counts the rows brD draws.
 
+- **EXEC-TERMINAL-MULTICHART (lab, 2026-12-14, stand-in `serve.mjs`, Chromium 1440 × 900):** charts 2-4 are the Terminal
+  again in frames. One chart: ready 0.3 s, JS heap 15 MB, 3,515 nodes; two: 0.8 s, 18 MB, 4,145 nodes; four: 1.1-1.3 s,
+  50-57 MB, 9,117-9,705 nodes. To be measured on the beta after its deploy (the stand-in serves from the same machine).
+
 ## 6. Updating this document
 
 A change of a load step, a hint, a cache or a file's parts also updates `PAGE_LOAD_ARCHITECTURE.md` in the same commit.

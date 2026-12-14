@@ -1,0 +1,48 @@
+/* EXEC-TERMINAL-MULTICHART: the grid (app/grid/coordinator.ts) and a chart frame (html.ml-cell, app/grid/cell.ts).
+   Lab build only. The Terminal's own classes are kept: the menu is .lay-menu, its switches .lay-switch. */
+
+/* ---- the main page: the frames' layer, the dividers and the selected chart, the menu ---- */
+.mc-frames{position:fixed;inset:0;z-index:29;pointer-events:none}
+.mc-frames.up{z-index:250}
+.mc-frame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;color-scheme:normal;pointer-events:none}
+.mc-ov{position:fixed;z-index:31;pointer-events:none}
+.mc-ov.under{visibility:hidden}
+.mc-line{position:absolute;background:var(--border)}
+.mc-on{position:absolute;z-index:2;box-shadow:inset 0 0 0 2px var(--text);pointer-events:none}
+.mc-btn{gap:4px}
+.mc-btn .mc-ic{display:grid;place-items:center;color:var(--text-2)}
+.mc-btn .mc-chev{display:grid;place-items:center}
+/* the toolbar's fit steps (app/toolbarFit.ts, C1207-J02): the button gives way with the others */
+.tb-fit2 .mc-div{display:none}
+.tb-fit3 .mc-btn .mc-chev{display:none}
+.tb-fit3 .mc-btn{padding:0 5px}
+.tb-fit4 #layoutBtn{max-width:66px}
+.mc-menu{width:304px;font-family:var(--sans,Inter,"Segoe UI",system-ui,sans-serif);color:var(--text)}
+.mc-pick{display:grid;grid-template-columns:16px repeat(6,36px);gap:4px;align-items:center;padding:2px 6px 6px}
+.mc-pick .mc-n{font-size:11.5px;font-weight:600;color:var(--text-3);text-align:center;font-variant-numeric:tabular-nums}
+.mc-lay{width:36px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:transparent;color:var(--text-2);cursor:pointer}
+.mc-lay:hover{background:var(--hover)}
+.mc-lay.on{background:var(--text);color:var(--surface)}
+.mc-lay svg{display:block}
+.mc-menu .lay-msg{padding:6px 10px 4px}
+
+/* ---- "Change interval" ---- */
+.mc-ivl{position:fixed;inset:0;z-index:300;pointer-events:none}
+.mc-ivl-card{position:fixed;width:280px;padding:16px 18px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.14);pointer-events:auto;font-family:var(--sans,Inter,"Segoe UI",system-ui,sans-serif);color:var(--text);box-sizing:border-box}
+.mc-ivl-h{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}
+.mc-ivl-h b{font-size:16px;font-weight:600}
+.mc-ivl-i{width:16px;height:16px;border:1.3px solid var(--text-3);border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--text-3);cursor:help}
+.mc-ivl-in{display:block;width:100%;height:40px;padding:0 12px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface);color:var(--text);font:600 18px var(--sans,Inter,system-ui,sans-serif);text-align:center;box-sizing:border-box;outline:none}
+.mc-ivl-in:focus{border-color:transparent;box-shadow:0 0 0 1px var(--border-2),0 2px 8px rgba(0,0,0,.10);outline:none}
+.mc-ivl-hint{min-height:16px;margin-top:6px;text-align:center;font-size:12px;color:var(--text-3)}
+.mc-ivl-hint.bad{color:var(--down,#f23645)}
+
+/* ---- a chart frame: it covers the page, see-through; only its chart shows, at its cell (--mc-*); its toolbar stays
+   invisible where the page's toolbar is (--tb-*), so the pop-ups it opens open under the button pressed ---- */
+html.ml-cell,html.ml-cell body{background:transparent!important;overflow:hidden!important}
+html.ml-cell #statsPanel,html.ml-cell #brokerPanel,html.ml-cell #flowPanel,html.ml-cell .dr-bar,html.ml-cell footer.foot,html.ml-cell .ev-layer{display:none!important}
+html.ml-cell header.tvbar{visibility:hidden!important;position:fixed!important;left:var(--tb-x,0)!important;top:var(--tb-y,0)!important;width:var(--tb-w,1080px)!important;height:var(--tb-h,46px)!important;z-index:1}
+html.ml-cell .shell,html.ml-cell .workspace,html.ml-cell .main-col{background:transparent!important;border:0!important;box-shadow:none!important}
+html.ml-cell .chart-wrap{position:fixed!important;left:var(--mc-x,0)!important;top:var(--mc-y,0)!important;width:var(--mc-w,600px)!important;height:var(--mc-h,400px)!important;z-index:5;background:var(--surface,#fff);clip-path:inset(0 0 0 var(--mc-dw,41px))}
+html.ml-cell .chart-wrap #chart{inset:0!important}
+html.ml-cell .chart-wrap>.tf-note{display:none!important}

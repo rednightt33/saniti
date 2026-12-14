@@ -180,6 +180,7 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Leaderboard · panel and window tables | not measured | not measured | not measured | —; T9 multiple |
 | Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple |
 | Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
+| Terminal · multi-chart arrangement menu (lab, EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred) |
 
 "Not measured" is not a failure found, only a check not yet run. A table enters this list as measured the first time its
 page is changed after 2026-12-10, or when the user asks for a page-wide audit (the open item in `EXEC.md`,

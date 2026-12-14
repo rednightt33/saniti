@@ -11,7 +11,7 @@
    Playwright is taken from beside this file, else from the global npm folder ($PLAYWRIGHT_MODULE_DIR to name another). */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from './serve.mjs';
@@ -24,7 +24,22 @@ const playwright = (() => {
 const { chromium, devices } = playwright;
 const SP = process.argv[2] || process.env.LOOK_OUT || mkdtempSync(join(tmpdir(), 'look11-'));
 mkdirSync(SP, { recursive:true });
-const DATA = process.argv[3] || process.env.LOOK_DATA || join(SP, 'look');
+/* ERRORS M680: the checks of the newest candles (C1207-I03, UD188 first state) read the state where the prices run past
+   the broker data ("No broker data yet"), which an export only has between the evening's price load and the broker
+   round. An export taken after the broker round (both through the same day) failed them whatever the code. The check
+   now makes that state itself: when the broker rows reach the newest price day, a copy of DATA leaves that day out. */
+function priceRunsPastBroker(src) {
+  const bkFile = join(src, 'bk_BBRI.json'), pxFile = join(src, 'px_BBRI.json');
+  if (!existsSync(bkFile) || !existsSync(pxFile)) return src;
+  const last = JSON.parse(readFileSync(pxFile, 'utf8')).rows.at(-1)?.[0], bk = JSON.parse(readFileSync(bkFile, 'utf8')).rows;
+  if (!last || !bk.length || bk.at(-1)[0] < last) return src;
+  const out = join(SP, 'look-data'); mkdirSync(out, { recursive:true });
+  for (const f of readdirSync(src)) copyFileSync(join(src, f), join(out, f));
+  writeFileSync(join(out, 'bk_BBRI.json'), JSON.stringify({ rows:bk.filter(r => r[0] < last) }));
+  console.log(`look_check11: broker rows of ${last} left out (the prices run past the broker data), copy in ${out}`);
+  return out;
+}
+const DATA = priceRunsPastBroker(process.argv[3] || process.env.LOOK_DATA || join(SP, 'look'));
 console.log(`look_check11: screenshots in ${SP}, data from ${DATA}`);
 const { origin, close, lock:LOCK } = await serve(DATA, 'BBRI');
 const b = await chromium.launch(); const errs = [], R = {}, bad = [];
