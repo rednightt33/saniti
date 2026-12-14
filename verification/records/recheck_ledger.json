@@ -25595,6 +25595,30 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS F2 (Cup and Handle); apps/edge-bff/chartpatterns/tests/cup.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-tight-flag",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: flag ketat, modul tiang bersama, sidik jari kecuraman dan ADX 7",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-TIGHT-FLAG",
+   "title": "The tight flag (tightflag.ts), the shared pole (pole.ts) and the pole figures",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F2, CP17 option C; the one code review at the end, CP14): (1) look-ahead: the breakout line fitted to the highs from the pole's top to the running low as of the bar before, the line's thresholds carried in the candidate, the slope and intercept stored by gates() and frozen at the breakout, Detector.line(c, x, v), knownBy on real bars; (2) the rules as tightflag.ts states them: the pole (the flag's own search and checks), the line as the pole's top until the pullback is one (minPullbackBars, minRollback), the fitted line raised to the highest high, falling or level, trusted only near its bars (minAnchorSpan), the limits on depth and length; target = the line + the pole, invalidation = the pullback's low; the mirror; one signal per pole end; (3) pole.ts gives flag.ts exactly what flag.ts computed before (training candidates identical, every field); (4) the figures added for the user's questions: pole_pct_per_bar, pole_angle_deg (pole_speed as an angle, one ATR per bar = 45 degrees), pole_r2, adx7_pole_end, adx7_rise_over_pole read bars up to the reference bar and gate nothing; (5) engine.test.ts: the channel-flag fixtures read with the flag family alone lose no coverage the tests had (the random-walk probes and the no-level-at-zero test run every family).",
+   "errors": [],
+   "fix_commits": [
+    "667de939",
+    "2eac9518"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/tightflag.ts, pole.ts, flag.ts, core.ts, features.ts, config.ts, types.ts, engine.ts, index.ts; tests/tightflag.test.ts, engine.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 41 of 41 (4 new in tightflag.test.ts; each no-flag series shown to be a tight flag once its one rule is taken away); the training candidates before and after the pole split compared field by field (12,271 patterns, none differs); replay --probe 100: 8,359 cuts pass, no level at or below zero; scout marks by the strict match: 30 of 40 (the channel flag 4); 12 random detections looked at (the structure reads right; many small poles in the loose profile)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS F2 (flag ketat), sidik jari tiang; apps/edge-bff/chartpatterns/tests/tightflag.test.ts",
+   "from": "feature"
   }
  ]
 }
