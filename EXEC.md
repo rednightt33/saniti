@@ -8216,6 +8216,13 @@ BBCA, TLKM, GOTO, RAJA, ADRO, BBRI, ASII):
    (`apps/feature-01-worker/worker.py:221-236`). Trigger Feature 04 sudah hanya bereaksi pada perubahan OHLCV
    (`20261011_005`, `IS DISTINCT FROM`). Kena setiap kolom baru di tabel harga nanti. Lapisan: trigger database.
 
+**Jawaban user 2026-12-14 dan go eksekusi:** "1A 2A 3A 4A Jalankan." Artinya: MC1 A (market cap aktif di Screener
+sesudah datanya terisi; batas kelompok Mega/Big/Mid/Small/Micro masih ditanya sebelum langkah Screener), MC2 A (bobot
+Sector Analysis dan Market Overview pindah ke market cap sesudah datanya terisi), MC3 A (AI boleh membaca `market_cap` dan
+`free_float_pct`, lewat onboarding NEW_TABLE_ONBOARDING_PLAN.md), MC4 A (jumlah saham kuartal berlaku sejak akhir periode).
+"Jalankan" adalah go untuk M0 (baca saja) dan M1 (migrasi di dev), seperti yang ditanyakan; deploy `idx-price-cron` (M2),
+penulisan riwayat (M3) dan langkah pemakai (Screener, Sector/Overview, AI) tetap ditanya satu per satu.
+
 **Rencana (setelah go eksekusi):**
 
 - **M0. Cek langsung (baca saja, tanpa kode baru).** Semua 844 saham + IHSG dari `IDX_Stock_Universe`:
@@ -8258,9 +8265,11 @@ BBCA, TLKM, GOTO, RAJA, ADRO, BBRI, ASII):
 - **M4. Sesudah split (UPDATE_TABLE.md bagian C):** satu baris tambahan: market cap dan free float % tidak perlu diubah
   saat harga ditarik ulang (keduanya tidak berubah karena split); `IDX_Shares_History` menyimpan versi baru dari tarikan
   berikutnya.
-- **M5. Pemakai:** free float tetap nonaktif di Screener (keputusan user). Market cap di Screener, basis Sector/Overview
-  (port SW1, `feature_08_weight`, `overview_stock_size`) dan akses AI: tidak termasuk go ini; ditanya sebagai MC1-MC4
-  (daftar keputusan EXEC-MU-ACCOUNTS).
+- **M5. Pemakai** (sesudah M3, MC1-MC3 dijawab 2026-12-14): free float tetap nonaktif di Screener (keputusan user).
+  M5a Screener: metrik market cap aktif dari `market_cap` baris harga terakhir (batas kelompok ditanya dulu). M5b Sector
+  dan Overview: basis bobot `market_cap` di `feature_08_weight` dan `overview_stock_size` (port SW1; migrasi fungsi baru,
+  SECTOR_FORMULAS.md dan OVERVIEW_FORMULAS.md ikut). M5c AI: onboarding kolom baru ke `AI_column_catalog` dan Governor
+  (NEW_TABLE_ONBOARDING_PLAN.md, termasuk penerimaan indeks bagian 3). Masing-masing deploy-nya ditanya.
 - **M6. Catatan:** baris `to_check` di `verification/records/recheck_ledger.json` untuk fitur ini (UD125), RECHECK.md
   ditulis ulang; `RAILWAY_CHANGELOG.md` untuk deploy `idx-price-cron` dan job M3.
 - **Urutan dan deploy:** M0 → M1 (migrasi di dev) → M2 (deploy `idx-price-cron`, konfirmasi user) → satu run harian
@@ -17028,10 +17037,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | SW5 | (answered 2026-12-13: "SW5 1": the Sector windows only for now) Legend spotlight (C16): the Sector windows only now, or every EDGE legend (shared/legend.ts) now | 2026-12-13 with context | the legend standard's reach | before the Sector windows build |
   | SW6 | (answered 2026-12-13: "Sw6 2": one beta deploy when all are built; the go for the build given 2026-12-13: "Boleh") Sector windows: deploy to the beta per tab group, or once when all are built; and the go for the build | 2026-12-13 with context | the build | now |
   | SW7 | (answered 2026-12-13: "A - jalankan": a window opens on its card's Custom range; built the same day) Sector windows and a card's Custom range. What it is: the earlier decision UD83-UD84 (check v11 V11) made the windows of Relative return, Stretched pairs and Advancers and decliners open on their card's Custom range; the final mockups' rails (SW decisions, "Boleh") hold presets only, and the new windows open on the card's preset (a date chart's zoom covers any range). Options: (A) a window opens on its card's Custom range when the card is on one (the range as the chart's view, or a "Custom" choice in a table window's rail), for every card with a Custom range; (B) the windows keep the mockups' presets only and the window part of check v11 V11 is retired | 2026-12-13 with context | the window part of check v11 V11 (it fails until answered); nothing else of the build | before the beta deploy of EXEC-SECTOR-WINDOWS |
-  | MC1 | EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
-  | MC2 | EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
-  | MC3 | EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
-  | MC4 | EXEC-MCAP: a historical quarter's share count applies from the period end (truer, a small look-ahead for a future Backtest reader) or from the report date (point-in-time, date not given by TradingView) | 2026-12-14 with context | M3 | before M3 |
+  | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
+  | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
+  | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
+  | MC4 | (answered 2026-12-14: "4A": from the period end) EXEC-MCAP: a historical quarter's share count applies from the period end (truer, a small look-ahead for a future Backtest reader) or from the report date (point-in-time, date not given by TradingView) | 2026-12-14 with context | M3 | before M3 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
