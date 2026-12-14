@@ -1405,7 +1405,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M710` | Screener registry check over its 25 minutes in CI after I67 (stand-in frames built and aligned per call) | `6a32f17b` | branch | M710 | 0 |
+| `errors/M710` | Screener registry check over its 25 minutes in CI after I67 (stand-in frames built and aligned per call) | `6a32f17b`, `4228f535` | branch | M710 | 0 |
 
 ### Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) (2)
 

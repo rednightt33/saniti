@@ -9003,8 +9003,7 @@ in its staleness check.
   (50 calls on 4,000 bars). The SMI's window loop stays O(N·K) (`k_length` keeps the cost class O(N·n) and its cap): a
   monotonic deque would lower the class, which needs a reviewed reason (`cost_reviews`), and the cost child is 81 s.
 - **Not enough on its own (CI run 49364724047, push `324a9415`):** the two registry checks passed in 1,456 s of their
-  1,500 (the single run of "Generated files are current" 1,487 s -> 909 s): a margin of 3 %. Second step (FIX2, the
-  commit after `3bcedc01`): `PROBE_SPLIT` 5, 4, 3 and 2 bars a day for 5m, 15m, 1h and 4h (was 8, 6, 4, 2). The probes'
+  1,500 (the single run of "Generated files are current" 1,487 s -> 909 s): a margin of 3 %. Second step (`4228f535`): `PROBE_SPLIT` 5, 4, 3 and 2 bars a day for 5m, 15m, 1h and 4h (was 8, 6, 4, 2). The probes'
   chart is daily, so every intraday bar of a day is known by its close; a timeframe needs a first and a last bar (UD253 A)
   and a count of its own (two each was tried: the 1h and 4h stand-ins were then the same bars, SMI +1 never crossed
   SMI +2, and the generator read the cross flags as price changes). One call over mixed options 12.0 ms -> 10.0 ms; local

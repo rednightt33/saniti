@@ -25286,8 +25286,8 @@
     "M710"
    ],
    "finding": "ERRORS M710 symptom: CI run 49346516253, job 151855752088 (push dfb0d589): tests/core/registry-check.test.mjs 'is current: build-screener-registry.mjs --check finds no diff' and 'is current when every clock ... jumps at random' both 'Test timed out in 1500000ms'; on 3142fc51 (before I67) each took 596 s.",
-   "fix_note": "calc/mtf.ts: probeMtf builds a frame only when read and keeps the stand-in's times per dates array; frameIndex keeps its alignment per its arrays (identity and length)",
-   "author_test": "terminal/tests/calc/mtf_cache.test.ts (4: frames equal a direct construction on scaled prices and a cut; alignment equals a direct one, after an array grows, with session ends); one I67 call 65 -> 11 ms; local registry:check 1,187 s and current; look-ahead gate, conditions, intraday, mtf_align (30 of 30); Terminal 1,430; Screener history-class tests",
+   "fix_note": "calc/mtf.ts: probeMtf builds a frame only when read and keeps the stand-in's times per dates array; frameIndex keeps its alignment per its arrays (identity and length); PROBE_SPLIT 5, 4, 3, 2 bars a day (was 8, 6, 4, 2), each timeframe a count of its own",
+   "author_test": "terminal/tests/calc/mtf_cache.test.ts (4: frames equal a direct construction on scaled prices and a cut; alignment equals a direct one, after an array grows, with session ends); one I67 call 65 -> 11 ms; local registry:check 1,187 s and current; look-ahead gate, conditions, intraday, mtf_align (30 of 30); Terminal 1,430; Screener history-class tests; 4228f535: one call over mixed options 12.0 -> 10.0 ms, local registry build 1,023 s, only I67 effective_window details move; CI run of 324a9415: the two registry checks 1,456 s of 1,500",
    "recheck_action": "Read the CI run of the fix: both registry-check tests within their timeout; check that the kept times and alignment never return a stale value (a probe that changes the dates in place, an array that grows) and that the Terminal's I67 still matches TradingView.",
    "run": "",
    "open_row": "",
@@ -25299,7 +25299,8 @@
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
-    "6a32f17b"
+    "6a32f17b",
+    "4228f535"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M710; the timed generator run of 2026-12-14 (alpha_smi_mtf 826 s of 1,886 s, 40,804 calls)"
   },
