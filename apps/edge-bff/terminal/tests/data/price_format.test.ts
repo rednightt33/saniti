@@ -64,3 +64,18 @@ describe('decimals from the recent prices (ERRORS M682)', () => {
     expect(recentDecimals([{ open:1.25, close:1.25, high:1.25, low:1.25 }, ...Array.from({ length:20 }, () => ({ open:7, high:7, low:7, close:7 }))], 2)).toBe(0);
   });
 });
+
+/* UD246 / UD249 1A (the user 2026-12-14): the legend line's candle change against the candle before it */
+import { changeText } from '../../src/data/priceFormat';
+describe('the candle change of the legend line', () => {
+  it('signed, in the instrument\'s decimals, with the percent to two', () => {
+    expect(changeText(2820, 2835, 0)).toEqual({ text:'+15 (+0.53%)', tone:'up' });
+    expect(changeText(2835, 2820, 0)).toEqual({ text:'−15 (−0.53%)', tone:'down' });
+    expect(changeText(5194.49, 5170.501, 2)).toEqual({ text:'−23.99 (−0.46%)', tone:'down' });
+    expect(changeText(1200, 1200, 0)).toEqual({ text:'0 (0.00%)', tone:'flat' });
+    expect(changeText(12000, 13250, 0)?.text).toBe('+1,250 (+10.42%)');
+  });
+  it('none without both closes', () => {
+    expect(changeText(undefined, 10, 0)).toBeNull(); expect(changeText(0, 10, 0)).toBeNull(); expect(changeText(10, NaN, 0)).toBeNull();
+  });
+});

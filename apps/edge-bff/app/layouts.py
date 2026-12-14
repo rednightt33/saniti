@@ -58,7 +58,7 @@ CHARTS_MAX = 4                                      # UD240 ("paling banyak 4");
 ARRANGEMENT = re.compile(r'([1-9])[a-z]{0,3}')      # terminal src/app/grid/arrange.ts: the number of charts, then its shape
 SWITCH = re.compile(r'[a-z]{1,16}')                 # a Sync across charts switch (the page names them; never enumerated here)
 SWITCHES = 8
-GRID_FIELDS = {'v', 'a', 'max', 'sync', 'cells'}
+GRID_FIELDS = {'v', 'a', 'max', 'sync', 'cells', 'sizes'}
 # a whole layout fits one write (main.py WRITE_BYTES, 131,072: state, grid, and 4,096 for the name, the summary and the
 # JSON around them; tests/test_layouts.py compares). The column's own ceiling is three charts of STATE_BYTES (20261214_003).
 GRID_BYTES = 61440
@@ -151,7 +151,7 @@ def checked_grid(grid, charts_max=CHARTS_MAX):
         raise invalid('grid', 'grid is a JSON object, or null for a layout of one chart')
     unknown = set(grid) - GRID_FIELDS
     if unknown:
-        raise invalid('grid', f'{sorted(unknown)[0][:40]!r} is not a part of a grid (v, a, max, sync, cells)')
+        raise invalid('grid', f'{sorted(unknown)[0][:40]!r} is not a part of a grid (v, a, max, sync, cells, sizes)')
     if isinstance(grid.get('v'), bool) or grid.get('v') != GRID_VERSION:
         raise invalid('grid', f'grid.v is {GRID_VERSION}')
     shape = ARRANGEMENT.fullmatch(grid['a']) if isinstance(grid.get('a'), str) else None
@@ -182,10 +182,26 @@ def checked_grid(grid, charts_max=CHARTS_MAX):
             if k == '0':
                 raise invalid('grid', "the settings of chart 1 are the layout's state, not a part of the grid")
             checked_state(cell['state'], 'grid', f'the settings of chart {n}')
+    checked_sizes(grid.get('sizes'), charts_max)
     size = stored_size(grid)
     if size > GRID_BYTES:
         raise grid_too_large(size)
     return grid
+
+
+def checked_sizes(sizes, charts_max=CHARTS_MAX):
+    """UD247 (the user 2026-12-14): the shares of a grid's columns (c) and rows (r) the user dragged the borders to; each a
+    list of 2 to charts_max numbers above 0 and below 1 that add up to 1. Their count against the arrangement is the
+    page's (it falls back to equal shares), never enumerated here."""
+    if sizes is None:
+        return
+    if not isinstance(sizes, dict) or not sizes or set(sizes) - {'c', 'r'}:
+        raise invalid('grid', 'grid.sizes holds c (the columns\' shares) and/or r (the rows\' shares)')
+    for axis, f in sizes.items():
+        if (not isinstance(f, list) or not 2 <= len(f) <= charts_max
+                or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 < x < 1 for x in f)
+                or abs(sum(f) - 1) > 1e-3):
+            raise invalid('grid', f'grid.sizes.{axis} is 2 to {charts_max} shares, each above 0 and below 1, adding up to 1')
 
 
 def layout_of(row, with_state=False, with_grid=False):

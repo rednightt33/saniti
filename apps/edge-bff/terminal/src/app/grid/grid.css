@@ -9,6 +9,15 @@
 .mc-ov.under{visibility:hidden}
 .mc-line{position:absolute;background:var(--border)}
 .mc-on{position:absolute;z-index:2;box-shadow:inset 0 0 0 2px var(--text);pointer-events:none}
+/* UD247 (the user 2026-12-14: "Kita bordernya warna hitam saja dengan shadow"): a border between charts is a handle,
+   7 px to the pointer around its 1 px line; under the pointer and while dragged it is black with a soft shadow */
+.mc-split{z-index:3;pointer-events:auto;touch-action:none}
+.mc-split::before{content:"";position:absolute}
+.mc-split.v::before{left:-3px;right:-3px;top:0;bottom:0;cursor:col-resize}
+.mc-split.h::before{top:-3px;bottom:-3px;left:0;right:0;cursor:row-resize}
+.mc-split:hover,.mc-split.on{background:var(--text);box-shadow:0 0 0 1px var(--text),0 0 8px 2px rgba(0,0,0,.22)}
+html.mc-drag-v,html.mc-drag-v *{cursor:col-resize!important;user-select:none!important}
+html.mc-drag-h,html.mc-drag-h *{cursor:row-resize!important;user-select:none!important}
 .mc-btn{gap:4px}
 .mc-btn .mc-ic{display:grid;place-items:center;color:var(--text-2)}
 .mc-btn .mc-chev{display:grid;place-items:center}
@@ -17,7 +26,11 @@
 .tb-fit3 .mc-btn .mc-chev{display:none}
 .tb-fit3 .mc-btn{padding:0 5px}
 .tb-fit4 #layoutBtn{max-width:66px}
-.mc-menu{width:304px;font-family:var(--sans,Inter,"Segoe UI",system-ui,sans-serif);color:var(--text)}
+/* the user 2026-12-14 ("Saya tidak mau ada scroll bar ... kan kita tidak nge-scroll apa-apa"): the menu is as wide as its
+   widest row of arrangements (the Layout menu's 264 px was narrower than the six of three charts, so it scrolled); the
+   note under it wraps within that width instead of widening it */
+.lay-menu.mc-menu{width:max-content;min-width:264px;max-width:calc(100vw - 16px);overflow-x:hidden;font-family:var(--sans,Inter,"Segoe UI",system-ui,sans-serif);color:var(--text)}
+.mc-menu .lay-msg{width:0;min-width:100%;box-sizing:border-box}
 .mc-pick{display:grid;grid-template-columns:16px repeat(6,36px);gap:4px;align-items:center;padding:2px 6px 6px}
 .mc-pick .mc-n{font-size:11.5px;font-weight:600;color:var(--text-3);text-align:center;font-variant-numeric:tabular-nums}
 .mc-lay{width:36px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:transparent;color:var(--text-2);cursor:pointer}
