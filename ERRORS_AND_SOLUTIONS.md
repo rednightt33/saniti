@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M709 — CI red on `main` `42c6034c`: a document pointer and the Leaderboard formulas document did not follow the sort change (found 2026-12-14; fixed on the session branch, not deployed; tested by its author only)
+### M709 — CI red on main 42c6034c: a document pointer and the Leaderboard formulas document did not follow the sort change (found 2026-12-14; fixed in `f0b3eb0a` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** the run of `42c6034c` (the beta since 2026-12-14): "Backtest look-ahead gate" red on
   `apps/screener-worker/tests/onboarding_pointers.test.ts` ("`resNote` is not on the first cited line of
@@ -8995,7 +8995,7 @@ in its staleness check.
 - **Solution:** the pointer reads `results.ts:188`; `scripts/leaderboard_formulas_doc.py --write`, the explained-for line
   set, and a paragraph on the table order (rank sum) in LEADERBOARD_FORMULAS.md section 5.
 - **Checks:** `onboarding_pointers.test.ts` 2/2 and `test_leaderboard_formulas_doc.py` 6/6 locally.
-- **Status:** fixed on the session branch, not deployed; tested by its author only.
+- **Status:** fixed in `f0b3eb0a` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M709`.
 - **Lesson for new data:** none. For the agent: after a change to a page's source, run
   `scripts/tests/test_*_formulas_doc.py` and `apps/screener-worker/tests/onboarding_pointers.test.ts` before the push.
 
