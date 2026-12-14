@@ -22161,6 +22161,29 @@
    "from": "fix"
   },
   {
+   "key": "feature/smooth-scatter",
+   "execution": "EXEC-SMOOTH-SCATTER",
+   "area": "Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar",
+   "run": "",
+   "finding_id": "SMOOTH-SCATTER",
+   "title": "Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots)",
+   "finding": "Check on the beta (EXEC.md EXEC-SMOOTH-SCATTER; the user 2026-12-13 \"Catat kita akan pakai opsi B ya untuk scatterplot\", go 2026-12-14 \"Sync with main, proceed.\"; CHART_INTERACTIONS.md C15a): Terminal Foreign x Domestic panel and window, Broker P&L Depth vs size card and window, Leaderboard Net foreign vs price (f4), Consistency vs strength (p5), Non-regular value vs own history (b3) card and window, Sector Momentum, Rotation map and Stock momentum quadrant card and window: a wheel zoom, a Ctrl box, a double-click on an axis and Reset glide about 350 ms with an ease-out (no jump, no lag); the grid moves with the points; axis numbers fade in and out when the step changes (no jumps); the dots grow a little when zoomed in, capped at 7 px; labels never overlap and keep clear of the larger dots; hover crosshair and chips, the dot hint, click and the table links as before; the selected dot as opsi 2 (C6a) and the card exceptions of p5 and b3 kept; Sector card dots still reached by Tab and Enter; light and dark theme colours right; no console error; a throw still glides on.",
+   "errors": [],
+   "fix_commits": [
+    "84e56444"
+   ],
+   "fix_note": "apps/edge-bff/shared/smooth-scatter.ts (new), shared/chart-zoom.ts (ease), terminal/src/app/fdMap.ts, broker.ts, popout.ts, broker_pnl/src/cards.ts, leaderboard/src/charts.ts, sector/src/scat.ts, cards/ov.ts, cards/rot.ts, xv.ts; look checks of the four pages read host.__drawn",
+   "runs_on": "branch",
+   "author_test": "By its author only (fixtures): typecheck of terminal, sector, leaderboard, broker_pnl, overview; vitest terminal 1359, sector 161, leaderboard 97, broker_pnl 171, overview 28; edge-bff test_ui_consistency, test_3f_public_bundles, test_storage_registry 61; look checks read from the canvas: Leaderboard 44, Broker P&L 116, Sector check1 29, check2 30, check3 16, round2 17, select_hover 4, v11 17, windows 13, zoom_hover 5; look_check11.mjs PASS with its UD188 inventory item left out (it stops there on 76ab8c87 too, ERRORS M677)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SMOOTH-SCATTER; CHART_INTERACTIONS.md C15a",
+   "from": "feature"
+  },
+  {
    "key": "feature/sector-windows",
    "execution": "EXEC-SECTOR-WINDOWS",
    "area": "Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher",

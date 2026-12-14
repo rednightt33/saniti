@@ -413,7 +413,9 @@ await step('SC1 the scatter: crosshair, chips, wheel zoom, pan, reset (SC-01..SC
    shows), a drag up narrows it, a double-click gives the default back (Reset hides) */
 const widenY = async sel => {
   const p = await plotOf(sel), ax = p.b.x + p.L - 14, ay = p.b.y + (p.T + p.B) / 2;
-  const ys = () => page.evaluate(sel => { const sv = document.querySelector(sel + ' > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) }, sel);
+  // a scatter on a canvas (EXEC-SMOOTH-SCATTER) gives its y labels in host.__drawn (fully shown, top to bottom); a date chart in its svg
+  const ys = () => page.evaluate(sel => { const h = document.querySelector(sel); if (h.__drawn) return JSON.stringify(h.__drawn.ticks.y.filter(k => k[2] > 0.98).map(k => [k[1], Math.round(k[3])]).sort((a, b) => a[1] - b[1]));
+    const sv = h.querySelector(':scope > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) }, sel);
   const rs = () => page.evaluate(sel => { const b = document.querySelector(sel + ' > .zrs'); return !!b && !b.hidden }, sel);
   const d = await ys(), r0 = await rs();
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay + 70, { steps: 8 }); await page.mouse.up(); await settle(300);

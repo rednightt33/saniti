@@ -900,8 +900,9 @@ const yDrag = async (p, host) => { const sb = await p.locator(host + ' > svg').f
   const ticks = () => p.evaluate(h => { const d = document.querySelector(h)?.__drawn; if (d) return d.ticks.y.filter(k => k[2] > 0.98).sort((a, b) => a[3] - b[3]).map(k => k[1]).join(' ');
     return [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent).join(' ') }, host);
   const ax = sb.x + pl[0] - 12, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();
-  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); const t1 = await ticks();
-  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay - 140, { steps:8 }); await p.mouse.up(); const t2 = await ticks();
+  // a canvas map's numbers fade in after a stretch (EXEC-SMOOTH-SCATTER): read once they stand (glideDone waits for data-fade)
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); await glideDone(p); const t1 = await ticks();
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay - 140, { steps:8 }); await p.mouse.up(); await glideDone(p); const t2 = await ticks();
   await p.mouse.dblclick(ax, ay); await p.waitForTimeout(150); await glideDone(p); return [t0, t1, t2, await ticks()] };
 const zoomIn = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(); await p.mouse.move(sb.x + sb.width * .55, sb.y + sb.height * .45);
   for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(60) } await p.waitForTimeout(250); await glideDone(p) };

@@ -21499,6 +21499,21 @@ batang di luar lingkup (bisa diperluas nanti); label teks dekat titik ikut digam
 belum): "Sync with main, proceed." Tafsiran: cabang disamakan dengan `main` (merge `76ab8c87`), lalu opsi B dibangun untuk
 kedelapan target di cabang; deploy beta dengan konfirmasi tersendiri (AGENTS "Deploys").
 
+- **Dibangun 2026-12-14 di cabang** (`84e56444`, merge `main` `f04bdb72`): `shared/smooth-scatter.ts` (`smoothDraw`: grid ikut
+  titik, angka sumbu memudar dengan exp(-dt/140), titik membesar × zoom^¼ maksimal 7 px, `host.__drawn` untuk cek browser) dan
+  `chart-zoom.ts` `scatterZoom` `ease: EASE_MS` (350 ms, ease-out kubik). Kedelapan target, card dan jendela: Terminal
+  Foreign × Domestic (panel dan jendela; satu "pen" untuk SVG dan canvas, `fdMap.ts`), Broker P&L Depth vs size, Leaderboard
+  f4/p5/b3, Sector Momentum, Rotation map, Stock momentum quadrant (kartu Sector menyimpan titik transparan yang tetap bisa
+  difokus keyboard) dan `xv.ts` `scatterChart` jendela Sector, yang juga dipakai jendela Beta Pair matrix (ikut opsi B karena
+  satu komponen). Standar: CHART_INTERACTIONS.md C15a. Ledger RECHECK `feature/smooth-scatter` (`to_check`).
+- **Diuji oleh penulisnya saja (fixture):** typecheck terminal, sector, leaderboard, broker_pnl, overview; vitest terminal 1359,
+  sector 161, leaderboard 97, broker_pnl 171, overview 28; edge-bff `test_ui_consistency`, `test_3f_public_bundles`,
+  `test_storage_registry` 61. Look check (dibaca dari canvas): Sector check1 29, check2 30, check3 16, round2 17, select_hover 4,
+  v11 17, windows 13, zoom_hover 5; Broker P&L 116; Leaderboard 44; `look_check11.mjs` PASS tanpa langkah inventory (M677).
+- **Bagian terbuka:** `look_check11.mjs` berhenti di langkah zoom Broker inventory UD188 1440 px, juga pada `76ab8c87` tanpa
+  eksekusi ini (ERRORS M677); bagian peta diuji dengan salinan sementara tanpa langkah itu. Pemilik: agen berikutnya yang
+  menjalankan cek Terminal; pemicu: jawaban user (ditanyakan bersama laporan ini).
+
 ## EXEC-SECTOR-WINDOWS — jendela expand Sector Analysis yang interaktif, sesuai mockup final (go user 2026-12-13)
 
 User 2026-12-13: "setiap subpanel tersebut tidak represent atau tidak bisa membantu user ... tidak ada ticker yang di-show";

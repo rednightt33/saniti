@@ -8980,6 +8980,23 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M677 — `look_check11.mjs` stops at its UD188 Broker inventory zoom step at 1440 px: the panel's svg is gone (found 2026-12-14; OPEN, asked)
+
+- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` ends with an uncaught `TimeoutError`
+  (`locator('#invBody .inv-plot > svg')`, `zoomIn`, line ~944) right after the Institutional vs Retail Y-axis step at
+  1440 px, so none of its later items run (the Foreign × Domestic panel and window included).
+- **Verified:** the same stop on a clean worktree of `76ab8c87` (before EXEC-SMOOTH-SCATTER), with the same exported BBRI
+  rows; so it does not come from the canvas scatters. A standalone probe of the same three gestures (drag down, drag up,
+  double-click on Institutional vs Retail's y axis) keeps the inventory svg, so the trigger is something earlier in the
+  check's 1440 px context. M673 (2026-12-14) recorded the full check passing, so the change is newer than that run or
+  lies in this container's data.
+- **Suspected, not verified:** an earlier step of the same context (the C8 crosshair walk) leaves the inventory panel
+  re-rendering without its plot. Check that would confirm it: run the check with the C8 block alone before the UD188 loop.
+- **Interim:** EXEC-SMOOTH-SCATTER ran the rest of the check with the inventory item of that loop left out (a scratch
+  copy, not committed) to reach the map's items.
+- **Status:** OPEN; owner: the next Terminal check run; trigger: the user's answer (asked 2026-12-14 with the
+  EXEC-SMOOTH-SCATTER report).
+
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 
 - **Symptom:** found by `live_interact.mjs`'s hit test and checked with the live feed off: the element at the centre of a
