@@ -2,9 +2,9 @@
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
   "base_commit": "80f1289aa064fa50284ada125e1541e1c2be8648",
-  "recorded_on": "6838e1c569b59cb2248293be1bf1c02289267a53",
+  "recorded_on": "dfb0d589d031105bca1d5d254311683eaef1b667",
   "recorded_at": "2026-12-14",
-  "engine_version": "56f34862a70534ff",
+  "engine_version": "53d94da489c7e866",
   "base_engine_version": "c64d07733754a454",
   "registry_version": "78e76eacafad4266",
   "core_tree": "724d8e75687e5a5f13aa113b8d093642be9e9a1714a98db91767d45bd74771d9",
@@ -14,5 +14,5 @@
     "decision": "\"mulai kerjakan UD235 di branch\" and \"249 A / 250 A / 251 A / 252 B once semua done / Boleh push\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2: the Backtest reads the timeframes an indicator names), \"lanjut F3\" (2026-12-14: the registries with I67); the registries of EXEC-ALPHA-STOCHASTIC: \"1-4 dan dulu ... UD236 - BOLEH\" and \"longgarkan\" (2026-12-14)",
     "date": "2026-12-14"
   },
-  "note": "F2 core (registry reads_timeframe, Calc.withFrames, readFrames, Frames.ends, engine daily frames) and the registries rebuilt with I67 (27 outputs, ERRORS M707); recorded again after the merge of main 80f1289a (ids renumbered in comments)"
+  "note": "F2 core (registry reads_timeframe, Calc.withFrames, readFrames, Frames.ends, engine daily frames) and the registries rebuilt with I67 (27 outputs, ERRORS M707); recorded again after the merge of main 80f1289a and for calc/mtf.ts's kept stand-in times and alignment (ERRORS M709, no value changes)"
 }

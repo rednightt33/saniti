@@ -8980,6 +8980,32 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M709 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in the commit after `dfb0d589`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** run 49346516253, job 151855752088: `tests/core/registry-check.test.mjs` "is current: build-screener-registry.mjs
+  --check finds no diff" and "is current when every clock ... jumps at random" both "Test timed out in 1500000ms" (the
+  two run the generator at once). On the run before I67 (`3142fc51`) each took 596 s; the "Generated files are current"
+  job, which runs it alone, took 1,487 s on `dfb0d589`.
+- **Verified cause:** a timed copy of the generator (`--check` on `dfb0d589`, each formula call timed, 2026-12-14): 1,886 s
+  in all, of which `alpha_smi_mtf` 826 s in 40,804 calls, about 20 ms each against 1-3 ms for most formulas, and besides
+  that the stand-in frames (`calc/mtf.ts` `probeMtf`) built on every call: all four intraday frames (20 bars a day with
+  their time strings) whatever the call read, and `frameIndex` aligning them again each time (25 ms of a 82 ms call at
+  4,000 bars). The cost probe's child took 81 s of the total.
+- **Class:** a formula that reads more than the chart's bars (another timeframe's frames, built and aligned per call)
+  multiplies the cost of every probe the generator runs for it (its outputs times its options: 27 outputs, three
+  timeframe choices of five), and the generator's time is a budget shared by every formula in CI. The next
+  multi-timeframe indicator meets the same mechanism.
+- **Solution:** `calc/mtf.ts` builds each stand-in frame only when the formula reads it, keeps the stand-in's times per
+  dates array (the probes scale, shift and poison prices and keep the dates; a cut is a new array), and keeps
+  `frameIndex`'s alignment per its arrays (frame times, close keys, session ends, by identity and length). No value
+  changes (`terminal/tests/calc/mtf_cache.test.ts`: the frames equal a direct construction on every probe and a cut;
+  the alignment equals one computed directly, also after an array grows). One call of the probe's kind: 65 ms -> 11 ms
+  (50 calls on 4,000 bars). The SMI's window loop stays O(N·K) (`k_length` keeps the cost class O(N·n) and its cap): a
+  monotonic deque would lower the class, which needs a reviewed reason (`cost_reviews`), and the cost child is 81 s.
+- **Status:** fixed on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a probe input derived from the bars (frames, a calendar) is built when read and kept per the
+  arrays it depends on; time a new kind of formula in the generator (its calls times its cost) before the CI run does.
+
 ### M708 — Alpha SMI Multitimeframe: the SMI stayed 0 on bars that lost their high, low or close (found 2026-12-14 by the Screener generator's poison probe before the registry row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` refused I67: the poison probe (a field of some bars set to

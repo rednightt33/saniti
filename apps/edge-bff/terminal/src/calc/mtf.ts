@@ -70,9 +70,20 @@ export function mtfOf(bars: { T?: ReadonlyArray<string>; C: ArrayLike<unknown>; 
   const T = bars.T ?? [];
   return { base: DAILY, close: Array.from({ length: bars.C.length }, (_, i) => afterSession(T[i] ?? '')), frames: {} };
 }
-/** Per chart bar, the index of the frame bar it reads (-1: nothing known yet). */
+/** Per chart bar, the index of the frame bar it reads (-1: nothing known yet). It depends only on the frame's times, the
+    chart's close keys and the session ends, so it is kept per those arrays (by identity and length: an array that grows
+    is another one) and a formula computed again on the same dates (a parameter changed, a probe of the prices) aligns
+    once (ERRORS M709). */
+const ALIGNED = new WeakMap<readonly string[], { tf: Tf; close: readonly string[]; n: number; m: number; ends: unknown; idx: Int32Array }[]>();
 export function frameIndex(input: MtfInput, tf: Tf, frame: FrameBars): Int32Array {
-  return alignIndex(knownKeys(frame.T, tf, input.ends ?? new Map()), input.close);
+  const list = ALIGNED.get(frame.T) ?? [], n = input.close.length, m = frame.T.length;
+  const hit = list.find(x => x.tf === tf && x.close === input.close && x.n === n && x.m === m && x.ends === input.ends);
+  if (hit) return hit.idx;
+  const idx = alignIndex(knownKeys(frame.T, tf, input.ends ?? new Map()), input.close);
+  if (list.length >= 8) list.shift();
+  list.push({ tf, close: input.close, n, m, ends: input.ends, idx });
+  ALIGNED.set(frame.T, list);
+  return idx;
 }
 
 /** The bars per daily bar of each intraday timeframe in the probes' stand-in below (fewer than a real session's: the
@@ -82,22 +93,47 @@ export const PROBE_SPLIT: Readonly<Record<string, number>> = { '5m': 8, '15m': 6
     of `B` split into PROBE_SPLIT bars of each intraday timeframe, opened from 09:00 one bar length apart, their prices on
     the line from the day's open to its close and inside the day's high and low (affine in the day's prices). The frames
     are derived from the bars given, so every probe of those bars (a scale, a shift, a cut at t, a lost field) moves them
-    the same way and a frame bar never holds a later day. Bars without dates are dated one day apart from 2001-01-01. */
+    the same way and a frame bar never holds a later day. Bars without dates are dated one day apart from 2001-01-01.
+    Each frame is built when it is first read (ERRORS M709: a formula reads only the timeframes its parameters name, and
+    the generators call it thousands of times), from the bars as they are at that moment. */
 export function probeMtf(B: { T?: ReadonlyArray<string>; O: ArrayLike<unknown>; H: ArrayLike<unknown>; L: ArrayLike<unknown>; C: ArrayLike<unknown> }): MtfInput {
-  const n = B.C.length, num = (x: unknown) => typeof x === 'number' ? x : NaN;
-  const dates = Array.from({ length: n }, (_, i) => B.T?.[i] ?? new Date(Date.UTC(2001, 0, 1 + i)).toISOString().slice(0, 10));
-  const frames: Record<Tf, FrameBars> = {};
-  for (const [tf, k] of Object.entries(PROBE_SPLIT)) {
-    const len = tfMinutes(tf), T: string[] = [], O: number[] = [], H: number[] = [], L: number[] = [], C: number[] = [];
+  const n = B.C.length, num = (x: unknown) => typeof x === 'number' ? x : NaN, t = probeTimes(B.T, n);
+  const build = (tf: Tf, k: number): FrameBars => {
+    const T = t.frame(tf, k), O: number[] = [], H: number[] = [], L: number[] = [], C: number[] = [];
     for (let i = 0; i < n; i++) {
       const o = num(B.O[i]), h = num(B.H[i]), l = num(B.L[i]), c = num(B.C[i]), top = Math.max(o, c), bottom = Math.min(o, c);
       for (let s = 0; s < k; s++) {
-        const m = 9 * 60 + s * len, a = o + (c - o) * s / k, b = o + (c - o) * (s + 1) / k;
-        T.push(`${dates[i]}T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+        const a = o + (c - o) * s / k, b = o + (c - o) * (s + 1) / k;
         O.push(a); C.push(b); H.push(Math.max(a, b) + (h - top)); L.push(Math.min(a, b) - (bottom - l));
       }
     }
-    frames[tf] = { T, O, H, L, C };
+    return { T, O, H, L, C };
+  };
+  const frames: Record<Tf, FrameBars> = {};
+  for (const [tf, k] of Object.entries(PROBE_SPLIT)) {
+    let built: FrameBars | null = null;
+    Object.defineProperty(frames, tf, { enumerable: true, get: () => built ??= build(tf, k) });
   }
-  return { base: DAILY, close: dates.map(afterSession), frames };
+  return { base: DAILY, close: t.close, frames };
+}
+/* The stand-in's times depend on the dates only: kept per dates array (the probes scale, shift and poison prices and keep
+   the dates array; a cut is a new one) or, without dates, per length, so frameIndex aligns each once (ERRORS M709) */
+type ProbeTimes = { close: string[]; frame(tf: Tf, k: number): string[] };
+const TIMES = new WeakMap<ReadonlyArray<string>, ProbeTimes>(), UNDATED = new Map<number, ProbeTimes>();
+function probeTimes(T: ReadonlyArray<string> | undefined, n: number): ProbeTimes {
+  const kept = T && T.length === n ? TIMES.get(T) : !T ? UNDATED.get(n) : undefined;
+  if (kept) return kept;
+  const dates = Array.from({ length: n }, (_, i) => T?.[i] ?? new Date(Date.UTC(2001, 0, 1 + i)).toISOString().slice(0, 10));
+  const frames = new Map<Tf, string[]>();
+  const made: ProbeTimes = { close: dates.map(afterSession), frame(tf, k) {
+    let f = frames.get(tf);
+    if (!f) {
+      const len = tfMinutes(tf), times = Array.from({ length: k }, (_, s) => { const m = 9 * 60 + s * len; return `T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` });
+      f = []; for (let i = 0; i < n; i++) for (let s = 0; s < k; s++) f.push(dates[i] + times[s]);
+      frames.set(tf, f);
+    }
+    return f;
+  } };
+  if (T && T.length === n) TIMES.set(T, made); else if (!T) { if (UNDATED.size > 16) UNDATED.clear(); UNDATED.set(n, made) }
+  return made;
 }
