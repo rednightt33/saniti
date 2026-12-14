@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Bars } from '../../terminal/src/calc/indicators.ts';
-import { FLAG_V0, FLAG_V0_LOOSE, Swings, configHash, configProblems, flagSignals, highPivotAt, lowPivotAt, scanFlags, type ScanResult } from '../src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, Swings, configHash, configProblems, flagSignals, highPivotAt, lowPivotAt, knownBy, scanFlags, type FlagConfig, type ScanResult } from '../src/index.ts';
 
 function rng(seed: number) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
@@ -98,7 +98,7 @@ test('bearish flag: the mirrored series gives the mirrored pattern on the same b
   for(const k of ['breakout', 'target', 'invalidation'] as const) assert.ok(Math.abs(b[0].levels[k] - (K - a[0].levels[k])) < 1e-9, k);
   assert.ok(b[0].levels.target < b[0].levels.breakout, 'a bearish target is below its breakout line');
   assert.deepEqual(b[0].anchors.map(x => x.kind), a[0].anchors.map(x => x.kind === 'H' ? 'L' : 'H'));
-  for(const k of ['pole_atr', 'rollback', 'parallel', 'bb_pctb_pole_max', 'close_location_at_ref', 'gap_atr_at_ref'])
+  for(const k of ['pole_atr', 'rollback', 'parallel', 'bb_pctb_pole_max', 'close_location_at_ref', 'gap_atr_at_ref', 'rsi_pole_end', 'position_52w', 'trend_vs_ema50_atr'])
     assert.ok(Math.abs((b[0].fingerprint[k] as number) - (a[0].fingerprint[k] as number)) < 1e-6, `fingerprint ${k} mirrors`);
 });
 
@@ -135,6 +135,17 @@ test('input: bad bars and short histories are named, never read as "no pattern"'
   const low = { ...B, L: B.L.slice() }; low.L[12] = B.C[12] + 5;
   assert.equal(scanFlags(low, FLAG_V0).health.status, 'bad_data');
   assert.equal(scanFlags(fromCloses(flagCloses().slice(0, 30)), FLAG_V0).health.status, 'insufficient_history');
+  /* review R11: keys out of order or repeated, a column of another length, and the volume's coverage */
+  const twice = { ...B, T: B.T.slice() }; twice.T[20] = twice.T[19];
+  assert.equal(scanFlags(twice, FLAG_V0).health.status, 'bad_data');
+  const back: Raw = { O: B.O.slice().reverse(), H: B.H.slice().reverse(), L: B.L.slice().reverse(), C: B.C.slice().reverse(), V: B.V.slice(), T: B.T.slice().reverse() };
+  assert.equal(scanFlags(back, FLAG_V0).health.status, 'bad_data');
+  assert.equal(scanFlags({ ...B, V: B.V.slice(0, 10) }, FLAG_V0).health.status, 'bad_data');
+  assert.equal(scanFlags({ ...B, V: undefined as unknown as number[] }, FLAG_V0).health.status, 'bad_data');
+  assert.equal(scanFlags(B, FLAG_V0).health.volumeCoverage, 1);
+  const gappy = { ...B, V: B.V.map((v, i) => i % 7 ? v : NaN) }, g = scanFlags(gappy, FLAG_V0);
+  assert.equal(g.health.status, 'ok'); assert.ok(g.health.volumeCoverage < 0.9 && g.health.volumeCoverage > 0.8);
+  assert.deepEqual(Array.from(flagSignals(g).bullish_flag), Array.from(flagSignals(scanFlags(B, FLAG_V0)).bullish_flag), 'a missing volume changes no signal');
 });
 
 /* ---- causality: what the engine says by bar t never depends on a bar after t ---- */
@@ -155,42 +166,116 @@ function wander(seed: number, n: number): Raw {
   return fromCloses(closes, 1.2, vol);
 }
 const head = (B: Raw, n: number): Raw => ({ O: B.O.slice(0, n), H: B.H.slice(0, n), L: B.L.slice(0, n), C: B.C.slice(0, n), V: B.V.slice(0, n), T: B.T.slice(0, n) });
-const frozen = (r: ScanResult, t: number) => r.patterns.filter(p => p.times.confirmed !== null && p.times.confirmed <= t)
-  .map(p => ({ id: p.id, type: p.type, anchors: p.anchors.map(a => [a.role, a.index, a.price, a.knownAt]), lines: p.lines,
-    breakout: p.levels.breakout, target: p.levels.target, invalidation: p.levels.invalidation, height: p.levels.height,
-    firstSeen: p.times.firstSeen, confirmed: p.times.confirmed,
-    outcome: p.times.outcome !== null && p.times.outcome <= t ? [p.times.outcome, p.stage] : null }));
+type Engine = (B: Raw, c: FlagConfig) => ScanResult;
+/** The probe: for an engine, the cuts at which a scan of the bars up to t differs from what the full scan fixes by t.
+    Cuts: every bar something was said on, the bar before it, and 1 and 7 bars after each breakout. */
+function probe(engine: Engine, B: Raw, config: FlagConfig): { cuts: number; bad: number[]; full: ScanResult } {
+  const full = engine(B, config), n = B.C.length, marks = new Set<number>([120, 333, 610, n - 1]);
+  for(const e of full.events) { marks.add(e.t); marks.add(e.t - 1) }
+  for(const p of full.patterns) if(p.times.confirmed !== null) { marks.add(p.times.confirmed + 1); marks.add(p.times.confirmed + 7) }
+  const cuts = [...marks].filter(x => x >= 60 && x < n).sort((a, b) => a - b), bad: number[] = [];
+  for(const t of cuts){
+    try { assert.deepEqual(knownBy(engine(head(B, t + 1), config), t), knownBy(full, t)) } catch { bad.push(t) }
+  }
+  return { cuts: cuts.length, bad, full };
+}
 
-test('causality: a scan of the bars up to t gives exactly the events and the confirmed patterns the full scan dates up to t', () => {
-  let confirmed = 0, cuts = 0; const types = new Set<string>(), outcomes = new Set<string>();
+test('causality: a scan of the bars up to t gives exactly what the full scan fixes by t (every field of a confirmed pattern)', () => {
+  let confirmed = 0, cuts = 0, multiScale = 0; const types = new Set<string>(), outcomes = new Set<string>();
   for(const seed of [11, 23, 37, 58]) for(const config of [FLAG_V0, FLAG_V0_LOOSE]){
-    const B = wander(seed, 900), full = scanFlags(B, config);
-    assert.equal(full.health.status, 'ok');
-    for(const p of full.patterns) if(p.times.confirmed !== null) { confirmed++; types.add(p.type); outcomes.add(p.stage) }
-    const marks = new Set<number>([120, 333, 610, 899]);
-    for(const e of full.events) { marks.add(e.t); marks.add(e.t - 1) }   // every bar something was said on, and the bar before
-    for(const t of [...marks].filter(x => x >= 60 && x < 900).sort((a, b) => a - b)){
-      const part = scanFlags(head(B, t + 1), config); cuts++;
-      assert.deepEqual(part.events, full.events.filter(e => e.t <= t), `seed ${seed} ${config.profile} cut ${t}: events`);
-      assert.deepEqual(frozen(part, t), frozen(full, t), `seed ${seed} ${config.profile} cut ${t}: confirmed patterns`);
-      assert.deepEqual(Array.from(flagSignals(part).bullish_flag), Array.from(flagSignals(full).bullish_flag.subarray(0, t + 1)), `seed ${seed} cut ${t}: signals`);
-      assert.deepEqual(Array.from(flagSignals(part).bearish_flag), Array.from(flagSignals(full).bearish_flag.subarray(0, t + 1)));
-    }
+    const r = probe(scanFlags, wander(seed, 900), config);
+    assert.equal(r.full.health.status, 'ok');
+    assert.deepEqual(r.bad, [], `seed ${seed} ${config.profile}: cuts that differ`);
+    cuts += r.cuts;
+    for(const p of r.full.patterns) if(p.times.confirmed !== null) { confirmed++; types.add(p.type); outcomes.add(p.stage); if(p.scales.length > 1) multiScale++ }
   }
   /* the probe has teeth only if the series hold what it looks for */
   assert.ok(confirmed >= 20, `only ${confirmed} confirmed flags on the synthetic series`);
   assert.ok(types.has('bullish_flag') && types.has('bearish_flag'), 'both directions');
   assert.ok(outcomes.has('reached') && outcomes.has('failed'), [...outcomes].join());
-  assert.ok(cuts >= 200, `${cuts} cuts`);
+  assert.ok(multiScale >= 3, `${multiScale} patterns found by more than one scale`);
+  assert.ok(cuts >= 300, `${cuts} cuts`);
 });
 
-test('causality self-test: the probe catches a pattern dated before its last pivot was known', () => {
-  const B = fromCloses(flagCloses()), full = scanFlags(B, FLAG_V0);
-  const f = full.patterns.find(p => p.times.confirmed !== null)!;
-  const leaky = { ...full, events: full.events.map(e => e.type === 'seen' ? { ...e, t: f.anchors[3].index } : e) };   // dated at H3 itself
-  const t = f.anchors[3].index, part = scanFlags(head(B, t + 1), FLAG_V0);
-  assert.notDeepEqual(part.events, leaky.events.filter(e => e.t <= t), 'a look-ahead of the scale\'s right bars is seen');
-  assert.deepEqual(part.events, full.events.filter(e => e.t <= t));
+test('causality self-test: the probe catches engines that leak (mutants of the real one)', () => {
+  const B = wander(23, 900);
+  const mutants: Record<string, Engine> = {
+    /* a fingerprint figure that reads the bar after the breakout */
+    fingerprint_reads_next_bar: (b, c) => { const r = scanFlags(b, c); for(const p of r.patterns) if(p.times.confirmed !== null) p.fingerprint.peek = b.C[p.times.confirmed + 1] ?? null; return r },
+    /* a check of a confirmed pattern evaluated again on the last bar read */
+    checks_follow_later_bars: (b, c) => { const r = scanFlags(b, c); for(const p of r.patterns) if(p.times.confirmed !== null) p.checks[0] = { ...p.checks[0], value: b.C[b.C.length - 1] }; return r },
+    /* the scales list still growing after the breakout */
+    scales_grow_later: (b, c) => { const r = scanFlags(b, c); for(const p of r.patterns) if(p.times.confirmed !== null && b.C.length - 1 >= p.times.confirmed + 5) p.scales = [...p.scales, 99]; return r },
+    /* a pattern announced on its last pivot's own bar, before that pivot was known */
+    seen_dated_at_the_pivot: (b, c) => { const r = scanFlags(b, c), at = new Map(r.patterns.map(p => [p.id, p.anchors[3].index])); r.events = r.events.map(e => e.type === 'seen' && at.has(e.id) && b.C.length - 1 > e.t ? { ...e, t: at.get(e.id)! } : e); return r },
+    /* a breakout signal one bar early */
+    signal_one_bar_early: (b, c) => { const r = scanFlags(b, c); for(const p of r.patterns) if(p.times.confirmed !== null && b.C.length - 1 > p.times.confirmed) p.times = { ...p.times, confirmed: p.times.confirmed - 1 }; return r },
+  };
+  assert.deepEqual(probe(scanFlags, B, FLAG_V0_LOOSE).bad, [], 'the real engine passes');
+  for(const [name, engine] of Object.entries(mutants)) assert.ok(probe(engine, B, FLAG_V0_LOOSE).bad.length > 0, `the probe misses the mutant ${name}`);
+});
+
+test('a candidate that already forms when its last pivot becomes known is announced on that bar (review R1)', () => {
+  /* scale 3 alone: the last pivot (bar 56) is known at bar 59; the rules first pass at bar 58, a bar the candidate only
+     catches up on, and still pass at 59. It must be announced at 59, not at its breakout (61) */
+  const B = fromCloses(flagCloses()), r = scanFlags(B, { ...FLAG_V0_LOOSE, scales: [3] });
+  const p = r.patterns.find(x => !x.duplicateOf && x.times.confirmed !== null)!, first = r.events.find(e => e.id === p.id)!;
+  assert.equal(p.anchors[3].knownAt, 59); assert.equal(p.times.confirmed, 61);
+  assert.deepEqual([first.type, first.t, first.stage], ['seen', 59, 'forming']); assert.equal(p.times.firstSeen, 59);
+  const at59 = scanFlags(head(B, 60), { ...FLAG_V0_LOOSE, scales: [3] }).patterns;
+  assert.deepEqual(at59.map(x => [x.id, x.stage]), [[p.id, 'forming']], 'listed in the inventory at bar 59');
+  /* on the wandering series: every pattern's first event is on its firstSeen bar */
+  for(const seed of [11, 37]){
+    const w = scanFlags(wander(seed, 900), FLAG_V0_LOOSE);
+    for(const q of w.patterns){ const e = w.events.find(x => x.id === q.id)!; assert.equal(e.t, q.times.firstSeen); assert.ok(e.type === 'seen' || e.type === 'confirmed') }
+  }
+});
+
+test('the scales of a pattern are those that found it by its breakout: a larger scale that finds it later changes nothing (review R3)', () => {
+  /* a channel of 5-bar legs that breaks out 3 bars after its second high: scale 2 knows that high before the breakout,
+     scales 3 and 5 only at or after it */
+  const c: number[] = [];
+  for(let i = 0; i < 40; i++) c.push(101 + (i % 4 < 2 ? 0.3 : -0.3));
+  c.push(100.6, 100.2, 100);
+  for(let i = 1; i <= 8; i++) c.push(100 + i * 2.5);                      // H1 at bar 50
+  c.push(118.8, 117.6, 116.4, 115.2, 114);                                // L2 at bar 55
+  c.push(114.6, 115.2, 115.8, 116.4, 117);                                // H3 at bar 60
+  c.push(115.2, 113.6);                                                   // L4 at bar 62
+  c.push(116.6, 116.7, 116.8);                                            // the breakout is bar 63; two quiet bars
+  for(let i = 1; i <= 12; i++) c.push(116.8 + i * 2);
+  const B = fromCloses(c), r = scanFlags(B, FLAG_V0_LOOSE);
+  const p = r.patterns.find(x => !x.duplicateOf && x.times.confirmed !== null)!;
+  assert.deepEqual(p.anchors.map(a => a.index), [42, 50, 55, 60, 62]); assert.equal(p.times.confirmed, 63);
+  assert.deepEqual(p.scales, [2]);
+  assert.deepEqual(probe(scanFlags, B, FLAG_V0_LOOSE).bad, []);
+  assert.deepEqual(scanFlags(head(B, 64), FLAG_V0_LOOSE).patterns.find(x => x.id === p.id)!.scales, [2]);
+});
+
+test('no level at or below zero leaves the detector, before the breakout or after (review R2)', () => {
+  let patterns = 0, bearish = 0;
+  for(const seed of [11, 23, 37, 58, 71]){
+    const up = wander(seed, 900), top = Math.max(...up.H);
+    for(const B of [up, mirror(up, top + 25)]){                         // the mirror puts the lows of the series near zero
+      const r = scanFlags(B, FLAG_V0_LOOSE);
+      for(const p of r.patterns){ patterns++; if(p.dir === -1) bearish++; for(const k of ['breakout', 'target', 'invalidation'] as const) assert.ok(p.levels[k] > 0 && Number.isFinite(p.levels[k]), `${p.id} ${p.stage} ${k} ${p.levels[k]}`) }
+    }
+  }
+  assert.ok(patterns > 50 && bearish > 20, `${patterns} patterns, ${bearish} bearish`);
+});
+
+test('an ended pattern has no provisional anchor (review R14)', () => {
+  let ended = 0;
+  for(const seed of [11, 23]) for(const p of scanFlags(wander(seed, 900), FLAG_V0_LOOSE).patterns)
+    if(p.stage === 'failed' || p.stage === 'expired' || p.times.confirmed !== null) { ended++; assert.ok(p.anchors.every(a => !a.provisional), p.id) }
+  assert.ok(ended > 10);
+});
+
+test('a stretch of bars without a range is no pattern', () => {
+  const closes = flagCloses(), B = fromCloses(closes);
+  assert.ok(scanFlags(B, FLAG_V0).patterns.some(p => p.times.confirmed !== null));
+  const dead = { ...B, O: B.O.slice(), H: B.H.slice(), L: B.L.slice() };
+  for(let i = 51; i <= 60; i++) { dead.O[i] = dead.C[i]; dead.H[i] = dead.C[i]; dead.L[i] = dead.C[i] }   // the channel's bars: one price each
+  assert.equal(scanFlags(dead, FLAG_V0).patterns.filter(p => p.times.confirmed !== null).length, 0);
 });
 
 test('determinism: the same bars and profile give the same result', () => {

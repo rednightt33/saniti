@@ -41,7 +41,11 @@ export interface Rejection { t: number; dir: Dir; scale: number; reason: string;
 export interface ScanResult {
   engine: { version: string; profile: string; configHash: string };
   input: { bars: number; first: string | null; last: string | null };
-  health: { status: 'ok' | 'insufficient_history' | 'bad_data'; detail: string | null };
+  /** volumeCoverage: the share of bars with a volume (the fingerprint's volume figures are null where it is missing) */
+  health: { status: 'ok' | 'insufficient_history' | 'bad_data'; detail: string | null; volumeCoverage: number };
+  /** the patterns as they stand at the last bar read: those whose rules pass there (forming, awaiting) and those that
+      reached a stage of their own. A candidate that was seen and whose rules fail at the last bar is not listed: its
+      last event says so (type 'stage', stage 'pending') */
   patterns: Pattern[];
   events: PatternEvent[];
   /** only with config.diagnostics: the candidates the hard gates refused, and why */

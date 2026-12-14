@@ -1,7 +1,8 @@
 /* EXEC-CHART-PATTERNS F1 step 1.5: one standard picture per candidate, as an SVG string (a browser turns it into a PNG).
    Every picture has the same size, the same number of bars before the pattern and the same price padding, so that a
    reviewer's eye is not led by the scale. `lines: false` gives the plain chart (candles only); `hideAfter` cuts the
-   chart at a bar (the breakout bar: the reviewer must not see what happened next). No ticker, date or price is printed
+   chart at a bar (the breakout bar: the reviewer must not see what happened next); a line, an anchor or a level that
+   was built from a bar after the cut is not drawn and does not set the price range (review finding R10). No ticker, date or price is printed
    unless `labels` asks for it: a reviewer judges the shape. */
 import type { Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import type { Stock } from './replay.ts';
@@ -13,7 +14,8 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
   const i0 = Math.max(0, start - (o.before ?? 45)), slots = (last - i0 + 1) + (o.after ?? 12);
   let lo = Infinity, hi = -Infinity;
   for(let i = i0; i <= last; i++){ lo = Math.min(lo, s.L[i]); hi = Math.max(hi, s.H[i]) }
-  if(o.lines) for(const v of [p.levels.breakout]) { lo = Math.min(lo, v); hi = Math.max(hi, v) }
+  const shown = (i: number) => i >= 0 && i <= last, anchorsShown = p.anchors.every(a => shown(a.index));
+  if(o.lines && p.times.confirmed !== null && shown(p.times.confirmed)) { lo = Math.min(lo, p.levels.breakout); hi = Math.max(hi, p.levels.breakout) }
   const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   const pw = W - padL - padR, ph = H - padT - padB;
   const X = (i: number) => padL + (i - i0 + 0.5) / slots * pw, Y = (v: number) => padT + (hi - v) / (hi - lo) * ph;
@@ -28,6 +30,7 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
   if(o.lines){
     const end = Math.min(last, p.times.confirmed ?? last);
     for(const l of p.lines){
+      if(l.role === 'pole' ? !(shown(l.a.index) && shown(l.b.index)) : !anchorsShown) continue;   // the channel lines are built from every anchor, the last low included
       const m = l.slope, at = (x: number) => l.a.price + m * (x - l.a.index), b = l.role === 'pole' ? l.b.index : end;
       g += `<line x1="${f(X(l.a.index))}" y1="${f(Y(l.a.price))}" x2="${f(X(b))}" y2="${f(Y(at(b)))}" stroke="${l.role === 'pole' ? '#0070f3' : '#171717'}" stroke-width="1.6"${l.role === 'pole' ? ' stroke-dasharray="3 3"' : ''}/>`;
     }
@@ -39,5 +42,29 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
     }
   }
   if(o.title) g += `<text x="${padL}" y="17" font-family="Inter,Arial,sans-serif" font-size="12" fill="#171717">${o.title.replace(/[<&>]/g, '')}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+/** A plain window of bars (candles only) for the scouts, with a bar ruler along the bottom (0 = the window's first bar)
+    so that a scout can say where a pattern is. Nothing names the stock, the dates or the prices. */
+export function renderWindow(s: Stock, i0: number, bars: number, o: { width?: number; height?: number } = {}): string {
+  const W = o.width ?? 900, H = o.height ?? 420, padL = 8, padR = 8, padT = 8, padB = 26;
+  const last = Math.min(s.C.length - 1, i0 + bars - 1);
+  let lo = Infinity, hi = -Infinity;
+  for(let i = i0; i <= last; i++){ lo = Math.min(lo, s.L[i]); hi = Math.max(hi, s.H[i]) }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const pw = W - padL - padR, ph = H - padT - padB, f = (v: number) => v.toFixed(1);
+  const X = (i: number) => padL + (i - i0 + 0.5) / bars * pw, Y = (v: number) => padT + (hi - v) / (hi - lo) * ph;
+  const cw = Math.max(1, Math.min(9, pw / bars * 0.62));
+  let g = `<rect width="${W}" height="${H}" fill="#fff"/>`;
+  for(let k = 0; k < bars; k += 10){
+    g += `<line x1="${f(X(i0 + k))}" x2="${f(X(i0 + k))}" y1="${padT}" y2="${padT + ph}" stroke="#f0f0f0"/>`
+      + `<text x="${f(X(i0 + k))}" y="${H - 8}" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" fill="#6b6b6b">${k}</text>`;
+  }
+  for(let i = i0; i <= last; i++){
+    const up = s.C[i] >= s.O[i], c = up ? '#089981' : '#f23645', x = X(i);
+    g += `<line x1="${f(x)}" x2="${f(x)}" y1="${f(Y(s.H[i]))}" y2="${f(Y(s.L[i]))}" stroke="${c}"/>`
+      + `<rect x="${f(x - cw / 2)}" y="${f(Y(Math.max(s.O[i], s.C[i])))}" width="${f(cw)}" height="${f(Math.max(1, Math.abs(Y(s.O[i]) - Y(s.C[i]))))}" fill="${c}"/>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }

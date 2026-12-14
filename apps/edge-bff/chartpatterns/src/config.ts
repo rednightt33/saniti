@@ -15,8 +15,10 @@ export interface FlagConfig {
   maxRollback: number;
   /** the channel's width (at its first low) is at most this share of the pole */
   maxWidthRatio: number;
-  /** neither line drifts with the pole by more than this share of the pole over the channel; requireDrift: at least
-      one line drifts against the pole */
+  /** the lower line (a bullish flag's; the far line from the breakout) drifts with the pole by at most this share of
+      the pole over the channel. The breakout line itself cannot drift with the pole: the pole's end is the highest
+      high of the pole and the channel, so the second high is at or below it. requireDrift: at least one line drifts
+      against the pole */
   flatTol: number; requireDrift: boolean;
   /** the two lines' slopes differ, over the channel's span, by at most this share of its width */
   parallelTol: number;
@@ -24,6 +26,8 @@ export interface FlagConfig {
   containTol: number; minLastLeg: number;
   /** the correction lasts at most this many bars and this multiple of the pole's bars */
   maxConsolBars: number; maxDurationRatio: number;
+  /** at most this share of the pattern's bars may have no range (high = low: no trading, a suspended or dead stretch) */
+  maxStillShare: number;
   /** a breakout is a close beyond the line by more than this many ATR (0: any close beyond; an equal close is none) */
   breakoutBufferAtr: number;
   /** target = breakout line + targetK x pole; the outcome is followed for this many bars */
@@ -35,7 +39,7 @@ export const FLAG_V0: FlagConfig = {
   profile: 'flag-v0-uncalibrated', scales: [2, 3, 5, 8], atrLength: 14,
   minPoleAtr: 4, maxPoleBars: 25, minPoleEff: 0.55, maxPoleSkips: 2, maxPolePause: 0.25,
   maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5,
-  containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3,
+  containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
   breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
@@ -49,7 +53,7 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['atrLength', 2, 200, true], ['minPoleAtr', 0, 100, false], ['maxPoleBars', 1, 500, true], ['minPoleEff', 0, 1, false],
   ['maxPoleSkips', 0, 10, true], ['maxPolePause', 0, 1, false], ['maxRollback', 0, 1, false], ['maxWidthRatio', 0, 5, false],
   ['flatTol', 0, 5, false], ['parallelTol', 0, 10, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 1, false],
-  ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['breakoutBufferAtr', 0, 10, false],
+  ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
   ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
 ];
 /** The problems of a profile (empty: valid). A scan refuses an invalid profile: no hidden fallback. */

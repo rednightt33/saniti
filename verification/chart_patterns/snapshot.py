@@ -1,7 +1,8 @@
 """EXEC-CHART-PATTERNS F1 step 1.1: the pilot's price snapshot, read-only from the Railway PostgreSQL through pgweb.
 
 The universe is derived, not listed: the N common stocks with the highest average traded value (close x volume) over
-the last SESSIONS final daily sessions. Each stock's whole final daily history is read (the rows the publisher
+the SESSIONS final daily sessions BEFORE the final-test period (--test-from). It is chosen on training-period data only:
+a universe chosen on the newest sessions would pick the stocks that did well in the test period (review finding R9). Each stock's whole final daily history is read (the rows the publisher
 publishes: timeframe 'Daily', is_final), one bounded query per stock by the primary key. The files are written to
 verification/chart_patterns/data/ (ignored by Git: market data is not mirrored in the repository), with a manifest that
 holds the snapshot id (sha256 of the rows), the cut between the training set and the locked final-test set, and what
@@ -32,11 +33,13 @@ def main():
     a = ap.parse_args()
     os.makedirs(DATA, exist_ok=True)
     last = rows("""select max(date)::text from public."Price_Stock_Indonesia_IDX" where timeframe='Daily' and is_final""")[0][0]
+    assert len(a.test_from) == 10 and a.test_from.replace('-', '').isdigit(), a.test_from
     since = rows(f"""select min(d)::text from (select distinct date d from public."Price_Stock_Indonesia_IDX"
-        where timeframe='Daily' and is_final and date > date '{last}' - 500 order by d desc limit {a.sessions}) s""")[0][0]
+        where timeframe='Daily' and is_final and date < date '{a.test_from}' and date > date '{a.test_from}' - 500
+        order by d desc limit {a.sessions}) s""")[0][0]
     uni = rows(f"""select p.ticker, avg(p.close * p.volume)::float8 v, count(*) n
         from public."Price_Stock_Indonesia_IDX" p join public."IDX_Stock_Universe" u on u."Ticker" = p.ticker
-        where p.timeframe='Daily' and p.is_final and p.date >= date '{since}' and u."Is Common Stock" = 'Yes'
+        where p.timeframe='Daily' and p.is_final and p.date >= date '{since[:10]}' and p.date < date '{a.test_from}' and u."Is Common Stock" = 'Yes'
           and p.close > 0 and p.volume > 0
         group by p.ticker having count(*) >= {int(a.sessions * 0.8)} order by v desc limit {a.n}""")
     if len(uni) < a.n:
@@ -57,10 +60,10 @@ def main():
             print(f'  {k + 1}/{len(uni)}', file=sys.stderr)
     man = {'snapshot_id': h.hexdigest()[:16], 'read_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
            'source': 'public."Price_Stock_Indonesia_IDX" (timeframe Daily, is_final), Railway PostgreSQL, pgweb read-only',
-           'timeframe': '1D', 'universe_rule': f'{a.n} common stocks by average close x volume over the last {a.sessions} final sessions (from {since[:10]})',
+           'timeframe': '1D', 'universe_rule': f'{a.n} common stocks by average close x volume over the {a.sessions} final sessions before {a.test_from} (from {since[:10]})',
            'last_session': last[:10], 'split': {'train_to': 'the day before test_from', 'test_from': a.test_from,
-                                               'rule': 'a pattern belongs to the set of its breakout (or last evaluated) bar'},
-           'not_covered': ['stocks that are illiquid or delisted today (the universe is chosen on recent traded value)',
+                                               'rule': 'final test: the breakout (or last evaluated) bar is on or after test_from; training: every bar the pattern\'s result reads is before test_from; a pattern that starts in training and ends after test_from is in neither (embargo)'},
+           'not_covered': ['stocks that were illiquid, unlisted or delisted in the year before test_from (the universe is chosen on that year\'s traded value)',
                            'intraday timeframes', 'prices are as stored (split-adjusted by the source at load time)'],
            'tickers': tickers}
     with open(os.path.join(DATA, 'manifest.json'), 'w') as f:

@@ -41,8 +41,10 @@ interface Cand {
 }
 const num = (v: unknown): number | null => typeof v === 'number' && Number.isFinite(v) ? v : null;
 
-/** Scan one stock's bars of one timeframe. `bars.T`, when given, names each bar (its key); the bars must be complete,
-    in time order, with finite prices above zero. */
+/** Scan one stock's bars of one timeframe. `bars.T`, when given, names each bar: keys that sort in time order, each
+    after the one before it (the core's bar keys, 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', do). The bars must be complete,
+    with finite prices above zero; a volume may be missing (NaN or null): the volume figures of the fingerprint are then
+    null and `health.volumeCoverage` says how many bars had one. */
 export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
   const problems = configProblems(config);
   if(problems.length) throw new Error('chart patterns: invalid profile: ' + problems.join('; '));
@@ -51,8 +53,14 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
     engine: { version: ENGINE_VERSION, profile: config.profile, configHash: configHash(config) },
     input: { bars: n, first: n ? key(0) : null, last: n ? key(n - 1) : null },
   };
+  let withVolume = 0;
+  for(let i = 0; i < n; i++){ const w = bars.V?.[i]; if(typeof w === 'number' && Number.isFinite(w) && w >= 0) withVolume++ }
+  const volumeCoverage = n ? withVolume / n : 0;
   const empty = (status: 'insufficient_history' | 'bad_data', detail: string): ScanResult =>
-    ({ ...base, health: { status, detail }, patterns: [], events: [], rejections: [] });
+    ({ ...base, health: { status, detail, volumeCoverage }, patterns: [], events: [], rejections: [] });
+  for(const k of ['O', 'H', 'L', 'V'] as const) if(!bars[k] || bars[k].length !== n) return empty('bad_data', `column ${k}: ${bars[k] ? bars[k].length : 'no'} values for ${n} bars`);
+  if(bars.T && bars.T.length !== n) return empty('bad_data', `column T: ${bars.T.length} keys for ${n} bars`);
+  if(bars.T) for(let i = 1; i < n; i++) if(!(bars.T[i - 1] < bars.T[i])) return empty('bad_data', `bar ${i} (${bars.T[i]}): its key is not after the bar before it (${bars.T[i - 1]}); keys must be unique and in time order`);
   const O = Float64Array.from(bars.O as number[]), H = Float64Array.from(bars.H as number[]),
     L = Float64Array.from(bars.L as number[]), C = Float64Array.from(bars.C as number[]);
   for(let i = 0; i < n; i++){
@@ -79,7 +87,8 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
     const lineU = (x: number) => c.p1 + mU * (x - c.x1), lineD = (x: number) => c.p2 + mD * (x - c.x2);
     const wRef = lineU(c.x2) - c.p2, wEnd = lineU(u) - lineD(u), span = c.x4 - c.x1;
     const upperDrift = mU * span / c.P, lowerDrift = mD * span / c.P;
-    let below = 0, above = 0;
+    let below = 0, above = 0, still = 0;
+    for(let x = c.xs; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
     const tol = config.containTol * wRef;
     for(let x = c.x2; x <= u; x++) if(v.cl[x] < lineD(x) - tol) below++;
     for(let x = c.x1 + 1; x < c.x3; x++) if(v.cl[x] > lineU(x) + tol) above++;
@@ -90,13 +99,16 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
       ck('channel_open_at_last_bar', wEnd / c.P, '>', 0),
       ck('rollback', (c.p1 - Math.min(c.p2, c.p4)) / c.P, '<=', config.maxRollback),
       ck('width_to_pole', wRef / c.P, '<=', config.maxWidthRatio),
-      ck('upper_drift', upperDrift, '<=', config.flatTol),
       ck('lower_drift', lowerDrift, '<=', config.flatTol),
       ...(config.requireDrift ? [ck('drift_against_pole', Math.min(upperDrift, lowerDrift), '<', 0)] : []),
       ck('parallel', wRef > 0 ? Math.abs(mU - mD) * span / wRef : Infinity, '<=', config.parallelTol),
       ck('last_leg', wRef > 0 ? (c.p3 - c.p4) / wRef : 0, '>=', config.minLastLeg),
       ck('closes_below_lower_line', below, '<=', 0),
       ck('closes_above_upper_line', above, '<=', 0),
+      ck('bars_without_range', still / (u - c.xs + 1), '<=', config.maxStillShare),
+      /* the target as a real price (a bearish flag's falls below zero when its pole is taller than the price): no
+         level at or below zero ever leaves the detector, before the breakout or at it */
+      ck('target_above_zero', c.d * (lineU(u) + config.targetK * c.P), '>', 0),
     ];
     return { pass: checks.every(x => x.pass), checks };
   };
@@ -149,7 +161,7 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
     c.checks = c.checks.filter(x => x.rule.startsWith('pole_') || x.rule.endsWith('_is_extreme')).concat(g.checks);
     const stage: State = !g.pass ? 'pending' : u >= c.x4 + c.scale ? 'awaiting' : 'forming';
     if(stage === 'awaiting' && c.structureComplete === null) c.structureComplete = u;
-    if(stage === c.state) return;
+    if(stage === c.state && (c.reported || stage === 'pending' || !isLive)) return;   // a candidate that formed during its catch-up is announced on its first live bar
     c.state = stage;
     if(!isLive) return;
     if(stage === 'pending') { if(c.reported) emit(u, c, 'stage', 'a rule fails for now') ; return }
@@ -171,7 +183,7 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
     }
     const l0 = sw[s], ids = [l0.index, h1.index, l2.index, h3.index];
     const anchorsKey = `${v.d}|${h1.index}|${l2.index}|${h3.index}`, seen = byAnchors.get(anchorsKey);
-    if(seen) { if(!seen.scales.includes(scale)) seen.scales.push(scale); return }
+    if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); return }   // the scales that found it up to its breakout (or its end): a later one changes nothing known before
     const P = h1.price - l0.price, poleBars = h1.index - l0.index, a = num(atr[l0.index]);
     if(!(P > 0) || poleBars < 1) return reject(t, v.d, scale, 'no pole', ids);
     if(a === null || !(a > 0)) return reject(t, v.d, scale, 'ATR not ready at the pole start', ids);
@@ -188,7 +200,6 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
       ck('pole_efficiency', eff, '>=', config.minPoleEff),
       ck('pole_top_is_extreme', (top - h1.price) / P, '<=', 0), ck('first_low_is_extreme', (l2.price - bottom) / P, '<=', 0),
       ck('pole_rollback_at_first_low', (h1.price - l2.price) / P, '<=', config.maxRollback),
-      ck('pole_upper_line_not_rising', (h3.price - h1.price) / P, '<=', config.flatTol),
     ];
     const bad = checks.find(x => !x.pass);
     if(bad) return reject(t, v.d, scale, bad.rule, ids);
@@ -222,8 +233,11 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
     for(let k = live.length - 1; k >= 0; k--) if(TERMINAL.has(live[k].state)) live.splice(k, 1);
   }
 
-  /* ---- results: every candidate that was reported and did not end as a withdrawn one ---- */
-  const feats = features(bars);
+  /* ---- results: every reported candidate whose rules pass at the last bar read (forming, awaiting) or that reached a
+     stage of its own (confirmed and after, or failed / expired before the breakout). A reported candidate that ended
+     withdrawn (`dead`) or whose rules fail at the last bar (`pending`) is not a pattern now: its last event says so
+     (type 'dead', or type 'stage' with stage 'pending') ---- */
+  const feats = features(bars, atr);
   const patterns: Pattern[] = [];
   for(const c of all){
     if(!c.reported || c.state === 'dead' || c.state === 'pending') continue;
@@ -239,15 +253,15 @@ export function scanFlags(bars: Bars, config: FlagConfig): ScanResult {
     for(const p of g) p.duplicateOf = p === first ? null : first.id;
   }
   patterns.sort((a, b) => a.times.firstSeen - b.times.firstSeen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { ...base, health: { status: 'ok', detail: null }, patterns, events, rejections };
+  return { ...base, health: { status: 'ok', detail: null, volumeCoverage }, patterns, events, rejections };
 }
 
 interface Feats { pctb: (number | null)[]; bw: (number | null)[]; rvol: (number | null)[]; ema50: (number | null)[]; adx: (number | null)[]; rsi: (number | null)[]; bbU: (number | null)[]; bbL: (number | null)[]; kU: (number | null)[]; kL: (number | null)[]; atr: (number | null)[]; V: ArrayLike<number | null | undefined>; H: ArrayLike<number | null | undefined>; L: ArrayLike<number | null | undefined> }
-function features(B: Bars): Feats {
+function features(B: Bars, atr: (number | null)[]): Feats {
   const bb = F.bollinger(B, {}), kc = F.keltner(B, {});
   return { pctb: F.bollinger_pctb(B, {}).percent_b, bw: F.bollinger_width(B, {}).bandwidth, rvol: F.rvol(B, {}).rvol,
     ema50: F.ema(B, { length: 50 }).ema, adx: F.adx(B, {}).adx, rsi: F.rsi(B, {}).rsi, bbU: bb.upper, bbL: bb.lower,
-    kU: kc.upper, kL: kc.lower, atr: F.atr(B, {}).atr, V: B.V, H: B.H, L: B.L };
+    kU: kc.upper, kL: kc.lower, atr, V: B.V, H: B.H, L: B.L };
 }
 
 function materialize(c: Cand, v: View, n: number, key: (i: number) => string | null, f: Feats, targetK: number): Pattern {
@@ -264,7 +278,7 @@ function materialize(c: Cand, v: View, n: number, key: (i: number) => string | n
   const anchors = [
     anchor('pole_start', c.xs, c.ps, 'L', c.ks), anchor('pole_end', c.x1, c.p1, 'H', c.k1),
     anchor('channel_low_1', c.x2, c.p2, 'L', c.k2), anchor('channel_high_2', c.x3, c.p3, 'H', c.k3),
-    anchor('channel_low_2', c.x4, c.p4, 'L', c.structureComplete ?? ref, !confirmed && c.structureComplete === null),
+    anchor('channel_low_2', c.x4, c.p4, 'L', c.structureComplete ?? ref, !confirmed && c.structureComplete === null && !TERMINALS.has(c.state)),
   ];
   const end = Math.max(c.x4, c.x3);
   const lines = [
@@ -304,8 +318,10 @@ function materialize(c: Cand, v: View, n: number, key: (i: number) => string | n
     breakout_distance_atr: confirmed && atrAtRef ? (v.cl[ref] - c.B) / atrAtRef : null,
     trend_vs_ema50_atr: e50 !== null ? d * ((d * c.ps) - e50) / c.atrRef : null,
     ema50_slope_atr: e50 !== null && e50b !== null ? d * (e50 - e50b) / c.atrRef : null,
-    adx_pole_end: num(f.adx[c.x1]), rsi_pole_end: num(f.rsi[c.x1]),
-    position_52w: hi52 > lo52 ? ((d * v.cl[ref]) - lo52) / (hi52 - lo52) : null,
+    /* seen from the pole's side, as the %B figures are: RSI and the place in the 52-week range read 100 - x and 1 - x for
+       a bearish flag. ADX is the formula's own (it is not symmetric under a mirror of the prices) */
+    adx_pole_end: num(f.adx[c.x1]), rsi_pole_end: num(f.rsi[c.x1]) === null ? null : d === 1 ? f.rsi[c.x1] as number : 100 - (f.rsi[c.x1] as number),
+    position_52w: hi52 > lo52 ? (d === 1 ? (v.cl[ref] - lo52) / (hi52 - lo52) : (hi52 + v.cl[ref]) / (hi52 - lo52)) : null,
   };
   const rc = real(cl), rB = real(B), rT = real(target);
   return {
