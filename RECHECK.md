@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 61 item
+## Fitur baru menunggu cek pertama: 64 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -80,14 +80,17 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari) | `feature/ui-enhance-batch` | The user's batch of UI items 1-13 (Leaderboard rank chart, scatter selection opsi 2, tabs, windows, Corporate Actions sort and widths, the workspace tab strip) | `e449e25b`, `608ee5f3`, `dd002770` | beta |
 | Terminal: geser dan zoom chart yang halus (main chart, Flow Timeline, Flow Timeline aset) | `feature/terminal-smooth-nav` | The Terminal's smooth navigation (the user's guide, interactions only) | `b5dd2bfc` | beta |
 | Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak | `feature/smooth-all` | Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles | `8404d989`, `2fccf0c7` | beta |
-| Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher | `feature/sector-windows` | The 22 Sector Analysis expand windows of the final mockups, and the publisher's weight history | `424146d3`, `e1500506`, `39d3bc9e`, `399283a7`, `db9341c6`, `ca2f0e4c`, `1abba293`, `6eb60074`, `e98a2c75`, `8edadde5`, `947942d8`, `c111ad73`, `45fe5b5d` | beta |
 | EDGE: pemuatan halaman (PAGE_LOAD_ARCHITECTURE) | `feature/page-files-warm` | edge-bff fills its page-file caches at start, as the site's owner | `6af5df38` | beta |
+| Data harga: market cap dan free float (EXEC-MCAP) | `feature/mcap-daily-and-history` | Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts | `0e0f28f2`, `23369697`, `ca7ea897`, `672968b9` | beta |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | beta |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
+| Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-stochastic-I63` | Lab technical indicator I63 Alpha Stochastic (WaveTrend) | `79210947` | branch |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-price-structure-v2-I64` | Lab technical indicator I64 Alpha Price Structure V2 | `79210947` | branch |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-sma-band-I65` | Lab technical indicator I65 Alpha SMA Band | `79210947` | branch |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | branch |
 
-## Menunggu uji ulang: 474 item
+## Menunggu uji ulang: 575 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -187,6 +190,29 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
+| Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K1: tabel jendela tetap memakai sesi zoom lama setelah subjek grafik berganti | EXEC-SECTOR-WINDOWS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K2: klik titik scatter di jendela mati setelah zoom | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K3: kepala tabel kanan jendela terjepit | EXEC-SECTOR-WINDOWS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K4: tata letak jendela saat ukuran layar berubah | EXEC-SECTOR-WINDOWS | 10 | 0 | 10 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K5: fokus keyboard jatuh ke halaman | EXEC-SECTOR-WINDOWS | 6 | 0 | 6 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K6: label menimpa titik, kotak dan chip sumbu | EXEC-SECTOR-WINDOWS | 6 | 0 | 6 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K7: jendela tidak menyebut return sektor sebagai basket berbobot | EXEC-SECTOR-WINDOWS | 6 | 0 | 6 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K9: daftar jendela memotong baris terakhir | EXEC-SECTOR-WINDOWS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K10: subjudul jendela tidak dipotong di HP | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K11: kepala kolom matriks terpotong | EXEC-SECTOR-WINDOWS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K12: jendela Breadth | EXEC-SECTOR-WINDOWS | 5 | 0 | 5 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K13: kartu digambar ulang seluruhnya; 957 baris Breadth | EXEC-SECTOR-WINDOWS | 5 | 0 | 5 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K14: tombol Reset menutup nama kuadran | EXEC-SECTOR-WINDOWS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K15: tinggi kartu berubah saat zoom, hover atau pilih | EXEC-SECTOR-WINDOWS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214 K16: temuan kecil jendela dan kartu | EXEC-SECTOR-WINDOWS | 26 | 0 | 26 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD242: apa yang jendela warisi dari kartunya (urutan, pilihan berwarna, urutan matriks, pasangan, mode)) | EXEC-SECTOR-WINDOWS | 6 | 0 | 6 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD243: urutan jendela tabel saja di HP) | EXEC-SECTOR-WINDOWS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1132,11 +1158,227 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M673` | Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag | `5386da09` | beta | M673 | 0 |
 
+### CI: tes layanan Python (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M678` | idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only | `59820057` | beta | M678 | 0 |
+
+### Terminal (EXEC-TERMINAL-MULTICHART fase 0) (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M681` | Terminal: the countdown stands apart from the price label when the chart is scrolled back | `81691b9c` | beta | M681 | 0 |
+| `errors/M682` | Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices | `81691b9c` | beta | M682 | 0 |
+| `errors/M679` | Terminal: full screen ends at every timeframe switch and at a reload | `81691b9c` | beta | M679 | 0 |
+| `errors/M680` | look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day | `81691b9c` | beta | M680 | 0 |
+
+### Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `M683` | Broker inventory blank after a Y-axis drag once the whole broker history loaded; a kept zoom shifted sessions | `52b2cd1b` | beta | M683 | 0 |
+
+### Cek SECTOR-QA-20261214 K1: tabel jendela tetap memakai sesi zoom lama setelah subjek grafik berganti (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-01` | pmR · 1440 light · fixture · medium · verified · skeptic: none | `d2802020` | beta | M685 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-02` | window Relative return · 1440 · fixture · medium · verified | `d2802020` | beta | M685 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-03` | window Sector · stocks · 1440 · fixture · medium · verified | `d2802020` | beta | M685 | 0 |
+
+### Cek SECTOR-QA-20261214 K2: klik titik scatter di jendela mati setelah zoom (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-01` | Rotation map and Stock quadrant windows (shared xv.ts scatterChart) · 1440 light · fixture · medium · verified | `d2802020` | beta | M686 | 0 |
+
+### Cek SECTOR-QA-20261214 K3: kepala tabel kanan jendela terjepit (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-01` | Overview · Cumulative return window · 1440 (also 1152-ish by layout) · light+dark · fixture | `d2802020` | beta | M687 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-03` | pmR · 1440 and 1152 light · fixture · medium · verified | `d2802020` | beta | M687 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-02` | right table heading · rcCard, rotA, pmR, brH, pmM, rotB, pmT · 1152 (rotA, brH, pmT with 5 sectors at 1440) · fixture · medium · verified | `d2802020` | beta | M687 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-06` | Breadth heatmap table window right stock table · 1440 light/dark · fixture · small · verified | `d2802020` | beta | M687 | 0 |
+
+### Cek SECTOR-QA-20261214 K4: tata letak jendela saat ukuran layar berubah (10)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-01` | all two-pane windows · 700 to ~1300 px · light/dark · fixture · medium · verified | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-02` | all windows · viewport change while open · fixture · small · verified (headless setViewportSize; suspected for a real rotation) | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-03` | splitters and window resize · rcCard, rsD, pmM · 1384 shrunk to 900/720 or a corner drag · fixture · medium · verified | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-04` | narrow mode · rcCard · 1384 → 600 → 1384 · fixture · medium · verified | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-05` | window frame · rcCard, hxCard · 1384×900 · fixture · small · verified | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-06` | h-splitter · rcCard · fixture · small · verified | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-07` | h-splitter · rcCard · fixture · small · verified | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-11` | both windows live resize · fixture · small · suspected | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-05` | window Relative return · 1384, 1152 · fixture · medium · verified | `d2802020` | beta | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-12` | pmM right table · 1440 · fixture · small · verified | `d2802020` | beta | M688 | 0 |
+
+### Cek SECTOR-QA-20261214 K5: fokus keyboard jatuh ke halaman (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-04` | Momentum, Rotation map, Stock momentum quadrant cards (also every data-tip target: rows, tiles, bars) · fixture · medium · verified | `d2802020` | beta | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-05` | scatter dots (mmCard g.ovx-dot, rotA g.pt, rotC g.dt), market map tile (mkCard .mk-t), rows in windows rsA, pmM, brD · fixture · medium · verified | `d2802020`, `c54f8542` | beta | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-06` | windowed tables in pmM, pmR, pmS · fixture · medium · verified | `d2802020`, `dd9652df` | beta | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-08` | all five windows (rail, Rank change slope rows) · fixture · small · verified (focus loss) | `d2802020` | beta | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-01` | shared/expand-window.ts · all windows · 1384 light · fixture · medium · verified | `d2802020` | beta | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-08` | pmM · keyboard · fixture · small · suspected (confirm by Tab from the rail) | `d2802020` | beta | M689 | 0 |
+
+### Cek SECTOR-QA-20261214 K6: label menimpa titik, kotak dan chip sumbu (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-02` | Stock momentum quadrant card · 1440/390/360 · light/dark · fixture and production size · medium · verified | `d2802020` | beta | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-03` | both windows labels · 1440, 390/360 · fixture · small · verified | `d2802020` | beta | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-04` | Stock quadrant window quadrant names · 390/360 · fixture · small · verified | `d2802020` | beta | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-03` | Overview · Market map window · 1440 and 390 · light+dark · fixture | `d2802020` | beta | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-11` | Overview · Momentum window · 1440 · light · fixture | `d2802020` | beta | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-11` | pmT scatter (canvas) · 1440 light · fixture · small · verified | `d2802020` | beta | M690 | 0 |
+
+### Cek SECTOR-QA-20261214 K7: jendela tidak menyebut return sektor sebagai basket berbobot (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-04` | pmM, pmR, pmS · 1440 · fixture · small · verified (text missing; the gap size may be a fixture artefact) | `d2802020` | beta | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-06` | window Relative return (and Sector · stocks) · fixture · medium · verified (missing note; gap size a fixture artefact) | `d2802020` | beta | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-01` | data · Market map window (mkCard .fwx) left table · 1384 · light · fixture | `d2802020` | beta | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-02` | data · Relative return window (rsA), Market map window (mkCard), Pair matrix / Pair ratio / Stretched pairs windows · 1384 · light · fixture | `d2802020` | beta | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-03` | data · Windows with Contribution / Share: rsA, mkCard, pmM, pmR, pmS · 1384 · light · fixture | `d2802020` | beta | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-04` | data · Market map window table; also rsA/rcCard/pm windows' Weight header · 1384 · light · fixture | `d2802020` | beta | M691 | 0 |
+
+### Cek SECTOR-QA-20261214 K9: daftar jendela memotong baris terakhir (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-06` | Overview · all four windows' right (stock) table · 1440 · light · fixture | `c54f8542`, `dd9652df` | beta | M692 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-05` | all four pm windows · 1440 and 1152 · fixture · small · verified | `c54f8542`, `dd9652df` | beta | M692 | 0 |
+
+### Cek SECTOR-QA-20261214 K10: subjudul jendela tidak dipotong di HP (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-03` | window header subtitle .xw-s · 360/390 narrow · light/dark · fixture · small · verified | `d2802020` | beta | M693 | 0 |
+
+### Cek SECTOR-QA-20261214 K11: kepala kolom matriks terpotong (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-06` | pmM · 1440 · fixture · small · verified | `d2802020` | beta | M694 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-04` | Sector pair matrix window headers · 360–1920 · fixture · small · verified (= D-06) | `d2802020` | beta | M694 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-09` | pmM headers · fixture · small · verified (= D-06, I-04) | `d2802020` | beta | M694 | 0 |
+
+### Cek SECTOR-QA-20261214 K12: jendela Breadth (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-02` | Breadth vs price and Stock detail windows, stock table Days · 1440 · fixture · small · verified (fixture) | `d2802020` | beta | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-03` | Breadth vs price preset period · 1440 · fixture · small · verified | `d2802020` | beta | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-04` | Breadth vs price right axis · 1440 · fixture · small · verified | `d2802020` | beta | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-05` | Advancers and decliners window · 1440 dark · fixture · small · verified | `d2802020` | beta | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-07` | Breadth vs price left sector table · 1440 · fixture · small · verified | `d2802020` | beta | M695 | 0 |
+
+### Cek SECTOR-QA-20261214 K13: kartu digambar ulang seluruhnya; 957 baris Breadth (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-01` | Breadth vs price card (brH) · 1384 light · fixture · medium · verified (3 runs; sandbox CPU relative) | `d2802020`, `c54f8542` | beta | M696 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-02` | Breadth heatmap table card (brT), Advancers/decliners card (brN) · fixture · small (medium if view changes) · verified | `d2802020`, `c54f8542` | beta | M696 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-03` | node identity · every card with a pick; worst mmCard, rotA, rotC, tables of rsD, rotB, pmT, pmS, brT; windows pmM, pmR, pmS · fixture · medium (canvas scatters, | `d2802020`, `dd9652df` | beta | M696 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-10` | both windows legend hover · fixture · small · suspected | `d2802020` | beta | M696 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-10` | window Weekly excess · ?perIndustry=35 (105-stock sector) · fixture · small · suspected | `dd9652df` | beta | M696 | 0 |
+
+### Cek SECTOR-QA-20261214 K14: tombol Reset menutup nama kuadran (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-05` | both windows Reset zoom · 1440 light/dark · fixture · small · verified | `d2802020` | beta | M697 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-03` | Rotation / Pair matrix / Overview · expand windows of Momentum, Rotation map, Stock momentum quadrant, Pair matrix Beta (xv.ts scatterChart); card Stock momentu | `d2802020` | beta | M697 | 0 |
+
+### Cek SECTOR-QA-20261214 K15: tinggi kartu berubah saat zoom, hover atau pilih (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-01` | Breadth · Breadth vs price card · 1440 · light/dark · fixture | `d2802020`, `dd9652df` | beta | M698 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-02` | Overview · Momentum card (scat.ts scatter) · 1440 · light/dark · fixture default size (not at ?perIndustry=35) | `d2802020`, `dd9652df` | beta | M698 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-04` | Overview · Cumulative return card (charts.ts) · 1440 · light · fixture | `d2802020` | beta | M698 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-07` | Stock quadrant card selecting a stock · 1440, 390 · fixture · small · verified | `d2802020` | beta | M698 | 0 |
+
+### Cek SECTOR-QA-20261214 K16: temuan kecil jendela dan kartu (26)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-01` | windows Relative return, Sector · stocks (shared lineChart; Cumulative return alike) · 1440 light · fixture · medium · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-04` | window Weekly excess return · 1384, 1152 · light/dark · fixture · medium · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-07` | windows Relative return, Sector · stocks · fixture · small · suspected | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-06` | Stock quadrant window Esc with a selected stock · 1440 · fixture · small · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-09` | windows Sector · stocks, Relative return legends · fixture · small · suspected | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-11` | windows Sector drill-down, Sector · stocks, Rank change, Weekly excess · fixture · small · verified | `c54f8542` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-13` | window Relative return · 1440 · fixture · small · suspected | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-08` | Stock quadrant card axis numbers and chips · 1440 · fixture · small · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-10` | multi-sort note and headers · pmS, rsA · fixture · small · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-05` | data · windows hxCard, brT, brD, rsA (Financials 10D), rsB · 1384 · light · fixture | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-06` | data · Beta and correlation window (pmT), stock table · 1384 · light · fixture | `c54f8542` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-07` | data · Pair matrix window stock table ("Corr to other side"), Beta window stock table (beta, corr) · 1384 · light · fixture | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-08` | data · windows with "Value 20D avg" column and mk "Tile size: Value traded" · 1384 · light · fixture (simulated basis) | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-09` | data · Market map window rail and table · 1384 · light · fixture | `c54f8542` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-05` | Overview · Market map window · 1440 · light · fixture | `c54f8542` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-02` | Overview · Momentum window · 1440 and 390 · light+dark · fixture | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-04` | Overview · Market map window · 1440 · light+dark · fixture | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-08` | Overview · Cumulative return window chart · 1440 and 390 · light+dark · fixture | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-09` | Stock quadrant window labels of the largest stocks · 1440 · production size · small · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-02` | pmT · 1440 · fixture · small · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-09` | pmT · 1440 · fixture · small · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-09` | all five Breadth windows keyboard · 1440 · fixture · small · verified | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-05` | Window date charts (Cumulative return, Relative strength stocks) and Rotation map window · 390 touch · light · fixture | `c54f8542` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-06` | Scatters (all seven) · 1440 · fixture | `c54f8542` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-05` | windows with a stock table (Momentum, Market map, Sector drill-down stocks, Advancers/decliners) · last column "Rp …M/day" · 360–1440 · fixture · small · verifi | `d2802020` | beta | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-07` | rcCard, mmCard, rsL, brH cards and windows, windows rsA, pmT · fixture · small · suspected (separate canvas hover layers, by design) | `d2802020` | beta | M699 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD242: apa yang jendela warisi dari kartunya (urutan, pilihan berwarna, urutan matriks, pasangan, mode)) (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-07` | Overview · Sector x horizon window vs its card · 1440 · light · fixture | `8d6da210` | beta | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-09` | Overview · Cumulative return window vs card · 1440 · light · fixture | `8d6da210` | beta | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-07` | pmM · 1440 · fixture · small · verified | `8d6da210` | beta | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-10` | pmS · fixture · small · verified | `8d6da210` | beta | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-01` | Breadth vs price (all five windows start the same way) · 1440 light · fixture · medium · verified | `8d6da210` | beta | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-11` | Breadth heatmap table and Advancers windows · card state not carried · 1440 · fixture · small · verified | `8d6da210` | beta | M684 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD243: urutan jendela tabel saja di HP) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-10` | table-only Breadth windows · 390 light/dark · fixture · small · verified | `8d6da210` | beta | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-12` | windows Rank change, Weekly excess, Sector drill-down · 390 · fixture · small · suspected | `8d6da210` | beta | M684 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-14` | pmT · 390 · fixture · small · suspected (confirm with touch emulation) | `8d6da210` | beta | M684 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-11` | Tab order · every table window · fixture · small · suspected | `8d6da210`, `27600ed6` | beta | M684 | 0 |
+
+### Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `M700` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | beta | M700 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 474 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 575 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1144,9 +1386,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 61 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **858** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
+| **Total** | | **963** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

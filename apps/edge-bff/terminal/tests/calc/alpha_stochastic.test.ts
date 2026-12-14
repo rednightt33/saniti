@@ -1,5 +1,5 @@
 // EXEC-ALPHA-STOCHASTIC (the user 2026-12-14): the lab formula Alpha Stochastic (I63; the user's Pine v6 "Nic- Oscilator
-// WT1 V5") against the Pine itself, run on TradingView (UD236 A: tradingview/antm_alpha_2026-12-14.json, IDX:ANTM 1D):
+// WT1 V5") against the Pine itself, run on TradingView (UD247 A: tradingview/antm_alpha_2026-12-14.json, IDX:ANTM 1D):
 // WT1, WT2, the WT1 and WT2 colours and the eleven alerts with the user's per-direction additions ("3 B"), at the
 // defaults and with Overbought 30 / Oversold -35 (so every alert fires in the window); plus the first valid bar, flat
 // prices, the no-op PullBack switch, the middle level and causality. INDICATOR_BETA_TO_LIVE.md Part A step 7: the page

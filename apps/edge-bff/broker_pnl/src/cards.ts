@@ -4,7 +4,8 @@
    the price chart of the cost card is lightweight-charts (lw.ts). The table's figures come from the published files; a
    card's broker list and charts come from the selected stock's own walk (state.ts detail). */
 import * as M from './model.ts';
-import { axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, EASE_MS, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { smoothClear, smoothDraw, smoothRepaint, type Ink } from '../../shared/smooth-scatter.ts';
 import { S, UI, GCOL, TOPS, filtTxt, hooks, perLabel, setTop, topN, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, bgName, GCOLV, gk, pinSync, pinToggle, pinsFor, type Grp } from './groups.ts';
 import { lwChart, type RsHost } from './lw.ts';
@@ -107,7 +108,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   const full_ = (t: string) => top.has(t) || t === selT();
   cv.querySelector(':scope > svg')?.remove();
   SCATTERS.set(cv, { sel: () => drawSel(), redraw: () => drawScatter(cv, rows, mode, noteEl, opt), peek: t => peek(t) });
-  if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
+  if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); smoothClear(cv); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
   cv.classList.remove('nodata');
   const [w, h] = sizeOf(cv), qOut = opt.quads === 'out', L = 62, Rr = 10, T = qOut ? 32 : 8, B = 42, iw = w - L - Rr, ih = h - T - B;
   const xs = pts.map(p => p.dpt * 100), ys = pts.map(p => Math.log10(Math.abs(p.val)));
@@ -132,78 +133,86 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   const place = (o: typeof P2[0], overDots: boolean, overLabels = false) => {
     const tw = o.p.t.length * 6.6 + 2, th = 11;
     for (const [dx, dy, a] of SPOTS) {
-      const bx = a === 'start' ? o.x + dx : a === 'end' ? o.x + dx - tw : o.x - tw / 2, by = o.y + dy - 9, b = { x: bx, y: by, w: tw, h: th };
+      const ox = o.x + Math.sign(dx) * ex, oy = o.y + Math.sign(dy) * ex, bx = a === 'start' ? ox + dx : a === 'end' ? ox + dx - tw : ox - tw / 2, by = oy + dy - 9, b = { x: bx, y: by, w: tw, h: th };
       if (bx < L || bx + tw > w - Rr || by < T || by + th > T + ih) continue;
       if ((!overLabels && boxes.some(q => hit(b, q))) || (!overDots && dots.some(q => q.o !== o && hit(b, q)))) continue;
-      return { b, x: o.x + dx, y: o.y + dy, a };
+      return { b, x: o.x + dx + Math.sign(dx) * ex, y: o.y + dy + Math.sign(dy) * ex, a };
     }
     return null;
   };
-  const label = (t: string, x: number, y: number, a: string, cls = 'lbl') => `<text class="${cls}" data-t="${esc(t)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-size="10.5" font-weight="600" fill="var(--text)">${esc(t)}</text>`;
-  function paint() {
-    const V = z, full = isFullWin(z, F);
-    const X = (v: number) => L + ((v - V.x0) / (V.x1 - V.x0)) * iw, Y = (v: number) => T + ih - ((full ? Math.max(v, V.y0) : v) - V.y0) / (V.y1 - V.y0) * ih;
-    const cid = `scClip-${cv.id}-${Math.random().toString(36).slice(2, 7)}`;
-    let s = `<svg class="scv" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${iw}" height="${ih}"/></clipPath></defs>`;
+  /* EXEC-SMOOTH-SCATTER (opsi B, go 2026-12-14): the picture is drawn on a canvas (shared/smooth-scatter.ts): the grid moves
+     with the dots, the axis numbers fade, the dots grow a little as the view zooms in, a zoom glides 350 ms (EASE_MS); the
+     svg above it keeps the crosshair and the axis chips */
+  let ex = 0, sv: SVGSVGElement | null = null, hidden = 0;
+  const label = (k: Ink, t: string, x: number, y: number, a: string, faint = false) => k.text(t, x, y, { a: a as 'start', font: faint ? '500 10.5px' : '600 10.5px', c: faint ? 'var(--text-3)' : 'var(--text)', tag: faint ? 'lbl faint' : 'lbl' });
+  function picture(k: Ink) {
+    const V = z, full = isFullWin(z, F), X = k.X;
+    const Y = (v: number) => T + ih - ((full ? Math.max(v, V.y0) : v) - V.y0) / (V.y1 - V.y0) * ih;
+    ex = k.r(3.6) - 3.6;
     let yt: number[] = []; for (let e = Math.ceil(V.y0 - 1e-9); e <= V.y1 + 1e-9; e++) yt.push(e);
     if (yt.length < 2) { yt = []; for (let e = Math.floor(V.y0); e <= Math.ceil(V.y1); e++) [1, 2, 5].forEach(m => { const v = e + Math.log10(m); if (v >= V.y0 - 1e-9 && v <= V.y1 + 1e-9) yt.push(v) }) }
-    if (yt.length < 2) { const st = (V.y1 - V.y0) / 3; yt = [0, 1, 2, 3].map(k => V.y0 + k * st) }
-    yt.forEach(e => { const y = Y(e); s += `<line x1="${L}" x2="${w - Rr}" y1="${y}" y2="${y}" stroke="var(--chart-grid)"/><text class="ax" data-ax="yl" x="${L - 6}" y="${y + 3.5}" text-anchor="end">Rp ${M.fyv(Math.pow(10, e))}</text>` });
+    if (yt.length < 2) { const st = (V.y1 - V.y0) / 3; yt = [0, 1, 2, 3].map(q => V.y0 + q * st) }
+    k.axis('y', { ticks: yt, fmt: e => `Rp ${M.fyv(Math.pow(10, e))}`, at: L - 6, grid: 'var(--chart-grid)' });
     const wt = winTicks(V.x0, V.x1, 4), dp = stepDecimals(wt.st);
-    for (const v of wt.out) { const x = X(v); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${T + ih}" stroke="${Math.abs(v) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="x" x="${x}" y="${T + ih + 15}" text-anchor="middle">${Math.abs(v) < 1e-9 ? '0%' : pct(v, dp)}</text>` }
-    s += `<g clip-path="url(#${cid})"><line x1="${X(medX)}" x2="${X(medX)}" y1="${T}" y2="${T + ih}" stroke="var(--chart-base)" stroke-dasharray="3 3"/><line x1="${L}" x2="${w - Rr}" y1="${Y(medY)}" y2="${Y(medY)}" stroke="var(--chart-base)" stroke-dasharray="3 3"/>`;
+    k.axis('x', { ticks: wt.out, fmt: v => (Math.abs(v) < 1e-9 ? '0%' : pct(v, dp)), at: T + ih + 15, grid: 'var(--chart-grid)', zero: 'var(--chart-base)' });
     P2 = pts.map(p => ({ p, vx: p.dpt * 100, vy: Math.log10(Math.abs(p.val)) })).filter(o => full || (o.vx >= V.x0 && o.vx <= V.x1 && o.vy >= V.y0 && o.vy <= V.y1)).map(o => ({ p: o.p, x: X(o.vx), y: Y(o.vy) }));
     top = full ? topAll : M.topBySize(P2.map(o => o.p), N);
-    if (mode === 'uw') s += `<rect x="${L}" y="${T}" width="${Math.max(0, X(medX) - L)}" height="${Math.max(0, Y(medY) - T)}" fill="var(--red)" opacity=".05"/>`;
-    // the faint ones first, then the top N (the selected stock's marker is its own layer, drawSel)
-    P2.forEach(o => { if (!top.has(o.p.t)) s += `<circle class="bgd" data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="2.4"/>` });
-    P2.forEach(o => { if (!top.has(o.p.t)) return; const tt = Math.max(0, Math.min(1, o.p.dpt / dmin)); s += `<circle data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="3.6" fill="${mode === 'uw' ? `color-mix(in srgb, var(--red) ${Math.round(25 + 70 * tt)}%, var(--gray-300))` : 'var(--gray-400)'}"/>` });
-    s += '</g>';
-    s += `<text class="axt" x="${L + iw / 2}" y="${h - 2}" text-anchor="middle">${mode === 'uw' ? W.scatter.xUw : W.scatter.xPf}</text><text class="axt" transform="rotate(-90 11 ${T + ih / 2})" x="11" y="${T + ih / 2}" text-anchor="middle">${mode === 'uw' ? W.scatter.yUw : W.scatter.yPf}</text>`;
+    k.clip(() => {
+      k.line(X(medX), T, X(medX), T + ih, { c: 'var(--chart-base)', dash: [3, 3] }); k.line(L, Y(medY), w - Rr, Y(medY), { c: 'var(--chart-base)', dash: [3, 3] });
+      if (mode === 'uw') k.rect(L, T, Math.max(0, X(medX) - L), Math.max(0, Y(medY) - T), { fill: 'var(--red)', op: 0.05 });
+      // the faint ones first, then the top N (the selected stock's marker over them)
+      P2.forEach(o => { if (!top.has(o.p.t)) k.dot(o.x, o.y, k.r(2.4), { fill: 'var(--text-3)', op: 0.3, n: o.p.t, tag: 'bgd' }) });
+      P2.forEach(o => { if (!top.has(o.p.t)) return; const tt = Math.max(0, Math.min(1, o.p.dpt / dmin)); k.dot(o.x, o.y, k.r(3.6), { fill: mode === 'uw' ? `color-mix(in srgb, var(--red) ${Math.round(25 + 70 * tt)}%, var(--gray-300))` : 'var(--gray-400)', n: o.p.t, tag: 'dt' }) });
+    });
+    k.text(mode === 'uw' ? W.scatter.xUw : W.scatter.xPf, L + iw / 2, h - 2, { a: 'middle', font: '500 11px', c: 'var(--text-2)' });
+    k.vtext(mode === 'uw' ? W.scatter.yUw : W.scatter.yPf, 11, T + ih / 2, { font: '500 11px', c: 'var(--text-2)' });
     const qw = qa.map(q => q.length * 7.3 + 16);
-    const plate = (x: number, y: number, i: number, red: boolean) => `<rect x="${x}" y="${y}" width="${qw[i]}" height="18" rx="4" fill="var(--surface)" stroke="${red ? 'color-mix(in srgb,var(--red) 35%,transparent)' : 'var(--border)'}"/><text x="${x + 7}" y="${y + 12.5}" font-size="10.5" font-weight="600" letter-spacing=".04em" fill="${red ? 'var(--red)' : 'var(--text-2)'}">${esc(qa[i].toUpperCase())}</text>`;
-    if (qOut) s += plate(L, T - 24, 0, mode === 'uw') + plate(w - Rr - qw[1], T - 24, 1, false);
+    const plate = (x: number, y: number, i: number, red: boolean) => { k.rect(x + 0.5, y + 0.5, qw[i], 18, { fill: 'var(--surface)', stroke: red ? 'color-mix(in srgb,var(--red) 35%,transparent)' : 'var(--border)', rx: 4 }); k.text(qa[i].toUpperCase(), x + 7, y + 12.5, { font: '600 10.5px', ls: 0.42, c: red ? 'var(--red)' : 'var(--text-2)' }) };
+    if (qOut) { plate(L, T - 24, 0, mode === 'uw'); plate(w - Rr - qw[1], T - 24, 1, false) }
     // labels (UD130): the top N in view by size (at most LABEL_MAX); 8 places tried; never over another label or a full
     // dot (the faint ones may sit under a label); a label that fits nowhere is left out
-    boxes = []; dots = P2.filter(o => top.has(o.p.t)).map(o => ({ o, x: o.x - 4, y: o.y - 4, w: 8, h: 8 }));
-    let hidden = 0;
+    boxes = []; dots = P2.filter(o => top.has(o.p.t)).map(o => ({ o, x: o.x - 4 - ex, y: o.y - 4 - ex, w: 8 + 2 * ex, h: 8 + 2 * ex }));
+    hidden = 0; const labelled = new Set<string>();
     for (const o of P2.filter(o => top.has(o.p.t)).sort((a, b) => Math.abs(b.p.val) - Math.abs(a.p.val)).slice(0, LABEL_MAX)) {
       const at = place(o, false);
-      if (at) { boxes.push(at.b); s += label(o.p.t, at.x, at.y, at.a) } else hidden++;
+      if (at) { boxes.push(at.b); labelled.add(o.p.t); label(k, o.p.t, at.x, at.y, at.a) } else hidden++;
     }
     // UD169 (the user 2026-12-09: "banyak ticker yang bisa di show instead of di leave as greyed out"): then the faint dots
     // in view, the largest first, wherever a label fits clear of the others (muted, so the top N still lead); the window
     // only (UD188: the card as before UD169)
     if (opt.faint) for (const o of P2.filter(o => !top.has(o.p.t)).sort((a, b) => Math.abs(b.p.val) - Math.abs(a.p.val)).slice(0, FAINT_LABEL_MAX)) {
       const at = place(o, false);
-      if (at) { boxes.push(at.b); s += label(o.p.t, at.x, at.y, at.a, 'lbl faint') }
+      if (at) { boxes.push(at.b); labelled.add(o.p.t); label(k, o.p.t, at.x, at.y, at.a, true) }
     }
-    cv.insertAdjacentHTML('afterbegin', s + '<g class="selg"></g></svg>');
-    cv.querySelectorAll(':scope > svg').forEach((x, i) => { if (i) x.remove() });
+    /* the selected stock's marker over every dot and, unless its own label is drawn, its label (clear of the labels and dots
+       where it can be, over them with a halo where it cannot); a search's peek the same with a dashed ring */
+    const st = selT();
+    for (const [t, pk] of [[st, false], [PEEK.get(cv.id) ?? null, true]] as [string | null, boolean][]) {
+      const o = t ? P2.find(x => x.p.t === t) : null; if (!o || (pk && t === st)) continue;
+      if (pk) k.ctx.setLineDash([3, 2]);
+      k.dot(o.x, o.y, k.r(5), { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, n: o.p.t, tag: pk ? 'selm pkm' : 'selm' });
+      k.ctx.setLineDash([]);
+      if (!labelled.has(o.p.t)) {
+        const at = place(o, false) ?? place(o, true) ?? place(o, true, true);
+        if (at) k.text(o.p.t, at.x, at.y, { a: at.a as 'start', font: '600 10.5px', c: 'var(--text)', halo: 3, tag: 'lbl sell' });
+      }
+    }
+  }
+  function paint() {
+    const full = isFullWin(z, F);
+    if (!sv || !sv.isConnected) {
+      cv.insertAdjacentHTML('afterbegin', `<svg class="scv" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"></svg>`);
+      sv = cv.querySelector(':scope > svg') as SVGSVGElement; ax = axHover(sv, [L, w - Rr]);
+    }
+    smoothDraw(cv, sv, w, h, plot, z, F, picture);
     const inView = full ? pts.length : P2.length;
     const notes = [!full ? (top.size < inView ? W.scatter.inViewTop(inView, pts.length, top.size) : W.scatter.inView(inView, pts.length)) : top.size < pts.length ? W.scatter.topNote(top.size, pts.length) : '', hidden ? W.scatter.hidden(hidden) : ''];
     noteEl.innerHTML = notes.some(Boolean) ? notes.map(x => `<span>${esc(x)}</span>`).join('') : '';
-    const sv = cv.querySelector(':scope > svg') as SVGSVGElement; ax = axHover(sv, [L, w - Rr]);
-    drawSel();
+    markSel();
     opt.onView?.(full ? null : new Set(P2.map(o => o.p.t)));
   }
-  /** the selected stock's layer: its marker over every dot and, unless its own label is drawn, its label (clear of the
-      labels and dots where it can be, over them with a halo where it cannot) */
-  function drawSel() {
-    const g = cv.querySelector(':scope > svg > g.selg'); if (!g) return;
-    let s = '';
-    const st = selT();
-    for (const [t, cls] of [[st, 'selm'], [PEEK.get(cv.id) ?? null, 'selm pkm']] as [string | null, string][]) {
-      const o = t ? P2.find(x => x.p.t === t) : null; if (!o || (cls !== 'selm' && t === st)) continue;
-      s += `<circle class="${cls}" data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/>`;
-      if (!cv.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(o.p.t)}"]`)) {
-        const at = place(o, false) ?? place(o, true) ?? place(o, true, true);
-        if (at) s += label(o.p.t, at.x, at.y, at.a, 'lbl sell');
-      }
-    }
-    g.innerHTML = s;
-    markSel();
-  }
+  /** the selection moved: the canvas draws its marker again, the crosshair follows */
+  function drawSel() { if (!sv) return; smoothRepaint(cv); markSel() }
   /** the selected dot's guides and chips (its exact figures): a dashed line from each axis to the dot, none past it
       (UI-ENHANCE-BATCH item 7, the user 2026-12-12: "Option A — Garis berhenti di titik"; the Leaderboard's scatters the same) */
   const crossAt = (o: typeof P2[0]) => ax?.show({ lines: [[o.x, o.y, o.x, T + ih], [L, o.y, o.x, o.y]], chips: [{ ax: 'yl', x: L - 6, y: o.y + 3.5, a: 'end', t: fAb(o.p.val) }, { ax: 'x', x: o.x, y: T + ih + 15, a: 'middle', t: xChip(o.p.dpt * 100) }] });
@@ -232,10 +241,10 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     return b ?? f;
   };
   const hideTip = () => { if (tip) tip.style.display = 'none' };
-  const paintAgain = () => { cv.querySelector(':scope > svg')?.remove(); paint() };
+  const paintAgain = () => paint();
   paint();
   scatterZoom(cv, {
-    z, F, svg: () => cv.querySelector(':scope > svg') as SVGSVGElement | null, plot: () => plot, paint: () => { paintAgain(); hideTip() }, reset: W.zoom.reset,
+    z, F, svg: () => sv, plot: () => plot, paint: () => { paintAgain(); hideTip() }, reset: W.zoom.reset, ease: EASE_MS,
     // the user 2026-12-06: Ctrl (⌘) + drag draws a box and zooms to it
     box: true,
     hover: (mx, my) => {
@@ -251,7 +260,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     leave: () => { ax?.hide(); hideTip(); markSel() },
   });
   // a click on a dot selects its stock: the light selection (the chart keeps its drawing, its marker moves)
-  cv.onclick = e => { const sv = cv.querySelector(':scope > svg') as SVGSVGElement | null; if (!sv) return; const b = sv.getBoundingClientRect(), o = near(e.clientX - b.left, e.clientY - b.top); if (o) { if (opt.pick) opt.pick(o.p.t); else hooks.select(o.p.t); opt.onSel?.() } };
+  cv.onclick = e => { if (!sv) return; const b = sv.getBoundingClientRect(), o = near(e.clientX - b.left, e.clientY - b.top); if (o) { if (opt.pick) opt.pick(o.p.t); else hooks.select(o.p.t); opt.onSel?.() } };
 }
 
 /* ================= the cost card: close and every listed holder's average cost (prototype 1805-1854) ================= */

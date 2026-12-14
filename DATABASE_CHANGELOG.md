@@ -1,5 +1,101 @@
 # Database changelog
 
+## 2026-12-14 — EXEC-TERMINAL-MULTICHART 1.5: `edge_bff.terminal_layouts.grid` (migration 20261214_003), applied on dev
+
+- **The user's words (2026-12-14):** "lanjut simpan susunan multi-chart ke layout server" (the go "go fase 0 dan 1 ... goal
+  for now adalah BETA dulu"; the plan's step 1.5 names the column and its expand-only migration, EXEC.md
+  EXEC-TERMINAL-MULTICHART).
+- **`20261214_003_edge_bff_terminal_layouts_grid.sql`** (sha256 `a7dc7fba…`): one nullable column, `grid jsonb`, on
+  `edge_bff.terminal_layouts` (the saved chart layouts of the Terminal, migration `20261106_001`). NULL is a layout of one
+  chart; otherwise the multi-chart arrangement, Maximise, the Sync switches and per chart its ticker and (charts 2-4) its
+  settings. Two checks: `terminal_layouts_grid_object` (an object) and `terminal_layouts_grid_size` (at most 200,704
+  bytes: three charts of the size of `state` and 4,096 bytes for the rest); edge-bff's own limit is lower (61,440 bytes,
+  `app/layouts.py` `GRID_BYTES`). Comments on `grid` and `state`. No row rewritten, no grant, role or other table changed,
+  no market data stored.
+- **Before (pgweb, read-only):** 11 columns, no `grid`, 232 kB, 9 layouts.
+- **Jobs (orc-test-runner, `migration_job.py`, logs and parameters `verification/terminal_api/layouts_grid_migration/`):**
+  DRYRUN `e910870c` (body OK; inside the rolled-back transaction, as `edge_bff_runtime`: an INSERT that does not name the
+  column leaves it NULL, as the code of both sites does today; a grid is stored, a replace that does not name it keeps it,
+  200,704 bytes pass, 200,705 bytes and a non-object are refused by their checks, NULL clears it, TRUNCATE is refused);
+  dev read back unchanged after it (11 columns). APPLY `5eacab23`. Both jobs printed `JOB_DECLARED db_long_job`;
+  `DATABASE_URL` removed after each (`VAR_REMOVED`). Rehearsed first on a disposable local PostgreSQL 16.
+- **Read back (APPLY probes, then pgweb):** `grid` jsonb, nullable, attnum 12; both checks validated; 9 layouts, 0 with a
+  grid; `edge_bff_runtime` holds SELECT, INSERT, UPDATE, DELETE and no TRUNCATE, no other grantee, pgweb cannot read the
+  table (as before). The beta (`f2bfda5b`) and the live site (`37ef9a05`) answer `/ready` 200 on the changed table:
+  expand-only, their code neither reads nor writes the column. `DATABASE_SCHEMA.md` and the catalogs cover schema `public`
+  only, so they do not change. Not a large write (a 232 kB table, no rewrite; no cache drop needed). `APPLIED.sha256` has
+  the line.
+- **Rollback:** a new forward migration that drops the column (the block at the end of the file); it deletes the grid of
+  every saved layout, chart 1's settings stay.
+
+## 2026-12-14 — EXEC-MCAP M2: the first daily market cap and free float (idx-price-cron, 17:00 WIB)
+
+The user 2026-12-14: "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data update setiap hari." (main
+`f164af81`, RAILWAY_CHANGELOG.md 2026-12-14 EXEC-MCAP M2).
+
+- **Run:** idx-price-cron execution `41fb2880-3d77-45ec-a2b9-836ad52ca32a` (SCHEDULED, 17:01-17:03 WIB), target
+  2026-12-14: 900 of 951 symbols written (EDGE refused, ERRORS M669; status PARTIAL as on the days before); market step:
+  808 `TV_DAILY` market caps, 705 free floats, 24 stocks without TradingView shares, 0 refused by the session rule;
+  `IDX_Shares_History` 32,570 rows written (808 DAILY); Telegram SENT (message 915).
+- **Read back** (jobs `5c23c2e6`, `9105fe59`, read only; `verification/mcap/m2_first_run_readback.log`): every market cap
+  equals TradingView's `market_cap_calc` (largest relative difference 8.6e-12); `Monitoring_Price_ALL` stock row
+  `market_cap_symbols` 808, `free_float_symbols` 705, `market_cap_lost_list` []; Feature 01 queue of the date 856 DONE.
+- **Step from the history:** 39 of 774 stocks differ more than 5 % between the 2026-12-11 history count and today's
+  count (corporate actions after the last period end, treasury bases); `verification/mcap/M0.md` M0b, register MC10.
+
+## 2026-12-14 — EXEC-MCAP M3: market cap and free float history written into `Price_Stock_Indonesia_IDX` (dev)
+
+The user's go 2026-12-14: "MC5 go sekarang" (EXEC.md EXEC-MCAP, register MC5); earlier "Kita perlu data sekarang, dan
+kebelakang" and MC4 "4A" (a period's share count applies from its period end).
+
+- **Source:** TradingView (no account; the socket of idx-price-cron): daily bars adjusted for splits and the quote
+  histories `total_shares_outstanding_fq_h`/`_fy_h`, `float_shares_outstanding_fy_h`, checked per period against
+  TradingView's own `market_cap_basic_fq_h`/`_fy_h` (tolerance 1 %; spike rule; ERRORS M677).
+- **Dry runs (read only):** `194a4d41` (per-stock check; showed M677), `848373fa` (per-period check; per-stock results
+  `verification/mcap/m3_dryrun_848373fa_rows.json`).
+- **Write:** job `bf15dd50` (`verification/mcap/m3_history_job.py`, `"dry_run": false, "large_write": true`; one
+  transaction per stock; 278 s, 13:57-14:02 WIB): 807 stocks; 1,327,530 price rows updated (never a `TV_DAILY` row);
+  32,668 `IDX_Shares_History` rows (21,888 FQ, 10,780 FY; `fetched_on` 2026-12-14). EDGE refused by TradingView
+  (`resolve error`, ERRORS M669). Postgres page cache drop requested (`--evict-now`). Log `verification/mcap/m3_write.log`.
+- **Read back** (job `ee4045cd`, read only; `verification/mcap/m3_readback.log`): market cap on 1,326,848 rows (TV_FQ_HISTORY
+  1,198,185; TV_FY_HISTORY 128,663), free float on 1,140,190 rows, all on `stock` rows, 2018-01-02 to 2026-12-11; no
+  value without its source; BBCA 2026-09-30 746,263,639,147,500 and RAJA 2026-06-30 15,164,423,280,000 equal
+  TradingView's own quarter-end market cap; 2026-12-11: 781 of 903 rows hold a market cap; Feature 01 queue unchanged
+  (131,544 DONE), Feature 04 queue all DONE; table 543 MB → 652 MB (41,638 dead rows after autovacuum began).
+- **Left NULL on purpose:** 9,580 days of 57 stocks whose period failed the check, 4 stocks with no passing period
+  (BBRM, MNCN, SMMA, VKTR), 51 stocks without TradingView history, days before a stock's first period.
+- **Not yet:** the daily values (`TV_DAILY`) start with the first idx-price-cron run after the M2 deploy (MC6).
+
+## 2026-12-14 — EXEC-MCAP M1: market cap and free float columns, `IDX_Shares_History`, the Feature 01 trigger narrowed (migrations 20261214_001 and _002, applied on dev)
+
+The user's words: "Go B tapi free float tidak usah aktif dulu di screener. Data freefloat ini good to have saja dulu.
+Siapkan implementation plan ." and, on the plan, "1A 2A 3A 4A Jalankan." (2026-12-14; EXEC.md EXEC-MCAP).
+
+- **Read first (M0, read-only):** jobs `e4950ac5` and `81a26fe2` (`verification/mcap/M0.md`): the live trigger, readers,
+  catalog and the TradingView coverage of the 951 universe symbols.
+- **Migrations** (orc-test-runner, `scripts/onboarding/migration_job.py`): DRYRUN job `e2cbf167` (001 only, rolled back;
+  probes: the new trigger, 19 catalog rows, the AI and live readers read the new columns, the AI reader refused on
+  `IDX_Shares_History`, an UPDATE of `market_cap` queued nothing in Feature 01 or Feature 04), then APPLY job `dd78dad6`:
+  - `20261214_001_mcap_columns.sql` (sha256 `fcc93a2f…`): `Price_Stock_Indonesia_IDX` + `market_cap`, `market_cap_source`
+    (`TV_DAILY`, `TV_FQ_HISTORY`, `TV_FY_HISTORY`), `free_float_pct`, `free_float_source` (`TV_DAILY`, `TV_FY_HISTORY`),
+    two checks added NOT VALID (a value needs its source and a source its value; market cap > 0; free float in (0, 100]);
+    table `IDX_Shares_History` (share counts and float shares per ticker, `DAILY`/`FQ`/`FY`, one version per fetch);
+    `Monitoring_Price_ALL` + `market_cap_symbols`, `free_float_symbols`, `market_cap_lost_list`; the Feature 01 trigger
+    recreated as `AFTER INSERT OR UPDATE OF ticker, date, close, volume, ingestion_time` (it fired on every UPDATE; the
+    daily upsert sets these columns, so daily behaviour is the same, and filling market cap no longer queues rows);
+    readers of `close` derived (all six have table-level SELECT), `IDX_Shares_History` to `pgweb_reader` only; one
+    `Table_Catalog` row and 19 `Column_Catalog` rows (PARTIAL until the writers run).
+  - `20261214_002_mcap_validate_checks.sql` (sha256 `09300d57…`): both checks validated (scan under SHARE UPDATE
+    EXCLUSIVE, not under the ADD COLUMN lock).
+  - Read back after the APPLY: the four columns, both checks `convalidated`, the trigger text, `IDX_Shares_History` 0
+    rows, the three monitoring columns, catalog 12 + 3 + 4 rows, `market_ai_sql_reader` and `terminal_market_reader`
+    read the new columns, Feature 01 queue unchanged (131,544 `DONE`). Logs `verification/mcap/m1_{dryrun,apply}.log`.
+- Local rehearsal first (PostgreSQL 16, a minimal schema): the first draft's checks let a value without its source
+  pass (a CHECK that evaluates to NULL passes); written NULL-free before the dev DRYRUN.
+- No data row changed. Expand-only: the live site's older code reads none of it.
+- **Not yet:** the writers (M2 idx-price-cron, M3 history job) and `DATABASE_SCHEMA.md` (`sync_database_schema.py`
+  reads the large tables; run after the market close).
+
 ## 2026-12-14 — EXEC-IDX-REDIS-PILOT 1.3 and 1.11: the live worker's read-only role and login, and `price_scale_break`, applied on dev
 
 The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, step 1 of the beta deploy of tahap 1).

@@ -1,0 +1,16 @@
+m3_readback.log:OUT {"q": "by_source", "ms": 6752, "part": 0, "rows": [["TV_FQ_HISTORY", "TV_FY_HISTORY", 1040853, 707, "2018-04-02", "2026-12-11"], ["TV_FQ_HISTORY", null, 157332, 332, "2018-07-02", "2026-12-11"], ["TV_FY_HISTORY", "TV_FY_HISTORY", 98655, 470, "2018-01-02", "2026-12-11"], ["TV_FY_HISTORY", null, 30008, 168, "2018-01-02", "2026-12-11"], [null, "TV_FY_HISTORY", 682, 8, "2020-03-31", "2025-12-30"], [null, null, 163156, 175, "2018-01-02", "2026-12-11"]]}
+m3_readback.log:OUT {"q": "shares_history", "ms": 31, "part": 0, "rows": [["FQ", 21888, 791, "2018-03-31", "2026-10-31", "2026-12-14", "2026-12-14"], ["FY", 10780, 807, "2000-12-31", "2026-06-30", "2026-12-14", "2026-12-14"]]}
+m3_readback.log:OUT {"q": "f01_queue", "ms": 317, "part": 0, "rows": [["DONE", 131544]]}
+m3_readback.log:OUT {"q": "f04_queue", "ms": 51, "part": 0, "rows": [["DONE", 931]]}
+m3_readback.log:OUT {"q": "samples", "ms": 13, "part": 0, "rows": [["BBCA", "2018-01-02", "4380.00000000", "539944719000000", "TV_FY_HISTORY", "43.2001"], ["BBCA", "2026-09-30", "6075.00000000", "746263639147500", "TV_FQ_HISTORY", "37.9477"], ["BBRI", "2026-12-11", "2900.00000000", "434617272601500", "TV_FQ_HISTORY", "44.9967"], ["BNII", "2022-02-02", "306.00000000", "23321849921226", "TV_FY_HISTORY", "16.7029"], ["RAJA", "2026-06-30", "720.00000000", "15164423280000", "TV_FQ_HISTORY", "24.6884"], ["SMMA", "2026-12-11", "21125.00000000", null, null, null]]}
+m3_readback.log:OUT {"q": "mcap_without_source", "ms": 420, "part": 0, "rows": [[0]]}
+m3_readback.log:OUT {"q": "non_stock_with_mcap", "ms": 600, "part": 0, "rows": [["stock", 1326848]]}
+m3_readback.log:OUT {"q": "size", "ms": 23, "part": 0, "rows": [["652 MB", 41638]]}
+m3_readback.log:OUT {"q": "latest_day", "ms": 4, "part": 0, "rows": [["2026-12-11", 781, 696, 903]]}
+m3_readback.log:JOB_DONE MIGRATION APPLY
+m3_readback.log:JOB_EXIT 0
+m3_readback.run:JOB ee4045cd-4ec2-45d7-8bfa-44df75a15c35
+m3_readback.run:JOB_DONE MIGRATION APPLY
+m3_readback.run:JOB_EXIT 0
+m3_readback.run:POSTGRES_MEMORY 0.47 GB (postgres-memory-cron drops the cache at :15 and :45 when it is 0.5 GB or more and nothing runs)
+m3_readback.run:VAR_REMOVED

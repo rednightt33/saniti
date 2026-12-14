@@ -45,6 +45,10 @@ DYNAMIC = {
     ('static/edge-client.js', 'k'): ['edge-auth-monitor-conversations', 'edge-session', 'edge-active-run', 'edge-research-context'],
     # the pages' storage wrappers: their keys are their callers', which the scan reads (store.get/set/remove/del)
     ('terminal/src/app/context.ts', 'k'): [],
+    # EXEC-TERMINAL-MULTICHART: the Terminal's wrapper puts a chart frame's keys under its prefix (mc.<k>.ml.*); the grid
+    # reads a chart frame's stored timeframe there
+    ('terminal/src/app/context.ts', 'at(k'): ['mc.'],
+    ('terminal/src/app/grid/coordinator.ts', 'cellSpace(k'): ['mc.'],
     ('screener/src/storage.ts', 'k'): [],
 }
 

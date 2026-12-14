@@ -6,8 +6,11 @@
    Test hook of tests/look/v11.mjs (V11-V12, 2026-11-28): ?slowStocks=<ms> answers every sector-stocks file late, so a
    card's loading state while a Custom range waits for the eleven files can be seen.
    Test hook of tests/look/check3.mjs (check 3 SC-1, 2026-11-28): ?failStocksOnce=1 refuses the first read of each
-   sector-stocks file and answers the next, so the page's own retry can be seen. */
+   sector-stocks file and answers the next, so the page's own retry can be seen.
+   Test hook of tests/look/windows.mjs (EXEC-SECTOR-WINDOWS, PAGE_PERFORMANCE rule 5): ?perIndustry=<n> makes the made-up files
+   with n stocks per industry (35: about 950 stocks, the production's size of 862), so the windows' timings run at that size. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/sector.css';
 import { start } from '../../src/app.ts';
 import { SectorError } from '../../src/api.ts';
@@ -16,7 +19,8 @@ import type { SectorApi } from '../../src/types.ts';
 import { makeFiles } from './make.mjs';
 
 const saved = import.meta.glob('./data/*.json', { eager: true, import: 'default' }) as Record<string, any>;
-const made = saved['./data/index.json'] ? null : makeFiles();
+const perIndustry = +(new URLSearchParams(location.search).get('perIndustry') || 0) || undefined;
+const made = saved['./data/index.json'] ? null : makeFiles(perIndustry ? { perIndustry } : {});
 const doc = (name: string) => (made ? made.files[name] : saved[`./data/${name}.json`]);
 const p = new URLSearchParams(location.search);
 const [slowDate, slowMs] = (p.get('slow') || '').split(':'), fail = p.get('fail') === '1', slowStocks = +(p.get('slowStocks') || 0), failOnce = p.get('failStocksOnce') === '1', failed = new Set<string>();

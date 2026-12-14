@@ -7,7 +7,7 @@ import { FILE, SectorError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
 import * as M from './model.ts';
 import { calc, cloneState, DEFAULT_STATE, TABS, type Card, type Ctx, type State, type StocksState, type TabKey } from './ctx.ts';
-import { $, $$, DOT, esc, escTop, initTips, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
+import { $, $$, DOT, esc, escTop, initTips, initLongPress, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
 import { closeWindow, openWindow, windowOpen } from './windows.ts';
 import { fitTouch } from './touch.ts';
 import { dayDates as pickable, open, stocksFile } from './loader.ts';
@@ -18,6 +18,7 @@ import { pmM, pmR, pmS, pmT } from './cards/pm.ts';
 import { brA, brD, brH, brN, brT } from './cards/br.ts';
 import type { Day, Meta, SectorApi, SectorIndex, Series, StocksFile } from './types.ts';
 import { W } from './words.ts';
+import { morphing } from './morph.ts';
 
 export const CARDS: Card[] = [rcCard, mmCard, hxCard, mkCard, rsD, rsB, rsL, rsW, rsA, rotA, rotD, rotB, rotC, pmM, pmR, pmT, pmS, brH, brT, brA, brN, brD];
 /* the grid of each tab (final/click_inventory.md: the prototype's layout at 1440 px; one column on a phone, D01) */
@@ -101,6 +102,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     el.classList.add('card', 'tc', ...card.cls.split(' ')); el.dataset.card = card.id;
     const scroll = $$('[data-scroll]', el).map(x => ({ t: x.scrollTop, l: x.scrollLeft, k: x.dataset.scrollKey || '', end: x.scrollWidth > x.clientWidth + 1 && x.scrollLeft + x.clientWidth >= x.scrollWidth - 1 }));
     const a = document.activeElement as HTMLElement | null, focus = a && el.contains(a) ? focusKey(a) : null;
+    morphing(el);       // SECTOR-QA-20261214 (J-03, J-05): the drawing keeps the card's tables, rows, rails and buttons (morph.ts)
     try { card.render(el, c) } catch (e) { console.error(e); el.innerHTML = `<div class="cv-empty pad">${esc(W.err.card)}</div>` }
     $$('[data-scroll]', el).forEach((x, i) => {
       const s = scroll[i]; if (!s || s.k !== (x.dataset.scrollKey || '')) return;
@@ -264,7 +266,7 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
         addEventListener('pagehide', () => { try { parent.document.removeEventListener('pointerdown', close) } catch { /* the shell is gone */ } });
       } catch { /* another origin */ }
     }
-    initTips();
+    initTips(); initLongPress();
     scrollCues($('.bar1'));
     // the touch areas are measured again where the page stopped scrolling: the tab bar stays over it (check 2 MX2-4)
     let st = 0;

@@ -22,6 +22,8 @@ export interface ExpandWindowOptions {
   onClose?: () => void;
   /** Esc in an element matching this selector stays with it (a popover or a search with a query inside the window) */
   keepEsc?: string;
+  /** Esc asks the window first (a picked row to clear): true keeps the window open */
+  onEsc?: () => boolean;
   /** the close button's name (English UI) */
   closeLabel?: string;
 }
@@ -73,22 +75,31 @@ export function openExpandWindow(o: ExpandWindowOptions): ExpandWindow {
     if (e.key === 'Escape') {
       const t = e.target as Element;
       if (o.keepEsc && t.closest?.(o.keepEsc)) return;             // an open native select keeps its Esc (it never reaches the page)
-      e.preventDefault(); e.stopPropagation(); close();
+      e.preventDefault(); e.stopPropagation();
+      if (o.onEsc?.()) return;                                     // the window used it (a pick cleared)
+      close();
     } else if (e.key === 'Tab') {                                   // the focus stays inside the window
       const f = [...el.querySelectorAll<HTMLElement>('button:not([disabled]),select,input,textarea,a[href],[tabindex="0"]')].filter(x => x.offsetParent !== null);
       if (!f.length) return;
+      /* SECTOR-QA-20261214 (G-01): the focus on the window itself (just opened, or a click on its blank space) or anywhere
+         not in the list: Tab goes to the first control, Shift+Tab to the last, never out to the page */
+      if (!f.includes(document.activeElement as HTMLElement)) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); return }
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus() }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus() }
     }
   };
   let last = '', t = 0;
   const ro = new ResizeObserver(() => {
+    // SECTOR-QA-20261214 (G-05): a window resized by its corner stays inside the screen (its × and its corner reachable)
+    if (!phone()) { const r = el.getBoundingClientRect(); if (r.right > innerWidth + 0.5) el.style.width = Math.max(320, innerWidth - r.left - 8) + 'px'; if (r.bottom > innerHeight + 0.5) el.style.height = Math.max(240, innerHeight - r.top - 8) + 'px' }
     const k = `${body.clientWidth}x${body.clientHeight}`;
     if (k === last) return;
     const first = !last; last = k;
     if (!first && o.onResize) { clearTimeout(t); t = window.setTimeout(() => alive && o.onResize!(body.clientWidth, body.clientHeight), 100) }
   });
-  const onWin = () => { if (!alive) return; if (phone()) place(0, 0); else { const r = el.getBoundingClientRect(); if (r.right > innerWidth || r.bottom > innerHeight) place(r.width, r.height) } };
+  /* SECTOR-QA-20261214 (G-04): leaving a phone's width gives the window its first size again, centred (it kept filling the
+     screen); a window past the screen's edge is brought back inside */
+  const onWin = () => { if (!alive) return; if (phone()) place(0, 0); else if (el.classList.contains('xw-full')) place(o.width ?? 1240, o.height ?? 800); else { const r = el.getBoundingClientRect(); if (r.right > innerWidth || r.bottom > innerHeight) place(r.width, r.height) } };
   function close() {
     if (!alive) return;
     alive = false; ro.disconnect(); clearTimeout(t);

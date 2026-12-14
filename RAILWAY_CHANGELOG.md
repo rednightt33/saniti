@@ -1,5 +1,90 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `469b4761`: a saved Terminal layout holds the multi-chart grid (EXEC-TERMINAL-MULTICHART 1.5, lab, admin); the live site unchanged
+
+- **The user's words (2026-12-14):** "go, push ke main dan deploy ke beta" (asked with context: four commits, edge-bff of
+  the beta only, the live site sees nothing, rollback `858351b4`); the step's order "lanjut simpan susunan multi-chart ke
+  layout server".
+- **Before:** `main` `e52cde77` (another session's EXEC-MCAP and SMOOTH-SCATTER records; the beta's edge-bff `858351b4`
+  SUCCESS on `f2bfda5b`, its two later pushes SKIPPED); the session branch had merged `main` (`73aaea6e`); no deployment
+  waiting or building (edge-bff, screener-worker). Migration `20261214_003` (the column `grid`) applied on dev before the
+  code (DATABASE_CHANGELOG 2026-12-14; APPLY `5eacab23`).
+- **Order:** **`main` `e52cde77` → `469b4761`** (fast-forward, 10:52 UTC): **`edge-bff` (the beta) `e80f1fb9`** SUCCESS
+  10:53 UTC (rollback `858351b4`, commit `f2bfda5b`). SKIPPED: screener-worker `456b7943` (no file it watches changed: the
+  change is in `terminal/src/app` and `src/data/layoutsApi.ts`), market-ai-orc `cab92ff7`, telegram-monitor `d0896057`,
+  idx-price-cron `e423ee1c`, feature-04-worker `0f781825`. No deployment on terminal-api, terminal-publisher,
+  broker-pnl-worker, idx-redis-worker.
+- **Checks:** the beta `/version` `469b4761`, `/ready` 200; its public Terminal bundle (`index-SlqBEoMc.js`, the local
+  build's name) holds the layouts code and not the multi-chart (`mcGridBtn`, `mc-frame` absent); `/terminal-app/lab/` 404
+  and `/api/v1/terminal/layouts` 401 without a session; the deployment's log without an error. Not checked signed in (no
+  admin session in the agent's reach): saving and opening a multi-chart layout on the beta is the user's or a checker's
+  (RECHECK `feature/terminal-multichart-layout-grid`). The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the beta shows (the admin, the lab build):** Save layout and Autosave keep the arrangement, the Sync switches,
+  every chart's ticker and the settings of charts 2-4; opening a layout brings them back; the Layout menu's summary reads
+  "4 charts · D · 2 indicators".
+- **What the live site sees:** nothing (`edge-bff-live` `ac4309fa` on `37ef9a05`; its code neither reads nor writes the
+  new column).
+- **Rollback:** redeploy edge-bff `858351b4` (commit `f2bfda5b`); the column stays (expand-only).
+
+## 2026-12-14 — The beta on `f2bfda5b`: EXEC-SMOOTH-SCATTER, ERRORS M683, the Sector Analysis check SECTOR-QA-20261214 (M684-M700) and the user's UD242-UD245; the live site unchanged
+
+- **The user's words (2026-12-14):** "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." then "Sync dulu to main
+  karna main sudah maju." (the deploy question named the beta's edge-bff only, the live site untouched).
+- **Before:** `main` `bae39177` (the beta's edge-bff `6ed0a8c9` SUCCESS on it); no deployment waiting or building; the
+  session branch merged `main` twice (`6ea0647b`, `bae39177`; this session's ERRORS and UD renumbered at each, M683-M700 and
+  UD242-UD245). Checks on the merged code: typecheck of the 11 pages, vitest of every page (Terminal 1,373, Screener 1,628,
+  Sector 161, the others whole), the look checks of Sector (8), Leaderboard (its K1 follows UD245 A), Broker P&L, Corporate
+  Actions, Overview, Radar and the Terminal's look_check11; CI not waited for (the user 2026-12-14: "Abaikan CI").
+- **Order:** **`main` `bae39177` → `f2bfda5b`** (fast-forward, 10:25 UTC): **`edge-bff` (the beta) `858351b4`** SUCCESS
+  10:25:51 UTC (rollback `6ed0a8c9`, commit `bae39177`). **telegram-monitor `9a5c5196`** started a build from the same push
+  (its watch path `/apps/telegram-monitor/**` is in the push's commits through this branch's merge of `main` `6ea0647b`, which
+  carries EXEC-MCAP's change it already ran since `f164af81`) and ended SKIPPED 10:26:32 UTC: it keeps its running deployment.
+  Every other service SKIPPED.
+- **What the beta shows:** the eight scatters on a canvas (EXEC-SMOOTH-SCATTER), the Broker inventory after a Y drag (M683),
+  the Sector Analysis fixes of the initial check, and UD242 A (a window opens on its card's state), UD243 A (a table window's
+  chooser first on a phone), UD244 A (a long press compares), UD245 A (one Tab stop per table on every EDGE page, the
+  Terminal's tables too).
+- **Rollback:** redeploy edge-bff `6ed0a8c9` (commit `bae39177`).
+
+## 2026-12-14 — The beta on `bae39177`: Terminal fixes M679 (full screen kept), M682 (decimals from recent prices), M681 (one live label) and the multi-chart Terminal (lab, admin); the live site unchanged
+
+- **The user's words (2026-12-14):** "push ke main, deploy ke beta - sync dulu." (EXEC.md EXEC-TERMINAL-MULTICHART,
+  phases 0 and 1; go "go fase 0 dan 1 ... goal for now adalah BETA dulu").
+- **Before:** `main` `6ea0647b` (the beta's edge-bff `e8bfa1b0` on `f164af81`); synced: `main` had no commit the session
+  branch lacked; no deployment waiting or building (edge-bff, screener-worker).
+- **Order:** **`main` `6ea0647b` → `bae39177`** (fast-forward, 09:53 UTC): **`edge-bff` (the beta) `6ed0a8c9`** SUCCESS
+  09:54 UTC (rollback `e8bfa1b0`). screener-worker SKIPPED (`3ef51c91`): no file it watches changed (the Terminal's
+  `src/lab/index.ts` is as on `main`; the multi-chart is the page-only alias `@edge-lab-page`).
+- **Checks:** the beta `/version` `bae39177`, `/ready` 200; the public Terminal bundle on the beta (`index-DzXdlMvJ.js`)
+  holds `ml.full` and the page's labels and not the multi-chart; the lab build is served to the admin only (`/terminal-app/lab/`
+  404 without the session); the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing.
+
+## 2026-12-14 — EXEC-MCAP M2: idx-price-cron and idx-price-recovery-cron store market cap and free float daily, telegram-monitor shows them; the beta on `f164af81` (no code change for it); the live site unchanged
+
+- **The user's words (2026-12-14 ±15:40 WIB):** "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data
+  update setiap hari." (EXEC.md EXEC-MCAP, register MC6; the push and its services were named in MC6 before).
+- **Before:** `main` `b65ad665` (the beta's edge-bff `9754d6b4` on it); no deployment waiting or building
+  (`railway deployment list` of idx-price-cron, idx-price-recovery-cron, telegram-monitor, edge-bff, screener-worker,
+  terminal-api); CI of `f164af81` green on the session branch (Backend tests 49232697171 incl. the new job idx-price-cron,
+  look-ahead gate, generated files, record statuses).
+- **Order:** **`main` `b65ad665` → `f164af81`** (fast-forward, 08:41 UTC): **idx-price-cron `a787f2d9`** (rollback
+  `88beac62`), **idx-price-recovery-cron `49a24c97`** (rollback `061cc369`), **telegram-monitor `bf6b79e8`** (rollback
+  `1b16d2de`) and **`edge-bff` (the beta) `e8bfa1b0`** (rollback `9754d6b4`, `b65ad665`; only a test file of its folder
+  changed) SUCCESS 08:41-08:42 UTC, each on commit `f164af81`. Cron services: the next scheduled run (idx-price-cron
+  17:00 WIB today) uses the new code; the schedules are unchanged (`0 10 * * *`, `0 23 * * *`).
+- **Checks:** the beta `/version` `f164af81`, `/ready` 200; the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing now (the new columns are read by no live code; M5 asks before it changes a page).
+- **Next:** the first daily run with market cap (17:00 WIB) is read back by the session's 17:25 WIB check.
+
+## 2026-12-14 — The beta on `b65ad665`: the page-file warm-up reads the owner through principal.py (CI red at `fdf78413`); the live site unchanged
+
+- **The user's words:** "push to main once done" (2026-12-14 ±10:15 WIB, for UD234 and the label); this push finishes
+  that change: CI's edge-bff job failed the CONTRACT.md section 0 guard on the warm-up (ERRORS M674, its second guard).
+- **Order:** **`main` `fdf78413` → `b65ad665`**: **`edge-bff` (the beta) `9754d6b4`** on `b65ad665` SUCCESS 04:38:58 UTC
+  (rollback `0e65f2de`, `cba2de41`). `fdf78413` (the Screener guide's pointers) deployed nothing (SKIPPED).
+- **Checks:** the beta `/version` `b65ad665`, `/ready` 200; the live site unchanged.
+
 ## 2026-12-14 — The beta on `cba2de41`: the countdown label sized as TradingView's, and edge-bff fills its page-file caches at start (UD234); the live site unchanged
 
 - **The user's words (2026-12-14 ±10:15 WIB):** "2 ya / jalankan sama label yang tadi sudah di benarkan / push to main once
@@ -82,6 +167,23 @@
 - **Runner jobs this night:** `6d1c86f4`, `39dd1b47` (migrations), `b22edc2d` (login), `725764f2` and one key listing
   (read-only Redis probes); each `VAR_REMOVED`.
 - **What the live site sees:** nothing (edge-bff-live not deployed; `live` not moved).
+
+## 2026-12-13 — The beta on `4b3f1fa7`: the Sector Analysis expand windows of the final mockups (EXEC-SECTOR-WINDOWS, 22 windows, SW7 A); terminal-publisher not uploaded (the weight history waits); the live site unchanged
+
+- **The user's words (2026-12-13):** "1 - sekarang lagi ingestion data broker. Nanti publisher jalan sekaligus naikin data
+  broker." (option 1 of the three asked with context: `main` forward, the beta only; the publisher's upload later, with the
+  broker data).
+- **Before:** `main` `4246b316`; the beta's edge-bff on `f662cf50` (deployment `510f839b`). No deployment waiting or building
+  (16:33 UTC). CI of the branch head `2ed12e30` green (Backend tests, look-ahead gate, generated files, image builds, record
+  statuses, Backtest page smoke). Railway itself redeployed Postgres at 13:44 UTC (`bda4c8fc`, reason `vuln-remediation`),
+  not this session. A broker data ingestion was running (the user); an edge-bff deploy touches no database.
+- **`main` fast-forwarded** `4246b316` → `4b3f1fa7` (16:35:32 UTC; the session branch with `main` merged in `3a7cc286`):
+  `edge-bff` (the beta) deployment `c14efb45` SUCCESS 16:36:01 UTC; every other GitHub-connected service SKIPPED (no watch
+  path touched). The beta's `/version` `4b3f1fa7`, `/ready` 200; the live site's `/version` `37ef9a05`, `/ready` 200.
+- **Not deployed:** terminal-publisher (a CLI upload, not GitHub-connected): its `sector.py` weight history
+  (`424146d3`) waits for the user's upload with the broker data. Until then the windows' Contribution and Share of the spread
+  take the day file's weights of the page's date and say so.
+- **Rollback:** the beta's previous deployment `510f839b` (`f662cf50`); `main` back to `4246b316` only with the user's go.
 
 ## 2026-12-13 — EXEC-WAKE-FIXES released on dev from `f662cf50`: terminal-api retries a failed state read and names its publication, the Screener counts another publication as a skew (M661); every one-shot notice retries for 3 minutes (M662); the broker-pnl-worker reads days and prices together from a 1 GB disk cache, the pages wait 2 minutes (UD207); the live site's own code unchanged
 

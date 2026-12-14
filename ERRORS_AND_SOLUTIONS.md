@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M678 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; OPEN, asked as UD237; I65 uses 0/1 flags in `79210947`)
+### M702 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; OPEN, asked as UD248; I65 uses 0/1 flags in `79210947`; numbered M678 and UD237 until the merge of `main` `f31f9da9` on 2026-12-14)
 
 - **Symptom:** `npm run registry` in `apps/edge-bff/screener` stopped on the new overlay: "overlay I65.upper: state_level
   needs a level comparable with a bar field (the scaling probe finds price_change)".
@@ -8995,9 +8995,9 @@ in its staleness check.
   gives the Pine's alerts as 0/1 outputs computed with its own parameters (`above_upper`, `below_lower`, `outside`,
   leaving and back inside), the pattern of Alpha Volatile (I54). The generator is unchanged.
 - **Status:** OPEN for the class: whether the probe should also take a level that moves by a constant positive factor of
-  the shift is the user's choice (UD237: it re-probes every registry indicator); I65 works without it.
+  the shift is the user's choice (UD248: it re-probes every registry indicator); I65 works without it.
 
-### M677 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only)
+### M701 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9` on 2026-12-14)
 
 - **Symptom:** the flat-price test of the new formula (`terminal/tests/calc/alpha_stochastic.test.ts`): 300 sessions at
   1500 gave WT1 -68.09 from bar 97, `in_os` 1, colour red, instead of no value.
@@ -9016,6 +9016,437 @@ in its staleness check.
   fixture).
 - **Lesson for new data:** a ported formula is also run on a flat series and on a series flat from its start; an EMA
   of a constant must stay that constant before a difference from it is divided.
+### M700 — Sector Analysis: the "Sector" column of the five Breadth windows did not sort (found 2026-12-14 while building UD242 A; fixed in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M696 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** a click on "Sector" in the left table of Breadth vs price, Breadth heatmap table, Breadth by sector or Stock
+  detail marked the column sorted, but the rows kept their order.
+- **Root cause (VERIFIED in the code):** the Breadth windows' sector column has the key `sn` (`xv-br.ts` `secCol`), the shown
+  name, and their rows carried only `n` (the full name), so the sort compared nothing; the other windows' sector columns
+  use `n`.
+- **Class:** a table column whose key the rows do not carry; it came up because the Breadth table's card sort, carried into its
+  window (UD242 A), names `sn`.
+- **Solution:** every Breadth row carries `sn`, the name as shown (the market's "IHSG (all)").
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK row `M700`.
+- **Lesson for new data:** none.
+
+### M699 — Sector Analysis (SECTOR-QA-20261214, K16): small defects of the expand windows and cards, one by one (found 2026-12-14 by the initial check of 10 agents; fixed in `d2802020` and `c54f8542`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M693 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M695 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom (the checkers' findings, ids SECTOR-QA-20261214-…):** B-01 a window chart's tooltip hidden behind the window;
+  B-04 week headers kept a no-break space and did not wrap; B-07/C-06 Esc closed the window while a stock was picked; B-09
+  a legend click did not hide or show its series (only "Other sectors" and the compare chips reacted); B-11 one sector named
+  two ways in one window ("Tech" on the left, "Stocks in Technology" on the right); B-13/C-08 axes of points (pp) printed as
+  percents; G-10 a sort note named a column by its key; H-05 a "—" without its reason; H-06 beta, correlation and alpha of a
+  stock with fewer daily returns than its window shown as full-window figures (XNEW Δ beta from 29 returns, XTHN 60 of 120);
+  H-07 an ASCII hyphen for a minus; H-08 the weight basis written as "Value 20D avg" in code; H-09/A-05 the Market map window
+  named one horizon "5D" (rail) and "1W" (note, heads); A-02 the Momentum window without quadrant names; A-04 the selected
+  treemap tile under its neighbours' shadow; A-08 an end label on the window's edge; C-09 window scatters named no stock;
+  D-02 the Beta window opened on another sector than the pair's A (SECTOR_FORMULAS 8.4); D-09 no 1Y in the Beta window;
+  E-09 the window charts took no keyboard; F-05 a tap on a line or a dot dropped the crosshair; F-06 each wheel turn of a
+  glide gave a one-frame hitch; I-05 a traded value cut with "…"; J-07 the window charts had no name for a screen reader.
+- **Root causes (VERIFIED in the code, file:line in each finding's evidence):** each item its own: the window's tooltip
+  sat under the dialog (`ownTip` missing); week labels joined by ` `; the dialog's Esc did not ask the window first;
+  the legend's click was handled per window for its own flags only (decision 10 not applied); window titles built from
+  `st.sel` instead of `D.short`; `fmt` fixed to percent; column names from keys; `tdNum` printed a bare "—"; the beta used
+  every paired return without counting them; `f2` formatted with `-`; basis labels written in three files; the window
+  printed its horizon key (`1W`) where its rail shows "5D"; no `quads` given to the Momentum window; the selected tile
+  drawn in data order; the end-label room measured at a guessed width; no labels in the window scatters; the window opened
+  on `shown()` not the pair's A; the rail lacked 252; no key handler on window charts; a tap that picks redraws the chart
+  and the crosshair went with the old svg; a new glide target restarted its ease at the event time (the next frame moved
+  about 0, 25 of 144 frames dips); a column's width under its text by the ellipsis' own measure; the svg had no role.
+- **Class:** one window engine (`xv.ts`) and its windows wrote each of these themselves; the fixes are in the engine or the
+  shared module where one exists: legend clicks (`XV.off`, `lgClick`), number cells (`tdNum` with `na(why)`), basis
+  labels (`basisHead`/`basisName`), the coverage mark (`M.pairedN`), the chart's keys and tap (`lineChart`, `keepTap`), the
+  glide (`shared/chart-zoom.ts`, every page that glides: Terminal, Broker P&L, Leaderboard, Overview, Sector).
+- **Solution:** as above; B-09 follows `shared/legend.ts` (a click hides or shows, the last shown stays, a colour key is no
+  button); H-06 marks a figure from fewer returns with `*` and its count (no threshold: a fact, not a judgement), and the
+  table's note counts them; F-06 starts a new target's ease one frame back while a glide runs.
+- **Status:** fixed on the branch (not deployed); tested by its author only (typecheck, sector vitest 161, the sector look
+  checks); RECHECK rows `check/SECTOR-QA-20261214/…`. I-06 (legend wrap at 360 px, the search row's x) is not proven: no
+  written rule; kept as a note in the round's report.
+- **Lesson for new data:** a figure computed over a window says how much of the window it rests on.
+
+### M698 — Sector Analysis (K15): a card changed its height while the viewer zoomed, pointed or picked (found 2026-12-14, SECTOR-QA-20261214 F-01, F-02, F-04, C-07; fixed in `d2802020` and `dd9652df`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M692 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M694 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** Breadth vs price: zooming out to the whole data wrapped the foot (39 → 65 px), the chart shrank 264 → 238 px
+  and the next wheel turns scrolled the page; Momentum: the foot grew 18 px per zoom cycle (430 → 502 px); Cumulative return:
+  the plot's right edge moved 377 → 388 → 380 px after a zoom and 403 px with a series highlighted; Stock quadrant: picking a
+  stock added "Open XLCK in Terminal" to the title row, the title wrapped and the header grew 76 → 95 px (390 px: 448 → 482).
+- **Root cause (VERIFIED):** text that follows the view (the dates shown, the in-view count, the hint that names hide) sat
+  in the foot's wrapping line; the end-label room was measured from the labels at the view's end (`charts.ts`
+  `RW` from `lab`); the Terminal button was added to the title row only while a stock is picked.
+- **Class:** any part of a card whose size follows the view or a selection moves the chart (C11, PAGE_PERFORMANCE rule 3).
+  Same mechanism checked elsewhere: the window line charts' end-label room (counted the hidden and the previewed series:
+  fixed the same way); Overview's Market map button keeps its row already (`overview/src/app.ts` `mapTerm`).
+- **Solution:** `ui.ts` `footSet(el, text, view)` and `footView(el, longest)`: the view part sits in a `.vw` slot that
+  holds its longest form hidden (the whole history's dates, the hint with the largest count; `longestOf` writes one-digit
+  numbers with two), so the foot takes the same lines whatever the view shows and no text is cut (a first try cut the view
+  text with "…"; `tests/look/check1.mjs` refused it: a legend's text is never cut); `charts.ts` end-label room = the widest
+  label any line can show at any session; `termTool` keeps a hidden slot as wide as the button for a wide ticker.
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `check/SECTOR-QA-20261214/F-01`,
+  `F-02`, `F-04`, `C-07`.
+- **Lesson for new data:** a figure that changes with the view has a fixed place.
+
+### M697 — Sector Analysis (K14): "Reset zoom" covered quadrant names and labels (found 2026-12-14, SECTOR-QA-20261214 C-05, F-03; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M691 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M693 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** Reset zoom covered LEADING (Rotation map window), UP ON BOTH (quadrant window), HIGH BETA and TIGHT (Beta
+  window) and, on the Stock quadrant card, the XOCQ dot and its label.
+- **Root cause (VERIFIED, grep):** no Sector scatter passed `resetAbove` to `scatterZoom` (xv.ts, scat.ts), so the button
+  sat in the plot's corner where the quadrant names are; the card's labels did not avoid its box.
+- **Class:** a control drawn inside a plot that also holds names. **Solution:** the window scatters keep a 30 px band above
+  the plot and pass `resetAbove`; the card's labels skip places covering the Reset box when zoomed (`cards/rot.ts`).
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `C-05`, `F-03`.
+- **Lesson for new data:** none (layout).
+
+### M696 — Sector Analysis (K13): a selection or a choice rebuilt whole cards; the Breadth tab redrew 957 rows on every chip (found 2026-12-14, SECTOR-QA-20261214 J-01, J-02, J-03, C-10, B-10; fixed in `d2802020`, `c54f8542` and `dd9652df`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M690 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M692 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** J-03: a pick rebuilt the whole card (canvas, table, rail), losing the focus; J-01: Breadth vs price chips
+  139–364 ms (6 of 20 over the 250 ms budget); J-02: Breadth table %/Stock count 138–222 ms, Advancers "IHSG (all)"
+  126–268 ms; C-10: a legend hover rebuilt the legend; B-10: in the Weekly excess window two of ten week-cell picks over
+  100 ms.
+- **Root cause (VERIFIED with a CPU profile of a non-minified build and a mutation count, 2026-12-14):** the cards and the
+  windows wrote their markup with `innerHTML`, so every drawing replaced every node; and a Breadth chip redraws the tab's
+  cards, among them "Distance to EMA" (brD), which made all 957 stock rows (8,632 nodes) each time: the morph diff and the
+  layout of those rows took most of the time. `cards/br.ts` also added two `pointerdown` listeners per drawing (they piled
+  up). B-10 (VERIFIED by a profile and a count of removed rows, the code before the fixes built beside it): a window table
+  whose header changes (the week picked is highlighted) was written whole with an empty body, which took every row away, and
+  the drawing made them all again; once the drawings kept nodes, a list whose rows are all new (another sector's stocks) was
+  replaced row by row, and the rows' natural height was measured again at every drawing (two layouts).
+- **Class:** PAGE_PERFORMANCE rule 3 ("a selection updates only the nodes that show it") and "long lists windowed".
+  Checked on every card of the five tabs at the production size: brD was the only card list longer than a screen (the
+  others hold 8–13 rows).
+- **Solution:** `sector/src/morph.ts` applies a drawing to the nodes on screen by key (cards through `renderCard`, the
+  windows' rails, lists and tables); brD makes only the rows in view (spacer rows, the search filters in place, clicks by
+  delegation); one outside-click listener per card; a window table's frame (class, widths, header) is updated in place and
+  its rows stay; a list whose keyed rows are almost all new is replaced at once; the natural row height is measured once per
+  table. Week-cell picks 48–108 ms against 53–122 ms for the code before the fixes, measured side by side. Re-measured (sandbox, production size): Breadth vs price chips 16–28 ms,
+  Breadth table 16–26 ms, Advancers 14–20 ms, no long task. Guard: `tests/look/windows.mjs` XW-14 times the Breadth
+  cards' chips and toggle at the production's size and counts the rows brD draws.
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `J-01`, `J-02`, `J-03`, `C-10`,
+  `B-10`.
+- **Lesson for new data:** a list that can grow with the market (every stock) is windowed from the start.
+
+### M695 — Sector Analysis (K12): Breadth windows (found 2026-12-14, SECTOR-QA-20261214 E-02, E-03, E-04, E-05, E-07; fixed in `d2802020` and `c54f8542`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M689 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M691 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** E-02 the window's Days differed from the card's; E-03 the window showed n + 1 sessions; E-04 the right axis's
+  top tick under its title; E-05 the "Unchanged" count in the Advancers window 1.51:1 in dark (grey text on the light segment); E-07 hovering a sector row previewed nothing.
+- **Root cause (VERIFIED):** the window counted days itself instead of `M.statusSessions` (the card's, cap 300); the start
+  index was `E − P` instead of `E − P + 1`; the axis ticks were not checked against the title band; the segment is light in both themes but its text took the theme's grey;
+  the table had no `onPeek`.
+- **Class:** a window figure computed again beside the card's helper. **Solution:** the card's helpers; the start index
+  fixed; ticks under the title skipped; dark text on the light segment in both themes; a hovered row adds the sector's line as a preview (as
+  every window whose chart draws sectors: Cumulative return, Momentum, Rotation map, Relative return).
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `E-02` to `E-05`, `E-07`.
+- **Lesson for new data:** a window reads the card's figure from the card's function.
+
+### M694 — Sector Analysis (K11): matrix headers cut (found 2026-12-14, SECTOR-QA-20261214 D-06, I-04, G-09; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M688 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M690 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** the pair matrix window's column heads cut ("Cons…"), on phones and at 1152 px.
+- **Root cause (VERIFIED):** every matrix column 44 px wide whatever its label. **Solution:** a column is as wide as its
+  label (`headW` + 14, at least 44); the cells are focusable buttons with their name (D-08).
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `D-06`, `I-04`, `G-09`.
+- **Lesson for new data:** none (layout).
+
+### M693 — Sector Analysis (K10): window subtitles not cut on phones (found 2026-12-14, SECTOR-QA-20261214 I-03; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M687 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M689 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom / root cause (VERIFIED):** the ≤640 px rule that clamps a window's subtitle reached the card windows (`.swin`)
+  only; the 22 expand windows (`.xvw`) ran theirs off the frame. **Solution:** `:is(.swin,.xvw)`; the title wraps, the
+  subtitle clamps to two lines. **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `I-03`.
+- **Lesson for new data:** none.
+
+### M692 — Sector Analysis (K9): window lists cut their last visible row (found 2026-12-14, SECTOR-QA-20261214 A-06, D-05; fixed in `c54f8542` and `dd9652df`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M686 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M688 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** the last visible row cut 3–29 px at 1440 and 1152 px (Cumulative return 29 of 36 px hidden), 34 of 36 px at
+  390 px.
+- **Root cause (VERIFIED):** the lists take `flex:1` of what is left (UI_TABLES_LAYOUT T2's "wrong" example), and the
+  compliance row said "rows whole by the header and row heights", which the layout never made true.
+- **Solution:** `xv.ts` `fitRows`: in a list that scrolls, the rows grow (at most 1.5×, T2) so the room under the header
+  and above a sticky foot holds a whole number of them; the virtual list's spacers follow the row height; it runs after
+  each drawing and on every resize. UI_TABLES_LAYOUT's compliance row now says so.
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `A-06`, `D-05`.
+- **Lesson for new data:** none.
+
+### M691 — Sector Analysis (K7): the windows did not say that a sector's return is a weighted basket, nor which weights (found 2026-12-14, SECTOR-QA-20261214 D-04, B-06, H-01, H-02, H-03, H-04; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M685 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M687 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** a sector's figure beside its stocks' contributions differed from the official index the cards show, with no
+  word why; the day's weights and the weight's date were not named.
+- **Root cause (VERIFIED, SECTOR_FORMULAS):** the windows that add contributions rebuild the sector from its members
+  weighted by `feature_08_weight` (a basket); the cards show the official index; the notes were written per window and most
+  said nothing. **Solution:** one helper `basketNote` (xv.ts) used by every window with contributions (Cumulative return,
+  Market map, Relative return, Stock lines and the three pair windows), the column named "(basket)", the weight of the period's
+  start where the file holds it. **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK rows
+  `D-04`, `B-06`, `H-01` to `H-04`.
+- **Lesson for new data:** a figure rebuilt from parts says so beside the official one.
+
+### M690 — Sector Analysis (K6): labels over dots, tiles and axis chips (found 2026-12-14, SECTOR-QA-20261214 C-02, C-03, C-04, A-03, A-11, D-11; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M684 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M686 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** stock names over other dots (quadrant card and windows), treemap names wider than their tile, axis numbers
+  under the hover chips of the canvas scatters.
+- **Root cause (VERIFIED):** `model.ts` `placeLabels` avoided other labels only; the treemap drew a name whatever its
+  width; the canvas painter (`shared/smooth-scatter.ts`) draws its own tick labels and did not know where the svg's chips
+  were. A part found by `zoom_hover.mjs` W4 after the first fix: a chart drawn again replaces its svg, and the old hover
+  layer's "clear" bubbled from a detached svg, so its chips stayed and kept labels hidden.
+- **Solution:** every drawn point is an obstacle of `placeLabels` (a strong label falls back to the place covering fewest);
+  treemap texts drawn only where they fit; `chart-zoom.ts` `axHover` tells its chips (`axchips`), the painter leaves out a
+  label under a chip and forgets the chips of a layer that left the page (`prune`); `__drawn.covered` lists them for the
+  checks. Every page with a canvas scatter shares it (Terminal FD map, Broker P&L, Leaderboard, Sector).
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `C-02` to `C-04`, `A-03`, `A-11`,
+  `D-11`.
+- **Lesson for new data:** none.
+
+### M689 — Sector Analysis (K5): the keyboard focus dropped to the page (found 2026-12-14, SECTOR-QA-20261214 J-04, J-05, J-06, B-08, G-01, D-08; fixed in `d2802020`, `c54f8542` and `dd9652df`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M683 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M685 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** Enter on a dot, a tile or a window row sent the focus to BODY; Tab lost the focus in the windowed tables of
+  the pair windows (pmM 6 times in 260 Tabs); Shift+Tab left the dialog; a dot's hint showed for the mouse only; matrix
+  cells could not be reached.
+- **Root cause (VERIFIED):** every drawing replaced its markup, the focused node with it (see M696); once the drawings kept
+  nodes, a windowed list that scrolled still lost the focus: the rows gone at its top were removed only after the kept rows
+  were placed, so every kept row was moved, and moving a node blurs it (J-06: pmM 1, pmS 1 losses in 260 Tabs left); the dialog's Tab trap
+  handled only elements of its own list; `initTips` listened to the mouse only; matrix cells were plain cells.
+- **Solution:** `morph.ts` keeps nodes and the focus by key, and removes what it drops before it places what it keeps (no kept
+  row moves when a list's window moves: 0 losses in 260 Tabs in every window); a chart's new picture takes the focus back (`keepFocus`,
+  `putSvg`); `expand-window.ts` sends Tab from outside its list to its first or last control; `ui.ts` shows a hint on
+  keyboard focus; matrix cells are buttons.
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `J-04` to `J-06`, `B-08`, `G-01`,
+  `D-08`.
+- **Lesson for new data:** none.
+
+### M688 — Sector Analysis (K4): expand windows on resize and at middle widths (found 2026-12-14, SECTOR-QA-20261214 I-01, I-02, G-03, G-04, G-05, G-06, G-07, C-11, B-05, D-12; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M682 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M684 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** the body overflowed between 700 and 1300 px; the left panel stayed narrow or too wide after a resize; the
+  frame passed the screen; the chart/table splitter kept pixels so a smaller window squeezed the table to nothing.
+- **Root cause (VERIFIED):** `fit` decided the narrow layout once, at opening, from a different rule than the CSS; `--lw`
+  was clamped only while dragging; the dialog kept its size when the screen shrank; the horizontal splitter wrote px.
+- **Solution:** one rule `narrowAt` (screen and room for both panels), a refit when a resize crosses it and a clamp
+  otherwise; `expand-window.ts` clamps its frame in the screen and places a full-size window at its first size; the
+  splitter keeps the chart's share (`minmax(150px, X%)`), double-click gives the even split back.
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK rows `I-01`, `I-02`, `G-03` to `G-07`,
+  `C-11`, `B-05`, `D-12`.
+- **Lesson for new data:** none.
+
+### M687 — Sector Analysis (K3): the right table's head squeezed (found 2026-12-14, SECTOR-QA-20261214 A-01, D-03, G-02, E-06; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M681 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M683 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom / root cause (VERIFIED):** the table's title, note, search and Enlarge stood on one row that did not wrap: the
+  note went one word per line, the controls were cut. **Solution:** the head wraps; the note takes its own line and hides
+  when empty. **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK rows `A-01`, `D-03`,
+  `G-02`, `E-06`.
+- **Lesson for new data:** none.
+
+### M686 — Sector Analysis (K2): a click on a window scatter did nothing after a zoom (found 2026-12-14, SECTOR-QA-20261214 C-01; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M680 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M682 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** zoomed or panned, a click on a dot chose nothing; Ctrl+click compared nothing.
+- **Root cause (VERIFIED):** the click used the hover state, which a press clears (zoomed, every press starts a pan).
+- **Solution:** the click reads the dot at its own point (`nearAt`); a Ctrl press that does not move is a click (C15).
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK row `C-01`.
+- **Lesson for new data:** none.
+
+### M685 — Sector Analysis (K1): a window's tables kept the old zoom's sessions after the chart changed its subject (found 2026-12-14, SECTOR-QA-20261214 D-01, B-02, B-03; fixed in `d2802020`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M679 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M681 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** after choosing another pair, sector or base, the chart showed its full view but the tables still counted
+  the sessions of the zoom made before ("in view" figures of other dates).
+- **Root cause (VERIFIED):** the chart's view is kept per key (`dateView`, `scatterView`), so a new key starts at its full
+  view; the window was told a view only on a gesture, never on this reset.
+- **Solution:** `fresh()` in `xv.ts`: a chart drawn with a new view tells the window its full view once (line charts,
+  scatters, the treemap). **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK rows `D-01`,
+  `B-02`, `B-03`.
+- **Lesson for new data:** none.
+
+### M684 — Sector Analysis initial check SECTOR-QA-20261214: 101 findings, how they were sorted (2026-12-14; records only; numbered M678 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M680 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **What:** the user's order of 2026-12-14 ("Jalankan cek awal kondisi existing halaman Sector Analysis dengan 10 subagent,
+  model Sonnet 5.5, effort medium"): agents A–J checked every card and the 22 expand windows on the fixture (the beta needs
+  a login: none could reach it). Journals in the session's scratchpad (`sector_qa_20261214/`), not in Git.
+- **Sorted (main agent, each reproduced):** fixed by class M685–M699 (84 findings); for the user's decision (UD242–UD245 in
+  EXEC.md "Pending decisions"): A-07, A-09, D-07, D-10, E-01, E-11 (what a window inherits from its card), E-10, B-12 (phone
+  order of table-only windows), D-14 (a touch way to compare), G-11 (one Tab stop per table); not proven, with the reason:
+  D-13 (a rounded 0.0 gap signed as the card does: by design), E-08 (EMA200 lines short: the fixture holds 300 sessions),
+  E-12 (two dates side by side: SW3 1, the user's choice), A-10 (Contribution cut in YTD: the table scrolls with its cue),
+  I-07 (cards scroll inside on phones: by design), G-08 (Rotation map colours by quadrant: the mockup's rule), I-06 (no
+  written rule). B-10 (week-cell picks over 100 ms), first held as unproven, was measured again beside the code before the
+  fixes and is fixed with M696.
+- **The user's decisions (2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas."):** UD242 A (a window opens
+  on everything its card shows), UD243 A (a table window's chooser first on a phone), UD244 A (a long press compares), UD245 A
+  (one Tab stop per table on every EDGE page); built in `8d6da210` and `27600ed6` (the import order of the Terminal and the
+  Backtest), with the checks `windows.mjs` XW-7, XW-15, XW-16 and `tests/test_table_rove.py`; RECHECK rows of A-07, A-09,
+  D-07, D-10, E-01, E-11, E-10, B-12, D-14, G-11 now `waiting`.
+- **Status:** records; the fixes' rows wait for a re-check the user approves (AGENTS rule 8).
+
+### M683 — The Terminal's Broker inventory panel went blank ("no broker data in view") after a drag on its Y axis once the whole broker history had loaded; a zoom kept from before showed other sessions (found 2026-12-14 by `look_check11.mjs`; fixed in `52b2cd1b`, on the beta since 2026-12-14 (`f2bfda5b`), tested by its author only; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M679 until the merge of `main` `bae39177` on 2026-12-14)
+
+- **Symptom:** `look_check11.mjs` stopped with a `TimeoutError` (`#invBody .inv-plot > svg`, its UD188 zoom step at 1440 px),
+  so none of its later items ran. In the page: after the panel had drawn the whole broker history, a drag on the Broker
+  inventory's Y axis replaced the chart with "The chart shows 04 Dec 2025 – 11 Dec 2026; broker data covers 02 Jan 2025 –
+  09 Nov 2026" although both ranges overlap; it stayed blank until the chart moved. The same stop on `76ab8c87` (before
+  EXEC-SMOOTH-SCATTER).
+- **Root cause (VERIFIED with a debug build logging the panel's state at each drawing):** the panel is drawn once per
+  broker answer (EXEC-BROKER-FULL: the recent years, 440 sessions in the fixture, then the whole history, 2,610), each
+  drawing with its own `bkDates`/`BK_DAYS`, while its zoom gestures are bound once (`__invBound`) and their `paint` and
+  `toDefault` called the `renderInvLive` of the first drawing. After the second answer the panel's window `IZ.z` held the
+  whole history's indexes (x 2388.5–2609.5); the gesture's redraw read them against the first answer's 440 sessions
+  (`f 2389 > t 439`) and found nothing. Second part of the same mechanism: a zoom made before the second answer kept the
+  first answer's indexes and, read against the whole history, showed other sessions (probe: 22 May – 19 Aug became
+  15 May – 15 Aug). Third, smaller: after a double-click gave the Y axis back, the "Zoomed: this panel keeps its own view"
+  note stayed, because the gesture's commit (following again) came after the drawing that wrote the note.
+- **Class:** state kept in one data answer's index space across a replacement of that data, read by handlers bound once to
+  an earlier drawing. In the Terminal's right panel only Broker inventory binds once and keeps broker indexes;
+  Institutional vs Retail binds per drawing and keeps the chart's candle indexes (unchanged by a broker answer); the
+  Foreign × Domestic map keeps percentages.
+- **Solution (`apps/edge-bff/terminal/src/app/broker.ts`):** the gestures call `invRender`, set by each drawing to its own
+  `renderInvLive`; the panel remembers the dates its window is in (`IZ.dates`) and, when another answer comes, carries the
+  window over by its sessions' dates (the first and last sessions drawn to their index in the new answer, the fraction
+  beyond them kept); a drawing that is the default again (the window on the chart's view, the Y axis automatic) follows at
+  once, so its note is right. Checked: probe 1 (drag down, drag up, double-click on the inventory's Y axis: the chart stays,
+  the note clears after the glide), probe 2 (a zoom before the whole history: 22 May – 19 Aug before and after; 15 May –
+  15 Aug without the fix), vitest Terminal 1,359, `look_check11.mjs` runs to its end with the inventory items.
+- **Status:** fixed, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff); tested by its author only; RECHECK row `M683`.
+- **Lesson for new data:** a view kept across data that arrives in parts is kept in the data's own keys (dates), never in
+  the positions of one part.
+
+### M682 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; UD236 answered "2A"; fixed in `81691b9c`, on the beta since 2026-12-14 (`bae39177`; recorded at the deploy of `f2bfda5b`) (EXEC-TERMINAL-MULTICHART step 0.2), tested by its author only; numbered M678 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M678)
+
+- **Symptom:** the real Terminal bundle on the stand-in server draws BBRI's axis as "4,000.00 … 2,000.00" and its live
+  label "2,800.00", against the user's decision of 2026-11-06 ("hilangkan .00 decimal harusnya 1,320").
+- **Verified cause:** `apps/edge-bff/terminal/src/app/chart.ts:24` sets the decimals with
+  `barDecimals(ohlc, 2)` over every bar loaded (`src/data/priceFormat.ts` `priceDecimals`: the fewest decimals that
+  write EVERY price exactly). BBRI's stored rows from 2018-01-02 to 2021-09-07 are adjusted prices with four or five
+  decimals (893 of 2,160 rows, for example 2021-01-04 open 4048.7317); any one of them lifts the whole chart to two.
+  Read-only on dev: 230 stocks have such rows since 2016.
+- **Suspected, not yet checked:** that the beta shows the same. It does when the page loads that history; the check is
+  BBRI on the beta's Terminal, daily, at the default range.
+- **Class:** any figure whose format is derived from the whole loaded history, where a corporate-action adjustment
+  writes fractional prices into an instrument that trades in whole units (the axis, the live label, the legend's OHLC,
+  the Statistics figures that use the same decimals; later cross-asset data with its own adjusted history).
+- **Proposed fix:** the decimals follow a rule that an adjustment cannot move (the instrument's recent prices, or its
+  kind), derived at run time, not a list of tickers; asked as UD236 with the options.
+- **The user's decision 2026-12-14 (UD236):** "2A": the decimals follow the instrument's recent prices.
+- **The user 2026-12-14:** "M682 benarkan juga"; "recent prices" planned as the last 250 daily sessions.
+- **Solution (step 0.2, `81691b9c`):** `terminal/src/data/priceFormat.ts` `recentDecimals`: the decimals of the bars of the last 365
+  days before the newest bar (at least the last 20 bars), for every timeframe (a weekly or monthly chart of the same
+  adjusted days too); used by the chart (`app/chart.ts:24`) and the compare assets (`app/assets.ts` `assetDecimals`). An
+  older adjusted price shows rounded to those decimals.
+- **Tests:** vitest `price_format.test.ts` (adjusted history -> 0, index -> 2, weekly/monthly/intraday, short series, no
+  time); the label probe shows BBRI '2,800'.
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
+
+### M681 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; fixed in `81691b9c`, on the beta since 2026-12-14 (`bae39177`; recorded at the deploy of `f2bfda5b`) (EXEC-TERMINAL-MULTICHART step 0.3), tested by its author only; fixed with the multi-chart work by the user's word; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M677)
+
+- **Symptom:** the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while
+  the countdown box "06:09:58" stands alone near 5,700 ("labelnya seperti SS kaya mencar sendiri").
+- **Verified cause (probe on the built Terminal, a live daily bar, the chart dragged back; scratchpad
+  `mc/label_scrolled_back.png`):** lightweight-charts' own axis label of a series shows the close of the last VISIBLE bar
+  (4,150 in the probe), while the countdown (`apps/edge-bff/terminal/src/app/liveBar.ts` `CloseLabel`) is drawn at the
+  NEWEST candle's price (2,950). At the newest candles the two coincide; scrolled back they part.
+- **Class:** any mark drawn beside the library's own label by a second rule of where that label is (the countdown; the
+  box behind both; a later bid/ask or alert mark on the axis).
+- **Proposed fix (shown in the multi-chart mock-up):** one box drawn by the page itself, the live price and under it the
+  countdown, at the live price whatever part of the history is in view (as TradingView), instead of the library's
+  last-visible-bar label plus a second label. That changes what the label says when scrolled back (the live price, not
+  the last visible bar's close): asked with the mock-up (register UD235).
+- **Second symptom, same class (found 2026-12-14 in the mock-up v2 render):** on a falling live candle (dummy 2,900 →
+  2,800) the library's price box is green while the candle and the countdown box under it are red: the countdown takes
+  the newest candle's direction (`liveBar.ts` `CloseLabel`, close against open) and the library box follows its own
+  rule. One page-drawn box, coloured by the newest candle, removes both.
+- **Answer 2026-12-14 (UD235 5):** "ya": the label is always the live price with its countdown, also scrolled back.
+- **Solution (step 0.3, `81691b9c`):** with the live candles on (`M.live`), the page draws the price label, the countdown and the
+  series' title tag itself at the NEWEST candle (`terminal/src/app/liveBar.ts` CloseLabel `priceView`, `view`, `tag`), in
+  that candle's colour; the library's own label and tag are off for the candle and the main line from the series'
+  creation (`terminal/src/app/chart.ts` `ctx.pageLabels`). Setting them at creation, not after, keeps the page build's
+  cost: a first try that applied the options after the build added about 30 ms to the first long task of
+  `live_interact.mjs` (95-115 ms against 53-89 ms before the change); at creation 69-90 ms. `CHART_INTERACTIONS.md` C18.
+- **Tests:** a label probe on the stand-in (a falling dummy live candle 2,900 -> 2,800: one red box '2,800' / '01:04:12',
+  the ticker tag beside it; dragged back, the label stays at the newest price); `live_check.mjs` PASS; `live_interact.mjs`
+  PASS six times; `look_check11.mjs` PASS; vitest 1366.
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`); the user: "ini nanti dibenarkan alongside my request".
+
+### M680 — look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day (found 2026-12-14; fixed in `81691b9c`, on the beta since 2026-12-14 (`bae39177`; recorded at the deploy of `f2bfda5b`), a check change, tested by its author only)
+
+- **Symptom:** `look_check11.mjs` failed C1207-I03 and "UD188 first state" (d1440, d1152) on the code before and after
+  EXEC-TERMINAL-MULTICHART phase 0 alike: no "No broker data yet" note at the last candle.
+- **Verified cause:** those checks read the state where the prices run past the broker data; the export used (BBRI
+  through 2026-12-11, broker rows through 2026-12-11, taken after the broker round) did not have it.
+- **Class:** a check whose precondition depends on when its data was exported or on the clock (as M672).
+- **Solution:** `look_check11.mjs` `priceRunsPastBroker` makes the state itself: when the broker rows reach the newest
+  price day, a copy of DATA leaves that day's broker rows out (it says so in its output).
+- **Tests:** `look_check11.mjs` PASS on that export.
+- **Lesson:** a check states the data state it reads and makes it when the data does not have it.
+
+### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; fixed in `81691b9c`, on the beta since 2026-12-14 (`bae39177`; recorded at the deploy of `f2bfda5b`) (EXEC-TERMINAL-MULTICHART step 0.1), tested by its author only)
+
+- **Symptom:** the user: "full size --> refresh atau type new timeframe atau change timeframe lewat menu atas --> balik
+  jadi tidak full size". Reproduced on the real Terminal bundle (the mock-up runs the repository's build): full screen
+  on, then W from the toolbar: full screen off and Broker activity and the Flow Timeline open again; the same after a
+  reload.
+- **Verified cause:** `apps/edge-bff/terminal/src/ui/fullscreen.ts` keeps full screen only in memory (`on`) and in the
+  class `ml-full` on `<html>`, and puts the panels' stored choices back on purpose ("The folding is not remembered"). A
+  timeframe switch builds a new life (`src/main.ts` `restorePage(EMBEDDING)`, which carries only `edge-rail`, then
+  `prepare(stored)` opens the panels as stored); `initFullscreen()` runs again in the new life with `on = false`. A reload
+  starts from nothing.
+- **Class:** any page-level view mode kept only in memory or in a class of `<html>`/`<body>` that a new life or a reload
+  resets (full screen; the grid's maximise of the multi-chart mock-up had the same gap on a reload).
+- **Proposed fix (tried in the mock-up's build only, scratchpad):** full screen is stored as its own key (`ml.full`),
+  set on enter and removed on leave, and `initFullscreen()` enters again when it is set; the panels' stored choices stay
+  as they are, so leaving still opens what was open. In the repository it also needs the key in
+  `apps/edge-bff/shared/edge-session.ts` `STORAGE` (and `static/edge-session.js`), a Vitest case and the look check.
+  Mock-up check: full screen kept after W from the toolbar, after typing 15 and after a reload; leaving opened the panels
+  again.
+- **The user's decision 2026-12-14:** "M679 juga di benarkan".
+- **Solution (step 0.1, `81691b9c`):** `terminal/src/ui/fullscreen.ts` stores `ml.full` on entering and removes it on leaving;
+  `initFullscreen()` enters again when it is stored; the key is in `shared/edge-session.ts` `STORAGE` (browser) and in
+  `app/layouts.ts` `NOT_LAYOUT` (not a layout setting).
+- **Tests:** vitest `fullscreen.test.ts` (the next life and a reload keep it; leaving opens what was open), `life.test.ts`
+  (ml-full rebuilt from ml.full), `layouts.test.ts`; `tests/test_storage_registry.py`.
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
+
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`), tested by its author only; nine other services OPEN, asked as MC9)
+
+- **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
+  new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"
+  .github/workflows/*.yml`: none). The daily price job, the source of every price-driven Feature, deploys from `main` with
+  its tests run only by the agent who changes it.
+- **Root cause (verified, the workflows read 2026-12-14):** no workflow was added when the job's tests were written, and
+  the guard meant to catch it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`,
+  `test_every_package_with_a_test_script_is_run_by_a_workflow`) reads `package.json` files only: a Python service's
+  `test_*.py` were outside its view. 13 apps folders with Python tests had no workflow step running pytest (3 of them the
+  services deleted 2026-09-26).
+- **Class:** a service whose tests exist but that no workflow lists (every `apps/*` folder with `test_*.py`), so a red
+  change reaches `main` unseen; the same holds for the fixed-income cron and any new loader (cross-asset, macro).
+- **Solution (the user 2026-12-14: "MC8 tambahkan CI"):** `backend-tests.yml` job `idx-price-cron` (PostgreSQL 16
+  service, `PRICE_TEST_POSTGRES_URL`, `requirements.txt` + `requirements-intraday.txt` for TA-Lib): all its suites and
+  `verification/mcap/test_m3_history_job.py`; locally in a clean venv 69 passed (the two TA-Lib tests included). The
+  guard gains `test_every_python_service_with_tests_is_run_by_a_workflow`: every apps folder holding a tracked
+  `test_*.py` needs a workflow step running pytest in it, except those in `PYTHON_UNRUN`, each with its reason (the three
+  deleted services; nine active ones OPEN as MC9); the list may only shrink. Shown by mutation: with the job's
+  working-directory changed, the guard fails naming `apps/idx-price-cron`. Limit: a folder counts as run when one pytest
+  step runs in it, not every file (feature-04-worker runs one file).
+- **Status:** idx-price-cron FIXED in `59820057`, on `main` since 2026-12-14 (`f164af81`) (tested by its author only; Backend tests run 49230916125:
+  job idx-price-cron green, 69 + 7 passed, the database tests not skipped); the nine
+  other services OPEN (MC9).
+- **Lesson:** a new loader's tests are put in CI in the same commit as the loader.
+
+### M677 — TradingView's share-count history has wrong periods: a market cap from it would be off up to 45 times (found 2026-12-14 in the EXEC-MCAP M3 dry run; fixed in the job `verification/mcap/m3_history_job.py` before any write; tested by its author only)
+
+- **Symptom:** the first dry run (job `194a4d41`, a per-stock check of the median deviation from TradingView's own
+  period-end market cap `market_cap_basic_fq_h`/`_fy_h`) refused 7 stocks and accepted others with single periods
+  off by up to 99.8 %. Read per period (2026-12-14): SMMA's share counts are about 1/45 of what TradingView's own market
+  cap implies in every quarter; MITI before 2021 and MNCN throughout are 2x and 1.6x off (a price basis that the share
+  counts do not follow); BNII 2021-12-31: the quarter holds 4.28 billion shares between quarters of 76.22 billion, and
+  TradingView's market cap of that quarter used the same wrong count (so its own check passes), while the year of the
+  same end holds 76.22 billion.
+- **Root cause (verified on the numbers, not TradingView's code):** TradingView's fundamental history (from its
+  third-party supplier) has wrong or differently based periods; a value derived from two of its series (adjusted close x
+  share count) inherits every such period.
+- **Class:** a value derived from two series of one source, where one series can be wrong for some periods; the same
+  holds for later per-share or valuation data (book value per share, P/E history) and for cross-asset or macro series
+  that combine two feeds.
+- **Solution (in the job, before any write):** each period is checked against the source's own derived value where it
+  exists (TradingView's period-end market cap, tolerance 1 %); a failing period is not used: a passing period of the same
+  end takes its place (BNII: the year), else its days stay NULL; a share count more than 50 % off both neighbours that
+  agree within 10 % is a spike and fails too (the BNII quarter); a failing year also blocks an older year's free float.
+  Second dry run `848373fa`: 807 stocks, 1,326,848 market-cap and 1,140,190 free-float rows, 9,580 days of 57 stocks
+  left NULL, 4 stocks with no passing period (BBRM, MNCN, SMMA, VKTR). Tests `verification/mcap/test_m3_history_job.py`.
+- **Status:** FIXED in the job before the write; the history written 2026-12-14 (job `bf15dd50`, EXEC-MCAP M3, the user's
+  "MC5 go sekarang"). Tested by its author only.
+- **Lesson (Part D):** a figure derived from a source's series is checked against the same figure the source publishes,
+  period by period, before it is stored; "no value" is stored rather than an unchecked one.
 
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 
@@ -10379,6 +10810,9 @@ in its staleness check.
   this round (CHK1210 A5-5, the FL57 block).
 - **Status:** OPEN (owner: the agent of the next Terminal look change; trigger: before that change is committed, or the
   user's choice).
+- **Observed 2026-12-14 (not a fix, the cause is still not traced):** `look_check11.mjs` passes whole on the lab build of
+  `230f19c6` (EXEC-TERMINAL-MULTICHART 1.5, export of 2026-12-11), the two phone ink checks included, as it did on the
+  lab build of phase 1 (`2ca88231`).
 
 ### M638 — Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on every view change, stale FL14 references (2026-12-10; found by check CHK1210 A5; fixed in `9b4018f6` and the release record in `b93727a9`, on the beta since 2026-12-10 (`63dcda52`); tested by its author only)
 

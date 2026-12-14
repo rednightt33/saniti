@@ -599,7 +599,7 @@ test('price lines are the price levels of the overlay indicators (the page\'s LE
   // and signals do not; the lab Alpha Bullish Price Structure's last swing levels join them (EXEC-ALPHA-INDICATORS,
   // 2026-12-06), its break, classes and structure do not; EXEC-ALPHA-STOCHASTIC (2026-12-14): Alpha Price Structure V2's
   // last swing levels and developing swing price and Alpha SMA Band's SMA join them; the SMA Band's percent bands do not
-  // (a level times a constant is not a price for the unit probe, ERRORS M678, UD237), nor any 0/1 flag
+  // (a level times a constant is not a price for the unit probe, ERRORS M702, UD248), nor any 0/1 flag
   assert.deepEqual(LEVEL_LINES, [...ids('I01', ['sma']), ...ids('I02', ['ema']), ...ids('I03', ['wma']), ...ids('I04', ['hma']), ...ids('I05', ['kama']),
     ...ids('I09', ['supertrend']), ...ids('I10', ['upper', 'basis', 'lower']), ...ids('I11', ['upper', 'basis', 'lower']), ...ids('I12', ['sar']),
     ...ids('I27', ['upper', 'basis', 'lower']), ...ids('I42', ['vwma']), ...ids('I43', ['vwap', 'upper1', 'lower1']),

@@ -4,6 +4,7 @@
    catalog that answers that late (EXEC-BACKTEST-LOAD: the page draws at once, the lists say they are loading);
    ?intraday=1 the market with 1h and 4h bars and a plan of at most 2 timeframes (EXEC-MULTI-TIMEFRAME F4c). */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/backtest.css';
 import '../../../terminal/src/styles/spin.css';
 import '../../src/styles/design.css';

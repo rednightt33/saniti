@@ -26,7 +26,7 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## WORKSPACE-TABS — dipindah ke `EXEC.md` EXEC-WORKSPACE-TABS (go user 2026-12-10: "ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch")
 
-## ALPHA-SMI-MTF — indikator Alpha SMI Multitimeframe (disetujui 2026-12-14 sebagai opsi B; ditunda sampai multi chart Terminal di-deploy, UD235)
+## ALPHA-SMI-MTF — indikator Alpha SMI Multitimeframe (disetujui 2026-12-14 sebagai opsi B; ditunda sampai multi chart Terminal di-deploy, UD246)
 
 Asal: EXEC-ALPHA-STOCHASTIC indikator 4. Pine "Nic - SMI V4 (Custom Timeframe)": SMI (%K 10, %D 3, EMA 3, OB 40, OS
 -40) di tiga timeframe dalam satu indikator, 20 alert (per SMI, gabungan +1 dan +2, gabungan ketiganya, SMI+1 memotong

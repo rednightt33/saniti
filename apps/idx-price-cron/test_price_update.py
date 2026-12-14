@@ -205,7 +205,9 @@ class PriceUpdateTests(unittest.TestCase):
         self.assertIn("statement_timestamp()", insert_sql)
         self.assertIn("ingestion_time = EXCLUDED.ingestion_time", insert_sql)
         self.assertEqual(len(copied_rows), 1)
-        self.assertEqual(len(copied_rows[0]), 17)
+        self.assertEqual(len(copied_rows[0]), 21)          # 17 price columns + 4 EXEC-MCAP market columns
+        self.assertEqual(copied_rows[0][-4:], (None, None, None, None))   # a row without market values: NULLs
+        self.assertIn("WHEN EXCLUDED.close IS DISTINCT FROM target.close THEN NULL", insert_sql)
 
     def test_latest_completed_session_waits_for_finality_delay(self):
         schedule = MarketSchedule("IDX", "Asia/Jakarta", time(16), 60, 5)

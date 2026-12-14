@@ -1,0 +1,39 @@
+{
+ "_note": "EXEC-TERMINAL-MULTICHART step 1.5 (20261214_003_edge_bff_terminal_layouts_grid.sql; the user 2026-12-14: \"go fase 0 dan 1\", \"lanjut simpan susunan multi-chart ke layout server\"). Run with scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py <this file> <log> database/migrations/<the file>. Probes named expect_err_* must print ERR; every other probe must print OUT.",
+ "mode": "APPLY",
+ "migrations": [
+  "20261214_003_edge_bff_terminal_layouts_grid.sql"
+ ],
+ "probes": [
+  [
+   "grid_column",
+   null,
+   "SELECT a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, a.atthasdef FROM pg_attribute a WHERE a.attrelid = 'edge_bff.terminal_layouts'::regclass AND a.attname IN ('state', 'grid') AND NOT a.attisdropped ORDER BY 1"
+  ],
+  [
+   "grid_constraints",
+   null,
+   "SELECT conname, convalidated, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'edge_bff.terminal_layouts'::regclass AND conname LIKE 'terminal\\_layouts\\_grid%' ORDER BY 1"
+  ],
+  [
+   "layouts_and_grids",
+   null,
+   "SELECT count(*) AS layouts, count(grid) AS with_grid FROM edge_bff.terminal_layouts"
+  ],
+  [
+   "runtime_grants",
+   null,
+   "SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type) FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = 'edge_bff.terminal_layouts'::regclass AND a.grantee = 'edge_bff_runtime'::regrole"
+  ],
+  [
+   "other_grantees",
+   null,
+   "SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END, string_agg(a.privilege_type, ',' ORDER BY a.privilege_type) FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = 'edge_bff.terminal_layouts'::regclass AND a.grantee <> c.relowner AND a.grantee <> 'edge_bff_runtime'::regrole GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "comments",
+   null,
+   "SELECT a.attname, col_description(a.attrelid, a.attnum) IS NOT NULL FROM pg_attribute a WHERE a.attrelid = 'edge_bff.terminal_layouts'::regclass AND a.attname IN ('state', 'grid') AND NOT a.attisdropped ORDER BY 1"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+Starting Container
+OUT {"q": "other_grantees", "ms": 2, "part": 0, "rows": []}
+OUT {"q": "comments", "ms": 4, "part": 0, "rows": [["grid", true], ["state", true]]}
+OUT {"q": "as_runtime_insert_without_naming_grid", "ms": 4, "part": 0, "rows": [[true, 1]]}
+OUT {"q": "as_runtime_insert_grid", "ms": 1, "part": 0, "rows": [["2v", "BBCA"]]}
+OUT {"q": "as_runtime_replace_without_naming_grid_keeps_it", "ms": 3, "part": 0, "rows": [["2v", 2]]}
+OUT {"q": "as_runtime_grid_at_the_ceiling", "ms": 9, "part": 0, "rows": [[200704]]}
+ERR {"q": "expect_err_grid_over_the_ceiling", "error": "CheckViolation: new row for relation \"terminal_layouts\" violates check constraint \"terminal_layouts_grid_size\"\nDETAIL:  Failing row contains (lay_000000000000000000000000000000a2, dryrun-probe, Two charts, {\"ml.tf\": \"W\"}, 2 charts \u00b7 D \u00b7 0 indicators, 1, f, 2, 2026-12-14 10:42:55.429574+00, 2026-12-14 10:42:55.42957"}
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261214_003_edge_bff_terminal_layouts_grid.sql sha256=a7dc7fbab694c45a8c860e60d22fc26074c68734ff8ea494743a3a7ee8f5ce77
+MIG DRYRUN_BODY_OK 20261214_003_edge_bff_terminal_layouts_grid.sql
+OUT {"q": "grid_column", "ms": 2, "part": 0, "rows": [["grid", "jsonb", false, false], ["state", "jsonb", true, false]]}
+OUT {"q": "grid_constraints", "ms": 5, "part": 0, "rows": [["terminal_layouts_grid_object", true, "CHECK (((grid IS NULL) OR (jsonb_typeof(grid) = 'object'::text)))"], ["terminal_layouts_grid_size", true, "CHECK (((grid IS NULL) OR (octet_length((grid)::text) <= 200704)))"]]}
+OUT {"q": "layouts_and_grids", "ms": 1, "part": 0, "rows": [[9, 0]]}
+OUT {"q": "runtime_grants", "ms": 4, "part": 0, "rows": [["DELETE,INSERT,SELECT,UPDATE"]]}
+OUT {"q": "as_runtime_clear_grid", "ms": 1, "part": 0, "rows": [[true]]}
+OUT {"q": "as_runtime_delete_probe_rows", "ms": 2, "part": 0, "rows": [[2]]}
+ERR {"q": "expect_err_truncate", "error": "InsufficientPrivilege: permission denied for table terminal_layouts"}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+ERR {"q": "expect_err_grid_not_object", "error": "CheckViolation: new row for relation \"terminal_layouts\" violates check constraint \"terminal_layouts_grid_object\"\nDETAIL:  Failing row contains (lay_000000000000000000000000000000a2, dryrun-probe, Two charts, {\"ml.tf\": \"W\"}, 2 charts \u00b7 D \u00b7 0 indicators, 1, f, 2, 2026-12-14 10:42:55.429574+00, 2026-12-14 10:42:55.429"}

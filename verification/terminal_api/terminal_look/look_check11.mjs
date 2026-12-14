@@ -11,7 +11,7 @@
    Playwright is taken from beside this file, else from the global npm folder ($PLAYWRIGHT_MODULE_DIR to name another). */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from './serve.mjs';
@@ -24,7 +24,22 @@ const playwright = (() => {
 const { chromium, devices } = playwright;
 const SP = process.argv[2] || process.env.LOOK_OUT || mkdtempSync(join(tmpdir(), 'look11-'));
 mkdirSync(SP, { recursive:true });
-const DATA = process.argv[3] || process.env.LOOK_DATA || join(SP, 'look');
+/* ERRORS M680: the checks of the newest candles (C1207-I03, UD188 first state) read the state where the prices run past
+   the broker data ("No broker data yet"), which an export only has between the evening's price load and the broker
+   round. An export taken after the broker round (both through the same day) failed them whatever the code. The check
+   now makes that state itself: when the broker rows reach the newest price day, a copy of DATA leaves that day out. */
+function priceRunsPastBroker(src) {
+  const bkFile = join(src, 'bk_BBRI.json'), pxFile = join(src, 'px_BBRI.json');
+  if (!existsSync(bkFile) || !existsSync(pxFile)) return src;
+  const last = JSON.parse(readFileSync(pxFile, 'utf8')).rows.at(-1)?.[0], bk = JSON.parse(readFileSync(bkFile, 'utf8')).rows;
+  if (!last || !bk.length || bk.at(-1)[0] < last) return src;
+  const out = join(SP, 'look-data'); mkdirSync(out, { recursive:true });
+  for (const f of readdirSync(src)) copyFileSync(join(src, f), join(out, f));
+  writeFileSync(join(out, 'bk_BBRI.json'), JSON.stringify({ rows:bk.filter(r => r[0] < last) }));
+  console.log(`look_check11: broker rows of ${last} left out (the prices run past the broker data), copy in ${out}`);
+  return out;
+}
+const DATA = priceRunsPastBroker(process.argv[3] || process.env.LOOK_DATA || join(SP, 'look'));
 console.log(`look_check11: screenshots in ${SP}, data from ${DATA}`);
 const { origin, close, lock:LOCK } = await serve(DATA, 'BBRI');
 const b = await chromium.launch(); const errs = [], R = {}, bad = [];
@@ -894,12 +909,15 @@ const UDT = (p, sel, joint = false) => p.evaluate(([sel, joint]) => { const mid 
     const sc = t.closest('.ir-tscroll, .pw-scroll'), sr = sc.getBoundingClientRect(), ib = sr.bottom - (parseFloat(getComputedStyle(sc).borderBottomWidth) || 0), last = [...t.tBodies[0].rows].map(x => x.getBoundingClientRect()).filter(x => x.top < ib - 1).at(-1);
     out.push({ med, spread:med.length > 1 ? +(Math.max(...med) - Math.min(...med)).toFixed(1) : 0, cut:last ? +(last.bottom - ib).toFixed(1) : 0 }) } return out }, [sel, joint]);
 /* C15 smooth (shared/chart-zoom.ts): a zoom, a reset and a double-click glide; read once no chart says it still glides */
-const glideDone = p => p.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout:4000 }).then(() => p.waitForTimeout(60), () => {});
+const glideDone = p => p.waitForFunction(() => !document.querySelector('[data-glide],[data-fade]'), null, { timeout:4000 }).then(() => p.waitForTimeout(60), () => {});
 const yDrag = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(), pl = (await p.evaluate(h => document.querySelector(h).dataset.plot, host)).split(',').map(Number);
-  const ticks = () => p.evaluate(h => [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent).join(' '), host);
+  // a map on a canvas (EXEC-SMOOTH-SCATTER) gives its y labels in host.__drawn (fully shown ones, top to bottom); a date chart in its svg
+  const ticks = () => p.evaluate(h => { const d = document.querySelector(h)?.__drawn; if (d) return d.ticks.y.filter(k => k[2] > 0.98).sort((a, b) => a[3] - b[3]).map(k => k[1]).join(' ');
+    return [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent).join(' ') }, host);
   const ax = sb.x + pl[0] - 12, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();
-  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); const t1 = await ticks();
-  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay - 140, { steps:8 }); await p.mouse.up(); const t2 = await ticks();
+  // a canvas map's numbers fade in after a stretch (EXEC-SMOOTH-SCATTER): read once they stand (glideDone waits for data-fade)
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); await glideDone(p); const t1 = await ticks();
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay - 140, { steps:8 }); await p.mouse.up(); await glideDone(p); const t2 = await ticks();
   await p.mouse.dblclick(ax, ay); await p.waitForTimeout(150); await glideDone(p); return [t0, t1, t2, await ticks()] };
 const zoomIn = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(); await p.mouse.move(sb.x + sb.width * .55, sb.y + sb.height * .45);
   for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(60) } await p.waitForTimeout(250); await glideDone(p) };
@@ -941,7 +959,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     check(`UD188 ${k} Y axis (${nm}): a drag down and up both change the scale, a double-click gives it back`, t[1] !== t[0] && t[2] !== t[1] && t[3] === t[0], t);
     await zoomIn(p, host);
     const z = await p.evaluate(h => { const host = document.querySelector(h), b = host.querySelector(':scope > .zrs'), svg = host.querySelector(':scope > svg'), pl = host.dataset.plot.split(',').map(Number);
-      const br = b?.getBoundingClientRect(), sr = svg.getBoundingClientRect(), q = [...svg.querySelectorAll('.fdm-q')].map(x => x.getBoundingClientRect());
+      const br = b?.getBoundingClientRect(), sr = svg.getBoundingClientRect(), q = host.__drawn ? (() => { const cv = host.querySelector(':scope > canvas.ssc').getBoundingClientRect(), c = document.createElement('canvas').getContext('2d');
+        return host.__drawn.texts.filter(t => t.tag === 'fdm-q').map(t => { c.font = t.font; const w = c.measureText(t.t).width, l = cv.left + (t.a === 'end' ? t.x - w : t.x); return { left:l, right:l + w, top:cv.top + t.y - 8, bottom:cv.top + t.y + 2 } }) })()
+        : [...svg.querySelectorAll('.fdm-q')].map(x => x.getBoundingClientRect());
       return { shown:!!b && !b.hidden, icon:!!b?.querySelector('svg'), overName:!!br && q.some(r => r.left < br.right && r.right > br.left && r.top < br.bottom && r.bottom > br.top), abovePlot:br ? +(sr.top + pl[2] - br.bottom).toFixed(1) : null } }, host);
     U['z_' + k] = z;
     check(`UD188 ${k} zoom (${nm}): the refresh icon shows${k === 'fd' ? ', above the map, over no quadrant name' : ''}`, z.shown && z.icon && !z.overName && (k !== 'fd' || z.abovePlot >= 0), z);
