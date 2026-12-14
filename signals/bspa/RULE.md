@@ -79,3 +79,25 @@ hanya bisa naik; close menembus ke bawahnya membalik ke tren turun. "Supertrend 
   ditambahkan"; batas return "Nomor 2, oke" (0,33 × ATR × √holding menggantikan 5%); K3 "Masukkan dulu deh K3 ini ke
   dokumentasi".
 - 2026-12-14: "drop K3F"; gerbang "1-7 dan 9 masukan sekarang"; likuiditas "5M oke"; kejadian terpisah "tetap 8 Ok".
+
+## 8. XGBoost di atas pemicu BSPA (eksplorasi 2026-12-14)
+
+User 2026-12-14: "Bagaimana kita bisa menerapkan XGBoost dalam case ini? ... silakan masuk ke mode extreme explore".
+`verification/research/algo_pick/xgb_bspa.py`, hasil `swing_results/xgb_bspa_*`. Sampel = setiap pemicu (close > high
+kemarin) di 74 saham, 38 fitur pada hari H (Broker Strength 4 kursi: level, skor-z band, perubahan 5 hari, di bawah band,
+masuk kembali; tren; momentum; volatilitas; IHSG; likuiditas); target return 10 hari > 0. Walk-forward per tahun
+2022-2026 (latih hanya dengan pemicu yang hasilnya selesai sebelum tahun uji), ambang = 20% teratas prediksi data latih.
+
+| Metode (2022-2026, out of sample) | Sinyal | Rata-rata 10 hari | Menang | Tahun lebih baik dari semua pemicu |
+|---|---|---|---|---|
+| Semua pemicu | 14.767 | +0,04% | 42,2% | - |
+| Aturan BSPA per saham (dipilih sebelum tahun uji) | 969 | +0,38% | 43,3% | 3 dari 5 |
+| XGBoost per saham | 4.173 | -0,31% | 43,0% | 2 dari 5 |
+| **XGBoost gabungan semua saham** | 3.083 | **+1,20%** | 44,6% | **5 dari 5** |
+| XGBoost gabungan tanpa fitur Broker Strength | 3.406 | +0,67% | 42,9% | 4 dari 5 |
+| XGBoost gabungan hanya fitur Broker Strength | 2.641 | -0,05% | 42,5% | 3 dari 5 |
+| XGBoost gabungan tanpa fitur IHSG | 2.585 | +1,32% | 45,8% | 4 dari 5 |
+
+Arti: belajar dari semua saham sekaligus mengalahkan memilih aturan per saham; Broker Strength menambah sekitar +0,5% per
+trade, tetapi hanya bila digabung dengan fitur tren dan momentum (sendirian tidak berguna). Edge masih tipis (median
+negatif, menang < 50%).

@@ -1,0 +1,49 @@
+23396 trigger events, 74 tickers, 38 features; all events: mean 10d +0.0026, win 0.424
+
+=== walk-forward by year (selected triggers in the test year) ===
+ year                       method    n  tickers  mean10  win10  median10   mean5   win5
+ 2022                 ALL triggers 3087       73 -0.0015 0.4153   -0.0137 -0.0044 0.3858
+ 2022           POOLED XGB top 20%  319       62  0.0017 0.4075   -0.0196  0.0048 0.4451
+ 2022           TICKER XGB top 20%  697       14 -0.0079 0.4347   -0.0078 -0.0054 0.4075
+ 2022 BSPA rules (picked before Y)  166       15 -0.0125 0.3976   -0.0197 -0.0159 0.3434
+ 2023                 ALL triggers 2718       74 -0.0085 0.3977   -0.0149 -0.0070 0.3848
+ 2023           POOLED XGB top 20%  105       36  0.0216 0.4952   -0.0040  0.0084 0.4190
+ 2023           TICKER XGB top 20% 1269       44 -0.0074 0.4271   -0.0125 -0.0070 0.3932
+ 2023 BSPA rules (picked before Y)  173       17  0.0151 0.4162   -0.0156  0.0025 0.3757
+ 2024                 ALL triggers 2898       74 -0.0020 0.4234   -0.0150 -0.0048 0.4020
+ 2024           POOLED XGB top 20%  458       71  0.0095 0.4956   -0.0003 -0.0057 0.4236
+ 2024           TICKER XGB top 20%  803       53 -0.0064 0.4321   -0.0164 -0.0086 0.3923
+ 2024 BSPA rules (picked before Y)  171       20 -0.0005 0.4444   -0.0144 -0.0021 0.3801
+ 2025                 ALL triggers 3332       74  0.0361 0.4808   -0.0040  0.0116 0.4421
+ 2025           POOLED XGB top 20% 1157       74  0.0489 0.4728   -0.0075  0.0174 0.4633
+ 2025           TICKER XGB top 20%  754       57  0.0396 0.4907   -0.0040  0.0118 0.4284
+ 2025 BSPA rules (picked before Y)  254       25  0.0487 0.5354    0.0092  0.0213 0.4843
+ 2026                 ALL triggers 2732       74 -0.0296 0.3781   -0.0285 -0.0112 0.4048
+ 2026           POOLED XGB top 20% 1044       74 -0.0256 0.4013   -0.0274 -0.0002 0.4655
+ 2026           TICKER XGB top 20%  650       62 -0.0350 0.3554   -0.0285 -0.0115 0.4031
+ 2026 BSPA rules (picked before Y)  205       27 -0.0445 0.3415   -0.0267 -0.0250 0.3317
+
+=== pooled over 2022-2026 (event-weighted) ===
+                                    n  mean10   win10   mean5  years_beat_all
+method
+ALL triggers                  14767.0  0.0004  0.4215 -0.0026             0.0
+BSPA rules (picked before Y)    969.0  0.0038  0.4334 -0.0024             3.0
+POOLED XGB top 20%             3083.0  0.0120  0.4460  0.0064             5.0
+TICKER XGB top 20%             4173.0 -0.0031  0.4297 -0.0043             2.0
+
+POOLED XGB feature importance (mean over years, top 15):
+ret60         0.0412
+ihsg_ema50    0.0400
+ihsg_ret20    0.0370
+c_sma100      0.0343
+c_sma200      0.0342
+c_sma20       0.0336
+c_sma50       0.0322
+er20          0.0315
+from_hi       0.0306
+ret5          0.0304
+atrp          0.0303
+ret20         0.0301
+bs_instF      0.0300
+di            0.0297
+ladv          0.0283
