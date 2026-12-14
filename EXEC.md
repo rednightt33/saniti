@@ -20748,6 +20748,7 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M663, keputusan regi
   dengan TradingView untuk keempatnya (open, high, low, close, volume). Log beta: 0 peringatan `live_*`. Diperiksa oleh
   penulisnya saja; layar beta Anda sendiri belum dilihat.
 - Push `main` M673 dan M674 (user "Ok push"): `d8c8e0cf`, beta edge-bff `a84dcaf0` SUCCESS 09:18 WIB.
+- Ukuran label hitung mundur (user 2026-12-14 dengan dua gambar, TradingView dan Terminal: "size wise dan ukuran, bisa samakan seperti trading view punya? retain existing colour"): baris kedua langsung di bawah harga setinggi label sumbu, kotak selebar label yang lebih lebar (sebelumnya selebar seluruh sumbu); warna tetap; aturan `CHART_INTERACTIONS.md` C18. live_check, live_interact dan look_check11 lulus; diuji penulisnya saja; belum di-deploy.
 - Pengecekan interaksi dengan feed asli (user 2026-12-14: "cek juga dari sisi interaksi ..."): `live_interact.mjs`; M675 (badge menutupi legend) diperbaiki `e2d1d861`, deploy dikonfirmasi user ±09:45 WIB: "push"; M676 (header) ditanyakan sebagai UD233.
 
 **Status:** go deploy beta 2026-12-14 (lihat butir di atas); sebelumnya kode di branch, menunggu UD210 dan UD211.

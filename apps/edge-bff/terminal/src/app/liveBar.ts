@@ -209,21 +209,33 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   if (host && typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(placeAll); ro.observe(host); onDispose(() => ro.disconnect()) }
 
   /* ---- the countdown to the newest candle's close, a second label under its price on the axis ---- */
-  const LABEL_K = 1.5;                                                     // an axis label's height in font sizes (lightweight-charts)
+  /* the user 2026-12-14 (two pictures, TradingView's and ours: "size wise dan ukuran, bisa samakan seperti trading view
+     punya? retain existing colour"): the countdown is the second line of one box with the price label, as on
+     TradingView: directly under it at the height lightweight-charts gives an axis label (its font size and 2.5/12 of it
+     above and below), and the box as wide as the wider of the two labels, at the plot's side of the axis (it filled the
+     whole axis before) */
+  const font = () => { const l = ctx.chart.options().layout; return { fs:l.fontSize || 12, family:l.fontFamily || 'sans-serif' } };
+  const labelH = (fs: number) => fs * (1 + 5 / 12);
+  /** an axis label's width as lightweight-charts draws it: border 1, padding fs/12 x 5 on both sides, the text, the tick */
+  const labelW = (c: CanvasRenderingContext2D, text: string, fs: number, tick: boolean) => 1 + 2 * (fs / 12) * 5 + Math.ceil(c.measureText(text).width) + (tick ? 5 : 0);
   class CloseLabel {
     text = ''; req: (() => void) | null = null;
     constructor(private series: any, private last: () => { value: number; color: string } | null) {}
-    y() { const s = this.last(), y = s ? this.series.priceToCoordinate(s.value) : null;
-      return y == null ? null : y + LABEL_K * (ctx.chart.options().layout.fontSize || 12) }
+    price() { const s = this.last(); return s ? this.series.priceToCoordinate(s.value) as number | null : null }
+    y() { const y = this.price(); return y == null ? null : y + labelH(font().fs) }
     view = { coordinate:() => this.y() ?? 0, text:() => this.text, textColor:() => '#ffffff', backColor:() => this.last()?.color || '#089981',
       visible:() => !!this.text && this.series.options().visible !== false && this.y() != null, tickVisible:() => false };
-    /* one block: the price label and the countdown are two labels of their own widths; the axis is filled in the label's
-       colour behind both, across its width, so they read as one box */
-    back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const y = this.y(); if (!this.view.visible() || y == null) return;
-      const fs = ctx.chart.options().layout.fontSize || 12, h = LABEL_K * fs, top = y - 1.5 * h, bottom = y + h / 2 + fs / 6;
+    /* one box: the price label and the countdown are lightweight-charts' two labels of their own widths; behind them the
+       box in the label's colour, as wide as the wider one, so they read as one */
+    back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), s = this.last(); if (!this.view.visible() || yp == null || !s) return;
+      const { fs, family } = font(), h = labelH(fs), top = yp - h / 2, bottom = yp + 1.5 * h;
+      const left = (this.series.options().priceScaleId || 'right') === 'left';
       t.useBitmapCoordinateSpace(({ context:c, bitmapSize, verticalPixelRatio:vy, horizontalPixelRatio:hx }: any) => {
+        c.save(); c.font = `${fs}px ${family}`;
+        const w = Math.max(labelW(c, this.series.priceFormatter().format(s.value), fs, true), labelW(c, this.text, fs, false)) * hx;
+        c.restore();
         c.fillStyle = this.view.backColor(); c.beginPath();
-        c.roundRect(0, Math.round(top * vy), bitmapSize.width, Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
+        c.roundRect(left ? bitmapSize.width - w : 0, Math.round(top * vy), Math.min(w, bitmapSize.width), Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
     attached(p: any) { this.req = p.requestUpdate }
     detached() { this.req = null }
     updateAllViews() {}

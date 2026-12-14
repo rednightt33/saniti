@@ -198,7 +198,7 @@ one constant (`GLIDE_MS`, `apps/edge-bff/terminal/src/data/liveMotion.ts`); a fr
 
 **C18. Countdown to the candle's close.** While the newest candle is live, the time until it stops changing stands under
 its price on the axis, in one box with it and in its colour (the user 2026-12-11, with a picture: "boleh tambahkan juga
-detik ... ini detik to candle close"): `53:35` below an hour, `05:53:35` from an hour on, one step a second. It counts to
+detik ... ini detik to candle close"), sized as TradingView's (the user 2026-12-14: "size wise dan ukuran, bisa samakan seperti trading view punya? retain existing colour"): the second line directly under the price at an axis label's height, the box as wide as the wider of the two labels at the plot's side of the axis, not the axis's full width: `53:35` below an hour, `05:53:35` from an hour on, one step a second. It counts to
 the bar's end on the exchange's clock, which the data source gives (the worker's `end_s`, from the exchange's trading
 hours), plus the feed's delay, so it reaches zero when the candle on the screen is final. It follows the label as the
 price glides (C17). There is none for a closed candle, for a candle whose end or delay is not known, and for a candle the
