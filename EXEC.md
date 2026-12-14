@@ -8300,6 +8300,10 @@ penulisan riwayat (M3) dan langkah pemakai (Screener, Sector/Overview, AI) tetap
 - M2 di-deploy (MC6, "Langsung update saja cronnya"): `main` `f164af81`; idx-price-cron `a787f2d9`,
   idx-price-recovery-cron `49a24c97`, telegram-monitor `bf6b79e8`, beta edge-bff `e8bfa1b0` SUCCESS. Run harian pertama
   dengan market cap: 17:00 WIB 2026-12-14, dibaca balik pukul 17:25 WIB.
+- Run harian pertama (eksekusi `41fb2880`, 17:01-17:03 WIB): 808 market cap `TV_DAILY`, 705 free float, 24 saham tanpa
+  data saham di TradingView, 0 ditolak aturan sesi (selisih 20 saham di M0 adalah efek pasar buka); semua sama dengan
+  `market_cap_calc` TradingView; Telegram terkirim. 39 saham berbeda > 5 % antara jumlah saham riwayat (kuartal/tahun)
+  dan harian (aksi korporasi sesudah akhir periode, basis saham treasuri): MC10 (`verification/mcap/M0.md` M0b).
 
 Mencakup: 820 saham (harian), 779 saham (riwayat kuartal, kira-kira 2018 sampai hari ini), free float sebanyak yang ada di
 riwayat tahunan (diukur di M0). Tidak mencakup: 24 saham tanpa data harian, 65 tanpa riwayat, perubahan di tengah
@@ -17072,6 +17076,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | MC7 | (answered 2026-12-14: "MC7 pakai batas prototipe": Mega >= 200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro < 1T) EXEC-MCAP M5a: the Screener's market-cap buckets (prototype Mega >= 200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro < 1T; on 2026-12-14: 9 / 21 / 106 / 301 / 398 of 835 stocks) | 2026-12-14 with context | the Screener's market-cap filter and buckets (MC1 "1A") | before M5a |
   | MC8 | (answered 2026-12-14: "MC8 tambahkan CI"; built: backend-tests.yml job idx-price-cron and the Python folder guard in apps/edge-bff/tests/test_cdb_ci_coverage.py) ERRORS M678: put idx-price-cron's tests in CI (a workflow job with PostgreSQL, and a test that every apps folder with tests is in a workflow) | 2026-12-14 with context | CI coverage of the daily price job | before the next idx-price-cron change after EXEC-MCAP |
   | MC9 | ERRORS M678 part 2: nine more active services hold Python tests that no workflow runs (ai-data-coverage, feature-01-worker, fixed-income-price-cron, market-audit-store, market-sql-governor, market-web-governor, stockbit-broker-backfill, stockbit-updater, telegram-trigger; held in PYTHON_UNRUN of test_cdb_ci_coverage.py): add their CI jobs now (each suite may be red at first and need its own fixes), or one at a time with each service's next change | 2026-12-14 with context | CI coverage of those services | at the next change of any of them |
+  | MC10 | EXEC-MCAP history: 39 stocks' share count changed between their last quarter (or year) end and 2026-12-14 (corporate actions such as BAJA x1.5, BRNA x1.39, BMAS x1.13, MSKY x0.2; treasury bases such as UNTR x1.06); on history dates after such an action the market cap uses the count before it. Correct those dates from the corporate actions of idx_event_annotation (split, bonus, rights: ex-date and ratio), or keep the quarterly limit | 2026-12-14 with context | the accuracy of history between a corporate action and the next period end | before M5 shows history (Screener history, Sector weights over time) |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
