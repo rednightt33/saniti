@@ -25168,7 +25168,7 @@
     "42363508"
    ],
    "fix_note": "shared/chart-zoom.ts (hover layer kept and moved, viewMoving, atRest, writes on change), shared/smooth-scatter.ts (widthOf, cached offsets), sector scat.ts/xv.ts/ui.ts, leaderboard charts.ts, broker_pnl cards.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: vitest sector 161, broker_pnl 171, leaderboard 97; typecheck of six pages; frame probes with the CPU 4x and 2x slower at a 2x screen (scratchpad), before and after; look checks: Sector 8 files (zoom_hover caught the slip fixed in 42363508), Leaderboard 44/44, Broker P&L 116/116, Overview select_hover and map_select, Terminal look_check11 PASS",
    "status": "waiting",
    "open_row": "",
@@ -25183,7 +25183,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25208,7 +25208,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25233,7 +25233,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [

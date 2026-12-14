@@ -189,7 +189,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 2 | 2 | 0 | 0 |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | CI dan halaman Backtest | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -213,8 +213,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 0 | 1 | 0 | 0 |
-| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 1 | 0 | 0 | 1 | 0 | 0 |
+| Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1178,8 +1178,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M702` | Multi-chart Terminal: no Session lines switch for chart 2-4 | `7f41db98` | beta | M702 | 0 |
 | `errors/M703` | Multi-chart Terminal: charts 2-4 drawn well after chart 1 | `7f41db98` | beta | M703 | 0 |
-| `errors/M705` | Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken | `f042f750` | branch | M705 | 0 |
-| `errors/M706` | Multi-chart Terminal: the Main badge's white letters glowed | `f042f750` | branch | M706 | 0 |
+| `errors/M705` | Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken | `f042f750` | beta | M705 | 0 |
+| `errors/M706` | Multi-chart Terminal: the Main badge's white letters glowed | `f042f750` | beta | M706 | 0 |
 
 ### CI dan halaman Backtest (1)
 
@@ -1401,13 +1401,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | branch | M704 | 0 |
+| `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | beta | M704 | 0 |
 
 ### Tabel dengan sort (T9, sembilan halaman) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | branch | M707 | 0 |
+| `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | beta | M707 | 0 |
 
 ## Hitungan per status
 

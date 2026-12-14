@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `42c6034c`: rank-sum sort (UD250, ERRORS M707), Session lines switch after the legend's date (UD251, M705), the Main badge without a halo (M706); the live site unchanged
+
+- **The user's words (2026-12-14):** "Ok push", to the push of `main` to `42c6034c` asked with context (edge-bff of the beta
+  only, the live site untouched), after "sync branch ini dengan main, kemudian push".
+- **Before:** `main` `6dad060f` (the beta's edge-bff `a1f45c61` SUCCESS, another session's deploy: smooth scatters, ERRORS
+  M704); nothing waiting or building.
+- **Order:** **`main` `6dad060f` → `42c6034c`** (fast-forward, 18:50 UTC): **`edge-bff` (the beta) `ed16da7e`** SUCCESS
+  18:51 UTC (rollback `a1f45c61`, commit `6dad060f`). No other service watches the files (edge-bff-live deploys from
+  `live` only).
+- **Checks:** the beta `/version` `42c6034c`, `/ready` 200; the live site `/version` `37ef9a05`.
+- **What the beta shows:** on every sortable table (every account of the beta) a second sort column counts by its rank
+  ("Ranked by A + B"); the Terminal (the admin's lab build and the public build) has no Session lines switch on the toolbar,
+  each 5M/15M/1H chart one right after the date in its legend line, none on 4H; the multi-chart's Main badge without a glow.
+- **Rollback:** redeploy edge-bff `a1f45c61` (commit `6dad060f`).
+
 ## 2026-12-14 — The beta on `80f1289a`: the multi-chart batch (UD246-UD249, ERRORS M702, M703), full-height column borders (UD248), ERRORS M701 and M611; the live site unchanged
 
 - **The user's words (2026-12-14):** "Ok push ke main dan deploy ke beta", to the push of eight commits asked with context
