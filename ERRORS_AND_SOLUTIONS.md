@@ -8980,6 +8980,47 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; OPEN, asked as MC8)
+
+- **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
+  new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"
+  .github/workflows/*.yml`: none). The daily price job, the source of every price-driven Feature, deploys from `main` with
+  its tests run only by the agent who changes it.
+- **Root cause (verified, the workflows read 2026-12-14):** no workflow was added when the job's tests were written;
+  the database tests need a PostgreSQL service (`PRICE_TEST_POSTGRES_URL`), which the backend workflows already start
+  for other suites.
+- **Class:** a service whose tests exist but that no workflow lists (every `apps/*` folder with `test_*.py`), so a red
+  change reaches `main` unseen; the same holds for the fixed-income cron and any new loader (cross-asset, macro).
+- **Proposed fix (not built; MC8):** a workflow job that runs the idx-price-cron suites, database tests included, on
+  every push, and a test that fails when an `apps/*` folder with tests is named by no workflow.
+- **Status:** OPEN.
+- **Lesson:** a new loader's tests are put in CI in the same commit as the loader.
+
+### M677 — TradingView's share-count history has wrong periods: a market cap from it would be off up to 45 times (found 2026-12-14 in the EXEC-MCAP M3 dry run; fixed in the job `verification/mcap/m3_history_job.py` before any write; tested by its author only)
+
+- **Symptom:** the first dry run (job `194a4d41`, a per-stock check of the median deviation from TradingView's own
+  period-end market cap `market_cap_basic_fq_h`/`_fy_h`) refused 7 stocks and accepted others with single periods
+  off by up to 99.8 %. Read per period (2026-12-14): SMMA's share counts are about 1/45 of what TradingView's own market
+  cap implies in every quarter; MITI before 2021 and MNCN throughout are 2x and 1.6x off (a price basis that the share
+  counts do not follow); BNII 2021-12-31: the quarter holds 4.28 billion shares between quarters of 76.22 billion, and
+  TradingView's market cap of that quarter used the same wrong count (so its own check passes), while the year of the
+  same end holds 76.22 billion.
+- **Root cause (verified on the numbers, not TradingView's code):** TradingView's fundamental history (from its
+  third-party supplier) has wrong or differently based periods; a value derived from two of its series (adjusted close x
+  share count) inherits every such period.
+- **Class:** a value derived from two series of one source, where one series can be wrong for some periods; the same
+  holds for later per-share or valuation data (book value per share, P/E history) and for cross-asset or macro series
+  that combine two feeds.
+- **Solution (in the job, before any write):** each period is checked against the source's own derived value where it
+  exists (TradingView's period-end market cap, tolerance 1 %); a failing period is not used: a passing period of the same
+  end takes its place (BNII: the year), else its days stay NULL; a share count more than 50 % off both neighbours that
+  agree within 10 % is a spike and fails too (the BNII quarter); a failing year also blocks an older year's free float.
+  Second dry run `848373fa`: 807 stocks, 1,326,848 market-cap and 1,140,190 free-float rows, 9,580 days of 57 stocks
+  left NULL, 4 stocks with no passing period (BBRM, MNCN, SMMA, VKTR). Tests `verification/mcap/test_m3_history_job.py`.
+- **Status:** FIXED in the job before the write (EXEC-MCAP M3, waiting for the user's go). Tested by its author only.
+- **Lesson (Part D):** a figure derived from a source's series is checked against the same figure the source publishes,
+  period by period, before it is stored; "no value" is stored rather than an unchecked one.
+
 ### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
 
 - **Symptom:** found by `live_interact.mjs`'s hit test and checked with the live feed off: the element at the centre of a

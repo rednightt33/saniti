@@ -8275,6 +8275,22 @@ penulisan riwayat (M3) dan langkah pemakai (Screener, Sector/Overview, AI) tetap
 - **Urutan dan deploy:** M0 → M1 (migrasi di dev) → M2 (deploy `idx-price-cron`, konfirmasi user) → satu run harian
   diperiksa → M3 dry run → M3 tulis (go user) → M4-M6.
 
+**Progres 2026-12-14** (bukti: `verification/mcap/`, DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M1):
+- M0 selesai (job `e4950ac5`, `81a26fe2`; `verification/mcap/M0.md`): universe sekarang 951 simbol (862 saham, 45 reksa
+  dana, 44 indeks); 835 saham punya market cap; reksa dana dan indeks tidak punya. Perbandingan harga penutupan diulang
+  sesudah pasar tutup (M0b, ±17:25 WIB) karena pengecekan berjalan saat pasar buka.
+- M1 selesai di dev: `20261214_001` dan `_002` (DRYRUN `e2cbf167`, APPLY `dd78dad6`, dibaca balik). Latihan lokal dulu
+  menemukan CHECK yang meloloskan nilai tanpa sumber (CHECK bernilai NULL lolos); diperbaiki sebelum DRYRUN.
+- M2 kode di branch (`23369697`, `ca7ea897`), belum deploy: aturan sesi, nilai yang tak berubah karena split di baris
+  harga, `IDX_Shares_History`, hitungan monitoring dan baris Telegram; langkah kutipan tidak pernah menggagalkan run harga.
+  Tes: `test_price_mcap.py`, `test_price_mcap_db.py` (PostgreSQL lokal), telegram-monitor. Temuan: tes idx-price-cron
+  tidak ada di CI (ERRORS M678, MC8).
+- M3 dry run (baca saja): job `194a4d41` lalu, sesudah perbaikan, `848373fa`. Riwayat jumlah saham TradingView punya
+  periode yang salah (ERRORS M677: SMMA, MITI, MNCN, BNII 2021-Q4); sekarang tiap periode diuji terhadap market cap
+  TradingView sendiri di akhir periode, periode gagal dikosongkan. Hasil: 807 saham, 1.326.848 baris market cap (96 %
+  dari 1.379.131 baris harga saham), 1.140.190 baris free float, 9.580 hari dari 57 saham dikosongkan, 4 saham ditolak
+  (BBRM, MNCN, SMMA, VKTR), 51 tanpa riwayat. Penulisan menunggu go (MC5).
+
 Mencakup: 820 saham (harian), 779 saham (riwayat kuartal, kira-kira 2018 sampai hari ini), free float sebanyak yang ada di
 riwayat tahunan (diukur di M0). Tidak mencakup: 24 saham tanpa data harian, 65 tanpa riwayat, perubahan di tengah
 kuartal (market cap) atau di tengah tahun (free float), IHSG. Risiko: lisensi (UD2), TradingView mengganti nama field
@@ -17041,6 +17057,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
   | MC4 | (answered 2026-12-14: "4A": from the period end) EXEC-MCAP: a historical quarter's share count applies from the period end (truer, a small look-ahead for a future Backtest reader) or from the report date (point-in-time, date not given by TradingView) | 2026-12-14 with context | M3 | before M3 |
+  | MC5 | EXEC-MCAP M3: the go to write the history (1,326,848 market-cap and 1,140,190 free-float values into Price_Stock_Indonesia_IDX, one transaction per stock, about 10-15 minutes, a large update by AGENTS.md: about 0.6 GB more table and index until vacuum reuses it; dry run 848373fa) | 2026-12-14 with context | the history of market cap and free float; M5 (Screener, Sector/Overview) | before M5 |
+  | MC6 | EXEC-MCAP M2: the deploy confirmation (a push of the branch to `main`: idx-price-cron, idx-price-recovery-cron and telegram-monitor redeploy; the live site is unaffected) | asked after the M0b check of 2026-12-14 evening | the daily market cap from the first run after the deploy | before the daily values start |
+  | MC7 | EXEC-MCAP M5a: the Screener's market-cap buckets (prototype Mega >= 200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro < 1T; on 2026-12-14: 9 / 21 / 106 / 301 / 398 of 835 stocks) | 2026-12-14 with context | the Screener's market-cap filter and buckets (MC1 "1A") | before M5a |
+  | MC8 | ERRORS M678: put idx-price-cron's tests in CI (a workflow job with PostgreSQL, and a test that every apps folder with tests is in a workflow) | 2026-12-14 with context | CI coverage of the daily price job | before the next idx-price-cron change after EXEC-MCAP |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
