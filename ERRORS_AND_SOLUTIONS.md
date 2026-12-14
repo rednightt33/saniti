@@ -8980,6 +8980,20 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M704 — CI red on the session branch `8f716711` (screener-worker job): a line pointer of SCREENER_ONBOARDING.md after UD248 A added lines to the Screener generator (found 2026-12-14; fixed in `810eb22e`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** run 49282705268, job 151629363484 (`apps/screener-worker/tests/onboarding_pointers.test.ts`):
+  "SCREENER_ONBOARDING.md:180 `build-screener-registry.mjs:1267`: `basisReads` is not on the first cited line (it is
+  on line ... 1279)".
+- **Verified cause:** UD248 A (`22d6290e`) added 12 lines above `basisReads` in `build-screener-registry.mjs` (the
+  `PROBE.level_shift` comment and `levelShift`); the guide cites that function by line. The suites run before the push
+  were the Screener page's, the backtest-worker's and the record tests, not the screener-worker's, which holds the
+  pointer test.
+- **Class:** any edit of a file the Screener guide cites by line (`apps/screener-worker/tests/onboarding_pointers.test.ts`
+  checks all of them); the fourth recurrence of the M674 lesson (a check that runs before a push is UD227).
+- **Solution (`810eb22e`):** the pointer now names line 1279; the pointer test passes (2 of 2).
+- **Status:** fixed on the branch, not deployed, tested by its author only.
+
 ### M703 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9` and M701 until the merge of `main` `01c011ad`, both on 2026-12-14)
 
 - **Symptom:** the flat-price test of the new formula (`terminal/tests/calc/alpha_stochastic.test.ts`): 300 sessions at
