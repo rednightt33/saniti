@@ -8980,20 +8980,29 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; OPEN, asked as MC8)
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in the CI job and guard of 2026-12-14 on the branch, tested by its author only; nine other services OPEN, asked as MC9)
 
 - **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
   new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"
   .github/workflows/*.yml`: none). The daily price job, the source of every price-driven Feature, deploys from `main` with
   its tests run only by the agent who changes it.
-- **Root cause (verified, the workflows read 2026-12-14):** no workflow was added when the job's tests were written;
-  the database tests need a PostgreSQL service (`PRICE_TEST_POSTGRES_URL`), which the backend workflows already start
-  for other suites.
+- **Root cause (verified, the workflows read 2026-12-14):** no workflow was added when the job's tests were written, and
+  the guard meant to catch it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`,
+  `test_every_package_with_a_test_script_is_run_by_a_workflow`) reads `package.json` files only: a Python service's
+  `test_*.py` were outside its view. 13 apps folders with Python tests had no workflow step running pytest (3 of them the
+  services deleted 2026-09-26).
 - **Class:** a service whose tests exist but that no workflow lists (every `apps/*` folder with `test_*.py`), so a red
   change reaches `main` unseen; the same holds for the fixed-income cron and any new loader (cross-asset, macro).
-- **Proposed fix (not built; MC8):** a workflow job that runs the idx-price-cron suites, database tests included, on
-  every push, and a test that fails when an `apps/*` folder with tests is named by no workflow.
-- **Status:** OPEN.
+- **Solution (the user 2026-12-14: "MC8 tambahkan CI"):** `backend-tests.yml` job `idx-price-cron` (PostgreSQL 16
+  service, `PRICE_TEST_POSTGRES_URL`, `requirements.txt` + `requirements-intraday.txt` for TA-Lib): all its suites and
+  `verification/mcap/test_m3_history_job.py`; locally in a clean venv 69 passed (the two TA-Lib tests included). The
+  guard gains `test_every_python_service_with_tests_is_run_by_a_workflow`: every apps folder holding a tracked
+  `test_*.py` needs a workflow step running pytest in it, except those in `PYTHON_UNRUN`, each with its reason (the three
+  deleted services; nine active ones OPEN as MC9); the list may only shrink. Shown by mutation: with the job's
+  working-directory changed, the guard fails naming `apps/idx-price-cron`. Limit: a folder counts as run when one pytest
+  step runs in it, not every file (feature-04-worker runs one file).
+- **Status:** idx-price-cron FIXED on the branch (tested by its author only; the CI run of the push is read); the nine
+  other services OPEN (MC9).
 - **Lesson:** a new loader's tests are put in CI in the same commit as the loader.
 
 ### M677 — TradingView's share-count history has wrong periods: a market cap from it would be off up to 45 times (found 2026-12-14 in the EXEC-MCAP M3 dry run; fixed in the job `verification/mcap/m3_history_job.py` before any write; tested by its author only)
