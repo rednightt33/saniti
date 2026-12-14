@@ -41,7 +41,7 @@ export function setPair(c: Ctx, a: string, b: string, o: { toggle?: boolean; ord
 const corrW = (c: Ctx, a: string, b: string, w: number) => M.corr(M.dailyRets(c.D.sec(a), c.D.E - w, c.D.E), M.dailyRets(c.D.sec(b), c.D.E - w, c.D.E));
 
 /* ===================== the pair matrix (logic.js L579-605) ===================== */
-/** the matrix's rows and columns in order (the card's, and its window's: UD235 A, SECTOR-QA-20261214 D-07): by return (spread)
+/** the matrix's rows and columns in order (the card's, and its window's: UD242 A, SECTOR-QA-20261214 D-07): by return (spread)
     or by average correlation, the rows then by the header's sort levels */
 export function pairOrder(names: string[], val: (x: string, y: string) => M.N, Md: string, rs: Record<string, M.N>, avg: Record<string, number>, SK: M.SortKey[]) {
   const byRet = Md === 'co' ? (x: string, y: string) => avg[y] - avg[x] : (x: string, y: string) => (rs[y] ?? -Infinity) - (rs[x] ?? -Infinity);

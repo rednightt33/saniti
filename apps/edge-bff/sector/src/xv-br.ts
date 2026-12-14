@@ -36,7 +36,7 @@ function dayStocks(x: XV, names: string[], withCloses = false) {
   return out;
 }
 const pick1 = (st: { sel: string; extra: string[]; pick: string | null }, x: XV) => (n: string, e: MouseEvent | KeyboardEvent) => { (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); x.draw() };
-/* UD235 A (E-01): the Breadth windows start on the card's main line, the market's "all stocks" too (cards/br.ts brSel); a
+/* UD242 A (E-01): the Breadth windows start on the card's main line, the market's "all stocks" too (cards/br.ts brSel); a
    market row can be chosen as the cards allow; its stocks are every stock, once */
 const startSel = (x: XV) => brSel(x.c);
 const nmB = (D: M.Data, n: string) => (n === D.market ? W.allShort(D.market) : D.short(n));
@@ -91,7 +91,7 @@ export const bhWin: XDef = { mode: 'chart', open(x) {
 
 /* ===================== Breadth heatmap table ===================== */
 export const btWin: XDef = { mode: 'table', open(x) {
-  // UD235 A (E-11): the card's "% / Stock count" and its sort
+  // UD242 A (E-11): the card's "% / Stock count" and its sort
   const D = x.D, st = { sel: startSel(x), extra: [] as string[], pick: null as string | null, c: x.c.S.btC === 'cnt' ? 'cnt' : 'pct' };
   seedSort(x, 'bt-l', x.c.S.btTS, { k: 'e50', dir: -1 }, k => (k === 'N' ? 'k' : k === 'dl' ? 'de' : ['sn', 'u1', 'u5', 'u21', 'uC', 'e50', 'e200'].includes(k) ? k : null));
   railWire(x, (k, v) => { if (k === 'c') st.c = v; x.draw() });
@@ -167,7 +167,7 @@ export const bnWin: XDef = { mode: 'table', leftW: 460, open(x) {
     x.win.setTitle(W.brN.title, `Stocks up, unchanged and down per sector · ${M.dateIn(D.dates[D.E], D.ref)}`);
     x.el.lt.textContent = 'Up, unchanged and down';
     const rs = D.names.map(n => ({ n, ...cnt(n) })).filter(r => r.N > 0).sort((a, b) => b.u / b.N - a.u / a.N);
-    // UD235 A (E-11): the market's row first, as on the card, and the card's note of how many stocks have a return
+    // UD242 A (E-11): the market's row first, as on the card, and the card's note of how many stocks have a return
     const all = { n: D.market, ...cnt(D.market) } as ReturnType<typeof cnt> & { n: string; series?: boolean };
     if (all.N > 0) rs.unshift(all);
     x.el.ls.textContent = `over ${hz} · ${all.series ? W.brN.den1d : W.brN.den(hz, all.N, all.of)} · ${W.xv.ctrlAdds}`;
@@ -192,7 +192,7 @@ export const bnWin: XDef = { mode: 'table', leftW: 460, open(x) {
 /* ===================== Stock detail ===================== */
 export const bdWin: XDef = { mode: 'table', open(x) {
   const D = x.D, st = { n: x.c.S.bhM === 200 ? 200 : 50, f: ['up', 'dn'].includes(x.c.S.bdF) ? x.c.S.bdF : 'all', sel: startSel(x), extra: [] as string[], pick: null as string | null };
-  // UD235 A: the card's sort of its stocks and its search
+  // UD242 A: the card's sort of its stocks and its search
   seedSort(x, 'bd-r', x.c.S.bdS, null); if (x.c.S.bdQ.trim()) { x.q = x.c.S.bdQ.trim().toUpperCase(); x.el.q.value = x.c.S.bdQ }
   railWire(x, (k, v) => { if (k === 'n') st.n = +v; else st.f = v; x.draw() });
   return () => {

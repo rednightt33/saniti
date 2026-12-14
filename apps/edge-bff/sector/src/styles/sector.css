@@ -73,7 +73,7 @@ svg{display:block;flex:none}
 .lgd .vw{display:inline-grid;flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums}.lgd .vw>*{grid-area:1/1;min-width:0}.lgd .vw>.ph{visibility:hidden}.lgd .vw.r{justify-items:end;text-align:right}
 /* C-07: the slot of "Open TICK in Terminal" in a title row (ui.ts termTool) */
 /* H-06: a figure from fewer returns than its window */.xv-t td.cov sup{font-size:9px;color:var(--text-3);margin-left:1px;vertical-align:4px}
-/* UD235 A: the market's row of the Advancers window, as on its card */.xv-ar.all .nm{font-weight:var(--fw-semibold)}
+/* UD242 A: the market's row of the Advancers window, as on its card */.xv-ar.all .nm{font-weight:var(--fw-semibold)}
 .tslot{display:inline-grid;flex:none}.tslot>*{grid-area:1/1}.tslot>.ph{visibility:hidden;pointer-events:none}
 .lgd .sw i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
 .lgd .warnx{color:var(--amber)}
@@ -711,7 +711,7 @@ g.dt{cursor:pointer}
 .xv-wb.narrow{display:flex;flex-direction:column;overflow:auto}
 .xv-wb.narrow>.xv-g,.xv-wb.narrow .xv-r>.xv-g{display:none}
 .xv-wb.narrow>.xv-r{order:-1;display:flex;flex-direction:column;flex:none}
-/* UD236 A (the user 2026-12-14: "2A"; SECTOR-QA-20261214 E-10, B-12): a window that is tables only stacks its chooser first, then
+/* UD243 A (the user 2026-12-14: "2A"; SECTOR-QA-20261214 E-10, B-12): a window that is tables only stacks its chooser first, then
    the stocks it chooses (a window with a chart keeps the chart first) */.xv-wb.narrow>.xv-r.tonly{order:1}
 .xv-wb.narrow .xv-ch{height:300px;flex:none}.xv-wb.narrow .xv-r.tonly>.xv-ch{display:none}
 .xv-wb.narrow .xv-tb,.xv-wb.narrow .xv-l{flex:none}.xv-wb.narrow .xv-lb,.xv-wb.narrow .xv-tw{flex:none;max-height:330px}

@@ -201,10 +201,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214 K14: tombol Reset menutup nama kuadran | EXEC-SECTOR-WINDOWS | 2 | 0 | 0 | 2 | 0 | 0 |
 | Cek SECTOR-QA-20261214 K15: tinggi kartu berubah saat zoom, hover atau pilih | EXEC-SECTOR-WINDOWS | 4 | 0 | 0 | 4 | 0 | 0 |
 | Cek SECTOR-QA-20261214 K16: temuan kecil jendela dan kartu | EXEC-SECTOR-WINDOWS | 26 | 0 | 0 | 26 | 0 | 0 |
-| Cek SECTOR-QA-20261214: menunggu keputusan user (UD235: apa yang jendela warisi dari kartunya (urutan, pilihan berwarna, urutan matriks, pasangan, mode)) | EXEC-SECTOR-WINDOWS | 6 | 0 | 0 | 6 | 0 | 0 |
-| Cek SECTOR-QA-20261214: menunggu keputusan user (UD236: urutan jendela tabel saja di HP) | EXEC-SECTOR-WINDOWS | 2 | 0 | 0 | 2 | 0 | 0 |
-| Cek SECTOR-QA-20261214: menunggu keputusan user (UD237: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Cek SECTOR-QA-20261214: menunggu keputusan user (UD238: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD242: apa yang jendela warisi dari kartunya (urutan, pilihan berwarna, urutan matriks, pasangan, mode)) | EXEC-SECTOR-WINDOWS | 6 | 0 | 0 | 6 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD243: urutan jendela tabel saja di HP) | EXEC-SECTOR-WINDOWS | 2 | 0 | 0 | 2 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 0 | 1 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -1161,202 +1161,202 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `M679` | Broker inventory blank after a Y-axis drag once the whole broker history loaded; a kept zoom shifted sessions | `52b2cd1b` | branch | M679 | 0 |
+| `M683` | Broker inventory blank after a Y-axis drag once the whole broker history loaded; a kept zoom shifted sessions | `52b2cd1b` | branch | M683 | 0 |
 
 ### Cek SECTOR-QA-20261214 K1: tabel jendela tetap memakai sesi zoom lama setelah subjek grafik berganti (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-01` | pmR · 1440 light · fixture · medium · verified · skeptic: none | `d2802020` | branch | M681 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-02` | window Relative return · 1440 · fixture · medium · verified | `d2802020` | branch | M681 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-03` | window Sector · stocks · 1440 · fixture · medium · verified | `d2802020` | branch | M681 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-01` | pmR · 1440 light · fixture · medium · verified · skeptic: none | `d2802020` | branch | M685 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-02` | window Relative return · 1440 · fixture · medium · verified | `d2802020` | branch | M685 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-03` | window Sector · stocks · 1440 · fixture · medium · verified | `d2802020` | branch | M685 | 0 |
 
 ### Cek SECTOR-QA-20261214 K2: klik titik scatter di jendela mati setelah zoom (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-01` | Rotation map and Stock quadrant windows (shared xv.ts scatterChart) · 1440 light · fixture · medium · verified | `d2802020` | branch | M682 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-01` | Rotation map and Stock quadrant windows (shared xv.ts scatterChart) · 1440 light · fixture · medium · verified | `d2802020` | branch | M686 | 0 |
 
 ### Cek SECTOR-QA-20261214 K3: kepala tabel kanan jendela terjepit (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-01` | Overview · Cumulative return window · 1440 (also 1152-ish by layout) · light+dark · fixture | `d2802020` | branch | M683 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-03` | pmR · 1440 and 1152 light · fixture · medium · verified | `d2802020` | branch | M683 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-02` | right table heading · rcCard, rotA, pmR, brH, pmM, rotB, pmT · 1152 (rotA, brH, pmT with 5 sectors at 1440) · fixture · medium · verified | `d2802020` | branch | M683 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-06` | Breadth heatmap table window right stock table · 1440 light/dark · fixture · small · verified | `d2802020` | branch | M683 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-01` | Overview · Cumulative return window · 1440 (also 1152-ish by layout) · light+dark · fixture | `d2802020` | branch | M687 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-03` | pmR · 1440 and 1152 light · fixture · medium · verified | `d2802020` | branch | M687 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-02` | right table heading · rcCard, rotA, pmR, brH, pmM, rotB, pmT · 1152 (rotA, brH, pmT with 5 sectors at 1440) · fixture · medium · verified | `d2802020` | branch | M687 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-06` | Breadth heatmap table window right stock table · 1440 light/dark · fixture · small · verified | `d2802020` | branch | M687 | 0 |
 
 ### Cek SECTOR-QA-20261214 K4: tata letak jendela saat ukuran layar berubah (10)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-01` | all two-pane windows · 700 to ~1300 px · light/dark · fixture · medium · verified | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-02` | all windows · viewport change while open · fixture · small · verified (headless setViewportSize; suspected for a real rotation) | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-03` | splitters and window resize · rcCard, rsD, pmM · 1384 shrunk to 900/720 or a corner drag · fixture · medium · verified | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-04` | narrow mode · rcCard · 1384 → 600 → 1384 · fixture · medium · verified | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-05` | window frame · rcCard, hxCard · 1384×900 · fixture · small · verified | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-06` | h-splitter · rcCard · fixture · small · verified | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-07` | h-splitter · rcCard · fixture · small · verified | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-11` | both windows live resize · fixture · small · suspected | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-05` | window Relative return · 1384, 1152 · fixture · medium · verified | `d2802020` | branch | M684 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-12` | pmM right table · 1440 · fixture · small · verified | `d2802020` | branch | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-01` | all two-pane windows · 700 to ~1300 px · light/dark · fixture · medium · verified | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-02` | all windows · viewport change while open · fixture · small · verified (headless setViewportSize; suspected for a real rotation) | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-03` | splitters and window resize · rcCard, rsD, pmM · 1384 shrunk to 900/720 or a corner drag · fixture · medium · verified | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-04` | narrow mode · rcCard · 1384 → 600 → 1384 · fixture · medium · verified | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-05` | window frame · rcCard, hxCard · 1384×900 · fixture · small · verified | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-06` | h-splitter · rcCard · fixture · small · verified | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-07` | h-splitter · rcCard · fixture · small · verified | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-11` | both windows live resize · fixture · small · suspected | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-05` | window Relative return · 1384, 1152 · fixture · medium · verified | `d2802020` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-12` | pmM right table · 1440 · fixture · small · verified | `d2802020` | branch | M688 | 0 |
 
 ### Cek SECTOR-QA-20261214 K5: fokus keyboard jatuh ke halaman (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-04` | Momentum, Rotation map, Stock momentum quadrant cards (also every data-tip target: rows, tiles, bars) · fixture · medium · verified | `d2802020` | branch | M685 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-05` | scatter dots (mmCard g.ovx-dot, rotA g.pt, rotC g.dt), market map tile (mkCard .mk-t), rows in windows rsA, pmM, brD · fixture · medium · verified | `d2802020`, `c54f8542` | branch | M685 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-06` | windowed tables in pmM, pmR, pmS · fixture · medium · verified | `d2802020`, `dd9652df` | branch | M685 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-08` | all five windows (rail, Rank change slope rows) · fixture · small · verified (focus loss) | `d2802020` | branch | M685 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-01` | shared/expand-window.ts · all windows · 1384 light · fixture · medium · verified | `d2802020` | branch | M685 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-08` | pmM · keyboard · fixture · small · suspected (confirm by Tab from the rail) | `d2802020` | branch | M685 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-04` | Momentum, Rotation map, Stock momentum quadrant cards (also every data-tip target: rows, tiles, bars) · fixture · medium · verified | `d2802020` | branch | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-05` | scatter dots (mmCard g.ovx-dot, rotA g.pt, rotC g.dt), market map tile (mkCard .mk-t), rows in windows rsA, pmM, brD · fixture · medium · verified | `d2802020`, `c54f8542` | branch | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-06` | windowed tables in pmM, pmR, pmS · fixture · medium · verified | `d2802020`, `dd9652df` | branch | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-08` | all five windows (rail, Rank change slope rows) · fixture · small · verified (focus loss) | `d2802020` | branch | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-01` | shared/expand-window.ts · all windows · 1384 light · fixture · medium · verified | `d2802020` | branch | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-08` | pmM · keyboard · fixture · small · suspected (confirm by Tab from the rail) | `d2802020` | branch | M689 | 0 |
 
 ### Cek SECTOR-QA-20261214 K6: label menimpa titik, kotak dan chip sumbu (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-02` | Stock momentum quadrant card · 1440/390/360 · light/dark · fixture and production size · medium · verified | `d2802020` | branch | M686 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-03` | both windows labels · 1440, 390/360 · fixture · small · verified | `d2802020` | branch | M686 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-04` | Stock quadrant window quadrant names · 390/360 · fixture · small · verified | `d2802020` | branch | M686 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-03` | Overview · Market map window · 1440 and 390 · light+dark · fixture | `d2802020` | branch | M686 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-11` | Overview · Momentum window · 1440 · light · fixture | `d2802020` | branch | M686 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-11` | pmT scatter (canvas) · 1440 light · fixture · small · verified | `d2802020` | branch | M686 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-02` | Stock momentum quadrant card · 1440/390/360 · light/dark · fixture and production size · medium · verified | `d2802020` | branch | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-03` | both windows labels · 1440, 390/360 · fixture · small · verified | `d2802020` | branch | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-04` | Stock quadrant window quadrant names · 390/360 · fixture · small · verified | `d2802020` | branch | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-03` | Overview · Market map window · 1440 and 390 · light+dark · fixture | `d2802020` | branch | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-11` | Overview · Momentum window · 1440 · light · fixture | `d2802020` | branch | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-11` | pmT scatter (canvas) · 1440 light · fixture · small · verified | `d2802020` | branch | M690 | 0 |
 
 ### Cek SECTOR-QA-20261214 K7: jendela tidak menyebut return sektor sebagai basket berbobot (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-04` | pmM, pmR, pmS · 1440 · fixture · small · verified (text missing; the gap size may be a fixture artefact) | `d2802020` | branch | M687 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-06` | window Relative return (and Sector · stocks) · fixture · medium · verified (missing note; gap size a fixture artefact) | `d2802020` | branch | M687 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-01` | data · Market map window (mkCard .fwx) left table · 1384 · light · fixture | `d2802020` | branch | M687 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-02` | data · Relative return window (rsA), Market map window (mkCard), Pair matrix / Pair ratio / Stretched pairs windows · 1384 · light · fixture | `d2802020` | branch | M687 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-03` | data · Windows with Contribution / Share: rsA, mkCard, pmM, pmR, pmS · 1384 · light · fixture | `d2802020` | branch | M687 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-04` | data · Market map window table; also rsA/rcCard/pm windows' Weight header · 1384 · light · fixture | `d2802020` | branch | M687 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-04` | pmM, pmR, pmS · 1440 · fixture · small · verified (text missing; the gap size may be a fixture artefact) | `d2802020` | branch | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-06` | window Relative return (and Sector · stocks) · fixture · medium · verified (missing note; gap size a fixture artefact) | `d2802020` | branch | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-01` | data · Market map window (mkCard .fwx) left table · 1384 · light · fixture | `d2802020` | branch | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-02` | data · Relative return window (rsA), Market map window (mkCard), Pair matrix / Pair ratio / Stretched pairs windows · 1384 · light · fixture | `d2802020` | branch | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-03` | data · Windows with Contribution / Share: rsA, mkCard, pmM, pmR, pmS · 1384 · light · fixture | `d2802020` | branch | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-04` | data · Market map window table; also rsA/rcCard/pm windows' Weight header · 1384 · light · fixture | `d2802020` | branch | M691 | 0 |
 
 ### Cek SECTOR-QA-20261214 K9: daftar jendela memotong baris terakhir (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-06` | Overview · all four windows' right (stock) table · 1440 · light · fixture | `c54f8542`, `dd9652df` | branch | M688 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-05` | all four pm windows · 1440 and 1152 · fixture · small · verified | `c54f8542`, `dd9652df` | branch | M688 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-06` | Overview · all four windows' right (stock) table · 1440 · light · fixture | `c54f8542`, `dd9652df` | branch | M692 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-05` | all four pm windows · 1440 and 1152 · fixture · small · verified | `c54f8542`, `dd9652df` | branch | M692 | 0 |
 
 ### Cek SECTOR-QA-20261214 K10: subjudul jendela tidak dipotong di HP (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-03` | window header subtitle .xw-s · 360/390 narrow · light/dark · fixture · small · verified | `d2802020` | branch | M689 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-03` | window header subtitle .xw-s · 360/390 narrow · light/dark · fixture · small · verified | `d2802020` | branch | M693 | 0 |
 
 ### Cek SECTOR-QA-20261214 K11: kepala kolom matriks terpotong (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-06` | pmM · 1440 · fixture · small · verified | `d2802020` | branch | M690 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-04` | Sector pair matrix window headers · 360–1920 · fixture · small · verified (= D-06) | `d2802020` | branch | M690 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-09` | pmM headers · fixture · small · verified (= D-06, I-04) | `d2802020` | branch | M690 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-06` | pmM · 1440 · fixture · small · verified | `d2802020` | branch | M694 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-04` | Sector pair matrix window headers · 360–1920 · fixture · small · verified (= D-06) | `d2802020` | branch | M694 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-09` | pmM headers · fixture · small · verified (= D-06, I-04) | `d2802020` | branch | M694 | 0 |
 
 ### Cek SECTOR-QA-20261214 K12: jendela Breadth (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-02` | Breadth vs price and Stock detail windows, stock table Days · 1440 · fixture · small · verified (fixture) | `d2802020` | branch | M691 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-03` | Breadth vs price preset period · 1440 · fixture · small · verified | `d2802020` | branch | M691 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-04` | Breadth vs price right axis · 1440 · fixture · small · verified | `d2802020` | branch | M691 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-05` | Advancers and decliners window · 1440 dark · fixture · small · verified | `d2802020` | branch | M691 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-07` | Breadth vs price left sector table · 1440 · fixture · small · verified | `d2802020` | branch | M691 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-02` | Breadth vs price and Stock detail windows, stock table Days · 1440 · fixture · small · verified (fixture) | `d2802020` | branch | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-03` | Breadth vs price preset period · 1440 · fixture · small · verified | `d2802020` | branch | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-04` | Breadth vs price right axis · 1440 · fixture · small · verified | `d2802020` | branch | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-05` | Advancers and decliners window · 1440 dark · fixture · small · verified | `d2802020` | branch | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-07` | Breadth vs price left sector table · 1440 · fixture · small · verified | `d2802020` | branch | M695 | 0 |
 
 ### Cek SECTOR-QA-20261214 K13: kartu digambar ulang seluruhnya; 957 baris Breadth (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-01` | Breadth vs price card (brH) · 1384 light · fixture · medium · verified (3 runs; sandbox CPU relative) | `d2802020`, `c54f8542` | branch | M692 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-02` | Breadth heatmap table card (brT), Advancers/decliners card (brN) · fixture · small (medium if view changes) · verified | `d2802020`, `c54f8542` | branch | M692 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-03` | node identity · every card with a pick; worst mmCard, rotA, rotC, tables of rsD, rotB, pmT, pmS, brT; windows pmM, pmR, pmS · fixture · medium (canvas scatters, | `d2802020`, `dd9652df` | branch | M692 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-10` | both windows legend hover · fixture · small · suspected | `d2802020` | branch | M692 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-10` | window Weekly excess · ?perIndustry=35 (105-stock sector) · fixture · small · suspected | `dd9652df` | branch | M692 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-01` | Breadth vs price card (brH) · 1384 light · fixture · medium · verified (3 runs; sandbox CPU relative) | `d2802020`, `c54f8542` | branch | M696 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-02` | Breadth heatmap table card (brT), Advancers/decliners card (brN) · fixture · small (medium if view changes) · verified | `d2802020`, `c54f8542` | branch | M696 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-03` | node identity · every card with a pick; worst mmCard, rotA, rotC, tables of rsD, rotB, pmT, pmS, brT; windows pmM, pmR, pmS · fixture · medium (canvas scatters, | `d2802020`, `dd9652df` | branch | M696 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-10` | both windows legend hover · fixture · small · suspected | `d2802020` | branch | M696 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-10` | window Weekly excess · ?perIndustry=35 (105-stock sector) · fixture · small · suspected | `dd9652df` | branch | M696 | 0 |
 
 ### Cek SECTOR-QA-20261214 K14: tombol Reset menutup nama kuadran (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-05` | both windows Reset zoom · 1440 light/dark · fixture · small · verified | `d2802020` | branch | M693 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-03` | Rotation / Pair matrix / Overview · expand windows of Momentum, Rotation map, Stock momentum quadrant, Pair matrix Beta (xv.ts scatterChart); card Stock momentu | `d2802020` | branch | M693 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-05` | both windows Reset zoom · 1440 light/dark · fixture · small · verified | `d2802020` | branch | M697 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-03` | Rotation / Pair matrix / Overview · expand windows of Momentum, Rotation map, Stock momentum quadrant, Pair matrix Beta (xv.ts scatterChart); card Stock momentu | `d2802020` | branch | M697 | 0 |
 
 ### Cek SECTOR-QA-20261214 K15: tinggi kartu berubah saat zoom, hover atau pilih (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-01` | Breadth · Breadth vs price card · 1440 · light/dark · fixture | `d2802020`, `dd9652df` | branch | M694 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-02` | Overview · Momentum card (scat.ts scatter) · 1440 · light/dark · fixture default size (not at ?perIndustry=35) | `d2802020`, `dd9652df` | branch | M694 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-04` | Overview · Cumulative return card (charts.ts) · 1440 · light · fixture | `d2802020` | branch | M694 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-07` | Stock quadrant card selecting a stock · 1440, 390 · fixture · small · verified | `d2802020` | branch | M694 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-01` | Breadth · Breadth vs price card · 1440 · light/dark · fixture | `d2802020`, `dd9652df` | branch | M698 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-02` | Overview · Momentum card (scat.ts scatter) · 1440 · light/dark · fixture default size (not at ?perIndustry=35) | `d2802020`, `dd9652df` | branch | M698 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-04` | Overview · Cumulative return card (charts.ts) · 1440 · light · fixture | `d2802020` | branch | M698 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-07` | Stock quadrant card selecting a stock · 1440, 390 · fixture · small · verified | `d2802020` | branch | M698 | 0 |
 
 ### Cek SECTOR-QA-20261214 K16: temuan kecil jendela dan kartu (26)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-01` | windows Relative return, Sector · stocks (shared lineChart; Cumulative return alike) · 1440 light · fixture · medium · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-04` | window Weekly excess return · 1384, 1152 · light/dark · fixture · medium · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-07` | windows Relative return, Sector · stocks · fixture · small · suspected | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-06` | Stock quadrant window Esc with a selected stock · 1440 · fixture · small · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-09` | windows Sector · stocks, Relative return legends · fixture · small · suspected | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-11` | windows Sector drill-down, Sector · stocks, Rank change, Weekly excess · fixture · small · verified | `c54f8542` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-13` | window Relative return · 1440 · fixture · small · suspected | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-08` | Stock quadrant card axis numbers and chips · 1440 · fixture · small · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-10` | multi-sort note and headers · pmS, rsA · fixture · small · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-05` | data · windows hxCard, brT, brD, rsA (Financials 10D), rsB · 1384 · light · fixture | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-06` | data · Beta and correlation window (pmT), stock table · 1384 · light · fixture | `c54f8542` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-07` | data · Pair matrix window stock table ("Corr to other side"), Beta window stock table (beta, corr) · 1384 · light · fixture | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-08` | data · windows with "Value 20D avg" column and mk "Tile size: Value traded" · 1384 · light · fixture (simulated basis) | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-09` | data · Market map window rail and table · 1384 · light · fixture | `c54f8542` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-05` | Overview · Market map window · 1440 · light · fixture | `c54f8542` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-02` | Overview · Momentum window · 1440 and 390 · light+dark · fixture | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-04` | Overview · Market map window · 1440 · light+dark · fixture | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-08` | Overview · Cumulative return window chart · 1440 and 390 · light+dark · fixture | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-09` | Stock quadrant window labels of the largest stocks · 1440 · production size · small · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-02` | pmT · 1440 · fixture · small · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-09` | pmT · 1440 · fixture · small · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-09` | all five Breadth windows keyboard · 1440 · fixture · small · verified | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-05` | Window date charts (Cumulative return, Relative strength stocks) and Rotation map window · 390 touch · light · fixture | `c54f8542` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-06` | Scatters (all seven) · 1440 · fixture | `c54f8542` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-05` | windows with a stock table (Momentum, Market map, Sector drill-down stocks, Advancers/decliners) · last column "Rp …M/day" · 360–1440 · fixture · small · verifi | `d2802020` | branch | M695 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-07` | rcCard, mmCard, rsL, brH cards and windows, windows rsA, pmT · fixture · small · suspected (separate canvas hover layers, by design) | `d2802020` | branch | M695 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-01` | windows Relative return, Sector · stocks (shared lineChart; Cumulative return alike) · 1440 light · fixture · medium · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-04` | window Weekly excess return · 1384, 1152 · light/dark · fixture · medium · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-07` | windows Relative return, Sector · stocks · fixture · small · suspected | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-06` | Stock quadrant window Esc with a selected stock · 1440 · fixture · small · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-09` | windows Sector · stocks, Relative return legends · fixture · small · suspected | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-11` | windows Sector drill-down, Sector · stocks, Rank change, Weekly excess · fixture · small · verified | `c54f8542` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-13` | window Relative return · 1440 · fixture · small · suspected | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-08` | Stock quadrant card axis numbers and chips · 1440 · fixture · small · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-10` | multi-sort note and headers · pmS, rsA · fixture · small · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-05` | data · windows hxCard, brT, brD, rsA (Financials 10D), rsB · 1384 · light · fixture | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-06` | data · Beta and correlation window (pmT), stock table · 1384 · light · fixture | `c54f8542` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-07` | data · Pair matrix window stock table ("Corr to other side"), Beta window stock table (beta, corr) · 1384 · light · fixture | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-08` | data · windows with "Value 20D avg" column and mk "Tile size: Value traded" · 1384 · light · fixture (simulated basis) | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-H-09` | data · Market map window rail and table · 1384 · light · fixture | `c54f8542` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-05` | Overview · Market map window · 1440 · light · fixture | `c54f8542` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-02` | Overview · Momentum window · 1440 and 390 · light+dark · fixture | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-04` | Overview · Market map window · 1440 · light+dark · fixture | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-08` | Overview · Cumulative return window chart · 1440 and 390 · light+dark · fixture | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-C-09` | Stock quadrant window labels of the largest stocks · 1440 · production size · small · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-02` | pmT · 1440 · fixture · small · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-09` | pmT · 1440 · fixture · small · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-09` | all five Breadth windows keyboard · 1440 · fixture · small · verified | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-05` | Window date charts (Cumulative return, Relative strength stocks) and Rotation map window · 390 touch · light · fixture | `c54f8542` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-F-06` | Scatters (all seven) · 1440 · fixture | `c54f8542` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-I-05` | windows with a stock table (Momentum, Market map, Sector drill-down stocks, Advancers/decliners) · last column "Rp …M/day" · 360–1440 · fixture · small · verifi | `d2802020` | branch | M699 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-J-07` | rcCard, mmCard, rsL, brH cards and windows, windows rsA, pmT · fixture · small · suspected (separate canvas hover layers, by design) | `d2802020` | branch | M699 | 0 |
 
-### Cek SECTOR-QA-20261214: menunggu keputusan user (UD235: apa yang jendela warisi dari kartunya (urutan, pilihan berwarna, urutan matriks, pasangan, mode)) (6)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-07` | Overview · Sector x horizon window vs its card · 1440 · light · fixture | `8d6da210` | branch | M680 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-09` | Overview · Cumulative return window vs card · 1440 · light · fixture | `8d6da210` | branch | M680 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-07` | pmM · 1440 · fixture · small · verified | `8d6da210` | branch | M680 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-10` | pmS · fixture · small · verified | `8d6da210` | branch | M680 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-01` | Breadth vs price (all five windows start the same way) · 1440 light · fixture · medium · verified | `8d6da210` | branch | M680 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-11` | Breadth heatmap table and Advancers windows · card state not carried · 1440 · fixture · small · verified | `8d6da210` | branch | M680 | 0 |
-
-### Cek SECTOR-QA-20261214: menunggu keputusan user (UD236: urutan jendela tabel saja di HP) (2)
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD242: apa yang jendela warisi dari kartunya (urutan, pilihan berwarna, urutan matriks, pasangan, mode)) (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-10` | table-only Breadth windows · 390 light/dark · fixture · small · verified | `8d6da210` | branch | M680 | 0 |
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-12` | windows Rank change, Weekly excess, Sector drill-down · 390 · fixture · small · suspected | `8d6da210` | branch | M680 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-07` | Overview · Sector x horizon window vs its card · 1440 · light · fixture | `8d6da210` | branch | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-A-09` | Overview · Cumulative return window vs card · 1440 · light · fixture | `8d6da210` | branch | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-07` | pmM · 1440 · fixture · small · verified | `8d6da210` | branch | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-10` | pmS · fixture · small · verified | `8d6da210` | branch | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-01` | Breadth vs price (all five windows start the same way) · 1440 light · fixture · medium · verified | `8d6da210` | branch | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-11` | Breadth heatmap table and Advancers windows · card state not carried · 1440 · fixture · small · verified | `8d6da210` | branch | M684 | 0 |
 
-### Cek SECTOR-QA-20261214: menunggu keputusan user (UD237: cara membandingkan sektor dengan sentuhan) (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-14` | pmT · 390 · fixture · small · suspected (confirm with touch emulation) | `8d6da210` | branch | M680 | 0 |
-
-### Cek SECTOR-QA-20261214: menunggu keputusan user (UD238: satu berhenti Tab per tabel (roving tabindex)) (1)
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD243: urutan jendela tabel saja di HP) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-11` | Tab order · every table window · fixture · small · suspected | `8d6da210`, `27600ed6` | branch | M680 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-E-10` | table-only Breadth windows · 390 light/dark · fixture · small · verified | `8d6da210` | branch | M684 | 0 |
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-B-12` | windows Rank change, Weekly excess, Sector drill-down · 390 · fixture · small · suspected | `8d6da210` | branch | M684 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-D-14` | pmT · 390 · fixture · small · suspected (confirm with touch emulation) | `8d6da210` | branch | M684 | 0 |
+
+### Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/SECTOR-QA-20261214/SECTOR-QA-20261214-G-11` | Tab order · every table window · fixture · small · suspected | `8d6da210`, `27600ed6` | branch | M684 | 0 |
 
 ### Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `M696` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | branch | M696 | 0 |
+| `M700` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | branch | M700 | 0 |
 
 ## Hitungan per status
 

@@ -181,7 +181,7 @@ export const tipHide = () => { for (const el of Object.values(tips)) if (el) el.
 const kindOf = (t: Element): 'c' | 't' => (t.closest('[data-chart]') ? 'c' : 't');
 /** elements with data-tip show it on hover; on touch a tap shows it and a tap elsewhere hides it. Charts that draw their own
     read-out mark their box with data-own-tip so the pointer moving over them does not hide it */
-/* UD237 A (the user 2026-12-14: "3A"; SECTOR-QA-20261214 D-14): on a touch screen a long press (half a second, the finger
+/* UD244 A (the user 2026-12-14: "3A"; SECTOR-QA-20261214 D-14): on a touch screen a long press (half a second, the finger
    still) does what Ctrl or Cmd + click does where a part compares or adds (marked [data-cmp]: the expand windows, the Rotation
    cards): the press sends that click to what it holds; the click the finger's lift may then make is dropped */
 export const LONG_PRESS_MS = 500;

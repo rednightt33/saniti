@@ -54,7 +54,7 @@ export const pmWin: XDef = { mode: 'table', open(x) {
     const hzL = c1 ? cr.label : (HZ.find(h => h[0] === st.hz) || ['', st.hz + 'D'])[1] as string, rs: Record<string, N> = {}, SR: Record<string, N[]> = {};
     D.names.forEach(n => { rs[n] = M.retAt(D.sec(n), b0, e0); SR[n] = M.dailyRets(D.sec(n), D.E - st.w, D.E) });
     const val = (r: string, c: string): N => (st.mode === 'sp' ? M.minus(rs[r], rs[c]) : M.corr(SR[r], SR[c]));
-    // UD235 A (D-07): the card's order (by return or average correlation, then the card's header sort)
+    // UD242 A (D-07): the card's order (by return or average correlation, then the card's header sort)
     const avg: Record<string, number> = {};
     if (st.mode === 'co') D.names.forEach(r => { const v = D.names.filter(c => c !== r).map(c => val(r, c)).filter((z): z is number => z != null); avg[r] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : -Infinity });
     const { rows: ordR, cols: ordC } = pairOrder(D.names, val, st.mode, rs, avg, M.sortKeep(x.c.S.pqS, k => D.names.includes(k)));
@@ -87,7 +87,7 @@ export const prWin: XDef = { mode: 'chart', open(x) {
   const cs = x.c.S.prP === 'C' ? calc(D).span('C', x.c.S.prR, '6M') : null, cr: XCustom | null = cs?.custom ? { b: cs.b, e: cs.e, label: M.rangeLabel(D.dates[cs.b], D.dates[cs.e], D.ref) } : null;
   const st = { p: cr ? 'C' : PP.includes(x.c.S.prP) ? x.c.S.prP : '6M', a: p0.a, b: p0.b, chosen: !p0.auto, pick: null as string | null, va: 0, vb: 0 };
   const auto = pair({ ...x.c, S: { ...x.c.S, pmA: null, pmB: null } } as typeof x.c);
-  // UD235 A: the lines the card's legend hides are hidden here (its ratio line is this window's 'r')
+  // UD242 A: the lines the card's legend hides are hidden here (its ratio line is this window's 'r')
   x.c.S.prHid.forEach(k => { const id = k === 'v' ? 'r' : k === 'm' || k === 'b' ? k : null; if (id) x.off.add(id) });
   if (['r', 'm', 'b'].every(k => x.off.has(k))) x.off.clear();
   const MA = x.c.S.prMA || 50, lo = () => Math.max(MA, st.p === 'C' && cr ? cr.b : D.E - D.P(st.p)), hi = () => (st.p === 'C' && cr ? cr.e : D.E), reset = () => { st.va = lo(); st.vb = hi() };
@@ -130,7 +130,7 @@ export const ptWin: XDef = { mode: 'chart', open(x) {
   const cb = x.c.S.btW === 'C' && x.c.S.btR ? customSpan(D, x.c.S.btR, '120D').s : null, cr: XCustom | null = cb ? { b: cb.base, e: cb.last, label: M.rangeLabel(D.dates[cb.base], D.dates[cb.last], D.ref) } : null;
   // D-09: the card's 1Y (252) is a choice of the window too; D-02: it opens on the pair's A (chosen or automatic, SECTOR_FORMULAS 8.4)
   const st = { w: ['20', '60', '120', '252'].includes(x.c.S.btW) ? +x.c.S.btW : 60, wc: !!cr, sel: pair(x.c).a, extra: [] as string[], pick: null as string | null, peekT: null as string | null, inView: null as M.N[] | null };
-  // UD235 A: the sectors in the card's order (its sort; its return column is this window's)
+  // UD242 A: the sectors in the card's order (its sort; its return column is this window's)
   seedSort(x, 'pt-l', x.c.S.btS, { k: 'b', dir: -1 }, k => (k === 'rt' ? 'r' : ['n', 'b', 'db', 'c', 'al'].includes(k) ? k : null));
   railWire(x, (k, v) => { st.wc = v === 'C'; if (!st.wc) st.w = +v; st.inView = null; x.draw() });
   x.lgClick = id => { if (!id.startsWith('x:')) return false; addTo(st, id.slice(2)); st.inView = null; return true };
@@ -184,7 +184,7 @@ export const psWin: XDef = { mode: 'table', open(x) {
   const h0 = HZ.find(h => h[1] === x.c.S.stH);
   // SW7 A: the card's Custom "Rank by" range (cards/pm.ts rankBy) as the window's "Custom" choice, chosen
   const rb = rankBy(x.c), cr: XCustom | null = rb.custom ? { b: rb.b, e: rb.e, label: rb.label } : null;
-  // UD235 A (D-10): the page's chosen pair is the window's chosen one while the list holds it
+  // UD242 A (D-10): the page's chosen pair is the window's chosen one while the list holds it
   const pg = pair(x.c);
   const st = { hz: h0 ? h0[0] : mo, hzc: !!cr, show: ['up', 'dn'].includes(x.c.S.stF) ? x.c.S.stF : 'all', a: (pg.auto ? null : pg.a) as string | null, b: (pg.auto ? null : pg.b) as string | null, chosen: !pg.auto, pick: null as string | null };
   railWire(x, (k, v) => { if (k === 'hz') { st.hzc = v === 'C'; if (!st.hzc) st.hz = +v } else st.show = v; x.draw() });

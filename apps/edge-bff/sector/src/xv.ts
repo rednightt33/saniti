@@ -113,7 +113,7 @@ export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean,
   x.esc = () => { const tt = (el.tw as any).__xt as XTable | undefined, r = el.tw.querySelector('tbody tr.on[data-k]') as HTMLElement | null;
     if (!tt?.o.onRow || !r) return false; tt.o.onRow(r.dataset.k as string, new KeyboardEvent('keydown', { key: 'Escape' }) as any, null); return !el.tw.querySelector(`tbody tr.on[data-k="${CSS.escape(r.dataset.k as string)}"]`) };
   splitters(x);
-  x.win.body.dataset.cmp = '';                 // UD237 A: a long press compares here (ui.ts initLongPress)
+  x.win.body.dataset.cmp = '';                 // UD244 A: a long press compares here (ui.ts initLongPress)
   /* B-09: one click rule for every window's legend: the window's own items first (× removes a compared sector, a flag such as
      "Other sectors" flips), then any other item naming a series hides or shows it (the last shown one stays, as
      shared/legend.ts); a colour key (data-nt) names no series and does nothing */
@@ -743,7 +743,7 @@ export function addTo(st: { sel: string; extra: string[] }, n: string) {
   if (n === st.sel) return; const i = st.extra.indexOf(n);
   if (i >= 0) st.extra.splice(i, 1); else { if (st.extra.length >= 4) st.extra.shift(); st.extra.push(n) }
 }
-/* UD235 A (the user 2026-12-14: "1A"; SECTOR-QA-20261214 A-07, A-09, D-07, D-10, E-01, E-11): a window opens on what its card
+/* UD242 A (the user 2026-12-14: "1A"; SECTOR-QA-20261214 A-07, A-09, D-07, D-10, E-01, E-11): a window opens on what its card
    shows: its sort, its chosen and compared sectors or stocks, its hidden series and its modes; the window's own choices go
    on from there. `seedSort`: the card's sort levels in the window table's column keys (`map` gives null for a card column
    the table has not), the card's default sort when it has none */

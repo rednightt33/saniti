@@ -7,7 +7,7 @@
    browser check that routes those answers (a refused read: monograms); without either the fixture has no logo list (as
    the design reference), every ticker shows its monogram and no image is asked. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
-import '../../../shared/table-rove.ts';   // UD238 A: one Tab stop per table, the arrow keys between its rows
+import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/screener.css';
 import '../../../terminal/src/styles/spin.css';
 import { bootPage } from '../../src/app.ts';

@@ -1,4 +1,4 @@
-"""UD238 A (the user 2026-12-14: "4A", on every EDGE page; SECTOR-QA-20261214 G-11): a table whose body rows take the focus
+"""UD245 A (the user 2026-12-14: "4A", on every EDGE page; SECTOR-QA-20261214 G-11): a table whose body rows take the focus
 is one Tab stop, the arrow keys move between its rows. shared/table-rove.ts does it for the document it runs in; every page
 entry (the production entry and every test build's), the Terminal's too, imports it, as they import
 shared/focus-modality.ts. The browser check: sector/tests/look/windows.mjs XW-15."""

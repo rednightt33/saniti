@@ -239,7 +239,7 @@ export function initBroker(ctx: Ctx) {
      told it its view): the default the refresh icon gives back and the one atView compares with (UD188: compared with the
      chart's view alone, the first drawing, made before the chart's view came, counted as zoomed and showed the icon) */
   const IZ: { z: DWin | null; F: DWin | null; view: DWin | null; base: DWin | null; follow: boolean; yAuto: boolean; lastY: number[] | null; autoNow: number[] | null; dates: string[] | null } = { z:null, F:null, view:null, base:null, follow:true, yAuto:true, lastY:null, autoNow:null, dates:null };
-  /* ERRORS M679: the panel's drawing of the broker answer now on screen. The gestures are bound once (below) but the panel is
+  /* ERRORS M683: the panel's drawing of the broker answer now on screen. The gestures are bound once (below) but the panel is
      drawn again for every broker answer (EXEC-BROKER-FULL: the recent years, then the whole history), each with its own
      dates; the gestures call this, never the drawing they were bound with (a stretch of the Y axis drew with the first
      answer's 440 days a window kept in the whole history's 2,610: "no broker data in view") */
@@ -637,7 +637,7 @@ export function initBroker(ctx: Ctx) {
     return bkDates[f].slice(0, 4) === bkDates[t].slice(0, 4) ? x : `${x} ${bkDates[d].slice(2, 4)}` };
   invRender = () => renderInvLive();
   function renderInvLive(){
-    /* ERRORS M679: a window kept from another broker answer (its own dates) is carried over by its dates: the same sessions
+    /* ERRORS M683: a window kept from another broker answer (its own dates) is carried over by its dates: the same sessions
        in this answer's index (a session it lacks: the nearest one after it) */
     if(IZ.dates !== bkDates){
       const old = IZ.dates; IZ.dates = bkDates;
@@ -711,7 +711,7 @@ export function initBroker(ctx: Ctx) {
     if(!IZ.yAuto && IZ.autoNow && Math.abs(z.y0 - IZ.autoNow[0]) < 1e-9 && Math.abs(z.y1 - IZ.autoNow[1]) < 1e-9) IZ.yAuto = true;
     if(IZ.yAuto){ z.y0 = ay0; z.y1 = ay1; IZ.lastY = [ay0, ay1] }
     IZ.autoNow = [ay0, ay1];
-    /* ERRORS M679 (second part): a double-click that gives the Y axis back makes this drawing the default again (the axis is
+    /* ERRORS M683 (second part): a double-click that gives the Y axis back makes this drawing the default again (the axis is
        the automatic one once more, just above); the panel follows again now, so its note and its state agree in this drawing
        (the gesture's commit came after it: "Zoomed" stayed under a panel that was no longer zoomed) */
     if(!IZ.follow && IZ.yAuto && IZ.base && Math.abs(z.x0 - IZ.base.x0) < 1e-6 && Math.abs(z.x1 - IZ.base.x1) < 1e-6) IZ.follow = true;

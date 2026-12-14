@@ -257,7 +257,7 @@ export const rotD: Card = {
       }).join('')}</div><div class="lgd"><span>${esc(W.rotD.foot)}</span>${sel.length ? `<span class="sp"></span><span>${esc(W.rotB.highlighted(sel.length))} · <button class="clr" type="button" data-clear>${esc(W.rotB.clear)}</button></span>` : ''}</div>`;
     onSeg(el, 'w', x => { S.cmpW = +x; c.redraw() });
     onSeg(el, 's', x => { S.cmpS = x; c.redraw() });
-    el.dataset.cmp = '';                       // UD237 A: a long press adds here (ui.ts initLongPress)
+    el.dataset.cmp = '';                       // UD244 A: a long press adds here (ui.ts initLongPress)
     $$('.cpi', el).forEach(t => {
       t.onclick = e => multi(c, t.dataset.n as string, e.ctrlKey || e.metaKey);
       t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); multi(c, t.dataset.n as string, e.ctrlKey || e.metaKey) } };
@@ -328,7 +328,7 @@ export const rotB: Card = {
       + `</tbody></table></div><div class="lgd">${sortLine(SK, k => (LAB as Record<string, string>)[k] || k, W.rotB.defOrder)}<span>${sel.length ? `${esc(W.rotB.highlighted(sel.length))} · <button class="clr" type="button" data-clear>${esc(W.rotB.clear)}</button> · ` : esc(W.rotB.hint) + ' · '}${esc(W.rotB.speedFoot(pk))}</span></div>`;
     onSeg(el, 'p', v => { S.rotP = +v; c.redraw() });
     sortWire(el, SK, k => { S.rotS = k; c.redraw() }, { def: DEF, text: k => k === 'sn', sel: 'th[data-k]' });
-    el.dataset.cmp = '';                       // UD237 A: a long press adds here (ui.ts initLongPress)
+    el.dataset.cmp = '';                       // UD244 A: a long press adds here (ui.ts initLongPress)
     $$('tbody tr', el).forEach(r => {
       r.onclick = e => multi(c, r.dataset.n as string, e.ctrlKey || e.metaKey);
       r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); multi(c, r.dataset.n as string, e.ctrlKey || e.metaKey) } };
@@ -368,7 +368,7 @@ function rbWindow(el: HTMLElement, c: Ctx, rows: RbRow[], prev: string) {
     + rows.map(r => `<tr class="${sel.includes(r.nm) ? 'on' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0" aria-pressed="${sel.includes(r.nm)}" title="${esc(W.rotB.rowTipWin)}"><td class="l"><span class="sym">${esc(r.sn)}</span></td><td class="l">${rotQ(r.q)}</td><td>${r.sp == null ? '—' : r.sp.toFixed(2)}</td></tr>`).join('')
     + `</tbody></table></div></div>`;
   onSeg(el, 'p', v => { S.rotP = +v; c.redraw() });
-  el.dataset.cmp = '';                       // UD237 A: a long press adds here (ui.ts initLongPress)
+  el.dataset.cmp = '';                       // UD244 A: a long press adds here (ui.ts initLongPress)
   $$('.c1-list tbody tr, .c1-chip', el).forEach(r => {
     r.onclick = e => c1Pick(c, r.dataset.n as string, e.ctrlKey || e.metaKey, sel);
     r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r && r.tagName === 'TR') { e.preventDefault(); c1Pick(c, r.dataset.n as string, e.ctrlKey || e.metaKey, sel) } };

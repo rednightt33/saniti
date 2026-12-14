@@ -26,7 +26,7 @@ const tkName = (D: M.Data, t: string) => D.rows.find(r => r.t === t)?.n || '';
 export const rcWin: XDef = { mode: 'chart', open(x) {
   // SW7 A: the card's Custom range (its own span, calc().span) is the window's "Custom" choice, chosen
   const D = x.D, cs = x.c.S.rcW === 'C' ? calc(D).span('C', x.c.S.rcR) : null, cr: XCustom | null = cs?.custom ? { b: cs.b, e: cs.e, label: M.rangeLabel(D.dates[cs.b], D.dates[cs.e], D.ref) } : null;
-  // UD235 A (A-09): the card's coloured sectors are the window's compared ones; its IHSG line as the card shows it
+  // UD242 A (A-09): the card's coloured sectors are the window's compared ones; its IHSG line as the card shows it
   const sel0 = shown(x.c);
   const st = { per: cr ? 'C' : ['1M', '3M', '6M', 'YTD', '1Y'].includes(x.c.S.rcW) ? x.c.S.rcW : '3M', mode: 'ret', sel: sel0, extra: seedExtra(D, sel0, rcSel(x.c)), picks: [] as string[], peekS: null as string | null, peekT: null as string | null, hideIh: !x.c.S.rcIh, hideOther: false, a: 0, b: 0 };
   const lo = () => (st.per === 'C' && cr ? cr.b : startOf(D, st.per)), hi = () => (st.per === 'C' && cr ? cr.e : D.E);
@@ -145,7 +145,7 @@ export const mmWin: XDef = { mode: 'chart', open(x) {
 /* ===================== Sector × horizon ===================== */
 export const hxWin: XDef = { mode: 'table', open(x) {
   const D = x.D, st = { base: 'ret', scale: 'col', h: '1M', sel: shown(x.c), extra: [] as string[], pick: null as string | null };
-  // UD235 A (A-07): the sectors in the card's order (its sort, 1M down when it has none); the stocks sorted on its horizon
+  // UD242 A (A-07): the sectors in the card's order (its sort, 1M down when it has none); the stocks sorted on its horizon
   seedSort(x, 'hx-l', x.c.S.hxS, { k: 'h2', dir: -1 }, k => (k === 'sn' ? 'n' : /^h\d$/.test(k) ? HZ[+k.slice(1)] ?? null : null));
   st.h = (x.sorts['hx-l'] || []).map(s => s.k).find(k => HZ.includes(k)) || '1M';
   railWire(x, (k, v) => { (st as any)[k] = v; x.draw() });
@@ -184,7 +184,7 @@ export const hxWin: XDef = { mode: 'table', open(x) {
 export const mkWin: XDef = { mode: 'chart', open(x) {
   // SECTOR-QA-20261214 (H-09, A-05): the horizon is named as its rail button names it (5D for the 5 sessions keyed 1W)
   const hn = () => (st.h === '1W' ? '5D' : st.h);
-  // UD235 A: the card's industry and its picked stock
+  // UD242 A: the card's industry and its picked stock
   const D = x.D, st = { sec: shown(x.c), h: '1W', size: 'w', inds: x.c.S.mkSub ? [x.c.S.mkSub] : [] as string[], pick: x.c.S.mkT as string | null, inView: null as any, lay: null as any, lkey: '' };
   const H: Record<string, keyof M.Row> = { '1D': 'r1d', '1W': 'r5d', '1M': 'r1m', '3M': 'r3m' };
   railWire(x, (k, v) => { (st as any)[k] = v; if (k === 'size') { st.lkey = ''; st.inView = null } x.draw() });

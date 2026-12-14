@@ -32,7 +32,7 @@ const lastCell = (D: M.Data, r: { li: number; from: M.Quad | null }) => (r.li < 
 
 /* ===================== Rotation map ===================== */
 export const rmWin: XDef = { mode: 'chart', open(x) {
-  // UD235 A: the sectors the card's map has selected are the window's compared ones
+  // UD242 A: the sectors the card's map has selected are the window's compared ones
   const D = x.D, sel0 = shown(x.c), st = { tw: [2, 4, 8].includes(x.c.S.rotT) ? x.c.S.rotT : 4, sel: sel0, extra: seedExtra(D, sel0, x.c.S.rotSel.filter(n => n !== D.market)), pick: null as string | null, peekS: null as string | null };
   railWire(x, (k, v) => { st.tw = +v; x.draw() });
   x.lgClick = id => { if (!id.startsWith('x:')) return false; addTo(st, id.slice(2)); return true };
@@ -106,7 +106,7 @@ export const dsWin: XDef = { mode: 'table', leftW: 470, open(x) {
 /* ===================== Rotation detail ===================== */
 export const rtWin: XDef = { mode: 'table', open(x) {
   const D = x.D, mo = D.P('1M'), st = { pk: [5, 10, mo].includes(x.c.S.rotP) ? x.c.S.rotP : 5, sel: shown(x.c), extra: [] as string[], pick: null as string | null };
-  // UD235 A: the sectors in the card's order (its sort, where the window has the column)
+  // UD242 A: the sectors in the card's order (its sort, where the window has the column)
   seedSort(x, 'rt-l', x.c.S.rotS, null, k => (k === 'sn' ? 'n' : k === 'sp' || k === 'li' ? k : null));       // the card's quadrant order has no column here
   railWire(x, (k, v) => { st.pk = +v; x.draw() });
   return () => {
@@ -134,7 +134,7 @@ export const rtWin: XDef = { mode: 'table', open(x) {
 
 /* ===================== Stock momentum quadrant ===================== */
 export const rqWin: XDef = { mode: 'chart', open(x) {
-  // UD235 A: the card's picked stock
+  // UD242 A: the card's picked stock
   const D = x.D, st = { bm: x.c.S.rotBm === 'sec' ? 'sec' : 'ih', sel: shown(x.c), extra: [] as string[], pick: x.c.S.rqT as string | null, peekT: null as string | null, inView: null as M.N[] | null };
   railWire(x, (k, v) => { st.bm = v; st.inView = null; x.draw() });
   x.lgClick = id => { if (!id.startsWith('x:')) return false; addTo(st, id.slice(2)); st.inView = null; return true };

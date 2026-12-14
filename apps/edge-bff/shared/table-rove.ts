@@ -1,4 +1,4 @@
-/* One Tab stop per table (UD238 A, the user 2026-12-14: "4A", on every EDGE page; SECTOR-QA-20261214 G-11: a window's 70
+/* One Tab stop per table (UD245 A, the user 2026-12-14: "4A", on every EDGE page; SECTOR-QA-20261214 G-11: a window's 70
    stock rows were 70 Tab stops before its search or splitter).
 
    A table whose body rows take the focus (a <tr> with a tabindex, as every EDGE list writes them) is one stop in the Tab

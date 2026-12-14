@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M696 — Sector Analysis: the "Sector" column of the five Breadth windows did not sort (found 2026-12-14 while building UD235 A; fixed in `8d6da210`, on the branch, tested by its author only)
+### M700 — Sector Analysis: the "Sector" column of the five Breadth windows did not sort (found 2026-12-14 while building UD242 A; fixed in `8d6da210`, on the branch, tested by its author only; numbered M696 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** a click on "Sector" in the left table of Breadth vs price, Breadth heatmap table, Breadth by sector or Stock
   detail marked the column sorted, but the rows kept their order.
@@ -8988,12 +8988,12 @@ in its staleness check.
   name, and their rows carried only `n` (the full name), so the sort compared nothing; the other windows' sector columns
   use `n`.
 - **Class:** a table column whose key the rows do not carry; it came up because the Breadth table's card sort, carried into its
-  window (UD235 A), names `sn`.
+  window (UD242 A), names `sn`.
 - **Solution:** every Breadth row carries `sn`, the name as shown (the market's "IHSG (all)").
-- **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `M696`.
+- **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `M700`.
 - **Lesson for new data:** none.
 
-### M695 — Sector Analysis (SECTOR-QA-20261214, K16): small defects of the expand windows and cards, one by one (found 2026-12-14 by the initial check of 10 agents; fixed in `d2802020` and `c54f8542`, on the branch, tested by its author only; numbered M693 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M699 — Sector Analysis (SECTOR-QA-20261214, K16): small defects of the expand windows and cards, one by one (found 2026-12-14 by the initial check of 10 agents; fixed in `d2802020` and `c54f8542`, on the branch, tested by its author only; numbered M693 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M695 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom (the checkers' findings, ids SECTOR-QA-20261214-…):** B-01 a window chart's tooltip hidden behind the window;
   B-04 week headers kept a no-break space and did not wrap; B-07/C-06 Esc closed the window while a stock was picked; B-09
@@ -9029,7 +9029,7 @@ in its staleness check.
   written rule; kept as a note in the round's report.
 - **Lesson for new data:** a figure computed over a window says how much of the window it rests on.
 
-### M694 — Sector Analysis (K15): a card changed its height while the viewer zoomed, pointed or picked (found 2026-12-14, SECTOR-QA-20261214 F-01, F-02, F-04, C-07; fixed in `d2802020` and `dd9652df`, on the branch, tested by its author only; numbered M692 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M698 — Sector Analysis (K15): a card changed its height while the viewer zoomed, pointed or picked (found 2026-12-14, SECTOR-QA-20261214 F-01, F-02, F-04, C-07; fixed in `d2802020` and `dd9652df`, on the branch, tested by its author only; numbered M692 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M694 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** Breadth vs price: zooming out to the whole data wrapped the foot (39 → 65 px), the chart shrank 264 → 238 px
   and the next wheel turns scrolled the page; Momentum: the foot grew 18 px per zoom cycle (430 → 502 px); Cumulative return:
@@ -9050,7 +9050,7 @@ in its staleness check.
   `F-02`, `F-04`, `C-07`.
 - **Lesson for new data:** a figure that changes with the view has a fixed place.
 
-### M693 — Sector Analysis (K14): "Reset zoom" covered quadrant names and labels (found 2026-12-14, SECTOR-QA-20261214 C-05, F-03; fixed in `d2802020`, on the branch, tested by its author only; numbered M691 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M697 — Sector Analysis (K14): "Reset zoom" covered quadrant names and labels (found 2026-12-14, SECTOR-QA-20261214 C-05, F-03; fixed in `d2802020`, on the branch, tested by its author only; numbered M691 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M693 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** Reset zoom covered LEADING (Rotation map window), UP ON BOTH (quadrant window), HIGH BETA and TIGHT (Beta
   window) and, on the Stock quadrant card, the XOCQ dot and its label.
@@ -9061,7 +9061,7 @@ in its staleness check.
 - **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK rows `C-05`, `F-03`.
 - **Lesson for new data:** none (layout).
 
-### M692 — Sector Analysis (K13): a selection or a choice rebuilt whole cards; the Breadth tab redrew 957 rows on every chip (found 2026-12-14, SECTOR-QA-20261214 J-01, J-02, J-03, C-10, B-10; fixed in `d2802020`, `c54f8542` and `dd9652df`, on the branch, tested by its author only; numbered M690 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M696 — Sector Analysis (K13): a selection or a choice rebuilt whole cards; the Breadth tab redrew 957 rows on every chip (found 2026-12-14, SECTOR-QA-20261214 J-01, J-02, J-03, C-10, B-10; fixed in `d2802020`, `c54f8542` and `dd9652df`, on the branch, tested by its author only; numbered M690 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M692 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** J-03: a pick rebuilt the whole card (canvas, table, rail), losing the focus; J-01: Breadth vs price chips
   139–364 ms (6 of 20 over the 250 ms budget); J-02: Breadth table %/Stock count 138–222 ms, Advancers "IHSG (all)"
@@ -9089,7 +9089,7 @@ in its staleness check.
   `B-10`.
 - **Lesson for new data:** a list that can grow with the market (every stock) is windowed from the start.
 
-### M691 — Sector Analysis (K12): Breadth windows (found 2026-12-14, SECTOR-QA-20261214 E-02, E-03, E-04, E-05, E-07; fixed in `d2802020` and `c54f8542`, on the branch, tested by its author only; numbered M689 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M695 — Sector Analysis (K12): Breadth windows (found 2026-12-14, SECTOR-QA-20261214 E-02, E-03, E-04, E-05, E-07; fixed in `d2802020` and `c54f8542`, on the branch, tested by its author only; numbered M689 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M691 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** E-02 the window's Days differed from the card's; E-03 the window showed n + 1 sessions; E-04 the right axis's
   top tick under its title; E-05 the "Unchanged" count in the Advancers window 1.51:1 in dark (grey text on the light segment); E-07 hovering a sector row previewed nothing.
@@ -9102,7 +9102,7 @@ in its staleness check.
 - **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK rows `E-02` to `E-05`, `E-07`.
 - **Lesson for new data:** a window reads the card's figure from the card's function.
 
-### M690 — Sector Analysis (K11): matrix headers cut (found 2026-12-14, SECTOR-QA-20261214 D-06, I-04, G-09; fixed in `d2802020`, on the branch, tested by its author only; numbered M688 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M694 — Sector Analysis (K11): matrix headers cut (found 2026-12-14, SECTOR-QA-20261214 D-06, I-04, G-09; fixed in `d2802020`, on the branch, tested by its author only; numbered M688 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M690 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** the pair matrix window's column heads cut ("Cons…"), on phones and at 1152 px.
 - **Root cause (VERIFIED):** every matrix column 44 px wide whatever its label. **Solution:** a column is as wide as its
@@ -9110,14 +9110,14 @@ in its staleness check.
 - **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK rows `D-06`, `I-04`, `G-09`.
 - **Lesson for new data:** none (layout).
 
-### M689 — Sector Analysis (K10): window subtitles not cut on phones (found 2026-12-14, SECTOR-QA-20261214 I-03; fixed in `d2802020`, on the branch, tested by its author only; numbered M687 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M693 — Sector Analysis (K10): window subtitles not cut on phones (found 2026-12-14, SECTOR-QA-20261214 I-03; fixed in `d2802020`, on the branch, tested by its author only; numbered M687 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M689 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom / root cause (VERIFIED):** the ≤640 px rule that clamps a window's subtitle reached the card windows (`.swin`)
   only; the 22 expand windows (`.xvw`) ran theirs off the frame. **Solution:** `:is(.swin,.xvw)`; the title wraps, the
   subtitle clamps to two lines. **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `I-03`.
 - **Lesson for new data:** none.
 
-### M688 — Sector Analysis (K9): window lists cut their last visible row (found 2026-12-14, SECTOR-QA-20261214 A-06, D-05; fixed in `c54f8542` and `dd9652df`, on the branch, tested by its author only; numbered M686 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M692 — Sector Analysis (K9): window lists cut their last visible row (found 2026-12-14, SECTOR-QA-20261214 A-06, D-05; fixed in `c54f8542` and `dd9652df`, on the branch, tested by its author only; numbered M686 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M688 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** the last visible row cut 3–29 px at 1440 and 1152 px (Cumulative return 29 of 36 px hidden), 34 of 36 px at
   390 px.
@@ -9129,7 +9129,7 @@ in its staleness check.
 - **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK rows `A-06`, `D-05`.
 - **Lesson for new data:** none.
 
-### M687 — Sector Analysis (K7): the windows did not say that a sector's return is a weighted basket, nor which weights (found 2026-12-14, SECTOR-QA-20261214 D-04, B-06, H-01, H-02, H-03, H-04; fixed in `d2802020`, on the branch, tested by its author only; numbered M685 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M691 — Sector Analysis (K7): the windows did not say that a sector's return is a weighted basket, nor which weights (found 2026-12-14, SECTOR-QA-20261214 D-04, B-06, H-01, H-02, H-03, H-04; fixed in `d2802020`, on the branch, tested by its author only; numbered M685 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M687 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** a sector's figure beside its stocks' contributions differed from the official index the cards show, with no
   word why; the day's weights and the weight's date were not named.
@@ -9141,7 +9141,7 @@ in its staleness check.
   `D-04`, `B-06`, `H-01` to `H-04`.
 - **Lesson for new data:** a figure rebuilt from parts says so beside the official one.
 
-### M686 — Sector Analysis (K6): labels over dots, tiles and axis chips (found 2026-12-14, SECTOR-QA-20261214 C-02, C-03, C-04, A-03, A-11, D-11; fixed in `d2802020`, on the branch, tested by its author only; numbered M684 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M690 — Sector Analysis (K6): labels over dots, tiles and axis chips (found 2026-12-14, SECTOR-QA-20261214 C-02, C-03, C-04, A-03, A-11, D-11; fixed in `d2802020`, on the branch, tested by its author only; numbered M684 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M686 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** stock names over other dots (quadrant card and windows), treemap names wider than their tile, axis numbers
   under the hover chips of the canvas scatters.
@@ -9157,12 +9157,12 @@ in its staleness check.
   `D-11`.
 - **Lesson for new data:** none.
 
-### M685 — Sector Analysis (K5): the keyboard focus dropped to the page (found 2026-12-14, SECTOR-QA-20261214 J-04, J-05, J-06, B-08, G-01, D-08; fixed in `d2802020`, `c54f8542` and `dd9652df`, on the branch, tested by its author only; numbered M683 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M689 — Sector Analysis (K5): the keyboard focus dropped to the page (found 2026-12-14, SECTOR-QA-20261214 J-04, J-05, J-06, B-08, G-01, D-08; fixed in `d2802020`, `c54f8542` and `dd9652df`, on the branch, tested by its author only; numbered M683 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M685 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** Enter on a dot, a tile or a window row sent the focus to BODY; Tab lost the focus in the windowed tables of
   the pair windows (pmM 6 times in 260 Tabs); Shift+Tab left the dialog; a dot's hint showed for the mouse only; matrix
   cells could not be reached.
-- **Root cause (VERIFIED):** every drawing replaced its markup, the focused node with it (see M692); once the drawings kept
+- **Root cause (VERIFIED):** every drawing replaced its markup, the focused node with it (see M696); once the drawings kept
   nodes, a windowed list that scrolled still lost the focus: the rows gone at its top were removed only after the kept rows
   were placed, so every kept row was moved, and moving a node blurs it (J-06: pmM 1, pmS 1 losses in 260 Tabs left); the dialog's Tab trap
   handled only elements of its own list; `initTips` listened to the mouse only; matrix cells were plain cells.
@@ -9174,7 +9174,7 @@ in its staleness check.
   `D-08`.
 - **Lesson for new data:** none.
 
-### M684 — Sector Analysis (K4): expand windows on resize and at middle widths (found 2026-12-14, SECTOR-QA-20261214 I-01, I-02, G-03, G-04, G-05, G-06, G-07, C-11, B-05, D-12; fixed in `d2802020`, on the branch, tested by its author only; numbered M682 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M688 — Sector Analysis (K4): expand windows on resize and at middle widths (found 2026-12-14, SECTOR-QA-20261214 I-01, I-02, G-03, G-04, G-05, G-06, G-07, C-11, B-05, D-12; fixed in `d2802020`, on the branch, tested by its author only; numbered M682 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M684 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** the body overflowed between 700 and 1300 px; the left panel stayed narrow or too wide after a resize; the
   frame passed the screen; the chart/table splitter kept pixels so a smaller window squeezed the table to nothing.
@@ -9187,7 +9187,7 @@ in its staleness check.
   `C-11`, `B-05`, `D-12`.
 - **Lesson for new data:** none.
 
-### M683 — Sector Analysis (K3): the right table's head squeezed (found 2026-12-14, SECTOR-QA-20261214 A-01, D-03, G-02, E-06; fixed in `d2802020`, on the branch, tested by its author only; numbered M681 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M687 — Sector Analysis (K3): the right table's head squeezed (found 2026-12-14, SECTOR-QA-20261214 A-01, D-03, G-02, E-06; fixed in `d2802020`, on the branch, tested by its author only; numbered M681 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M683 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom / root cause (VERIFIED):** the table's title, note, search and Enlarge stood on one row that did not wrap: the
   note went one word per line, the controls were cut. **Solution:** the head wraps; the note takes its own line and hides
@@ -9195,7 +9195,7 @@ in its staleness check.
   `G-02`, `E-06`.
 - **Lesson for new data:** none.
 
-### M682 — Sector Analysis (K2): a click on a window scatter did nothing after a zoom (found 2026-12-14, SECTOR-QA-20261214 C-01; fixed in `d2802020`, on the branch, tested by its author only; numbered M680 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M686 — Sector Analysis (K2): a click on a window scatter did nothing after a zoom (found 2026-12-14, SECTOR-QA-20261214 C-01; fixed in `d2802020`, on the branch, tested by its author only; numbered M680 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M682 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** zoomed or panned, a click on a dot chose nothing; Ctrl+click compared nothing.
 - **Root cause (VERIFIED):** the click used the hover state, which a press clears (zoomed, every press starts a pan).
@@ -9203,7 +9203,7 @@ in its staleness check.
 - **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `C-01`.
 - **Lesson for new data:** none.
 
-### M681 — Sector Analysis (K1): a window's tables kept the old zoom's sessions after the chart changed its subject (found 2026-12-14, SECTOR-QA-20261214 D-01, B-02, B-03; fixed in `d2802020`, on the branch, tested by its author only; numbered M679 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M685 — Sector Analysis (K1): a window's tables kept the old zoom's sessions after the chart changed its subject (found 2026-12-14, SECTOR-QA-20261214 D-01, B-02, B-03; fixed in `d2802020`, on the branch, tested by its author only; numbered M679 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M681 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** after choosing another pair, sector or base, the chart showed its full view but the tables still counted
   the sessions of the zoom made before ("in view" figures of other dates).
@@ -9214,27 +9214,27 @@ in its staleness check.
   `B-02`, `B-03`.
 - **Lesson for new data:** none.
 
-### M680 — Sector Analysis initial check SECTOR-QA-20261214: 101 findings, how they were sorted (2026-12-14; records only; numbered M678 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M684 — Sector Analysis initial check SECTOR-QA-20261214: 101 findings, how they were sorted (2026-12-14; records only; numbered M678 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M680 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **What:** the user's order of 2026-12-14 ("Jalankan cek awal kondisi existing halaman Sector Analysis dengan 10 subagent,
   model Sonnet 5.5, effort medium"): agents A–J checked every card and the 22 expand windows on the fixture (the beta needs
   a login: none could reach it). Journals in the session's scratchpad (`sector_qa_20261214/`), not in Git.
-- **Sorted (main agent, each reproduced):** fixed by class M681–M695 (84 findings); for the user's decision (UD235–UD238 in
+- **Sorted (main agent, each reproduced):** fixed by class M685–M699 (84 findings); for the user's decision (UD242–UD245 in
   EXEC.md "Pending decisions"): A-07, A-09, D-07, D-10, E-01, E-11 (what a window inherits from its card), E-10, B-12 (phone
   order of table-only windows), D-14 (a touch way to compare), G-11 (one Tab stop per table); not proven, with the reason:
   D-13 (a rounded 0.0 gap signed as the card does: by design), E-08 (EMA200 lines short: the fixture holds 300 sessions),
   E-12 (two dates side by side: SW3 1, the user's choice), A-10 (Contribution cut in YTD: the table scrolls with its cue),
   I-07 (cards scroll inside on phones: by design), G-08 (Rotation map colours by quadrant: the mockup's rule), I-06 (no
   written rule). B-10 (week-cell picks over 100 ms), first held as unproven, was measured again beside the code before the
-  fixes and is fixed with M692.
-- **The user's decisions (2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas."):** UD235 A (a window opens
-  on everything its card shows), UD236 A (a table window's chooser first on a phone), UD237 A (a long press compares), UD238 A
+  fixes and is fixed with M696.
+- **The user's decisions (2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas."):** UD242 A (a window opens
+  on everything its card shows), UD243 A (a table window's chooser first on a phone), UD244 A (a long press compares), UD245 A
   (one Tab stop per table on every EDGE page); built in `8d6da210` and `27600ed6` (the import order of the Terminal and the
   Backtest), with the checks `windows.mjs` XW-7, XW-15, XW-16 and `tests/test_table_rove.py`; RECHECK rows of A-07, A-09,
   D-07, D-10, E-01, E-11, E-10, B-12, D-14, G-11 now `waiting`.
 - **Status:** records; the fixes' rows wait for a re-check the user approves (AGENTS rule 8).
 
-### M679 — The Terminal's Broker inventory panel went blank ("no broker data in view") after a drag on its Y axis once the whole broker history had loaded; a zoom kept from before showed other sessions (found 2026-12-14 by `look_check11.mjs`; fixed in `52b2cd1b`, on the branch, tested by its author only; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14)
+### M683 — The Terminal's Broker inventory panel went blank ("no broker data in view") after a drag on its Y axis once the whole broker history had loaded; a zoom kept from before showed other sessions (found 2026-12-14 by `look_check11.mjs`; fixed in `52b2cd1b`, on the branch, tested by its author only; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14; numbered M679 until the merge of `main` `bae39177` on 2026-12-14)
 
 - **Symptom:** `look_check11.mjs` stopped with a `TimeoutError` (`#invBody .inv-plot > svg`, its UD188 zoom step at 1440 px),
   so none of its later items ran. In the page: after the panel had drawn the whole broker history, a drag on the Broker
@@ -9261,7 +9261,7 @@ in its staleness check.
   once, so its note is right. Checked: probe 1 (drag down, drag up, double-click on the inventory's Y axis: the chart stays,
   the note clears after the glide), probe 2 (a zoom before the whole history: 22 May – 19 Aug before and after; 15 May –
   15 Aug without the fix), vitest Terminal 1,359, `look_check11.mjs` runs to its end with the inventory items.
-- **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `M679`.
+- **Status:** fixed on the branch (not deployed); tested by its author only; RECHECK row `M683`.
 - **Lesson for new data:** a view kept across data that arrives in parts is kept in the data's own keys (dates), never in
   the positions of one part.
 
