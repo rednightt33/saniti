@@ -83,7 +83,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Jendela expand Sector Analysis (22 jendela mockup final) dan riwayat bobot saham di publisher | `feature/sector-windows` | The 22 Sector Analysis expand windows of the final mockups, and the publisher's weight history | `424146d3`, `e1500506`, `39d3bc9e`, `399283a7`, `db9341c6`, `ca2f0e4c`, `1abba293`, `6eb60074`, `e98a2c75`, `8edadde5`, `947942d8`, `c111ad73`, `45fe5b5d` | beta |
 | EDGE: pemuatan halaman (PAGE_LOAD_ARCHITECTURE) | `feature/page-files-warm` | edge-bff fills its page-file caches at start, as the site's owner | `6af5df38` | beta |
 | Data harga: market cap dan free float (EXEC-MCAP) | `feature/mcap-daily-and-history` | Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts | `0e0f28f2`, `23369697`, `ca7ea897`, `672968b9` | beta |
-| Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | branch |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | beta |
 
 ## Menunggu uji ulang: 479 item
 
@@ -186,7 +186,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 0 | 4 | 0 | 0 |
+| Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1142,10 +1142,10 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M681` | Terminal: the countdown stands apart from the price label when the chart is scrolled back | `81691b9c` | branch | M681 | 0 |
-| `errors/M682` | Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices | `81691b9c` | branch | M682 | 0 |
-| `errors/M679` | Terminal: full screen ends at every timeframe switch and at a reload | `81691b9c` | branch | M679 | 0 |
-| `errors/M680` | look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day | `81691b9c` | branch | M680 | 0 |
+| `errors/M681` | Terminal: the countdown stands apart from the price label when the chart is scrolled back | `81691b9c` | beta | M681 | 0 |
+| `errors/M682` | Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices | `81691b9c` | beta | M682 | 0 |
+| `errors/M679` | Terminal: full screen ends at every timeframe switch and at a reload | `81691b9c` | beta | M679 | 0 |
+| `errors/M680` | look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day | `81691b9c` | beta | M680 | 0 |
 
 ## Hitungan per status
 

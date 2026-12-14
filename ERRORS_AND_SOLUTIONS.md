@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M682 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; UD236 answered "2A"; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.2), not deployed, tested by its author only; numbered M678 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M678)
+### M682 — Terminal: the price axis writes two decimals for 230 stocks whose stored history holds adjusted prices (found 2026-12-14 in the multi-chart mock-up render; UD236 answered "2A"; fixed in `81691b9c` on the beta since 2026-12-14 (`bae39177`; EXEC-TERMINAL-MULTICHART step 0.2), tested by its author only; numbered M678 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M678)
 
 - **Symptom:** the real Terminal bundle on the stand-in server draws BBRI's axis as "4,000.00 … 2,000.00" and its live
   label "2,800.00", against the user's decision of 2026-11-06 ("hilangkan .00 decimal harusnya 1,320").
@@ -9004,9 +9004,9 @@ in its staleness check.
   older adjusted price shows rounded to those decimals.
 - **Tests:** vitest `price_format.test.ts` (adjusted history -> 0, index -> 2, weekly/monthly/intraday, short series, no
   time); the label probe shows BBRI '2,800'.
-- **Status:** fixed on the branch, not deployed.
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
 
-### M681 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.3), not deployed, tested by its author only; fixed with the multi-chart work by the user's word; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M677)
+### M681 — Terminal: the countdown stands apart from the price label when the chart is scrolled back (found by the user 2026-12-14 on the beta; fixed in `81691b9c` on the beta since 2026-12-14 (`bae39177`; EXEC-TERMINAL-MULTICHART step 0.3), tested by its author only; fixed with the multi-chart work by the user's word; numbered M677 until the merge of `main` `6ea0647b` on 2026-12-14, whose EXEC-MCAP used M677)
 
 - **Symptom:** the user's screenshot (BBCA, the history in view): the price label reads 8,000 at the top of the axis while
   the countdown box "06:09:58" stands alone near 5,700 ("labelnya seperti SS kaya mencar sendiri").
@@ -9034,9 +9034,9 @@ in its staleness check.
 - **Tests:** a label probe on the stand-in (a falling dummy live candle 2,900 -> 2,800: one red box '2,800' / '01:04:12',
   the ticker tag beside it; dragged back, the label stays at the newest price); `live_check.mjs` PASS; `live_interact.mjs`
   PASS six times; `look_check11.mjs` PASS; vitest 1366.
-- **Status:** fixed on the branch (EXEC-TERMINAL-MULTICHART step 0.3), not deployed; the user: "ini nanti dibenarkan alongside my request".
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`); the user: "ini nanti dibenarkan alongside my request".
 
-### M680 — look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day (found 2026-12-14; fixed in `81691b9c` on the branch, a check change, tested by its author only)
+### M680 — look_check11: the newest-candle checks failed whenever the export held broker data through the newest price day (found 2026-12-14; fixed in `81691b9c` on `main` since 2026-12-14 (`bae39177`), a check change, tested by its author only)
 
 - **Symptom:** `look_check11.mjs` failed C1207-I03 and "UD188 first state" (d1440, d1152) on the code before and after
   EXEC-TERMINAL-MULTICHART phase 0 alike: no "No broker data yet" note at the last candle.
@@ -9048,7 +9048,7 @@ in its staleness check.
 - **Tests:** `look_check11.mjs` PASS on that export.
 - **Lesson:** a check states the data state it reads and makes it when the data does not have it.
 
-### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; fixed in `81691b9c` on the branch (EXEC-TERMINAL-MULTICHART step 0.1), not deployed, tested by its author only)
+### M679 — Terminal: full screen ends at every timeframe switch and at a reload (found by the user 2026-12-14 in the multi-chart mock-up; fixed in `81691b9c` on the beta since 2026-12-14 (`bae39177`; EXEC-TERMINAL-MULTICHART step 0.1), tested by its author only)
 
 - **Symptom:** the user: "full size --> refresh atau type new timeframe atau change timeframe lewat menu atas --> balik
   jadi tidak full size". Reproduced on the real Terminal bundle (the mock-up runs the repository's build): full screen
@@ -9073,7 +9073,7 @@ in its staleness check.
   `app/layouts.ts` `NOT_LAYOUT` (not a layout setting).
 - **Tests:** vitest `fullscreen.test.ts` (the next life and a reload keep it; leaving opens what was open), `life.test.ts`
   (ml-full rebuilt from ml.full), `layouts.test.ts`; `tests/test_storage_registry.py`.
-- **Status:** fixed on the branch, not deployed.
+- **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
 
 ### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`), tested by its author only; nine other services OPEN, asked as MC9)
 

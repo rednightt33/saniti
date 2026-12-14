@@ -1,5 +1,19 @@
 # Railway changelog
 
+## 2026-12-14 — The beta on `bae39177`: Terminal fixes M679 (full screen kept), M682 (decimals from recent prices), M681 (one live label) and the multi-chart Terminal (lab, admin); the live site unchanged
+
+- **The user's words (2026-12-14):** "push ke main, deploy ke beta - sync dulu." (EXEC.md EXEC-TERMINAL-MULTICHART,
+  phases 0 and 1; go "go fase 0 dan 1 ... goal for now adalah BETA dulu").
+- **Before:** `main` `6ea0647b` (the beta's edge-bff `e8bfa1b0` on `f164af81`); synced: `main` had no commit the session
+  branch lacked; no deployment waiting or building (edge-bff, screener-worker).
+- **Order:** **`main` `6ea0647b` → `bae39177`** (fast-forward, 09:53 UTC): **`edge-bff` (the beta) `6ed0a8c9`** SUCCESS
+  09:54 UTC (rollback `e8bfa1b0`). screener-worker SKIPPED (`3ef51c91`): no file it watches changed (the Terminal's
+  `src/lab/index.ts` is as on `main`; the multi-chart is the page-only alias `@edge-lab-page`).
+- **Checks:** the beta `/version` `bae39177`, `/ready` 200; the public Terminal bundle on the beta (`index-DzXdlMvJ.js`)
+  holds `ml.full` and the page's labels and not the multi-chart; the lab build is served to the admin only (`/terminal-app/lab/`
+  404 without the session); the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing.
+
 ## 2026-12-14 — EXEC-MCAP M2: idx-price-cron and idx-price-recovery-cron store market cap and free float daily, telegram-monitor shows them; the beta on `f164af81` (no code change for it); the live site unchanged
 
 - **The user's words (2026-12-14 ±15:40 WIB):** "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data

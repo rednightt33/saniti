@@ -21866,6 +21866,9 @@ life global).
   `live_check.mjs` PASS; vitest 1373. Memori di server tiruan: 1 chart 15 MB (siap 0,3 s), 4 chart 50-57 MB (1,1-1,3 s).
   Ditemukan saat membangun: dua frame bisa memegang pointer bersamaan sehingga chart utama tidak menerima scroll; kini
   hanya satu frame yang memegangnya.
+- **Di beta sejak 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`):** user: "push ke main, deploy ke beta - sync dulu";
+  fase 0 untuk Terminal biasa di beta, multi-chart di build lab admin; situs live tetap `37ef9a05` (RAILWAY_CHANGELOG
+  2026-12-14).
 - **Belum dibangun dari fase 1:** 1.5 layout tersimpan di server dengan `grid` (kolom baru, migrasi dev): susunan dan
   ticker kini diingat di browser (`ml.grid`, UD235-3), belum di layout bernama; dikerjakan berikutnya. 1.6 hak akses per
   plan: di beta cukup build lab (admin), nilai plan disiapkan (UD241) untuk migrasi beta ke live.
