@@ -22345,6 +22345,31 @@
    "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts locally: 2 of 2 pass",
    "recheck_action": "Run the screener-worker suite on the branch and, after the next push of main, read the look-ahead gate green; look for other documents read by a test whose merge conflict was resolved by taking one side.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M668"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "errors/M675",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "M675",
+   "title": "Terminal: the live badge covered the chart legend",
+   "finding": "ERRORS M675 symptom: on a replayed real feed, the intraday note '5M history from 04 Nov 2026 · Live · 10 min delay · updated …' ran over the legend's 'No broker data yet (through Fri 11 Dec)' at 1440 px; at 1152 px the live badge met the legend on every timeframe.",
+   "errors": [
+    "M675"
+   ],
+   "fix_commits": [
+    "e2d1d861"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/liveBar.ts placeNote and the two-line note; terminal.css .tf-note .ln/.sep",
+   "author_test": "live_interact.mjs PASS at 1440 and 1152 px (note against legend on every timeframe); live_check.mjs PASS; look_check11.mjs PASS; vitest 1359",
+   "recheck_action": "On the beta with the live feed, every timeframe at 1440, 1366, 1280 and 1152 px with both panels open, the legend long (a hover, the broker note): the badge never covers the legend; the text reads 'head · badge'.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M668"
   }
  ]
 }

@@ -8980,6 +8980,34 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M676 — Terminal header: buttons covered by the right panel at 1366 px and narrower, both side panels open (found 2026-12-14; OPEN, asked as UD233)
+
+- **Symptom:** found by `live_interact.mjs`'s hit test and checked with the live feed off: the element at the centre of a
+  header button is the right panel's title, so the button takes no click. 1440 px: none; 1366: Full screen; 1280: Search
+  markets, Full screen; 1152: Return, Save or open a chart layout, Search markets, Full screen. Not caused by the live
+  prices (the same with the feed off).
+- **Verified cause:** the header's control row is one line that does not shrink; with the Statistics and Broker activity
+  panels open the centre column is narrower than the row, and the row runs under the right panel.
+- **Class:** every row of controls in a column whose width depends on panels beside it (the Terminal header, the Flow
+  Timeline's filter row); `look_check11.mjs` checks that a control row is one line, not that its end stays reachable.
+- **Status:** OPEN: the layout at narrow widths (a row that scrolls, an overflow menu, or two lines) is the user's choice
+  (UD233); not changed.
+
+### M675 — Terminal: the live badge covered the chart legend (intraday at 1440 px, every timeframe at 1152 px) (found 2026-12-14; fixed on the branch in `e2d1d861`, not deployed, tested by its author only)
+
+- **Symptom:** `live_interact.mjs` on a replayed real feed (2026-12-14 09:24-09:28 WIB, BBRI and IHSG): on 5M the note
+  "5M history from 04 Nov 2026 · Live · 10 min delay · updated …" ran over the legend's "No broker data yet (through Fri
+  11 Dec)"; at 1152 px the badge met the legend on every timeframe (screenshots in the scratchpad).
+- **Verified cause:** the note sits top right of the plot on one line (`white-space:nowrap`, `terminal.css` `.tf-note`);
+  the live badge (EXEC-IDX-REDIS-PILOT 1.5) made it long enough to run left into the legend, whose length changes with its
+  text and the plot's width.
+- **Class:** any note drawn over a chart beside text of changing length (the legend, a hover chip).
+- **Solution (`e2d1d861`):** the intraday note with the badge is two right-aligned lines (its text unchanged, "head · badge"),
+  and the note moves under the legend whenever their drawn text would meet, measured on each paint and on a resize
+  (`liveBar.ts` `placeNote`). Checked: `live_interact.mjs` PASS at 1440 and 1152 px (its new note-against-legend check on
+  every timeframe), `live_check.mjs` PASS, `look_check11.mjs` PASS, vitest 1,359.
+- **Status:** fixed on the branch, not deployed (a push of `main` deploys the beta: the user's confirmation).
+
 ### M674 — CI red on `main` `31e12954` (look-ahead gate, screener-worker job): the Screener guide's line pointers after this session's merge of `main` (found 2026-12-14; fixed in `6d96dcad`, on `main` and the beta since 2026-12-14 (`d8c8e0cf`), tested by its author only)
 
 - **Symptom:** after the push of `main` `4b3f1fa7` → `31e12954` (the beta deploy of EXEC-IDX-REDIS-PILOT tahap 1) the
