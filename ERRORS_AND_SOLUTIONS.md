@@ -8980,6 +8980,71 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M707 — The Terminal look check stops at the Indicators window on the lab build (found 2026-12-14 while checking UD251; open, not caused by `f042f750`)
+
+- **Symptom:** `look_check11.mjs` with `TERMINAL_BUILD` set to `static/terminal-app-lab` times out at its first step,
+  waiting for `#indMenu`; on the public build it passes.
+- **Root cause (SUSPECTED, not verified):** on the lab build a click on Indicators opens no `#indMenu` on serve.mjs's
+  stand-in (a probe: the button is there and takes the click, no element `#indMenu` after it). VERIFIED that it is older
+  than `f042f750`: the lab build of `9bb54164` (before the change) does the same in the same probe.
+- **Class:** a look check written for the public build that the lab build no longer meets, so the lab's Terminal look is
+  measured only by `multichart_check.mjs`.
+- **Solution:** none yet. To find: what the lab build opens for Indicators (the multi-chart's window of the selected chart,
+  or a lab menu), then make the check follow it.
+- **Status:** open; the next change of the Terminal's look on the lab reads it (EXEC-TERMINAL-MULTICHART, register).
+- **Lesson for new data:** none.
+
+### M706 — Tables: a second sort column did not move the table (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user: "Misalkan saya ada sort satu kolom. Kemudian saya sort lagi another kolom. Tidak bergerak
+  tabelnya", on every page with sortable headers.
+- **Root cause (VERIFIED in the code):** the shared rule (`shared/table-sort.ts`, T9 "multiple") appended the second column
+  as a tie-break: rows were compared by the first key and the second was read only when the first was exactly equal.
+  Columns of rupiah amounts and percentages almost never tie, so the second key never decided anything; only its mark
+  ("▼2") and the note changed. The same in the pages with their own comparison (Leaderboard, Sector, Radar, Screener,
+  Corporate Actions).
+- **Class:** a multi-key order whose later keys act only on ties, used on columns of continuous figures.
+- **Solution (UD250 "Coba opsi A dulu"):** with two keys or more the rows go by the sum of their ranks in each key's column
+  (`orderRows`, `cmpValue`, `sortRows`); every sortable table of the nine pages uses it; the note says "Ranked by A ↓ + B ↓".
+  One key: as before.
+- **Checks:** `terminal/tests/data/table_sort.test.ts` (the user's case: a first column without ties, the second moves the
+  rows; equal values share a rank; a missing value ranks last); the pages' unit tests; browser steps: Terminal broker
+  window (`look_check11.mjs`: the rows move when Broker is added), Corporate Actions C1-C4 (the rows move), Leaderboard
+  S1/U4/W3, Broker P&L T1/U2/LU4/IV2/UC1, Sector RB-2. The Radar's browser steps could not run here (their saved data is
+  outside Git); Screener, Watchlist and Backtest have no browser sort step.
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M706`.
+- **Lesson for new data:** none.
+
+### M705 — Multi-chart Terminal: the "Main" badge's white letters glowed (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with a screenshot: "warna teks putihnya terang malah aneh. Harusnya just white right?"
+- **Root cause (VERIFIED in the code):** the legend line has a white halo so its words read over the candles
+  (`terminal.css` `.flow-tip` `text-shadow`); the badge (`coordinator.ts` `labels`) inherited it, white around white
+  letters on black.
+- **Class:** an inverted mark (light text on a dark box) inside text that carries a halo for the light background.
+- **Solution:** the badge sets `text-shadow:none` (the legend's switch already did).
+- **Checks:** `multichart_check.mjs` (the badge's text shadow is none).
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M705`.
+- **Lesson for new data:** none.
+
+### M704 — Multi-chart Terminal: four Session lines switches, two of them on the toolbar (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with chart 1 on 4H and chart 2 on 15M: "Session line toggle bar ada 4 sekarang", two on the
+  toolbar (one off, one on) and one in each legend line; and the switch of the 4H chart "doesn't seem to work".
+- **Root cause (VERIFIED in the code):** (1) with chart 2 selected the grid hid chart 1's toolbar switch with the `hidden`
+  attribute, but `.pill-toggle{display:inline-flex}` (`terminal.css`) beats `hidden`, so both showed (M702's fix,
+  `7f41db98`). (2) On 4H a trading day is about two candles, and session lines closer than 24 px are not drawn
+  (`chart.ts` `SESSION_GAP_PX`) so they do not hide the candles: unzoomed, the switch changed nothing visible.
+- **Class:** an element hidden by an attribute its own class overrides; a control shown where its effect cannot be seen.
+- **Solution (UD251, the user's decisions "benar" and "Opsi A — saklar tidak ditampilkan di 4H"):** no switch on the
+  toolbar at all; each chart on 5M, 15M or 1H has its own in its legend line right after the date, with one chart or
+  several; none on 4H, D, W, M.
+- **Checks:** `multichart_check.mjs` (none on the toolbar; chart 1 and 2 after the date; chart 2's switches chart 2 only;
+  it stays within 0.5 px while the figures change; none on 4H; one chart: in its legend), `look_check11.mjs` (15M: after
+  the date, knob centred, none on D, none on the toolbar), `tests/data/legend_session_switch.test.ts`.
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M704`.
+- **Lesson for new data:** none.
+
 ### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)
 
 - **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang
