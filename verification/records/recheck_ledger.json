@@ -22454,6 +22454,31 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI dan kerangka EDGE (dialog dan menu)",
+   "key": "errors/M611",
+   "finding_id": "M611",
+   "title": "The shell lock box did not close on Escape typed while the focus was still in the Terminal frame (flaky visitor test)",
+   "finding": "ERRORS M611 symptom: tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window failed five times on main (a1cc0a69, 6c01b79f, c2ef53be, 31e12954, f31f9da9): after Escape, get_by_role('dialog') stayed attached 10 s (24 polls on div.dialog.locked-dialog, :74).",
+   "errors": [
+    "M611"
+   ],
+   "fix_commits": [
+    "88a76591"
+   ],
+   "fix_note": "apps/edge-bff/static/edge-app.js onAllDocuments; DialogShell, PagesMenu, the account menu and the popover listen on every same-origin frame document",
+   "author_test": "probe: focus still in the frame in 5 of 30 opens when the box showed, Escape there left it open; new test fails without the change; the visitor file 4 passed and 20 of 20 runs without reruns; shell browser tests 99 + 22 passed; 113 shell tests",
+   "recheck_action": "On the beta as a visitor: open the Terminal, click a lock (Broker data, Events) and press Escape at once: the box closes; Tab while the box is open keeps the focus in it; open the pages menu or the account menu and click inside a page frame: it closes; read the next completed Backend tests runs on main: the visitor test passes without reruns.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M611"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
    "execution": "EXEC-MULTI-TIMEFRAME",
    "runs_on": "beta",
    "status": "waiting",

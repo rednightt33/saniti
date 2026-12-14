@@ -11326,7 +11326,7 @@ in its staleness check.
 - **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
   is drawn again when the theme changes.
 
-### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; open: flaky, cause not found)
+### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** CI on `main` at `a1cc0a69`, job edge-bff: `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
   failed with `Locator.wait_for: Timeout 10000ms exceeded` after two automatic reruns (1 failed, 1,342 passed); the same
@@ -11334,7 +11334,7 @@ in its staleness check.
 - **Root cause (suspected, not verified):** a timing-dependent browser test. The commit range `d12e35db..a1cc0a69` changed
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
-- **Status:** OPEN (flaky). Owner: the next session touching the Terminal visitor tests; trigger: its next red.
+- **Status:** fixed in `88a76591` on the session branch, not deployed (2026-12-14); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
 - **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
   tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
   timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's
@@ -11362,6 +11362,26 @@ in its staleness check.
   tests") and on the session branch (run 49270015452): the same test failed after its two automatic reruns, the same wait
   (`get_by_role("dialog")` still attached after Escape, 24 polls on `div.dialog.locked-dialog`, `:74`); the commit changed
   only records. UD208 (investigate now or keep deferring) is still open.
+- **Investigated 2026-12-14 (the user: "Selidiki", UD208 A). Root cause (VERIFIED by a probe on the built page and a
+  test that fails without the fix):** the lock box is the shell's `DialogShell` (`static/edge-app.js`), opened from a
+  click inside the Terminal's frame; it listened for Escape on the top document only and moves the focus into itself one
+  frame later (`requestAnimationFrame`). A probe opened the box 30 times and read the focus the moment the box showed
+  (when the test presses Escape): still in the frame (`IFRAME`) 5 times, in the box 25 times; with the focus put back
+  into the frame, Escape left the box open (it closed once the focus was in the box). That is the failure CI saw: after
+  Escape the dialog stayed attached for 10 s. CI's flake itself did not reproduce locally (20 runs plain and 15 with every
+  CPU busy passed), as expected of a race of one frame.
+- **Class:** every shell overlay that can be open while the focus or the pointer is in a page: all EDGE pages run in
+  same-origin frames (and the multi-chart's chart frames inside the Terminal's), so a key or click there never reaches the
+  top document. The shell's dialog (lock and upgrade boxes), the pages menu, the account menu and the popover closed on
+  Escape or an outside click heard on the top document only. Not covered: the Monitor's own panels and the text-selection
+  menu (the Monitor page is not in a frame).
+- **Solution:** `onAllDocuments(type, handler)` in the shell listens on the top document and every same-origin frame
+  document, nested ones too, and again on a frame that loads a new document while the overlay is open. `DialogShell`
+  hears Escape from any of them and Tab typed in a frame brings the focus into the box; the pages menu, the account menu
+  and the popover hear Escape and outside clicks from the frames. New test
+  `test_the_lock_box_closes_on_escape_and_keeps_tab_while_the_focus_is_in_the_terminal_frame` (fails without the change).
+  Checked: the visitor file 4 passed and 20 of 20 runs of the original and the new test without reruns; the shell's
+  browser tests 99 + 22 passed (Radar and admin built); 113 shell tests passed.
 
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
@@ -14798,6 +14818,13 @@ in its staleness check.
 - **Status:** the composer test's cause FIXED and deployed on dev 2026-11-20 (edge-bff `b11278c3`); the marks test's
   race FIXED in the test; the other tests' causes OPEN; the TEMPORARY rerun stays until they are found.
 - **Lesson:** a browser test needs a run on the slowest machine it is held to before it gates a deploy.
+- **Recurred 2026-12-14:** CI on `main` at `01c011ad` (run 49279339809, job 151617766241, edge-bff "Backend tests", 1
+  failed, 1,506 passed): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]` after its two
+  reruns ("Add bookmark" not visible in 5 s after Enter on "Remove bookmark" in the phone history). Suspected, not
+  verified: the history panel moves the focus to its first control one frame after it opens (`edge-app.js` "panel-focus",
+  `requestAnimationFrame`), which can land after the test focused "Remove bookmark", so Enter acts on another control
+  (the class of M611: a focus moved a frame late). Check that would confirm it: read `document.activeElement` just before
+  the Enter over repeated runs, or delay that frame on purpose.
 
 ### M509 — CI: edge-bff's suite never ran in GitHub after the fix round, because the runner's OS moved past the pinned Playwright (2026-11-19/20; FIXED in CI, verified by the next run)
 
