@@ -63,6 +63,13 @@ test('the mirror: a bearish tight flag breaks down by the same rules', () => {
   assert.equal(p.dir, -1); assert.equal(p.times.confirmed, up.times.confirmed);
   for(const k of ['breakout', 'target', 'invalidation'] as const) assert.ok(Math.abs((p.levels[k] as number) - (260 - (up.levels[k] as number))) < 1e-9, k);
   assert.ok(p.lines.find(l => l.role === 'lower')!.slope > 0, 'on the real chart the line is the lower one and rises');
+  /* the phase profile is seen from the pole's side: +DI and -DI change places, the signed series change sign (the
+     series a mirror K - price leaves symmetric; ROC, ATR% and the Bollinger width divide by the price and are not) */
+  for(const name of ['di_plus', 'di_minus', 'ema_slope', 'rsi', 'smi', 'macd_hist']) for(const ph of ['pole', 'flag', 'breakout']){
+    const k = `${name}_${ph}_change`, x = p.fingerprint[k] as number, y = up.fingerprint[k] as number;
+    assert.ok(Number.isFinite(x) && Math.abs(x - y) < 1e-6, `${k}: ${x} against ${y}`);
+  }
+  assert.ok((up.fingerprint.di_plus_pole_change as number) > 0 && (up.fingerprint.rsi_pole_change as number) > 0 && (up.fingerprint.rsi_flag_change as number) < 0 && (up.fingerprint.rsi_breakout_change as number) > 0);
 });
 
 test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {

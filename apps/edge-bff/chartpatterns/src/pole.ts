@@ -30,6 +30,33 @@ export function findPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { r
     check('pole_atr', P / a, '>=', config.minPoleAtr), check('pole_bars', poleBars, '<=', config.maxPoleBars), check('pole_efficiency', eff, '>=', config.minPoleEff)] };
 }
 
+/** How each indicator moves through the three phases of a pole pattern (the user 2026-12-14, a table of what a textbook
+    flag is expected to show: ADX, +DI, -DI, EMA slope, ROC, RSI, SMI, MACD histogram, BB width, ATR%, relative volume
+    rising in the pole, easing in the flag, rising again at the breakout). Per series three changes: over the pole
+    (pole end - pole start), over the consolidation (its last bar before the breakout - pole end) and on the breakout
+    bar (that bar - the bar before; null before a breakout). Seen from the pole's side: for a bearish pattern +DI and
+    -DI change places and the signed series change sign. Recorded, gating nothing; bars up to `ref` only. */
+export const PHASE_SERIES: Record<string, (f: Feats, d: 1 | -1, x: number, atrRef: number) => number | null> = {
+  adx: (f, _d, x) => num(f.adx[x]), adx7: (f, _d, x) => num(f.adx7[x]),
+  di_plus: (f, d, x) => num((d === 1 ? f.plusDi : f.minusDi)[x]), di_minus: (f, d, x) => num((d === 1 ? f.minusDi : f.plusDi)[x]),
+  ema_slope: (f, d, x, a) => { const p = num(f.ema20[x]), q = x >= 3 ? num(f.ema20[x - 3]) : null; return p !== null && q !== null ? d * (p - q) / 3 / a : null },
+  roc: (f, d, x) => { const w = num(f.roc[x]); return w === null ? null : d * w },
+  rsi: (f, d, x) => viewRsi(f, d, x),
+  smi: (f, d, x) => { const w = num(f.tsi[x]); return w === null ? null : d * w },
+  macd_hist: (f, d, x, a) => { const w = num(f.macdH[x]); return w === null ? null : d * w / a },
+  bb_width: (f, _d, x) => num(f.bw[x]), atr_pct: (f, _d, x) => num(f.natr[x]), rvol: (f, _d, x) => num(f.rvol[x]),
+};
+export function phaseChanges(c: Cand, f: Feats, ref: number, l0: Point, h1: Point): Record<string, number | null> {
+  const confirmed = c.confirmedAt !== null, end = confirmed ? ref - 1 : ref, out: Record<string, number | null> = {};
+  for(const [name, g] of Object.entries(PHASE_SERIES)){
+    const at = (x: number) => g(f, c.d, x, c.data.atrRef), a = at(l0.x), b = at(h1.x), e = end > h1.x ? at(end) : null, r = confirmed ? at(ref) : null;
+    out[`${name}_pole_change`] = a !== null && b !== null ? b - a : null;
+    out[`${name}_flag_change`] = b !== null && e !== null ? e - b : null;
+    out[`${name}_breakout_change`] = e !== null && r !== null ? r - e : null;
+  }
+  return out;
+}
+
 /** The figures of a pole and of what follows it up to `ref` (the breakout bar, or the last bar read): the pole itself,
     how far the consolidation stands against it, and the indicators around both. `low` is the consolidation's lowest
     low so far. Each reads bars up to `ref` only; recorded, gating nothing. */
@@ -84,5 +111,6 @@ export function poleFingerprint(c: Cand, v: View, f: Feats, ref: number, l0: Poi
     adx7_pole_end: num(f.adx7[h1.x]), adx7_rise_over_pole: num(f.adx7[h1.x]) !== null && num(f.adx7[l0.x]) !== null ? (f.adx7[h1.x] as number) - (f.adx7[l0.x] as number) : null,
     position_52w: position52w(f, d, v.cl[ref], ref),
     last_low_age: c.x4 >= 0 ? ref - c.x4 : null, last_low_stood: c.x4 >= 0 ? (ref - c.x4 >= c.scale ? 1 : 0) : null,
+    ...phaseChanges(c, f, ref, l0, h1),
   };
 }

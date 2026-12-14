@@ -22607,6 +22607,26 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     tidak ada ambang yang dipilih darinya; hitungan di atas dari `replay.ts` (set latihan saja).
   - Pennant: bersama putaran perbaikan flag saluran (batasnya = ambang kesejajaran yang menunggu galeri).
   - Daftar cek: `feature/chart-patterns-tight-flag` (`to_check`).
+- **Profil indikator per fase (user 2026-12-14, dua tangkapan layar tabel "Perubahan indikator antar-fase, profil
+  konseptual" dari ChatGPT: ADX, +DI, -DI, EMA slope, ROC, RSI, SMI, MACD histogram, BB Width, ATR%, Relative Volume di
+  fase Pole, Flag, Breakout; "ATR percentage dll juga liat SS").** Direkam mesin untuk flag saluran dan flag ketat
+  (`pole.ts` `PHASE_SERIES`, `phaseChanges`: per seri tiga perubahan, selama tiang, selama flag, di bar breakout; dilihat
+  dari sisi tiang, jadi untuk bearish +DI dan -DI bertukar dan seri bertanda dibalik; tanpa menjadi gerbang). SMI dibaca
+  dengan TSI registry (rumus di balik "SMI Ergodic"); EMA slope = kemiringan EMA 20 per bar dalam ATR.
+  `verification/chart_patterns/fingerprint_phases.py` (set latihan, profil longgar; 996 flag saluran, 6.004 flag ketat):
+  - Arah sesuai tabel, flag saluran (tiang | flag | breakout): +DI 99 | 97 | 78%; -DI 100 | 79 | 95%; EMA slope 99 | 95 |
+    88%; ROC 98 | 95 | 81%; RSI 100 | 95 | 97%; SMI 98 | 68 | 84%; MACD hist 95 | 95 | 92%; ADX 14 57 | 81 | 43% (ADX 7: 63 | 91 |
+    54%); BB width 71 | 87 | 39%; ATR% 61 | 80 | 56%; RVOL 50 | 72 | 68%. Flag ketat lebih lemah di fase flag dan breakout
+    (koreksinya median 3 bar): mis. SMI 96 | 45 | 68%, BB width 64 | 53 | 47%, ADX 14 53 | 58 | 39%.
+  - Jadi: indikator arah/momentum mengikuti tabel hampir selalu (karena memang turunan harga: tiang naik = RSI naik);
+    indikator volatilitas, volume dan ADX hanya 50-70% di tiang, dan "melebar/menguat lagi di bar breakout" lebih sering
+    salah daripada benar untuk BB width dan ADX (satu bar terlalu pendek).
+  - Mengikuti profil tidak menandai flag yang berhasil: skor profil (33 sel) sepertiga tertinggi, flag saluran: selisih
+    berhasil - p0 = -5 poin (-1 / -9 per periode) lawan sepertiga terendah -1; flag ketat 0 ± 1 di semua kelompok. Per
+    indikator tidak ada yang sepakat di dua periode pada ukuran target; pada gerak 20 hari, hanya "ATR% mengikuti profil"
+    yang positif di kedua periode di kedua tipe (ketat +0,46 / +0,28 lawan +0,19 / -0,07; saluran +0,29 / +0,15 lawan +0,43 /
+    -0,31): satu dari sekitar 24 perbandingan, dicatat untuk diuji ulang, bukan temuan.
+  - Flag ketat keseluruhan (longgar): target tercapai 21% lawan p0 21%; gerak 20 hari +0,25 / +0,01 ATR.
 - **Studi sidik jari flag (2026-12-14; user: "Bagaimana behavior atau fingerprint indikator-indikator ketika tiang
   tersebut terjadi? Apakah apa kita bisa menemukan cluster flag yang berhasil dan yang tidak berdasarkan
   indikator-indikator yang tadi sudah kita sepakati?").** `verification/chart_patterns/fingerprint_study.ts` (data per

@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-ap = argparse.ArgumentParser(); ap.add_argument('--profile', default='flag-v0-loose-uncalibrated'); a = ap.parse_args()
-rows = json.loads((HERE / 'out' / 'fingerprint_study' / f'flags-{a.profile}.json').read_text())['rows']
+ap = argparse.ArgumentParser(); ap.add_argument('--profile', default='flag-v0-loose-uncalibrated'); ap.add_argument('--family', default='flag', choices=['flag', 'tight_flag']); a = ap.parse_args()
+rows = [r for r in json.loads((HERE / 'out' / 'fingerprint_study' / f'flags-{a.profile}.json').read_text())['rows'] if r['family'] == a.family]
 lab = [r for r in rows if r['stage'] in ('reached', 'failed') and r['p0'] is not None]
 y = np.array([r['stage'] == 'reached' for r in lab], float); p0 = np.array([r['p0'] for r in lab]); early = np.array([r['date'] < '2022-01-01' for r in lab])
 g = lambda k, src=lab: np.array([np.nan if r['fp'].get(k) is None else r['fp'][k] for r in src], float)

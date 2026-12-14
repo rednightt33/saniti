@@ -29,10 +29,11 @@ HERE = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser()
 ap.add_argument('--profile', default='flag-v0-loose-uncalibrated')
 ap.add_argument('--html', default='')
+ap.add_argument('--family', default='flag', choices=['flag', 'tight_flag'])
 args = ap.parse_args()
 doc = json.loads((HERE / 'out' / 'fingerprint_study' / f'flags-{args.profile}.json').read_text())
 assert doc['set'] == 'train'
-rows = doc['rows']
+rows = [r for r in doc['rows'] if r['family'] == args.family]
 SPLIT = '2022-01-01'
 
 # ---------------------------------------------------------------- data
