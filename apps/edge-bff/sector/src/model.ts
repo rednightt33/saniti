@@ -550,23 +550,33 @@ export function closesOn(f: StocksFile, dates: string[], t: string): N[] {
     always shows (on its right), another with no free place is left out */
 export interface LabelIn { x: number; y: number; r: number; text: string; strong: boolean; w: number }
 export interface LabelOut { i: number; x: number; y: number }
-export function placeLabels(items: LabelIn[], bounds: { x0: number; y0: number; x1: number; y1: number }, fixed: { x0: number; y0: number; x1: number; y1: number }[] = []): LabelOut[] {
+/** labels beside their points (CHART_INTERACTIONS C10): the first of eight places inside the bounds that covers no placed label,
+    no fixed box (a quadrant's name) and no point; a label with no such place is left out, the strong one (the chosen point)
+    takes the place covering fewest points instead. SECTOR-QA-20261214 (C-03, A-11): `obstacles` are every drawn point, also
+    those without a label (a label sat on an unlabelled stock's dot) */
+export function placeLabels(items: LabelIn[], bounds: { x0: number; y0: number; x1: number; y1: number }, fixed: { x0: number; y0: number; x1: number; y1: number }[] = [], obstacles: { x: number; y: number; r: number }[] = []): LabelOut[] {
   const placed: { x0: number; y0: number; x1: number; y1: number }[] = [...fixed], out: LabelOut[] = [];
-  const dots = items.map(d => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
-  const hit = (b: typeof placed[0], list: typeof placed) => list.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+  const box = (d: { x: number; y: number; r: number }) => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r });
+  const dots = items.map(box), obs = obstacles.map(box);
+  const ov = (b: typeof placed[0], o: typeof placed[0]) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0;
+  const hit = (b: typeof placed[0], list: typeof placed) => list.some(o => ov(b, o));
   items.map((d, i) => ({ d, i })).sort((a, b) => Number(b.d.strong) - Number(a.d.strong) || b.d.r - a.d.r).forEach(({ d, i }) => {
     const w = d.w, h = 13, g = d.r + 4;
     const cand: [number, number][] = [[g, -h / 2], [-g - w, -h / 2], [-w / 2, -g - h], [-w / 2, g], [g * 0.7, -g * 0.7 - h], [g * 0.7, g * 0.7], [-g * 0.7 - w, -g * 0.7 - h], [-g * 0.7 - w, g * 0.7]];
-    const others = dots.filter((_, j) => j !== i);
-    let box = null as typeof placed[0] | null;
+    // the other points: the labelled ones and every drawn point (its own excluded by its place)
+    const others = [...dots.filter((_, j) => j !== i), ...obs.filter(o => Math.abs((o.x0 + o.x1) / 2 - d.x) > 0.5 || Math.abs((o.y0 + o.y1) / 2 - d.y) > 0.5)];
+    let pick = null as typeof placed[0] | null, fall = null as typeof placed[0] | null, fallN = Infinity;
     for (const [dx, dy] of cand) {
       const b = { x0: d.x + dx, y0: d.y + dy, x1: d.x + dx + w, y1: d.y + dy + h };
       if (b.x0 < bounds.x0 || b.x1 > bounds.x1 || b.y0 < bounds.y0 || b.y1 > bounds.y1) continue;
-      if (!hit(b, placed) && !hit(b, others)) { box = b; break }
+      if (hit(b, placed)) continue;
+      const n = others.filter(o => ov(b, o)).length;
+      if (!n) { pick = b; break }
+      if (n < fallN) { fallN = n; fall = b }
     }
-    if (!box && d.strong) box = { x0: d.x + g, y0: d.y - h / 2, x1: d.x + g + w, y1: d.y + h / 2 };
-    if (!box) return;
-    placed.push(box); out.push({ i, x: box.x0, y: box.y0 + 10 });
+    if (!pick && d.strong) pick = fall || { x0: d.x + g, y0: d.y - h / 2, x1: d.x + g + w, y1: d.y + h / 2 };
+    if (!pick) return;
+    placed.push(pick); out.push({ i, x: pick.x0, y: pick.y0 + 10 });
   });
   return out;
 }

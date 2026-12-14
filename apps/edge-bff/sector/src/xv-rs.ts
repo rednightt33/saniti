@@ -12,7 +12,7 @@ import { allStocks, calc, shown } from './ctx.ts';
 import { compare, relSpan, weeks } from './cards/rs.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, choose, closesAll, colOf, customOpt, legend, lineChart, PC, railWire, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XSeries, type XV } from './xv.ts';
+import { addTo, basisHead, basisName, basketNote, choose, closesAll, colOf, customOpt, legend, lineChart, PC, railWire, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XSeries, type XV } from './xv.ts';
 import { startOf } from './xv-ov.ts';
 
 type N = M.N;
@@ -23,7 +23,7 @@ const chg = (v: N) => (fin(v) ? (v > 0 ? '▲ ' + v : v < 0 ? '▼ ' + -v : '—
 const tdChg = (v: N) => `<td class="${fin(v) && v !== 0 ? (v > 0 ? 'up' : 'down') : ''}">${chg(v)}</td>`;
 /** the legend's click: a compared sector's × removes it, a toggle flips its flag */
 function lgClick(x: XV, on: (id: string) => boolean) {
-  x.el.lg.onclick = e => { const b = (e.target as Element).closest('[data-lg]') as HTMLElement | null; if (b && on(b.dataset.lg as string)) x.draw() };
+  x.lgClick = on;
 }
 const secCol = (D: M.Data, st: { sel: string; extra: string[] }, w = 120) => ({ k: 'n', label: 'Sector', w, l: true, txt: true, html: (r: any) => tdText(`${sw(r.n === D.market ? null : colOf(st, r.n), r.n === D.market)}${esc(D.short(r.n))}`) });
 const stkSec = (D: M.Data, st: { sel: string; extra: string[] }) => ({ k: 'sec', label: 'Sector', w: 96, l: true, txt: true, html: (r: any) => tdText(`${sw(colOf(st, r.sec))}${esc(D.short(r.sec))}`) });
@@ -51,7 +51,7 @@ export const raWin: XDef = { mode: 'chart', open(x) {
     x.el.lt.textContent = 'Sectors over the window'; x.el.ls.textContent = `${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)} · ${W.xv.ctrlAdds}`;
     table(x, x.el.lb, { id: 'ra-l', key: r => r.n, def: { k: 'v', dir: -1 }, note: x.el.ln,
       cols: [{ k: 'rk', label: '#', w: 36, html: r => tdNum(r.rk || null, q => String(q), false) }, secCol(D, st, 122),
-        { k: 'v', label: () => (rel ? W.vs(D.market) : 'Return'), name: 'Value', w: 170, html: r => bar(r.v) },
+        { k: 'v', label: () => (rel ? W.vs(D.market) : 'Return'), name: rel ? W.vs(D.market) : 'Return', w: 170, html: r => bar(r.v) },
         { k: 'up', label: 'Stocks<br>up', name: 'Stocks up', w: 66, html: r => `<td>${r.up == null ? (r.n === D.market ? '—' : all.state === 'loading' ? '…' : '—') : `${r.up} of ${r.sn}`}</td>` }],
       rows: () => secRows, foot: () => [{ n: D.market, rk: 0, v: val(D.IH), up: null, sn: null }],
       on: r => r.n === st.sel, onRow: (n, e) => { if (n === D.market) return; (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); x.draw() },
@@ -59,7 +59,7 @@ export const raWin: XDef = { mode: 'chart', open(x) {
     const chosen = [st.sel, ...st.extra], S2 = stocksOf(x, chosen), pickC = st.pick ? S2.list.find(s => s.t === st.pick)?.c : null;
     x.el.cht.textContent = 'Path over the window'; x.el.chs.textContent = `${rel ? `return − ${D.market}` : 'return'} since ${dl(D, st.a)}`;
     legend(x, [{ id: 'sel', t: D.short(st.sel) }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), ...(st.pick ? [{ id: 'p', t: st.pick, c: PC[0], rm: true }] : []), ...(rel ? [] : [{ id: 'ih', t: D.market, dash: true }]), { id: 'other', t: 'Other sectors', c: 'var(--sx-dim)', on: !st.hideOther }]);
-    lineChart(x, x.el.cv, { id: 'xv-ra', key: `${st.c ? 'C' : st.n}|${st.base}`, dates: D.dates, lo: lo(), hi: hi(), rebase: true, bench: rel ? D.IH : null, fmt: v => M.axPct(v),
+    lineChart(x, x.el.cv, { id: 'xv-ra', key: `${st.c ? 'C' : st.n}|${st.base}`, dates: D.dates, lo: lo(), hi: hi(), rebase: true, bench: rel ? D.IH : null, fmt: v => (rel ? M.pp(v, 1) : M.axPct(v)),
       series: () => { const out: XSeries[] = [];
         if (!st.hideOther) D.names.filter(n => !chosen.includes(n)).forEach(n => out.push({ n, label: D.short(n), a: D.sec(n), kind: n === st.peekS ? 'peek' : 'other', lg: 'other' }));
         if (!rel) out.push({ n: D.market, a: D.IH, kind: 'ih', lg: 'ih' });
@@ -71,7 +71,8 @@ export const raWin: XDef = { mode: 'chart', open(x) {
     const sr = Object.fromEntries(chosen.map(n => [n, M.retAt(D.sec(n), st.a, st.b)]));
     const bk = Object.fromEntries(Object.entries(S2.files).map(([n, f]) => [n, M.basket(f, D.dates, st.a, st.b, t => D.members(n).find(r => r.t === t)?.w ?? null)]));
     const rows = S2.list.map(s => { const r = M.retAt(s.c, st.a, st.b), q = bk[s.sec]?.rows.get(s.t); return { ...s, r, ex: M.minus(r, ihR), vs: M.minus(r, sr[s.sec]), s: q ? q.s : null, ct: q ? q.c : null } });
-    x.el.tbt.textContent = `Stocks in ${chosen.map(n => D.short(n)).join(' + ')}`; x.el.tbs.textContent = S2.note || `${rows.length} · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`;
+    x.el.tbt.textContent = `Stocks in ${chosen.join(' + ')}`;
+    x.el.tbs.textContent = S2.note || [`${rows.length} · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`, basketNote(D, chosen.map(n => ({ n, bk: bk[n] ?? null, ix: sr[n] })))].filter(Boolean).join(' · ');
     table(x, x.el.tw, { id: 'ra-r', key: r => r.t, def: { k: 'ct', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || W.win.noRows,
       cols: [{ k: 't', label: 'Ticker · name', w: 160, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, stkSec(D, st), { k: 'ind', label: 'Industry', w: 110, l: true, txt: true, html: r => tdText(esc(r.ind)) },
         { k: 'r', label: 'Return<br>in view', name: 'Return', w: 72, html: r => tdNum(r.r, pctS) }, { k: 'ex', label: W.vs(D.market), w: 72, html: r => tdNum(r.ex, ppS) },
@@ -136,7 +137,7 @@ export const rwWin: XDef = { mode: 'table', open(x) {
   railWire(x, (k, v) => { if (k === 'w') { st.wc = v === 'C'; if (!st.wc) st.w = +v; st.week = null; x.fitted = false } else st.base = v; x.draw() });
   return () => {
     const rel = st.base === 'rel', K = st.wc && cr ? cw.K : M.weekEnds(D.E, st.w), wv = (a: N[], e: number): N => { const r = M.ret(a, e, 5); return rel ? M.minus(r, M.ret(D.IH, e, 5)) : r };
-    const fmt = (v: number) => (rel ? M.ppx(v, 1) : M.pct(v, 1)), wl = (e: number) => esc(dl(D, e)).replace(' ', '<br>');
+    const fmt = (v: number) => (rel ? M.ppx(v, 1) : M.pct(v, 1)), wl = (e: number) => esc(dl(D, e)).replace(/[ \u00a0]/, '<br>');
     x.el.rail.innerHTML = seg('w', 'Weeks', [['4', '4'], ['8', '8'], ['12', '12'], ...customOpt(cr)], st.wc ? 'C' : String(st.w)) + seg('base', W.xv.show, [['rel', `${W.vs(D.market)} (pp)`], ['abs', 'Return %']], st.base);
     x.win.setTitle(W.rsW.title, `Sectors and their stocks week by week · ${M.dateIn(D.dates[D.E], D.ref)}`);
     const avg = (v: N[]) => { const q = v.filter(fin); return q.length ? q.reduce((s, y) => s + y, 0) / q.length : null };
@@ -197,7 +198,7 @@ export const rdWin: XDef = { mode: 'table', open(x) {
         { k: 'r', label: () => `Return<br>${st.p}`, name: 'Return', w: 70, html: r => tdNum(r.r, pctS) }, { k: 'ex', label: W.vs(D.market), w: 72, html: r => tdNum(r.ex, ppS) },
         { k: 'vs', label: 'vs sector', w: 72, html: r => tdNum(r.vs, ppS) }, { k: 'rs', label: 'RS<br>rating', name: 'RS rating', w: 58, html: r => `<td>${fin(r.rs) ? `<b class="xv-rs">${r.rs}</b>` : '—'}</td>` },
         { k: 's', label: 'Weight in<br>sector', name: 'Weight', w: 72, html: r => tdNum(r.s, q => q.toFixed(1) + '%', false) },
-        { k: 'val', label: 'Value<br>20D avg', name: 'Value 20D avg', w: 84, html: r => tdNum(r.val, q => M.weightText(D.weightBasis, q), false) }],
+        { k: 'val', label: basisHead(D), name: basisName(D), w: 84, html: r => tdNum(r.val, q => M.weightText(D.weightBasis, q), false) }],
       rows: () => rows, on: r => r.t === st.pick, onRow: t => { st.pick = st.pick === t ? null : t; x.draw() } });
   };
 } };
@@ -240,7 +241,8 @@ export const rlWin: XDef = { mode: 'chart', open(x) {
       click: s => { if (list.some(q => q.t === s.n)) { st.pick = st.pick === s.n ? null : s.n; x.draw(); rt?.reveal(s.n) } } });
     const bk = S2.files[st.sel] ? M.basket(S2.files[st.sel], D.dates, st.a, st.b, t => D.members(st.sel).find(r => r.t === t)?.w ?? null) : null, sr = M.retAt(D.sec(st.sel), st.a, st.b);
     const rows = list.map(s => { const r = rv(s.c); return { ...s, r, vs: M.minus(r, sr), ex: M.minus(r, ihR), dd: M.maxDrawdown(s.c, st.a, st.b), s: bk?.rows.get(s.t)?.s ?? null } });
-    x.el.tbt.textContent = `Stocks in ${st.sel}`; x.el.tbs.textContent = S2.note || `${rows.length} · ${st.show === 'top' ? 'the 10 largest by weight' : 'all'} · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`;
+    x.el.tbt.textContent = `Stocks in ${st.sel}`;
+    x.el.tbs.textContent = S2.note || [`${rows.length} · ${st.show === 'top' ? 'the 10 largest by weight' : 'all'} · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`, basketNote(D, [{ n: st.sel, bk, ix: sr }])].filter(Boolean).join(' · ');
     const rt = table(x, x.el.tw, { id: 'rl-r', key: r => r.t, def: { k: 'r', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || W.win.noRows,
       cols: [{ k: 't', label: 'Ticker · name', w: 160, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, { k: 'ind', label: 'Industry', w: 116, l: true, txt: true, html: r => tdText(esc(r.ind)) },
         { k: 'r', label: 'Return<br>in view', name: 'Return', w: 74, html: r => tdNum(r.r, pctS) }, { k: 'vs', label: 'vs sector', w: 72, html: r => tdNum(r.vs, ppS) },

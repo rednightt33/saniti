@@ -62,11 +62,16 @@ export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
   };
   const hit = (a: DOMRect | { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
     a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-  const clear = () => { g.replaceChildren(); ticks.forEach(t => (t.style.visibility = '')) };
+  /* the chips' boxes, told to a canvas drawn under the svg (shared/smooth-scatter.ts draws its tick labels itself: a label
+     under a chip is left out there, as an svg label is hidden here; SECTOR-QA-20261214 D-11) */
+  const tell = (rects: { x: number; y: number; width: number; height: number; ax: string }[]) => svg.dispatchEvent(new CustomEvent('axchips', { bubbles: true, detail: { layer: g, rects } }));
+  let told = false;
+  const clear = () => { g.replaceChildren(); ticks.forEach(t => (t.style.visibility = '')); if (told) { told = false; tell([]) } };
   return {
     hide: clear,
     show({ lines = [], chips = [] }) {
       clear();
+      const rects: { x: number; y: number; width: number; height: number; ax: string }[] = [];
       lines.forEach(([x1, y1, x2, y2]) => mk('line', { x1, y1, x2, y2, stroke: 'var(--text-3)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
       chips.forEach(c => {
         const t = mk('text', { x: c.x, y: c.y, 'text-anchor': c.a, 'font-size': 10.5, 'font-weight': 500, fill: 'var(--surface)', class: 'axc' });
@@ -80,7 +85,9 @@ export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
         const rc = { x: b.x - 4, y: c.y - 3.5 - 8, width: b.width + 8, height: 16 };
         mk('rect', { x: rc.x, y: rc.y, width: rc.width, height: rc.height, rx: 3, fill: 'var(--text)', class: 'axb' }, t);
         ticks.forEach(k => { if (k.dataset.ax !== c.ax) return; const q = k.getBBox(); if (hit(rc, { x: q.x - 2, y: q.y, width: q.width + 4, height: q.height })) k.style.visibility = 'hidden' });
+        rects.push({ ...rc, ax: c.ax });
       });
+      if (rects.length || told) { told = rects.length > 0; tell(rects) }
     },
   };
 }

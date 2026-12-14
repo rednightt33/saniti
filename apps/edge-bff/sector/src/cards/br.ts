@@ -4,12 +4,19 @@
    file's (G6, G7), and their close and volume too (G8). EMA50 and EMA200 only (decision C1). */
 import * as M from '../model.ts';
 import { allStocks, customSpan, stockReturns, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, DOT, H3, SEG, esc, escPush, heat, sortLine, sortTh, sortWire, na, onSeg, scrollCues, tipHide, tipShow } from '../ui.ts';
+import { $, $$, DOT, H3, SEG, esc, escPush, heat, sortLine, sortTh, sortWire, na, onSeg, scrollCues, tipHide, tipShow, viewText } from '../ui.ts';
 import { axHover, clampWin, dateView, dateZoom, stepDecimals, widen, winTicks, zoomSync, type AxLayer, type Chip, type DWin } from '../../../shared/chart-zoom.ts';
 import { putSvg } from '../scat.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { W } from '../words.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
+/* a press elsewhere in the card closes its menu: one listener per card, the latest drawing's (SECTOR-QA-20261214: a card keeps
+   its element across drawings, so a listener added at every drawing piled up) */
+const outside = (el: HTMLElement, fn: (e: PointerEvent) => void) => {
+  const h = el as HTMLElement & { __out?: (e: PointerEvent) => void };
+  if (!h.__out) el.addEventListener('pointerdown', e => h.__out?.(e));
+  h.__out = fn;
+};
 
 /** the tab's selection: the market (every stock) or one sector */
 export const brSel = (c: Ctx) => (c.D.names.includes(c.S.bhS) ? c.S.bhS : c.D.market);
@@ -91,7 +98,7 @@ export const brH: Card = {
       + SEG('m', W.brH.above, [[50, 'EMA50'], [200, 'EMA200']], MS) + SEG('p', W.brH.period, periodOpts(['3M', '6M', '1Y', 'C']), presetOn()), c.win ? null : 'brH')
       + `<div class="bhk"><b>${now == null ? '—' : Math.round(now) + '%'}</b><span>${esc(W.brH.head(lab, today))}${d5 == null ? '' : ` · <span class="${M.cls(d5, 1)}">${M.ppx(d5, 1)} pp</span> ${esc(W.brH.vs5)}`}</span></div><div class="bhl">${legend}</div>`
       + `<div class="bhc bz" data-chart tabindex="0" aria-label="${esc(W.brH.aria(lab))}"></div>`
-      + `<div class="lgd"><span>${esc(W.brH.foot(hi, lo, c.example))}</span>${S.bhV ? '' : rangeNote(cs?.note ?? null)}<span class="sp"></span><span data-range>${esc(`${M.rangeLabel(D.dates[v0], D.dates[v1], D.ref)}${DOT}${W.sessions(v1 - v0 + 1)}`)}</span></div>`;
+      + `<div class="lgd"><span>${esc(W.brH.foot(hi, lo, c.example))}</span>${S.bhV ? '' : rangeNote(cs?.note ?? null)}<span class="vw r" data-range>${esc(`${M.rangeLabel(D.dates[v0], D.dates[v1], D.ref)}${DOT}${W.sessions(v1 - v0 + 1)}`)}</span></div>`;
     function presetOn() { if (S.bhV) return ''; if (S.bhP === 'C') return custom ? 'C' : '6M'; return S.bhP }
     wireLegend($('.bhl', el), (h, on) => { if (on) HID.delete(h); else HID.add(h); S.bhHid = [...HID]; draw(); if (lastP) hover(...lastP); c.save?.() });
     onSeg(el, 'm', v => { S.bhM = +v as 50 | 200; S.bdS = []; c.redraw() });
@@ -123,7 +130,7 @@ export const brH: Card = {
     }));
     $$('.bmm', pop).forEach(b => (b.onclick = e => { e.preventDefault(); e.stopPropagation(); const n = b.dataset.m as string; S.bhX = [SEL, ...XS.filter(x => x !== n)]; reopen(); brSet(c, n) }));
     pop.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); ba.focus() } };
-    el.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target as Node) && !ba.contains(e.target as Node)) open(false) });
+    outside(el, e => { if (!pop.hidden && !pop.contains(e.target as Node) && !ba.contains(e.target as Node)) open(false) });
     const box = $('[data-chart]', el), rng = $('[data-range]', el);
     /* W4 (handoff v2 1C, UD113 A): the chart's window. x = the sessions shown (over the whole history, FIRST..E, at least
        MIN of them; kept as dates in S.bhV, the period buttons when it is not set), y = the breadth axis (0-100 % at full),
@@ -165,7 +172,7 @@ export const brH: Card = {
       const sv = putSvg(box, `<svg width="${Wd}" height="${H}" aria-hidden="true">${o}</svg>`);
       g = { L, R, T, B, H, X, Y, YP, ax: axHover(sv, [L, R]) };
       const sa = Math.round(z.x0), sb = Math.round(z.x1);
-      rng.textContent = `${M.rangeLabel(D.dates[sa], D.dates[sb], D.ref)}${DOT}${W.sessions(sb - sa + 1)}`;
+      viewText(rng, `${M.rangeLabel(D.dates[sa], D.dates[sb], D.ref)}${DOT}${W.sessions(sb - sa + 1)}`);
     };
     box.dataset.ownTip = '';
     const keep = (a: number, b: number) => { S.bhV = [D.dates[a], D.dates[b]] };
@@ -297,7 +304,7 @@ export const brT: Card = {
       b.onclick = e => { e.stopPropagation(); open(pop.hidden) };
       $$('input', pop).forEach(i => (i.onchange = () => { S.btX = $$<HTMLInputElement>('input:checked', pop).map(x => x.value); (c as any)._addOpen = true; c.redraw() }));
       pop.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); b.focus() } };
-      el.addEventListener('pointerdown', e => { if (!pop.hidden && !(e.target as Element).closest('.btx')) open(false) });
+      outside(el, e => { if (!pop.hidden && !(e.target as Element).closest('.btx')) open(false) });
     }
   },
   detail(c): Detail {

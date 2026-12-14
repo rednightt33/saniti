@@ -13,11 +13,11 @@ import { calc, customSpan, shown } from './ctx.ts';
 import { pair, rankBy } from './cards/pm.ts';
 import { corrHeat, esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, choose, colOf, customOpt, legend, lineChart, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XPoint, type XSeries, type XV } from './xv.ts';
+import { addTo, basketNote, choose, headW, colOf, customOpt, legend, lineChart, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XPoint, type XSeries, type XV } from './xv.ts';
 
 type N = M.N;
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const f2 = (v: number) => v.toFixed(2), pctS = (v: number) => M.pct(v, 1), ppS = (v: number) => M.pp(v, 1), pp2 = (v: number) => M.pp(v, 2);
+const f2 = (v: number) => { const r = +v.toFixed(2); return (r < 0 ? '−' : '') + Math.abs(r).toFixed(2) }, pctS = (v: number) => M.pct(v, 1), ppS = (v: number) => M.pp(v, 1), pp2 = (v: number) => M.pp(v, 2);
 const tick = (r: any) => tdTicker(r.t, r.n);
 /** the stocks of the two sides of a pair over the sessions a..b: return, against its own sector, its weight at the start and
     its share of the spread (its basket contribution, side A positive, side B negative) */
@@ -25,7 +25,9 @@ function sides(x: XV, A: string, B: string, a: number, b: number, lab: [string, 
   const D = x.D, S2 = stocksOf(x, [A, B]);
   const bk = Object.fromEntries(Object.entries(S2.files).map(([n, f]) => [n, M.basket(f, D.dates, a, b, t => D.members(n).find(r => r.t === t)?.w ?? null)]));
   const rows = S2.list.map(s => { const sg = s.sec === A ? 1 : -1, r = M.retAt(s.c, a, b), q = bk[s.sec]?.rows.get(s.t); return { ...s, side: s.sec === A ? lab[0] : lab[1], r, vs: M.minus(r, M.retAt(D.sec(s.sec), a, b)), s: q ? q.s : null, ct: q ? sg * q.c : null } });
-  return { rows, note: S2.note };
+  // the shares add up to the baskets' A − B, written beside the official indexes' (SECTOR-QA-20261214 D-04, H-02)
+  const basket = basketNote(D, [{ n: A, bk: bk[A] ?? null, ix: M.retAt(D.sec(A), a, b) }, { n: B, bk: bk[B] ?? null, ix: M.retAt(D.sec(B), a, b) }], true);
+  return { rows, note: S2.note, basket };
 }
 const sideCols = (D: M.Data, hz: () => string) => [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: tick },
   { k: 'side', label: 'Side', w: 124, l: true, txt: true, html: (r: any) => tdText(`<b class="xv-side">${esc(r.side)}</b> ${esc(D.short(r.sec))}`) },
@@ -57,16 +59,17 @@ export const pmWin: XDef = { mode: 'table', open(x) {
     x.el.lt.textContent = 'Every pair'; x.el.ls.textContent = W.xv.pairCell;
     const cap = Math.max(0, ...D.names.flatMap(r => D.names.filter(c => c !== r).map(c => Math.abs(val(r, c) ?? 0)))) || 1;
     // the card's matrix (cards/pm.ts pmM) at one cell size: a row's name, then one column per sector (its short code, the name on hover)
-    const cw = 44, nw = 104;
+    // each column as wide as its sector's code (SECTOR-QA-20261214 D-06: "NonCyc" and "Energy" were cut at 44 px)
+    const cw = Math.max(44, Math.ceil(Math.max(...D.names.map(c => headW(esc(D.abbr(c)))))) + 14), nw = 104;
     lb.innerHTML = `<table class="xv-pmx" data-chart style="width:${nw + cw * D.names.length}px"><colgroup><col style="width:${nw}px">${D.names.map(() => `<col style="width:${cw}px">`).join('')}</colgroup><thead><tr><th class="l">${st.mode === 'sp' ? 'Row − column' : 'Correlation'}</th>${D.names.map(c => `<th class="${c === st.b ? 'hb' : ''}" title="${esc(c)}">${esc(D.abbr(c))}</th>`).join('')}</tr></thead><tbody>`
       + D.names.map(r => `<tr><th class="l${r === st.a ? ' ha' : ''}" title="${esc(r)}">${esc(D.short(r))}</th>${D.names.map(c => { if (r === c) return '<td class="mc dg" style="background:var(--surface-2)"></td>'; const v = val(r, c), on = st.chosen && r === st.a && c === st.b;
         const tip = `<b>${esc(D.short(r))} / ${esc(D.short(c))}</b><br>${st.mode === 'sp' ? `Spread ${hzL} ${esc(M.pp(v))}` : `Correlation ${st.w}D ${fin(v) ? f2(v) : '—'}`}<br><span class="mut">${esc(on ? W.xv.pairBack : W.xv.pairOpen)}</span>`;
-        return `<td class="mc${on ? ' on' : ''}" data-r="${esc(r)}" data-c="${esc(c)}" data-tip="${esc(tip)}" style="${fin(v) ? (st.mode === 'sp' ? heat(v, cap, 0, 1) : corrHeat(v, 2)) : ''}">${fin(v) ? esc(st.mode === 'sp' ? M.ppx(v, Math.abs(v) >= 10 ? 0 : 1) : f2(v)) : '—'}</td>` }).join('')}</tr>`).join('')
+        return `<td class="mc${on ? ' on' : ''}" data-r="${esc(r)}" data-c="${esc(c)}" data-k="${esc(r + '|' + c)}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(D.short(r) + ' vs ' + D.short(c))}" data-tip="${esc(tip)}" style="${fin(v) ? (st.mode === 'sp' ? heat(v, cap, 0, 1) : corrHeat(v, 2)) : ''}">${fin(v) ? esc(st.mode === 'sp' ? M.ppx(v, Math.abs(v) >= 10 ? 0 : 1) : f2(v)) : '—'}</td>` }).join('')}</tr>`).join('')
       + `</tbody></table><div class="xv-lgd"><span>${esc(st.mode === 'sp' ? 'Green = the row sector ahead of the column sector' : 'Darker = moves together')} · ${st.chosen ? 'chosen' : 'automatic'} pair: <b>${esc(D.short(st.a))}</b> (row) vs <b>${esc(D.short(st.b))}</b> (column)</span></div>`;
     x.el.ln.hidden = true;
     const sd = sides(x, st.a, st.b, b0, e0, ['A', 'B']), co: Record<string, N[]> = { [st.a]: D.sec(st.b), [st.b]: D.sec(st.a) };
     const rows = sd.rows.map(r => ({ ...r, co: corrOf(r.c, co[r.sec], D.E - 60, D.E) }));
-    x.el.tbt.textContent = `${st.chosen ? '' : W.xv.autoPair}${D.short(st.a)} (A) vs ${D.short(st.b)} (B)`; x.el.tbs.textContent = sd.note || `${rows.length} stocks`; x.el.tbs.title = W.xv.shareTip;
+    x.el.tbt.textContent = `${st.chosen ? '' : W.xv.autoPair}${D.short(st.a)} (A) vs ${D.short(st.b)} (B)`; x.el.tbs.textContent = sd.note || [`${rows.length} stocks`, sd.basket].filter(Boolean).join(' · '); x.el.tbs.title = W.xv.shareTip;
     table(x, x.el.tw, { id: 'pm-r', key: r => r.t, def: { k: 'ct', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => sd.note || W.win.noRows,
       cols: [...sideCols(D, () => hzL), shareCol('Share of<br>the spread'), { k: 'co', label: 'Corr to<br>other side', name: 'Corr to the other side', w: 78, html: r => tdNum(r.co, f2, false) }],
       rows: () => rows, on: r => r.t === st.pick, onRow: t => { st.pick = st.pick === t ? null : t; x.draw() } });
@@ -107,7 +110,7 @@ export const prWin: XDef = { mode: 'chart', open(x) {
       series: () => [{ n: 'Band +2σ', a: Up, kind: 'thin', color: '#c3c8d0', lg: 'b' }, { n: 'Band −2σ', a: Dn, kind: 'thin', color: '#c3c8d0', lg: 'b' }, { n: `${MA}D mean`, a: Mn, kind: 'ih', lg: 'm' }, { n: rl, label: 'A ÷ B', a: R, kind: 'sel', lg: 'r' }] as XSeries[],
       view: (a, b) => { st.va = a; st.vb = b; x.draw() } });
     const sd = sides(x, st.a, st.b, st.va, st.vb, ['A', 'B']);
-    x.el.tbt.textContent = `${st.chosen ? '' : W.xv.autoPair}${D.short(st.a)} (A) vs ${D.short(st.b)} (B)`; x.el.tbs.textContent = sd.note || `${sd.rows.length} stocks · in view ${M.rangeLabel(D.dates[st.va], D.dates[st.vb], D.ref)}`;
+    x.el.tbt.textContent = `${st.chosen ? '' : W.xv.autoPair}${D.short(st.a)} (A) vs ${D.short(st.b)} (B)`; x.el.tbs.textContent = sd.note || [`${sd.rows.length} stocks · in view ${M.rangeLabel(D.dates[st.va], D.dates[st.vb], D.ref)}`, sd.basket].filter(Boolean).join(' · ');
     table(x, x.el.tw, { id: 'pr-r', key: r => r.t, def: { k: 'ct', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => sd.note || W.win.noRows,
       cols: [...sideCols(D, () => 'in view'), shareCol('Share of<br>the spread')], rows: () => sd.rows, on: r => r.t === st.pick, onRow: t => { st.pick = st.pick === t ? null : t; x.draw() } });
   };
@@ -118,16 +121,16 @@ export const ptWin: XDef = { mode: 'chart', open(x) {
   const D = x.D, BM = D.series.index[x.c.S.btB] ? x.c.S.btB : D.market;
   // SW7 A: the card's Custom window (customSpan, as cards/pm.ts betaSpan) as the window's "Custom" choice, chosen
   const cb = x.c.S.btW === 'C' && x.c.S.btR ? customSpan(D, x.c.S.btR, '120D').s : null, cr: XCustom | null = cb ? { b: cb.base, e: cb.last, label: M.rangeLabel(D.dates[cb.base], D.dates[cb.last], D.ref) } : null;
-  const st = { w: ['20', '60', '120'].includes(x.c.S.btW) ? +x.c.S.btW : 60, wc: !!cr, sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekT: null as string | null, inView: null as M.N[] | null };
+  // D-09: the card's 1Y (252) is a choice of the window too; D-02: it opens on the pair's A (chosen or automatic, SECTOR_FORMULAS 8.4)
+  const st = { w: ['20', '60', '120', '252'].includes(x.c.S.btW) ? +x.c.S.btW : 60, wc: !!cr, sel: pair(x.c).a, extra: [] as string[], pick: null as string | null, peekT: null as string | null, inView: null as M.N[] | null };
   railWire(x, (k, v) => { st.wc = v === 'C'; if (!st.wc) st.w = +v; st.inView = null; x.draw() });
-  x.el.lg.onclick = e => { const b = (e.target as Element).closest('[data-lg]') as HTMLElement | null; if (b && (b.dataset.lg as string).startsWith('x:')) { addTo(st, (b.dataset.lg as string).slice(2)); st.inView = null; x.draw() } };
-  x.el.cv.addEventListener('keydown', e => { if (e.key === 'Escape' && st.pick) { e.stopPropagation(); st.pick = null; x.draw() } });
+  x.lgClick = id => { if (!id.startsWith('x:')) return false; addTo(st, id.slice(2)); st.inView = null; return true };
   return () => {
     const bx = D.series.index[BM] || D.IH, c1 = st.wc && cr, j0 = c1 ? cr.b : Math.max(1, D.E - st.w), j1 = c1 ? cr.e : D.E, W0 = j1 - j0, br = M.dailyRets(bx, j0, j1), bret = M.retAt(bx, j0, j1);
     const m = (a: N[]) => { const r = M.dailyRets(a, j0, j1), b = M.beta(r, br), rt = M.retAt(a, j0, j1); let db: N = null;
       if (j0 - W0 >= 1 && fin(b)) { const bp = M.beta(M.dailyRets(a, j0 - W0, j0), M.dailyRets(bx, j0 - W0, j0)); db = fin(bp) ? b - bp : null }
       return { b, db, c: M.corr(r, br), r: rt, al: fin(rt) && fin(b) && fin(bret) ? rt - b * bret : null } };
-    x.el.rail.innerHTML = seg('w', 'Window', [['20', '20D'], ['60', '60D'], ['120', '120D'], ...customOpt(cr)], st.wc ? 'C' : String(st.w));
+    x.el.rail.innerHTML = seg('w', 'Window', [['20', '20D'], ['60', '60D'], ['120', '120D'], ['252', '1Y'], ...customOpt(cr)], st.wc ? 'C' : String(st.w));
     x.win.setTitle(`Beta and correlation to ${BM}`, `How the sectors and their stocks move with ${BM} · ${M.dateIn(D.dates[D.E], D.ref)}`);
     x.el.lt.textContent = 'Sectors'; x.el.ls.textContent = W.xv.ctrlAdds;
     const secC = { k: 'n', label: 'Sector', w: 122, l: true, txt: true, html: (r: any) => tdText(`${sw(colOf(st, r.n))}${esc(D.short(r.n))}`) };
@@ -140,16 +143,20 @@ export const ptWin: XDef = { mode: 'chart', open(x) {
     const wt = (s: { sec: string; w: N }) => { const tot = D.members(s.sec).reduce((q, r) => q + (fin(r.w) ? (r.w as number) : 0), 0); return tot && fin(s.w) ? s.w / tot : 0 };
     const all = S2.list.map(s => ({ ...s, ...m(s.c), ws: wt(s) })).filter(s => fin(s.b) && fin(s.c));
     x.el.cht.textContent = 'Stocks on beta × correlation'; x.el.chs.textContent = `β = move per 1% ${BM} move · corr = how closely they move · size = weight`;
-    legend(x, [{ id: 's', t: D.short(st.sel), c: '#4b5563' }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'sz', t: 'size = weight', c: '#d4d4d4' }]);
+    legend(x, [{ id: 's', t: D.short(st.sel), c: '#4b5563' }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'sz', t: 'size = weight', c: '#d4d4d4', nt: true }]);
     const tipOf = (p: typeof all[0]) => `<b>${esc(p.t)}</b> · ${esc(p.n)} · ${esc(D.short(p.sec))}<br>Beta ${W0}D ${f2(p.b as number)}<br>Correlation ${f2(p.c as number)}<br>Alpha ${esc(M.pp(p.al, 1))}<br><span class="mut">${esc(W.xv.pick)}</span>`;
+    // C-09: the 8 largest stocks named (by weight in their sector), as on the cards
+    const big = new Set([...all].sort((p, q) => (q.ws ?? 0) - (p.ws ?? 0)).slice(0, 8).map(p => p.t));
     scatterChart(x, x.el.cv, { id: 'xv-pt', key: `${st.wc ? 'C' : st.w}|${chosen.join(',')}|${all.length}`, cx: 1, cy: 0.5, quads: ['High beta, tight', 'High beta, loose', 'Low beta, loose', 'Low beta, tight'], xt: `Beta to ${BM} (1 = moves as much as ${BM})`, yt: `Correlation to ${BM}`, fx: f2, fy: f2,
       points: () => all.map(p => { const xi = st.extra.indexOf(p.sec), c = xi >= 0 ? XC[xi] : '#4b5563';
-        return { n: p.t, x: p.b as number, y: p.c as number, r: 4 + Math.sqrt(p.ws) * 14, fill: c, op: 0.7, label: p.ws > 0.07 || p.t === st.peekT ? p.t : '', lc: 'var(--text-2)', lg: xi >= 0 ? 'x:' + p.sec : 's', tip: tipOf(p) } as XPoint }),
+        return { n: p.t, x: p.b as number, y: p.c as number, r: 4 + Math.sqrt(p.ws) * 14, fill: c, op: 0.7, label: big.has(p.t) || p.t === st.peekT ? p.t : '', lc: 'var(--text-2)', lg: xi >= 0 ? 'x:' + p.sec : 's', tip: tipOf(p) } as XPoint }),
       sel: () => { const p = st.pick ? all.find(q => q.t === st.pick) : null; return p ? { n: p.t, x: p.b as number, y: p.c as number, r: 4 + Math.sqrt(p.ws) * 14, fill: '', label: p.t } : null },
       click: p => { st.pick = st.pick === p.n ? null : p.n; x.draw() },
       view: z => { st.inView = z ? [z.x0, z.x1, z.y0, z.y1] : null; x.draw() } });
     const iv = st.inView, rows = all.filter(p => !iv || ((p.b as number) >= iv[0] && (p.b as number) <= iv[1] && (p.c as number) >= iv[2] && (p.c as number) <= iv[3]));
-    x.el.tbt.textContent = `Stocks in ${chosen.map(n => D.short(n)).join(' + ')}`;
+    // D-02 (SECTOR_FORMULAS 8.4): the pair's A, written as such
+    const pa = pair(x.c);
+    x.el.tbt.textContent = `Stocks in ${chosen.map(n => D.short(n)).join(' + ')}${st.sel === pa.a && !st.extra.length ? ` · A of the ${pa.auto ? 'automatic' : 'chosen'} pair` : ''}`;
     x.el.tbs.textContent = S2.note || `${iv ? W.xv.inView(rows.length, all.length) : W.xv.nOf(rows.length, all.length)} · from ${W0} daily returns`;
     table(x, x.el.tw, { id: 'pt-r', key: r => r.t, def: { k: 'b', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || (iv ? 'No stock in the chart’s view' : W.win.noRows),
       cols: [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: tick }, { k: 'sec', label: 'Sector', w: 96, l: true, txt: true, html: (r: any) => tdText(`${sw(colOf(st, r.sec))}${esc(D.short(r.sec))}`) }, ...mcols,
@@ -183,13 +190,13 @@ export const psWin: XDef = { mode: 'table', open(x) {
     x.el.lt.textContent = 'Pairs by their return gap'; x.el.ls.textContent = W.xv.pairLeader;
     table(x, x.el.lb, { id: 'ps-l', key: r => r.id, def: { k: 'ag', dir: -1 }, note: x.el.ln,
       cols: [{ k: 'id', label: 'Pair (1M leader first)', w: 200, l: true, txt: true, html: r => tdText(`<b>${esc(D.short(r.a))}</b> <span class="mut">vs</span> ${esc(D.short(r.b))}`) },
-        { k: 'gap', label: () => `Gap<br>${hzL}`, name: 'Gap', w: 72, html: r => tdNum(r.gap, ppS) }, { k: 'g1', label: 'Gap<br>1M', name: 'Gap 1M', w: 66, html: r => tdNum(r.g1, ppS) },
+        { k: 'gap', label: () => `Gap<br>${hzL}`, name: `Gap ${hzL}`, w: 72, html: r => tdNum(r.gap, ppS) }, { k: 'g1', label: 'Gap<br>1M', name: 'Gap 1M', w: 66, html: r => tdNum(r.g1, ppS), hidden: hzL === '1M' },
         { k: 'still', label: 'Leader', w: 96, l: true, txt: true, html: r => `<td class="l ${r.still ? 'up' : 'down'}">${r.still ? 'still ahead' : 'behind'}</td>` }, { k: 'co', label: 'Corr<br>60D', name: 'Corr 60D', w: 58, html: r => tdNum(r.co, f2, false) }],
       rows: () => list, on: r => st.chosen && r.a === st.a && r.b === st.b, onRow: id => { const [a, b] = id.split('|'); if (st.chosen && a === st.a && b === st.b) st.chosen = false; else { st.a = a; st.b = b; st.chosen = true } st.pick = null; x.draw() } });
     if (!st.a || !st.b) { x.el.tbt.textContent = ''; x.el.tbs.textContent = ''; x.el.tw.innerHTML = ''; return }
     const sd = sides(x, st.a, st.b, b0, e0, ['Leader', 'Laggard']);
     const rows = sd.rows.map(r => ({ ...r, r1: M.ret(r.c, D.E, mo) }));
-    x.el.tbt.textContent = `${st.chosen ? '' : W.xv.autoPair}${D.short(st.a)} (leader) vs ${D.short(st.b)}`; x.el.tbs.textContent = sd.note || `${rows.length} stocks · over ${hzL}`; x.el.tbs.title = W.xv.gapTip(hzL);
+    x.el.tbt.textContent = `${st.chosen ? '' : W.xv.autoPair}${D.short(st.a)} (leader) vs ${D.short(st.b)}`; x.el.tbs.textContent = sd.note || [`${rows.length} stocks · over ${hzL}`, sd.basket].filter(Boolean).join(' · '); x.el.tbs.title = W.xv.gapTip(hzL);
     const sc = sideCols(D, () => hzL);
     table(x, x.el.tw, { id: 'ps-r', key: r => r.t, def: { k: 'ct', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => sd.note || W.win.noRows,
       cols: [...sc.slice(0, 3), { k: 'r1', label: 'Return<br>1M', name: 'Return 1M', w: 70, html: r => tdNum(r.r1, pctS) }, ...sc.slice(3), shareCol('Share of<br>the gap')],

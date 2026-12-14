@@ -61,7 +61,7 @@ export interface Ink {
 }
 /** what the last frame drew, for the browser checks (a canvas has no elements to read): a tick is [value, label, opacity, px];
     a text keeps its canvas font and letter spacing (a check measures its box), `seq` the order things were drawn in */
-export interface Drawn { dots: { x: number; y: number; r: number; fill: string; n?: string; tag?: string; seq: number }[]; texts: { t: string; x: number; y: number; a: Align; op: number; tag?: string; font: string; ls: number; seq: number }[]; ticks: { x: [number, string, number, number][]; y: [number, string, number, number][] } }
+export interface Drawn { dots: { x: number; y: number; r: number; fill: string; n?: string; tag?: string; seq: number }[]; texts: { t: string; x: number; y: number; a: Align; op: number; tag?: string; font: string; ls: number; seq: number }[]; ticks: { x: [number, string, number, number][]; y: [number, string, number, number][] } ; /** axis labels a hover chip covers: not painted (SECTOR-QA K6), listed for the checks */ covered?: { t: string; x: number; y: number; a: Align; font: string; ax: 'x' | 'y' }[] }
 
 const FADE_TAU = 140;
 const GROW_CAP = 7 / 3.4;
@@ -86,6 +86,8 @@ interface Layer {
   cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; W: number; H: number; dpr: number;
   fade: { x: Map<string, { v: number; a: number; on: boolean }>; y: Map<string, { v: number; a: number; on: boolean }> };
   last: number; lastZ: string; raf: number; fn: ((k: Ink) => void) | null; geo: { P: Plot; z: Win; home: Win } | null; moving: boolean;
+  /* the hover layers' chips (axHover's 'axchips'), the tick labels' boxes of the last frame, and which of them the chips hide */
+  chips: Map<object, { x: number; y: number; width: number; height: number; ax: string }[]>; boxes: { a: 'x' | 'y'; k: string; x0: number; y0: number; x1: number; y1: number }[]; hidSig: string;
 }
 const LAYERS = new WeakMap<HTMLElement, Layer>();
 
@@ -96,8 +98,15 @@ function layerOf(host: HTMLElement, W: number, H: number, left: number, top: num
     const cv = document.createElement('canvas'); cv.className = 'ssc'; cv.setAttribute('aria-hidden', 'true');
     cv.style.cssText = 'position:absolute;pointer-events:none';
     host.insertBefore(cv, host.firstChild);
-    L = { cv, ctx: cv.getContext('2d') as CanvasRenderingContext2D, W: 0, H: 0, dpr: 0, fade: { x: new Map(), y: new Map() }, last: 0, lastZ: '', raf: 0, fn: null, geo: null, moving: false };
+    L = { cv, ctx: cv.getContext('2d') as CanvasRenderingContext2D, W: 0, H: 0, dpr: 0, fade: { x: new Map(), y: new Map() }, last: 0, lastZ: '', raf: 0, fn: null, geo: null, moving: false, chips: new Map(), boxes: [], hidSig: '' };
     LAYERS.set(host, L);
+    /* C1 (SECTOR-QA-20261214 D-11): a tick label under an axis chip is left out while the chip shows; the canvas is drawn
+       again only when the set of hidden labels changes */
+    if (!(host as any).__axchips) {
+      (host as any).__axchips = true;
+      host.addEventListener('axchips', e => { const Lh = LAYERS.get(host); if (!Lh) return; const d = (e as CustomEvent).detail; if (d.rects.length) Lh.chips.set(d.layer, d.rects); else Lh.chips.delete(d.layer);
+        const sig = hiddenSig(Lh); if (sig !== Lh.hidSig && Lh.fn && Lh.geo) paintLayer(host, Lh, false) });
+    }
   }
   const dpr = window.devicePixelRatio || 1;
   if (L.W !== W || L.H !== H || L.dpr !== dpr) { L.cv.width = Math.round(W * dpr); L.cv.height = Math.round(H * dpr); L.cv.style.width = W + 'px'; L.cv.style.height = H + 'px'; L.W = W; L.H = H; L.dpr = dpr }
@@ -125,7 +134,17 @@ export function smoothRepaint(host: HTMLElement) { const L = LAYERS.get(host); i
 /** the host's canvas removed (the chart shows no data) */
 export function smoothClear(host: HTMLElement) { const L = LAYERS.get(host); if (L) { cancelAnimationFrame(L.raf); L.cv.remove(); LAYERS.delete(host) } }
 
+const covered = (L: Layer, b: { a: 'x' | 'y'; x0: number; y0: number; x1: number; y1: number }) => {
+  for (const rs of L.chips.values()) for (const r of rs) if ((r.ax === 'x') === (b.a === 'x') && b.x0 - 2 < r.x + r.width && b.x1 + 2 > r.x && b.y0 < r.y + r.height && b.y1 > r.y) return true;
+  return false;
+};
+const hiddenSig = (L: Layer) => L.boxes.filter(b => covered(L, b)).map(b => b.a + b.k).join('|');
+/* SECTOR-QA-20261214 (zoom_hover W4): a chart drawn again replaces its svg, and the old hover layer's "clear" no longer reaches
+   the host (it bubbles from a detached svg): the chips of a layer that left the page are forgotten, so no label stays hidden
+   under a chip nobody sees */
+const prune = (L: Layer) => { for (const k of L.chips.keys()) if (!(k as Node).isConnected) L.chips.delete(k) };
 function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
+  prune(L);
   const { P, home } = L.geo as { P: Plot; z: Win; home: Win }, z = (L.geo as { z: Win }).z, now = performance.now();
   const zk = `${z.x0}|${z.x1}|${z.y0}|${z.y1}`;
   /* the numbers fade only while the view moves (a glide, a drag, its fade's own frames): a drawing for new data or a
@@ -134,10 +153,10 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
   const fading = !reducedMotion() && (self || (moved && cont && L.lastZ !== ''));
   const dt = Math.min(64, Math.max(1, now - L.last));
   if (moved) L.lastZ = zk;
-  L.last = now; L.moving = false;
+  L.last = now; L.moving = false; L.boxes = [];
   const ctx = L.ctx, fam = famOf(host);
   ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); ctx.clearRect(0, 0, L.W, L.H); ctx.globalAlpha = 1; ctx.setLineDash([]);
-  const drawn: Drawn = { dots: [], texts: [], ticks: { x: [], y: [] } };
+  const drawn: Drawn = { dots: [], texts: [], ticks: { x: [], y: [] }, covered: [] };
   let seq = 0;      // the drawing order of the dots and texts (what lies over what)
   const X = (v: number) => P.L + ((v - z.x0) / (z.x1 - z.x0)) * (P.R - P.L), Y = (v: number) => P.T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (P.B - P.T);
   const kz = Math.sqrt(Math.max(1e-9, ((home.x1 - home.x0) / Math.max(1e-12, z.x1 - z.x0)) * ((home.y1 - home.y0) / Math.max(1e-12, z.y1 - z.y0))));
@@ -183,9 +202,10 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
           ctx.stroke(); ctx.setLineDash([]) }
         if (!labels) { ctx.globalAlpha = 1; continue }
         if (o.mark && a === 'x') { ctx.globalAlpha = al; ctx.strokeStyle = colour(o.mark[1]); ctx.beginPath(); ctx.moveTo(Math.round(p) + 0.5, P.B); ctx.lineTo(Math.round(p) + 0.5, P.B + o.mark[0]); ctx.stroke() }
-        const t = o.fmt(v);
-        if (a === 'x') text(t, p, o.at, { c: o.c, font: o.font, a: o.align ? o.align(v) : 'middle', op: al });
-        else text(t, o.at, p + (o.dy ?? 3.5), { c: o.c, font: o.font, a: 'end', op: al });
+        const t = o.fmt(v), al2 = a === 'x' ? (o.align ? o.align(v) : 'middle') : 'end', bx = a === 'x' ? p : o.at, by = a === 'x' ? o.at : p + (o.dy ?? 3.5);
+        setText({ font: o.font }); const tw = ctx.measureText(t).width, l = al2 === 'end' ? bx - tw : al2 === 'middle' ? bx - tw / 2 : bx;
+        const b = { a, k: (+v.toPrecision(10)).toString(), x0: l, y0: by - 9, x1: l + tw, y1: by + 2 }; L.boxes.push(b);
+        if (!covered(L, b)) text(t, bx, by, { c: o.c, font: o.font, a: al2, op: al }); else drawn.covered!.push({ t, x: bx, y: by, a: al2, font: ctx.font, ax: a });
         drawn.ticks[a].push([v, t, al, p]);
         ctx.globalAlpha = 1;
       }
@@ -218,6 +238,7 @@ function paintLayer(host: HTMLElement, L: Layer, self: boolean): Drawn {
     vtext(t, x, y, o = {}) { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); text(t, 0, 0, { a: 'middle', ...o }); ctx.restore() },
   };
   (L.fn as (k: Ink) => void)(ink);
+  L.hidSig = hiddenSig(L);
   (host as any).__drawn = drawn;
   // a fade still running draws the same picture again next frame, by itself
   cancelAnimationFrame(L.raf); L.raf = 0;

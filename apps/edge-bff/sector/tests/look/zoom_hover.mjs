@@ -98,7 +98,9 @@ const plotOf = box => page.evaluate(box => {
 const CANVAS_TICKS = `(h, s, a, covers) => { const D = h.__drawn; if (!D) return null; const o = s.getBoundingClientRect(), c = document.createElement('canvas').getContext('2d');
   c.font = '10.5px ' + getComputedStyle(h).fontFamily;
   return (D.ticks[a === 'x' ? 'x' : a === 'yl' ? 'y' : 'none'] || []).filter(k => k[2] > 0.98).sort((p, q) => p[0] - q[0]).map(k => {
-    const t = D.texts.find(x => x.t === k[1] && x.op > 0.98 && (a === 'x' ? Math.abs(x.x - k[3]) < 0.6 : Math.abs(x.y - k[3]) < 6)), w = c.measureText(k[1]).width;
+    // a label a hover chip covers is not painted (SECTOR-QA K6); __drawn.covered lists it, and the chip's box marks it hidden
+    const near = x => x.t === k[1] && (a === 'x' ? Math.abs(x.x - k[3]) < 0.6 : Math.abs(x.y - k[3]) < 6);
+    const t = D.texts.find(x => near(x) && x.op > 0.98) || (D.covered || []).find(x => x.ax === (a === 'x' ? 'x' : 'y') && near(x)), w = c.measureText(k[1]).width;
     if (!t) return null; const l = o.left + (t.a === 'end' ? t.x - w : t.a === 'middle' ? t.x - w / 2 : t.x), r = { left: l, right: l + w, top: o.top + t.y - 8, bottom: o.top + t.y + 2, width: w, height: 10 };
     return { t: k[1], r, y: t.y, hidden: covers(r) } }).filter(Boolean) }`;
 /** the hover layer: its lines, its chips (text box and rect box) and the tick labels by axis */

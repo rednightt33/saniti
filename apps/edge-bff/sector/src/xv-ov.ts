@@ -10,7 +10,8 @@ import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
 import { esc, heat } from './ui.ts';
 import { W } from './words.ts';
-import { addTo, choose, colOf, customOpt, dayRows, fileOf, legend, lineChart, PC, railWire, scatterChart, seg, stocksNote, table, tdNum, tdText, tdTicker, sw, treemap, wrapText, XC, type XDef, type XPoint, type XSeries, type XTile, type XGroup, type XV, type XCustom } from './xv.ts';
+import { addTo, basisHead, basisName, basketNote, choose, colOf, customOpt, dayRows, fileOf, legend, lineChart, PC, railWire, scatterChart, seg, stocksNote, table, tdNum, tdText, tdTicker, sw, treemap, wrapText, XC, type XDef, type XPoint, type XSeries, type XTile, type XGroup, type XV, type XCustom } from './xv.ts';
+import { mmReading } from './cards/ov.ts';
 
 type N = M.N;
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -30,8 +31,7 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
   const reset = () => { st.a = lo(); st.b = hi() };
   reset();
   railWire(x, (k, v) => { if (k === 'per') { st.per = v; reset() } else st.mode = v; x.draw() });
-  x.el.lg.onclick = e => { const b = (e.target as Element).closest('[data-lg]') as HTMLElement | null; if (!b) return; const id = b.dataset.lg as string;
-    if (id === 'ih') st.hideIh = !st.hideIh; else if (id === 'other') st.hideOther = !st.hideOther; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else if (id.startsWith('p:')) st.picks = st.picks.filter(t => t !== id.slice(2)); else return; x.draw() };
+  x.lgClick = id => { if (id === 'ih') st.hideIh = !st.hideIh; else if (id === 'other') st.hideOther = !st.hideOther; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else if (id.startsWith('p:')) st.picks = st.picks.filter(t => t !== id.slice(2)); else return false; return true };
   return () => {
     const IH = D.IH, rr = (a: N[]) => M.retAt(a, st.a, st.b);
     x.el.rail.innerHTML = seg('per', W.xv.period, [['1M', '1M'], ['3M', '3M'], ['6M', '6M'], ['YTD', 'YTD'], ['1Y', '1Y'], ...customOpt(cr)], st.per) + seg('mode', W.xv.show, [['ret', 'Return %'], ['ex', `vs ${D.market} (pp)`]], st.mode);
@@ -70,7 +70,7 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
     // table: the chosen sector's stocks over the view
     const note = stocksNote(ss), ixR = rr(D.sec(st.sel));
     x.el.tbt.textContent = `Stocks in ${st.sel}`;
-    x.el.tbs.textContent = note || (bk && fin(bk.ret) ? W.xv.basket(D.weightLabel, M.pct(bk.ret, 1), M.pct(ixR, 1)) + (bk.from === 'day' ? ' · ' + W.xv.dayWeights(M.dateIn(D.dates[D.E], D.ref)) : '') : '');
+    x.el.tbs.textContent = note || basketNote(D, [{ n: st.sel, bk, ix: ixR }]);
     const rows = !f ? [] : f.ticker.map((t, k) => { const c = closes(t), r = M.retAt(c, st.a, st.b), q = bk?.rows.get(t); const rw = f.raw_weight?.[k]; const ix = f.dates.indexOf(D.dates[st.b]);
       return { t, n: tkName(D, t) || t, ind: dr.get(t)?.ind || '—', close: c[st.b], d1: M.ret(c, st.b, 1), r, c: q ? q.c : null, s: q ? q.s : null, val: rw && ix >= 0 ? rw[ix] : dr.get(t)?.w ?? null, vs: M.minus(r, ixR) } });
     const pk = new Map(st.picks.map((t, i) => [t, i]));
@@ -81,7 +81,7 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
         { k: 'd1', label: '1D', w: 58, html: r => tdNum(r.d1, pctS) }, { k: 'r', label: 'Return<br>in view', name: 'Return', w: 72, html: r => tdNum(r.r, pctS) },
         { k: 'c', label: 'Contri­bution', name: 'Contribution', w: 92, html: r => `<td class="${fin(r.c) ? M.clsText(r.c, M.pp(r.c)) : ''}"><b>${fin(r.c) ? esc(M.pp(r.c)) : '—'}</b></td>` },
         { k: 's', label: 'Weight', w: 62, html: r => tdNum(r.s, v => v.toFixed(1) + '%', false) },
-        { k: 'val', label: 'Value<br>20D avg', name: 'Value 20D avg', w: 84, html: r => tdNum(r.val, v => M.weightText(D.weightBasis, v), false) },
+        { k: 'val', label: basisHead(D), name: basisName(D), w: 84, html: r => tdNum(r.val, v => M.weightText(D.weightBasis, v), false) },
         { k: 'vs', label: 'vs<br>sector', name: 'vs sector', w: 68, html: r => tdNum(r.vs, ppS) }],
       rows: () => rows, on: r => pk.has(r.t),
       onRow: t => { const i = st.picks.indexOf(t); if (i >= 0) st.picks.splice(i, 1); else { if (st.picks.length >= 4) st.picks.shift(); st.picks.push(t) } x.draw() },
@@ -93,9 +93,7 @@ export const rcWin: XDef = { mode: 'chart', open(x) {
 export const mmWin: XDef = { mode: 'chart', open(x) {
   const D = x.D, st = { X: HZ.includes(x.c.S.mmX) ? x.c.S.mmX : '3M', Y: HZ.includes(x.c.S.mmY) ? x.c.S.mmY : '1M', show: 'all', sel: shown(x.c), extra: [] as string[], pick: null as string | null, peekS: null as string | null, peekT: null as string | null, hideOther: false, inView: null as M.N[] | null };
   railWire(x, (k, v) => { (st as any)[k] = v; st.inView = null; x.draw() });
-  x.el.lg.onclick = e => { const b = (e.target as Element).closest('[data-lg]') as HTMLElement | null; if (!b) return; const id = b.dataset.lg as string;
-    if (id === 'other') st.hideOther = !st.hideOther; else if (id === 'stk') st.show = st.show === 'all' ? 'sec' : 'all'; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else return; st.inView = null; x.draw() };
-  x.el.cv.addEventListener('keydown', e => { if (e.key === 'Escape' && st.pick) { e.stopPropagation(); st.pick = null; x.draw() } });
+  x.lgClick = id => { if (id === 'other') st.hideOther = !st.hideOther; else if (id === 'stk') st.show = st.show === 'all' ? 'sec' : 'all'; else if (id.startsWith('x:')) addTo(st, id.slice(2)); else return false; st.inView = null; return true };
   return () => {
     const corner = (a: number, b: number) => (a >= 0 && b >= 0 ? 'Up on both' : a < 0 && b < 0 ? 'Down on both' : b >= 0 ? `Up on ${st.Y} only` : `Up on ${st.X} only`);
     const hz = HZ.map(h => [h, h] as [string, string]);
@@ -121,7 +119,9 @@ export const mmWin: XDef = { mode: 'chart', open(x) {
       D.names.forEach(n => { const a = sx(D.sec(n)), b = sy(D.sec(n)), c = colOf(st, n), pk = n === st.peekS; if (!fin(a) || !fin(b) || (!c && st.hideOther && !pk)) return;
         out.push({ n, x: a, y: b, r: c ? 8 : 6.5, fill: c || (pk ? 'var(--text-3)' : 'var(--surface)'), stroke: c ? 'var(--surface)' : pk ? 'var(--text-3)' : '#9aa1ab', sw: c ? 2 : 1.6, label: D.short(n), lc: c || (pk ? 'var(--text)' : 'var(--text-3)'), strong: !!c, lg: c === 'var(--text)' ? 'sel' : c ? 'x:' + n : 'other', tip: tipOf(n, a, b), data: { kind: 'sec' } }) });
       return out };
-    scatterChart(x, x.el.cv, { id: 'xv-mm', key: `${st.X}|${st.Y}|${st.show}|${chosen.join(',')}|${stocks.length}`, points: pts, cx: 0, cy: 0, xt: `Return ${st.X}`, yt: `Return ${st.Y}`, fx: v => M.axPct(v), fy: v => M.axPct(v),
+    // A-02: the quadrants named in their corners, as on the card (mmReading: what each corner means for these two horizons)
+    const rdq = mmReading(x.c, st.X, st.Y);
+    scatterChart(x, x.el.cv, { id: 'xv-mm', key: `${st.X}|${st.Y}|${st.show}|${chosen.join(',')}|${stocks.length}`, points: pts, cx: 0, cy: 0, quads: [W.mm.q.both, rdq.name(1, -1), W.mm.q.down, rdq.name(-1, 1)], xt: `Return ${st.X}`, yt: `Return ${st.Y}`, fx: v => M.axPct(v), fy: v => M.axPct(v),
       sel: () => { if (st.pick) { const s = stocks.find(q => q.t === st.pick); return s && fin(s.x) && fin(s.y) ? { n: s.t, x: s.x, y: s.y, r: 5.5, fill: '', label: s.t } : null } const a = sx(D.sec(st.sel)), b = sy(D.sec(st.sel)); return fin(a) && fin(b) ? { n: st.sel, x: a, y: b, r: 8, fill: '', label: D.short(st.sel) } : null },
       click: (p, e) => { if (p.data?.kind === 'sec') { (e.ctrlKey || e.metaKey) ? addTo(st, p.n) : choose(st, p.n) && (st.pick = null); st.inView = null } else st.pick = st.pick === p.n ? null : p.n; x.draw() },
       view: z => { st.inView = z ? [z.x0, z.x1, z.y0, z.y1] : null; x.draw() } });
@@ -135,7 +135,7 @@ export const mmWin: XDef = { mode: 'chart', open(x) {
         { k: 'ind', label: 'Industry', w: 110, l: true, txt: true, html: r => tdText(esc(r.ind)) },
         { k: 'x', label: () => `Return<br>${st.X}`, name: 'Return X', w: 66, html: r => tdNum(r.x, pctS) }, { k: 'y', label: () => `Return<br>${st.Y}`, name: 'Return Y', w: 66, html: r => tdNum(r.y, pctS) },
         { k: 'd', label: () => `${st.Y} − ${st.X}`, w: 72, html: r => tdNum(r.d, ppS) }, { k: 'c', label: 'Corner', w: 104, l: true, txt: true, html: r => tdText(esc(r.c)) },
-        { k: 'vs', label: () => `vs sector<br>${st.Y}`, name: 'vs sector', w: 72, html: r => tdNum(r.vs, ppS) }, { k: 'val', label: 'Value<br>20D avg', name: 'Value 20D avg', w: 84, html: r => tdNum(r.val, v => M.weightText(D.weightBasis, v), false) }],
+        { k: 'vs', label: () => `vs sector<br>${st.Y}`, name: 'vs sector', w: 72, html: r => tdNum(r.vs, ppS) }, { k: 'val', label: basisHead(D), name: basisName(D), w: 84, html: r => tdNum(r.val, v => M.weightText(D.weightBasis, v), false) }],
       rows: () => rows, on: r => r.t === st.pick, onRow: t => { st.pick = st.pick === t ? null : t; x.draw() }, onPeek: t => { if (st.peekT !== t) { st.peekT = t; x.repaint() } } });
   };
 } };
@@ -169,7 +169,7 @@ export const hxWin: XDef = { mode: 'table', open(x) {
       cols: [{ k: 't', label: 'Ticker · name', w: 150, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, { k: 'sec', label: 'Sector', w: 92, l: true, txt: true, html: r => tdText(`${sw(colOf(st, r.sec))}${esc(D.short(r.sec))}`) },
         { k: 'ind', label: 'Industry', w: 100, l: true, txt: true, html: r => tdText(esc(r.ind)) },
         ...HZ.map(h => ({ k: h, label: h, w: 56, hot: () => h === st.h, html: (r: any) => `<td class="${fin(r[h]) ? M.clsText(r[h], fmt(r[h])) : ''}${h === st.h ? ' hcol' : ''}">${fin(r[h]) ? esc(fmt(r[h]) + (st.base === 'ex' ? ' pp' : '')) : '—'}</td>` })),
-        { k: 'val', label: 'Value<br>20D avg', name: 'Value 20D avg', w: 84, html: r => tdNum(r.val, q => M.weightText(D.weightBasis, q), false) }, { k: '__h', label: '', w: 0, hidden: true, html: () => '' }],
+        { k: 'val', label: basisHead(D), name: basisName(D), w: 84, html: r => tdNum(r.val, q => M.weightText(D.weightBasis, q), false) }, { k: '__h', label: '', w: 0, hidden: true, html: () => '' }],
       rows: () => rows, on: r => r.t === st.pick, onRow: (t, e, cell) => { if (cell) st.h = cell; st.pick = st.pick === t ? null : t; x.draw() } });
     void unit;
   };
@@ -200,7 +200,8 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
     table(x, x.el.lb, { id: 'mk-l', key: r => r.id, def: null, nosort: true, note: x.el.ln,
       cols: [{ k: 'n', label: 'Sector · industry', w: 170, l: true, html: r => (r.ind ? `<td class="l ind">${esc(r.ind)}</td>` : `<td class="l secr"><span class="xv-car">${r.sec === st.sec ? '▾' : '▸'}</span>${esc(D.short(r.sec))}</td>`) },
         { k: 'k', label: 'Stocks', w: 56, html: r => tdNum(r.k, q => String(q), false) }, { k: 'sh', label: 'Weight', w: 62, html: r => tdNum(r.sh, q => q.toFixed(1) + '%', false) },
-        { k: 'ex', label: () => `${st.h} vs<br>${D.market}`, name: 'vs IHSG', w: 70, html: r => tdNum(r.ex, ppS) }],
+        // the rows' figure is their stocks' weighted mean (SECTOR_FORMULAS 8.1, the map's), named so beside the official indexes (H-01)
+        { k: 'ex', label: () => `${st.h} vs ${D.market}<br>(basket)`, name: `${st.h} vs ${D.market} (basket)`, w: 84, html: r => tdNum(r.ex, ppS) }],
       rows: () => D.names.flatMap(n => { const ks = D.members(n).filter(r => fin(r[key] as N) && fin(r.w) && (r.w as number) > 0), kw = ks.reduce((p, r) => p + (r.w as number), 0);
         const rr = kw ? ks.reduce((p, r) => p + (r.w as number) * (r[key] as number), 0) / kw : null; return [{ id: n, sec: n, ind: null, k: D.members(n).length, sh: mkt ? (D.members(n).reduce((p, r) => p + (fin(r.w) ? (r.w as number) : 0), 0) / mkt) * 100 : null, ex: M.minus(rr, ihR) }, ...(n === st.sec ? indRows(n) : [])] }),
       on: r => (r.ind ? st.inds.includes(r.ind) : r.sec === st.sec && !st.inds.length),
@@ -224,7 +225,7 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
     const f = fileOf(x.stocks(st.sec)), bk = f ? M.basket(f, D.dates, Math.max(0, D.E - D.P(st.h)), D.E, t => D.members(st.sec).find(r => r.t === t)?.w ?? null) : null;
     const vals = ms.map(r => M.minus(r[key] as N, ihR)).filter(fin), cap = Math.max(0, ...vals.map(Math.abs)) || 1;
     x.el.cht.textContent = 'Market map'; x.el.chs.textContent = `size = ${st.size === 'w' ? 'weight' : 'value traded'} (${D.weightLabel}) · colour = ${st.h} − ${D.market}`;
-    legend(x, [{ id: 'u', t: `ahead of ${D.market}`, c: 'var(--up)' }, { id: 'd', t: `behind ${D.market}`, c: 'var(--down)' }]);
+    legend(x, [{ id: 'u', t: `ahead of ${D.market}`, c: 'var(--up)', nt: true }, { id: 'd', t: `behind ${D.market}`, c: 'var(--down)', nt: true }]);
     if (st.lay) tm = treemap(x, box, { id: 'xv-mk', key: lk, ar: st.lay.ar,
       groups: () => st.lay.groups.map((g: XGroup) => ({ ...g, on: st.inds.includes(g.n), dim: !!st.inds.length && !st.inds.includes(g.n) })),
       tiles: () => st.lay.tiles.map((t: any): XTile => { const v = M.minus(t.r[key] as N, ihR), hs = heat(v, cap, 0, 1), bg = /background:([^;]+)/.exec(hs)?.[1] || 'var(--sx-flat)', fg = /color:([^;]+)/.exec(hs)?.[1] || 'var(--text)';
@@ -235,15 +236,16 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
     // the stocks in the map's view
     const iv = st.inView, inV = (t: any) => !iv || (t.x + t.w > iv.x0 && t.x < iv.x1 && (1 - t.y) > iv.y0 && (1 - t.y - t.h) < iv.y1);
     type MkRow = { t: string; n: string; ind: string; close: N; ret: N; ex: N; w: N; c: N; val: N };
-    const rows: MkRow[] = ((st.lay ? st.lay.tiles : []) as any[]).filter(inV).map((t: any): MkRow => { const r: M.Row = t.r, q = bk?.rows.get(r.t); return { t: r.t, n: r.n, ind: t.g, close: r.close, ret: r[key] as N, ex: M.minus(r[key] as N, ihR), w: share(r), c: q ? q.c : fin(r[key] as N) && share(r) != null ? ((share(r) as number) * (r[key] as number)) / 100 : null, val: r.w } });
-    x.el.tbt.textContent = `Stocks in ${st.sec}`; x.el.tbs.textContent = iv ? W.xv.inView(rows.length, ms.length) : W.xv.nOf(rows.length, ms.length);
+    const rows: MkRow[] = ((st.lay ? st.lay.tiles : []) as any[]).filter(inV).map((t: any): MkRow => { const r: M.Row = t.r, q = bk?.rows.get(r.t); return { t: r.t, n: r.n, ind: t.g, close: r.close, ret: r[key] as N, ex: M.minus(r[key] as N, ihR), w: q && fin(q.s) ? q.s : share(r), c: q ? q.c : fin(r[key] as N) && share(r) != null ? ((share(r) as number) * (r[key] as number)) / 100 : null, val: r.w } });
+    x.el.tbt.textContent = `Stocks in ${st.sec}`;
+    x.el.tbs.textContent = [iv ? W.xv.inView(rows.length, ms.length) : W.xv.nOf(rows.length, ms.length), basketNote(D, [{ n: st.sec, bk, ix: M.ret(D.sec(st.sec), D.E, D.P(st.h)) }])].filter(Boolean).join(' · ');
     table(x, x.el.tw, { id: 'mk-r', key: r => r.t, def: { k: 'w', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n,
       cols: [{ k: 't', label: 'Ticker · name', w: 160, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, { k: 'ind', label: 'Industry', w: 116, l: true, txt: true, html: r => tdText(esc(r.ind)) },
         { k: 'close', label: () => `Close<br>${esc(M.dateIn(D.dates[D.E], D.ref))}`, name: 'Close', w: 74, html: r => tdNum(r.close, q => M.price(q), false) },
         { k: 'ret', label: () => `Return<br>${st.h}`, name: 'Return', w: 66, html: r => tdNum(r.ret, pctS) }, { k: 'ex', label: `vs ${D.market}`, w: 70, html: r => tdNum(r.ex, ppS) },
         { k: 'w', label: 'Weight in<br>sector', name: 'Weight', w: 72, html: r => tdNum(r.w, q => q.toFixed(1) + '%', false) },
         { k: 'c', label: 'Contri­bution', name: 'Contribution', w: 90, html: r => `<td class="${fin(r.c) ? M.clsText(r.c, M.pp(r.c)) : ''}"><b>${fin(r.c) ? esc(M.pp(r.c)) : '—'}</b></td>` },
-        { k: 'val', label: 'Value<br>20D avg', name: 'Value 20D avg', w: 84, html: r => tdNum(r.val, q => M.weightText(D.weightBasis, q), false) }],
+        { k: 'val', label: basisHead(D), name: basisName(D), w: 84, html: r => tdNum(r.val, q => M.weightText(D.weightBasis, q), false) }],
       rows: () => rows, on: r => r.t === st.pick, onRow: t => { st.pick = st.pick === t ? null : t; x.draw() } });
   };
 } };

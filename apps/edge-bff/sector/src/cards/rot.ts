@@ -3,7 +3,7 @@
    timeline and IHSG strip, direction and speed, rotation detail and the stock momentum quadrant of one sector. */
 import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, H3, SEG, esc, footNow, footSet, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
+import { $, $$, H3, SEG, esc, footNow, footSet, footView, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
 import { SEL_SECTOR } from './ov.ts';
 import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
@@ -55,7 +55,7 @@ export const rotA: Card = {
     el.innerHTML = H3(W.rot.title, V === 'map' ? W.rot.sub(D.market, dl(K), TW) : W.rot.subTl(M.rangeLabel(D.dates[wk[0]], D.dates[D.E], D.ref), dl(K)),
       SEG('v', '', [['map', W.rot.map], ['tl', W.rot.timeline]], V) + (V === 'map' ? SEG('t', W.rot.tail, [[4, '4W'], [8, '8W'], [12, '12W']], TW) : '')
       + `<button class="ihq${S.rotIh ? ' on' : ''}" type="button" data-ih aria-pressed="${S.rotIh}" title="${esc(W.rot.ihTip(S.rotIh, D.market))}">${esc(D.market)}</button>`, c.win ? null : 'rotA')
-      + `<div class="tb"><div class="ihc" data-strip></div><div class="rrg${V === 'tl' && !tlFill(c) ? ' tlh' : ''}" data-chart${V === 'tl' && !tlFill(c) && el.dataset.tlh ? ` style="--tlh:${el.dataset.tlh}px"` : ''}></div></div><div class="lgd">${V === 'map' ? `<span data-foot>${footNow(el, W.rot.foot(false))}</span>` : `<span class="qlg">${M.QUADS.map(q => `<span><i style="background:${QC[q]}"></i>${esc(W.quad[q])}</span>`).join('')}</span>`}<span class="sp"></span><button type="button" class="dchip" data-tip="${esc(esc(W.rot.formulaTip(D.market)))}" aria-label="${esc(W.rot.formula + ': ' + W.rot.formulaTip(D.market))}"><i></i>${esc(W.rot.formula)}</button></div>`;
+      + `<div class="tb"><div class="ihc" data-strip></div><div class="rrg${V === 'tl' && !tlFill(c) ? ' tlh' : ''}" data-chart${V === 'tl' && !tlFill(c) && el.dataset.tlh ? ` style="--tlh:${el.dataset.tlh}px"` : ''}></div></div><div class="lgd">${V === 'map' ? `<span data-foot>${footNow(el, W.rot.foot(false))}</span>${footView(el)}` : `<span class="qlg">${M.QUADS.map(q => `<span><i style="background:${QC[q]}"></i>${esc(W.quad[q])}</span>`).join('')}</span>`}<span class="sp"></span><button type="button" class="dchip" data-tip="${esc(esc(W.rot.formulaTip(D.market)))}" aria-label="${esc(W.rot.formula + ': ' + W.rot.formulaTip(D.market))}"><i></i>${esc(W.rot.formula)}</button></div>`;
     onSeg(el, 'v', v => { S.rotV = v; c.redraw() });
     onSeg(el, 't', v => { S.rotT = +v; c.redraw() });
     ($('[data-ih]', el) as HTMLElement).onclick = () => { S.rotIh = !S.rotIh; c.redraw() };
@@ -128,7 +128,7 @@ export const rotA: Card = {
           });
           heads.forEach(h => { const pk = h.nm === S.pin, q = h.q as M.Quad; k.dot(h.x, h.y, k.r(pk ? 9 : 5.5), { fill: QC[q] || 'var(--text-3)', op: pOp(h.nm), stroke: 'var(--surface)', sw: 1.5, n: h.nm, tag: pk ? 'pt pk' : 'pt' }) });
           labs.forEach(({ h, bx }) => { if (bx) k.text(D.short(h.nm), bx.l + 2, bx.t + 10, { font: h.nm === S.pin ? '700 11px' : '600 11px', c: 'var(--text)', halo: 3, op: lOp(h.nm), tag: 'lb' }) });
-          footSet(el, W.rot.foot(hidden.length > 0) + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
+          footSet(el, W.rot.foot(false), (hidden.length > 0 ? W.rot.hidHint : '') + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
         });
       };
       $$('.pt', box).forEach(g => {
@@ -409,7 +409,7 @@ export const rotC: Card = {
       // benchmark or the stocks' values change. At full view a stock beyond the axis range stays hollow at the edge; in a
       // zoomed window only the stocks inside it are drawn (the window is a view, never a filter: the table keeps them all)
       scatter(box, { id: 'rq' + (c.win ? ':w' : ''), key: `${nm}|${S.rotBm}|${st.map(x => x.t + x.x + ',' + x.y).join(';')}`, F, plot: { L, R, T, B }, xBase: B + 18,
-        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), sel: () => { const q = S.rqT ? st.find(x => x.t === S.rqT) : null; return q ? { x: q.x, y: q.y } : null }, draw: (z, full) => {
+        fx: v => M.pp(v, 1), fy: v => M.pp(v, 1), sel: () => { const q = S.rqT ? st.find(x => x.t === S.rqT) : null; return q ? { x: q.x, y: q.y } : null }, draw: (z, full) => {
       const { x0, x1, y0, y1 } = z, inW = (q: typeof st[0]) => q.x >= x0 - 1e-9 && q.x <= x1 + 1e-9 && q.y >= y0 - 1e-9 && q.y <= y1 + 1e-9;
       const vis = full ? st : st.filter(inW), rsBox = { l: R - 96, t: T, r: R, b: T + 30 };
       // the dots' band: the whole plot, or the plot less a 14 px strip (and the largest dot's radius) at its top and bottom,
@@ -485,6 +485,10 @@ export const rotC: Card = {
               const b = { l: x + dx, t: y + dy, r: x + dx + w, b: y + dy + h };
               // a name keeps 3 px from another name or a quadrant's name, its halo included (check 2 RP2-2: HEAL and SIDO touched)
               if (b.l < L || b.r > R || b.t < T || b.b > B || boxes.some(o2 => b.l < o2.r + 3 && o2.l < b.r + 3 && b.t < o2.b + 2 && o2.t < b.b + 2)) continue;
+              // C10 (SECTOR-QA-20261214 C-02): a name never covers another stock's dot; one with no free place is left out
+              if (byW.some(q => q !== s && Math.hypot(Math.max(b.l, Math.min(X(q.x), b.r)) - X(q.x), Math.max(b.t, Math.min(Y(q.y), b.b)) - Y(q.y)) < k.r(rr(q)))) continue;
+              // nor the Reset zoom button's corner while zoomed
+              if (!full && b.l < rsBox.r && rsBox.l < b.r && b.t < rsBox.b && rsBox.t < b.b) continue;
               boxes.push(b); k.text(s.t, b.l + 2, b.t + 10, { font: '600 11px', c: 'var(--text)', halo: 3, tag: 'lb' }); return;
             }
           });

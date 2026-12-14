@@ -29,7 +29,11 @@ export function cumChart(box: HTMLElement, lines: Line[], dates: string[], id?: 
   const last = (x: Line) => { for (let i = iL; i >= 0; i--) if (x.a[i] != null) return x.a[i] as number; return null };
   const lab = on.filter(x => last(x) != null).map(x => ({ x, t: `${x.label} ${M.pct(last(x), 1)}`, y: 0 }));
   const narrow = Wd < 300;
-  const RW = narrow ? 8 : Math.max(40, ...lab.map(l => textW(l.t))) + 14, L = 44, T = 8, B = 24, R = Wd - RW;
+  /* SECTOR-QA-20261214 (F-04; C11: a view change moves nothing but the drawing): the room for the end labels is the widest label
+     any line can show at any session of its dates (a hover shows any line, a zoom any session), so the plot keeps its box */
+  const widest = (x: Line) => { let mn = Infinity, mx = -Infinity; for (const v of x.a) if (v != null && Number.isFinite(v)) { if (v < mn) mn = v; if (v > mx) mx = v }
+    return isFinite(mn) ? Math.max(textW(`${x.label} ${M.pct(mn, 1)}`), textW(`${x.label} ${M.pct(mx, 1)}`)) : 0 };
+  const RW = narrow ? 8 : Math.max(40, ...lines.map(widest)) + 14, L = 44, T = 8, B = 24, R = Wd - RW;
   const X = (i: number) => L + ((i - z.x0) / (z.x1 - z.x0)) * (R - L), Y = (v: number) => T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (H - T - B);
   const yt = full ? { out: tk, st: 0 } : winTicks(z.y0, z.y1, 4), ylab = (t: number) => (full ? M.axPct(t) : axPctD(t, stepDecimals(yt.st)));
   let o = yt.out.filter(t => t >= z.y0 - 1e-9 && t <= z.y1 + 1e-9).map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax" data-ax="yl">${ylab(t)}</text>`).join('');

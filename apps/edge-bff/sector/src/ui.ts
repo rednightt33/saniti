@@ -39,18 +39,31 @@ export const SELECT = (key: string, label: string, opts: [string, string][], on:
     drew last before it draws, so the legend's height, and the chart's box with it, does not change after the draw
     (check 1 BD-1, RP-5: a legend that wrapped after the draw pushed the axis title onto the card's border) */
 export const footNow = (el: HTMLElement, fallback: string) => esc(el.dataset.foot ?? fallback);
-export function footSet(el: HTMLElement, text: string) {
+/** SECTOR-QA-20261214 (F-01, F-02; C11 and PAGE_PERFORMANCE rule 3: a view change moves nothing but the drawing): the part of a
+    card's foot that follows the chart's view (the in-view count, a hint that names hide at this zoom, the dates shown) sits
+    in a `.vw` span of one line: it takes the room the steady text leaves, never wraps the foot, ends in "…" when it does not
+    fit and then gives its whole text on hover, tap and to a screen reader (data-tip) */
+export const footView = (el: HTMLElement) => `<span class="vw" data-view>${esc(el.dataset.fview ?? '')}</span>`;
+export function viewText(v: HTMLElement, text: string) {
+  if (v.textContent !== text) v.textContent = text;
+  const cut = !!text && v.scrollWidth > v.clientWidth + 0.5;
+  if (cut) { if (v.dataset.tip !== text) { v.dataset.tip = text; v.tabIndex = 0; v.setAttribute('aria-label', text) } }
+  else if (v.dataset.tip != null) { delete v.dataset.tip; v.removeAttribute('tabindex'); v.removeAttribute('aria-label') }
+}
+export function footSet(el: HTMLElement, text: string, view = '') {
   const f = $('[data-foot]', el); if (!f) return;
-  el.dataset.foot = text;
+  el.dataset.foot = text; el.dataset.fview = view;
+  const v = $('[data-view]', el);
   /* while a chart of the card glides (C15, shared/chart-zoom.ts data-glide) its in-view count changes every frame; the legend
      changes once, when the glide ends, so the card's size changes once (the card is drawn again at most three times in two
      seconds when its box keeps changing size, app.ts watchSize, and a glide's frames used them up: the chart kept a stale
      height) */
   if (el.querySelector('[data-glide]')) {
-    if (!f.dataset.wait) { f.dataset.wait = '1'; el.addEventListener('glideend', () => { delete f.dataset.wait; const t = el.dataset.foot ?? ''; if (f.textContent !== t) f.textContent = t }, { once: true }) }
+    if (!f.dataset.wait) { f.dataset.wait = '1'; el.addEventListener('glideend', () => { delete f.dataset.wait; const t = el.dataset.foot ?? ''; if (f.textContent !== t) f.textContent = t; if (v) viewText(v, el.dataset.fview ?? '') }, { once: true }) }
     return;
   }
   if (f.textContent !== text) f.textContent = text;
+  if (v) viewText(v, view);
 }
 /** a dash with its reason, read by hover, by a tap and by a screen reader (check 1 BD-11, RP-8: no "—" without a reason) */
 export const na = (why: string) => `<span class="na" data-tip="${esc(esc(why))}" role="img" aria-label="${esc(why)}">—</span>`;
@@ -182,6 +195,13 @@ export function initTips() {
     const t = (e.target as Element)?.closest?.('[data-tip]') as HTMLElement | null;
     if (t) tipShow(t.dataset.tip as string, e, undefined, kindOf(t)); else if (!(e.target as Element)?.closest?.('[data-own-tip]')) tipHide();
   });
+  /* SECTOR-QA-20261214 (J-04): the hint of an element reached by the keyboard shows beside it while it has the focus */
+  document.addEventListener('focusin', e => {
+    const t = e.target as HTMLElement | null; if (!t?.matches?.(':focus-visible')) return;
+    const h = t.closest?.('[data-tip]') as HTMLElement | null; if (!h) return;
+    const r = h.getBoundingClientRect(); tipShow(h.dataset.tip as string, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 } as MouseEvent, undefined, kindOf(h));
+  });
+  document.addEventListener('focusout', e => { if ((e.target as Element)?.closest?.('[data-tip]')) tipHide() });
   document.addEventListener('scroll', tipHide, true);
 }
 
@@ -243,7 +263,9 @@ function apply() {
    A click on a stock in a chart selects and marks it; no popover. While a stock is selected the panel's title row holds
    "Open TICK in Terminal" (`data-tool`: in a window the frame's tools slot takes it, windows.ts), and Esc clears the
    selection of the panel in front (the window's when one is open) before it closes anything else. */
-export const termTool = (t: string | null | undefined) => (t ? `<button type="button" class="btn sm" data-tool data-term-tool="${esc(t)}" title="${esc(W.term.rowTip(t))}">${esc(W.term.openTick(t))}</button>` : '');
+/* SECTOR-QA-20261214 (C-07; C6a, C11): the title row keeps a slot for "Open TICK in Terminal" while no stock is selected, so
+   a selection neither wraps the title nor moves the chart (the slot is as wide as the button for a wide ticker) */
+export const termTool = (t: string | null | undefined) => `<span class="tslot"><span class="btn sm ph" aria-hidden="true">${esc(W.term.openTick('MMMM'))}</span>${t ? `<button type="button" class="btn sm" data-tool data-term-tool="${esc(t)}" title="${esc(W.term.rowTip(t))}">${esc(W.term.openTick(t))}</button>` : ''}</span>`;
 export function wireTool(el: HTMLElement, open: (t: string) => void) {
   const b = $('[data-term-tool]', el) as HTMLElement | null;
   if (b) b.onclick = e => { e.stopPropagation(); open(b.dataset.termTool as string) };
