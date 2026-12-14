@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "b6b590dbfa6ddbb0",
+  "screener_registry_version": "71f9ee0a95acc4c3",
   "registry_version": "78e76eacafad4266",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -32,7 +32,7 @@
     {
       "role": "generator",
       "file": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
-      "sha256": "ea4dd7c7241b94d6d671e681167da2c8a9d1532b1b290e9287f3cb6ea2863298"
+      "sha256": "04b2ffb537edf988a803c33042b08d414859a05c19f0bd47453a5588ce411c09"
     },
     {
       "role": "flow_registry",

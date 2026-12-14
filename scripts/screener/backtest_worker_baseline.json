@@ -2,16 +2,16 @@
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
   "base_commit": "80f1289aa064fa50284ada125e1541e1c2be8648",
-  "recorded_on": "3142fc51e6a48136513622494d444e7ba9631fd4",
+  "recorded_on": "6838e1c569b59cb2248293be1bf1c02289267a53",
   "recorded_at": "2026-12-14",
-  "engine_version": "82f8f72bdd851571",
+  "engine_version": "56f34862a70534ff",
   "base_engine_version": "c64d07733754a454",
   "registry_version": "78e76eacafad4266",
-  "worker_tree": "31fa62bf8b23ca9e8e56e2d5614c2ad35dd376a620e824731ce35de78581fd77",
+  "worker_tree": "27b3219d1d0a7312c4ce87eaea95aef773b8ce4d5bd3e697a4739be84597d5cf",
   "worker_files": 72,
   "exec": {
     "section": "EXEC-ALPHA-SMI-MTF",
     "decision": "\"mulai kerjakan UD235 di branch\", \"249 A / 250 A / 251 A / 252 B once semua done / Boleh push\" and \"lanjut F3\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2-F3)"
   },
-  "note": "F2 worker (build-registry reads_timeframe, validate timeframesOf, run frames for daily runs) and F3 tests: the look-ahead gate's stand-in frames from day 200, conditions.test.ts stand-in frames, two I67 daily-run tests in intraday.test.ts"
+  "note": "F2 worker (build-registry reads_timeframe, validate timeframesOf, run frames for daily runs) and F3 tests: the look-ahead gate's stand-in frames from day 200, conditions.test.ts stand-in frames, two I67 daily-run tests in intraday.test.ts; recorded again after the merge of main 80f1289a (ids renumbered in comments)"
 }
