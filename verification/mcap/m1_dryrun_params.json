@@ -1,0 +1,8 @@
+{"mode": "DRYRUN", "migrations": ["20261214_001_mcap_columns.sql"],
+ "probes": [["trigger", null, "SELECT pg_get_triggerdef(oid) FROM pg_trigger WHERE tgrelid='public.\"Price_Stock_Indonesia_IDX\"'::regclass AND tgname='Price_Stock_Indonesia_IDX_enqueue_feature_01'"],
+            ["catalog_rows", null, "SELECT table_name, count(*) FROM public.\"Column_Catalog\" WHERE (table_name='Price_Stock_Indonesia_IDX' AND column_name LIKE ANY (ARRAY['market_cap%','free_float%'])) OR table_name='IDX_Shares_History' OR (table_name='Monitoring_Price_ALL' AND column_name IN ('market_cap_symbols','free_float_symbols','market_cap_lost_list')) GROUP BY 1 ORDER BY 1"],
+            ["ai_reader_new_column", "market_ai_sql_reader", "SELECT count(market_cap) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='BBCA' AND date >= DATE '2026-12-01'"],
+            ["live_reader_new_column", "idx_live_reader", "SELECT count(free_float_pct) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='BBCA' AND date >= DATE '2026-12-01'"],
+            ["shares_history_pgweb", "pgweb_reader", "SELECT count(*) FROM public.\"IDX_Shares_History\""],
+            ["shares_history_ai_refused", "market_ai_sql_reader", "SELECT count(*) FROM public.\"IDX_Shares_History\""],
+            ["mcap_update_queues_nothing", null, "WITH u AS (UPDATE public.\"Price_Stock_Indonesia_IDX\" SET market_cap = 1, market_cap_source = 'TV_FQ_HISTORY' WHERE ticker='BBCA' AND date = DATE '2026-12-11' RETURNING 1) SELECT (SELECT count(*) FROM u) AS updated, (SELECT count(*) FROM public.\"Feature_Calculation_Queue\" WHERE feature_table='Feature_01_Stock_Daily' AND status <> 'DONE') AS f01_not_done, (SELECT count(*) FROM public.\"Feature04_Calculation_Queue\" WHERE status = 'PENDING') AS f04_pending"]]}

@@ -1,5 +1,35 @@
 # Database changelog
 
+## 2026-12-14 — EXEC-MCAP M1: market cap and free float columns, `IDX_Shares_History`, the Feature 01 trigger narrowed (migrations 20261214_001 and _002, applied on dev)
+
+The user's words: "Go B tapi free float tidak usah aktif dulu di screener. Data freefloat ini good to have saja dulu.
+Siapkan implementation plan ." and, on the plan, "1A 2A 3A 4A Jalankan." (2026-12-14; EXEC.md EXEC-MCAP).
+
+- **Read first (M0, read-only):** jobs `e4950ac5` and `81a26fe2` (`verification/mcap/M0.md`): the live trigger, readers,
+  catalog and the TradingView coverage of the 951 universe symbols.
+- **Migrations** (orc-test-runner, `scripts/onboarding/migration_job.py`): DRYRUN job `e2cbf167` (001 only, rolled back;
+  probes: the new trigger, 19 catalog rows, the AI and live readers read the new columns, the AI reader refused on
+  `IDX_Shares_History`, an UPDATE of `market_cap` queued nothing in Feature 01 or Feature 04), then APPLY job `dd78dad6`:
+  - `20261214_001_mcap_columns.sql` (sha256 `fcc93a2f…`): `Price_Stock_Indonesia_IDX` + `market_cap`, `market_cap_source`
+    (`TV_DAILY`, `TV_FQ_HISTORY`, `TV_FY_HISTORY`), `free_float_pct`, `free_float_source` (`TV_DAILY`, `TV_FY_HISTORY`),
+    two checks added NOT VALID (a value needs its source and a source its value; market cap > 0; free float in (0, 100]);
+    table `IDX_Shares_History` (share counts and float shares per ticker, `DAILY`/`FQ`/`FY`, one version per fetch);
+    `Monitoring_Price_ALL` + `market_cap_symbols`, `free_float_symbols`, `market_cap_lost_list`; the Feature 01 trigger
+    recreated as `AFTER INSERT OR UPDATE OF ticker, date, close, volume, ingestion_time` (it fired on every UPDATE; the
+    daily upsert sets these columns, so daily behaviour is the same, and filling market cap no longer queues rows);
+    readers of `close` derived (all six have table-level SELECT), `IDX_Shares_History` to `pgweb_reader` only; one
+    `Table_Catalog` row and 19 `Column_Catalog` rows (PARTIAL until the writers run).
+  - `20261214_002_mcap_validate_checks.sql` (sha256 `09300d57…`): both checks validated (scan under SHARE UPDATE
+    EXCLUSIVE, not under the ADD COLUMN lock).
+  - Read back after the APPLY: the four columns, both checks `convalidated`, the trigger text, `IDX_Shares_History` 0
+    rows, the three monitoring columns, catalog 12 + 3 + 4 rows, `market_ai_sql_reader` and `terminal_market_reader`
+    read the new columns, Feature 01 queue unchanged (131,544 `DONE`). Logs `verification/mcap/m1_{dryrun,apply}.log`.
+- Local rehearsal first (PostgreSQL 16, a minimal schema): the first draft's checks let a value without its source
+  pass (a CHECK that evaluates to NULL passes); written NULL-free before the dev DRYRUN.
+- No data row changed. Expand-only: the live site's older code reads none of it.
+- **Not yet:** the writers (M2 idx-price-cron, M3 history job) and `DATABASE_SCHEMA.md` (`sync_database_schema.py`
+  reads the large tables; run after the market close).
+
 ## 2026-12-14 — EXEC-IDX-REDIS-PILOT 1.3 and 1.11: the live worker's read-only role and login, and `price_scale_break`, applied on dev
 
 The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, step 1 of the beta deploy of tahap 1).
