@@ -20938,6 +20938,24 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M663, keputusan regi
   penulisnya saja; layar beta Anda sendiri belum dilihat.
 - Push `main` M673 dan M674 (user "Ok push"): `d8c8e0cf`, beta edge-bff `a84dcaf0` SUCCESS 09:18 WIB.
 - Ukuran label hitung mundur (user 2026-12-14 dengan dua gambar, TradingView dan Terminal: "size wise dan ukuran, bisa samakan seperti trading view punya? retain existing colour"): baris kedua langsung di bawah harga setinggi label sumbu, kotak selebar label yang lebih lebar (sebelumnya selebar seluruh sumbu); warna tetap; aturan `CHART_INTERACTIONS.md` C18. live_check, live_interact dan look_check11 lulus; diuji penulisnya saja; belum di-deploy.
+- **Cek harian pertama di Railway dengan data nyata (2026-12-14, cek terjadwal 20:40 WIB):**
+  - Cron harga 17:01-17:03 WIB: saham 832 dari 862 diperbarui, 29 tanpa transaksi, 1 gagal (EDGE, delisting, UD220);
+    indeks 44/44; reksa dana 24 + 21 tanpa transaksi; PANS dan TOTO kembali punya data 2026-12-14. Pemeriksaan patahan
+    harga (`scale_check`): 906 saham, 0 patahan, `price_scale_break` kosong.
+  - Cron intraday 17:30-17:44 WIB: 5m, 15m, 1h, 4h untuk 856 ticker, kualitas COMPLETE; gagal hanya EDGE (catatan
+    NEEDS_REVIEW "1 saham gagal ditarik"); permintaan terbit diteruskan pada percobaan kedua.
+  - Publisher: 17:24-17:36 WIB (harga harian 900 ticker sampai 2026-12-14) dan 17:47-17:57 WIB (3.430 berkas intraday,
+    diminta cron intraday); putaran 19:00 WIB tidak menemukan perubahan (berkas sama, `basis_notify` duplicate). Satu
+    ticker "lagging" di berkas intraday: LPGI, karena TradingView sendiri memberi candle harian 2026-12-14 (610, volume
+    300) tanpa satu pun bar intraday hari itu; database sama dengan TradingView di kedua timeframe.
+  - **Cek Redis lawan database 20:30 WIB (`check_done`): 0 masalah.** 5m 33.752 dari 33.752 bar sama, 15m 15.168/15.168,
+    1h 5.413/5.413, 4h 1.682/1.682, harian 900/900 (open, high, low, close, volume); tidak ada pesan Telegram (sesi bersih).
+    Pemeriksaan tambahan: candle harian BBCA, TLKM dan IHSG di database sama persis dengan TradingView.
+  - Worker: berjalan sejak 01:54 WIB, 15 sambung ulang sepanjang hari, 56 dari 56 koneksi terbuka, 2,84 juta perubahan bar,
+    memori 41-48 MB (sesaat 117,5 MB saat cek harian, kembali 47 MB semenit kemudian).
+  - Postgres: puncak 2,0 GB (batas 2 GB, cache halaman sesudah cron dan publisher), 0,27 GB pukul 20:50 WIB sesudah
+    pembersihan cache otomatis.
+
 - Pengecekan interaksi dengan feed asli (user 2026-12-14: "cek juga dari sisi interaksi ..."): `live_interact.mjs`; M675 (badge menutupi legend) diperbaiki `e2d1d861`, deploy dikonfirmasi user ±09:45 WIB: "push"; M676 (header) ditanyakan sebagai UD233.
 
 **Status:** go deploy beta 2026-12-14 (lihat butir di atas); sebelumnya kode di branch, menunggu UD210 dan UD211.
