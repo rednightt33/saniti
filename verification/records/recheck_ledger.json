@@ -25100,6 +25100,29 @@
    "author_test": "rehearsal bdeb1332 (004+005+refresh on 8 dates, rolled back): validator 0 differences; DRYRUN 40703f55 of 004's first version; publisher tests 27 (test_sector.py), page vitest 161, look windows.mjs 16 steps incl. XW-17",
    "recheck_action": "Re-run the validator on 10 random dates after the backfill; open the Overview and the Sector Market map on the beta, switch Tile size; compare 20 stocks' sizes with stock_market_cap.",
    "evidence": "EXEC.md EXEC-MCAP M5; verification/mcap/m53_rehearsal.log"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md register MC12, MC13",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "feature/mcap-m5-4-screener-market-cap",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Screener: market cap (EXEC-MCAP M5-4)",
+   "finding_id": "MCAP-M5-4",
+   "title": "Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview",
+   "finding": "After the publisher upload (MC12), migration 004 and the screener-worker and edge-bff deploys: check that the publication indexes the mcap file and the worker reads it (catalog cap AVAILABLE; without the file REQUIRES_DATA with its reason); that every /universe row carries cap equal to stock_market_cap at the evaluation date (20 stocks; a stock without a share count null and failing a cap filter); that the Market Cap quick filter and the More filters group set one metric filter (buckets Mega >200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro <1T; Min/Max in Rp T; a Min above the Max refused), its chip, the count and the run agree; that a saved screen and the Magic Formula preset reopen with their range; that the Market cap column sorts and matches the rows, the CSV has Market cap (Rp B), the preview shows the value; that the result order breaks ties by market cap then ADV20; that a new publication adding or dropping the file is a new snapshot (sid) and no cached result from before is served; that a plan without Screener metrics can still filter by cap (MC13) and that free float stays not offered.",
+   "errors": [],
+   "fix_commits": [
+    "e04f5b44b"
+   ],
+   "fix_note": "apps/terminal-publisher/publisher.py (xsection_mcap, MCAP_*); apps/screener-worker/src/snapshot.ts (OPTIONAL_FILES, marketCaps, sid), refresh.ts (filesToRead, sameFiles), thread.ts, catalog.ts; apps/edge-bff/screener/src/core (contract, screen tie-break, screener-metrics cap, universe); page cap-filter.ts, universe-ui.ts, layout/filters.ts, extra-columns.ts, layout/columns.ts, results.ts, state.ts, csv.ts, preview.ts, texts.ts",
+   "author_test": "page vitest tests/page + bundle 1,164 (after npm run build), full core and page 1,640 minus the bundle file that needs a build; screener-worker npm test 181 with 2 heap tests failing locally at HEAD too (CI green); worker availability/snapshot/shown/allow/onboarding_pointers green; publisher test_publisher 375 (10 old failures: bucket packages not installed locally); edge-bff test_decisions_small shown attributes; Chromium smoke tests/smoke/m54_market_cap.mjs ok (in CI Backtest page smoke)",
+   "recheck_action": "Run the smoke m54_market_cap.mjs and the worker availability test; on the beta after the deploys compare 20 stocks' cap in GET /universe with stock_market_cap(E); set the Mid bucket and check the count against SQL; reload a saved screen with a cap filter; add the Market cap column and sort it; export the CSV; open the preview.",
+   "evidence": "EXEC.md EXEC-MCAP M5-4; apps/edge-bff/screener/tests/smoke/m54_market_cap.mjs; apps/screener-worker/tests/availability.test.ts"
   }
  ]
 }

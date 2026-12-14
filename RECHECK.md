@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 62 item
+## Fitur baru menunggu cek pertama: 63 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -87,6 +87,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Leaderboard: batas likuiditas (EXEC-MCAP M5-1) | `feature/mcap-m5-1-leaderboard-traded-value` | The Leaderboard reads stock_traded_value_20d, its own liquidity source, not the Overview's size function | `c7c4836c` | branch |
 | Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3) | `feature/mcap-m5-2-m5-3-overview-sector-market-cap` | Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value | `c8a6d1148` | branch |
+| Screener: market cap (EXEC-MCAP M5-4) | `feature/mcap-m5-4-screener-market-cap` | Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview | `e04f5b44b` | branch |
 
 ## Menunggu uji ulang: 576 item
 
@@ -1391,9 +1392,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 62 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 63 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **962** |
+| **Total** | | **963** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
