@@ -17108,6 +17108,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP14 | EXEC-CHART-PATTERNS: the independent code review (the user 2026-12-14: "possible untuk tinjauan kode independen dilakukan nanti terakhir saja setelah semua pattern selesai"): one review after all patterns, none per wave (the first review found 14 things before any picture was judged, ERRORS M704), or a short review of each wave's new detector; and the re-check of the 13 fixes of M704 (AGENTS.md rule 8): now, or with that last review | 2026-12-14 with context | F2's cost and when a defect is found | before F2 |
   | CP15 | (answered 2026-12-14: "Go putaran 1", to the question that defined it as: the engine changed for CP13, round 1 through the Workflow, and the next pattern family built in parallel = option A, the fast lane) EXEC-CHART-PATTERNS: the pace (the user 2026-12-14: "Ini kita baru work on satu pattern, dan sudah sepanjang ini. Total ada lebih dari 16 patterns. Kalau proses seperti ini bakal lama banget dong."). Options: (A) fast lane: the flag round now as the one trust test of the AI judging, then the other detectors built by family (reversal, consolidation, cup) without a stop per step, one combined review round for all patterns, one final test, the agent takes the small decisions and reports at three milestones; (B) page first: every detector and the Chart Patterns page on the beta marked uncalibrated, the user judges on the page, calibration after; (C) as planned, pattern wave by wave with a round each | 2026-12-14 with context | how F1's rest and F2 run | now |
   | CP16 | (answered 2026-12-14: "Dua langkah per gambar, buat ulang galerinya on top existing galeri (gabung)" = A; and "HTMLnya tolong di edit jadi saya tinggal copy and paste jawaban di akhir saja instead of manually copy and paste 1-1"; built: `gallery.ts`) EXEC-CHART-PATTERNS: what a review picture shows (the user 2026-12-14, on the round-1 gallery, with a drawn example of a flag and its second leg: "Kebanyakan kalau gambar yang kamu kasih, berisi pattern yang belum fully forming ya. Memang intended? Akan lebi mudah kalau kamu kasih yang sudah fully formed/ dianggap formed? atau lebih akurat kalau kita pecah 2, formed dan ongoing?"). Today every picture is cut at the breakout bar on purpose (the judge must not see the result). Options: (A) two steps per picture: first cut at the breakout (ongoing: what the screener shows live), then the bars after it revealed (formed), an answer for each; the accuracy figure stays the ongoing one, the formed answer measures what hindsight changes; (B) formed only (easier, but a judgement that sees the result favours the patterns that worked); (C) as today | 2026-12-14 with context | the user's calibration (step 1.9) and the verifiers' pictures of the next rounds | before the user judges the gallery |
+  | CP17 | EXEC-CHART-PATTERNS: what the engine accepts as a flag's consolidation. Facts (round 1, training set, `verification/chart_patterns/reports/round1_calibration_analysis.md`): the engine needs four swing points (pole start, pole end, a first low, a second high) before it can report a flag; of the 40 flags the scouts marked on plain charts the strict match finds 4, and 8 of the 20 missed ones broke out after ONE pullback, before a second high existed. Options: (A) a flag needs a visible channel (two highs and two lows; today's rule): fewer and later signals, shapes the verifiers accept more often; (B) one pullback after the pole is enough (pole, one low, breakout above the line from the pole's top): earlier and several times more signals (the analyst's prototype: 932 against 141 in the training set), accuracy unmeasured until built and judged; (C) both, as two named variants the page can filter (channel flag, and tight flag / pullback), each measured apart | 2026-12-14 with context | the flag's tuning round 1 (step 1.11) and whether the one-pullback shape is built into the flag or left out | with the user's gallery answers |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -22469,7 +22470,28 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
   dasar angka akurasi), langkah 2 membuka 30 bar sesudahnya dengan garis target dan invalidation (formed, mengukur pengaruh
   melihat hasil; tidak pernah bar periode ujian akhir); jawaban galeri pertama dipakai sebagai langkah 1; semua jawaban
   terkumpul di satu kotak dan disalin sekali di akhir.
-- **1.10 Analis kalibrasi (2026-12-14, berjalan):** satu agent Fable 5.2 high, baca-saja, set latihan saja.
+- **1.10 Analis kalibrasi (2026-12-14, selesai):** satu agent Fable 5.2 high, baca-saja, set latihan saja. Laporan apa
+  adanya: `verification/chart_patterns/reports/round1_calibration_analysis.md`. Temuan utamanya, dengan angka kunci
+  dihitung ulang oleh sesi utama memakai mesin sendiri (cocok):
+  - Hanya 53 dari 200 kandidat berbentuk saluran sejajar; 118 menyempit (segitiga, pennant, wedge), 17 melebar, 12 datar
+    atau ikut arah tiang. `parallelTol` 0,9 meloloskan semuanya (`flag.ts`, gerbang `parallel`).
+  - Tiga angka yang sudah ada memisahkan penilaian verifikator: `rollback`, `parallel`, `width_to_pole` (ke-19 kandidat
+    layak/sengketa: rollback ≤ 0,45 dan lebar ≤ 0,34; 17 dari 19 parallel ≤ 0,38). Tidak ada angka tiang yang memisahkan.
+  - Profil kandidat `FLAG_V1_CANDIDATE` (`config.ts`: 8 ambang; belum diadopsi): 996 → 141 breakout; dari 200 yang
+    dinilai tersisa 26 = 4 dari 4 layak, 12 dari 15 sengketa, 10 dari 181 tidak layak (ketepatan ketat 2% → 15%, longgar
+    9,5% → 62%, pada sampel yang sama dengan yang dipakai memilih ambang).
+  - Yang hilang ada di geometri, bukan ambang: dari 40 tanda pengintai, pencocokan KETAT (ujung tiang ±2 bar dan breakout
+    di dalam tanda; kini dicetak `judge.ts`) menemukan 4 dengan profil longgar, 0 dengan v0, 0 dengan kandidat v1
+    (pencocokan longgar lama: 20, 4, 4; ia juga menghitung struktur lain di bar yang sama). Sebab dari 20 tanda yang
+    luput: 8 flag breakout sebelum punya puncak saluran kedua (mesin menunggu 4 pivot); 6-7 mati di breakout karena
+    garis bawah ditarik ke "low terakhir" yang baru berumur 1-3 bar; 4 tanpa pivot di ujung tiang; 2 awal tiang.
+  - Angka baru yang diminta analis sudah dicatat mesin di sidik jari flag, tanpa menjadi gerbang (`flag.ts`):
+    `convergence` (parallel bertanda), `last_low_age`, `last_low_stood`, `breakout_thrust_atr`, `pole_speed`,
+    `pole_wick_share`, `pole_prominence`, `pole_skips`, `pole_gap_share`, `pole_still_bars`, `upper_/lower_anchor_span_share`.
+  - Belum bisa disimpulkan: ketepatan v1 di luar sampel; benar-tidaknya verifikator (mereka menolak 5 dari 24 suara
+    kontrol, 4 karena garis menyempit/melebar); apa pun tentang bearish flag (0 layak dari 100).
+  - Putaran perbaikan 1 (langkah 1.11) menunggu kalibrasi user (1.9) dan CP17 (apakah satu koreksi tanpa saluran penuh
+    sudah flag). Tidak ada ambang yang diadopsi sebelum itu.
   User 2026-12-14: "Gak usah CI dulu for now juga, karna kita cuma kerja di branch ini." (selama pekerjaan hanya di cabang
   sesi: CI tidak dipantau, push tidak ditahan untuknya, hasilnya tidak dilaporkan; berlaku lagi saat pekerjaan ke `main`.)
   User 2026-12-14: "Analisa kalibrasi pakai fable 5.2 high saja from now on." (berlaku untuk setiap putaran dan setiap

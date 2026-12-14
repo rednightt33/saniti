@@ -78,6 +78,15 @@ export const FLAG_V0_LOOSE: FlagConfig = {
   maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
 };
+/** The candidate of tuning round 1 (verification/chart_patterns/reports/round1_calibration_analysis.md, section 5.1):
+    the loose profile with the eight thresholds the two verifiers' per-check answers on 200 training candidates point
+    to. NOT ADOPTED: the labels are the verifiers', and the user's own judgement of them (step 1.9) decides whether
+    these values stand; alone it finds 4 of the 40 flags the scouts marked (the report's finding 3). */
+export const FLAG_V1_CANDIDATE: FlagConfig = {
+  ...FLAG_V0_LOOSE, profile: 'flag-v1-candidate',
+  minPoleAtr: 3.5, maxRollback: 0.45, maxWidthRatio: 0.4, flatTol: 0.05, parallelTol: 0.4,
+  maxConsolBars: 25, maxDurationRatio: 2.5, breakoutBufferAtr: 0.2,
+};
 
 const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min, max, integer
   ['atrLength', 2, 200, true], ['minPoleAtr', 0, 100, false], ['maxPoleBars', 1, 500, true], ['minPoleEff', 0, 1, false],

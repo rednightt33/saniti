@@ -51,7 +51,7 @@ export const flag: Detector = {
       id: `${type}:${name(h1.index)}:${name(l2.index)}:${name(h3.index)}`, type, anchorsKey: `${h1.index}|${l2.index}|${h3.index}`,
       pts: [{ role: 'pole_start', x: l0.index, p: l0.price, kind: 'L', knownAt: l0.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt },
         { role: 'channel_low_1', x: l2.index, p: l2.price, kind: 'L', knownAt: l2.knownAt }, { role: 'channel_high_2', x: h3.index, p: h3.price, kind: 'H', knownAt: h3.knownAt }],
-      runRole: 'channel_low_2', data: { P, poleBars, atrRef: a, eff }, staticChecks,
+      runRole: 'channel_low_2', data: { P, poleBars, atrRef: a, eff, skips: (m - 4 - s) / 2 }, staticChecks,
     };
     void t;
     return [draft];
@@ -97,6 +97,20 @@ export const flag: Detector = {
     const volPole = mean(l0.x + 1, h1.x, f.V), volCons = mean(h1.x + 1, Math.max(h1.x + 1, ref - (confirmed ? 1 : 0)), f.V);
     const half = Math.floor((ref - h1.x) / 2);
     const e50 = num(f.ema50[l0.x]), e50b = l0.x >= 10 ? num(f.ema50[l0.x - 10]) : null, rng = v.hi[ref] - v.lo[ref];
+    /* the figures round 1 asked for (reports/round1_calibration_analysis.md, section 2.3): recorded, gating nothing.
+       Each reads bars up to `ref` only */
+    let prior = 0, gap = 0, stillPole = 0, before = -Infinity;
+    for(let a = Math.max(0, l0.x - 60); a + poleBars <= l0.x - 1; a++){     // the largest move of the pole's length in the 60 bars before it
+      let hi = -Infinity, lo = Infinity;
+      for(let x = a; x <= a + poleBars; x++){ if(v.hi[x] > hi) hi = v.hi[x]; if(v.lo[x] < lo) lo = v.lo[x] }
+      if(hi - lo > prior) prior = hi - lo;
+    }
+    for(let x = l0.x; x <= h1.x; x++){
+      if(v.hi[x] === v.lo[x]) stillPole++;
+      if(x > l0.x) gap = Math.max(gap, Math.abs(v.op[x] - v.cl[x - 1]));
+    }
+    for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
+    const wick = (Math.min(v.op[l0.x], v.cl[l0.x]) - v.lo[l0.x]) + (v.hi[h1.x] - Math.max(v.op[h1.x], v.cl[h1.x]));
     return {
       pole_atr: P / atrRef, pole_pct: P / Math.abs(l0.p), pole_bars: poleBars, pole_efficiency: eff,
       consolidation_bars: ref - h1.x, duration_ratio: (ref - h1.x) / poleBars,
@@ -117,6 +131,14 @@ export const flag: Detector = {
          a bearish flag. ADX is the formula's own (it is not symmetric under a mirror of the prices) */
       adx_pole_end: num(f.adx[h1.x]), rsi_pole_end: viewRsi(f, d, h1.x),
       position_52w: position52w(f, d, v.cl[ref], ref),
+      /* + converging, - diverging: `parallel` with its sign (the shape that tells a flag from a pennant or a wedge) */
+      convergence: wRef > 0 && c.x4 >= 0 ? (mD - mU) * (c.x4 - h1.x) / wRef : null,
+      last_low_age: c.x4 >= 0 ? ref - c.x4 : null, last_low_stood: c.x4 >= 0 ? (ref - c.x4 >= c.scale ? 1 : 0) : null,
+      breakout_thrust_atr: confirmed && atrAtRef && ref >= 1 ? (v.cl[ref] - before) / atrAtRef : null,
+      pole_speed: P / atrRef / poleBars, pole_wick_share: wick / P, pole_prominence: prior > 0 ? P / prior : null,
+      pole_skips: c.data.skips, pole_gap_share: gap / P, pole_still_bars: stillPole,
+      upper_anchor_span_share: ref > h1.x ? (h3.x - h1.x) / (ref - h1.x) : null,
+      lower_anchor_span_share: ref > h1.x && c.x4 >= 0 ? (c.x4 - l2.x) / (ref - h1.x) : null,
     };
   },
   group: c => String(c.pts[1].x),

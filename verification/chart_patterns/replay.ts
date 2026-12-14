@@ -2,7 +2,7 @@
    write the candidates. Outputs go to verification/chart_patterns/out/ (ignored by Git: they hold market data).
 
      node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
-       verification/chart_patterns/replay.ts [--profile loose|v0] [--probe 12] [--final-test]
+       verification/chart_patterns/replay.ts [--profile loose|v0|v1] [--probe 12] [--final-test]
 
    The final-test set is LOCKED (EXEC.md step 1.12): without --final-test only the training set is written and counted,
    and nothing about a final-test pattern is printed. Training = every bar the pattern's result reads (to its outcome,
@@ -15,11 +15,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FLAG_V0, FLAG_V0_LOOSE, knownBy, scanFlags, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, FLAG_V1_CANDIDATE, knownBy, scanFlags, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), DATA = path.join(HERE, 'data'), OUT = path.join(HERE, 'out');
 const opt = (name: string, d: string) => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const config = opt('--profile', 'loose') === 'v0' ? FLAG_V0 : FLAG_V0_LOOSE, probe = Number(opt('--probe', '0')), FINAL = process.argv.includes('--final-test');
+const PROFILES = { loose: FLAG_V0_LOOSE, v0: FLAG_V0, v1: FLAG_V1_CANDIDATE } as const;
+const config = PROFILES[opt('--profile', 'loose') as keyof typeof PROFILES] ?? FLAG_V0_LOOSE, probe = Number(opt('--probe', '0')), FINAL = process.argv.includes('--final-test');
 
 export interface Stock { ticker: string; T: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; dropped: number }
 export function load(ticker: string): Stock {

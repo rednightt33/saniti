@@ -13,12 +13,15 @@
      the "mid" figure; per direction. Not a final-test figure: this is the training set, the loose profile.
    - Recall: every flag a scout marked on a plain window, matched to what the engine reported on the same bars (same
      direction, the engine's pole end within 6 bars of the scout's, or the two spans overlapping by half of the shorter):
-     found with a breakout, found without one (seen forming or awaiting only), or missed; for the loose and the v0
-     profile. A scout's mark is itself unverified: recall is against the scouts, medium and high confidence apart. */
+     found with a breakout, found without one (seen forming or awaiting only), or missed; for the loose, the v0 and the
+     v1-candidate profile. That match is generous: it also counts another structure on the same bars (round 1's
+     analysis, finding 5). The STRICT match is the one to read: the engine's pole end within 2 bars of the scout's and
+     its breakout after the pole end and no later than 5 bars past the mark's end. A scout's mark is itself unverified:
+     recall is against the scouts, medium and high confidence apart. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, FLAG_V1_CANDIDATE, scanPatterns, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { load } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -78,7 +81,7 @@ for(const f of Object.keys(cand[0]?.fingerprint ?? {})){
 /* ---- scouts: recall ---- */
 const scouts = results.filter(r => r.label.startsWith('scout:')).flatMap(r => r.value.windows as { id: string; flags: any[] }[]);
 const scans = new Map<string, Record<string, Pattern[]>>();
-const scanOf = (ticker: string) => { if(!scans.has(ticker)){ const s = load(ticker); scans.set(ticker, { loose: scanPatterns(s, FLAG_V0_LOOSE).patterns, v0: scanPatterns(s, FLAG_V0).patterns }) } return scans.get(ticker)! };
+const scanOf = (ticker: string) => { if(!scans.has(ticker)){ const s = load(ticker); scans.set(ticker, { loose: scanPatterns(s, FLAG_V0_LOOSE).patterns, v0: scanPatterns(s, FLAG_V0).patterns, v1: scanPatterns(s, FLAG_V1_CANDIDATE).patterns }) } return scans.get(ticker)! };
 const recall: Record<string, Record<string, number>> = {}, marks: any[] = [];
 let windowsWithFlag = 0;
 for(const w of scouts){
@@ -87,15 +90,17 @@ for(const w of scouts){
   for(const fl of w.flags){
     const a0 = k.i0 + fl.pole_start, a1 = k.i0 + fl.pole_end, a2 = k.i0 + fl.flag_end, want = fl.direction === 'bullish' ? 'bullish_flag' : 'bearish_flag';
     const found: Record<string, string> = {};
-    for(const prof of ['loose', 'v0']){
-      let best = 'missed';
+    for(const prof of ['loose', 'v0', 'v1']){
+      let best = 'missed', strict = 'missed';
       for(const p of scanOf(k.ticker)[prof]){
         if(p.type !== want) continue;
         const e0 = p.anchors[0].index, e1 = p.anchors[1].index, e2 = p.times.confirmed ?? p.times.outcome ?? p.anchors[4].index;
         const overlap = Math.min(a2, e2) - Math.max(a0, e0), shorter = Math.min(a2 - a0, e2 - e0);
-        if(Math.abs(e1 - a1) <= 6 || (shorter > 0 && overlap / shorter >= 0.5)){ if(p.times.confirmed !== null) { best = 'found with a breakout'; break } best = 'found, no breakout' }
+        if(Math.abs(e1 - a1) <= 2 && p.times.confirmed !== null && p.times.confirmed > a1 && p.times.confirmed <= a2 + 5) strict = 'found';
+        if(Math.abs(e1 - a1) <= 6 || (shorter > 0 && overlap / shorter >= 0.5)){ if(p.times.confirmed !== null) best = 'found with a breakout'; else if(best === 'missed') best = 'found, no breakout' }
       }
-      found[prof] = best;
+      found[prof] = best; found[`${prof} strict`] = strict;
+      (recall[`recall ${prof}, strict: all marks`] ??= {})[strict] = ((recall[`recall ${prof}, strict: all marks`] ??= {})[strict] ?? 0) + 1;
       for(const g of [`recall ${prof}: all marks`, `recall ${prof}: ${fl.confidence} confidence`, `recall ${prof}: ${fl.direction}`, `recall ${prof}: ${k.how} windows`]) (recall[g] ??= {})[best] = ((recall[g] ??= {})[best] ?? 0) + 1;
     }
     marks.push({ window: w.id, how: k.how, ...fl, found });
