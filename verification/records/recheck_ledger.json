@@ -22370,6 +22370,31 @@
    "author_test": "live_interact.mjs PASS at 1440 and 1152 px (note against legend on every timeframe); live_check.mjs PASS; look_check11.mjs PASS; vitest 1359",
    "recheck_action": "On the beta with the live feed, every timeframe at 1440, 1366, 1280 and 1152 px with both panels open, the legend long (a hover, the broker note): the badge never covers the legend; the text reads 'head · badge'.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M668"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "feature/page-files-warm",
+   "status": "to_check",
+   "from": "feature",
+   "area": "EDGE: pemuatan halaman (PAGE_LOAD_ARCHITECTURE)",
+   "finding_id": "UD234",
+   "title": "edge-bff fills its page-file caches at start, as the site's owner",
+   "finding": "Check that after an edge-bff start the first open of the Overview, Sector, Radar, Watchlist, Corporate Actions, Broker P&L and Leaderboard reads its files from edge-bff's cache (a few ms) instead of the bucket (0.6-1.2 s), that the warm-up asks terminal-api as the owner only (no quota counted, one audited grant per 16 files), that a newer publication meanwhile is never served under an old sha256, and that a refused or failed warm-up leaves the site working.",
+   "errors": [
+    "M653"
+   ],
+   "fix_commits": [
+    "6af5df38"
+   ],
+   "fix_note": "apps/edge-bff/app/pages.py warm, warm_all; main.py start_loops warm_pages",
+   "author_test": "tests/test_page_warm.py (4); page-file and start-up suites 21 passed",
+   "recheck_action": "After a deploy of the beta, read edge-bff's page_files_warmed lines, then open every page-file page as a first visitor and time its file reads; repeat with a publication arriving during the warm-up.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M668"
   }
  ]
 }
