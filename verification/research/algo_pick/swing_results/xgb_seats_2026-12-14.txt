@@ -1,0 +1,88 @@
+### seats 30, drop=none
+23396 trigger events, 74 tickers, 158 features; all events: mean 10d +0.0026, win 0.424
+=== pooled over 2022-2026 (event-weighted) ===
+                                    n  mean10   win10   mean5  years_beat_all
+method
+ALL triggers                  14767.0  0.0004  0.4215 -0.0026             0.0
+BSPA rules (picked before Y)    969.0  0.0038  0.4334 -0.0024             3.0
+POOLED XGB top 20%             2411.0  0.0065  0.4376  0.0041             4.0
+TICKER XGB top 20%             3743.0 -0.0045  0.4331 -0.0057             1.0
+
+POOLED XGB feature importance (mean over years, top 15):
+ret60         0.0107
+ihsg_ret20    0.0101
+ihsg_ema50    0.0100
+di            0.0099
+ret5          0.0096
+c_sma100      0.0092
+seat_GR_F     0.0092
+c_sma200      0.0089
+seat_XL_D     0.0088
+seatd_RX_D    0.0086
+er20          0.0086
+from_hi       0.0085
+seat_XC_D     0.0085
+seat_AK_F     0.0084
+seatd_KZ_D    0.0084
+
+seat features: 120, their share of the importance 77%; top 15 seats:
+seat_GR_F     0.0092
+seat_XL_D     0.0088
+seatd_RX_D    0.0086
+seat_XC_D     0.0085
+seat_AK_F     0.0084
+seatd_KZ_D    0.0084
+seat_AZ_F     0.0081
+seatd_SQ_F    0.0080
+seat_OD_F     0.0080
+seat_AK_D     0.0079
+seat_BB_D     0.0079
+seatd_RX_F    0.0077
+seatd_KZ_F    0.0077
+seat_CP_D     0.0077
+seat_DB_F     0.0077
+### seats 30, drop=onlyseat
+23396 trigger events, 74 tickers, 121 features; all events: mean 10d +0.0026, win 0.424
+=== pooled over 2022-2026 (event-weighted) ===
+                                    n  mean10   win10   mean5  years_beat_all
+method
+ALL triggers                  14767.0  0.0004  0.4215 -0.0026             0.0
+BSPA rules (picked before Y)    969.0  0.0038  0.4334 -0.0024             3.0
+POOLED XGB top 20%             1448.0  0.0018  0.4385  0.0012             3.0
+TICKER XGB top 20%                0.0     NaN     NaN     NaN             0.0
+
+POOLED XGB feature importance (mean over years, top 15):
+seatd_RX_D    0.0104
+seatd_SQ_F    0.0103
+seat_OD_F     0.0102
+seat_DB_F     0.0101
+seat_AK_D     0.0099
+seat_BB_D     0.0098
+seatd_BB_F    0.0097
+seat_CP_D     0.0096
+seat_AZ_F     0.0096
+seat_BB_F     0.0096
+seat_MS_F     0.0095
+seat_AK_F     0.0095
+seat_AZ_D     0.0095
+seat_CP_F     0.0095
+seat_KK_F     0.0095
+
+seat features: 120, their share of the importance 99%; top 15 seats:
+seatd_RX_D    0.0104
+seatd_SQ_F    0.0103
+seat_OD_F     0.0102
+seat_DB_F     0.0101
+seat_AK_D     0.0099
+seat_BB_D     0.0098
+seatd_BB_F    0.0097
+seat_CP_D     0.0096
+seat_AZ_F     0.0096
+seat_BB_F     0.0096
+seat_MS_F     0.0095
+seat_AK_F     0.0095
+seat_AZ_D     0.0095
+seat_CP_F     0.0095
+seat_KK_F     0.0095
+
+[exited with code 0]

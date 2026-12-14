@@ -101,3 +101,9 @@ masuk kembali; tren; momentum; volatilitas; IHSG; likuiditas); target return 10 
 Arti: belajar dari semua saham sekaligus mengalahkan memilih aturan per saham; Broker Strength menambah sekitar +0,5% per
 trade, tetapi hanya bila digabung dengan fitur tren dan momentum (sendirian tidak berguna). Edge masih tipis (median
 negatif, menang < 50%).
+
+Fitur per kursi (2026-12-14, `XGB_SEATS=30`): 30 broker teraktif × Asing/Domestik, level 50 hari dan perubahan 5 hari
+(120 fitur), ditambah ke model gabungan: rata-rata 10 hari turun ke +0,65% (4 dari 5 tahun), dari +1,20% tanpa fitur
+kursi; hanya fitur kursi: +0,18%. Kepentingan tersebar rata (tidak ada kursi yang menonjol): kursi mentah menambah derau,
+bukan sinyal. Kombinasi kursi (jumlah beberapa broker × jenis investor) perlu dibentuk dulu sebagai fitur (kelompok yang
+dipelajari atau ditemukan), bukan dibiarkan dicari pohon dari kursi satu per satu.
