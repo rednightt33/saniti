@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M704 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; 13 fixed in `d14da8c0` on the session branch, not deployed; tested by its author only; 1 a design question, CP13)
+### M704 — Chart pattern engine, first build: 14 findings of the independent review before any picture was judged (found 2026-12-14 by the reviewer of EXEC-CHART-PATTERNS step 1.3; fixed in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** the engine of `c02916b` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
   own 13 tests and the replay's causality probe, and its author's look at 12 detections. The independent reviewer
@@ -9016,12 +9016,12 @@ in its staleness check.
 - **Checks:** `apps/edge-bff/chartpatterns` tests 18 of 18 (7 fail on `c02916b`'s engine: R1, R2, R3, R7, R11, R14 and the
   bars-without-range rule); replay `--probe 100`: 10,013 cuts (loose) and 2,963 (v0) pass on the new snapshot
   `621e54305a046d08`; the reviewer's own strong.ts and pos.ts on `d14da8c0`: 0 differences, 0 prices at or below zero.
-- **Not covered:** R13 (a bearish flag whose measured target is at or below zero is not reported: keep, or report it
-  without a target) waits for the user (CP13). R12 is kept by design (one signal per pole end). Before the fix the
+- **R13 decided (the user 2026-12-14, CP13: "tetap laporkan"):** such a breakdown is reported without a target
+  (`958498bf`); R2's gate became a null target. **Not covered:** R12 is kept by design (one signal per pole end). Before the fix the
   replay printed final-test counts and outcomes (in this session's reports to the user: 309 test candidates with a
   breakout): no rule or threshold was changed on them, and the snapshot and its universe have changed since.
-- **Status:** 13 parts fixed in `d14da8c0` on the session branch, not deployed; tested by its author only (RECHECK rows
-  `check/CP-REVIEW-20261214/R1` to `R14`); R13 open (CP13).
+- **Status:** every part fixed or decided, in `d14da8c0` and `958498bf` on the session branch, not deployed; tested by its
+  author only (RECHECK rows `check/CP-REVIEW-20261214/R1` to `R14`).
 - **Lesson for new data:** none for data. For a check: compare the whole of what must not change, and prove the check
   with a mutant.
 

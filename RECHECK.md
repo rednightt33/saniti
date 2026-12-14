@@ -87,7 +87,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 
-## Menunggu uji ulang: 592 item
+## Menunggu uji ulang: 593 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -213,7 +213,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3 | EXEC-CHART-PATTERNS | 13 | 0 | 0 | 13 | 0 | 0 |
+| Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3 | EXEC-CHART-PATTERNS | 14 | 0 | 0 | 14 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1394,12 +1394,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M700` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | beta | M700 | 0 |
 
-### Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3 (13)
+### Mesin chart pattern (pilot flag): temuan tinjauan kode independen langkah 1.3 (14)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `check/CP-REVIEW-20261214/R1` | A new candidate that was already forming during its catch-up is never reported while it forms (engine.ts step | `d14da8c` | branch | M704 | 0 |
-| `check/CP-REVIEW-20261214/R2` | A price at or below zero leaves the detector | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R2` | A price at or below zero leaves the detector | `d14da8c0`, `958498bf` | branch | M704 | 0 |
 | `check/CP-REVIEW-20261214/R3` | `scales` of a confirmed pattern kept growing when a larger scale found the same anchors after the breakout | `d14da8c` | branch | M704 | 0 |
 | `check/CP-REVIEW-20261214/R4` | The causality test, its self-test and the replay probe compared events, levels and signals only | `d14da8c` | branch | M704 | 0 |
 | `check/CP-REVIEW-20261214/R5` | Two gates could never fail (`pole_upper_line_not_rising`, `upper_drift`) | `d14da8c` | branch | M704 | 0 |
@@ -1410,23 +1410,24 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/CP-REVIEW-20261214/R10` | render.ts with hideAfter before the last low still drew the channel lines built from it, and the price range a | `d14da8c` | branch | M704 | 0 |
 | `check/CP-REVIEW-20261214/R11` | Bad input passed silently | `d14da8c` | branch | M704 | 0 |
 | `check/CP-REVIEW-20261214/R12` | Through the pole-start skip a later flag's pole can start at an earlier flag's pole start and contain it | `d14da8c` | branch | M704 | 0 |
+| `check/CP-REVIEW-20261214/R13` | The refusal 'target at or below zero' removes real bearish breakdowns (14 signals on the mirrored series absen | `958498bf` | branch | M704 | 0 |
 | `check/CP-REVIEW-20261214/R14` | `channel_low_2.provisional` stayed true for an unconfirmed pattern that had already failed or expired. | `d14da8c` | branch | M704 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 592 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 593 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 106 |
+| `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 61 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
 | **Total** | | **979** |
 
-Dari 106 baris `open`, 41 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
