@@ -218,7 +218,7 @@ test('causality self-test: the probe catches engines that leak (mutants of the r
     /* the scales list still growing after the breakout */
     scales_grow_later: (b, c) => { const r = scanFlags(b, c); for(const p of r.patterns) if(p.times.confirmed !== null && b.C.length - 1 >= p.times.confirmed + 5) p.scales = [...p.scales, 99]; return r },
     /* a pattern announced on its last pivot's own bar, before that pivot was known */
-    seen_dated_at_the_pivot: (b, c) => { const r = scanFlags(b, c), at = new Map(r.patterns.map(p => [p.id, p.anchors[3].index])); r.events = r.events.map(e => e.type === 'seen' && at.has(e.id) && b.C.length - 1 > e.t ? { ...e, t: at.get(e.id)! } : e); return r },
+    seen_dated_at_the_pivot: (b, c) => { const r = scanFlags(b, c), at = new Map(r.patterns.map(p => [p.id, p.anchors[p.anchors.length - 2].index /* its last confirmed pivot */])); r.events = r.events.map(e => e.type === 'seen' && at.has(e.id) && b.C.length - 1 > e.t ? { ...e, t: at.get(e.id)! } : e); return r },
     /* a breakout signal one bar early */
     signal_one_bar_early: (b, c) => { const r = scanFlags(b, c); for(const p of r.patterns) if(p.times.confirmed !== null && b.C.length - 1 > p.times.confirmed) p.times = { ...p.times, confirmed: p.times.confirmed - 1 }; return r },
   };
@@ -298,5 +298,5 @@ test('determinism: the same bars and profile give the same result', () => {
 test('diagnostics: refused candidates keep their reason, bounded', () => {
   const r = scanFlags(wander(5, 600), { ...FLAG_V0, diagnostics: true, maxRejections: 50 });
   assert.ok(r.rejections.length > 0 && r.rejections.length <= 50);
-  assert.ok(r.rejections.every(x => typeof x.reason === 'string' && x.anchors.length === 4));
+  assert.ok(r.rejections.every(x => typeof x.reason === 'string' && /^(flag|reversal): /.test(x.reason) && x.anchors.length >= 2));
 });

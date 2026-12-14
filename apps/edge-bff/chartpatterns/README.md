@@ -8,11 +8,19 @@ engine that changes every round must not move the version of the live Backtest a
 
 | file | what |
 |---|---|
+| `src/core.ts` | the shared causal replay and life cycle (forming, awaiting, confirmed, reached / failed / expired / ambiguous), the mirror view, duplicates, the result |
+| `src/flag.ts` | Bullish Flag, Bearish Flag |
+| `src/reversal.ts` | Double Bottom / Top, Triple Bottom / Top, Inverse Head and Shoulders / Head and Shoulders |
 | `src/pivots.ts` | fixed local extrema (known `scale` bars later; the earliest of equal extremes) and the alternating swing view |
-| `src/config.ts` | the detection profile: every threshold, validated, hashed. `FLAG_V0` (first guess), `FLAG_V0_LOOSE` (the pilot's wide net) |
-| `src/engine.ts` | the causal replay; pilot patterns Bullish Flag and Bearish Flag; stages, levels, fingerprint, checks; `flagSignals` for the Screener and the Backtest |
+| `src/features.ts` | the indicator series and helpers a fingerprint reads |
+| `src/config.ts` | the detection profile: every threshold, validated, hashed. `FLAG_V0` (first guess), `FLAG_V0_LOOSE` (the pilot's wide net), both for every family |
+| `src/causal.ts` | `knownBy`: what a scan fixes by bar t, the one definition the causality checks compare |
+| `src/engine.ts` | entry points: `scanPatterns`, `patternSignals` (the Screener's and the Backtest's view) |
 | `src/types.ts` | the result contract (EXEC.md "Output mesin") |
-| `tests/engine.test.ts` | formula tests on synthetic series, the mirror test, the causality probe and its self-test |
+| `tests/engine.test.ts`, `tests/reversal.test.ts` | formula tests on synthetic series, the mirror tests, the causality probe and its mutation self-test |
+
+A new family is one file: a `Detector` (core.ts) written for the side that breaks up; the core runs it on the mirrored
+view for the other side, and gives it the timing, the stages, the levels' freezing and the causality checks.
 
 Indicator figures (ATR, Bollinger, Keltner, RVOL, EMA, ADX, RSI) come from the Terminal's own formula file
 (`terminal/src/calc/indicators.ts` `F`): no second copy of a formula.

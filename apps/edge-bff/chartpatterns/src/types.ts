@@ -3,7 +3,9 @@
    caller gives one. Nothing here is a page or a worker contract yet. */
 export type Dir = 1 | -1;
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired' | 'ambiguous';
-export type PatternType = 'bullish_flag' | 'bearish_flag';
+export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'double_bottom', 'double_top', 'triple_bottom', 'triple_top',
+  'inverse_head_and_shoulders', 'head_and_shoulders'] as const;
+export type PatternType = typeof PATTERN_TYPES[number];
 
 export interface Anchor {
   role: string; index: number; key: string | null; price: number; kind: 'H' | 'L';
@@ -12,7 +14,7 @@ export interface Anchor {
   /** true while the anchor is the running extreme after the last confirmed one (it may still move) */
   provisional: boolean;
 }
-export interface Line { role: 'upper' | 'lower' | 'pole'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
+export interface Line { role: 'upper' | 'lower' | 'pole' | 'neckline'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
 export interface Check { rule: string; value: number | null; op: '<=' | '>=' | '>' | '<'; limit: number; pass: boolean }
 export interface Levels {
   /** the breakout line's price at the breakout bar (confirmed) or at the last bar read (before the breakout) */

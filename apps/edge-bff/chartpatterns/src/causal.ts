@@ -6,11 +6,11 @@
    levels, scales, fingerprint, checks, duplicateOf, the times up to the breakout; the outcome only when it came by t.
    (The first probe compared events, levels and signals only: a leak in the fingerprint, the checks or the scales passed
    it, review finding R4.) */
-import { flagSignals } from './engine.ts';
+import { patternSignals } from './engine.ts';
 import type { ScanResult } from './types.ts';
 
 export function knownBy(r: ScanResult, t: number) {
-  const signals = flagSignals(r), on = (a: Uint8Array) => Array.from(a).map((v, i) => v && i <= t ? i : -1).filter(i => i >= 0);
+  const signals = patternSignals(r), on = (a: Uint8Array) => Array.from(a).map((v, i) => v && i <= t ? i : -1).filter(i => i >= 0);
   return {
     events: r.events.filter(e => e.t <= t),
     confirmed: r.patterns.filter(p => p.times.confirmed !== null && p.times.confirmed <= t).map(p => ({
@@ -20,6 +20,6 @@ export function knownBy(r: ScanResult, t: number) {
       targetPassedAtConfirmation: p.flags.targetPassedAtConfirmation ?? false,
       outcome: p.times.outcome !== null && p.times.outcome <= t ? { t: p.times.outcome, stage: p.stage, reason: p.flags.deadReason ?? null } : null,
     })),
-    signals: { bullish_flag: on(signals.bullish_flag), bearish_flag: on(signals.bearish_flag) },
+    signals: Object.fromEntries(Object.entries(signals).map(([type, a]) => [type, on(a)])),
   };
 }

@@ -34,6 +34,8 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
       const m = l.slope, at = (x: number) => l.a.price + m * (x - l.a.index), b = l.role === 'pole' ? l.b.index : end;
       g += `<line x1="${f(X(l.a.index))}" y1="${f(Y(l.a.price))}" x2="${f(X(b))}" y2="${f(Y(at(b)))}" stroke="${l.role === 'pole' ? '#0070f3' : '#171717'}" stroke-width="1.6"${l.role === 'pole' ? ' stroke-dasharray="3 3"' : ''}/>`;
     }
+    if(!p.lines.some(l => l.role === 'pole') && anchorsShown)                // a reversal's shape: its anchors joined in time order
+      g += `<polyline points="${p.anchors.map(a => f(X(a.index)) + ',' + f(Y(a.price))).join(' ')}" fill="none" stroke="#0070f3" stroke-width="1.3" stroke-dasharray="3 3"/>`;
     for(const a of p.anchors) if(a.index >= 0 && a.index <= last)
       g += `<circle cx="${f(X(a.index))}" cy="${f(Y(a.price))}" r="3.4" fill="${a.provisional ? '#fff' : '#0070f3'}" stroke="#0070f3" stroke-width="1.4"/>`;
     if(p.times.confirmed !== null && p.times.confirmed <= last){
