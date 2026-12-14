@@ -9007,11 +9007,11 @@ in its staleness check.
   chart is daily, so every intraday bar of a day is known by its close; a timeframe needs a first and a last bar (UD255 A)
   and a count of its own (two each was tried: the 1h and 4h stand-ins were then the same bars, SMI +1 never crossed
   SMI +2, and the generator read the cross flags as price changes). One call over mixed options 12.0 ms -> 10.0 ms; local
-  registry build 1,187 s -> 1,023 s (CI's two checks estimated about 1,255 s of 1,500 by the ratio of the run above); the
+  registry build 1,187 s -> 1,023 s; in CI (run 49378582367, push `8a8eaedf`) the two checks took 735 s and 706 s of 1,500; the
   look-ahead gate, the conditions and intraday tests and the cache tests pass. The registry is rebuilt: only I67's
   `effective_window` details move (the stand-in's bars), its classes and units stay.
-- **Open part (rule 7):** the margin left to the registry check's 1,500 s is about 16 %, and the generator grows with every
-  indicator. A further cut needs a decision: the SMI window as a monotonic deque (O(N) per bar, measured about a third of
+- **Open part (rule 7):** the registry check keeps about half of its 1,500 s (735 s measured), and the generator grows
+  with every indicator. A further cut needs a decision: the SMI window as a monotonic deque (O(N) per bar, measured about a third of
   an I67 call) lowers `k_length`'s cost class, which `cost_reviews` admits only with a reviewed reason; asked in EXEC.md
   (pending decisions, UD259).
 - **Status:** fixed on the branch, not deployed, tested by its author only.
