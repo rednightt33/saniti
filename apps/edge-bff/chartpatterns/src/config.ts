@@ -1,0 +1,74 @@
+/* EXEC-CHART-PATTERNS F1: the detection profile. Every threshold the detectors read is here, validated, and part of
+   the config hash; a detector holds no number of its own. The values are STARTING POINTS, NOT CALIBRATED (MD 03 section
+   8: "No numeric threshold values are represented as empirical optimum"): FLAG_V0 is the first guess, FLAG_V0_LOOSE the
+   wider net the pilot's candidate search uses so that the verifiers see the near misses too. */
+export interface FlagConfig {
+  profile: string;
+  /** pivot scales: a pivot at scale s is the extreme of s bars on its left and s on its right, known s bars later */
+  scales: number[];
+  atrLength: number;
+  /** pole: height in ATR (ATR at the pole's start), most bars, least efficiency (net close move / sum of close moves) */
+  minPoleAtr: number; maxPoleBars: number; minPoleEff: number;
+  /** pole start: at most this many shallow pauses are skipped; a pause is shallow up to this share of the pole so far */
+  maxPoleSkips: number; maxPolePause: number;
+  /** the correction gives back at most this share of the pole */
+  maxRollback: number;
+  /** the channel's width (at its first low) is at most this share of the pole */
+  maxWidthRatio: number;
+  /** neither line drifts with the pole by more than this share of the pole over the channel; requireDrift: at least
+      one line drifts against the pole */
+  flatTol: number; requireDrift: boolean;
+  /** the two lines' slopes differ, over the channel's span, by at most this share of its width */
+  parallelTol: number;
+  /** a close may pass the lower line by this share of the width; the last leg spans at least this share of the width */
+  containTol: number; minLastLeg: number;
+  /** the correction lasts at most this many bars and this multiple of the pole's bars */
+  maxConsolBars: number; maxDurationRatio: number;
+  /** a breakout is a close beyond the line by more than this many ATR (0: any close beyond; an equal close is none) */
+  breakoutBufferAtr: number;
+  /** target = breakout line + targetK x pole; the outcome is followed for this many bars */
+  targetK: number; maxOutcomeBars: number;
+  /** keep the refused candidates and their reasons (bounded) */
+  diagnostics: boolean; maxRejections: number;
+}
+export const FLAG_V0: FlagConfig = {
+  profile: 'flag-v0-uncalibrated', scales: [2, 3, 5, 8], atrLength: 14,
+  minPoleAtr: 4, maxPoleBars: 25, minPoleEff: 0.55, maxPoleSkips: 2, maxPolePause: 0.25,
+  maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5,
+  containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3,
+  breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
+};
+export const FLAG_V0_LOOSE: FlagConfig = {
+  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated',
+  minPoleAtr: 3, maxPoleBars: 35, minPoleEff: 0.4, maxPolePause: 0.35,
+  maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9,
+  containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
+};
+
+const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min, max, integer
+  ['atrLength', 2, 200, true], ['minPoleAtr', 0, 100, false], ['maxPoleBars', 1, 500, true], ['minPoleEff', 0, 1, false],
+  ['maxPoleSkips', 0, 10, true], ['maxPolePause', 0, 1, false], ['maxRollback', 0, 1, false], ['maxWidthRatio', 0, 5, false],
+  ['flatTol', 0, 5, false], ['parallelTol', 0, 10, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 1, false],
+  ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['breakoutBufferAtr', 0, 10, false],
+  ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
+];
+/** The problems of a profile (empty: valid). A scan refuses an invalid profile: no hidden fallback. */
+export function configProblems(c: FlagConfig): string[] {
+  const out: string[] = [];
+  if(!c || typeof c.profile !== 'string' || !c.profile) out.push('profile: a name is required');
+  if(!Array.isArray(c?.scales) || !c.scales.length || c.scales.some(s => !Number.isInteger(s) || s < 1 || s > 100)
+    || new Set(c.scales).size !== c.scales.length) out.push('scales: distinct whole numbers from 1 to 100');
+  for(const [k, lo, hi, int] of RULES){
+    const v = c?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
+  for(const k of ['requireDrift', 'diagnostics'] as const) if(typeof c?.[k] !== 'boolean') out.push(`${k}: true or false`);
+  return out;
+}
+/** A stable hash of the profile (FNV-1a over its canonical JSON, keys sorted): part of every result's identity. */
+export function configHash(c: FlagConfig): string {
+  const s = JSON.stringify(Object.keys(c).sort().map(k => [k, (c as unknown as Record<string, unknown>)[k]]));
+  let h = 0x811c9dc5;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
+  return h.toString(16).padStart(8, '0');
+}

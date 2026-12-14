@@ -1,0 +1,49 @@
+/* EXEC-CHART-PATTERNS F1: the result contract of the chart pattern engine (EXEC.md, "Output mesin"). Prices are the
+   bars' own prices; an index is a position in the bars given to the scan, a key is the bar's own key (Bars.T) when the
+   caller gives one. Nothing here is a page or a worker contract yet. */
+export type Dir = 1 | -1;
+export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired' | 'ambiguous';
+export type PatternType = 'bullish_flag' | 'bearish_flag';
+
+export interface Anchor {
+  role: string; index: number; key: string | null; price: number; kind: 'H' | 'L';
+  /** the bar at whose close this anchor was known (a pivot: its bar plus the scale's right bars) */
+  knownAt: number;
+  /** true while the anchor is the running extreme after the last confirmed one (it may still move) */
+  provisional: boolean;
+}
+export interface Line { role: 'upper' | 'lower' | 'pole'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
+export interface Check { rule: string; value: number | null; op: '<=' | '>=' | '>' | '<'; limit: number; pass: boolean }
+export interface Levels {
+  /** the breakout line's price at the breakout bar (confirmed) or at the last bar read (before the breakout) */
+  breakout: number; target: number; invalidation: number; height: number;
+  /** true before the breakout: the levels move with the line and the running last anchor */
+  conditional: boolean;
+}
+export interface Pattern {
+  id: string; type: PatternType; dir: Dir; scales: number[]; stage: Stage;
+  anchors: Anchor[]; lines: Line[]; levels: Levels;
+  times: { start: number; firstSeen: number; structureComplete: number | null; confirmed: number | null; outcome: number | null };
+  /** at the last bar read (or the outcome bar): close, signed distance to the breakout line and to the target as
+      fractions of the close, progress from the breakout to the target, geometric reward / risk, bars since the
+      breakout (else since first seen) */
+  metrics: { close: number; toBreakout: number | null; toTarget: number; progress: number | null; rr: number | null; ageBars: number };
+  /** measured at the breakout bar (confirmed) or the last bar read; every figure from bars up to that bar only */
+  fingerprint: Record<string, number | null>;
+  checks: Check[];
+  /** the id of the pattern on the same pole that was reported first (this one is hidden from an inventory) */
+  duplicateOf: string | null;
+  flags: { targetPassedAtConfirmation?: boolean; deadReason?: string };
+}
+export type EventType = 'seen' | 'stage' | 'confirmed' | 'outcome' | 'dead';
+export interface PatternEvent { t: number; id: string; type: EventType; stage: Stage | 'pending' | 'dead'; detail?: string }
+export interface Rejection { t: number; dir: Dir; scale: number; reason: string; anchors: number[] }
+export interface ScanResult {
+  engine: { version: string; profile: string; configHash: string };
+  input: { bars: number; first: string | null; last: string | null };
+  health: { status: 'ok' | 'insufficient_history' | 'bad_data'; detail: string | null };
+  patterns: Pattern[];
+  events: PatternEvent[];
+  /** only with config.diagnostics: the candidates the hard gates refused, and why */
+  rejections: Rejection[];
+}
