@@ -64,7 +64,7 @@ import { fileOriginOf } from '../../backtest-worker/src/terminal.ts';
 import type { TerminalClient, TickerReference } from '../../backtest-worker/src/terminal.ts';
 import type { Limits } from './config.ts';
 import { errorFields, log } from './log.ts';
-import { PHASE1_FILES, PRICE_FILE, filesToRead, referenceHash } from './snapshot.ts';
+import { OPTIONAL_FILES, PHASE1_FILES, PRICE_FILE, filesToRead, referenceHash } from './snapshot.ts';
 import type { BrokerRef } from '../../edge-bff/screener/src/core/contract.ts';
 import type { IndexEntry, IntradayMeta, PublicationState, ReadFile, SnapshotReference, TickerEntry } from './snapshot.ts';
 import { brokerWindow } from './broker.ts';
@@ -352,14 +352,26 @@ export class Refresher {
       for (const name of PHASE1_FILES)
         if (!index[name]) throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} indexes no ${name} cross-sectional file (indexed: ${Object.keys(index).join(', ') || 'none'}).`, name);
       // EXEC-MCAP M5-4: the required files and the optional ones the publication indexes (snapshot.ts filesToRead)
-      const reads = filesToRead(index);
-      const files: Record<string, string> = Object.fromEntries(reads.map(n => [n, index[n].sha256]));
       const window = brokerWindow(index);
-      // rule 2: the per-file cap, before any grant, on every file this refresh may read (P4: the window's broker days too)
-      for (const name of [...reads, ...window.map(w => w.name)]) {
+      // rule 2: the per-file cap, before any grant, on every file this refresh may read (P4: the window's broker days too).
+      // An optional file over the cap is left out with its reason (re-check agents_20261215-mcap-r1 R1, D-02 part 2), as
+      // one the builder cannot read or its check refuses; a required file or a broker day over it fails the refresh
+      const oversize: { file: string; reason: string }[] = [];
+      const reads = filesToRead(index).filter(name => {
         const e = index[name];
+        if (e.bytes <= this.limits.max_file_bytes) return true;
+        if ((OPTIONAL_FILES as readonly string[]).includes(name)) {
+          oversize.push({ file: name, reason: `${e.bytes} bytes; SCREENER_MAX_FILE_BYTES allows ${this.limits.max_file_bytes}` });
+          return false;
+        }
+        throw new DataError('DATA_INTEGRITY', `The ${name} file has ${e.bytes} bytes; SCREENER_MAX_FILE_BYTES allows ${this.limits.max_file_bytes}.`, name, { limit: 'file_bytes', allowed: this.limits.max_file_bytes, needed: e.bytes });
+      });
+      if (oversize.length) fields.left_out = oversize;
+      const files: Record<string, string> = Object.fromEntries(reads.map(n => [n, index[n].sha256]));
+      for (const w of window) {
+        const e = index[w.name];
         if (e.bytes > this.limits.max_file_bytes)
-          throw new DataError('DATA_INTEGRITY', `The ${name} file has ${e.bytes} bytes; SCREENER_MAX_FILE_BYTES allows ${this.limits.max_file_bytes}.`, name, { limit: 'file_bytes', allowed: this.limits.max_file_bytes, needed: e.bytes });
+          throw new DataError('DATA_INTEGRITY', `The ${w.name} file has ${e.bytes} bytes; SCREENER_MAX_FILE_BYTES allows ${this.limits.max_file_bytes}.`, w.name, { limit: 'file_bytes', allowed: this.limits.max_file_bytes, needed: e.bytes });
       }
       const cached: string[] = [], missing: string[] = [];
       for (const name of reads) (await this.isCached(index[name]) ? cached : missing).push(name);

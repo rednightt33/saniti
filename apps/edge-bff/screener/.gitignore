@@ -1,4 +1,5 @@
 # build outputs (the edge-bff Dockerfile builds dist/ into static/screener-app); test builds
 dist/
 dist-smoke/
+dist-smoke-*/
 dist-fixture/

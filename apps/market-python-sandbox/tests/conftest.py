@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import uuid
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
@@ -25,9 +26,30 @@ from app.service import AnalysisService  # noqa: E402
 API_KEY = "test-sandbox-api-key-" + "k" * 24
 ACCESS_KEY = "test-governor-access-key-" + "a" * 24
 PYTHON = os.environ.get("PY_SANDBOX_TEST_PYTHON", sys.executable)
-TEST_ROOT = Path(os.environ.get("PY_SANDBOX_TEST_ROOT", "/srv/sandbox-tests"))
 IS_ROOT = os.geteuid() == 0
+# the folders analyses run in: /srv/sandbox-tests as root (the slot users traverse it), else a folder of this user under
+# the temp directory (re-check agents_20261215-mcap-r1 R5-N1: GitHub's non-root runner could not create /srv/sandbox-tests,
+# 82 errors in the first CI run of the job; the root-only tests are skipped there either way)
+TEST_ROOT = Path(os.environ.get("PY_SANDBOX_TEST_ROOT")
+                 or ("/srv/sandbox-tests" if IS_ROOT else os.path.join(tempfile.gettempdir(), f"sandbox-tests-{os.geteuid()}")))
 requires_root = pytest.mark.skipif(not IS_ROOT, reason="isolation tests need root to start analyses as a slot user")
+
+
+@pytest.fixture(autouse=True)
+def _service_log_reaches_caplog() -> Iterator[None]:
+    """The service's logger writes JSON lines to stdout and does not propagate (app/main.py _configure_logging), so
+    pytest's caplog, which listens on the root logger, saw none of them: the tests that read a log event through caplog
+    (test_derived_frequency_session, test_session_worker_state) failed whenever they ran, that is as root (EXEC-MCAP
+    check A-04, ERRORS M726: the suite ran in no workflow). During a test the records also reach the root logger."""
+    import logging
+
+    from app.main import _configure_logging
+    _configure_logging()        # first, so the app's own call (handlers already set) does not turn propagation off
+    logger = logging.getLogger("market_python_sandbox")
+    before = logger.propagate
+    logger.propagate = True
+    yield
+    logger.propagate = before
 
 
 def base_env(root: Path, **overrides: str) -> dict[str, str]:

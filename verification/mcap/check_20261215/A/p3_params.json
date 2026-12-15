@@ -1,0 +1,6 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [
+  ["ca_types", null, "SELECT event_type, annotation_date_role, count(*), min(ex_date), max(ex_date) FROM public.idx_event_annotation WHERE event_family='CORPORATE_ACTION' GROUP BY 1,2 ORDER BY 3 DESC LIMIT 30"],
+  ["basis_fn_cols", null, "SELECT pg_get_function_result('public.corporate_action_price_basis()'::regprocedure)"],
+  ["basis_sample", null, "SELECT * FROM public.corporate_action_price_basis() ORDER BY 2 DESC LIMIT 5"]
+ ]}

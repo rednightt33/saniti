@@ -408,7 +408,10 @@ and the borrowed backtest-worker files.
    and the presets computed again, so no answer names the older publication). Test: `tests/refresh.test.ts` "the same
    files on a new publication: no download, no recompute, no swap; only published_at advances (6d.2)".
 4. **Caps before any grant.** An indexed size above `SCREENER_MAX_FILE_BYTES`, or downloads above
-   `SCREENER_MAX_REFRESH_BYTES`, fail the refresh before `/xsection` is called (`refresh.ts:361-362, 393-394` `max_file_bytes`).
+   `SCREENER_MAX_REFRESH_BYTES`, fail the refresh before `/xsection` is called (`refresh.ts:361-362, 393-394` `max_file_bytes`). An
+   optional file (`OPTIONAL_FILES`, the market caps) over the file cap, or one the builder cannot read (download, gzip,
+   sha256) or whose check refuses it, is left out with its reason instead (log `left_out` or `unusable`); its metrics
+   read REQUIRES_DATA and the newer prices are served (EXEC-MCAP check D-02, ERRORS M719).
 5. **Grant only what is missing**, from the publication `/state` named (`refresh.ts:396-408` `grant`; header rule 4 `:22-28` `POST`): a
    skewed answer (terminal-api's two processes may lag each other up to a minute) is asked again
    `SCREENER_DOWNLOAD_RETRIES` times, then deferred 15 s (`SKEW_RETRY_MS`, `:78`; log `refresh_deferred`), never a
@@ -460,14 +463,14 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   installed in each thread's `SeriesCache` as pinned entries (`:580` `pinnedTail`). Test: `tests/snapshot.test.ts` "the pre-warm: ...
   each tail equal to the dynamic series() on the same bars".
 - **Identity**: `price_data` = `dataVersion` over (ticker, `price`, pack sha256) of every ticker (`snapshot.ts:357` `dataVersion`);
-  `sid` = price_data + the actions contents + the reference hash + flow_data (P4) (`:374` `sid`), the key of every cache; `snapshot_digest` =
+  `sid` = price_data + the actions contents + the reference hash + flow_data (P4) + the sha256 of every file read (EXEC-MCAP check D-01: what decides a rebuild, so a rebuild is always another sid) (`:374` `sid`), the key of every cache; `snapshot_digest` =
   sha256 over the series keys, tickers and every tail with its header (`:533-539` `snapshotDigest`): two replicas at one publication log
   the same digest. Test: `tests/snapshot.test.ts` "version stability".
-- **Per thread** (`ThreadSnapshot`, `TickerView` `snapshot.ts:466-491`): each ticker's dates kept for the snapshot's
+- **Per thread** (`ThreadSnapshot`, `TickerView` `snapshot.ts:486-511`): each ticker's dates kept for the snapshot's
   life (about 10.6 MB per thread), price columns and the backtest core's `Calc` made on first use, `missingInput`
   answered from a per-ticker mask (`:497-502` `missing`), so a screen of pinned series reads no bar column (test
   `tests/views.test.ts`); `return_rank` cross-sections once per thread and snapshot, at most 16 windows (`crossSection`,
-  `snapshot.ts:636-646`).
+  `snapshot.ts:656-666`).
 
 Custom parameters are computed per request through the same `series()` call (`metrics.ts:389` `series`), keyed by
 (`price_data`, `screener_engine`, the resolved reference) (`seriesKey`, `metrics.ts:339`), on the ticker's **full**
@@ -599,7 +602,7 @@ caller but never cached under the newer publication (`server.ts:524` `results`, 
 `tests/refresh.test.ts` "a screen still computing when the same files advance the publication is never cached under the
 newer one").
 
-**Pinning** (`server.ts:487-496` `pinned`): `data_version` pins run, counts and preview to the current snapshot, or to
+**Pinning** (`server.ts:491-500` `pinned`): `data_version` pins run, counts and preview to the current snapshot, or to
 the previous one during `SCREENER_PREVIOUS_GRACE_S`; an older version answers `409 DATA_VERSION_CHANGED`; one this
 replica has not loaded while terminal-api names a newer publication answers `409 DATA_VERSION_PENDING` (edge-bff
 retries it once). Test: `tests/refresh.test.ts` "versions: a run pinned to the previous snapshot is served in the grace
@@ -642,15 +645,15 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
   shared-memory columns; `windowStart` names where the window cut older bars (a cumulative indicator's remark, UD176 A).
   A compute thread reads it through `FrameView` (`apps/screener-worker/src/intraday.ts:169`).
 - **Held on demand.** `FrameStore` (`apps/screener-worker/src/frames.ts:94`) loads a frame on the first request that
-  reads its timeframe, through the server's `frameHost` (`apps/screener-worker/src/server.ts:280`: grant or disk cache,
+  reads its timeframe, through the server's `frameHost` (`apps/screener-worker/src/server.ts:282`: grant or disk cache,
   a builder thread, then every compute thread), at most `FRAMES_HELD` (`apps/screener-worker/src/frames.ts:39`) held (a
   screen reading more timeframes holds the extra ones only while it runs; a timeframe not held waits while the held ones
   are in use, UD178 A), released after 15 minutes idle or when no held snapshot reads its file (`pruneFrames`,
-  `apps/screener-worker/src/server.ts:310`). A request waits at most 8 s for room and a load, then `503
+  `apps/screener-worker/src/server.ts:312`). A request waits at most 8 s for room and a load, then `503
   SCREENER_NOT_READY` with `Retry-After: 5`. `BuilderLock` (`apps/screener-worker/src/frames.ts:258`) runs the frame
   builds and the refresh's build one at a time.
 - **A request.** `definitionTimeframes` (`apps/screener-worker/src/run.ts:431`) names the frames a definition reads;
-  `compute` (`apps/screener-worker/src/server.ts:501`) keys the result cache with their ids, holds them from the cost
+  `compute` (`apps/screener-worker/src/server.ts:505`) keys the result cache with their ids, holds them from the cost
   estimate to the answer and puts `versions.timeframe_data` in the answer. `screenEnv`
   (`apps/screener-worker/src/run.ts:649`) gives the core `env.frame(tf)`: a frame's series go into the thread's series
   LRU under the file's sha256, never pinned. `runPreview` (`apps/screener-worker/src/preview.ts:59`) draws the chart on
@@ -1313,7 +1316,7 @@ Tick every line or record why it does not apply. "Evidence" is what you cite in 
 | Alignment: the as-of rule for each cell (own bars, market sessions, or backward as-of on availability) and the `eval_date` each cell reports | a fixture across a holiday |
 | Its data version (as `flow_data`) enters `versions` and the cache keys | a version test |
 | Memory and start time measured with the new file (the `refresh` line's `rss`, `defaults_ms`, `pinned_series`); the caps (`SCREENER_MAX_FILE_BYTES`, `SCREENER_MAX_INFLATED_BYTES`, `SCREENER_MAX_REFRESH_BYTES`) and the Railway memory limit raised with it | `verification/screener/BENCHMARK_LOCAL.md` locally, `verification/screener/BENCHMARK.md` on dev; the worker README "Configuration" |
-| Tripwire green: no Backtest formula or core file changed, the Backtest worker as its recorded baseline approves | `npm run tripwire` (`check_backtest_untouched.mjs`) |
+| Tripwire green: no Backtest formula or core file changed, the Backtest worker as its recorded baseline approves; a Screener core change (a source of the Backtest's engine version) as `--record-screener` records it (`scripts/screener/backtest_screener_baseline.json`, ERRORS M716) | `npm run tripwire` (`check_backtest_untouched.mjs`) |
 
 **L6 — edge-bff:** nothing for a new metric (the catalog is relayed). A new route or setting only with its tests in
 `apps/edge-bff/tests/test_screener.py`.
@@ -1506,7 +1509,7 @@ reference file `ref/stock_lists.json.gz`: index and stock-group (KONGLO) members
 filters `indices_in` / `indices_out` and `groups_in` / `groups_out` of the universe (values: the list `code`, such as
 `LQ45` or `SALIM`; `apps/edge-bff/screener/src/core/contract.ts:239-249` `indices_in`). Within one kind several codes mean any of them; Index and Group combine with
 AND, and with sector and industry as before. The page offers them as the Index and Group (konglomerasi) pickers of
-More filters, beside Sector and Industry (`universe-ui.ts:71` `listSec`). The core refuses an unknown code, a code
+More filters, beside Sector and Industry (`universe-ui.ts:72` `listSec`). The core refuses an unknown code, a code
 listed twice or both included and excluded, and a list filter while the file is not available (`apps/edge-bff/screener/src/core/validate.ts:492`
 `listCodes`: where, how to pass, a right and a wrong example). Listing board, special notation and listing date have no
 source (APPENDIX C.8). Market cap and free float come from EXEC-MCAP (`EXEC.md`): market cap is the universe attribute

@@ -1,0 +1,13 @@
+import { chromium, SIZES, SHOTS, overflow } from './lib.mjs';
+import { serve } from '/home/user/saniti/apps/edge-bff/screener/tests/smoke/serve.mjs';
+const srv = await serve('dist-smoke-e');
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport:{width:1440,height:950} });
+const page = await ctx.newPage();
+await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\/|\/fonts\/[A-Za-z0-9-]+\.css$/, r => r.fulfill({ status:200, contentType:'text/css', body:'' }));
+const errs=[]; page.on('pageerror', e=>errs.push(String(e))); page.on('console', m=>{ if(m.type()==='error') errs.push(m.text()) });
+await page.goto(`${srv.origin}/screener-app/?mcap=1`);
+await page.waitForSelector('#app[data-boot="results"]');
+await page.screenshot({ path: '/tmp/claude-0/s/724314823624/scratchpad/probe.png' });
+console.log(await overflow(page), errs);
+await b.close(); await srv.close();

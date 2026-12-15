@@ -1,0 +1,18 @@
+bad 23300
+9995000  10.00M  decimals 2 want 1
+9995050  10.00M  decimals 2 want 1
+9995100  10.00M  decimals 2 want 1
+9995150  10.00M  decimals 2 want 1
+9995200  10.00M  decimals 2 want 1
+9995250  10.00M  decimals 2 want 1
+9995300  10.00M  decimals 2 want 1
+9995350  10.00M  decimals 2 want 1
+9995400  10.00M  decimals 2 want 1
+9995450  10.00M  decimals 2 want 1
+9995500  10.00M  decimals 2 want 1
+9995550  10.00M  decimals 2 want 1
+{
+  'decimals 2 want 1': 300,
+  'decimals 1 want 0': 3000,
+  'unit not rolled': 20000
+}

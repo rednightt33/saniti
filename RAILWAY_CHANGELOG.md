@@ -1,5 +1,57 @@
 # Railway changelog
 
+## 2026-12-15 — The beta on `b65aada9`: the EXEC-MCAP check round and its re-check (`agents_20261215-mcap-r1`), MC18's job, MC22; screener-worker (beta and live), idx-price-cron, idx-price-recovery-cron and market-python-sandbox redeployed
+
+- **The user's words (2026-12-15):** "Baru setelah itu, jika tidak ada yang perlu di confirm, deploy ke main" (after the
+  re-check, its validation and fixes), and to the question naming market-python-sandbox, which the first question had not:
+  "Ikut restart".
+- **Before:** `main` `24198b88`; the beta on `24198b88` (edge-bff `b32ea9d5`); screener-worker `27ae037b`; no deployment
+  waiting or building; no user run active (`edge_bff.jobs` none QUEUED/RUNNING/RECOVERING, `AI_conversation_turn`
+  RUNNING 0; `verification/mcap/recheck_20261215/main/active_runs.log`, 04:41 UTC).
+- **What moved:** the check round's fixes (ERRORS M717-M726), the re-check's (M716-M726 re-check lines, R1-N1 to R5-N5),
+  MC22 (the Sector page's visible reasons and "weight (market cap)", the Screener's visible reasons, "Market cap" and
+  "Rp 715.00T"), the CI guard and its market-python-sandbox job, migration `20261215_002` (applied on dev before) and
+  records. The publisher's code (fnstamp, the weight label "market cap") is in `main` but not uploaded (MC21 part 2).
+- **Order:** **`main` `24198b88` → `b65aada9`** (fast-forward, 04:41:58 UTC): **`edge-bff` (the beta) `f8b79f9f`** SUCCESS
+  (rollback `b32ea9d5`), **screener-worker `d2bd941a`** SUCCESS (rollback `27ae037b`), **idx-price-cron `a44a28ea`** and
+  **idx-price-recovery-cron `6b23b809`** SUCCESS (the next daily run reads the new code), **market-python-sandbox
+  `71d9a3e5`** SUCCESS (its tests only changed: a restart). market-ai-orc SKIPPED (no change); edge-bff-live deploys from
+  `live` (unchanged).
+- **Checks:** the beta `/version` `b65aada9`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200; screener-
+  worker's refresh read `price`, `actions`, `mcap`, 862 stocks, `market_cap=820`, `unusable=[]`, no `REFRESH_FAILED`;
+  the sandbox `/ready` 200 after "Application startup complete".
+- **CI of `b65aada9` (main), read to its end:** Backend tests (the new market-python-sandbox job included), edge-bff image
+  builds, Backtest page smoke, Generated files, Record statuses: success; Backtest look-ahead gate: backtest-worker and
+  screener-and-backtest-page success, **screener-worker red**: two SCREENER_ONBOARDING.md line pointers (ERRORS M729; a
+  document, no service affected). The fix `45b1a76f` is on the branch; its push to `main` deploys nothing and waits for
+  the user's go.
+- **What the live site sees:** its pages unchanged (`37ef9a05`); the shared screener-worker no longer answers 500 after a
+  rebuild with the same identity (M718) and keeps serving newer prices when the market-cap file is bad (M719).
+
+## 2026-12-15 — The beta on `24198b88`: EXEC-MCAP M5-3 and M5-4 (the Screener's market cap, the Sector page's Value traded), MC9's CI jobs; screener-worker reads the `mcap` file (it serves the live site too)
+
+- **The user's words (2026-12-15):** "MC15 A / MC16 push to main" (to MC16 asked with context: pushing `main` deploys
+  screener-worker, which serves the live site too, so the live Screener's Metric filters offer Market cap once the
+  `mcap` file is read; the quick filter, buckets and column stay beta-only until `live` moves).
+- **Before:** `main` `973d7efd`; the beta on `fb031b65` (edge-bff `730c0fbd`); screener-worker `6f79a8a1`. No deployment
+  waiting, building or deploying (01:44 UTC). `main` moved twice while the push was prepared: merged twice into the
+  session branch (no force; conflicts in records and line pointers resolved, the Screener result order kept as `main`'s
+  rank-sum sort with market cap then ADV20 as its tie-break).
+- **What moved:** the session branch's commits since `main`: EXEC-MCAP M5-1 to M5-4 code (publisher files already
+  uploaded, 2026-12-14), the Screener page, core and worker changes, the Sector page's Value traded, MC9's nine CI jobs,
+  migrations 004, 005 and 20261215_001 (applied on dev 2026-12-15) and records.
+- **Order:** **`main` `973d7efd` → `24198b88`** (fast-forward, 01:44:52 UTC): **`edge-bff` (the beta) `b32ea9d5`** SUCCESS
+  (rollback `730c0fbd`), **screener-worker `27ae037b`** SUCCESS (rollback `6f79a8a1`). No other service watches the
+  changed paths (edge-bff-live deploys from `live`; the publisher and the backtest-worker are CLI uploads).
+- **Checks:** the beta `/version` `24198b88`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200;
+  screener-worker's first refresh read 3 files (`price`, `actions`, `mcap`), 862 stocks, 43.2 s, no `REFRESH_FAILED`;
+  no error in either service's log. Its `refresh` line does not carry the count of stocks with a market cap (server.ts
+  maps the build stats field by field and leaves `market_cap` out): a log gap only; fixed on the session branch (server.ts, one line), it deploys with the next push of `main`.
+- **What the live site sees:** its pages unchanged (`37ef9a05`); the shared screener-worker's catalog shows market cap
+  AVAILABLE, so the live Screener offers "Market cap" in Metric filters and as a condition, for every plan (MC13, MC16).
+- **Not changed:** edge-bff-live, terminal-publisher (uploaded 2026-12-14), no migration in this step, no variable, no
+  Postgres restart. CI of `24198b88`: read to its end below.
+
 ## 2026-12-15 — The beta on `fb031b65`: Alpha SMI Multitimeframe (I67) and Alpha Stochastic, Price Structure V2, SMA Band, ATR Score (I63-I66) at the lab stage; backtest-worker uploaded and screener-worker built from the same commit; the live site unchanged
 
 - **The user's words (2026-12-14/15):** "Ok", to "Bolehkah saya memajukan branch `main` ke `fb031b65` (deploy beta
@@ -25,6 +77,7 @@
   screener-worker loading its files after start. The lab items need the admin's session on the beta (not checked from
   here; the re-check of RECHECK.md covers them).
 - **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
+
 
 ## 2026-12-14 — terminal-publisher uploaded from `980c3d03` (EXEC-MCAP MC12): the Leaderboard's traded value (M5-1), the Sector weight history and the day files' `value_20d` (M5-3), the Screener's `mcap` file (M5-4, skipped until migration 004), the price-break list in the broker-basis Telegram (M668); the live site's pages unchanged
 

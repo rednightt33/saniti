@@ -6,6 +6,7 @@
    `between` with value > value2 is refused; each card shows its pass count from the run ("m of U pass" when exhaustive,
    else "m of n evaluated"). */
 import { esc, nf } from './format.ts';
+import { refuse } from './refuse.ts';
 import { COLORS, IC, ico } from './icons.ts';
 import { activeCards, ctx, entryOf, S, ui } from './state.ts';
 import { defaultParams, depthHint, flowBudget, flowSessions, isDefP, isFlowType, optionText, paramError, rangeText, type Entry } from './entries.ts';
@@ -248,7 +249,7 @@ export function onBuilderField(el: HTMLInputElement | HTMLSelectElement): boolea
   const d = el.dataset;
   if (d.s === 'atLeast') {
     const v = Number(el.value), a = activeCards().length;
-    if (!Number.isInteger(v) || v < 1 || v > Math.max(1, a)) { el.setCustomValidity(`Enter a whole number from 1 to ${Math.max(1, a)}.`); el.reportValidity(); return true }
+    if (!Number.isInteger(v) || v < 1 || v > Math.max(1, a)) { refuse(el, `Enter a whole number from 1 to ${Math.max(1, a)}.`); return true }
     el.setCustomValidity('');
     if (S.atLeast === v) return true;
     S.atLeast = v; ui.markDirty(); ui.refresh('conds-light'); return true;

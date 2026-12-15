@@ -1,0 +1,66 @@
+{
+ "mode": "APPLY",
+ "migrations": [],
+ "probes": [
+  [
+   "doss",
+   null,
+   "SELECT date, close, volume, market_cap FROM public.\\\"Price_Stock_Indonesia_IDX\\\" WHERE ticker='DOSS' AND timeframe='Daily' AND is_final AND date >= DATE '2026-12-01' ORDER BY date"
+  ],
+  [
+   "doss_mc_first_last",
+   null,
+   "SELECT min(date), max(date), count(*) FILTER (WHERE market_cap IS NOT NULL), count(*), min(date) FILTER (WHERE market_cap IS NOT NULL) FROM public.\\\"Price_Stock_Indonesia_IDX\\\" WHERE ticker='DOSS' AND timeframe='Daily' AND is_final"
+  ],
+  [
+   "nocap_with_close_1214",
+   null,
+   "SELECT p.ticker, p.close, p.volume FROM public.\\\"Price_Stock_Indonesia_IDX\\\" p WHERE p.date=DATE '2026-12-14' AND p.timeframe='Daily' AND p.is_final AND p.ticker IN (SELECT \\\"Ticker\\\" FROM public.\\\"IDX_Stock_Universe\\\" WHERE \\\"Security Type\\\"='stock') AND NOT EXISTS (SELECT 1 FROM public.stock_market_cap(DATE '2026-12-14') c WHERE c.ticker=p.ticker) ORDER BY 3 DESC NULLS LAST LIMIT 20"
+  ],
+  [
+   "nocap_with_close_counts",
+   null,
+   "SELECT d, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM public.stock_market_cap(d) c WHERE c.ticker=p.ticker)), count(*) FROM (VALUES (DATE '2026-12-14'),(DATE '2025-05-14'),(DATE '2024-03-13'),(DATE '2022-05-09'),(DATE '2021-09-07')) v(d) JOIN public.\\\"Price_Stock_Indonesia_IDX\\\" p ON p.date=v.d AND p.timeframe='Daily' AND p.is_final AND p.ticker IN (SELECT \\\"Ticker\\\" FROM public.\\\"IDX_Stock_Universe\\\" WHERE \\\"Security Type\\\"='stock') GROUP BY d ORDER BY d"
+  ],
+  [
+   "nocap_dit",
+   null,
+   "SELECT u.\"Ticker\", u.\"Industry\" FROM public.\"IDX_Stock_Universe\" u WHERE u.\"Industry\"='Diversified Industrial Trading'"
+  ],
+  [
+   "cap_no_close_1214_top",
+   null,
+   "SELECT c.ticker, c.market_cap, (SELECT max(date) FROM public.\\\"Price_Stock_Indonesia_IDX\\\" x WHERE x.ticker=c.ticker AND x.timeframe='Daily' AND x.is_final AND x.date <= DATE '2026-12-14') FROM public.stock_market_cap(DATE '2026-12-14') c WHERE c.ticker IN (SELECT \\\"Ticker\\\" FROM public.\\\"IDX_Stock_Universe\\\" WHERE \\\"Security Type\\\"='stock') AND NOT EXISTS (SELECT 1 FROM public.\\\"Price_Stock_Indonesia_IDX\\\" p WHERE p.ticker=c.ticker AND p.date=DATE '2026-12-14' AND p.timeframe='Daily' AND p.is_final) ORDER BY 2 DESC LIMIT 8"
+  ],
+  [
+   "cap_no_close_1214_sum",
+   null,
+   "SELECT count(*), sum(c.market_cap) FROM public.stock_market_cap(DATE '2026-12-14') c WHERE c.ticker IN (SELECT \\\"Ticker\\\" FROM public.\\\"IDX_Stock_Universe\\\" WHERE \\\"Security Type\\\"='stock') AND NOT EXISTS (SELECT 1 FROM public.\\\"Price_Stock_Indonesia_IDX\\\" p WHERE p.ticker=c.ticker AND p.date=DATE '2026-12-14' AND p.timeframe='Daily' AND p.is_final)"
+  ],
+  [
+   "fcat_regex_whole_row",
+   null,
+   "SELECT feature_column, version, (SELECT string_agg(key, ',') FROM jsonb_each_text(to_jsonb(f)) WHERE value ~* '(traded.value|adv20|overview_stock_size|value_20d)') AS cols FROM public.\"Feature_Catalog\" f WHERE feature_table='Feature_08_Group_Daily' AND is_active AND to_jsonb(f)::text ~* '(traded.value|adv20|overview_stock_size|value_20d)'"
+  ],
+  [
+   "fcat_v2_evidence",
+   null,
+   "SELECT feature_column, version, validation_evidence, semantic_review_status FROM public.\"Feature_Catalog\" WHERE feature_table='Feature_08_Group_Daily' AND version='v2' ORDER BY 1"
+  ],
+  [
+   "fcat_v1_inactive",
+   null,
+   "SELECT feature_column, version, is_active FROM public.\"Feature_Catalog\" WHERE feature_table='Feature_08_Group_Daily' AND NOT is_active ORDER BY 1"
+  ],
+  [
+   "fcat_other_tables_mention",
+   null,
+   "SELECT feature_table, feature_column, version FROM public.\"Feature_Catalog\" WHERE is_active AND feature_table <> 'Feature_08_Group_Daily' AND (definition || calculation) ~* '(overview_stock_size|feature_08_weight)' LIMIT 10"
+  ],
+  [
+   "tool_catalog_mention",
+   null,
+   "SELECT count(*) FROM public.\"Feature_Relationship_Catalog\" WHERE to_jsonb(Feature_Relationship_Catalog)::text ~* 'overview_stock_size|adv20_value'"
+  ]
+ ]
+}

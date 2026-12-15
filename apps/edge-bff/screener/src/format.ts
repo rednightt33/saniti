@@ -36,9 +36,15 @@ export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '
 /** the prototype's format for values in price, volume or raw index units (xfmt) */
 export const xfmt = (v: number) => {
   const a = Math.abs(v);
-  return a > 0 && a < 0.01 ? v.toPrecision(3) : a >= 1e12 ? nf(v / 1e12, 2) + 'T' : a >= 1e9 ? nf(v / 1e9, 2) + 'B' : a >= 1e6 ? nf(v / 1e6, 2) + 'M'
-    : a >= 1e4 ? nf(v / 1e3, 1) + 'K' : a >= 100 ? nf(v, 0) : a >= 1 ? nf(v, 2) : nf(v, 4);
+  if (a > 0 && a < 0.01) return v.toPrecision(3);
+  // the unit after rounding (re-check R2-N2: 999,999,000 read "1,000.00M"): the largest whose rounded value is at least 1
+  for (const [div, suf, d] of [[1e12, 'T', 2], [1e9, 'B', 2], [1e6, 'M', 2]] as const)
+    if (Number((a / div).toFixed(d)) >= 1) return nf(Number((v / div).toFixed(d)), d) + suf;
+  return a >= 1e4 ? nf(v / 1e3, 1) + 'K' : a >= 100 ? nf(v, 0) : a >= 1 ? nf(v, 2) : nf(v, 4);
 };
+/** EXEC-MCAP MC22 c (the user 2026-12-15: "Ikuti panduan desain"): a market cap is written as every EDGE page writes
+    rupiah (shared/fmt.ts rp, design system rule 7: "Rp 317.00T", "Rp 999.6B"), the Sector and Overview pages too */
+export const capText = (v: number | null | undefined) => rp(v);
 /** IDR in Rp B, as the prototype's Avg value column and its liquidity input */
 export const rpB = (idrValue: number | null | undefined, d = 1) => idrValue == null || !isFinite(idrValue) ? '—' : nf(idrValue / 1e9, d) + 'B';
 
@@ -119,11 +125,19 @@ function keepDecimals(v: number, d: number): number {
 const pctDecimals = (v: number) => Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2;
 /** A number in compact notation with its sign (U+2212) and about three significant digits: 1.24M, −15.1M, 980,
     3.40B. No unit: the column header names it (unitWords). */
+const COMPACT_UNITS: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
 export function compact(v: number | null | undefined): string {
   if (v == null || !isFinite(v)) return '—';
-  const a = Math.abs(v), [div, suf] = a >= 1e12 ? [1e12, 'T'] : a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e4 ? [1e3, 'K'] : [1, ''];
-  const x = a / div, d = suf ? (x >= 100 ? 0 : x >= 10 ? 1 : 2) : (a >= 100 ? 0 : keepDecimals(a, 2));
-  return (v < 0 ? MINUS : '') + nf(x, d) + suf;
+  const a = Math.abs(v), sign = v < 0 ? MINUS : '';
+  // the unit and the decimals follow the ROUNDED value (EXEC-MCAP check D-06): 999.6B reads 1.00T, not 1,000B, and
+  // 9.996T reads 10.0T, not 10.00T
+  const dec = (x: number) => x >= 100 ? 0 : x >= 10 ? 1 : 2;
+  const k = COMPACT_UNITS.findIndex(([div]) => div === 1e3 ? a >= 1e4 : a >= div);   // K from 10,000 up, as before
+  if (k < 0) { const d = a >= 100 ? 0 : keepDecimals(a, 2); return sign + nf(a, d) }
+  let [div, suf] = COMPACT_UNITS[k], x = a / div, d = dec(x), r = Number(x.toFixed(d));
+  if (r >= 1000 && k > 0) { [div, suf] = COMPACT_UNITS[k - 1]; x = a / div; d = dec(x); r = Number(x.toFixed(d)) }
+  if (dec(r) < d) { d = dec(r); r = Number(x.toFixed(d)) }
+  return sign + nf(r, d) + suf;   // the value rounded once, by toFixed: a tie such as 9.995 is not "10.00" (re-check R2-N2)
 }
 /** A value in its format; '—' when missing (the caller shows n/a with its reason for an NA cell, never this). */
 export function fmtValue(v: number | null | undefined, f: ValueFormat): string {

@@ -195,9 +195,13 @@ section, in this order (each is refused until the one before it is made), and th
    refused when an id is no registry id, or a row or a formula of an id it does not name is added, changed or gone
    (every formula of `main` is run by `main`'s module and by the branch's on a fixed series, at its defaults and with
    each setting moved);
-2. `npm run tripwire -- --record-core --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`
+2. `npm run tripwire -- --record-screener --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`,
+   whenever `apps/edge-bff/screener/src/core` differs from `main` (the regenerated `screener-registry.json` of the
+   release, or a Screener change not yet on `main`): `scripts/screener/backtest_screener_baseline.json` (ERRORS M716;
+   the Screener core is a source of the engine version, so a release no longer re-records step 1 for it);
+3. `npm run tripwire -- --record-core --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`
    (the regenerated `backtest-registry.json` and `compare-lag.json`, a core change of the release);
-3. `npm run tripwire -- --record --exec <section> --decision "<words>" --note "<what>"`, whenever
+4. `npm run tripwire -- --record --exec <section> --decision "<words>" --note "<what>"`, whenever
    `apps/backtest-worker` differs from `main` on the branch, by this release or by an earlier change not yet on `main`
    (a case of the look-ahead gate): the worker record holds the engine version, which the release's formulas move
    (re-check 2026-11-25: "only when it changed" read as "only when this release changed it");
