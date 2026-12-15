@@ -8987,7 +8987,7 @@ in its staleness check.
 - **Class:** a new state on <html> added without its life decision; the test is the guard and worked.
 - **Solution:** the entry `--mc-w` in REBUILT, with why: `restorePage` puts <html> back as shipped, and the grid's `life()` clears its key (`coordinator.ts` `S.key = ''`), so the next frame's `place()` sets it again. No change of the page: nothing a user sees was wrong.
 - **Checks:** `npx vitest run tests/data/life.test.ts` 5 passed.
-- **Status:** fixed in `83496c21` on the branch; `main` stays red until it is pushed there (with the user's go, a deploy: edge-bff watches the folder); tested by its author only; RECHECK row `errors/M769`.
+- **Status:** fixed in `83496c21` on the branch; `main` stays red until it is pushed there (with the user's go, a deploy: edge-bff watches the folder; the user 2026-12-15: "Push dilakukan nanti secara bersamaan", pushed with the next executions); tested by its author only; RECHECK row `errors/M769`.
 - **Lesson for new data:** none. Lesson for the work: after a push to `main` whose CI the next push cancels, run the Terminal's full `tests/data` suite locally before the push.
 
 ### M768 — box A, the By type control and the Screener picker: look, words and keys apart from the Terminal and the design system (found 2026-12-15 by check round agents_20261215-flupdate-r1, A10-02..10, A6-01, A6-03..05, A5-03, A5-04, A9-05, A9-06, A3-02, A8-02; fixed in `e5ddf77f` (and `5f95a6bb`), on the beta since 2026-12-15 (`3fae4d05`); tested by its author only)
