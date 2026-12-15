@@ -1,5 +1,19 @@
 # Database changelog
 
+## 2026-12-15 — EXEC-MCAP: the Screener example (free and guest accounts) captured again with market cap at its own date
+
+- What: the 4 rows of `edge_bff.example_files` tab `screener` (catalog, universe, screen, run), as_of 2026-10-30, replaced
+  in one transaction (`verification/edge_multiuser/example_mode/capture_job.py`, params `capture_screener.json`; dry run
+  `capture_screener_dry.json` first). The user 2026-12-15: "jalankan both".
+- Source: the market caps at 2026-10-30 by the publisher's own statement (`publisher.MCAP_XSECTION_SQL` with `d` =
+  as_of: the newest value at or before the date), served to the screener-worker's own code as the cut publication's
+  `mcap` file; prices, actions and broker days cut at the date as before (ERRORS M527).
+- Result: 788 stocks with market cap (704 with free float); the catalog's `cap` metric AVAILABLE; 788 of 862 universe
+  rows and 23 of 25 result rows carry a market cap; readback same sha256 for every file. Sizes: catalog 38,442 bytes,
+  universe 44,084 (was 37,074), screen 315, run 2,994. edge-bff reads the rows again by itself (`app/examples.py`, at
+  most every REFRESH_SECONDS); no deploy.
+- Logs: `verification/mcap/recheck_20261215/main/example_screener_dry.log`, `example_screener_write.log`.
+
 ## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
 
 The user 2026-12-15: "Setuju untuk MC18-MC20 dan MC22 untuk di benarkan sesuai advice" (MC18: rewrite, after the

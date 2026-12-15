@@ -27688,6 +27688,30 @@
     "4d919a51"
    ],
    "evidence": "ERRORS M750; CI run of f44609ab"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Market cap dan free float (EXEC-MCAP)",
+   "key": "feature/mcap-screener-example-20261215",
+   "finding_id": "",
+   "errors": [],
+   "title": "Screener example (free and guest accounts) shows market cap at its own date 2026-10-30",
+   "finding": "What a checker must check (the user 2026-12-15: \"jalankan both\"): the Screener example of a free or guest account (edge_bff.example_files, tab screener, as_of 2026-10-30) shows the Market cap filter, column, sort and buckets as on the full page, with each stock's market cap as it stood on 2026-10-30 (publisher.MCAP_XSECTION_SQL at that date: the newest value at or before it, never a later one); stocks without one on that date show none; the other example tabs (Radar, Backtest) unchanged; no date after 2026-10-30 anywhere in the four files.",
+   "fix_commits": [
+    "7169f2ff",
+    "2c4c9799"
+   ],
+   "fix_note": "verification/edge_multiuser/example_mode/capture_job.py screener_extra reads MCAP_XSECTION_SQL at as_of into screener_spec.json mcap; screener_capture.ts serves it as the cut publication's mcap file and prints screener_cap counts; apps/screener-worker/tests/example_capture.test.ts. Written to dev 2026-12-15 (4 files replaced, readback same).",
+   "author_test": "example_capture.test.ts 5/5; capture dry run DRY_RUN_OK then write: screener_mcap 788 stocks (704 with free float), screener_cap [[\"cap\",\"AVAILABLE\"]], universe_with_cap 788 of 862, run_rows_with_cap 23 of 25, readback same (verification/mcap/recheck_20261215/main/example_screener_write.log)",
+   "recheck_action": "On the beta as a free (or guest) account: open the Screener example; the Market cap filter, column and sort work, values match the market cap of 2026-10-30 for a few stocks (dev query), no later date in the files.",
+   "evidence": "EXEC.md EXEC-MCAP (M5-5 dan contoh Screener); DATABASE_CHANGELOG.md 2026-12-15 Screener example"
   }
  ]
 }
