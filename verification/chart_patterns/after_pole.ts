@@ -41,10 +41,20 @@ for(const { ticker } of manifest.tickers){
     const fams: Record<string, { bars: number; stage: string }> = {};
     for(const p of byPole.get(`${d}|${pole.end}`) ?? []){ const f = famOf(p.type), b = (p.times.confirmed as number) - pole.end; if(!fams[f] || b < fams[f].bars) fams[f] = { bars: b, stage: p.stage } }
     for(const [f, v] of Object.entries(fams)) if(v.bars <= at) { first = f; at = v.bars }
+    /* how the whole thing resolved (the user 2026-12-15, "Go with A dulu": the collapsed half split): within
+       maxOutcomeBars after the pole's end, the first close beyond the pole's END (the move goes on: rally-base-rally for a
+       pole up, drop-base-drop for a pole down) or beyond the pole's START (the pole is undone: rally-base-drop,
+       drop-base-rally), else neither (a base that lasts). And the deepest give-back on the way, in poles */
+    let resolve = 'neither', resolveBars = config.maxOutcomeBars, deepest = 0; const start = d * pole.startPrice;
+    for(let x = pole.end + 1; x <= pole.end + config.maxOutcomeBars; x++){
+      deepest = Math.max(deepest, (top - (d === 1 ? s.L[x] : -s.H[x])) / pole.height);
+      if(d * s.C[x] > top) { resolve = 'goes_on'; resolveBars = x - pole.end; break }
+      if(d * s.C[x] < start) { resolve = 'undone'; resolveBars = x - pole.end; break }
+    }
     const a = atr[pole.knownAt] as number, k = pole.knownAt;
     rows.push({ ticker, date: s.T[k], dir: d, bars: pole.bars, atr: pole.atr, pct: pole.height / Math.abs(pole.startPrice), speed: pole.atr / pole.bars, efficiency: pole.efficiency, skips: pole.skips,
       prior: pole.priorMove, adx7: adx7[pole.end], rvol_end: rvol[pole.end], scale: pole.scale, wait: k - pole.end,
-      first, first_bars: at, first_stage: fams[first]?.stage ?? null, fams,
+      first, first_bars: at, resolve, resolve_bars: resolveBars, deepest, first_stage: fams[first]?.stage ?? null, fams,
       fwd20: a > 0 && k + 20 < s.C.length ? d * (s.C[k + 20] - s.C[k]) / a : null });
   }
 }

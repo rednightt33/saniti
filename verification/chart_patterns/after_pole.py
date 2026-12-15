@@ -21,6 +21,22 @@ for f in ('tight_flag', 'flag', 'pennant'):
     for nm, m in (('build', b), ('check', ~b)):
         st = [r['fams'][f]['stage'] for r, mm in zip(R, m) if mm and f in r['fams']]
         if st: print(f'  {f:10s} {nm}: on {len(st) / m.sum() * 100:4.1f}% of poles; reached {np.mean([x == "reached" for x in st]) * 100:4.1f}%, failed {np.mean([x == "failed" for x in st]) * 100:4.1f}% (n {len(st)})')
+res = np.array([r['resolve'] for r in R]); RES = ['goes_on', 'undone', 'neither']
+rshare = lambda m: ' '.join(f'{c} {np.mean(res[m] == c) * 100:4.1f}%' for c in RES) + f' (n {int(m.sum())})'
+print('\nhow it resolved within the outcome window: a close beyond the pole\'s end (goes_on: RBR / DBD), beyond its start (undone: RBD / DBR), or neither')
+for nm, m in (('every pole', np.ones(len(R), bool)), ('first = collapsed', first == 'collapsed'), ('first = tight_flag', first == 'tight_flag'), ('first = continued', first == 'continued')):
+    print(f'  {nm:20s} build: {rshare(m & b)}\n  {"":20s} check: {rshare(m & ~b)}')
+dp = np.array([r['deepest'] for r in R]); col = first == 'collapsed'
+print('  the collapsed poles by how deep the give-back went before it resolved (in poles): build -> check, share that goes_on / is undone')
+for lo, hi in ((0.5, 0.62), (0.62, 0.8), (0.8, 1.0), (1.0, 99)):
+    m = col & (dp > lo) & (dp <= hi)
+    print(f'    {lo:.2f}-{hi:.2f}: n {int((m & b).sum())}/{int((m & ~b).sum())}  goes_on {np.mean(res[m & b] == "goes_on") * 100:4.1f}->{np.mean(res[m & ~b] == "goes_on") * 100:4.1f}  undone {np.mean(res[m & b] == "undone") * 100:4.1f}->{np.mean(res[m & ~b] == "undone") * 100:4.1f}')
+print('  the collapsed poles by pole length (thirds of the build period): goes_on / undone, build -> check')
+bars = np.array([r['bars'] for r in R], float); q = np.percentile(bars[b], [33.3, 66.7])
+for lb, m in (('short', bars <= q[0]), ('mid', (bars > q[0]) & (bars <= q[1])), ('long', bars > q[1])):
+    m = m & col; print(f'    {lb:5s} goes_on {np.mean(res[m & b] == "goes_on") * 100:4.1f}->{np.mean(res[m & ~b] == "goes_on") * 100:4.1f}  undone {np.mean(res[m & b] == "undone") * 100:4.1f}->{np.mean(res[m & ~b] == "undone") * 100:4.1f}  neither {np.mean(res[m & b] == "neither") * 100:4.1f}->{np.mean(res[m & ~b] == "neither") * 100:4.1f}')
+for nm, dv in (('poles up', 1), ('poles down', -1)):
+    m = np.array([r['dir'] == dv for r in R]); print(f'  {nm}: build {rshare(m & b)} | check {rshare(m & ~b)}')
 f20 = np.array([np.nan if r['fwd20'] is None else np.clip(r['fwd20'], -15, 15) for r in R])
 print(f'the move 20 bars after the pole is known, in the pole\'s direction: build {np.nanmean(f20[b]):+.2f} ATR, check {np.nanmean(f20[~b]):+.2f} ATR')
 print('\ncalibration: the shares by thirds of one figure (cuts from the build period); build -> check, in percent')

@@ -22722,6 +22722,16 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     paling jelas: lama tiang (≤ 10 bar: runtuh 61 → 57%, flag ketat 16 → 17%; > 18 bar: runtuh 29 → 32%, flag ketat 40 → 38%).
   - Hasil breakout di atas tiang (v0): flag ketat mencapai target 15,0 → 11,8% (gagal 66%), flag saluran 13,1 → 10,3%,
     pennant 20,7 → 12,8%; gerak 20 bar sesudah tiang diketahui +0,39 → +0,06 ATR. Peluang POLA stabil; peluang HASIL tidak.
+  - User 2026-12-15, atas pertanyaan urutan (pecah "runtuh" dulu, atau putaran verifikasi gabungan): "Go with A dulu."
+  - "Runtuh" dipecah (`after_pole.ts` `resolve`: dalam `maxOutcomeBars` sesudah ujung tiang, close pertama melewati UJUNG
+    tiang = `goes_on` (gerak berlanjut: rally-base-rally untuk tiang naik, drop-base-drop untuk tiang turun), melewati
+    AWAL tiang = `undone` (tiang terhapus: rally-base-drop, drop-base-rally), atau tidak keduanya). Harian 300 saham
+    (2018-21 → 2022-24): semua tiang 61,5 → 61,9% berlanjut, 20,2 → 20,5% terhapus, 18,3 → 17,7% tidak keduanya (4h: 62,1 →
+    62,4; 19,9 → 20,7; 17,9 → 16,9). Sesudah runtuh: 40,3 → 37,8% berlanjut, 36,9 → 39,0% terhapus, 22,8 → 23,2% tidak
+    keduanya. Sesudah breakout flag ketat: 66,6 → 68,0% berlanjut, 10,5 → 10,4% terhapus. Tiang naik dan turun hampir
+    sama (60 / 63% berlanjut). Runtuh pada tiang panjang lebih jarang terhapus (25,7 → 28,7%) daripada tiang pendek
+    (41,7 → 44,9%). Menurut dalamnya koreksi (dibaca sesudah kejadian, bukan saran): 0,50-0,62 tiang → 89% berlanjut;
+    0,62-0,80 → 68-70%; 0,80-1,00 → 43-48%.
   - Belum: tabel peluang belum menjadi keluaran mesin (saran per tiang di halaman); RBR/DBR/RBD/DBD belum menjadi
     cabang; "runtuh" belum dipecah (koreksi dalam lalu lanjut, atau pembalikan).
 - **Alur empat langkah user di data IDX yang diperluas (2026-12-15, CP19 A; `fingerprint_filter.py`; set latihan saja).**
