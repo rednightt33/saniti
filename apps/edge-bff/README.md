@@ -36,8 +36,8 @@ Saved layouts (user 2026-11-06: "di akun edge. Tidak usah mengganti saham."), ED
 | Route | Contract |
 | --- | --- |
 | GET `/api/v1/terminal/layouts` | `{layouts: [Layout without state], limit}` of the owner, the most recently opened first |
-| GET `/api/v1/terminal/layouts/{layout_id}` | the Layout with `state` (setting name -> text); 404 `NOT_FOUND` |
-| PUT `/api/v1/terminal/layouts/{layout_id}` | `{name, state, summary?, revision?}`: no `revision` creates (201), the revision it was read with replaces (revision + 1); 409 `REVISION_CONFLICT` (`details.revision`), 409 `NAME_TAKEN`, 422 `INVALID_INPUT` by field (more than 64 settings, text with NUL or an unpaired surrogate included), 422 `LIMIT_EXCEEDED` (65,536 bytes of state), 403 `LIMIT_REACHED` (the plan's `terminal.layouts_max`, at most 50 layouts; `details.limit` the capability key, `allowed`, `needed`); a body over 131,072 bytes is 413 before the route |
+| GET `/api/v1/terminal/layouts/{layout_id}` | the Layout with `state` (setting name -> text) and, for an account that holds `terminal.multichart`, `grid` (the charts of a multi-chart layout; null = one chart); 404 `NOT_FOUND` |
+| PUT `/api/v1/terminal/layouts/{layout_id}` | `{name, state, summary?, revision?, grid?}`: `grid` needs `terminal.multichart` (403 `CAPABILITY_REQUIRED` or `PLAN_EXPIRED` without it; a save without `grid` keeps the stored one) and holds at most the plan's `terminal.charts_max` charts (403 `LIMIT_REACHED`; above 4, the code's ceiling, 422 `LIMIT_EXCEEDED`); no `revision` creates (201), the revision it was read with replaces (revision + 1); 409 `REVISION_CONFLICT` (`details.revision`), 409 `NAME_TAKEN`, 422 `INVALID_INPUT` by field (more than 64 settings, text with NUL or an unpaired surrogate included), 422 `LIMIT_EXCEEDED` (65,536 bytes of state), 403 `LIMIT_REACHED` (the plan's `terminal.layouts_max`, at most 50 layouts; `details.limit` the capability key, `allowed`, `needed`); a body over 131,072 bytes is 413 before the route |
 | PATCH `/api/v1/terminal/layouts/{layout_id}` | `{favorite?, opened?: true}`: the star, or the Recently used order; no revision |
 | DELETE `/api/v1/terminal/layouts/{layout_id}` | 204; 404 `NOT_FOUND` |
 
@@ -1174,7 +1174,8 @@ Fix round after the checkers (ERRORS M481):
 
 Saved-item caps are `min(plan limit, HARD)` (`Principal.capped`), HARD being the module constant, the storage
 guarantee no plan or override can raise: `terminal.layouts_max` (`LAYOUT_LIMIT` 50), `terminal.presets_max`
-(`PRESET_LIMIT` 100), `terminal.drawings_max` (`SET_LIMIT` 5000), `screener.saved_items` (`SCREEN_LIMIT` 50),
+(`PRESET_LIMIT` 100), `terminal.drawings_max` (`SET_LIMIT` 5000), `terminal.charts_max` (`CHARTS_MAX` 4, the charts of
+a multi-chart layout; migration `20261215_055`), `screener.saved_items` (`SCREEN_LIMIT` 50),
 `watchlist.lists`/`per_list`/`indicators` (20/50/8; `per_list` also caps the Screener's star) and
 `backtest.queued_jobs` (`BACKTEST_QUEUED_PER_OWNER` 3). The routes that publish limits (`/api/v1/terminal/layouts`,
 `presets`, `drawings`, `/api/v1/watchlist/lists` `limits`, the Screener catalog's `limits[]`) report the principal's

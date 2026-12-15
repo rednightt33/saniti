@@ -29,6 +29,12 @@ the admin); "Mulai bangun."
     hold; corporate actions stay locked). **Not applied with the promotion**: only on the user's own go for the
     Terminal's next stage ("Sampai saya kasih go nanti"). Written, not applied; the tests keep it out of the plan
     snapshot (`tests/conftest.py` `HELD_CHANGES`).
+  - `20261215_055_edge_bff_terminal_multichart.sql`, expand only (EXEC-TERMINAL-MULTICHART step 1.6; the user
+    2026-12-15: "free 4, paid 4", a visitor one chart): the flag `terminal.multichart` and the limit
+    `terminal.charts_max`; every plan of accounts (not the visitors' plan, not a plan that holds `*`: today `free` and
+    `paid`) gets the flag and 4. The older edge-bff on the live site reads neither key. With the edge-bff of this
+    commit `app/layouts.py` takes a layout's grid by these rights instead of by the site. It replaces the values
+    prepared on 2026-12-14 (UD241: free 1, guest 1, paid 4), never applied. Written, not applied.
 - **What reads them:** `apps/edge-bff/app/principal.py` (`tab_state`, `beta_only`, `live_view`) and the shell
   (`static/edge-client.js` `Edge.tabState`): view opens, example shows the example, teaser keeps the rail entry and the
   lock page, none: the tab is absent. Not public data tables: no `Table_Catalog` row (schema `edge_bff`).

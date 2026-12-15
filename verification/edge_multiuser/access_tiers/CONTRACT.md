@@ -820,6 +820,10 @@ is built, checked, and deployed on its own.
 - **Saved-item caps:** `min(p.limit(key, HARD), HARD)`, where HARD is today's constant and stays the storage
   guarantee. New limit capabilities: `terminal.layouts_max`, `terminal.presets_max`, `terminal.drawings_max`,
   `screener.saved_items`, `backtest.queued_jobs`. `limits()` and the answers report the principal's own numbers.
+  Since migration `20261215_055` (EXEC-TERMINAL-MULTICHART step 1.6; the user 2026-12-15: "free 4, paid 4") the
+  same rule holds the charts of a multi-chart layout: the flag `terminal.multichart` and the limit
+  `terminal.charts_max`, HARD `layouts.CHARTS_MAX` (4). A grid without the flag is refused by the plan
+  (`CAPABILITY_REQUIRED` or `PLAN_EXPIRED`); more charts than the plan's number is `LIMIT_REACHED`.
   - The paid seed gets today's values (decision D6).
   - The capability check comes before the limit (a free plan has no row).
   - A plan lowered below what a user already holds keeps reads; new items are refused (decision D5).

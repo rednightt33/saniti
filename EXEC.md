@@ -17194,7 +17194,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD238 | (asked 2026-12-14) FUTURE_PLAN.md TERMINAL-MULTICHART: which style for the arrangement icons of the picker (the user: "Saya perlu minta 10 opsi in terms of icon2 ini, karna its fat and ugly"). Answered 2026-12-14 (the user: "Opsi 1"): a 1 px outline, one frame, single dividers, the selected one filled black (not the ringed option 7 proposed) | 2026-12-14; answered 2026-12-14 | the picker of the multi-chart build | done |
   | UD239 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: the go to build phase 0 and phase 1 on the session branch. Answered 2026-12-14 (the user: "go fase 0 dan 1 ... goal for now adalah BETA dulu"); each beta deploy is still asked | 2026-12-14; answered 2026-12-14 | the whole execution | done |
   | UD240 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: the main chart. Answered 2026-12-14 (the user: "chart utama selalu chart 1 - paling banyak 4"): always chart 1 at the top left, at most 4 charts | 2026-12-14; answered 2026-12-14 | phase 1 step 1.2 | done |
-  | UD241 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: charts per layout per plan on the live site. Answered 2026-12-14 (the user: "free user 1, guest 1, paid user 4. ini nanti saja ... nanti akan kita finalize backend beta dan kita migrasi all at once. disiapkan saja dulu"): free 1, guest 1, paid 4, prepared in the catalog; applied to the live site when the beta backend is finalized and migrated at once (trigger: that migration) | 2026-12-14; answered 2026-12-14 | phase 2 | at the beta-to-live migration |
+  | UD241 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: charts per layout per plan on the live site. Answered 2026-12-14 (the user: "free user 1, guest 1, paid user 4. ini nanti saja ... nanti akan kita finalize backend beta dan kita migrasi all at once. disiapkan saja dulu"): free 1, guest 1, paid 4, prepared in the catalog; applied to the live site when the beta backend is finalized and migrated at once (trigger: that migration). Changed by the user 2026-12-15 (EXEC-SYNC-15DES: "free 4, paid 4"): free 4, paid 4, a visitor one chart; written as migration `20261215_055`, not applied | 2026-12-14; answered 2026-12-14 | phase 2 | at the beta-to-live migration |
   | UD242 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: the window takes over everything the card shows (sort, coloured picks, matrix order, the page pair in Stretched pairs, the Breadth card's all stocks and compared lines, the Advancers count mode); built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 A-07, A-09, D-07, D-10, E-01, E-11 (ERRORS M684): what a Sector expand window takes over from its card when it opens. Today it takes the period, the horizon and the chosen sector; it does not take the card's sort (A-07), the stocks picked in colour on the card (A-09), the pair matrix's row order (D-07), "Stretched pairs" on the page's own pair (D-10), the Breadth card's "all stocks" and compared lines (E-01), nor the count mode of Advancers and decliners (E-11). Options: (A) the window takes all of them, as the card shows them; (B) only the selection ones (picks, pair, compared lines), the sort and the modes start fresh; (C) as today (the window starts from the mockup's defaults) | 2026-12-14 in the report | the six findings stay open (RECHECK rows open) | before the Sector windows' release |
   | UD243 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: on a phone the chooser comes first, then the stocks; built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 E-10, B-12 (ERRORS M684): on a phone every table-only Sector window (12 of the 22, among them Breadth table, Advancers and decliners, Rank change, Weekly excess, Sector drill-down) stacks the chooser table under the stock table (`sector.css` `.xv-wb.narrow>.xv-r{order:-1}`), so the viewer scrolls past every stock before choosing a sector. Options: (A) the chooser first, then the stocks; (B) as today (the stocks first, as on a wide screen's right side) | 2026-12-14 in the report | the phone order of 12 windows | before the Sector windows' release on phones |
   | UD244 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: a long press compares; built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 D-14 (ERRORS M684): comparing a second sector needs Ctrl or Cmd + click, which a touch screen has no way to do. Options: (A) a long press compares; (B) a "Compare" switch in the window's rail turns a tap into compare; (C) none on touch (compare stays a desktop action) | 2026-12-14 in the report | compare on phones and tablets | before the Sector windows' release on phones |
@@ -22676,9 +22676,19 @@ life global).
   Pemeriksaan: `multichart_check.mjs` PASS, `look_check11.mjs` PASS di build publik; di build lab berhenti di jendela
   Indicators, sudah begitu sebelum perubahan ini (ERRORS M708, terbuka: dibaca di perubahan tampilan Terminal lab
   berikutnya).
-- **Belum dibangun dari fase 1:** 1.6 hak akses per plan (kapabilitas `terminal.multichart`, batas
-  `terminal.charts_max`): di beta cukup build lab (admin), nilai plan disiapkan (UD241) untuk migrasi beta ke live; saat
-  itu pemeriksaan situs di `layouts.py` diganti pemeriksaan kapabilitas dan batas plan.
+- **1.6 hak akses per plan, bagian server (dibangun di branch 2026-12-15 dalam EXEC-SYNC-15DES, belum di-deploy, migrasi
+  belum diterapkan; diuji pembuatnya saja):** migrasi `20261215_055` (expand-only): kapabilitas `terminal.multichart` dan
+  batas `terminal.charts_max`; setiap paket akun (bukan paket pengunjung, bukan paket ber-`*`) mendapat keduanya dengan
+  nilai 4 (user 2026-12-15: "free 4, paid 4"; ini mengganti nilai UD241 "free user 1, guest 1, paid user 4" yang belum
+  pernah diterapkan; pengunjung tetap satu chart). `app/layouts.py`: pemeriksaan situs diganti pemeriksaan hak: grid
+  butuh `terminal.multichart` (tanpa hak: 403 `CAPABILITY_REQUIRED` atau `PLAN_EXPIRED`, grid tersimpan tetap ada),
+  jumlah chart paling banyak `terminal.charts_max` paket (403 `LIMIT_REACHED`), plafon kode tetap 4 (422).
+  `tests/test_layouts.py` 78 lulus.
+- **Belum dibangun, bagian halaman (fase 2):** grid masih hanya ada di build lab (admin di beta). Agar akun di situs
+  live melihat multi-chart: kode grid masuk build publik dengan gerbang hak (`terminal.multichart`, jumlah susunan
+  dibatasi `terminal.charts_max`), tombolnya untuk pengunjung (pertanyaan SY6), pengukuran memori 4 chart (1.7), cek
+  `multichart_check.mjs` dan `look_check11.mjs` di build publik, penjaga bundle publik (`tests/test_3f_public_bundles.py`)
+  disesuaikan, aliran harga live per chart. Menunggu go user (register EXEC-SYNC-15DES, SY6).
 
 ### Risiko dan batas
 - Memori: Terminal tersembunyi sekitar 40 MB (PAGE_PERFORMANCE.md tabel shell); 4 chart diperkirakan 120–200 MB per tab
@@ -22963,7 +22973,11 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    (g) tahap berikutnya Terminal (data broker BBCA untuk tidak login dan Free): "sakelar mati"-nya adalah migrasi
    `20261215_054` yang ditulis tetapi DITAHAN: tidak diterapkan bersama promosi, hanya dengan go user tersendiri
    ("Sampai saya kasih go nanti"). Halaman dan terminal-api tidak perlu diubah: keduanya mengikuti data paket.
-   Sisa langkah 3, belum dibangun: multi-chart dan harga live BBCA untuk Free (langkah 4).
+   (h) multi-chart sebagai hak paket, bagian server (EXEC-TERMINAL-MULTICHART 1.6; user 2026-12-15: "free 4, paid 4"):
+   migrasi `20261215_055` (expand-only, diterapkan sebelum deploy beta bersama 051) dan `app/layouts.py` memeriksa hak
+   dan batas paket, bukan situs. Halaman Terminal di situs live belum menampilkan multi-chart: grid masih di build
+   lab (pertanyaan SY6).
+   Sisa langkah 3, belum dibangun: bagian halaman multi-chart (SY6) dan harga live BBCA untuk Free (langkah 4).
    Nilai rancangan yang dipakai, boleh diubah user: "halaman login atau paywall" = kotak Sign in dan kotak upgrade yang
    sudah ada; Corporate Actions dan Broker P&L tetap tampil terkunci di menu seperti sekarang.)
 4. Harga live ke live: tahap 2 EXEC-IDX-REDIS-PILOT. Multi-chart ke live: langkah 1.6 EXEC-TERMINAL-MULTICHART.
@@ -22984,7 +22998,7 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 
 | Id | Pertanyaan | Menahan | Dibutuhkan |
 |---|---|---|---|
-| (tidak ada yang terbuka) | | | |
+| SY6 | Multi-chart di halaman Terminal situs live. Hak dan batasnya sudah dibangun di server (migrasi `20261215_055`, Free 4 dan Paid 4), tetapi tombol dan grid multi-chart masih hanya ada di build lab yang dilihat admin di beta; build publik (yang diunduh semua orang) belum membawanya. Yang perlu dibangun: grid masuk build publik dengan gerbang hak, cek tampilan dan interaksi di build publik, pengukuran memori 4 chart (perkiraan 120-200 MB per tab, belum diukur), kuota Free (300 berkas per jam; 4 chart memakainya lebih cepat) | (a) go membangun bagian halaman di branch; (b) tombol susunan chart untuk pengunjung (tanpa hak): tampil terkunci dan membuka kotak Sign in (usul, sama dengan alat gambar) atau tidak tampil | sebelum promosi `live` (user: `live` pindah sesudah harga live dan multi-chart siap) |
 
 Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
 aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap

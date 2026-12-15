@@ -230,6 +230,11 @@
    "kind": "flag",
    "unit": null
   },
+  "terminal.charts_max": {
+   "display_name": "Charts at once",
+   "kind": "limit",
+   "unit": "charts"
+  },
   "terminal.compare": {
    "display_name": "Compare tickers",
    "kind": "flag",
@@ -289,6 +294,11 @@
    "display_name": "Data per day",
    "kind": "limit",
    "unit": "megabytes"
+  },
+  "terminal.multichart": {
+   "display_name": "Multi-chart",
+   "kind": "flag",
+   "unit": null
   },
   "terminal.presets": {
    "display_name": "Indicator presets",
@@ -397,6 +407,7 @@
    "screener.example": true,
    "sector.example": true,
    "support.send": true,
+   "terminal.charts_max": 4,
    "terminal.dataset": {
     "ids": [
      "price",
@@ -409,6 +420,7 @@
     "ids": []
    },
    "terminal.megabytes_per_day": 500,
+   "terminal.multichart": true,
    "terminal.tickers": [
     "BBCA"
    ],
@@ -467,6 +479,7 @@
    "sector.view": true,
    "support.send": true,
    "terminal.assets": true,
+   "terminal.charts_max": 4,
    "terminal.compare": true,
    "terminal.dataset": {
     "all": true
@@ -487,6 +500,7 @@
    "terminal.layouts": true,
    "terminal.layouts_max": 50,
    "terminal.megabytes_per_day": 500,
+   "terminal.multichart": true,
    "terminal.presets": true,
    "terminal.presets_max": 100,
    "terminal.tickers_per_day": 200,

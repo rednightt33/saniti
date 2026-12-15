@@ -34,7 +34,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
 (Free); keadaan hover tetap aktif. Terminal "tahap berikutnya" dibangun tetapi mati sampai user memberi go ("Sampai saya
 kasih go nanti"). Alat gambar Terminal: tombolnya membuka kotak Sign in (tidak login) atau kotak upgrade (Free)
-(user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."). Tidak ada pertanyaan terbuka pada tabel ini.
+(user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."). Pertanyaan terbuka pada tabel ini: SY6, bagian halaman multi-chart (`EXEC.md`, EXEC-SYNC-15DES).
 
 ## 2. Hak sekarang, menurut kode di commit ini
 
@@ -92,6 +92,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `sector.view` | Sector Analysis | - | - | ya | - |
 | `support.send` | Contact support | - | ya | ya | - |
 | `terminal.assets` | Other assets | - | - | ya | - |
+| `terminal.charts_max` | Charts at once (charts) | - | 4 | 4 | - |
 | `terminal.compare` | Compare tickers | - | - | ya | - |
 | `terminal.dataset` | Terminal data sets | price | price, intraday | semua | - |
 | `terminal.drawings` | Chart drawings | - | - | ya | - |
@@ -103,6 +104,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `terminal.layouts` | Saved layouts | - | - | ya | - |
 | `terminal.layouts_max` | Saved layouts (layouts) | - | - | 50 | - |
 | `terminal.megabytes_per_day` | Data per day (megabytes) | - | 500 | 500 | - |
+| `terminal.multichart` | Multi-chart | - | ya | ya | - |
 | `terminal.presets` | Indicator presets | - | - | ya | - |
 | `terminal.presets_max` | Saved indicator presets (presets) | - | - | 100 | - |
 | `terminal.tickers` | Terminal tickers (tickers) | BBCA | BBCA | - | - |
@@ -123,9 +125,9 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 
 | Modul | Sekarang | Dituju | Ditutup oleh |
 |---|---|---|---|
-| Terminal, Free | harga penutupan BBCA, satu chart, D/W/M dan intraday (dalam 730 hari) | ditambah harga live BBCA di jam bursa dan multi-chart sampai 4 chart ("free 4, paid 4") | EXEC-SYNC-15DES langkah 4 (harga live tahap 2, multi-chart langkah 1.6) |
+| Terminal, Free | harga penutupan BBCA, D/W/M dan intraday (dalam 730 hari); hak multi-chart 4 chart sudah ada di paket (migrasi `20261215_055`) tetapi halaman situs live masih satu chart (grid hanya di build lab) | ditambah harga live BBCA di jam bursa dan multi-chart sampai 4 chart di halaman ("free 4, paid 4") | EXEC-SYNC-15DES langkah 4 (harga live tahap 2); bagian halaman multi-chart, pertanyaan SY6 |
 | Terminal, tidak login | harga penutupan BBCA, diperbarui sesudah penutupan | candle hari ini diperbarui per jam, berjeda di atas 10 menit (user: "Ok A saja.") | langkah 4 (mekanisme per jam, baru) |
-| Terminal, Paid | tanpa harga live dan multi-chart (keduanya tahap lab) | harga live dan multi-chart di semua ticker (user: "Y"), sampai 4 chart ("free 4, paid 4") | langkah 3 dan 4 |
+| Terminal, Paid | tanpa harga live; hak multi-chart 4 chart sudah ada di paket (migrasi `20261215_055`) tetapi halaman situs live masih satu chart (grid hanya di build lab) | harga live dan multi-chart di semua ticker (user: "Y"), sampai 4 chart ("free 4, paid 4") | langkah 4; bagian halaman multi-chart, pertanyaan SY6 |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 

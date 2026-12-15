@@ -78,7 +78,10 @@ def test_the_default_plan_without_a_subscription(on, store):
         # Phase 3c (20261118_002): the free plan's Terminal quota limits (D6's numbers, an assumption the user may change)
         assert got['limits'] == {'terminal.tickers': ['BBCA'], 'terminal.history_days': 730, 'terminal.tickers_per_hour': 60,
                                  'terminal.tickers_per_day': 200, 'terminal.files_per_hour': 300,
-                                 'terminal.megabytes_per_day': 500}
+                                 'terminal.megabytes_per_day': 500,
+                                 # EXEC-TERMINAL-MULTICHART 1.6 (20261215_055; the user 2026-12-15: "free 4, paid 4")
+                                 'terminal.charts_max': 4}
+        assert 'terminal.multichart' in flags
         assert header == got['version'] and header.startswith('db-')
 
 
@@ -335,7 +338,8 @@ def test_every_seed_capability_has_a_plain_meaning(store):
     # plus the 4 Terminal quotas of Phase 3c (20261118_002), support.send of Phase 4 (20261122_001) and Sector Analysis's
     # sector.view and sector.example (20261126_050)
     # + one '<tab>.teaser' for each of the 11 tabs with a view (20261215_051, EXEC-SYNC-15DES step 3)
-    assert len(rows) == 71                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
+    # + terminal.multichart and terminal.charts_max (20261215_055, EXEC-TERMINAL-MULTICHART step 1.6)
+    assert len(rows) == 73                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
     # (+ broker_pnl.view and broker_pnl_lab.custom, 20261206_050, EXEC-BROKER-PNL P4; + its items family
     # broker_pnl.criterion, the Accumulation criteria, the user 2026-12-05; + leaderboard.view, 20261207_050,
     # EXEC-LEADERBOARD; + the items families backtest.timeframe and screener.timeframe, 20261207_051,
