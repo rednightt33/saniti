@@ -28495,7 +28495,8 @@
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
     "e5ddf77f",
-    "5f95a6bb"
+    "5f95a6bb",
+    "77111821"
    ],
    "evidence": "ERRORS M762; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A5.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
   },
@@ -28781,7 +28782,8 @@
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
     "e5ddf77f",
-    "5f95a6bb"
+    "5f95a6bb",
+    "77111821"
    ],
    "evidence": "ERRORS M762; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A8.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
   },

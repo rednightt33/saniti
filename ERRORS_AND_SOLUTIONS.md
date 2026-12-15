@@ -9040,7 +9040,7 @@ in its staleness check.
 - **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
 - **Lesson for new data:** none.
 
-### M762 — Terminal live label: tick labels over the box, a row read as a second box (found 2026-12-15 by check round agents_20261215-flupdate-r1, A8-01, A5-05; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+### M762 — Terminal live label: tick labels over the box, a row read as a second box (found 2026-12-15 by check round agents_20261215-flupdate-r1, A8-01, A5-05; fixed in `e5ddf77f` and `77111821` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** A8-01: a grey "5," of a tick label showed over the box beside the narrower countdown (IHSG 5,293.80); A5-05: countdown_box_check failed in 3 of 7 runs (a row 7.5 px narrower).
 - **Root cause (VERIFIED):** the box was drawn in the axis's bottom layer, under the tick labels (lightweight-charts paints bottom views, tick labels, normal views, then labels), and a pixel narrower than the labels as drawn.
