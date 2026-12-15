@@ -29262,6 +29262,29 @@
    "author_test": "tests/test_tab_states_browser.py::test_a_drawing_tool_opens_the_box_for_whoever_does_not_hold_the_drawings (visitor, Free, Paid; every tool button and Alt+H) green; look_check11.mjs: the new locked-drawing item passes at 1440, 1280 and phone and fails on the build of 6eaa1c13; its two Broker inventory items fail on this export before and after the change (ERRORS M773, open); Terminal vitest 1,557 green. Not tested: the Flow Timeline and indicator panes, the dark theme, a screen reader, a plan change while the page is open, the lab build's multi-chart cells.",
    "recheck_action": "",
    "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-multichart-right",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: multi-chart sebagai hak paket, bagian server (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3h",
+   "title": "Multi-chart layouts follow the plan: terminal.multichart and terminal.charts_max (server part)",
+   "finding": "A checker checks EXEC-TERMINAL-MULTICHART step 1.6, server part (the user 2026-12-15: \"free 4, paid 4\", a visitor one chart). On the live site's configuration and on the beta, with migration 20261215_055 applied, as a visitor, a Free account, a Paid account, an account with an override and the admin: (1) /api/v1/terminal/layouts takes and returns a grid only for a principal that holds terminal.multichart; without it a PUT with a grid is 403 CAPABILITY_REQUIRED (PLAN_EXPIRED for an ended plan that held it), the GET has no grid, and a grid stored before is neither lost nor changed by any save, PATCH or DELETE of another layout; (2) the number of charts: more than the account's terminal.charts_max is 403 LIMIT_REACHED naming the key, allowed and needed; more than 4 is 422 whatever the plan or an override says; an override or plan value of 0, 1, a negative number, a text or a huge number cannot open more than 4 charts nor crash the route; grid.sizes and grid.cells cannot smuggle a fifth chart; (3) the session answer's access.capabilities and access.limits report the flag and min(plan, 4) for each kind of user, and nothing for a visitor; (4) the migration: refuses a second run, its rollback block restores the catalog, a plan added later gets no row by itself, the older live commit (37ef9a05) runs unharmed on a database that holds the rows, and the beta owner (EDGE_MULTIUSER off) saves four charts as before; (5) the refusal messages name the problem and the fix in plain words (sign in, upgrade, renew, fewer charts); (6) ACCESS_MATRIX.md and plan_rights.json say what the database holds.",
+   "fix_commits": [
+    "9bd13cdf"
+   ],
+   "fix_note": "database/migrations/20261215_055_edge_bff_terminal_multichart.sql, apps/edge-bff/app/layouts.py, tests/test_layouts.py, tests/test_plan_catalog.py, tests/conftest.py, verification/records/plan_rights.json, ACCESS_MATRIX.md",
+   "runs_on": "branch",
+   "author_test": "tests/test_layouts.py 78 green (the right, the plan's number 2 against 4 charts, the ceiling with an override of 100, a lost right keeps the stored grid, the migration's rows and its second run); the whole edge-bff suite: 1,520 passed, 3 failed, of which two were tests/test_plan_catalog.py expectations of the default plan's limits and the capability count (updated, green) and one is tests/test_admin_page.py needing the Backtest page built on the machine. Not tested: the migration on the shared database, the older live commit against it, an ended plan (PLAN_EXPIRED), a plan value of 0 or 1, the Terminal page saving a grid as a Paid account in a browser.",
+   "recheck_action": "",
+   "evidence": ""
   }
  ]
 }
