@@ -110,7 +110,7 @@ names what to measure.
   or dialog first: `--click`). `verification/terminal_api/terminal_look/flupdate_check.mjs` (By type and "+ Add broker"
   whole in the window at 1440 × 900, 1152 × 720 and a phone; FL52's dialog on a 360 × 740 phone). `UI_TABLES_LAYOUT.md` L2,
   L5, L7.
-- **Examples.** M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
+- **Examples.** M776 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M777 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
   dialog of 844 px on a 740 px phone), M688 (body overflowed between 700 and 1300 px), M586 (V-1 the Remarks and Status
   columns off screen at laptop widths; V-2 a hidden inner scroller), M575 class 2 (a table wider than its card, no cue),
   M576 (OV2-1), M580 (RD-1: the Radar filter page scrolled 72-102 px sideways), M558 (the colour box off the screen), M408
@@ -162,7 +162,7 @@ names what to measure.
   `check/C1207/C1207-D06` (dark theme dots), `C1207-J05` (the Terminal has no dark theme). Also found by the user: the blue
   border of the "EDGE algo" button and the native blue checkbox in the R7 mockup (EXEC-TERMINAL-REFINE, 2026-12-15: "masukan
   soal temuan warna ini ke slop MD nanti"), M570 (the Backtest and Screener drew a field with their own blue or grey line),
-  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M770 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M773 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
+  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M770 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M773 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M778 (blue keyboard rings on the Terminal's Reset zoom and Auto-pick marks). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
 - **Code.** M768, `apps/edge-bff/terminal/src/styles/terminal.css:1898` (fix `e5ddf77f`):
   ```css
   /* before */ .btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}   /* plus the page's outline */
@@ -204,7 +204,7 @@ names what to measure.
 - **Detect (measured).** Probe row `text-over-text` (text boxes of two elements that overlap by more than 2 px).
   `verification/terminal_api/terminal_look/countdown_box_check.mjs` (the live label), the Sector check scripts (0 names on
   a dot over 11 sectors at four widths, M578).
-- **Examples.** M771 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
+- **Examples.** M775 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M771 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
   labels over the live box), M767 (A9-09 the fold chevron over the axis's top label), M699 (B-01 tooltip behind the window,
   A-04 the selected tile under its neighbours' shadow), M578 (quadrant names on a dot on phones), M576 (44 px touch areas
   overlapping), M580 class 3, M408 (U1 the Loaders box under the pane separators); ledger `check/C1207/C1207-D08`,
@@ -222,7 +222,7 @@ names what to measure.
   (underline, border) adds to the button's size.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
-- **Examples.** M698; ledger `check/C1207/C1207-J03`.
+- **Examples.** a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698; ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -254,7 +254,7 @@ names what to measure.
 - **Detect (measured).** For each state: remove, reorder or replace its subject and read the state back; leave the chart and
   read the other charts' crosshair; change the period and read the selection.
   `verification/terminal_api/terminal_look/flupdate_check.mjs` (M758, M763 steps).
-- **Examples.** M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
+- **Examples.** M774 (Broker inventory colours read by the broker's place in the list, so a removal shifted them), M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
   category), M699; ledger `check/C1207/C1207-H02`, `C1207-H06`, `C1207-I02`, `C1207-I04`.
 - **Code.** M758, `apps/edge-bff/terminal/src/app/indicators.ts:533-538` (fix `e5ddf77f`): "the maximised pane is held by
   its owner" (`maxBy`; `maxPaneNow()` reads the owner's pane index now, an owner gone ends it).
@@ -667,6 +667,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M771 | design system signal matrix: column heads drawn over each other at 390 and 360 px | KS-01, KS-08 |
 | M772 | Leaderboard rank chart: Shift + wheel zoomed instead of moving along the ranks | KS-07, KS-24 |
 | M773 | Sector Analysis card scatters: an extra coloured ring, halo and bold name under the selected ink dot | KS-06, KS-29 |
+| M774 | Terminal Broker inventory: removing a broker gave the next broker its colour | KS-11 |
+| M775 | Terminal: the FL51/FL52 indicator boxes drawn over the floating windows | KS-08 |
+| M776 | Terminal on a phone: the chart's legend line ran past the screen | KS-01, KS-04 |
+| M777 | Terminal at 360 × 740: the Flow Timeline's legend cut by the page's frame | KS-04 |
+| M778 | Terminal: blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | KS-06 |
 
 ### Checker findings with no ERRORS entry
 

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 72 item
+## Fitur baru menunggu cek pertama: 79 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -97,8 +97,15 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: perbesar tabel di jendela saham (R16) | `feature/r16-bpnl-enlarge-tables` | Enlarge table on the stock window's two tables | `e782d0fb5`, `15fd10aed` | branch |
 | Leaderboard: perbesar tabel di jendela peringkat (R17) | `feature/r17-lb-enlarge-table` | Enlarge table in the Leaderboard windows with a chart above a table | `3fa71824a` | branch |
 | Design system: kepala kolom signal matrix (R21) | `feature/r21-signal-matrix` | the signal matrix's column heads never run into each other | `547bb821d` | branch |
+| Terminal: Institutional vs Retail, angka di samping pilihan (R1) | `feature/r1-inst-retail-figures` | Now, vs mean and Outside band beside the two choices (Opsi 3b) | `a7dcbaa8e` | branch |
+| Terminal: sorot broker di Broker inventory (R3) | `feature/r3-inventory-spotlight` | pointing at a broker spotlights it (C16), panel and window | `a7dcbaa8e` | branch |
+| Terminal: warna broker tetap per broker (R4) | `feature/r4-broker-colours` | a broker keeps one colour on the panel, its window, FL23 and FL52 | `a7dcbaa8e` | branch |
+| Terminal: jendela Broker inventory dengan harga (R5) | `feature/r5-inventory-window` | the Broker inventory window: the close above the brokers, the standard chart interactions | `a7dcbaa8e`, `6d1ed6e05` | branch |
+| Terminal: halaman di belakang jendela diredupkan (R6) | `feature/r6-window-dim` | one dim layer under every open window, the chart behind still usable | `a7dcbaa8e` | branch |
+| Terminal: garis legenda di ponsel (R19) | `feature/r19-legend-wrap` | legend lines wrap between their units inside narrow charts, with a steady height | `6d1ed6e05` | branch |
+| Terminal: Flow Timeline di ponsel (R20) | `feature/r20-flow-phone` | the Flow Timeline scrolls inside itself on a phone | `6d1ed6e05` | branch |
 
-## Menunggu uji ulang: 673 item
+## Menunggu uji ulang: 675 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -249,6 +256,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 47 | 0 | 0 | 0 |
 | Terminal: tes keadaan halaman (page life) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
 | Jendela Brokers bersama: cincin fokus di kolom cari | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: kotak FL51/FL52 di atas jendela | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick) | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1648,11 +1657,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M770` | the shared Brokers window's search field showed the grey keyboard focus ring | `8603bd064` | branch | M770 | 0 |
 
+### Terminal: kotak FL51/FL52 di atas jendela (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M775` | the FL51/FL52 indicator boxes drawn over the floating windows | `a7dcbaa8e` | branch | M775 | 0 |
+
+### Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M778` | blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | `a7dcbaa8e` | branch | M778 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 673 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 675 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1660,9 +1681,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 72 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 79 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1119** |
+| **Total** | | **1128** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

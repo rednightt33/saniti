@@ -17,6 +17,7 @@ import { nfCompact, rupiah, visibleBars } from './context';
 import { longDay } from '../ui/calendar';
 import * as spec from '../data/specFormat';
 import { INV_COLORS } from './broker';
+import { brokerColor } from '../data/brokerColors';
 import { autoOn, drawnList, growOf, isAuto, isKept } from '../data/invPick';
 import { LIST_MAX } from '../calc/invPick';
 import { markerOnCandles, onCandles } from '../data/timeframe';
@@ -431,7 +432,7 @@ export function initFlowIndicators(ctx: Ctx) {
       const mark = isAuto(l, b) ? `<button type="button" class="ldb-am" data-keep="${esc(b)}" aria-label="${esc(b)} was added automatically: keep it" title="Added automatically. Click to keep ${esc(b)} on your list">${A_MARK}</button>`
         : isKept(l, b) ? `<button type="button" class="ldb-am is-kept" data-unkeep="${esc(b)}" aria-label="${esc(b)} was kept: give it back to Auto-pick" title="Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
       const hl = ctx.invHL?.has(b);
-      return `<tr data-hl="${esc(b)}" class="${hl ? 'ldb-hl' : ctx.invHL?.size ? 'ldb-dim' : ''}" title="Click to highlight ${esc(b)} on the chart (Ctrl+click: add)"><td><span class="ldb-b" style="--c:${INV_COLORS[j]}">${esc(b)}</span>${mark}</td><td class="${last === null ? '' : last >= 0 ? 'up' : 'down'}">${last === null ? '—' : sg(last)}</td>
+      return `<tr data-hl="${esc(b)}" class="${hl ? 'ldb-hl' : ctx.invHL?.size ? 'ldb-dim' : ''}" title="Click to highlight ${esc(b)} on the chart (Ctrl+click: add)"><td><span class="ldb-b" style="--c:${brokerColor(b)}">${esc(b)}</span>${mark}</td><td class="${last === null ? '' : last >= 0 ? 'up' : 'down'}">${last === null ? '—' : sg(last)}</td>
         <td class="${d5 === null ? '' : d5 >= 0 ? 'up' : 'down'}">${d5 === null ? '—' : sg(d5)}</td><td><button type="button" class="ldb-x ldb-rm" data-rmb="${esc(b)}" aria-label="Take ${esc(b)} off this list" title="Take ${esc(b)} off this list">×</button></td></tr>` }).join('');
     return head + `<div class="ldb-scroll"><table class="ldb-t ldb-inv"><colgroup><col class="c-b"><col><col><col class="c-x"></colgroup><thead><tr><th>Broker</th><th title="Net position since the start date (the date in the head)">Net</th><th title="Change over the last 5 candles">5D</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   };
@@ -605,6 +606,10 @@ export function initFlowIndicators(ctx: Ctx) {
       id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:null, fills,
       /* the brokers' codes are written at the end of their lines (user 2026-11-08), not on the axis */
       endLabels:brokerLines || r.id === 'FL23',   // FL23 too (the user 2026-12-07: the code at the line's end, its value on the axis)
+      /* EXEC-TERMINAL-REFINE R4: a broker line of Broker Inventory (FL23, FL52) in its broker's colour, as the right panel's
+         (data/brokerColors.ts): the slot's colour is only its default (app/indicators.ts refreshMulti); FL51's cost lines keep
+         their own colours */
+      invColors:r.id === 'FL23' || (brokerLines && ownAxis),
       /* EXEC-DQ-SIZE: what the colours and the height mean, always on the legend row */
       /* user 2026-11-11: the four colours first, the session's reading after them; no Flat, no height note */
       ...(r.unit === 'quadrant' ? { key:(col: ((v: number) => string) | null) => ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])

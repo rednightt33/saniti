@@ -17253,6 +17253,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD288 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R14: the Sector Analysis Rotation map card (Rotation tab) draws the chosen sector's head 9 px in its quadrant colour with the small ink dot inside and its name bold, the mark R14 removed from the Momentum card; but the user set on 2026-12-13 that the Rotation map window keeps its card's own selected state (quadrant colours, chosen sector large and bold, others faded). A: as Momentum (commit `57094a605`, held); B: the card as its window (large coloured head, bold, no ink dot, no guides or chips); C: as it is | 2026-12-15 in the chat with context | `57094a605` (the Rotation map part of R14) | before the next edge-bff deploy |
   | UD289 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R13: `CHART_INTERACTIONS.md` C3 says a chart whose plain drag picks a range also moves with Shift + drag and shows a thin scrollbar; the Leaderboard rank chart now moves with Shift + wheel (asked), not with Shift + drag and without the scrollbar (not asked). Build them too, or leave as is | 2026-12-15 in the chat with context | nothing (the asked part is built) | when convenient |
   | UD290 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R16: in the Broker P&L stock window the pressed button reads "Show both" (the chart beside the tables never hides, so "Show chart" would be wrong), and the enlarged table stays while the page is open (as the tables' folds do), while a Sector window returns to normal when opened again. Keep both, or other words and a reset on reopening | 2026-12-15 in the chat with context | nothing (built as described) | before the next edge-bff deploy |
+  | UD291 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R20: on a 360 × 740 phone the Flow Timeline's legend was cut; built: the Flow panel keeps its share of the screen and scrolls inside itself (the price chart keeps its height). Keep it, or A: a taller Flow panel (the price chart shrinks, to 260 px at 390 × 664), or B: a compact Flow head on phones (about 125 px instead of 200, the chart shows without scrolling) | 2026-12-15 in the chat with context | nothing (the scroller is built) | before the live site gets R20 |
+  | UD292 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R25: about ten keyboard focus outlines in the Terminal are still blue (menus, the legend fold, the Loaders box buttons, the layout button); design-system rule 11 keeps the Terminal's look, KNOWN SLOP KS-06 counts blue as slop; make them grey like the rest of EDGE or leave | 2026-12-15 in the chat with context | R25 | when convenient |
+  | UD293 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R26: at the 280 px right panel a Broker inventory chip's value is cut 2 px, the Auto-pick switch sits 2 px past the panel and two header hints end in "…" (before wave 1 too); fixing it changes the three-column chip grid the user chose earlier; change the grid or leave | 2026-12-15 in the chat with context | R26 | when convenient |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -22953,9 +22956,19 @@ band di kolom kanan) tanpa baris kalimat utama, angka "Now" tebal dan besar (moc
 untuk eksekusi: kolom angka lebih tinggi daripada dua baris pilihan, sehingga di 316 px tersisa sekitar 60 px kosong di
 bawah "Display" dan di 480 px sisi kanan kolom angka longgar; kata "... brokers lead" dan tanggal tidak tertulis lagi
 (warna angka dan hover yang membawanya).
+- Dikerjakan 2026-12-15 oleh subagent S1 (gelombang 1), `a7dcbaa8e`, di branch sesi: Now (tebal 20 px, hijau atau
+  merah), vs mean dan Outside band berdiri di samping dua pilihan; baris kalimat utama hilang (kata "... brokers lead" dan
+  tanggal di tooltip angka Now). Tata letak mockup tidak muat di panel 280 px, jadi tata letak mengikuti lebar panel:
+  sempit (260-475 px, termasuk 316 px bawaan dan laci ponsel) label di atas pilihannya dan tiga angka bertumpuk; lebar
+  (480 px) label di kiri dan Now di samping dua baris. Diukur tanpa ruang kosong di 260, 280, 316, 400, 480 px dan laci
+  ponsel. Keputusan S1: angka yang sama tampil di Rolling dan STD band (angka menggambarkan nilai, bukan gambar). Diuji
+  oleh pembuatnya saja; `feature/r1-inst-retail-figures`.
 
 **R3. Broker inventory di panel kanan: sorot satu broker saat hover.** Kata-kata user 2026-12-15: "Kalau mouse hover ke
 satu broker, saya minta untuk broker tersebut di-highlight dan warna broker lainnya di-mute."
+- Dikerjakan 2026-12-15 oleh subagent S1, `a7dcbaa8e`: menunjuk chip, baris jendela atau garis broker menebalkan garisnya
+  dan memudarkan yang lain (garis 15 %, chip dan baris 40 %), di panel kanan dan jendelanya (`app/invSpot.ts`; aturan C16
+  `CHART_INTERACTIONS.md`). Diuji oleh pembuatnya saja; `feature/r3-inventory-spotlight`.
 
 **R4. Broker inventory: warna broker tidak tetap.** Kata-kata user 2026-12-15: "Masalah pada broker inventory di panel
 sebelah kanan saat ini adalah misalkan di sana ada total 6 broker. LG, legendnya warna biru, AK warna oranye. Seandainya
@@ -22964,11 +22977,21 @@ legend tidak konsisten. Dan mengikuti jumlah broker." Akar (dibaca dari kode 202
 broker di daftar, `INV_COLORS[k]` dengan k = posisi (`apps/edge-bff/terminal/src/app/broker.ts:676`, `:723`, `:765`,
 `:773`; garis FL23 juga per slot, `app/flowIndicators.ts:463`), jadi menghapus satu broker menggeser warna broker di
 belakangnya.
+- Dikerjakan 2026-12-15 oleh subagent S1, `a7dcbaa8e`: warna milik broker, bukan urutannya
+  (`apps/edge-bff/terminal/src/data/brokerColors.ts`); panel, jendela, FL23 dan FL52 sepakat; menghapus satu broker tidak
+  mengubah warna broker lain; warna yang dipilih user di Style tetap (ERRORS M774). Diuji oleh pembuatnya saja;
+  `feature/r4-broker-colours`.
 
 **R5. Jendela Broker inventory: garis harga dan interaksi halus.** Kata-kata user 2026-12-15: "di subpanel broker
 inventory di terminal, lihat screenshot, saya minta untuk ditambahkan price line. Dan juga apply smooth dr MD page
 interaction." Catatan: `CHART_INTERACTIONS.md` bagian 5 mencatat jendela Broker inventory "line only, no chips" dan
 memasukkannya ke daftar celah (belum zoom); jendela Institutional vs Retail sudah punya panel harga (Close) di atasnya.
+- Dikerjakan 2026-12-15 oleh subagent S1, `a7dcbaa8e` dan `6d1ed6e05`: jendela menggambar Close di atas broker sebagai
+  dua panel dengan interaksi chart standar (hover, chip sumbu, zoom halus, geser, tarik sumbu, Reset zoom); mengikuti chart
+  sampai di-zoom, lalu memakai tampilannya sendiri dengan catatan. Waktu pada sekitar 1.400 sesi: buka 102 ms, ganti
+  tampilan 33-83 ms, tanpa long task. Tinggi pertama jendela tidak melebihi layar 720 px. Baris jendela di
+  `CHART_INTERACTIONS.md` bagian 5 dan paragraf C16 serta daftar celahnya diperbarui. Diuji oleh pembuatnya saja;
+  `feature/r5-inventory-window`.
 
 **R6. Jendela yang dibuka menyatu dengan latar.** Kata-kata user 2026-12-15: "kalau kamu lihat juga di expandable panel
 ini, bukan hanya broker inventory, warnanya ini sangat nyaru dengan warna di belakang. Coba lihat, putih-putih. Termasuk
@@ -22982,6 +23005,10 @@ Usulan: F; alternatif A. Pilihan user (UD278, 2026-12-15): **B**, "Halaman di be
 - Slop untuk R2, ditemukan user 2026-12-15 pada mockup EDGE algo: tombol "EDGE algo" diberi garis tepi biru oleh CSS mockup
   sendiri, padahal design system (rule 8, 11, 13) tidak punya warna biru untuk keadaan terpilih atau terbuka; kelasnya:
   warna keadaan yang tidak ada di design system.
+- Dikerjakan 2026-12-15 oleh subagent S1, `a7dcbaa8e`: satu lapisan redup di bawah semua jendela yang terbuka (berapa pun
+  jumlahnya, yang disematkan juga), chart di belakang tetap bisa dipakai, menu dan tooltip tetap di atas. Ditemukan saat
+  mengecek: kotak indikator FL51/FL52 tergambar di atas jendela; sekarang di bawahnya (ERRORS M775). Diuji oleh pembuatnya
+  saja; `feature/r6-window-dim`, `errors/M775`.
 
 **R7. Definisi indikator yang ramah pemula dan "Arti angka ini".** Kata-kata user 2026-12-15: "banyak indikator-indikator
 yang kalau kita klik settings, misalkan share volume seperti screenshot terlampir. Bisa nggak kamu refine definisi dari
@@ -23200,6 +23227,13 @@ backtest indicator search ya."
   `.shell` di 740 (panel di bawah lipatan tanpa penggulung). Perlu dikonfirmasi apa yang dimaksud tata letak ponsel.
 - R21. Showcase design system (`.claude/skills/edge-design-system/assets/showcase.html`): kepala kolom signal-matrix
   bertumpuk pada 390 dan 360 px.
+- R19 dikerjakan 2026-12-15 oleh subagent S1, `6d1ed6e05`: baris legenda membungkus di antara unitnya di dalam chart yang
+  sempit, dengan tinggi tetap supaya tombol di bawahnya tidak melompat saat crosshair bergerak; satu baris di desktop
+  (ERRORS M776). `feature/r19-legend-wrap`.
+- R20 dikonfirmasi dan dikerjakan 2026-12-15 oleh subagent S1, `6d1ed6e05`: di ponsel panel Flow Timeline menjaga
+  bagiannya (chart harga tetap setinggi sekarang) dan bergulir di dalam dirinya; legenda dan plot minimal 86 px terlihat
+  setelah digulir (ERRORS M777). `feature/r20-flow-phone`. Terbuka (register UD291): tata letak ponsel ini, atau panel Flow
+  lebih tinggi (chart harga mengecil), atau kepala Flow yang ringkas (sekitar 125 px, bukan 200).
 - User 2026-12-15: "masukkan R19-R21 ke exec refine juga": ketiganya masuk eksekusi gelombang 1; R19 dan R20 diberikan ke
   S1 (Terminal), R21 ke S3, hari yang sama.
 - R21 dikerjakan 2026-12-15 oleh subagent S3, `547bb821d`: kolom signal matrix paling sempit selebar kata kepalanya,
@@ -23219,6 +23253,19 @@ tanpa memotong kotak teks pada kotak gulir induknya, jadi baris yang sudah tergu
 menimpa apa pun di sampingnya (jendela saham Broker P&L: 59 baris seperti itu di 1440, tidak ada yang terlihat). Arah:
 potong tiap kotak teks dengan kotak klien induk yang `overflow`-nya bukan visible sebelum dibandingkan (seperti KS-01
 membaca `clipsX`/`clipsY`). Kelas KS-29 (cek yang tidak memegang yang diklaimnya). Belum dikerjakan.
+
+**R25 (ditemukan subagent S1 dengan probe KNOWN SLOP, 2026-12-15):** sekitar sepuluh garis fokus keyboard di Terminal
+masih biru (`terminal.css`: `.im-nav button`, `.im-row`, `.fdm-fold`, `.fdm-pt .dot`, `.ind-move button`, `.legend-fold`,
+`.ldb-b`/`.ldb-btn`, `.ldb-x`, `.ldb-sw`/`.ldb-auto`/`.ldb-chk`, `.ldb-dd`; bawaan browser di `#layoutBtn`, `#indRow`).
+S1 mengubah empat yang disentuh itemnya (ERRORS M778). Design system rule 11 menjaga tampilan Terminal, rule 13 (abu-abu,
+bukan biru) untuk halaman lain; KNOWN SLOP KS-06 mencatat biru sebagai slop. Menunggu kata user (register UD292).
+
+**R26 (ditemukan subagent S1, sudah ada sebelum gelombang 1):** panel kanan Terminal pada lebar 280 px (bawaan di bawah
+layar 1400 px): nilai satu chip Broker inventory terpotong 2 px ("+54.4K"), sakelar Auto-pick 2 px keluar panel (grid chip
+tiga kolom), dua petunjuk kepala (`#invHint`, `#fdHint`) berakhir "…". Memperbaikinya mengubah grid chip yang dulu dipilih
+user; menunggu kata user (register UD293). Juga sudah ada: jendela Broker inventory di ponsel 390 px lebih lebar dari ruang
+tabelnya (tabelnya bergulir ke samping di dalam jendela), dan jendela yang dibuka dari laci ponsel berada di bawah laci
+sampai laci ditutup.
 
 **R24 (ditemukan subagent S3, 2026-12-15, sudah ada sebelum gelombang 1):** tabel di jendela Leaderboard dan dua tabel di
 jendela saham Broker P&L memotong baris terakhirnya di kaki jendela (`UI_TABLES_LAYOUT.md` bagian 5 mencatat tabel-tabel

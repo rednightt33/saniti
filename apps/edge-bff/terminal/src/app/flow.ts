@@ -135,10 +135,13 @@ export function initFlow(ctx: Ctx) {
   // axis text is padded to a fixed length with figure spaces so every axis label / badge box has the same width
   const axisText = (v: number, n=10) => rupiah(v).padStart(n, ' ');
   // the top BAND px of the plot is reserved for the legend: scale margin keeps data below it, and tick labels that would land inside it are blanked
-  const LEGEND_BAND = 44;
+  /* EXEC-TERMINAL-REFINE R19, R20: the band is the legend's own height and 8 px (44 on one row): on a phone the legend wraps
+     to two rows (terminal.css) and the plot starts below them */
+  const LEGEND_BAND = 44, flowLegendEl = document.querySelector('#flowBody .flow-legend') as HTMLElement | null, mainColEl = document.querySelector('.main-col') as HTMLElement;
+  let band = LEGEND_BAND;
   const badgeVals = new Set<number>();                      // current values of the hover badges — these must always keep their text
   const axisTextFor = (get: () => any, v: number, n=10) => {
-    try{ const y = get().priceToCoordinate(v); if(y !== null && y < LEGEND_BAND - 2 && !badgeVals.has(v)) return ''.padStart(n, ' ') }catch(e){}
+    try{ const y = get().priceToCoordinate(v); if(y !== null && y < band - 2 && !badgeVals.has(v)) return ''.padStart(n, ' ') }catch(e){}
     return axisText(v, n);
   };
   const flowBars: any = flowChart.addSeries(L.HistogramSeries, {
@@ -154,11 +157,13 @@ export function initFlow(ctx: Ctx) {
   anchorTimeScale(L, flowChart, ohlc.map(b => b.time));
   let flowNet = new Float64Array(N), flowCumArr = new Float64Array(N);
   const fitTopMargin = () => {
+    band = Math.max(LEGEND_BAND, Math.ceil((flowLegendEl?.offsetHeight || 0) + 8));
+    const wm = band + 86 + 'px'; if(mainColEl.style.getPropertyValue('--flow-wrap-min') !== wm) mainColEl.style.setProperty('--flow-wrap-min', wm);   // R20: the chart's least height on a phone
     const h = $('flowChart').clientHeight; if(!h) return;
-    const top = Math.min(.5, Math.max(.08, LEGEND_BAND / h));
+    const top = Math.min(.5, Math.max(.08, band / h));
     ['leftPriceScale','rightPriceScale'].forEach(k => flowChart.applyOptions({ [k]:{ scaleMargins:{ top, bottom:.08 } } }));
   };
-  new ResizeObserver(fitTopMargin).observe($('flowChart')); fitTopMargin();
+  { const ro = new ResizeObserver(fitTopMargin); ro.observe($('flowChart')); if(flowLegendEl) ro.observe(flowLegendEl) } fitTopMargin();
   // left-axis badge follows the hovered bar (falls back to the last bar when the pointer is away)
   const netBadge = flowBars.createPriceLine({ price:0, lineVisible:false, axisLabelVisible:true, axisLabelColor:'#089981', axisLabelTextColor:'#ffffff', title:'' });
   const cumBadge = flowCum.createPriceLine({ price:0, color:'#171717', lineVisible:false, axisLabelVisible:true, axisLabelColor:'#171717', axisLabelTextColor:'#ffffff', title:'' });
@@ -329,22 +334,43 @@ export function initFlow(ctx: Ctx) {
       put(i, `<b>${fmtDMY(i)}</b> &nbsp; <span class="flow-nodata-tip">Broker data could not be loaded</span>`); return }
     if(i > ctx.brokerEnd){                                   // EXEC-TERMINAL-FRESH: no broker data yet on this session
       badgeVals.clear(); cumBadge.applyOptions({ axisLabelVisible:false }); netBadge.applyOptions({ axisLabelVisible:false });
-      put(i, `<b>${fmtDMY(i)}</b> &nbsp; <span class="flow-nodata-tip">No broker data yet (through ${brokerThroughText()})</span>`);
+      put(i, noDataLine(i));
       return;
     }
     const hasCum = Number.isFinite(flowCumArr[i]);                 // CUM: no value before the first visible candle
     badgeVals.clear(); if(hasCum) badgeVals.add(Math.round(flowCumArr[i])); badgeVals.add(Math.round(flowNet[i]));
     cumBadge.applyOptions(hasCum ? { price: Math.round(flowCumArr[i]), axisLabelVisible: cumOn } : { axisLabelVisible:false });
     netBadge.applyOptions({ price: Math.round(flowNet[i]), axisLabelVisible:true, axisLabelColor: flowNet[i] >= 0 ? '#089981' : '#f23645' });
-    put(i, `<b>${fmtDMY(i)}</b> &nbsp; Net <b class="${cls(flowNet[i])}">${rupiah(flowNet[i])}</b>`
-      + (cumOn && hasCum ? ` &nbsp; Cumulative <b>${rupiah(flowCumArr[i])}</b>` : ''));
+    /* EXEC-TERMINAL-REFINE R19: each label with its figure one unit (.lg-i), so a narrow chart wraps the line between them */
+    put(i, valueLine(i));
   };
+  const noDataLine = (i: number) => `<b>${fmtDMY(i)}</b> &nbsp; <span class="flow-nodata-tip">No broker data yet (through ${brokerThroughText()})</span>`;
+  /* EXEC-TERMINAL-REFINE R19: each label with its figure one unit (.lg-i), so a narrow chart wraps the line between them */
+  const valueLine = (i: number) => `<b>${fmtDMY(i)}</b> &nbsp; <span class="lg-i">Net <b class="${cls(flowNet[i])}">${rupiah(flowNet[i])}</b></span>`
+    + (cumOn && Number.isFinite(flowCumArr[i]) ? ` &nbsp; <span class="lg-i">Cumulative <b>${rupiah(flowCumArr[i])}</b></span>` : '');
   /* UD246 / UD249 1A (the user 2026-12-14: "di sebelah kumulatif ditambah plus atau minus berdasarkan perubahan candle"):
      the line ends with the candle's change against the candle before it, signed and coloured, e.g. "+15 (+0.53%)", on
      every chart and timeframe; on 5M, 15M and 1H the chart's own Session lines switch stands right after the date (UD251) */
+  /* EXEC-TERMINAL-REFINE R19: a line that wraps on a narrow chart keeps the tallest height it has had at this width, so a
+     candle with a shorter reading (a value against "No broker data yet") never moves the rows and buttons under it while
+     the crosshair moves; a new width starts again */
+  let tipW = -1, tipH = 0;
+  /* the height of another reading of the line at this width (a hidden copy in the legend: the same font and box) */
+  const sampleH = (tip: HTMLElement, html: string) => { const c = tip.cloneNode(false) as HTMLElement; c.removeAttribute('id'); c.hidden = false;
+    c.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;min-height:0'; c.innerHTML = html; tip.parentElement!.appendChild(c); const h = c.offsetHeight; c.remove(); return h };
   const put = (i: number, html: string) => {
     const tip = $('flowTip'); tip.innerHTML = html + candleChange(ohlc, i, ctx.priceDecimals);
     const sw = legendSessionSwitch(ctx); if (sw) { const day = tip.querySelector(':scope > b'); if (day) day.after(sw); else tip.appendChild(sw) }   // UD251: after the date
+    const box = (tip.parentElement as HTMLElement).clientWidth;
+    if (box !== tipW) { tipW = box; tipH = 0; tip.style.minHeight = '';
+      /* a new width: the taller of this candle's line, the newest broker candle's values and, when the prices run past the
+         broker data, the "No broker data yet" line of the newest candle */
+      const k = Math.max(0, Math.min(i, ctx.brokerEnd)), sw0 = sw ? sw.offsetWidth + 8 : 0, last = ohlc.length - 1;
+      if (ctx.brokerEnd >= 0 && !ctx.brokerFailed) tipH = Math.max(sampleH(tip, valueLine(k) + candleChange(ohlc, k, ctx.priceDecimals) + (sw0 ? `<span style="display:inline-block;width:${sw0}px"></span>` : '')),
+        ctx.brokerEnd < last ? sampleH(tip, noDataLine(last) + candleChange(ohlc, last, ctx.priceDecimals)) : 0);
+    }
+    const h = tip.offsetHeight; if (h > tipH) tipH = h;
+    const mh = tipH + 'px'; if (tip.style.minHeight !== mh) tip.style.minHeight = mh;
   };
 
   /* ---- keep the two charts locked: time range, price-scale widths, crosshair ---- */
@@ -614,6 +640,11 @@ export function initFlow(ctx: Ctx) {
      a ratio, so it carries to another screen. The fixture keeps the reference's fixed 976 px column (1:1 check). */
   const FIT = document.documentElement.classList.contains('fit');
   const FLOW_MIN = FIT ? 180 : 260, FLOW_MAX = 346, FLOW_RATIO = .3, CHART_MIN = 240 + 46;   // 46 = toolbar row inside the centre column
+  /* EXEC-TERMINAL-REFINE R20 (KNOWN SLOP probe, 360 × 740): on a phone the Flow Timeline's head wraps (title, three figures,
+     two rows of choices, about 200 px) and its 30 % of the column left the chart 8 px, its legend (Net buy, Net sell,
+     Cumulative) under the screen's foot with no way to reach it. On a phone the panel keeps its share (the price chart
+     keeps its height) and scrolls inside itself: its chart is at least the legend's band and an 86 px plot
+     (`--flow-wrap-min`, set with the band above; terminal.css), the head scrolls away above it. On a desktop nothing changes (the chart fits). */
   const avail = () => Math.max(1, mainCol.clientHeight - 46);
   const maxFlow = () => Math.max(FLOW_MIN, mainCol.clientHeight - CHART_MIN - (ctx.extraFlowHeight?.() || 0));   // EXEC-TERMINAL-ASSETS: below them, the asset Flow Timelines
   const saveFlowH = (h: number) => FIT ? store.set('ml.flow.ratio', (h / avail()).toFixed(4)) : store.set('ml.flow.h', String(h));

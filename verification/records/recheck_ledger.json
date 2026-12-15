@@ -29382,6 +29382,226 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
    "from": "feature"
+  },
+  {
+   "key": "feature/r1-inst-retail-figures",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: Institutional vs Retail, angka di samping pilihan (R1)",
+   "run": "",
+   "finding_id": "R1",
+   "title": "Now, vs mean and Outside band beside the two choices (Opsi 3b)",
+   "finding": "Terminal right panel, Institutional vs Retail: at 260, 280, 316, 400, 480 px panels and the phone drawer the two choices and the three figures (Now, vs mean, Outside band) leave no blank space, nothing is cut or wrapped, Now is bold 20 px in green/red by sign, the figures match FL34 (value, z against its 120-candle band, count outside in the last 20), the same in Rolling and STD band, and a chart zoom or pan redraws only the figures.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R1 at 260/280/316/400/480 px and the phone drawer; irView step; vitest tests/data tests/calc 1,523",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r3-inventory-spotlight",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: sorot broker di Broker inventory (R3)",
+   "run": "",
+   "finding_id": "R3",
+   "title": "pointing at a broker spotlights it (C16), panel and window",
+   "finding": "Terminal Broker inventory, right panel and window: pointing at a broker's chip, row or line thickens its line, fades the other lines to 15 % and the other chips/rows to 40 %, adds no background, border or shadow to the pointed chip, and restores on leaving.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R3 panel and window",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r4-broker-colours",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: warna broker tetap per broker (R4)",
+   "run": "",
+   "finding_id": "R4",
+   "title": "a broker keeps one colour on the panel, its window, FL23 and FL52",
+   "finding": "A broker has one colour on the Broker inventory panel, its window, FL23 and FL52 (lines, box, legend); removing any broker (×, the broker list, undo/redo, Auto-pick) never changes another broker's colour; a colour picked in Style stays (ERRORS M774).",
+   "errors": [
+    "M774"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_colors.test.ts 8; look_check11 'R4 colours', 'R4 a broker taken off' at d1440, d1152",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r5-inventory-window",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: jendela Broker inventory dengan harga (R5)",
+   "run": "",
+   "finding_id": "R5",
+   "title": "the Broker inventory window: the close above the brokers, the standard chart interactions",
+   "finding": "Terminal Broker inventory window: the close above the brokers, one hover line through both panes, chips on the axes, smooth wheel zoom, drag pan when zoomed, Y stretch both ways and double-click back, Reset zoom, the 'own view' note while zoomed and following the chart otherwise, the table summing the sessions drawn, redraw on resize; weekly, monthly and intraday charts; the window's first height fits a 720 px screen.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e",
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R5 window, hover, Y axis, zoom, reset, resize; timing at 1,433 sessions: open 102 ms, view changes 33-83 ms, no long task",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r6-window-dim",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: halaman di belakang jendela diredupkan (R6)",
+   "run": "",
+   "finding_id": "R6",
+   "title": "one dim layer under every open window, the chart behind still usable",
+   "finding": "Every Terminal window dims the page behind (one layer, any number of windows, pinned too; the dim does not darken with more windows), the chart behind stays usable (wheel, click), nothing of the page (FL51/FL52 boxes included) is drawn over a window, menus, tooltips, dialogs and the phone drawer stay above.",
+   "errors": [
+    "M775"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R6 steps at d1440, d1152; own runs at 1440/1152/390",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r19-legend-wrap",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: garis legenda di ponsel (R19)",
+   "run": "",
+   "finding_id": "R19",
+   "title": "legend lines wrap between their units inside narrow charts, with a steady height",
+   "finding": "On 390 and 360 px phones and narrow charts the main legend line and the asset panes' lines wrap between units inside the chart, nothing past the screen or cut; one line on desktops; the rows under the legend do not move as the crosshair moves; the Session lines switch stays after the date (5M/15M/1H) (ERRORS M776).",
+   "errors": [
+    "M776"
+   ],
+   "fix_commits": [
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R19 (390, 360, 1440; four crosshair places); KNOWN SLOP probe 0 failing at 1440/1152/390/360",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r20-flow-phone",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: Flow Timeline di ponsel (R20)",
+   "run": "",
+   "finding_id": "R20",
+   "title": "the Flow Timeline scrolls inside itself on a phone",
+   "finding": "At 360 × 740, 390 × 844 and 390 × 664 the Flow Timeline panel scrolls inside itself and, scrolled, shows its legend and a plot of at least 86 px; the price chart keeps its height; the desktop needs no scroll; the split still drags; the chart's crosshair and gestures work inside the scrolled panel; a finger swipe on the Flow head scrolls the panel (not tested by its author on a real phone) (ERRORS M777).",
+   "errors": [
+    "M777"
+   ],
+   "fix_commits": [
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R20 at 390 × 844, 360 × 740, 390 × 664, 1440; probe 0 failing at 390/360",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M775",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: kotak FL51/FL52 di atas jendela",
+   "run": "",
+   "finding_id": "M775",
+   "title": "the FL51/FL52 indicator boxes drawn over the floating windows",
+   "finding": "The FL52 box covered the Broker inventory window's chart and took its wheel: `.ind-box` fixed at z 60, the windows at 50-59 (terminal.css).",
+   "errors": [
+    "M775"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": ".ind-box z-index 45",
+   "runs_on": "branch",
+   "author_test": "look_check11 R5 zoom step (fails without it)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open FL51 or FL52 with its box and a Broker inventory window over it: the window and its wheel are on top; menus and tooltips stay above both. Look for other fixed page parts above z 50.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M775",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M778",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick)",
+   "run": "",
+   "finding_id": "M778",
+   "title": "blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks",
+   "finding": "Reached with Tab, the chart's Reset zoom (.zrs) and the Auto-pick A marks (.rp-am, .ldb-am, .ind-am) drew a blue outline (KNOWN SLOP probe focus walk).",
+   "errors": [
+    "M778"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "outline 2px var(--text-3) on the four",
+   "runs_on": "branch",
+   "author_test": "probe focus walk on the Terminal at 1440/1152/390/360: the four no longer listed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Tab to Reset zoom and to each A mark: one grey ring. The Terminal's other blue outlines are open (UD292).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M778",
+   "from": "fix"
   }
  ]
 }

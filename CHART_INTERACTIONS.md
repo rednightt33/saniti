@@ -224,7 +224,9 @@ itself only darkens its text: no background, no border, no shadow, no pill (the 
 generic hover leaking into a legend). A click still hides or shows the series (decision 10). A legend of colour keys that
 names no series (a heat or treemap scale) has no spotlight. It reaches the series on the right axis too (IHSG beside
 breadth). Where it holds now: the Sector Analysis expand windows (EXEC-SECTOR-WINDOWS, `apps/edge-bff/sector/src/xv.ts`
-`legend`, guarded by `tests/look/windows.mjs` XW-10); the other legends (`shared/legend.ts`, Opsi 1 grey fill today) follow
+`legend`, guarded by `tests/look/windows.mjs` XW-10) and the Terminal's Broker inventory, panel and window (EXEC-TERMINAL-REFINE
+R3, 2026-12-15: a chip, a window row or a line spotlights its broker; `apps/edge-bff/terminal/src/app/invSpot.ts`, guarded
+by look_check11 R3); the other legends (`shared/legend.ts`, Opsi 1 grey fill today) follow
 on the user's word (SW5 1: "the Sector windows only for now"). The click of decision 10 holds in the Sector windows since
 SECTOR-QA-20261214 B-09 (one rule in `xv.ts`: a window's own items first, × removes a compared sector; any other item
 naming a series hides or shows it, the last shown stays, a colour key is no button; the plot keeps its room).
@@ -318,7 +320,7 @@ chips). "—" = the chart has no such interaction.
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
-| Terminal · Broker inventory window | — | line only, no chips | — | — |
+| Terminal · Broker inventory window (EXEC-TERMINAL-REFINE R5, 2026-12-15) | module, `home` (the chart's view: it follows the chart, C8; zoomed or stretched, its own view with a note), per pane, C15; Reset zoom on the upper pane | yes, no tooltip (the chips' figures and the close's title read the day); X chip on the lower pane; follows the crosshair (C8) | — (a chip, a row or a line pointed spotlights its broker, C16) | yes, two: the close, the brokers |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map, C15a (canvas) | yes, no tooltip (R7) | — | — |
 | Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
@@ -346,7 +348,7 @@ chips). "—" = the chart has no such interaction.
 
 The inventory of 2026-12-10 (the code read chart by chart) found these gaps against the rules; each is open until its
 page is changed next or the user asks for it (EXEC.md EXEC-UD188-PANELS, carried open parts): no zoom or chips on the
-Terminal's Stats charts, the Broker inventory window, Overview's IHSG (Sector Performance and the Leaderboard's rank chart zoom since 2026-12-12/13);
+Terminal's Stats charts, Overview's IHSG (Sector Performance and the Leaderboard's rank chart zoom since 2026-12-12/13, the Terminal's Broker inventory window since EXEC-TERMINAL-REFINE R5, 2026-12-15);
 the lightweight-charts charts use their own axis labels, not the chips; a chart click that marks its row without
 scrolling it into view (Broker P&L card, Leaderboard, Sector scatters); no selection mark on Sector's date charts and the
 Terminal's inventory panel; the Institutional vs Retail window's broker rows do not mark the chart; the Broker P&L stock

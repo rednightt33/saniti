@@ -8980,6 +8980,56 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M778 — Terminal: blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks (found 2026-12-15 by the wave-1 sub-agent S1 with the KNOWN SLOP probe's focus walk; fixed in `a7dcbaa8e` on the branch; the Terminal's other blue focus outlines open, UD292; tested by its author only)
+
+- **Symptom:** reached with Tab, the chart's "Reset zoom" (`.zrs`) and the Auto-pick "A" marks (`.rp-am`, `.ldb-am`, `.ind-am`) drew a blue outline (the probe's `blue-focus-mark` rows).
+- **Root cause (VERIFIED):** their focus rules in `apps/edge-bff/terminal/src/styles/terminal.css` named the accent blue (or left the browser's default), not `--text-3`; design-system rule 13 (grey, never blue) was written for the other pages, and rule 11 keeps the Terminal's own look, so nothing caught them.
+- **Class:** a colour or mark for a state the design system does not have (KS-06).
+- **Solution:** `outline:2px solid var(--text-3)` on those four (the controls S1's items touched). About ten more blue keyboard outlines stay in the Terminal (`.im-nav button`, `.im-row`, `.fdm-fold`, `.fdm-pt .dot`, `.ind-move button`, `.legend-fold`, `.ldb-b`/`.ldb-btn`, `.ldb-x`, `.ldb-sw`/`.ldb-auto`/`.ldb-chk`, `.ldb-dd`, the browser default on `#layoutBtn` and `#indRow`): whether to make them grey too is asked (register UD292), as rule 11 keeps the Terminal's look.
+- **Checks:** the probe's focus walk on the Terminal at 1440, 1152, 390, 360: the four no longer listed.
+- **Status:** the four fixed in `a7dcbaa8e` on the branch; the rest open (UD292, owner row EXEC-TERMINAL-REFINE R25); tested by its author only; RECHECK row `errors/M778`.
+- **Lesson for new data:** none. Lesson for the work: a new focus rule in the Terminal uses `--text-3`, as the other pages do.
+
+### M777 — Terminal at 360 × 740: the Flow Timeline's legend cut by the page's frame (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R20; fixed in `6d1ed6e05` on the branch; tested by its author only)
+
+- **Symptom:** at 360 × 740 the Flow Timeline panel was 208 px (30 % of the column), its head wrapped to about 200 px on a phone, its chart 8 px, its legend ("Net buy", "Net sell", "Cumulative") at y 732, cut by `.shell` at 740; nothing scrolled.
+- **Root cause (VERIFIED):** the panel's share of the column is fixed while its head grows on a phone; the shell is `overflow:hidden` and the panel had no scroller, so what did not fit was cut without a cue.
+- **Class:** drawn outside its box, or hidden without a scroller or a cue (KS-04).
+- **Solution:** on a phone (≤ 640 px) the Flow panel keeps its share (the price chart keeps its height) and scrolls inside itself (`#flowPanel` `overflow-y:auto`); its chart is at least the legend's band and an 86 px plot (`--flow-wrap-min`, `app/flow.ts` `fitTopMargin`); the head scrolls away above it. The desktop is unchanged. Growing the panel instead squeezed the price chart (260 px at 390 × 664) and broke two phone checks; a compact phone head (about 125 px) is the other option: which one the user wants is asked (register UD291).
+- **Checks:** look_check11 R20 steps at 390 × 844, 360 × 740, 390 × 664 and 1440; the probe at 390 and 360: 0 failing. Not tested on a real phone: a finger swipe on the Flow head.
+- **Status:** fixed in `6d1ed6e05` on the branch; the phone layout's choice open (UD291); tested by its author only; RECHECK row `feature/r20-flow-phone`.
+- **Lesson for new data:** none. Lesson for the work: a pane whose head can wrap is measured at 360 × 740 with its content, and a shell that hides overflow leaves each pane a scroller.
+
+### M776 — Terminal on a phone: the chart's legend line ran past the screen (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R19; fixed in `6d1ed6e05` on the branch; tested by its author only)
+
+- **Symptom:** the main chart's legend line (`#flowTip` in `.chart-legend`) ran 91.9 px past the screen at 390 px and 121.9 px at 360 ("−Rp 8T" and "−110 (−3.65%)" cut); the Flow Timeline legend's Cumulative switch 9 px (390) and 39 px (360) past it.
+- **Root cause (VERIFIED):** the line is `white-space:nowrap` in a chart narrower than the line; the mechanism of M767 (the multi-chart cells) at a phone's width.
+- **Class:** drawn outside its box or past the screen (KS-04), text cut at a narrow width (KS-01).
+- **Solution:** a legend line wraps where it meets its box's edge, only between its units (date, "Net <figure>", "Cumulative <figure>", the change; `.lg-i` spans in `app/flow.ts`, the asset panes' line in `app/assets.ts`); a desktop line stays one line. The line keeps, per width, the taller of its two readings (values, "No broker data yet"), measured on a hidden copy, so the rows under it do not jump as the crosshair moves (found by look_check11 after the first fix). The Flow Timeline legend wraps to a second row at ≤ 640 px and the chart's top band follows.
+- **Checks:** look_check11 R19 steps (390, 360, 1440; steady height over four crosshair places); the probe at 1440, 1152, 390, 360: 0 failing.
+- **Status:** fixed in `6d1ed6e05` on the branch; tested by its author only; RECHECK row `feature/r19-legend-wrap`.
+- **Lesson for new data:** none. Lesson for the work: a `nowrap` line in a chart is measured at 360 px, and a line that wraps keeps a steady height.
+
+### M775 — Terminal: the FL51/FL52 indicator boxes drawn over the floating windows (found 2026-12-15 by the wave-1 sub-agent S1 while checking EXEC-TERMINAL-REFINE R5; fixed in `a7dcbaa8e` on the branch; tested by its author only)
+
+- **Symptom:** the FL52 box covered the Broker inventory window's chart, and a wheel there went to the box instead of the window.
+- **Root cause (VERIFIED):** `.ind-box` was `position:fixed` at `z-index:60`, the windows at 50-59 (`terminal.css`).
+- **Class:** one thing drawn over another: a page part's layer chosen without the windows' layers (KS-08).
+- **Solution:** `.ind-box{z-index:45}`: under the windows and the dimmed layer (R6), above the page.
+- **Checks:** look_check11 R5 zoom step (fails without it).
+- **Status:** fixed in `a7dcbaa8e` on the branch; tested by its author only; RECHECK row `errors/M775`.
+- **Lesson for new data:** none. Lesson for the work: a fixed part of the page takes a layer below the windows (50) unless it is a menu, a tooltip or a dialog.
+
+### M774 — Terminal Broker inventory: removing a broker gave the next broker its colour (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R4; fixed in `a7dcbaa8e` on the branch; tested by its author only)
+
+- **Symptom:** the user 2026-12-15: after removing AK from the Broker inventory, CC took AK's colour; the panel, its window, FL23 and FL52 could show one broker in different colours.
+- **Root cause (VERIFIED):** colours read `INV_COLORS[k]`, k being the broker's place in the list (`app/broker.ts` 676, 723, 765, 773; FL23/FL52 slots), so a removal shifted every later colour.
+- **Class:** a state keyed by position instead of identity, not re-keyed when its subject changes (KS-11).
+- **Solution:** `apps/edge-bff/terminal/src/data/brokerColors.ts`: a broker takes a colour when a list first holds it (the first palette colour no held broker has) and keeps it while any list holds it; released by every list, the colour is free and remembered for an undo; the panel (and its window) and each FL23/FL52 instance are lists; a colour the user chose in Style stays.
+- **Checks:** `tests/data/broker_colors.test.ts` (8); look_check11 "R4 colours" and "R4 a broker taken off" at d1440 and d1152.
+- **Status:** fixed in `a7dcbaa8e` on the branch; tested by its author only; RECHECK row `feature/r4-broker-colours`.
+- **Lesson for new data:** none. Lesson for the work: a colour, label or choice that belongs to a thing is keyed by the thing's id, never by its place in a list.
+
 ### M773 — Sector Analysis card scatters: an extra coloured ring, halo and bold name under the selected ink dot (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R14; Momentum and stock momentum quadrant fixed in `52c23d4ff` on the branch; the Rotation map card held for the user, UD288; tested by its author only)
 
 - **Symptom:** the user 2026-12-15: "sector analysis tidak boleh ada kotak merahnya Ketika selected state - harus sama seperti modul broker PNL Net foreign vs price". Measured by the wave-1 sub-agent S3: the Momentum card drew an 8 px coloured dot under the 5 px ink dot and the name bold (700); the stock momentum quadrant card a halo (r+10 at 18 %), a larger coloured dot (r+3) and a bold 12 px name; the Rotation map card a 9 px coloured head and a bold name. The chart the user names is the Leaderboard's "Net foreign vs price" (f4: one ink dot at the dot's own size, guides stopping at it, two axis chips, the name as the others').
