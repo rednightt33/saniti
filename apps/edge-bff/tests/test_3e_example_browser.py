@@ -300,14 +300,26 @@ def test_the_note_follows_a_new_capture_when_the_tab_is_shown_again(site, chromi
     page.wait_for_function("() => (document.querySelector('.example-bar') || {}).innerText?.includes('Mon 9 Nov 2026')", timeout=15000)
 
 
-def test_without_its_example_the_tab_is_locked_as_before(site, chromium, store):
-    rows = db(store, "SELECT value FROM edge_bff.plan_capabilities WHERE plan_key = 'guest' AND capability_key = 'radar.example'")
-    db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'guest' AND capability_key = 'radar.example'")
+def test_without_its_example_the_tab_follows_what_the_plan_still_holds_of_it(site, chromium, store):
+    """EXEC-SYNC-15DES step 3 (the one rule: principal.tab_state, Edge.tabState): a visitor whose plan holds nothing of
+    the tab (no example, no lock page) does not have it: its address shows the Terminal. With the lock page
+    (<tab>.teaser) the address shows the card. A plan that holds the example while none is stored shows the card too."""
+    held = "plan_key = 'guest' AND capability_key = 'radar.example'"
+    rows = db(store, f'SELECT value FROM edge_bff.plan_capabilities WHERE {held}')
+    db(store, f'DELETE FROM edge_bff.plan_capabilities WHERE {held}')
     try:
         page = browser_context(chromium).new_page()
         page.goto(site.origin + '/radar')
-        page.locator('main.locked-tab[data-locked-tab="radar"] .locked-tab-card').wait_for(timeout=20000)
-        assert page.locator('iframe.terminal-frame').count() == 0
+        page.wait_for_function("() => location.pathname === '/terminal'", timeout=20000)
+        assert page.locator('main.locked-tab').count() == 0
+        db(store, "INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES ('guest', 'radar.teaser', 'true')")
+        try:
+            page = browser_context(chromium).new_page()
+            page.goto(site.origin + '/radar')
+            page.locator('main.locked-tab[data-locked-tab="radar"] .locked-tab-card').wait_for(timeout=20000)
+            assert page.locator('iframe.terminal-frame').count() == 0
+        finally:
+            db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'guest' AND capability_key = 'radar.teaser'")
     finally:
         if rows:
             db(store, "INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES ('guest', 'radar.example', 'true')")
@@ -358,10 +370,13 @@ def test_a_visitor_sees_the_latest_overview_as_a_cover_every_press_asks_and_hove
         frame.locator(target).first.click(force=True)
         assert 'Sign in to open Overview' in box_text(page), target
     assert frame.locator('body').evaluate(state) == before
-    assert frame.locator('#unipop').evaluate('n => n.hidden') and frame.locator('#datepop').evaluate('n => n.hidden')
+    # no menu of the page opened: no control says it is expanded, the index menu is the empty box it is while closed
+    # (overview/src/app.ts uniMenu: it is never hidden) and the date menu is hidden
+    assert frame.locator('[aria-expanded="true"]').count() == 0
+    assert frame.locator('#unipop').evaluate('n => n.childElementCount') == 0 and frame.locator('#datepop').evaluate('n => n.hidden')
     assert page.evaluate('() => location.pathname') == '/overview'
     # hover stays the page's own: a tile of the map under the pointer shows the page's tooltip, and no box opens
-    tile = frame.locator('.tmv-r').first
+    tile = frame.locator('#tm .tile').first                         # a tile of the map (overview/src/app.ts: its tip follows the pointer)
     tile.hover(force=True)
     page.wait_for_timeout(450)
     assert page.locator('.locked-dialog').count() == 0
