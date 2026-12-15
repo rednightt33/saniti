@@ -586,3 +586,35 @@ def test_owner_rows_on_a_real_server_are_made_once_under_concurrent_first_use():
         with store.tx() as c:
             c.execute('DELETE FROM terminal.subscriber WHERE edge_owner_key = %s', (key,))
         store.close()
+
+
+# ---- FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo parts of /bundle (lab: the unlimited caller only) -----------------------
+ALGO = {'rule': 1, 'through': THROUGH, 'from': '2025-01-01',
+        'status': {'state': 'ok', 'from': '2026-11-02', 'sessions': 250, 'followers': 11, 'absorbers': 15},
+        'parts': {'recent': {'key': 'v1/algo/BBCA/recent.json.gz', 'sha256': 'c' * 64, 'bytes': 12_000, 'rows': 470},
+                  'older': {'key': 'v1/algo/BBCA/older.json.gz', 'sha256': 'd' * 64, 'bytes': 40_000, 'rows': 1500}},
+        'older_digest': 'e' * 64}
+
+
+def test_the_edge_algo_parts_go_to_the_admin_only_and_are_counted_with_the_bundle():
+    client, store, bucket = make()
+    bucket.manifests['BBCA']['algo'] = ALGO
+    admin = owner(capabilities=ADMIN_CAPS)
+    r = client.post(f'{API}/bundle', headers=admin, json={'ticker': 'BBCA', 'datasets': ['price'], 'algo': True})
+    assert r.status_code == 200, r.text
+    a = r.json()['datasets']['algo']
+    assert [(f['part'], f['rows'], f['sha256']) for f in a['files']] == [('recent', 470, 'c' * 64), ('older', 1500, 'd' * 64)]
+    assert a['status']['state'] == 'ok' and a['through'] == THROUGH and a['from'] == '2025-01-01' and a['rule'] == 1
+    assert 'older_digest' not in a and all(f['url'] for f in a['files'])
+    assert store.access[-1]['files'] == len(r.json()['datasets']['price']['files']) + 2   # the price files and the two parts
+    # without `algo` nothing changes; a plan that is not * is told the lab lock, never a file or a status
+    assert 'algo' not in client.post(f'{API}/bundle', headers=admin, json={'ticker': 'BBCA', 'datasets': ['price']}).json()['datasets']
+    paid = owner(capabilities=caps(tickers='*', datasets='*', history_days=None))
+    locked = client.post(f'{API}/bundle', headers=paid, json={'ticker': 'BBCA', 'datasets': ['price'], 'algo': True}).json()['datasets']['algo']
+    assert locked == {'locked': True, 'capability': 'terminal.edge_algo',
+                      'reason': "EDGE algo is a lab feature: the administrator's beta only, until it is released"}
+    # a ticker without the parts (not a common stock, not built yet) answers no file
+    del bucket.manifests['BBCA']['algo']
+    none = client.post(f'{API}/bundle', headers=admin, json={'ticker': 'BBCA', 'datasets': ['price'], 'algo': True}).json()
+    assert none['datasets']['algo'] == {'rule': None, 'through': None, 'from': None, 'status': None, 'files': []}
+    assert client.post(f'{API}/bundle', headers=admin, json={'ticker': 'BBCA', 'algo': 'yes'}).status_code == 400

@@ -136,6 +136,11 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   `{"locked": true, "capability": "terminal.dataset:<id>"}` (no url, sha or rows); the asked intraday timeframe likewise
   (`intraday`).
 - `/files`, `/history/price|broker`, `/manifest/{t}`: the ticker and the dataset.
+- `/bundle` with `"algo": true` (FUTURE_PLAN EDGE-ALGO-FLOW, the lab Terminal): `datasets.algo` = `{rule, through, from,
+  status, files: [{part: recent|older, url, sha256, bytes, rows}]}` from the manifest's `algo` (terminal-publisher
+  `edge_algo.py`), counted with the bundle; a ticker without them answers no file. Lab: only a caller whose plan is not
+  limited (no owner header, or an owner holding `*`) gets them; any other gets `{locked, capability terminal.edge_algo,
+  reason}` and no file (`main.py` `ALGO_LOCK`). `algo` must be a JSON boolean.
 - `/reference/{name}` (re-check R2-32, `app/refcut.py`; decision 1 of 2026-11-19, track guest: "user tetap bisa search
   ticker"): with the dataset `reference` the published file, as before. Without it the plan's own copy, built from the
   published file server-side, read from each file's own columns: a file keyed by `ticker` that only names its
