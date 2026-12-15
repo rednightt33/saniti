@@ -22777,6 +22777,10 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
       datar" belum bisa dipisah dari sampel ini (tidak ada base yang dijawab Ya).
     - Verifikator lawan user (sementara, 28 dari 32 agent): lebih ketat dari user di wedge (20% layak) dan segitiga (41%),
       lebih longgar di base (68% layak).
+  - User 2026-12-15, atas pertanyaan aturan base (galeri kecil dulu, atau langsung angka usulan): "A". `base_gallery.ts`:
+    24 base set latihan dari profil longgar (4 kelas lama base terhadap kaki × 3 kelas tinggi base terhadap kaki × 2),
+    dipotong di bar breakout; jawaban Y / N / S (terlalu pendek) / T (tidak datar) / R, satu salinan (`B1 bNN=…`); kunci di
+    `out/base_gallery/key.json`. Dikirim; aturan base disetel dari jawabannya.
   - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
     1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
     wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang
