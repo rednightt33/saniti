@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-15 — `main` `b65aada9` → `d90446ac` with no deployment: the SCREENER_ONBOARDING.md pointers (ERRORS M729) and records
+
+- **The user's go (2026-12-15):** the permission for `git push origin HEAD:main` (one run), after the report that the
+  push deploys nothing.
+- **Order:** fast-forward 05:18:47 UTC; edge-bff, screener-worker, idx-price-cron, market-python-sandbox and
+  market-ai-orc **SKIPPED** (no watched path changed); the beta stays on `b65aada9`.
+- **CI of `d90446ac`, read to its end:** Backtest look-ahead gate (the screener-worker job green again), Backend tests and
+  Generated files success; **Record statuses red**: ERRORS M729 had no RECHECK row (fixed on the branch; its push to
+  `main` waits for the user's go, a records-only push that deploys nothing).
+
 ## 2026-12-15 — The beta on `b65aada9`: the EXEC-MCAP check round and its re-check (`agents_20261215-mcap-r1`), MC18's job, MC22; screener-worker (beta and live), idx-price-cron, idx-price-recovery-cron and market-python-sandbox redeployed
 
 - **The user's words (2026-12-15):** "Baru setelah itu, jika tidak ada yang perlu di confirm, deploy ke main" (after the
