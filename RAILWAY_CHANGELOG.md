@@ -27,6 +27,8 @@
 - **Checks (after):** the beta `/version` `00516bf2`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200;
   screener-worker's refresh read `price`, `actions`, `mcap` and 60 broker days, 862 stocks, `market_cap=820`,
   `unusable=[]`, no `REFRESH_FAILED` (two Ichimoku presets skipped, as before: Ichimoku is not released).
+- **CI of `00516bf2` (main), read to its end:** all six workflows success (Backtest look-ahead gate, Backend tests,
+  Generated files, Record statuses, edge-bff image builds, Backtest page smoke).
 - **What the live site sees:** its pages unchanged (`37ef9a05`); the shared workers compute I14, I15 and I54-I60 with the
   fixes (TradingView's values on flat prices with decimals, KAMA, Alpha Volatile's decile, Alpha Extract), so a live
   Screener result or Backtest of those indicators can differ from yesterday's on the affected bars.
