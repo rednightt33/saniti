@@ -23044,3 +23044,25 @@ diefisiensikan dan kalau bisa dibuat lebih pendek untuk mempertipis jarak kotak 
   90 px, hanya FL02 116 px; EMAS bawaan 82 px, FL02 116 px, FL25 90 px; FL lain tidak melebarkan. Yang memakai `idr` dan
   bisa melebar di saham kecil atau nilai kecil: FL02, FL25, FL28, FL31, FL55, FL56, dan FL23/FL52 dengan Unit Value.
 - Pilihan format: UD280. Sesudah diperbaiki, kolom kanan kembali ke lebar bawaan (82-90 px).
+
+**R11-R15 (user 2026-12-15: "Sembari kamu menjalankan itu, catat juga item-item terlampir. Untuk ditambahkan ke exect
+refine"; kata-kata di bawah adalah tulisan user pada screenshotnya).**
+- **R11. Radar, tabel Candidates: jarak atas saat digulir.** "kasih a bit padding di kotak merah Ketika scroll header
+  tablenya sudah sampai bawah". Kotak merah: pita tepat di bawah strip tab, di atas kartu Candidates. Dibaca 2026-12-15:
+  kepala tabel Radar menempel di `top:0` (`apps/edge-bff/radar/src/styles/*.css` baris 232 `.tbl th{position:sticky;top:0}`),
+  jadi saat digulir kepala tabel menempel ke tepi atas tanpa jarak.
+- **R12. Radar, tampilan Cards: keadaan terpilih.** "Cards juga selected state jangan ada border hitam, cukup shadow pop up".
+  Dibaca 2026-12-15: `.rc.on{box-shadow:inset 0 0 0 1.5px var(--text)}` (garis hitam, baris 975); menjadi bayangan lembut
+  seperti keadaan terpilih Terminal (`--sel-shadow`), tanpa garis hitam.
+- **R13. Leaderboard, "Whole universe in rank order": Shift + scroll = geser horizontal.** "shift + scroll = horizontal
+  scroll" (grafik batang berperingkat dengan Reset zoom; teksnya di `apps/edge-bff/leaderboard/src/words.ts`). Aturan
+  bersamanya C2 `CHART_INTERACTIONS.md` ("Shift + wheel moves along the dates of a date chart and keeps the span");
+  saat eksekusi dicek modul `shared/chart-zoom.ts` dipakai atau tidak.
+- **R14. Sector Analysis, keadaan terpilih di scatter.** "sector analysis tidak boleh ada kotak merahnya Ketika selected
+  state - harus sama seperti modul broker PNL Net foreign vs price". Pembanding: titik terpilih di grafik "Net foreign vs
+  price" (Broker P&L) yang tampil penuh gelap dengan chip nilai di sumbu; di Sector Analysis ("Momentum: horizon vs
+  horizon", `apps/edge-bff/sector/src/cards/ov.ts`, `xv-ov.ts`) titik terpilih punya tanda tambahan. Tanda persisnya
+  direproduksi dengan screenshot saat eksekusi sebelum diubah.
+- **R15. Broker P&L, tabel Stocks: garis atas kepala tabel seperti Radar.** "top border grid di stocks table module broker
+  PNL agar sama seperti table radar" dan "2 mengikuti 1 in terms of column top border" (1 = tabel Candidates Radar dengan
+  garis di atas kepala kolom; 2 = tabel Stocks Broker P&L tanpa garis itu).
