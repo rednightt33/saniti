@@ -23389,3 +23389,15 @@ digabung: S6 EXEC-FL-SD-REF (kode saja) dan S7 EDGE-ALGO-FLOW. S7 membangun fung
 publisher dan tampilan Terminal, dan mengujinya dengan bacaan kecil; menulis ke database dev (menerapkan migrasi), men-deploy
 publisher dan menjalankan uji besar (job yang membaca sekitar 47 juta baris) menunggu go user tersendiri, karena hari ini
 user menyatakan database hanya untuk dibaca ("You are feel free to read the database, not write").
+
+**Gelombang 1 selesai 2026-12-15.** S1-S5 digabung ke branch sesi (`055de7e4` S5, `bc29f64e` S4, `95a036f2` S3, `546ef4ad`
+S1, `0277b307` S2), dengan catatannya di commit yang sama (ERRORS M770-M781, ledger, RECHECK.md, register UD287-UD298).
+Pemeriksaan sesudah semua digabung: Terminal tsc dan seluruh suite (94 berkas, 1.673 tes), look_check11 penuh pada build
+gabungan, tripwire Backtest (catatan Screener dibuat ulang untuk R9 dan R7), flow registry `--check`. CI branch merah dua
+kali: penunjuk baris `SCREENER_ONBOARDING.md` (ERRORS M711 kambuh, diperbaiki `1cf69e47`) dan smoke Screener yang memang
+kadang gagal sejak sebelum gelombang 1 (ERRORS M782, R27). Belum ada deploy; push ke `main` menunggu go user.
+
+**Gelombang 2 dimulai 2026-12-15** (sesudah gelombang 1 digabung, sesuai kata user): S6 EXEC-FL-SD-REF (kode saja; FL34
+mendapat pilihan baru secara turunan dengan satu bendera pengecualian, ditanyakan ke user) dan S7 EDGE-ALGO-FLOW (migrasi,
+fungsi SQL, langkah publisher, tampilan Terminal; diuji dengan bacaan saja dan Postgres lokal sekali pakai). Tanpa tulisan
+ke database, deploy, atau uji besar. R22-R27 belum masuk gelombang 2 (menunggu kata user).
