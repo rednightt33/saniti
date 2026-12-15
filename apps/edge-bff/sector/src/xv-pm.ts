@@ -12,7 +12,7 @@ import * as M from './model.ts';
 import { calc, customSpan, shown } from './ctx.ts';
 import { pair, pairOrder, rankBy } from './cards/pm.ts';
 import { corrHeat, esc, heat } from './ui.ts';
-import { W } from './words.ts';
+import { W, byWeight } from './words.ts';
 import { addTo, seedSort, seedExtra, basketNote, choose, headW, colOf, customOpt, legend, lineChart, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XPoint, type XSeries, type XV } from './xv.ts';
 
 type N = M.N;
@@ -154,8 +154,8 @@ export const ptWin: XDef = { mode: 'chart', open(x) {
     const chosen = [st.sel, ...st.extra], S2 = stocksOf(x, chosen);
     const wt = (s: { sec: string; w: N }) => { const tot = D.members(s.sec).reduce((q, r) => q + (fin(r.w) ? (r.w as number) : 0), 0); return tot && fin(s.w) ? s.w / tot : 0 };
     const all = S2.list.map(s => ({ ...s, ...m(s.c), ws: wt(s) })).filter(s => fin(s.b) && fin(s.c));
-    x.el.cht.textContent = 'Stocks on beta × correlation'; x.el.chs.textContent = `β = move per 1% ${BM} move · corr = how closely they move · size = weight`;
-    legend(x, [{ id: 's', t: D.short(st.sel), c: '#4b5563' }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'sz', t: 'size = weight', c: '#d4d4d4', nt: true }]);
+    x.el.cht.textContent = 'Stocks on beta × correlation'; x.el.chs.textContent = `β = move per 1% ${BM} move · corr = how closely they move · size = ${byWeight(D.weightLabel)}`;
+    legend(x, [{ id: 's', t: D.short(st.sel), c: '#4b5563' }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'sz', t: `size = ${byWeight(D.weightLabel)}`, c: '#d4d4d4', nt: true }]);
     const tipOf = (p: typeof all[0]) => `<b>${esc(p.t)}</b> · ${esc(p.n)} · ${esc(D.short(p.sec))}<br>Beta ${W0}D ${f2(p.b as number)}<br>Correlation ${f2(p.c as number)}<br>Alpha ${esc(M.pp(p.al, 1))}<br><span class="mut">${esc(W.xv.pick)}</span>`;
     // C-09: the 8 largest stocks named (by weight in their sector), as on the cards
     const big = new Set([...all].sort((p, q) => (q.ws ?? 0) - (p.ws ?? 0)).slice(0, 8).map(p => p.t));

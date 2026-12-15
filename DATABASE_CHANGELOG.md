@@ -20,7 +20,7 @@ Any deploy ... waits for the user's explicit confirmation".
 - **Market-cap history, dry runs only (finding A-01, ERRORS M724; no row written):** `verification/mcap/m3_history_job.py`
   with the new spike rule, `"dry_run": true`: 29 named stocks (`a01_dryrun.log`) and all 862 (`a01_fulldry.log`, 192 s,
   quotes 862, bars 861: EDGE refused by TradingView as before, M669): 807 accepted; a rewrite would empty **5,574** stored
-  values of 55 stocks (0.42 % of 1,321,274) and change 294 others (stocks whose TradingView bars moved since
+  values of 47 stocks (0.42 % of 1,321,274) and change 294 others (stocks whose TradingView bars moved since
   2026-12-14). Nothing is rewritten until the user decides (MC18).
 
 ## 2026-12-15 — EXEC-MCAP M5-2 and M5-3 on dev: the Overview's size and the Sector weights on market cap (migrations 20261214_004, _005), Feature_08_Group_Daily recomputed from 2021-01-25, its catalog v2 (migration 20261215_001)

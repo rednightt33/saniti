@@ -7,7 +7,7 @@ the ledger rows `agents_20261215-mcap/<id>` (RECHECK.md). Every fix is tested by
 
 | Finding | Verdict | How it was checked | Fix / where it went |
 |---|---|---|---|
-| A-01 wrong share-count period kept (10-50 %, exactly 50 %) | CONFIRMED | the rule read (`m3_history_job.py` `share_spikes`: strict > 50 %); dry runs with the new rule `a01_dryrun.log` (29 stocks) and `a01_fulldry.log` (862): 5,574 stored values of 55 stocks would empty | M724: the job's rule (runs up to 4 ends, two tolerances, today's count closes the series) and its tests; the stored data waits for MC18 |
+| A-01 wrong share-count period kept (10-50 %, exactly 50 %) | CONFIRMED | the rule read (`m3_history_job.py` `share_spikes`: strict > 50 %); dry runs with the new rule `a01_dryrun.log` (29 stocks) and `a01_fulldry.log` (862): 5,574 stored values of 47 stocks would empty | M724: the job's rule (runs up to 4 ends, two tolerances, today's count closes the series) and its tests; the stored data waits for MC18 |
 | A-02 `attach_market_values` raises on malformed values | CONFIRMED | the agent's cases rerun as a test: 8 checks fail on the old code, pass on the new | M725 |
 | A-03 "DOSS has no TradingView share count" is wrong | CONFIRMED | `b_probe.log`: DOSS market cap 215,625,000,000 on 2026-12-14 only; 30 stocks have their first market cap that day | M722 (documents, catalog `20261215_002`, EXEC note) |
 | A-04 sandbox suite not in CI | CONFIRMED | the guard rewritten to compare selected files: it then named exactly the 60 sandbox files; the suite run locally (`sandbox_suite.log`) | M726 (guard, CI job) |

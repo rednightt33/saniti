@@ -9082,7 +9082,7 @@ in its staleness check.
   302, ARGO 271, HATM 239 (2025-06 to 2026-03), SMGA 217; 294 other values differ from the stored ones for reasons not of
   this rule (TradingView's bars of a few stocks moved since 2026-12-14, PRDL 110, XSPI 86, SMMA 73).
 - **Status:** the job FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK row `agents_20261215-mcap/A-01`). The
-  stored values are unchanged: rewriting them (the job for the 55 stocks with emptied values, then Feature 08 recomputed
+  stored values are unchanged: rewriting them (the job for the 47 stocks with emptied values, then Feature 08 recomputed
   and the publisher's files rebuilt) waits for the user (MC18, EXEC-MCAP register).
 - **Lesson:** a spike rule tuned on one example (BNII, ×0.06) misses the common case (a split, ×0.5); tune it on the
   mechanism (a run that comes back), not on the size of the first example.
