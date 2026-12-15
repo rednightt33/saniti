@@ -17,7 +17,10 @@ function path(from: number, legs: [number, number][]): number[] {
   let p = from; for(const [to, n] of legs){ const s = (to - p) / n; for(let i = 1; i <= n; i++) c.push(p + s * i); p = to }
   return c;
 }
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['cup'] };
+/* V0 is the profile as shipped (three names). ONLY joins the two handle names (longHandleBars = namedHandleBars), so the
+   tests of the other rules read one name for every handle; the test of the three names below uses V0. */
+const V0: PatternConfig = { ...FLAG_V0, families: ['cup'] };
+const ONLY: PatternConfig = { ...V0, cup: { ...V0.cup, longHandleBars: V0.cup.namedHandleBars } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags]));
 /* an advance to the left lip, a bowl, the right lip at the same level, a handle, the breakout */
@@ -86,7 +89,7 @@ test('two names by the handle\'s length: a short handle is a cup breakout, a lon
   assert.deepEqual(f.map(p => p.type), ['cup_breakout'], show(r));
   assert.ok((f[0].fingerprint.handle_bars as number) < ONLY.cup.namedHandleBars && f[0].checks.some(c => c.rule === 'handle_is_short' && c.pass));
   assert.equal(patternSignals(r).cup_breakout[f[0].times.confirmed!], 1);
-  const any: PatternConfig = { ...ONLY, cup: { ...ONLY.cup, namedHandleBars: 1, namedHandleRatio: 0 } };
+  const any: PatternConfig = { ...ONLY, cup: { ...ONLY.cup, namedHandleBars: 1, namedHandleRatio: 0, longHandleBars: 1 } };
   assert.deepEqual(confirmed(scanPatterns(B, any)).map(p => p.type), ['cup_and_handle'], 'the name follows the rule, not the series');
   assert.deepEqual(confirmed(scanPatterns(mirror(B, 300), ONLY)).map(p => p.type), ['inverted_cup_breakout']);
   for(const p of confirmed(scanPatterns(fromCloses(CUP), ONLY))) assert.ok((p.fingerprint.handle_bars as number) >= ONLY.cup.namedHandleBars && p.type === 'cup_and_handle');
@@ -131,4 +134,22 @@ test('the cup starts at its rim: with a higher left lip, the last bar of the lef
   assert.equal(neck.a.index, rim);
   /* known by the confirmation, the same at every cut */
   for(let n = p.times.confirmed! + 1; n <= B.C.length; n += 3) assert.deepEqual(knownBy(scanPatterns(head(B, n), ONLY), n - 1), knownBy(r, n - 1), `cut ${n}`);
+});
+
+test('three names by the handle\'s length: cup breakout, cup with a short handle, cup and handle', () => {
+  const cupWith = (down: number, up: number) => fromCloses(path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [130.3, 4], [124, down], [150, up]]));
+  const cases: [Raw, string, string][] = [
+    [fromCloses(path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [130.3, 4], [127, 2], [150, 6]])), 'cup_breakout', 'handle_is_short'],
+    [cupWith(4, 8), 'cup_short_handle', 'handle_is_short_handle'], [cupWith(7, 14), 'cup_and_handle', 'handle_long_enough']];
+  for(const [B, type, rule] of cases){
+    const r = scanPatterns(B, V0), f = confirmed(r);
+    assert.deepEqual(f.map(p => p.type), [type], show(r));
+    const h = f[0].fingerprint.handle_bars as number, k = V0.cup;
+    assert.equal(h < k.namedHandleBars ? 'cup_breakout' : h < k.longHandleBars ? 'cup_short_handle' : 'cup_and_handle', type, `handle of ${h} bars`);
+    assert.ok(f[0].checks.some(c => c.rule === rule && c.pass));
+    const sig = patternSignals(r) as Record<string, number[]>;
+    assert.equal(sig[type][f[0].times.confirmed!], 1); assert.equal(sig[type].reduce((x, y) => x + y, 0), 1);
+    assert.deepEqual(confirmed(scanPatterns(mirror(B, 300), V0)).map(p => p.type), ['inverted_' + type]);
+    for(let t = 50; t < B.C.length; t += 2) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), V0), t), knownBy(r, t), `${type} cut ${t}`);
+  }
 });

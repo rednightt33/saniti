@@ -63,6 +63,8 @@ export interface CupConfig {
       one a Cup Breakout (the user's gallery C1, 2026-12-15: 9 of 9 accepted cups have it, 10 of 11 "hanya tembus
       resistance" do not; in sample) */
   namedHandleBars: number; namedHandleRatio: number;
+  /** of the named handles, one under longHandleBars bars is a Cup with a Short Handle (three names, the user 2026-12-15) */
+  longHandleBars: number;
 }
 /** The tight flag's own rules (tightflag.ts); its pole and its limits on depth and length are the flag's. */
 export interface TightFlagConfig {
@@ -151,7 +153,7 @@ export const REVERSAL_V0_LOOSE: ReversalConfig = {
 };
 export const CONSOLIDATION_V0: ConsolidationConfig = { minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, levelTol: 0.07, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.25, minAnchorSpan: 0.4, minApexProgress: 0.5, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4 };
 export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, levelTol: 0.07, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, minApexProgress: 0.35, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3 };
-export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.5, minBowlR2: 0.4, minPriorAdvance: 0.3, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.6, maxHandleRatio: 0.5, namedHandleBars: 6, namedHandleRatio: 0.1 };
+export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.5, minBowlR2: 0.4, minPriorAdvance: 0.3, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.6, maxHandleRatio: 0.5, namedHandleBars: 6, namedHandleRatio: 0.1, longHandleBars: 10 };
 export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.15, minFill: 0.45, minBowlR2: 0.3, minPriorAdvance: 0.2, minHandleDepth: 0.05, maxHandleDepth: 0.7, maxHandleRatio: 0.6 };
 export const TIGHT_V0: TightFlagConfig = { minPullbackBars: 3, minRollback: 0.15, minAnchorSpan: 0.4 };
 export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback: 0.1, minAnchorSpan: 0.3 };
@@ -202,7 +204,7 @@ const TIGHT_RULES: [keyof TightFlagConfig, number, number, boolean][] = [
 const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
   ['minCupBars', 3, 5000, true], ['maxCupBars', 5, 5000, true], ['minDepthAtr', 0, 100, false], ['lipTol', 0, 1, false],
   ['minBottomPos', 0, 0.5, false], ['minFill', 0, 1, false], ['minBowlR2', 0, 1, false], ['minPriorAdvance', 0, 20, false], ['trendLookback', 5, 1000, true],
-  ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false],
+  ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false], ['namedHandleBars', 1, 1000, true], ['namedHandleRatio', 0, 5, false], ['longHandleBars', 1, 1000, true],
 ];
 const CONSOLIDATION_RULES: [keyof ConsolidationConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['flatTol', 0, 5, false], ['maxDrift', 0, 20, false],

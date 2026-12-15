@@ -33,7 +33,12 @@
      fill and the bottom's place did not (accepted bowls fill 0.50 to 0.67, refused ones 0.57 to 0.66);
    - the cup starts at its RIM ("neckline mangkuk mulai dari tanda panah hitam"): when the left lip is the higher one,
      the last bar of the left wall that still reaches the right lip's level. Its length, fill, bottom's place and
-     roundness are measured from there; the left lip stays the pivot the cup is named by. */
+     roundness are measured from there; the left lip stays the pivot the cup is named by.
+
+   Gallery C2 and the user's "Tiga nama cup" (2026-12-15): three names by the handle's length. No handle to speak of
+   (under namedHandleBars bars or namedHandleRatio of the cup) = Cup Breakout; a handle of namedHandleBars up to
+   longHandleBars - 1 bars = Cup with a Short Handle ("handle terlalu pendek, but OK"); longHandleBars or more = Cup and
+   Handle. Three drafts per cup with gates that exclude each other; one signal per bottom and name. */
 import { check, type Cand, type Detector, type Draft } from './core.ts';
 import { mean, num, position52w, ratio, squeeze, viewRsi } from './features.ts';
 
@@ -92,8 +97,8 @@ export const cup: Detector = {
       const bad = checks.find(x => !x.pass);
       if(bad) out.push({ refused: bad.rule, anchors });
       else {
-        for(const named of [1, 0]){
-        const type = (['cup_breakout', 'inverted_cup_breakout', 'cup_and_handle', 'inverted_cup_and_handle'] as const)[named * 2 + (v.d === 1 ? 0 : 1)];
+        for(const named of [2, 1, 0]){
+        const type = (['cup_breakout', 'inverted_cup_breakout', 'cup_short_handle', 'inverted_cup_short_handle', 'cup_and_handle', 'inverted_cup_and_handle'] as const)[named * 2 + (v.d === 1 ? 0 : 1)];
         out.push({ id: `${type}:${name(A.index)}:${name(bx)}:${name(C.index)}`, type, anchorsKey: `${named}|${anchors.join('|')}`,
           pts: [{ role: 'lip_left', x: A.index, p: A.price, kind: 'H', knownAt: A.knownAt },
             /* the bottom is the lowest low between the lips: known as that once the right lip is a pivot */
@@ -111,9 +116,9 @@ export const cup: Detector = {
     if(c.x4 < 0) return [check('handle', 0, '>=', 1)];
     let still = 0;
     for(let x = A.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
-    const long = u - C.x >= k.namedHandleBars && (u - C.x) / cupBars >= k.namedHandleRatio;
+    const is = u - C.x >= k.namedHandleBars && (u - C.x) / cupBars >= k.namedHandleRatio, name = !is ? 0 : u - C.x >= k.longHandleBars ? 2 : 1;
     return [
-      c.data.named === 1 ? check('handle_long_enough', long ? 1 : 0, '>=', 1) : check('handle_is_short', long ? 1 : 0, '<=', 0),
+      c.data.named === 2 ? check('handle_long_enough', name, '>=', 2) : c.data.named === 1 ? check('handle_is_short_handle', name === 1 ? 1 : 0, '>=', 1) : check('handle_is_short', name, '<=', 0),
       check('handle_depth_min', (C.p - c.p4) / depth, '>=', k.minHandleDepth),
       check('handle_depth', (C.p - c.p4) / depth, '<=', k.maxHandleDepth),
       check('handle_to_cup_bars', (u - C.x) / cupBars, '<=', k.maxHandleRatio),
