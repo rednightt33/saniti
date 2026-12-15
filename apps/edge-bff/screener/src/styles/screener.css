@@ -1793,7 +1793,7 @@ div.bpk-o.bpk-g span{font-style:italic}
 .bpk-h{font-size:10.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;padding:8px 6px 2px}
 .seg.bpk-t{flex:none;flex-wrap:nowrap}   /* A10-09: the page's .seg.sm; the touch area is the design system's (.seg buttons) */
 /* A5-04: every row as high as a chosen one, so ticking a broker does not move the list */
-div.bpk-o{min-height:34px;box-sizing:border-box}
+div.bpk-o{min-height:38px;box-sizing:border-box}   /* a chosen row's height (its .seg.sm), measured on the beta 2026-12-15 */
 .bpk-note{margin:6px;font-size:11.5px;color:var(--amber-tag, #ad5009);background:var(--amber-bg, #fdf6ec);border-radius:6px;padding:5px 8px}   /* A10-09: tokens
 .bpk-o.off{opacity:.45;cursor:not-allowed}
 .bpk-none{padding:12px 6px;color:var(--text-3)}
@@ -1901,3 +1901,7 @@ div.bpk-o{min-height:34px;box-sizing:border-box}
   font-size:10.5px;font-weight:var(--fw-medium);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 .axchip-y{right:0;transform:translateY(-50%)}
 .axchip-x{top:0}
+/* ERRORS M768 (A9-06): the broker picker's button is not a select: inside a condition's pop it keeps to its cell and
+   ellipsises, where .qpop .qpl .sel takes a select's whole content width (min-width max-content on a narrow screen) */
+.qpop .qpl .bpk .bpk-btn.sel{width:auto;min-width:0;max-width:100%}
+.qpop .qpl .bpk{min-width:0;max-width:100%}
