@@ -721,7 +721,9 @@ export function brokerCounts(d: Pick<SnapshotDesc, 'broker'>): Uint16Array {
 /** The loaded broker window of a snapshot as the core checks a flow condition against it (P5a): its sessions and dates,
     whether every day of the window is loaded (data.broker_window.complete) and whether the brokers' classification is
     published. */
-export function flowContextOf(d: Pick<SnapshotDesc, 'data' | 'brokerClasses'>): FlowBindContext {
+export function flowContextOf(d: Pick<SnapshotDesc, 'data' | 'brokerClasses'> & { brokerList?: readonly BrokerRef[] }): FlowBindContext {
   const w = d.data.broker_window;
-  return { sessions: w?.sessions ?? 0, first: w?.first ?? null, last: w?.last ?? null, complete: w?.complete ?? false, classification: Object.keys(d.brokerClasses ?? {}).length > 0 };
+  // ERRORS M757 (A2-02): the published broker list, so a broker outside it is refused as the Backtest refuses it
+  const brokers = d.brokerList?.length ? d.brokerList.map(b => b.code) : undefined;
+  return { sessions: w?.sessions ?? 0, first: w?.first ?? null, last: w?.last ?? null, complete: w?.complete ?? false, classification: Object.keys(d.brokerClasses ?? {}).length > 0, ...(brokers ? { brokers } : {}) };
 }

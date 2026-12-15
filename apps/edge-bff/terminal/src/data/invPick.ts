@@ -90,7 +90,10 @@ const uniq = (xs: Iterable<string>) => [...new Set(xs)];
 const codeOf = (x: string) => parseEntry(x)?.code ?? x;
 const codes = (xs: readonly string[]) => new Set(xs.map(codeOf));
 /** the list drawn: the saved brokers, then the added ones (a broker saved with its type is not drawn twice), at most `cap` */
-export const drawnList = (l: GrowList, cap: number): string[] => { const s = codes(l.saved); return uniq([...l.saved, ...l.auto.add.filter(b => !s.has(codeOf(b)))]).slice(0, cap) };
+/* ERRORS M765 (check round agents_20261215-flupdate-r1, A3-04): a list holding a group (EXEC-FL-UPDATE "@inst:D") takes no
+   broker the rule picks, as box A never mixes brokers and groups; a saved or preset group list drew both */
+const holdsGroup = (l: GrowList) => l.saved.some(x => x.startsWith('@'));
+export const drawnList = (l: GrowList, cap: number): string[] => { if (holdsGroup(l)) return l.saved.slice(0, cap); const s = codes(l.saved); return uniq([...l.saved, ...l.auto.add.filter(b => !s.has(codeOf(b)))]).slice(0, cap) };
 /** whether broker b is on the list because the rule added it */
 export const isAuto = (l: GrowList, b: string) => !l.saved.includes(b) && l.auto.add.includes(b);
 /** whether broker b is on the list because its A was clicked (kept from the rule; its A drawn faded) */
@@ -99,7 +102,7 @@ const notKept = (a: AutoPart, b: string): AutoPart => (a.kept?.includes(b) ? { .
 /** the rule's brokers of a period (`picks`, in the rule's order) added to the list: not twice, not a dismissed one, while
     the list draws fewer than `cap` */
 export function growList(l: GrowList, picks: readonly string[], cap: number): GrowList {
-  if (l.auto.on === false) return l;                         // Auto-pick off: the list stays as it is
+  if (l.auto.on === false || holdsGroup(l)) return l;      // Auto-pick off, or a group list (M765): the list stays as it is
   const sv = codes(l.saved), off = codes(l.auto.off), add = l.auto.add.filter(b => !sv.has(codeOf(b))), on = new Set([...sv, ...add.map(codeOf)]), now = new Set(picks);
   for (const b of picks) {
     if (on.has(b) || off.has(b)) continue;

@@ -19,6 +19,7 @@ import type { Card, TestCard } from './api/types.ts';
 import type { LegacyCard, RegCard } from './core/catalog.ts';
 import { OP_CHOICE, SC, entryOf, mkTest, opWords, refusalOf, type Entry } from './grammar.ts';
 import { listOf, LIST_SEP } from '../../screener/src/entries.ts';
+import { listProblem } from '../../shared/broker-entries.ts';
 import { markStale, renderBuilder } from './builder.ts';
 import { condName, inRange, refreshSignals, signalsFor } from './signals.ts';
 import { letterOf } from './lanes.ts';
@@ -29,7 +30,7 @@ import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an in
 type Side = 'entry' | 'exit';
 type Opt = [value: string, label: string, ok: boolean];
 interface Row { kind: 'pre' | 'reg' | 'test' | 'na'; n: string; c: string; ds: string; g: string; type?: string; e?: Entry; na?: string; opts: Opt[]; cs?: string }
-interface Field { k: string; l: string; t: 'enum' | 'bool' | 'num' | 'text' | 'date'; v: unknown; def: unknown; opt?: [string, string][]; min?: number; max?: number; step?: number; th?: boolean }
+interface Field { k: string; l: string; t: 'enum' | 'bool' | 'num' | 'text' | 'date'; v: unknown; def: unknown; opt?: [string, string][]; min?: number; max?: number; step?: number; th?: boolean; wide?: boolean; err?: string | null }
 
 /** the categories in the design's order, with their rail titles (cwORD, cwG) */
 const ORD = ['Backtest', 'Trend', 'Momentum', 'Volatility', 'Volume', 'PriceVolume', 'Technical', 'Candlestick', 'Flow', 'Fundamental'];
@@ -113,6 +114,10 @@ function fields(c: Card): Field[] {
       if (p.type === 'boolean') return { ...base, t: 'bool' as const };
       if (p.type === 'integer' || p.type === 'number') return { ...base, t: 'num' as const, min: p.min, max: p.max, step: p.integer || p.type === 'integer' ? 1 : undefined };
       if (p.type === 'date') return { ...base, t: 'date' as const };
+      /* ERRORS M766 (A9-07): a typed broker list reads whole (the field the row's width) and its problem shows under it, in
+         the rule's words (shared/broker-entries.ts listProblem: what is wrong, how to pass, a right and a wrong example) */
+      if (p.type === 'brokers' && p.typed) { const l = listOf(String(v ?? '').replace(/\s+/g, '')), why = typeof v === 'string' && v.trim() ? listProblem(l) : null;
+        return { ...base, t: 'text' as const, wide: true, err: why ? `${p.label || p.key} ${why}.` : null, l: `${p.label || p.key} (brokers ${LIST_SEP}-separated, each with its type: AK:F, BK:D, CC:FD; or a group: @inst:F, @retail:FD)` } }
       return { ...base, t: 'text' as const, l: `${p.label || p.key} (${p.type === 'brokers' ? 'broker codes' : 'choices'}, separated by ${LIST_SEP})` };
     });
     if (o?.value === 'input') {
@@ -177,7 +182,7 @@ const fieldHTML = (f: Field, cls: string, tag: string) => {
     : f.t === 'bool' ? `<select class="sel ${chg}" ${at}><option value="true" ${f.v ? 'selected' : ''}>Yes</option><option value="false" ${f.v ? '' : 'selected'}>No</option></select>`
     : f.t === 'text' || f.t === 'date' ? `<input class="inp ${chg}" type="${f.t === 'date' ? 'date' : 'text'}" value="${esc(f.v)}" ${at}>`
     : `<input class="inp ${chg}" type="number" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step || 'any'}" value="${esc(f.v)}" style="--n:${String(f.v ?? '').length}" ${at}>`;
-  return `<label class="${cls}"><span class="lab">${esc(f.l)}</span>${inp}${cls.startsWith('qpl') ? `<span class="def">${f.def != null && f.def !== '' ? 'default ' + esc(f.def) : ''}</span>` : ''}</label>`;
+  return `<label class="${cls}${f.wide ? ' wide' : ''}"><span class="lab">${esc(f.l)}</span>${inp}${cls.startsWith('qpl') ? `<span class="def">${f.def != null && f.def !== '' ? 'default ' + esc(f.def) : ''}</span>` : ''}${f.err ? `<span class="cw-err" role="alert">${esc(f.err)}</span>` : ''}</label>`;
 };
 const optsOf = (c: Card): Opt[] => { const r = rows()[rowOf(c)]; return r ? r.opts : [] };
 function visible(): number[] {

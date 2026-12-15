@@ -120,6 +120,8 @@ export function startGrid() {
     if (S.active >= n) S.active = 0;
     const list: Cell[] = S.max && grid ? [{ k:S.active, x:0, y:0, w:G.w, h:G.h }] : cellsOf(a, G.w, G.h, sz);
     const c0 = list.find(c => c.k === 0);
+    /* ERRORS M767 (A9-08): chart 1's cell width as the frames have theirs (--mc-w), for what follows a chart's width */
+    document.documentElement.style.setProperty('--mc-w', grid && c0 ? `${c0.w}px` : '');
     mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:${c0.h}px!important}`
       : '.chart-wrap #chart{visibility:hidden}') + '.chart-wrap>.tf-note,.chart-wrap .ev-layer{display:none!important}' : '';
     ov.innerHTML = ''; ov.style.cssText = `left:${G.x}px;top:${G.y}px;width:${G.w}px;height:${G.h}px`;
@@ -267,11 +269,15 @@ export function startGrid() {
   const STEP: Record<string, number> = { '5m':300, '15m':900, '1h':3600, '4h':14400, D:86400, W:7 * 86400, M:31 * 86400 };
   const timesOf = (c: Ctx) => (c.candle as any).data().map((b: any) => toSec(b.time)) as number[];
   const indexAt = (ts: number[], s: number) => { let lo = 0, hi = ts.length - 1, a = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ts[m] <= s) { a = m; lo = m + 1 } else hi = m - 1 } return a };
-  let applying = 0;
+  let applying = 0, leader = -1;
   const hooked = new Map<number, any>();
   function hook() {
     for (const k of [0, 1, 2, 3]) { const c = ctxOf(k); if (!c || hooked.get(k) === c.chart) continue; hooked.set(k, c.chart);
-      (c.chart as any).subscribeCrosshairMove((p: any) => { if (applying || !p.sourceEvent) return; if (!S.sync.crosshair) { horz(c, true); return } crosshair(k, p) });
+      /* ERRORS M759 (A7-01): the pointer leaving the chart it led (an event of the library's own, no source event, no point)
+         clears the others too; a crosshair set from code fires none, and only the chart that led may end the lead */
+      (c.chart as any).subscribeCrosshairMove((p: any) => { if (applying) return;
+        if (!p.sourceEvent) { if (p.point === undefined && leader === k) { leader = -1; if (S.sync.crosshair) crosshair(k, { time:undefined }) } return }
+        leader = k; if (S.sync.crosshair) crosshair(k, p) });
       (c.chart as any).timeScale().subscribeVisibleLogicalRangeChange((r: any) => { if (applying || S.driver !== k || !r) return; if (S.sync.range) span(k, r, true); else if (S.sync.time) span(k, r, false) });
     }
   }
@@ -281,29 +287,20 @@ export function startGrid() {
      return in Return mode: the main line series then); a chart that shows the other unit, or a pointer over an indicator
      pane (no price there), gives the others the vertical line only. */
   const valueSeries = (c: any) => c.displayMode === 'return' ? c.mainLine : c.candle;
-  /* the line put away keeps what the chart's cursor (drawings.ts applyCursor: cross, dot, arrow) had set, and gets it back
-     once the chart leads again; a cursor chosen meanwhile stands */
-  const horzKept = new WeakMap<object, { visible: boolean; labelVisible: boolean }>();
-  const horz = (c: any, on: boolean) => {
-    if (!c) return;
-    const kept = horzKept.get(c.chart);
-    if (!on) { if (kept) return; const h = c.chart.options().crosshair.horzLine;
-      horzKept.set(c.chart, { visible:h.visible, labelVisible:h.labelVisible }); c.chart.applyOptions({ crosshair:{ horzLine:{ visible:false, labelVisible:false } } }); return }
-    if (!kept) return; horzKept.delete(c.chart);
-    const h = c.chart.options().crosshair.horzLine;
-    if (!h.visible && !h.labelVisible) c.chart.applyOptions({ crosshair:{ horzLine:kept } }) };
+  /* "the vertical line only" (ERRORS M759, A7-02): the horizontal line is put far above the pane, where neither it nor
+     its axis label is drawn; the chart's options are not touched, so the cursor it chose (drawings.ts applyCursor:
+     cross, dot, arrow) stands */
+  const offPane = (c: any) => valueSeries(c).coordinateToPrice(-100000);
   function crosshair(k: number, p: any) {
     const from = ctxOf(k) as any;
-    horz(from, true);                                        // the chart under the pointer draws its own line
     const y = from && p.point && (p.paneIndex ?? 0) === 0 ? valueSeries(from).coordinateToPrice(p.point.y) : null;
     applying++;
     try { for (const j of shown()) { if (j === k) continue; const c = ctxOf(j) as any; if (!c) continue;
         if (p.time === undefined) { c.chart.clearCrosshairPosition(); continue }
         const s = toSec(p.time) + (STEP[tfOf(k)] || 0) - 1, d = c.candle.data(), i = indexAt(timesOf(c), s);
         if (i < 0) { c.chart.clearCrosshairPosition(); continue }
-        const at = y != null && Number.isFinite(y) && c.displayMode === from.displayMode ? y : null;
-        horz(c, at !== null);
-        c.chart.setCrosshairPosition(at ?? d[i].close ?? d[i].value, d[i].time, valueSeries(c)) } }
+        const at = y != null && Number.isFinite(y) && c.displayMode === from.displayMode ? y : null, off = at === null ? offPane(c) : null;
+        c.chart.setCrosshairPosition(at ?? (Number.isFinite(off) ? off : d[i].close ?? d[i].value), d[i].time, valueSeries(c)) } }
     finally { applying-- }
   }
   function span(k: number, r: any, whole: boolean) {

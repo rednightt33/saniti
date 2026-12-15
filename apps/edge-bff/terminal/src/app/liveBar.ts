@@ -234,7 +234,11 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
       visible:() => !!this.text && this.shown(), tickVisible:() => false };
     /* one box: the price label and the countdown are lightweight-charts' two labels of their own widths; behind them the
        box in the label's colour, as wide as the wider one, so they read as one */
-    back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), s = this.last(); if (!this.view.visible() || yp == null || !s) return;
+    /* ERRORS M762 (check round agents_20261215-flupdate-r1, A8-01, A5-05): the box is drawn in the axis's 'normal' layer,
+       over its tick labels and under the labels themselves (lightweight-charts paints bottom views, tick labels, normal
+       views, then the labels): in the 'bottom' layer a tick label showed over the box beside the narrower label ("5,")
+       and broke a row of its colour */
+    back = { zOrder:() => 'normal' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), s = this.last(); if (!this.view.visible() || yp == null || !s) return;
       const { fs, family } = font(), h = labelH(fs), top = yp - h / 2, bottom = yp + 1.5 * h;
       const left = (this.series.options().priceScaleId || 'right') === 'left';
       t.useBitmapCoordinateSpace(({ context:c, bitmapSize, verticalPixelRatio:vy, horizontalPixelRatio:hx }: any) => {
@@ -242,10 +246,15 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
         /* ERRORS M751 (EXEC-FL-UPDATE F6): a primitive's axis label keeps the tick's room even with no tick drawn (the
            library's moveTextToInvisibleTick is false for primitive views), so the countdown is as wide as a label with a
            tick; counting it without the tick left the box 5 px short of a countdown with hours ("01:29:55") */
-        const w = Math.max(labelW(c, this.series.priceFormatter().format(s.value), fs, true), labelW(c, this.text, fs, true)) * hx;
+        /* ERRORS M762: as wide as the labels as drawn (their evened texts), and a device pixel more above and below than
+           their rows, so no row of a label's own edge reads as a second box when the price sits between pixels */
+        /* 3 px past the wider label: the box, not a label's own edge, is the one left edge of both rows (a label's width
+           as the library draws it can differ from labelW by a pixel or two) */
+        const w = (Math.max(labelW(c, this.priceView.text(), fs, true), labelW(c, this.view.text(), fs, true)) + 3) * hx;
         c.restore();
         c.fillStyle = this.view.backColor(); c.beginPath();
-        c.roundRect(left ? bitmapSize.width - w : 0, Math.round(top * vy), Math.min(w, bitmapSize.width), Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
+        const y0 = Math.floor(top * vy) - 1, y1 = Math.ceil(bottom * vy) + 1;
+        c.roundRect(left ? bitmapSize.width - w : 0, y0, Math.min(w, bitmapSize.width), y1 - y0, 2 * hx); c.fill() }) } }) };
     /* the series' title tag beside the label in the plot (the library's tag followed its own label: ERRORS M681) */
     tag = { zOrder:() => 'top' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), name = this.title(); if (!name || !this.shown() || yp == null) return;
       const { fs, family } = font(), h = labelH(fs), pad = fs / 12 * 5, left = (this.series.options().priceScaleId || 'right') === 'left';

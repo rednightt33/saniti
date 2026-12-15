@@ -187,6 +187,19 @@ describe('parameter refusals (P5_FLOW.md section 1)', () => {
     expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['@inst:F', 'AK:D'] } })!.message).toMatch(/both brokers and groups.*right:/);
     expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP:X'] } })!.code).toBe('INVALID_CONDITION');
     expect(R({ metric: 'FL01', params: { scope: 'selected', brokers: ['yp'] } })!.code).toBe('INVALID_CONDITION');
+    // ERRORS M757 (A2-03): a typed list given as a string gets the list rule, not the old codes-only wording
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: 'AK:F' as never } })!.message).toMatch(/is a list of brokers \(right: \["AK:F", "BK:D"\]; wrong: "AK"\)/);
+    /* ERRORS M757 (A2-02): with the published broker list in the binding (the Screener worker's), a broker outside it is
+       refused naming the entry, as the Backtest refuses it, instead of a value of 0; typed and legacy entries alike */
+    const known = { ...FLOW_CTX, brokers:['YP', 'AK'] };
+    const bind = (params: Record<string, unknown>) => code(() => resolveFlow({ kind: 'flow', metric: 'FL11', params: params as never }, 'f', { flow: known }));
+    for (const brokers of [['YP:F', 'ZZZZ:D'], ['ZZZZ'], ['QQ']]) {
+      const r = bind({ scope: 'selected', brokers })!;
+      expect([r.code, r.field]).toEqual(['INVALID_CONDITION', `f.params.brokers[${brokers.length - 1}]`]);
+      expect(r.message).toMatch(/is not a broker of the published broker list; choose a code the Brokers list offers \(right: "YP" or "YP:F"; wrong: "/);
+    }
+    for (const brokers of [['YP:F', 'AK:D'], ['@inst:F'], ['YP']]) expect(bind({ scope: 'selected', brokers })).toBeNull();
+    expect(code(() => resolveFlow({ kind: 'flow', metric: 'FL11', params: { scope: 'selected', brokers: ['QQ'] } as never }, 'f', { flow: FLOW_CTX }))).toBeNull();   // no list known: the page's shape check only
     expect(R({ metric: 'FL18', params: { anchor_sessions: 60 } })).toMatchObject({ code: 'PARAM_OUT_OF_RANGE', field: 'definition.conditions[0].test.metric.params.anchor_sessions', details: { min: 1, max: 59, integer: true } });
     expect(R({ metric: 'FL24', params: { nope: 1 } })).toMatchObject({ code: 'INVALID_CONDITION', field: 'definition.conditions[0].test.metric.params.nope' });
   });

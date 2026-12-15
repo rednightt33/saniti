@@ -344,7 +344,12 @@ export function initFlowIndicators(ctx: Ctx) {
     return `Top ${p.top} ${pl(p.rank === 'gross_buy' ? 'gross buyers' : p.rank === 'net_sell' ? 'net sellers' : 'net buyers')}`;
   };
   /* a typed list's brokers carry their types (the Investor type row does not apply to it) */
-  const filterText = (p: any) => [p.investors && p.investors.length === 1 && !(p.scope === 'selected' && isTyped(p.brokers)) ? p.investors[0] : '', p.boards && p.boards.length < 3 ? p.boards.join('+') : '']
+  /* ERRORS M764 (A3-03): the list whose types the grid follows, FL57's chosen list included. TEMPORARY: the same rule as
+     calc/flow.ts listOf, copied because calc/flow.ts is a source the Screener registry pins (a change rebuilds it and the
+     Backtest worker's engine); it moves to shared/broker-entries.ts, read by both, with the next change of calc/flow.ts
+     (EXEC.md EXEC-FL-UPDATE, open item). tests/calc/flow_typed.test.ts holds the two to the same answers */
+  const listOf = (p: any): unknown => p.scope === 'selected' ? p.brokers : p.scope === undefined && Array.isArray(p.brokers) ? p.brokers : p.group === 'list' ? p.list : undefined;
+  const filterText = (p: any) => [p.investors && p.investors.length === 1 && !isTyped(listOf(p)) ? p.investors[0] : '', p.boards && p.boards.length < 3 ? p.boards.join('+') : '']
     .filter(Boolean).join(' · ');
 
   /* EXEC-FLOW-NEW-3 (user 2026-11-08: "ketika indikator ini ditambahkan maka ada floating box di dalam chart"; "oke A"):

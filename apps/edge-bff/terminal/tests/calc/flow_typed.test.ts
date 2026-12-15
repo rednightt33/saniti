@@ -169,3 +169,15 @@ describe('groups (the current classification, as FL34)', () => {
     expect(o['@retail:FD'][T]).toBeCloseTo(sum(mem, 'bl', T, T) - sum(mem, 'sl', T, T), 9);
   });
 });
+
+/* ERRORS M764 TEMPORARY: the page's words (app/flowIndicators.ts) copy calc/flow.ts's rule of which list carries the types
+   until the rule moves to shared/broker-entries.ts; the two copies stay the same expression */
+describe('the list whose types the grid follows: one rule on the page and in the engine', () => {
+  it('app/flowIndicators.ts listOf is calc/flow.ts listOf', async () => {
+    const { readFileSync } = await import('node:fs');
+    const body = (file: string) => { const t = readFileSync(new URL(file, import.meta.url), 'utf8'), m = /const listOf = \(p: [^)]*\): unknown =>\s*([^;]+);/.exec(t); return m ? m[1].replace(/\s+/g, ' ').trim() : null };
+    const engine = body('../../src/calc/flow.ts'), page = body('../../src/app/flowIndicators.ts');
+    expect(engine).toBeTruthy();
+    expect(page).toBe(engine);
+  });
+});

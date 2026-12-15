@@ -1771,10 +1771,10 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 /* EXEC-SCREENER-BROKER-PICK (user 2026-11-08): a flow indicator's brokers chosen from the published list, several at once,
    with Select all and Clear */
 .bpk{display:inline-flex;min-width:0;max-width:100%}
-.bpk-btn{min-width:140px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
+.bpk-btn{min-width:min(140px,100%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
 .bpk-btn.ph{color:var(--text-3)}
 .bpk-pop{position:fixed;z-index:120;width:300px;max-width:calc(100vw - 16px);max-height:min(420px,calc(100vh - 16px));display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);font-size:13px}
-.bpk-q{height:32px}
+.bpk-q{height:32px;flex:none}   /* A10-03: the search keeps its height in the list's column */
 .bpk-q input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--text);outline:none}
 .bpk-a{display:flex;align-items:center;gap:12px;font-size:12px}
 .bpk-n{margin-left:auto;color:var(--text-3)}
@@ -1791,10 +1791,10 @@ div.bpk-o > label{display:grid;grid-template-columns:auto 34px minmax(0,1fr) aut
 div.bpk-o.bpk-g > label{grid-template-columns:auto auto minmax(0,1fr)}
 div.bpk-o.bpk-g span{font-style:italic}
 .bpk-h{font-size:10.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;padding:8px 6px 2px}
-.bpk-t{display:inline-flex;flex:none;background:var(--sel, #f2f2f2);border-radius:6px;padding:2px;gap:2px}
-.bpk-t button{border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:500;color:var(--text-2);border-radius:4px;height:22px;padding:0 7px;cursor:pointer}
-.bpk-t button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.bpk-note{margin:6px;font-size:11.5px;color:#9a4b00;background:#fdf6ec;border-radius:6px;padding:5px 8px}
+.seg.bpk-t{flex:none;flex-wrap:nowrap}   /* A10-09: the page's .seg.sm; the touch area is the design system's (.seg buttons) */
+/* A5-04: every row as high as a chosen one, so ticking a broker does not move the list */
+div.bpk-o{min-height:34px;box-sizing:border-box}
+.bpk-note{margin:6px;font-size:11.5px;color:var(--amber-tag, #ad5009);background:var(--amber-bg, #fdf6ec);border-radius:6px;padding:5px 8px}   /* A10-09: tokens
 .bpk-o.off{opacity:.45;cursor:not-allowed}
 .bpk-none{padding:12px 6px;color:var(--text-3)}
 .bpk-f{display:flex;justify-content:flex-end;border-top:1px solid var(--border);padding-top:8px}

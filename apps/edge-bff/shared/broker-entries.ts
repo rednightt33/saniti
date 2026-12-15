@@ -87,6 +87,19 @@ export function listProblem(list: unknown, codeOk: (code: string) => boolean = c
   return null;
 }
 
+/** ERRORS M757 (check round agents_20261215-flupdate-r1, A2-01, A2-02): the first entry of a list whose broker is not in
+    the published broker list (`known`), read by its code (a typed entry "AK:F" is broker AK; a group names no code; an
+    entry that is not one of the forms is listProblem's), or null. Every place that checks a list against the published
+    list (the Backtest worker's validation, the Screener worker's binding) reads it here. */
+export function unknownBroker(list: unknown, known: (code: string) => boolean): { index: number; code: string } | null {
+  if (!Array.isArray(list)) return null;
+  for (let i = 0; i < list.length; i++) { const e = parseEntry(list[i]); if (e?.code !== undefined && !known(e.code)) return { index:i, code:e.code } }
+  return null;
+}
+/** the refusal of unknownBroker's entry: the rule, how to pass it, a right and a wrong example */
+export const unknownBrokerText = (field: string, code: string) =>
+  `${field}: ${code} is not a broker of the published broker list; choose a code the Brokers list offers (right: "YP" or "YP:F"; wrong: "${code}")`;
+
 /** The investor types a list's entries hold, as calc/flow.ts INVESTORS names (the order Foreign, Domestic), or null for a
     list that is not typed (its Investor type row applies). */
 export function typedInvestors(list: unknown): ('Foreign' | 'Domestic')[] | null {

@@ -36,7 +36,7 @@
    dispatches on the entry's `compute`).
    Worker-side module (imports the Terminal's flow module); the page reads the entries from GET /catalog. */
 import { boardIndex, computeFlow, flowDefaults, investorIndex } from '../../../terminal/src/calc/flow.ts';
-import { listProblem } from '../../../shared/broker-entries.ts';
+import { listProblem, unknownBroker, unknownBrokerText } from '../../../shared/broker-entries.ts';
 import type { FlowContext, FlowOut, FlowRows, Num } from '../../../terminal/src/calc/flow.ts';
 import { canonicalJson } from '../../../backtest/src/core/hash.ts';
 import { isIsoDate } from '../../../backtest/src/core/signals.ts';
@@ -68,6 +68,9 @@ export interface FlowBindContext {
       date, because the Backtest uses today's classification on every date (user decision 5, 2026-11-15). The Screener
       never sets it. */
   allDates?: boolean;
+  /** ERRORS M757 (A2-02): the published broker list's codes (terminal-api /reference/brokers), when the caller has it: a
+      list naming a broker outside it is refused, as the Backtest refuses it, instead of reading no rows (a value 0) */
+  brokers?: readonly string[];
 }
 
 /** The flow entry of a reference, or INVALID_CONDITION with the 48 ids. */
@@ -135,6 +138,7 @@ function checkParam(e: FlowRegistryEntry, p: FlowRegistryParam, v: unknown, f: s
       const lo = p.min ?? 0, hi = p.max ?? undefined;
       /* EXEC-FL-UPDATE (UD267 = A): a list the registry marks `typed` may give each broker its investor type or name a
          group (shared/broker-entries.ts); the rule, how to pass it and an example of each are in the refusal */
+      if (p.typed) { const why = listProblem(v, c => BROKER.test(c)); if (why) throw bad(why) }   // M757 (A2-03): a string as a typed list's rule too
       if (p.typed && Array.isArray(v) && (v.length < lo || (hi !== undefined && v.length > hi)))
         throw bad(`is a list of ${lo && hi !== undefined ? `${lo} to ${hi} ` : hi !== undefined ? `at most ${hi} ` : lo ? `at least ${lo} ` : ''}brokers or groups (right: ["AK:F", "BK:D"]; wrong: ${JSON.stringify(Array.from({ length: (hi ?? 1) + 1 }, (_, k) => `B${k}:F`))})`);
       if (p.typed && Array.isArray(v)) { const why = listProblem(v, c => BROKER.test(c)); if (why) throw bad(why); return [...v] as string[] }
@@ -435,6 +439,9 @@ export function resolveFlow(ref: FlowRef, field: string, ctx: { flow?: FlowBindC
     if (!w.sessions) throw unavailable(FLOW_REASONS.none);
     if (!w.complete) throw unavailable(FLOW_REASONS.loading(w.sessions), 'FLOW_UNAVAILABLE');
     if (e.needs_classification && !w.classification && Object.values(params).some(v => typeof v === 'string' && v.startsWith('class:'))) throw unavailable(FLOW_REASONS.classification);
+    if (w.brokers?.length) { const known = new Set(w.brokers);
+      for (const q of e.params) if (q.kind === 'brokers') { const miss = unknownBroker(params[q.key], c => known.has(c));
+        if (miss) { const f = `${field}.params.${q.key}[${miss.index}]`; throw new ScreenerError('INVALID_CONDITION', unknownBrokerText(f, miss.code) + '.', f) } } }
     for (const q of e.params) {
       const v = params[q.key];
       if (q.kind === 'date' && typeof v === 'string' && v !== 'view' && (w.first === null || w.last === null || v < w.first || v > w.last))

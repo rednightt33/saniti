@@ -60,19 +60,21 @@ function shownList(): BrokerRef[] {
   return (list || []).filter(b => !s || b.code.toLowerCase().includes(s) || (b.name || '').toLowerCase().includes(s));
 }
 /** a typed list's choice: a mini choice of F, D and Both beside a chosen broker or group */
-const segHtml = (id: string) => { const t = types.get(id); return t ? `<span class="bpk-t" role="group" aria-label="${esc(id.startsWith('@') ? GROUPS[id.slice(1) as GroupId].label : id)} investor type">${PICK_TYPES.map(x =>
-  `<button type="button" data-bpkt="${esc(id)}" data-t="${x}" aria-pressed="${t === x}"${t === x ? ' class="on"' : ''}>${x === 'FD' ? 'Both' : TYPE_WORD[x]}</button>`).join('')}</span>` : '' };
+/* A10-09, A10-05 (check round agents_20261215-flupdate-r1): the page's own segmented control (.seg.sm, selected .on) and
+   the one word of each type used everywhere (TYPE_WORD: F, D, F+D) */
+const segHtml = (id: string) => { const t = types.get(id); return t ? `<span class="seg sm bpk-t" role="group" aria-label="${esc(id.startsWith('@') ? GROUPS[id.slice(1) as GroupId].label : id)} investor type">${PICK_TYPES.map(x =>
+  `<button type="button" data-bpkt="${esc(id)}" data-t="${x}" aria-pressed="${t === x}"${t === x ? ' class="on"' : ''}>${TYPE_WORD[x]}</button>`).join('')}</span>` : '' };
 function drawTyped() {
   const L = shownList(), full = maxN != null && types.size >= maxN, s = q.trim().toLowerCase();
   const gs = GROUP_IDS.filter(g => !s || GROUPS[g].label.toLowerCase().includes(s));
   const groups = gs.length ? `<div class="bpk-h">Groups · replace the chosen brokers</div>${gs.map(g => { const id = '@' + g, on = types.has(id);
-    return `<div class="bpk-o bpk-g${on ? ' on' : ''}"><label><input type="checkbox" data-bpkg="${g}"${on ? ' checked' : ''}><b>${esc(GROUPS[g].label)}</b><span>broker group (list not shown)</span></label>${segHtml(id)}</div>` }).join('')}` : '';
+    return `<div class="bpk-o bpk-g${on ? ' on' : ''}"><label><input type="checkbox" data-bpkg="${g}"${on ? ' checked' : ''}><b>${esc(GROUPS[g].label)}</b><span title="A group of brokers; its list is not shown">list not shown</span></label>${segHtml(id)}</div>` }).join('')}` : '';
   const body = list == null ? '<div class="bpk-none">Loading brokers…</div>'
     : !list.length ? `<div class="bpk-none">The broker list is not published yet: the screen still runs on the Terminal's default brokers.</div>`
     : !L.length ? `<div class="bpk-none">No broker matches “${esc(q)}”</div>`
     : L.map(b => { const on = types.has(b.code), off = !on && full;
-      return `<div class="bpk-o${off ? ' off' : ''}${on ? ' on' : ''}"><label><input type="checkbox" data-bpkc="${esc(b.code)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><b>${esc(b.code)}</b><span>${esc(b.name || '')}</span>${b.type ? `<i>${esc(b.type)}</i>` : ''}</label>${segHtml(b.code)}</div>` }).join('');
-  pop!.querySelector('.bpk-l')!.innerHTML = groups + `<div class="bpk-h">Brokers · F = Foreign, D = Domestic, Both</div>` + body + (note ? `<div class="bpk-note" role="status">${esc(note)}</div>` : '');
+      return `<div class="bpk-o${off ? ' off' : ''}${on ? ' on' : ''}"><label><input type="checkbox" data-bpkc="${esc(b.code)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><b>${esc(b.code)}</b><span title="${esc(b.name || '')}">${esc(b.name || '')}</span>${b.type && !on ? `<i>${esc(b.type)}</i>` : ''}</label>${segHtml(b.code)}</div>` }).join('');
+  pop!.querySelector('.bpk-l')!.innerHTML = groups + `<div class="bpk-h">Brokers · F = Foreign, D = Domestic, ${TYPE_WORD.FD} = both</div>` + body + (note ? `<div class="bpk-note" role="status">${esc(note)}</div>` : '');
   pop!.querySelector('.bpk-n')!.textContent = `${types.size} chosen${maxN != null ? ` · at most ${maxN}` : ''}`;
 }
 /** a typed pick: a group clears the brokers, a broker the groups (the user's rule); a new one starts at Both */
@@ -81,7 +83,7 @@ function pickTyped(id: string, on: boolean) {
   const g = id.startsWith('@'), gone = [...types.keys()].filter(x => x.startsWith('@') !== g);
   for (const x of gone) types.delete(x);
   note = gone.length ? `${gone.map(x => x.startsWith('@') ? GROUPS[x.slice(1) as GroupId].label : x).join(', ')} removed: ${g ? 'a group replaces the chosen brokers' : 'brokers replace the groups'}.` : '';
-  if (maxN == null || types.size < maxN) types.set(id, 'FD');
+  if (!types.has(id) && (maxN == null || types.size < maxN)) types.set(id, 'FD');   // A6-04: Select all keeps a chosen type
 }
 function draw() {
   if (!pop) return;
@@ -134,6 +136,13 @@ function open(btn: HTMLElement) {
   draw(); place();
   const qi = pop.querySelector<HTMLInputElement>('.bpk-q input')!;
   qi.addEventListener('input', () => { q = qi.value; draw() });
+  /* A6-05: Enter takes the best match (the code itself, then a code that starts with the text, then the first shown), as
+     the Terminal's box A does */
+  qi.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault();
+    const s = q.trim().toUpperCase(), L = shownList(); if (!L.length) return;
+    const best = L.find(b => b.code === s) ?? L.find(b => b.code.startsWith(s)) ?? L[0];
+    if (typed) pickTyped(best.code, true); else if (maxN == null || chosen.size < maxN) chosen.add(best.code);
+    q = ''; qi.value = ''; draw(); commit() });
   qi.focus();
 }
 function close(back = true) {
@@ -166,7 +175,9 @@ export function bindBrokerPick() {
     e.stopPropagation();
     if (typed) pickTyped(t.dataset.bpkg ? '@' + t.dataset.bpkg : t.dataset.bpkc!, t.checked);
     else t.checked ? chosen.add(t.dataset.bpkc!) : chosen.delete(t.dataset.bpkc!);
+    const sel = t.dataset.bpkg ? `[data-bpkg="${CSS.escape(t.dataset.bpkg)}"]` : `[data-bpkc="${CSS.escape(t.dataset.bpkc!)}"]`;
     draw(); commit();
+    (pop.querySelector(sel) as HTMLElement | null)?.focus({ preventScroll:true });   // A6-05: the redrawn list keeps the focus where it was
   }, true);
   // a press outside the list closes it (the choices are already applied); inside it, nothing behind it hears it
   document.addEventListener('pointerdown', e => {

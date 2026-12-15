@@ -3,6 +3,7 @@
      { broker, investor:'Foreign'|'Domestic', board:'Regular'|'Nego'|'Cash', net: Float64Array(N) }
    Fixture: the reference's synthetic series. Live: the published broker files (bv − sv per session); sessions before
    the first broker date have no rows and count as 0, as in the reference's setBroksumRows. */
+import { floatAt as placeFloat } from '../ui/floatPlace';
 import { GROUPS, TYPE_INVESTORS, entryLabel, listProblem, parseList } from '../../../shared/broker-entries';
 import { typedPicker } from './brokerTypePicker';
 import { inputsOf } from '../data/inputs';
@@ -484,19 +485,7 @@ export function initFlow(ctx: Ctx) {
        off): with `float` the list is fixed over the page, under its button (above it when there is more room there; in the
        middle of the window when neither has room), its right edge on the button's, and kept whole inside the window. It is
        placed from where a fixed box lands at (0, 0): a dragged dialog (its translate) is the fixed box's container */
-    function floatAt() {
-      const M = 8, GAP = 6;
-      pop.classList.add('fl-float'); pop.style.translate = ''; pop.style.maxHeight = ''; pop.style.left = '0px'; pop.style.top = '0px';
-      const o = pop.getBoundingClientRect(), b = btn.getBoundingClientRect(), want = o.height;
-      const below = innerHeight - M - (b.bottom + GAP), above = b.top - GAP - M, need = Math.min(want, 200);
-      let h: number, top: number;
-      if(below >= need || (below >= above && below >= 120)) { h = Math.min(want, below); top = b.bottom + GAP }
-      else if(above >= need || above >= 120) { h = Math.min(want, above); top = b.top - GAP - h }
-      else { h = Math.min(want, innerHeight - 2 * M); top = (innerHeight - h) / 2 }
-      const left = Math.min(Math.max(M, b.right - o.width), innerWidth - M - o.width);
-      if(h < want) pop.style.maxHeight = Math.round(h) + 'px';
-      pop.style.left = Math.round(left - o.left) + 'px'; pop.style.top = Math.round(top - o.top) + 'px';
-    }
+    function floatAt() { pop.classList.add('fl-float'); placeFloat(pop, btn) }   // ui/floatPlace.ts (ERRORS M760: one rule for every pop)
     if(float) (api as any).place = () => { if(!pop.hidden) floatAt() };
     if(search) search.oninput = () => { renderList(); if(float) floatAt() };
     list.onchange = (e: any) => {
@@ -538,20 +527,25 @@ export function initFlow(ctx: Ctx) {
         <div class="fl-bt-host"></div><div class="fl-bt-foot"><button type="button" data-act="clear">Clear</button><button type="button" data-act="done">Done</button></div></div>`;
     const btn = byRoot.querySelector('.fl-btn') as HTMLElement, pop = byRoot.querySelector('.fl-pop') as HTMLElement, host = byRoot.querySelector('.fl-bt-host') as HTMLElement;
     const api: FilterApi = { root:byRoot, close(){ pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); openPops.delete(api) }, refresh(){ paintBy() } };
+    /* ERRORS M760 (A10-01, A4-01..03, A5-02, A6-02, A6-06, A9-01): fixed over the page and kept inside the window, above
+       an added asset's Flow Timeline, as the dialog's lists are (ui/floatPlace.ts); placed again when its rows change */
+    pop.classList.add('fl-float');
+    (api as any).place = () => { if(!pop.hidden) placeFloat(pop, btn) };
     const paintBy = () => {
       const on = byType.length > 0;
       $('flowFilters').classList.toggle('by-type', on);
-      for(const id of ['flBroker', 'flInvestor']) { const b = $(id)?.querySelector('.fl-btn') as HTMLElement | null; if(b) { b.toggleAttribute('disabled', on); b.title = on ? 'Set by "By type"' : '' } }
+      /* A10-07: the reason stands on the filter's box, which takes the hover a disabled button does not */
+      for(const id of ['flBroker', 'flInvestor']) { const r = $(id), b = r?.querySelector('.fl-btn') as HTMLElement | null; if(b) { b.toggleAttribute('disabled', on); b.title = ''; r!.title = on ? 'Set by "By type": clear it to use this filter' : '' } }
       byRoot.classList.toggle('on', on);
       (btn.querySelector('.fl-v') as HTMLElement).textContent = on ? `${byType.length} chosen` : 'Off';
       btn.title = on ? byType.map(entryLabel).join(', ') : 'Brokers by investor type';
     };
     const fill = () => { host.innerHTML = ''; host.appendChild(typedPicker({ value:byType, brokers:allBrokers, nameOf:c => brokerInfo[c]?.name || '', label:'By type',
-      onChange:l => { byType = l; paintBy(); onFilter() } })) };
-    btn.onclick = e => { e.stopPropagation(); if(!pop.hidden) { api.close(); return } closeAll(); fill(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); openPops.add(api); (api as any).place?.(); (pop.querySelector('.btp-add') as HTMLElement | null)?.focus() };
+      onChange:l => { byType = l; paintBy(); onFilter(); requestAnimationFrame(() => (api as any).place()) } })) };
+    btn.onclick = e => { e.stopPropagation(); if(!pop.hidden) { api.close(); return } closeAll(); fill(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); openPops.add(api); (api as any).place(); (pop.querySelector('.btp-add') as HTMLElement | null)?.focus({ preventScroll:true }) };
     pop.addEventListener('click', e => { e.stopPropagation(); const a = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null; if(!a) return;
-      if(a.dataset.act === 'clear') { byType = []; paintBy(); onFilter(); fill() } else { api.close(); btn.focus() } });
-    pop.addEventListener('keydown', e => { if(e.key === 'Escape' && !pop.querySelector('.btp-pop')) { e.stopPropagation(); api.close(); btn.focus() } });
+      if(a.dataset.act === 'clear') { byType = []; paintBy(); onFilter(); fill() } else { api.close(); btn.focus({ preventScroll:true }) } });
+    pop.addEventListener('keydown', e => { if(e.key === 'Escape' && !pop.querySelector('.btp-pop')) { e.stopPropagation(); api.close(); btn.focus({ preventScroll:true }) } });
     (ctx as any).flowByTypeApi = api;
     paintBy();
   }

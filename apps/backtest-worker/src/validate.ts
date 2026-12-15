@@ -47,6 +47,7 @@ import type { Allow } from './access.ts';
 import { D_RIGHT, isD } from './pit/spec.ts';
 import { canonicalJson } from '../../edge-bff/backtest/src/core/hash.ts';
 import { FLOW_BY_ID } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { unknownBroker, unknownBrokerText } from '../../edge-bff/shared/broker-entries.ts';
 import SCREENER_METRICS from '../../edge-bff/screener/src/core/screener-metrics.json' with { type: 'json' };
 import { CANDLE_IDS } from '../../edge-bff/backtest/src/core/candles.ts';
 import type { AllowKind } from './access.ts';
@@ -161,8 +162,12 @@ function flowBrokers(ref: Record<string, unknown>, field: string, brokers: reado
   const params = ref.params && typeof ref.params === 'object' ? ref.params as Record<string, unknown> : {};
   const e = typeof ref.metric === 'string' ? FLOW_BY_ID[ref.metric] : undefined;
   const lists = (k: string) => e ? e.params.some(p => p.key === k && p.kind === 'brokers') : /(^|_)brokers$/.test(k);
-  for (const [k, v] of Object.entries(params)) if (lists(k) && Array.isArray(v))
-    v.forEach((code, j) => { if (typeof code === 'string' && !brokers.some(b => b.code === code)) fail('UNKNOWN_BROKER', `${field}.params.${k}[${j}]`, `${field}.params.${k}[${j}]: ${code} is not a broker of the published broker list.`) });
+  /* ERRORS M757 (A2-01): an entry is read by its broker code (EXEC-FL-UPDATE: "AK:F" is broker AK, a group names none);
+     an entry that is not one of the forms is left to the grammar's check (listProblem: the rule and its examples) */
+  for (const [k, v] of Object.entries(params)) if (lists(k) && Array.isArray(v)) {
+    const miss = unknownBroker(v, c => brokers.some(b => b.code === c));
+    if (miss) fail('UNKNOWN_BROKER', `${field}.params.${k}[${miss.index}]`, unknownBrokerText(`${field}.params.${k}[${miss.index}]`, miss.code) + '.');
+  }
 }
 /** The rights a request's context carries (P5: set by edge-bff from the session; none when absent: fail closed). */
 export type Rights = ReadonlySet<string>;

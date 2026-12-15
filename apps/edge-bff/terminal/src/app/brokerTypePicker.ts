@@ -2,15 +2,16 @@
    EXEC-FL-UPDATE F3 / F4 ("box A"; the user 2026-12-15: UD267 = A "Opsi A alright", the groups "retail heavy atau insti
    heavy bisa toggle D F atau both. kalau ini dipilih maka akan wipe out selected broker. insti dan retail jangan di reveal
    broker listnya"; the mockup EXEC-FL-UPDATE_UD260_mockup.html). A chosen broker list where each broker carries its own
-   investor type (F, D or Both), or a list of groups (Institutional-heavy, Retail-heavy) each with its type:
+   investor type (F, D or F+D), or a list of groups (Institutional-heavy, Retail-heavy) each with its type:
    - one row per broker or group: its code (a group its name, "broker group (list not shown)"), the broker's name, the
-     F / D / Both choice, a × to take it off;
-   - "+ Add broker": a list with a search, the groups first, then the brokers not on the list; a pick starts at Both;
+     F / D / F+D choice (the Terminal pill segment), the legend x to take it off;
+   - "+ Add broker": a list with a search, the groups first, then the brokers not on the list (an exact code first); a pick starts at F+D;
    - a group taken replaces the chosen brokers, and a broker the groups; a line under the list says what was removed.
    The value is a list of shared/broker-entries.ts entries ("AK:F", "@inst:D"). A legacy list (codes only) is shown with each
    broker at the type its Investor type row meant (toTyped), so the numbers stay the same. No formula here.
    ========================================================================== */
 import { GROUPS, GROUP_IDS, PICK_TYPES, TYPE_WORD, entryString, parseList, toTyped, type PickEntry, type PickType } from '../../../shared/broker-entries';
+import { floatAt } from '../ui/floatPlace';
 
 export interface TypedPickerOptions {
   /** the list as saved (typed, legacy codes, or a token) */
@@ -31,7 +32,7 @@ export interface TypedPickerOptions {
 }
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]!));
 const TYPE_TITLE: Record<PickType, string> = { F:'Foreign trades only', D:'Domestic trades only', FD:'Foreign and domestic trades' };
-const TYPE_BTN: Record<PickType, string> = { F:'F', D:'D', FD:'Both' };
+const TYPE_BTN: Record<PickType, string> = TYPE_WORD;   // A10-05: one word for each type everywhere (shared/broker-entries.ts)
 
 /** the entries a value shows: typed as it is; a legacy list at its Investor type row's type; a token or nothing none */
 export function shownEntries(value: unknown, investors: unknown): PickEntry[] {
@@ -46,21 +47,25 @@ export function typedPicker(o: TypedPickerOptions): HTMLElement {
   const full = () => o.max !== undefined && list.length >= o.max;
   function draw(focus?: string) {
     const rows = list.map((e, i) => {
-      const nm = e.group ? 'broker group (list not shown)' : o.nameOf?.(e.code!) || '';
+      const nm = e.group ? 'list not shown' : o.nameOf?.(e.code!) || '';   // A5-03, A9-05: words that fit the row (the name says it is a group)
       return `<div class="btp-row${e.group ? ' grp' : ''}" data-i="${i}"><span class="btp-code">${esc(name(e))}</span><span class="btp-name"${nm ? ` title="${esc(nm)}"` : ''}>${esc(nm)}</span>`
-        + `<span class="btp-seg" role="group" aria-label="${esc(name(e))} investor type">${PICK_TYPES.map(t => `<button type="button" data-i="${i}" data-t="${t}" title="${TYPE_TITLE[t]}" aria-pressed="${e.type === t}"${e.type === t ? ' class="on"' : ''}>${TYPE_BTN[t]}</button>`).join('')}</span>`
-        + `<button type="button" class="btp-x" data-rm="${i}" aria-label="Remove ${esc(name(e))}" title="Remove">×</button></div>`;
+        /* A10-04, A10-08: the dialog's own pill segment (seg-pill) and the Terminal's remove icon (the legend's x) */
+        + `<span class="seg-pill btp-seg" role="group" aria-label="${esc(name(e))} investor type">${PICK_TYPES.map(t => `<button type="button" data-i="${i}" data-t="${t}" data-text="${TYPE_BTN[t]}" title="${TYPE_TITLE[t]}" aria-pressed="${e.type === t}"${e.type === t ? ' class="active"' : ''}>${TYPE_BTN[t]}</button>`).join('')}</span>`
+        + `<button type="button" class="btp-x" data-rm="${i}" aria-label="Remove ${esc(name(e))}" title="Remove">${X_ICON()}</button></div>`;
     }).join('');
     const have = new Set(list.map(e => e.group ? '@' + e.group : e.code)), q = query.trim().toUpperCase();
     const groups = o.groups === false ? [] : GROUP_IDS.filter(g => !have.has('@' + g) && (!q || GROUPS[g].label.toUpperCase().includes(q)));
-    const brokers = o.brokers().filter(b => !have.has(b) && (!q || b.includes(q) || (o.nameOf?.(b) || '').toUpperCase().includes(q)));
-    const pop = !open ? '' : `<div class="btp-pop" role="dialog" aria-label="Add to ${esc(label)}"><input class="btp-q" type="search" placeholder="Search broker code…" aria-label="Search brokers" value="${esc(query)}">`
+    /* A6-01: typed "AN" puts AN first (an exact code, then codes that start with it, then codes and names holding it) */
+    const brokers = o.brokers().filter(b => !have.has(b) && (!q || b.includes(q) || (o.nameOf?.(b) || '').toUpperCase().includes(q)))
+      .map((b, k) => [b, k] as const).sort((x, y) => (q ? rank(x[0], q) - rank(y[0], q) : 0) || x[1] - y[1]).map(x => x[0]);
+    const pop = !open ? '' : `<div class="btp-pop" role="dialog" aria-label="Add to ${esc(label)}"><input class="btp-q" type="search" placeholder="Search code or name" aria-label="Search brokers by code or name" value="${esc(query)}">`
       + `<div class="btp-l">${groups.length ? `<div class="btp-h">Groups</div>${groups.map(g => `<button type="button" class="btp-o grp" data-add="@${g}"><b>${esc(GROUPS[g].label)}</b><span>replaces chosen brokers</span></button>`).join('')}` : ''}`
       + `<div class="btp-h">Brokers</div>${brokers.length ? brokers.map(b => `<button type="button" class="btp-o" data-add="${esc(b)}"><b>${esc(b)}</b><span>${esc(o.nameOf?.(b) || '')}</span></button>`).join('') : `<div class="btp-none">${q ? `No broker matches “${esc(query)}”` : 'No more brokers'}</div>`}</div></div>`;
     host.innerHTML = `${rows}<button type="button" class="btp-add" data-open aria-expanded="${open}"${full() ? ` disabled title="At most ${o.max}"` : ''}>+ Add broker</button>${pop}`
       + (msg ? `<div class="btp-msg" role="status">${esc(msg)}</div>` : '')
-      + `<div class="btp-hint">F = Foreign, D = Domestic, Both = both. A new broker or group starts at Both.</div>`;
-    if (focus) (host.querySelector(focus) as HTMLElement | null)?.focus();
+      + `<div class="btp-hint">F = Foreign, D = Domestic, ${TYPE_WORD.FD} = both. A new broker or group starts at ${TYPE_WORD.FD}.</div>`;
+    if (open) place();
+    if (focus) (host.querySelector(focus) as HTMLElement | null)?.focus({ preventScroll:true });
   }
   host.addEventListener('click', ev => {
     const b = (ev.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || !host.contains(b)) return;
@@ -83,11 +88,25 @@ export function typedPicker(o: TypedPickerOptions): HTMLElement {
   });
   host.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && open) { ev.stopPropagation(); open = false; draw('.btp-add'); return }
-    if (ev.key === 'Enter' && (ev.target as HTMLElement).classList.contains('btp-q')) { ev.preventDefault(); (host.querySelector('.btp-o') as HTMLButtonElement | null)?.click() }
+    if (ev.key === 'Enter' && (ev.target as HTMLElement).classList.contains('btp-q')) { ev.preventDefault();
+      const q = query.trim().toUpperCase(), codes = [...host.querySelectorAll<HTMLButtonElement>('.btp-o:not(.grp)')], grp = [...host.querySelectorAll<HTMLButtonElement>('.btp-o.grp')];
+      const pick = codes.find(b => rank(b.dataset.add!, q) <= 1) ?? grp.find(b => !!q && b.textContent!.toUpperCase().startsWith(q)) ?? codes[0] ?? grp[0];
+      pick?.click() }
   });
+  /* ERRORS M760 (A5-01, A9-04): the "+ Add broker" list is fixed over the page under its button, kept whole inside the
+     window (ui/floatPlace.ts), and follows the button when the window or a box around it scrolls or resizes */
+  function place() { const pop = host.querySelector('.btp-pop') as HTMLElement | null, add = host.querySelector('.btp-add') as HTMLElement | null; if (pop && add) floatAt(pop, add, { align:'left' }) }
+  const follow = (e?: Event) => {
+    if (!host.isConnected) { removeEventListener('resize', follow); removeEventListener('scroll', follow, true); return }
+    if (open && !(e?.target instanceof Node && host.querySelector('.btp-pop')?.contains(e.target))) place() };
+  addEventListener('resize', follow); addEventListener('scroll', follow, true);
   draw();
   return host;
 }
+/** how well a broker code matches the typed text: 0 the code itself, 1 a code that starts with it, 2 the rest */
+const rank = (code: string, q: string) => !q ? 2 : code === q ? 0 : code.startsWith(q) ? 1 : 2;
+/** the Terminal's remove icon (the legend's, index.html #volX), the text x where the page has none (tests) */
+const X_ICON = () => (typeof document !== 'undefined' && document.getElementById('volX')?.innerHTML) || '×';
 /** the words of a list on a legend or a summary: "AK F, BK D", "Institutional-heavy D"; at most `n` named, then "+k" */
 export function typedSummary(value: unknown, investors: unknown, n = 3): string {
   const l = shownEntries(value, investors).map(e => `${e.group ? GROUPS[e.group].label : e.code} ${TYPE_WORD[e.type ?? 'FD']}`);

@@ -776,24 +776,25 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
     const mid = q => q.top + q.height / 2;
     return { name:r.querySelector(':scope > span').textContent, words:[...r.querySelectorAll('.idlg-seg button')].map(b => b.textContent), on:r.querySelector('.idlg-seg button.active')?.textContent,
       dy:+(mid(l) - mid(s)).toFixed(1), under:bx ? +(bx.top - s.bottom).toFixed(1) : null, right:bx ? +(s.right - bx.right).toFixed(1) : null,
-      rows:[...r.querySelectorAll('.btp-row')].map(x => x.querySelector('.btp-code').textContent + ' ' + x.querySelector('.btp-seg .on')?.textContent),
-      oneLine:[...r.querySelectorAll('.btp-row')].every(x => x.getBoundingClientRect().height <= 36),
+      rows:[...r.querySelectorAll('.btp-row')].map(x => x.querySelector('.btp-code').textContent + ' ' + x.querySelector('.btp-seg .active')?.textContent),
+      oneLine:[...r.querySelectorAll('.btp-row')].every(x => x.getBoundingClientRect().height <= (matchMedia('(pointer: coarse)').matches ? 46 : 36)),   // A6-03: a finger's 44 px on a touch screen
       investorRow:[...document.querySelectorAll('.idlg .idlg-row')].some(x => /^Investor type/.test(x.textContent || '') && x.offsetParent !== null),
       scopeSelect:!!document.querySelector('.idlg select[data-key="scope"]') } });
   check(`B7 Brokers row (${nm}): one row named Brokers, Top N | Selected with Selected on, the name on the pill's line, box A under it to the pill's right edge, a row per broker with its type, no Investor type row`,
     U.row.name === 'Brokers' && U.row.words.join('|') === 'Top N|Selected' && U.row.on === 'Selected' && Math.abs(U.row.dy) <= 1 && U.row.under > 0 && Math.abs(U.row.right) <= 1
-    && U.row.rows.map(x => x.split(' ')[0]).join() === 'AK,CC,HP,NI,OD' && U.row.rows.every(x => / (F|D|Both)$/.test(x)) && U.row.oneLine && !U.row.investorRow && !U.row.scopeSelect, U.row);
+    && U.row.rows.map(x => x.split(' ')[0]).join() === 'AK,CC,HP,NI,OD' && U.row.rows.every(x => / (F|D|F\+D)$/.test(x)) && U.row.oneLine && !U.row.investorRow && !U.row.scopeSelect, U.row);
   U.row.ink = await inkIn(p, await p.locator('.idlg-seg button.active').boundingBox());
   /* UD271 A (the user 2026-12-15, "both A"): the text's middle within 1 px of the pill's (|above - below| <= 2), as the
      Price | Return pill: Inter's ink lands 0.5-0.85 px apart with the pill's place on a 2x or 3x screen (9.7 / 8.3 at 3x
      after box A was added under it, 9 / 9 before; the pill, its size and its font unchanged) */
   check(`B7 pill text centred (${nm})`, !!U.row.ink && Math.abs(U.row.ink.above - U.row.ink.below) <= 2, U.row.ink);
   await p.click('.idlg-brk .btp-add'); await p.waitForTimeout(300);
-  U.list = await p.evaluate(() => { const pop = document.querySelector('.idlg .btp-pop'); if (!pop) return null; pop.scrollIntoView({ block:'nearest' }); const r = pop.getBoundingClientRect(), d = document.querySelector('.idlg').getBoundingClientRect(), lr = pop.querySelector('.btp-l').getBoundingClientRect();
-    return { inside:r.left >= d.left && r.right <= d.right, groups:[...pop.querySelectorAll('.btp-o.grp b')].map(b => b.textContent),
+  /* ERRORS M760 (A5-01, A9-04): the list floats over the page, whole inside the window without scrolling the dialog */
+  U.list = await p.evaluate(() => { const pop = document.querySelector('.idlg .btp-pop'); if (!pop) return null; const r = pop.getBoundingClientRect(), lr = pop.querySelector('.btp-l').getBoundingClientRect();
+    return { inside:r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, top:Math.round(r.top), bottom:Math.round(r.bottom), groups:[...pop.querySelectorAll('.btp-o.grp b')].map(b => b.textContent),
       rows:[...pop.querySelectorAll('.btp-o')].filter(o => { const q = o.getBoundingClientRect(); return q.top >= lr.top - 1 && q.bottom <= lr.bottom + 1 }).length, focus:document.activeElement?.classList.contains('btp-q') } });
   await p.screenshot({ path:`${SP}/look11_ud1207_brokers_${nm}.png` });
-  check(`B7 box A list (${nm}): inside the dialog, the two groups first, at least 8 rows seen, the focus in its search`,
+  check(`B7 box A list (${nm}): whole inside the window, the two groups first, at least 8 rows seen, the focus in its search`,
     !!U.list && U.list.inside && U.list.groups.join() === 'Institutional-heavy,Retail-heavy' && U.list.rows >= 8 && U.list.focus, U.list);
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   U.esc = await p.evaluate(() => ({ list:!!document.querySelector('.idlg .btp-pop'), dialog:!document.querySelector('.idlg-back').hidden, focus:document.activeElement === document.querySelector('.idlg-brk .btp-add') }));

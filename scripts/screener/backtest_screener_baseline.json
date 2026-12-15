@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "00516bf2557c1fccb70f6f414eba347830cac70f",
-  "recorded_on": "128f0b3c9998c76a8098fe66202357722bc39f33",
+  "base_commit": "1d895b55a4f36a9323bc132ce1bf250d675be856",
+  "recorded_on": "1920c1a4308ef2822509902295777ae577097253",
   "recorded_at": "2026-12-15",
-  "engine_version": "a55d627c37da6bdd",
-  "base_engine_version": "5703dc5801925271",
+  "engine_version": "66718cf389a72494",
+  "base_engine_version": "a55d627c37da6bdd",
   "registry_version": "1ad987acb792159a",
   "base_registry_version": "1ad987acb792159a",
-  "screener_tree": "87ab414fbd17427b1da1b83d717003ec0531c70f5b0281f10626db4219440c1e",
+  "screener_tree": "626c872e84bad5c0a98ea0e56108c98d051fdfd9115c9f2660f88408706a55a1",
   "screener_files": 25,
   "exec": {
     "section": "EXEC-FL-UPDATE",
-    "decision": "Go eksekusi",
+    "decision": "Setiap temuan kamu validasi ulang dan kamu akan memperbaikinya",
     "date": "2026-12-15"
   },
-  "note": "typed broker lists (AK:F, @inst:D) in the Flow parameter check (flowmetrics.ts, shared/broker-entries.ts listProblem) and the registry's typed mark; the Screener registry rebuilt after calc/flow.ts imports the shared module"
+  "note": "check round agents_20261215-flupdate-r1: A2-02 a broker outside the published list refused when the binding has the list (FlowBindContext.brokers, unknownBroker), A2-03 a typed list given as a string gets the list rule (ERRORS M757)"
 }
