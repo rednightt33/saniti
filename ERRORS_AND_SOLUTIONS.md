@@ -8980,6 +8980,18 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M729 — CI red on main `b65aada9` (job screener-worker): two SCREENER_ONBOARDING.md line pointers did not follow the Screener page edits of the re-check round (found 2026-12-15 reading the CI of the push; fixed in `@PTR@`, on main without a deployment: no service watches the document; tested by its author only)
+
+- **Symptom:** `tests/onboarding_pointers.test.ts` (run by the screener-worker job): `results.ts:193` `resNote` (now 196) and
+  `universe-ui.ts:71` `listSec` (now 72). The deployments of `b65aada9` were not affected (a document only).
+- **Root cause (verified):** the pointer test lives in the screener-worker suite; after the last Screener page edits
+  (`737d3fb9`: `refuse.ts`, the bulk reasons) only the page's own suites were run before the push, not the worker's.
+- **General class:** M715's (a document's pointers into files another suite owns); the check that would run the guards
+  a diff touches before a push is the open question UD227.
+- **Fix:** the two pointers; the worker's pointer test passes (2 of 2).
+- **Lesson:** after editing any file SCREENER_ONBOARDING.md points into, run `tests/onboarding_pointers.test.ts` before
+  the push, whichever app the file belongs to.
+
 ### M728 — The Screener's main smoke (`tests/smoke/smoke.mjs`) fails 11 of its steps on the branch and on its base alike, and no workflow runs it (found 2026-12-15 by the main agent while testing the EXEC-MCAP check round fixes; OPEN; PLAN.md item)
 
 - **Symptom:** `node tests/smoke/smoke.mjs` (apps/edge-bff/screener, smoke build) reports 12 failed steps on `cd422f96`
