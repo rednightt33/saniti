@@ -27730,7 +27730,9 @@
    ],
    "title": "AI onboarding of market cap and free float (M5-5): catalog rows, prompt sentence, router scope",
    "finding": "What a checker must check (the user 2026-12-15: \"jalankan both\"; MC24 answers): the EDGE AI finds and reads Price_Stock_Indonesia_IDX market_cap, market_cap_source, free_float_pct and free_float_source (units IDR and percent), answers \"10 saham market cap terbesar\" from the table with values equal to SQL on that date, sums market cap across stocks only as a total, never sums free float, says that history before 2026-12-14 uses a share count from its period end when it uses history, does not go to the web for a stored market cap, and routes a market cap question to a data route (router benchmark hard criteria).",
-   "fix_commits": [],
+   "fix_commits": [
+    "7a6d4c79"
+   ],
    "fix_note": "database/migrations/20261215_003_ai_onboard_market_cap.sql (applied on dev); apps/market-ai-orc/app/orchestrator.py IN_CATALOG_SENTENCE, conversation_router.py WAREHOUSE_SCOPE; prompts/history/v022; AI_ROUTER.md. The orc code is not deployed.",
    "author_test": "migration DRYRUN and APPLY probes; measure_indexes PASS; l2_tools PASS; governor_check PASS; orc suite 1,818 passed. Router benchmark and L3 not run: the OpenRouter key expired (M753).",
    "recheck_action": "After the key is renewed and orc deployed: the router benchmark --ask-back hard criteria, then L3 questions on the beta (top market caps on a date, total market cap of a group, free float of a stock, a historical market cap screen), answers compared with SQL.",
