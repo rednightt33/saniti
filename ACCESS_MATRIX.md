@@ -18,7 +18,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Modul | Tidak login | Login Free | Paid | Admin |
 |---|---|---|---|---|
 | Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
-| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Data diperbarui per jam ("Data update per jam saja for now"; artinya ditanyakan: SY1b) | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker (jumlah chart: 4 seperti layar beta, bacaan agen, SY2b) | semua yang rilis |
+| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja.") | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker (jumlah chart: 4 seperti layar beta, bacaan agen, SY2b) | semua yang rilis |
 | Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
 | Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
@@ -33,7 +33,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
 (Free); keadaan hover tetap aktif. Terminal "tahap berikutnya" dibangun tetapi mati sampai user memberi go ("Sampai saya
-kasih go nanti"). Pertanyaan yang masih terbuka pada tabel ini: SY1b dan SY2b (`EXEC.md`, EXEC-SYNC-15DES).
+kasih go nanti"). Pertanyaan yang masih terbuka pada tabel ini: SY2b (`EXEC.md`, EXEC-SYNC-15DES).
 
 ## 2. Hak sekarang, menurut kode di commit ini
 
@@ -125,7 +125,7 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Modul | Sekarang | Dituju | Ditutup oleh |
 |---|---|---|---|
 | Terminal, Free | harga penutupan BBCA, satu chart, D/W/M | ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | EXEC-SYNC-15DES langkah 3 dan 4 (harga live tahap 2, multi-chart langkah 1.6) |
-| Terminal, tidak login | harga penutupan BBCA, diperbarui sesudah penutupan | data diperbarui per jam (artinya: SY1b) | SY1b, langkah 3 dan 4 |
+| Terminal, tidak login | harga penutupan BBCA, diperbarui sesudah penutupan | candle hari ini diperbarui per jam, berjeda di atas 10 menit (user: "Ok A saja.") | langkah 4 (mekanisme per jam, baru) |
 | Terminal, Paid | tanpa harga live dan multi-chart (keduanya tahap lab) | harga live dan multi-chart di semua ticker (user: "Y") | langkah 3 dan 4, SY2b |
 | Terminal, klik di luar hak | tidak ada satu aturan bersama; perilaku per kontrol belum diukur di browser | setiap klik di luar hak membuka halaman login atau paywall | langkah 3 (diukur dulu, lalu satu penjaga klik bersama) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | langkah 3 (sakelar mati) |

@@ -22910,7 +22910,7 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 | Modul | Tidak login | Login Free | Paid | Admin |
 |---|---|---|---|---|
 | Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
-| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Data diperbarui per jam ("Data update per jam saja for now"; artinya ditanyakan: SY1b) | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker (jumlah chart: 4 seperti layar beta, bacaan agen, SY2b) | semua yang rilis |
+| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja.") | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker (jumlah chart: 4 seperti layar beta, bacaan agen, SY2b) | semua yang rilis |
 | Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
 | Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
@@ -22959,8 +22959,8 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 
 | Id | Pertanyaan | Menahan | Dibutuhkan |
 |---|---|---|---|
-| SY1b | "Data update per jam" untuk pengunjung tanpa login: apa yang diperbarui per jam (harga BBCA hari ini di chart harian, atau juga timeframe intraday dan multi-chart)? Hari ini data intraday di database hanya diperbarui sekali sehari sesudah penutupan (idx-intraday-cron 17:30 WIB) dan harga live datang dari aliran pilot; pembaruan per jam adalah mekanisme baru. Aturan BEI (D-3): data berjeda sampai 10 menit dihitung real-time dan hanya untuk pengguna login, jadi angka per jam untuk pengunjung harus berjeda lebih dari 10 menit | langkah 3 dan 4 untuk pengunjung | sebelum langkah 3 |
 | SY2b | Chart paling banyak per paket: dibaca 4 untuk Free dan Paid (layar beta "Up to 4 charts"); user belum menyebut angkanya | nilai `terminal.charts_max` | sebelum migrasi paket langkah 3 |
 
-Terjawab 2026-12-15: SY1 (sebagian, lihat SY1b), SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap
+Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
+aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap
 berstatus diuji pembuatnya saja), SY4 (hilang sepenuhnya).
