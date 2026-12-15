@@ -25933,42 +25933,50 @@
    "key": "agents_20261215-alpha/A3-03",
    "finding_id": "A3-03",
    "title": "Screener: daily test over an intraday frame cut at its depth, no remark",
-   "errors": [],
+   "errors": [
+    "M730"
+   ],
    "finding": "rc1215 A3-03: (low-medium) a daily screen that reads an intraday frame through an indicator is cut at the frame's 1,500 bars without a remark (streak 60: 8 stocks with tf1 daily, 0 with 1h over a 40-session frame); design decision for the user.",
-   "fix_note": "",
-   "author_test": "",
-   "recheck_action": "Decided by the user (UD260).",
+   "fix_note": "series path returns windowStart (run.ts mtfWindowStart); condition.ts cellOf marks a lookback before the later start; window tests carry an inner session's start",
+   "author_test": "screener-worker tests/mtf_indicator.test.ts (window of 60 over a frame of 40, one value, daily, uncut frame; fails without the fix)",
+   "recheck_action": "Run a daily screen whose I67 reads 1h or 5m on a cut frame with a window test longer than the frame, and the same with daily only and with an uncut frame; look for other series that read data starting later than their input (any formula whose parameters name a timeframe).",
    "run": "agents_20261215-alpha",
-   "open_row": "EXEC.md pending decisions UD260",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "from": "scan",
-   "runs_on": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
-   "fix_commits": [],
+   "fix_commits": [
+    "96f79181"
+   ],
    "evidence": "ERRORS -; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A4-02-class",
    "finding_id": "A4-02-class",
    "title": "Released indicators: fractional flat residue and Pine tolerance",
-   "errors": [],
+   "errors": [
+    "M729"
+   ],
    "finding": "rc1215 A4-02-class: (scan by the main agent from A4-02) released indicators read rounding residue on a flat fractional price: CCI -66.67, MACD/PPO/AO +-1e-13, %B and Band Width, Alpha Extract bull/bear events; and the Pine float tolerance (A2-01/02) was not checked in the released Pine ports.",
-   "fix_note": "",
-   "author_test": "",
-   "recheck_action": "Decided by the user (UD261).",
+   "fix_note": "calc/indicators.ts: a flat window gives the exact average and a deviation of 0 (sma, ewm seed, wma, stdev, kSma, kEma, kWma, kStd, CCI); PINE_EPS helpers moved to calc and every float comparison of I54-I60 goes through them",
+   "author_test": "terminal tests/calc/pine_epsilon.test.ts (every formula on flat 1000.47, 4.2, 333.33, 77.7 against flat 1500; I54-I60 digests equal TradingView on synthetic bars, integer and /3; fail on the old formulas); parity 531/531",
+   "recheck_action": "Compute every released formula on a flat price with decimals and after a long suspension; compare the Pine ports with TradingView on bars that start flat and move (the synthetic bars of pine_epsilon.test.ts or a suspended IDX stock); check that a non-flat window keeps TA-Lib's and Feature 04's values.",
    "run": "agents_20261215-alpha",
-   "open_row": "EXEC.md pending decisions UD261",
+   "open_row": "EXEC.md pending decisions UD263 (the lab ports I61-I67, before they leave the lab)",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "from": "scan",
-   "runs_on": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
-   "fix_commits": [],
+   "fix_commits": [
+    "96f79181"
+   ],
    "evidence": "ERRORS -; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
@@ -25979,20 +25987,122 @@
     "M725"
    ],
    "finding": "rc1215 A5-04-open: (open part of A5-04) SCREENER_ONBOARDING lines 410-411 cite refresh.ts code that was different already at 22d6290e^; the general fix (a symbol on every pointer) is a choice.",
-   "fix_note": "",
-   "author_test": "",
-   "recheck_action": "Decided by the user (UD262).",
+   "fix_note": "a symbol beside each of the 109 pointers that had none, read with the code (moved where they cited other code); lines 410-411 cite the caps and the grant",
+   "author_test": "screener-worker tests/onboarding_pointers.test.ts 2/2; every pointer now has a symbol",
+   "recheck_action": "Read a sample of the guide's pointers against the code they describe (not only the symbol); check that no pointer is left without a symbol.",
    "run": "agents_20261215-alpha",
-   "open_row": "EXEC.md pending decisions UD262",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "from": "scan",
-   "runs_on": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
-   "fix_commits": [],
+   "fix_commits": [
+    "96f79181"
+   ],
    "evidence": "ERRORS M725; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+  },
+  {
+   "key": "errors/M726",
+   "finding_id": "",
+   "title": "Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine",
+   "errors": [
+    "M726"
+   ],
+   "finding": "ERRORS M726: on the synthetic bars TradingView has 285 KAMA values, the port 380; the script's second math.sum (the denominator, inside the ternary) is fed only on the runs where the condition holds.",
+   "fix_note": "calc/indicators.ts alpha_kama: the denominator values kept apart (`called`), read once when equal to the condition's",
+   "author_test": "pine_epsilon.test.ts KAMA digests equal TradingView (integer and /3); alpha_kama.test.ts oracle; settle.test.ts",
+   "recheck_action": "Run the user's KAMA script on TradingView against the port on bars that start flat and move, and on a real stock from its first bar; look for other Pine ports with a history function inside a branch.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-SMI-MTF",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
+   "fix_commits": [
+    "96f79181"
+   ],
+   "evidence": "ERRORS M726; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
+  },
+  {
+   "key": "errors/M727",
+   "finding_id": "",
+   "title": "Shared EMA/RMA step: prev + a(v - prev), as TradingView and TA-Lib",
+   "errors": [
+    "M727"
+   ],
+   "finding": "ERRORS M727: ewm stepped a*v + (1-a)*prev; on the synthetic bars Alpha Divergence found 1 BULL DIV where TradingView finds 2.",
+   "fix_note": "calc/indicators.ts ewm: prev = prev + a * (v - prev)",
+   "author_test": "pine_epsilon.test.ts (Alpha Divergence and Alpha Extract digests); parity 531/531; I64/I66/I67 TradingView digests hold",
+   "recheck_action": "Compare EMA-based released formulas with TradingView on a stock with a long suspension; check parity with Feature 04 and TA-Lib.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-SMI-MTF",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
+   "fix_commits": [
+    "96f79181"
+   ],
+   "evidence": "ERRORS M727; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
+  },
+  {
+   "key": "errors/M728",
+   "finding_id": "",
+   "title": "Alpha Extract (I59): median warm-up with na last, lazy or of the crossovers",
+   "errors": [
+    "M728"
+   ],
+   "finding": "ERRORS M728: TradingView's BDO starts one bar earlier (1,441 against 1,440 on the synthetic bars) and counts 13 BULL, 14 BEAR against 8, 8.",
+   "fix_note": "calc/indicators.ts alpha_extract: median of the window sorted with na last; the second crossover runs only where the first did not cross",
+   "author_test": "pine_epsilon.test.ts digests; alpha_extract.test.ts oracle",
+   "recheck_action": "Run the user's Alpha Extract script on TradingView against the port on synthetic and real bars (BULL/BEAR dates); look for other Pine v6 ports with a history function behind and/or.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-SMI-MTF",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
+   "fix_commits": [
+    "96f79181"
+   ],
+   "evidence": "ERRORS M728; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
+  },
+  {
+   "key": "errors/M731",
+   "finding_id": "",
+   "title": "I67: SMI window by monotonic deques (UD259 B)",
+   "errors": [
+    "M731"
+   ],
+   "finding": "ERRORS M714/UD259: the registry check in CI took 735-1,261 s of 1,500; I67 k_length was O(N·n).",
+   "fix_note": "lab/index.ts windowHighLow (deques); screener-overlay.json cost_reviews I67.k_length O(N·n) -> O(N) with the user's words",
+   "author_test": "alpha_smi_mtf.test.ts (deque equals the scan, gaps included); registry rebuilt",
+   "recheck_action": "Compare windowHighLow with a direct scan on series with gaps and ties; read the CI time of the registry check on the next push.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-SMI-MTF",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
+   "fix_commits": [
+    "96f79181"
+   ],
+   "evidence": "ERRORS M731; screener-overlay.json cost_reviews"
   }
  ]
 }
