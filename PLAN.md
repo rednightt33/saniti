@@ -28,6 +28,15 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
+## SCREENER-SMOKE-CI — the Screener's main smoke up to date and in CI (ERRORS M728; found 2026-12-15)
+
+- What: `apps/edge-bff/screener/tests/smoke/smoke.mjs` fails 11 functional steps on the branch and on `51ae001c`
+  alike; no workflow runs it, so its expectations drifted from the page.
+- To do: read each failed step against the page (a page defect is fixed, an outdated expectation updated with the
+  decision it follows), then run the smoke in a workflow (as `backtest-page-smoke.yml` runs `c_p1s_plan_refused_cache.mjs`).
+- Owner: the agent of the next Screener page change; trigger: that change, or the user's go. Asked with the EXEC-MCAP
+  check round report (MC23's neighbour: suites no workflow runs).
+
 ## SECTOR-WINDOWS-390 — Sector windows: whole rows at 390 px (ERRORS M727; found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/E-02`)
 
 - What: at 390x844 the pair list of the Pair matrix window (`pmM`, `.xv-lb`) cuts its last visible row by 4 px

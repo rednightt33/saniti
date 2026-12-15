@@ -8980,6 +8980,19 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M728 — The Screener's main smoke (`tests/smoke/smoke.mjs`) fails 11 of its steps on the branch and on its base alike, and no workflow runs it (found 2026-12-15 by the main agent while testing the EXEC-MCAP check round fixes; OPEN; PLAN.md item)
+
+- **Symptom:** `node tests/smoke/smoke.mjs` (apps/edge-bff/screener, smoke build) reports 12 failed steps on `cd422f96`
+  and the same 11 functional ones plus a timing one on `51ae001c`, the commit before the check round's fixes
+  (`verification/mcap/check_20261215/main/screener_smoke_head.log`, `screener_smoke_base_51ae001c.log`): the boot's data
+  line, the preset gate, the match line, Add a condition (two steps), Patterns, Customize, Flow P5c, the P4 chips, the
+  CSV names (two steps); the long-task step names a different step each run (65-114 ms over its 50 ms limit).
+- **Root cause (suspected, not checked step by step):** the smoke's expectations were not kept with the page's later
+  changes, because no workflow runs it (`backtest-page-smoke.yml` runs only `c_p1s_plan_refused_cache.mjs`); the class
+  of M678 and M726 for a browser smoke. Not caused by the check round: the base fails the same steps.
+- **Status:** OPEN; PLAN.md "SCREENER-SMOKE-CI" holds it (each step brought up to date or its expectation retired with a
+  reason, then the smoke in a workflow).
+
 ### M727 — Sector Pair matrix window at 390 px: the pair list's last visible row is cut by 4 px (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/E-02`; OPEN, not caused by EXEC-MCAP: the same on the traded-value basis; PLAN.md item)
 
 - **Symptom:** at 390x844 the left list of the Pair matrix window (`.xv-lb`, `pmM`) scrolls (client 330 px, scroll
