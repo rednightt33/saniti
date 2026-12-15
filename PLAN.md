@@ -1763,3 +1763,27 @@ title"; juga Momentum horizon vs horizon di Overview). v2 dikirim, menunggu konf
 Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon, Market map —
 `EDGE_mockup_sector_overview_windows.html` (dikirim 2026-12-13). Terbuka: data publisher Sector
 untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.
+
+## LIVE-SYNC-ACCESS — sinkronisasi `live` dengan `main`, hak akses per jenis pengguna, notifikasi registrasi (dicatat 2026-12-15; belum dieksekusi)
+
+Keadaan yang diperiksa 2026-12-15: `live` di `37ef9a05` (6 Des), beta menjalankan `3fae4d05`; 720 commit selisih, maju lurus
+(`scripts/live_diff.py --sites`). CI `3fae4d05` merah pada satu tes (`apps/edge-bff/terminal/tests/data/life.test.ts`: status
+`--mc-w` tidak ada di daftar tes; run 49535012198), sehingga `LIVE_PROMOTION.md` prinsip 2 belum terpenuhi. Halaman live masih
+cara muat lama (skrip `no-store` tanpa nama ber-hash; reload `/terminal` sebagai pengunjung 27 permintaan, 205 KB).
+
+Kata user 2026-12-15 (persetujuan merencanakan; setiap deploy tetap dengan konfirmasi sendiri, AGENTS.md "Deploys"):
+- Cara muat baru (ERRORS M651, M653) ke live: "Ok apply juga perbaikan ini ke live" (ikut saat `live` dipindah).
+- Uji beban 10.000 pengguna: "Sesudah" (sesudah sinkronisasi).
+- Notifikasi registrasi (sekarang tidak ada: `apps/edge-bff/app/auth_flows.py` tidak mengirim apa pun ke admin): "Kirimkan
+  juga ke email saya juga, kita sudah pakai service resend, utilize itu saja" (Telegram dan email lewat Resend).
+- Hak akses: user menyusun tabel per modul dengan kolom Tidak login, Login Free, Paid, Admin, yang menggantikan keadaan
+  sekarang; agen menyebut setiap pertentangan dengan keadaan sekarang. Baris pertama dari user: "Homepage | Bisa add tab dan
+  klik overview (kotak merah) | Same as tidak login | Semua yang ada di SS".
+
+Terbuka (ditanyakan ke user 2026-12-15 dengan konteks):
+- Q1: go memperbaiki tes merah di branch sesi sebelum promosi.
+- Q2: notifikasi registrasi per pendaftaran atau ringkasan harian; alamat email penerima.
+- Q3: isi tabel hak akses per modul (keadaan sekarang dikirim sebagai dasar) dan tiga pertentangan baris Homepage: halaman
+  tab workspace hanya dinyalakan di beta (`auth_flows.py` `WORKSPACE_TABS_SITES`); Leaderboard dan Monitor hanya beta
+  (`principal.py` `BETA_ONLY_PAGES`, user 2026-12-07) dan Broker P&L belum dipegang paket mana pun (UD123, UD204); arti
+  "klik overview" bagi pengunjung dibanding contoh enam halaman yang sekarang terbuka.
