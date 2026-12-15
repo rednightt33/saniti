@@ -90,7 +90,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Mesin chart pattern: keluarga konsolidasi (triangle, rectangle, wedge) dan angka baru sidik jari flag | `feature/chart-patterns-consolidation` | The consolidation family (consolidation.ts) and the flag fingerprint's round-1 figures | `4f93acf6`, `a58064b5` | branch |
 | Mesin chart pattern: Cup and Handle dan Inverted Cup and Handle | `feature/chart-patterns-cup` | Cup and Handle and its inverse (cup.ts) | `6de30593` | branch |
 | Mesin chart pattern: flag ketat, modul tiang bersama, sidik jari kecuraman dan ADX 7 | `feature/chart-patterns-tight-flag` | The tight flag (tightflag.ts), the shared pole (pole.ts) and the pole figures | `667de939`, `2eac9518`, `1a78012d`, `18febbfe`, `8e20ef53`, `dff32cf4`, `0497791b` | branch |
-| Mesin chart pattern: keluarga base (RBR, DBD, DBR, RBD) | `feature/chart-patterns-base` | The base family (base.ts) | `621c7034`, `c27398cf` | branch |
+| Mesin chart pattern: keluarga base (RBR, DBD, DBR, RBD) | `feature/chart-patterns-base` | The base family (base.ts) | `621c7034`, `c27398cf`, `02119bb3` | branch |
 
 ## Menunggu uji ulang: 593 item
 

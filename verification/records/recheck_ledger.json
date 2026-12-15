@@ -25636,7 +25636,8 @@
    "errors": [],
    "fix_commits": [
     "621c7034",
-    "c27398cf"
+    "c27398cf",
+    "02119bb3"
    ],
    "fix_note": "apps/edge-bff/chartpatterns/src/base.ts, core.ts, config.ts, types.ts, engine.ts, index.ts; tests/base.test.ts",
    "runs_on": "branch",
