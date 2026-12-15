@@ -12,12 +12,12 @@ engine that changes every round must not move the version of the live Backtest a
 | `src/flag.ts` | Bullish Flag, Bearish Flag |
 | `src/tightflag.ts` | Bullish / Bearish Tight Flag: a pole and one pullback, the breakout line fitted to the pullback's highs |
 | `src/pole.ts` | the pole shared by the flags: the search for its start and its fingerprint (steepness, straightness, ADX 7 and 14, the consolidation against it) |
-| `src/base.ts` | Rally-Base-Rally, Drop-Base-Drop, Drop-Base-Rally, Rally-Base-Drop: a leg (a pole), a sideways base, a breakout that goes on or undoes the leg |
+| `src/base.ts` | Rally-Base-Rally, Drop-Base-Drop, Drop-Base-Rally, Rally-Base-Drop: a leg (a pole), a sideways base, a breakout that goes on or undoes the leg; a continuation base that touches one level twice may be longer and deeper (`base.touch`) |
 | `src/poles.ts` | `scanPoles`: the pole as an event of its own |
 | `src/wave.ts` | Continuation wave (up, down): a pole, a correction of any shape that holds above the pole's start, a close beyond the pole's end; `flags.inside` names the patterns confirmed in the correction |
 | `src/reversal.ts` | Double Bottom / Top, Triple Bottom / Top, Inverse Head and Shoulders / Head and Shoulders |
 | `src/consolidation.ts` | Triangle (ascending, descending, symmetrical), Rectangle, Falling Wedge, Rising Wedge: two lines through swing points, five-point and four-point forms; a shape that breaks either way has an `_up` and a `_down` type |
-| `src/cup.ts` | Cup and Handle, Inverted Cup and Handle: two lips at one level, the lowest low between them, a handle |
+| `src/cup.ts` | Cup and Handle, Inverted Cup and Handle: two lips at one level, the lowest low between them, a handle; a handle of at least 6 bars and 10% of the cup names a Cup and Handle, a shorter one a Cup Breakout; one signal per bottom and name |
 | `src/pivots.ts` | fixed local extrema (known `scale` bars later; the earliest of equal extremes) and the alternating swing view |
 | `src/features.ts` | the indicator series and helpers a fingerprint reads |
 | `src/config.ts` | the detection profile: every threshold, validated, hashed. `FLAG_V0` (first guess), `FLAG_V0_LOOSE` (the pilot's wide net), both for every family; `FLAG_V1_CANDIDATE` (round 1's proposal for the flag, not adopted) |

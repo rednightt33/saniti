@@ -55,6 +55,10 @@ export interface CupConfig {
   minPriorAdvance: number; trendLookback: number;
   /** the handle gives back minHandleDepth to maxHandleDepth of the depth and lasts at most maxHandleRatio of the cup */
   minHandleDepth: number; maxHandleDepth: number; maxHandleRatio: number;
+  /** a handle of at least namedHandleBars bars and namedHandleRatio of the cup's bars names a Cup and Handle; a shorter
+      one a Cup Breakout (the user's gallery C1, 2026-12-15: 9 of 9 accepted cups have it, 10 of 11 "hanya tembus
+      resistance" do not; in sample) */
+  namedHandleBars: number; namedHandleRatio: number;
 }
 /** The tight flag's own rules (tightflag.ts); its pole and its limits on depth and length are the flag's. */
 export interface TightFlagConfig {
@@ -72,6 +76,13 @@ export interface BaseConfig {
   /** a base goes sideways: the net move of its closes (from the leg's end) is at most this share of their path (a
       straight run away from the leg's end, a V, is no base) */
   maxBaseEff: number;
+  /** a continuation base that TOUCHES one level (the user 2026-12-15: "triple top/bottom double top/ bottom malah itu
+      bisa dijadikan kriteria base (apabila sblmnya ada pole)"; gallery T1: 22 of 24 accepted, the two refused are the
+      longest against their leg, 4 and 5.7 legs): with at least minTouches touches of its top or of its bottom (a bar
+      that is the extreme of two bars either side, within tolAtr ATR of the base's extreme, minGap bars after the touch
+      before) the base may last maxBaseBars (the breakout by that bar after the leg's end) and maxBaseToLeg legs and go maxDepth of the leg deep (accepted up to 45
+      bars, 3.2 legs and 0.57; longer was not shown) */
+  touch: { minTouches: number; tolAtr: number; minGap: number; maxBaseBars: number; maxBaseToLeg: number; maxDepth: number };
 }
 export interface FlagConfig {
   profile: string;
@@ -136,15 +147,16 @@ export const REVERSAL_V0_LOOSE: ReversalConfig = {
 };
 export const CONSOLIDATION_V0: ConsolidationConfig = { minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.25, minAnchorSpan: 0.4, minApexProgress: 0.5, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4 };
 export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, minApexProgress: 0.35, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3 };
-export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.6, minPriorAdvance: 0.5, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.5, maxHandleRatio: 0.5 };
+export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.6, minPriorAdvance: 0.5, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.5, maxHandleRatio: 0.5, namedHandleBars: 6, namedHandleRatio: 0.1 };
 export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.2, minFill: 0.5, minPriorAdvance: 0.3, minHandleDepth: 0.05, maxHandleDepth: 0.6, maxHandleRatio: 0.6 };
 export const TIGHT_V0: TightFlagConfig = { minPullbackBars: 3, minRollback: 0.15, minAnchorSpan: 0.4 };
 export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback: 0.1, minAnchorSpan: 0.3 };
 /* the base as the user judged it on 24 pictures (2026-12-15): every base he accepted has at least 11 bars (11 to 28;
    0.44 to 2.2 times the leg's bars), most he refused are shorter; the base's height did not decide (one accepted base
    is 0.55 of the leg high). In sample: 5 of 5 accepted kept, 16 of 19 others dropped */
-export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 30, maxBaseToLeg: 2.5, maxDepth: 0.5, maxBaseEff: 0.6 };
-export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 30, maxBaseToLeg: 3, maxDepth: 0.62, maxBaseEff: 0.8 };
+const TOUCH_V0 = { minTouches: 2, tolAtr: 0.5, minGap: 5, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.6 };
+export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 30, maxBaseToLeg: 2.5, maxDepth: 0.5, maxBaseEff: 0.6, touch: TOUCH_V0 };
+export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 30, maxBaseToLeg: 3, maxDepth: 0.62, maxBaseEff: 0.8, touch: { ...TOUCH_V0, maxDepth: 0.62 } };
 export const FLAG_V0: FlagConfig = {
   profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60 }, scales: [2, 3, 5, 8], atrLength: 14,
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,

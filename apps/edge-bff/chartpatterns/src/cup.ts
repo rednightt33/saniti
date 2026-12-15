@@ -13,7 +13,19 @@
    - Handle: the lowest low after the right lip so far (the running last low). It gives back at least minHandleDepth
      and at most maxHandleDepth of the cup's depth and lasts at most maxHandleRatio of the cup's bars.
    Breakout = a close above the right lip's high (level); target = that level + targetK x depth; invalidation = the
-   handle's low. One signal per right lip. */
+   handle's low.
+
+   The user's galleries of 2026-12-15 (C1, and the two pictures the user drew over):
+   - two names by the handle's LENGTH, which is what the user's answers follow (its depth does not separate them): a
+     handle of at least namedHandleBars bars and namedHandleRatio of the cup's bars is a Cup and Handle; a shorter one
+     is a Cup Breakout ("harga yang menembus resistance.. could also be used as a pattern"; "yang sekarang dibiarkan":
+     what the engine found before is still found, under that name). Two drafts per cup, as the flag and the pennant;
+   - the walls are read each against its own lip: nothing from the left lip to the bottom stands above the left lip,
+     nothing from the bottom to the right lip above the right lip. (Read against the lower lip, the bars beside the
+     higher lip always stood "above the lips": a cup whose right lip is the lower one was never found.)
+   - one signal per cup BOTTOM and name: the first reading whose breakout is confirmed is the cup; a later right lip
+     over the same bottom (the high the first breakout ran to) is the same cup again, a duplicate. A bottom may so
+     give one Cup Breakout (the rim broken with a short handle) and one Cup and Handle (a handle formed, then broke). */
 import { check, type Cand, type Detector, type Draft } from './core.ts';
 import { mean, num, position52w, ratio, squeeze, viewRsi } from './features.ts';
 
@@ -28,8 +40,9 @@ export const cup: Detector = {
     for(let j = m - 3; j >= 0; j -= 2){
       const A = sw[j];
       if(C.index - A.index > k.maxCupBars) break;
-      let bx = -1, bp = Infinity, inner = -Infinity;
-      for(let x = A.index + 1; x < C.index; x++){ if(v.lo[x] < bp) { bp = v.lo[x]; bx = x } if(v.hi[x] > inner) inner = v.hi[x] }
+      let bx = -1, bp = Infinity, innerL = -Infinity, innerR = -Infinity;
+      for(let x = A.index + 1; x < C.index; x++) if(v.lo[x] < bp) { bp = v.lo[x]; bx = x }
+      for(let x = A.index + 1; x < C.index; x++){ if(x <= bx && v.hi[x] > innerL) innerL = v.hi[x]; if(x >= bx && v.hi[x] > innerR) innerR = v.hi[x] }
       const lip = Math.min(A.price, C.price), depth = lip - bp;
       if(bx < 0 || !(depth > 0)) continue;
       if(A.price < C.price - k.lipTol * depth) continue;                  // below the right lip's level: part of the cup, look further back
@@ -42,7 +55,7 @@ export const cup: Detector = {
       const checks = [
         check('cup_bars', bars, '>=', k.minCupBars), check('depth_atr', depth / a, '>=', k.minDepthAtr),
         check('lips_alike', Math.abs(A.price - C.price) / depth, '<=', k.lipTol),
-        check('inside_below_lips', (inner - lip) / depth, '<=', 0),
+        check('inside_below_lips', Math.max(innerL - A.price, innerR - C.price) / depth, '<=', 0),
         check('bottom_not_at_left_edge', pos, '>=', k.minBottomPos), check('bottom_not_at_right_edge', pos, '<=', 1 - k.minBottomPos),
         check('cup_fill', fill / (bars + 1), '>=', k.minFill),
         check('prior_advance', Number.isFinite(priorLow) ? (A.price - priorLow) / depth : 0, '>=', k.minPriorAdvance),
@@ -50,12 +63,14 @@ export const cup: Detector = {
       const bad = checks.find(x => !x.pass);
       if(bad) out.push({ refused: bad.rule, anchors });
       else {
-        const type = v.d === 1 ? 'cup_and_handle' as const : 'inverted_cup_and_handle' as const;
-        out.push({ id: `${type}:${name(A.index)}:${name(bx)}:${name(C.index)}`, type, anchorsKey: anchors.join('|'),
+        for(const named of [1, 0]){
+        const type = (['cup_breakout', 'inverted_cup_breakout', 'cup_and_handle', 'inverted_cup_and_handle'] as const)[named * 2 + (v.d === 1 ? 0 : 1)];
+        out.push({ id: `${type}:${name(A.index)}:${name(bx)}:${name(C.index)}`, type, anchorsKey: `${named}|${anchors.join('|')}`,
           pts: [{ role: 'lip_left', x: A.index, p: A.price, kind: 'H', knownAt: A.knownAt },
             /* the bottom is the lowest low between the lips: known as that once the right lip is a pivot */
             { role: 'bottom', x: bx, p: bp, kind: 'L', knownAt: C.knownAt }, { role: 'lip_right', x: C.index, p: C.price, kind: 'H', knownAt: C.knownAt }],
-          runRole: 'handle_low', data: { depth, atrRef: a, fill: fill / (bars + 1), pos, prior: (A.price - priorLow) / depth }, staticChecks: checks } satisfies Draft);
+          runRole: 'handle_low', data: { depth, atrRef: a, fill: fill / (bars + 1), pos, prior: (A.price - priorLow) / depth, named }, staticChecks: checks } satisfies Draft);
+        }
       }
       break;                                                              // the nearest high at the right lip's level is the left lip
     }
@@ -67,7 +82,9 @@ export const cup: Detector = {
     if(c.x4 < 0) return [check('handle', 0, '>=', 1)];
     let still = 0;
     for(let x = A.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
+    const long = u - C.x >= k.namedHandleBars && (u - C.x) / cupBars >= k.namedHandleRatio;
     return [
+      c.data.named === 1 ? check('handle_long_enough', long ? 1 : 0, '>=', 1) : check('handle_is_short', long ? 1 : 0, '<=', 0),
       check('handle_depth_min', (C.p - c.p4) / depth, '>=', k.minHandleDepth),
       check('handle_depth', (C.p - c.p4) / depth, '<=', k.maxHandleDepth),
       check('handle_to_cup_bars', (u - C.x) / cupBars, '<=', k.maxHandleRatio),
@@ -103,6 +120,6 @@ export const cup: Detector = {
       adx_at_ref: num(f.adx[ref]), rsi_at_ref: viewRsi(f, d, ref), position_52w: position52w(f, d, v.cl[ref], ref),
     };
   },
-  group: c => String(c.pts[2].x),
+  group: c => `${c.pts[1].x}|${c.data.named}`,
   order: c => [c.firstSeen],
 };

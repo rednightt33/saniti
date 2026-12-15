@@ -12,7 +12,8 @@
      side, the far side) x touches (2, 3 or more) x length (within today's rule, longer) x 3. A touch = a bar that is
      the extreme of two bars either side, within half an ATR (at the leg's start) of the base's extreme, at least 5 bars
      from the touch before. Answers "T1 t01=Y ..." (Y a base, N not, L too long, R unsure).
-   The key goes to out/gallery3/key-<kind>.json.
+   Every picture has a note box (the user 2026-12-15: "untuk next HTML maybe kasih box agar saya bisa comment di pict
+   nya"); the notes follow the answers in the copied text, one line a picture. The key goes to out/gallery3/key-<kind>.json.
 
      CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
        verification/chart_patterns/gallery3.ts --kind cup|touch --out <file.html> [--seed 5] */
@@ -69,7 +70,7 @@ if(kind === 'cup'){
   for(const cell of cells) for(let n = 0; n < 3 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
 }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
-const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
+const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', cup_breakout: 'Cup Breakout', inverted_cup_breakout: 'Inverted Cup Breakout', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
 const letter = kind === 'cup' ? 'c' : 't', shots: string[] = [], key: any[] = [];
 picked.forEach((p, i) => {
   shots.push(renderSvg(stock(p.ticker), p, { lines: true, hideAfter: p.times.confirmed, after: 8, width: 640, height: 380 }));
@@ -103,17 +104,19 @@ button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opa
 <h1>${TXT.title}</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga). ${TXT.lead} Chart berhenti di candle breakout.</p>
 <div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">${TXT.q}</div>
 <div class="row">${TXT.btn.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
+<input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
 <div class="row"><button id="pv">← Sebelumnya</button><span class="grow"></span><button id="nx">Berikutnya →</button></div></div>
 <div class="card" id="fin" style="margin-top:14px"><b id="ft">Jawaban Anda (terisi sendiri)</b><textarea id="ta" readonly></textarea><div class="row"><button id="cp">Salin semua jawaban</button><span id="msg" style="align-self:center;color:#6b6b6b"></span></div></div>
-<script>const ITEMS=${JSON.stringify(items)},KEY='cp-g3-${kind}',TAG='${TXT.tag}';let A={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.ans')];
-try{A=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
-function text(){return TAG+' '+ITEMS.filter(x=>A[x.id]).map(x=>x.id+'='+A[x.id]).join(' ')}
+<script>const ITEMS=${JSON.stringify(items)},KEY='cp-g3-${kind}',TAG='${TXT.tag}';let A={},N={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.ans')];
+try{A=JSON.parse(localStorage.getItem(KEY)||'{}');N=JSON.parse(localStorage.getItem(KEY+'-n')||'{}')}catch(e){}
+function text(){return TAG+' '+ITEMS.filter(x=>A[x.id]).map(x=>x.id+'='+A[x.id]).join(' ')+ITEMS.filter(x=>N[x.id]).map(x=>'\\n'+x.id+': '+N[x.id]).join('')}
 function show(){const it=ITEMS[i];$('hd').textContent=(i+1)+' / '+ITEMS.length+' · mesin menyebut ini: '+it.dir;$('im').src='data:image/jpeg;base64,'+it.img;
- for(const b of B)b.classList.toggle('on',A[it.id]===b.dataset.v);$('pv').disabled=i===0;$('nx').disabled=i===ITEMS.length-1||!A[it.id];
+ for(const b of B)b.classList.toggle('on',A[it.id]===b.dataset.v);$('nt').value=N[it.id]||'';$('pv').disabled=i===0;$('nx').disabled=i===ITEMS.length-1||!A[it.id];
  $('ta').value=text();const all=ITEMS.every(x=>A[x.id]);$('fin').classList.toggle('done',all);$('ft').textContent=all?'Selesai. Salin teks ini lalu tempel ke chat:':'Jawaban Anda (terisi sendiri)'}
 function ans(v){A[ITEMS[i].id]=v;try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}if(i<ITEMS.length-1){i++;show()}else{show();$('fin').scrollIntoView({behavior:'smooth'});$('ta').focus();$('ta').select()}}
 for(const b of B)b.onclick=()=>ans(b.dataset.v);$('pv').onclick=()=>{if(i>0){i--;show()}};$('nx').onclick=()=>{if(i<ITEMS.length-1){i++;show()}};
-document.addEventListener('keydown',e=>{const b=B[Number(e.key)-1];if(b)ans(b.dataset.v)});
+$('nt').oninput=()=>{const v=$('nt').value.trim();if(v)N[ITEMS[i].id]=v;else delete N[ITEMS[i].id];try{localStorage.setItem(KEY+'-n',JSON.stringify(N))}catch(e){}$('ta').value=text()};
+document.addEventListener('keydown',e=>{if(e.target===$('nt'))return;const b=B[Number(e.key)-1];if(b)ans(b.dataset.v)});
 $('cp').onclick=async()=>{$('ta').focus();$('ta').select();try{await navigator.clipboard.writeText($('ta').value);$('msg').textContent='Tersalin.'}catch(e){$('msg').textContent='Teks sudah terpilih: tekan Ctrl+C / Cmd+C.'}};
 const first=ITEMS.findIndex(x=>!A[x.id]);i=first<0?ITEMS.length-1:first;show();</script></main></body></html>`;
 fs.writeFileSync(target, html);

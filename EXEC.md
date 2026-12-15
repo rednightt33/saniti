@@ -22871,6 +22871,43 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     lanjutan (RBR, DBD) dari pindaian berjaring lebar (base sampai 80 bar dan 6 tiang; 2.322 di kolam) yang menyentuh satu
     level dua atau tiga kali: sisi x jumlah sentuhan x panjang (dalam aturan sekarang, lebih panjang) x 3, jawaban `T1
     t01=Y ...` (Y base, N bukan, L terlalu panjang, R ragu). Kunci di `out/gallery3/`. Belum ada aturan mesin yang diubah.
+  - **Jawaban user untuk galeri C1 dan T1 (2026-12-15), apa adanya:** `C1 c01=Y c02=B c03=Y c04=B c05=B c06=Y c07=B
+    c08=R c09=Y c10=Y c11=B c12=Y c13=B c14=B c15=Y c16=Y c17=B c18=B c19=R c20=N c21=Y c22=B c23=Y c24=B` ("untuk next
+    HTML maybe kasih box agar saya bisa comment di pict nya"); `T1 t01=Y t02=Y t03=Y t04=Y t05=Y t06=Y t07=Y t08=Y
+    t09=Y t10=Y t11=N t12=Y t13=Y t14=N t15=Y t16=Y t17=Y t18=Y t19=Y t20=Y t21=Y t22=Y t23=Y t24=Y` ("untuk semuanya
+    yang saya remark Y bisa fall ke base, bisa juga fall ke kaki, koreksi, kaki"). Dua gambar yang user coret: c19 "ini
+    inverted cup and handle, tapi how you draw it salah, lihat garis hitam yang saya draw"; c23 "ini cup and handle, but
+    you drawit wrong, point breakoutnya, lihat yang saya draw hitam".
+  - **Perubahan mesin dari kedua galeri (2026-12-15, jalur cepat CP15; diuji penyusunnya saja):**
+    - Cup, dua nama menurut PANJANG pegangan (kedalaman tidak memisahkan jawaban user: Y 0,15-0,56, B 0,18-0,45):
+      pegangan ≥ 6 bar DAN ≥ 10% panjang cup = `cup_and_handle` / `inverted_cup_and_handle`; lebih pendek =
+      `cup_breakout` / `inverted_cup_breakout` (tipe baru; "yang sekarang dibiarkan": semua yang dulu terdeteksi tetap
+      terdeteksi). Pada gambar yang dinilai: 9 dari 9 Y memenuhi (c23 salah gambar, tidak dihitung), 10 dari 11 B tidak
+      (c18 lolos: 13 bar, 15%); in-sample. Dua draf per cup seperti flag dan pennant.
+    - Cacat 1, akar terverifikasi di c19 (probe atas barnya): `inside_below_lips` membaca seluruh isi cup terhadap bibir
+      yang LEBIH RENDAH, sehingga bar di samping bibir yang lebih tinggi selalu "di atas bibir"; cup yang bibir kanannya
+      lebih rendah dari bibir kiri hampir tidak pernah lolos (bacaan user ditolak dengan alasan itu). Perbaikan: tiap
+      dinding dibaca terhadap bibirnya sendiri (kiri sampai dasar terhadap bibir kiri, dasar sampai kanan terhadap bibir
+      kanan). Kelas: setiap pola yang membandingkan isi dengan dua tepi yang tingginya berbeda (diperiksa: reversal dan
+      consolidation memakai garis sendiri, tidak terkena).
+    - Cacat 2, akar terverifikasi di c23: satu sinyal per BIBIR KANAN, sehingga puncak yang dicapai breakout pertama
+      menjadi "bibir kanan" baru di atas dasar yang sama (bacaan user sudah ada dan terkonfirmasi lebih dulu, pegangan
+      19 bar; galeri menampilkan bacaan kedua). Perbaikan: satu sinyal per DASAR cup dan nama; bacaan yang
+      terkonfirmasi pertama adalah cup-nya, yang lain duplikat. Sesudah perbaikan, bacaan pertama c19 dan c23 = gambar
+      user (bibir kanan lebih awal, pegangan 19 bar).
+    - Base bersentuhan (`base.touch`): base lanjutan (RBR, DBD) yang menyentuh puncak atau dasarnya ≥ 2 kali (bar
+      ekstrem dari 2 bar kiri-kanan, dalam 0,5 ATR dari ekstrem base, ≥ 5 bar dari sentuhan sebelumnya) boleh sampai 45
+      bar, 3,5 tiang dan sedalam 0,6 tiang (aturan biasa: 30 bar, 2,5 tiang, 0,5). Dari jawaban: 22 Y dari 24; dua N
+      adalah yang terpanjang terhadap tiang (4 dan 5,7 tiang; Y tertinggi 3,2). Dengan aturan baru: 20 dari 22 Y
+      terdeteksi, 2 dari 2 N ditolak (in-sample; t18 kedaluwarsa sebelum sentuhan kedua, t22 tepat di batas lama).
+      Lebih panjang dari 45 bar tidak pernah ditunjukkan ke user.
+    - Angka (harian 300 saham, set latihan, v0): cup dulu 103 + 6 terbalik; sekarang cup_and_handle 44 + 2,
+      cup_breakout 75 + 8. RBR 575 -> 857, DBD 809 -> 1.199. Tes 60 dari 60 (3 baru: dua nama dan satu sinyal per
+      dasar; bibir kanan lebih rendah; base 35 bar dengan dua sentuhan, ditolak tanpa jalur sentuhan); `replay --probe
+      60`: 5.088 potongan lulus.
+    - Terbuka: usulan analis lain untuk cup (mangkuk tidak bulat) belum disentuh; penamaan segitiga yang garis datarnya
+      miring dan tanda textbook untuk breakout belum diterapkan; gelombang dan base belum diukur ulang terhadap masuk acak
+      sesudah perubahan ini. `gallery3.ts` kini punya kotak catatan per gambar.
   - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
     1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
     wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang

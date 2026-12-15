@@ -13,6 +13,8 @@
    - reversal (the leg runs DOWN, the breakout undoes it): Drop-Base-Rally, mirrored Rally-Base-Drop. The base holds
      above the leg's low; breakout = a close above the base's highest high; the target is the leg's START (the leg
      undone), so M = that start - the line; invalidation = the leg's low.
+   A continuation base that touches one level two or three times (a double or triple top or bottom after a pole, the
+   user 2026-12-15) may be longer and deeper: config.base.touch. The touches are counted on the bars before u only.
    Before the base has its bars the line is out of a base's reach (the leg's end for a continuation: a close above it
    is the leg going on; the leg's start for a reversal). One signal per leg end. */
 import { check, type Cand, type Detector, type Draft, type View } from './core.ts';
@@ -34,6 +36,26 @@ function baseOf(c: Cand, v: View, u: number) {
   for(let x = e + 1; x < u; x++){ if(v.hi[x] > hi) hi = v.hi[x]; if(v.lo[x] < lo) lo = v.lo[x] }
   let path = 0; for(let x = e + 1; x < u; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
   return { bars: u - 1 - e, hi, lo, eff: path > 0 ? Math.abs(v.cl[u - 1] - v.cl[e]) / path : 0 };
+}
+
+/** the touches of the base's top and of its bottom at bar u (the bars from the leg's end to u - 1) */
+export function baseTouches(c: Cand, v: View, u: number, k: { tolAtr: number; minGap: number }) {
+  const e = c.pts[1].x, tol = k.tolAtr * c.data.atrRef; let top = v.hi[e], bot = Infinity;
+  for(let x = e + 1; x < u; x++){ if(v.hi[x] > top) top = v.hi[x]; if(v.lo[x] < bot) bot = v.lo[x] }
+  const count = (a: number[], lvl: number, sg: number) => { let n = 0, last = -Infinity;
+    for(let x = e; x < u; x++){
+      let ext = Math.abs(a[x] - lvl) <= tol;
+      for(let j = Math.max(e, x - 2); ext && j <= Math.min(u - 1, x + 2); j++) if(sg * (a[j] - a[x]) > 0) ext = false;
+      if(ext && x - last >= k.minGap){ n++; last = x }
+    }
+    return n };
+  return { top: count(v.hi, top, 1), bottom: u - e > 1 ? count(v.lo, bot, -1) : 0 };
+}
+/** the limits of the base at bar u: the touch route's for a continuation base that has its touches (never tighter) */
+function limits(env: { config: { base: any } }, c: Cand, v: View, u: number) {
+  const k = env.config.base, t = k.touch;
+  if(c.data.kind === 0 && t){ const n = baseTouches(c, v, u, t); if(Math.max(n.top, n.bottom) >= t.minTouches) return { touched: true, maxBars: Math.max(k.maxBaseBars, t.maxBaseBars), maxToLeg: Math.max(k.maxBaseToLeg, t.maxBaseToLeg), maxDepth: Math.max(k.maxDepth, t.maxDepth) } }
+  return { touched: false, maxBars: k.maxBaseBars, maxToLeg: k.maxBaseToLeg, maxDepth: k.maxDepth };
 }
 
 export const base: Detector = {
@@ -69,16 +91,16 @@ export const base: Detector = {
     let still = 0; for(let x = c.pts[0].x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
     return [
       check('base_bars', b.bars, '>=', k.minBaseBars),
-      check('base_depth', kind === 0 ? (end - b.lo) / P : (b.hi - end) / P, '<=', k.maxDepth),
+      check('base_depth', kind === 0 ? (end - b.lo) / P : (b.hi - end) / P, '<=', limits(env, c, v, u).maxDepth),
       check('base_goes_sideways', b.eff, '<=', k.maxBaseEff),
       ...(kind === 1 ? [check('base_holds_above_the_leg', (end - b.lo) / P, '<=', 0)] : []),
       check('bars_without_range', still / (u - c.pts[0].x + 1), '<=', env.config.maxStillShare),
     ];
   },
   over(env, c, v, u) {
-    const k = env.config.base, e = c.pts[1], n = u - e.x;
-    if(n > k.maxBaseBars || n > k.maxBaseToLeg * c.data.legBars) return { how: 'expired', reason: 'base too long' };
-    if(c.data.kind === 0 && c.x4 >= 0 && (e.p - c.p4) / c.data.P > k.maxDepth) return { how: 'failed', reason: 'the base gave back too much of the leg' };
+    const k = env.config.base, e = c.pts[1], n = u - e.x, lim = limits(env, c, v, u);
+    if(n > lim.maxBars || n > lim.maxToLeg * c.data.legBars) return { how: 'expired', reason: 'base too long' };
+    if(c.data.kind === 0 && c.x4 >= 0 && (e.p - c.p4) / c.data.P > Math.max(k.maxDepth, k.touch?.maxDepth ?? 0)) return { how: 'failed', reason: 'the base gave back too much of the leg' };
     if(c.data.kind === 1 && v.lo[u] < e.p) return { how: 'failed', reason: 'the leg went on' };
     return null;
   },
@@ -91,14 +113,15 @@ export const base: Detector = {
     const e = c.pts[1], lvl = Number.isFinite(c.data.lvl) ? c.data.lvl : e.p;
     return [{ role: 'pole', a: [c.pts[0].x, c.pts[0].p], b: [e.x, e.p] }, { role: 'neckline', a: [e.x, lvl], b: [end, lvl] }];
   },
-  fingerprint(_env, c, v, f, ref) {
+  fingerprint(env, c, v, f, ref) {
     const e = c.pts[1], P = c.data.P, confirmed = c.confirmedAt !== null, b = baseOf(c, v, ref + (confirmed ? 0 : 1)), a = num(f.atr[ref]);
+    const tk = env.config.base.touch, tc = tk && b.bars >= 1 ? baseTouches(c, v, ref + (confirmed ? 0 : 1), tk) : null;
     let before = -Infinity; for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
     const rng = v.hi[ref] - v.lo[ref];
     return {
       leg_atr: P / c.data.atrRef, leg_bars: c.data.legBars, leg_speed: P / c.data.atrRef / c.data.legBars, leg_efficiency: c.data.eff, leg_prior_move: c.data.prior,
       base_bars: b.bars, base_to_leg_bars: b.bars / c.data.legBars, base_height_to_leg: b.bars >= 1 ? (b.hi - b.lo) / P : null,
-      base_efficiency: b.bars >= 1 ? b.eff : null,
+      base_efficiency: b.bars >= 1 ? b.eff : null, base_touches_top: tc ? tc.top : null, base_touches_bottom: tc ? tc.bottom : null,
       base_depth: b.bars >= 1 ? (c.data.kind === 0 ? (e.p - b.lo) / P : (b.hi - e.p) / P) : null,
       adx7_leg_end: num(f.adx7[e.x]), rsi_at_ref: viewRsi(f, c.d, ref), rvol_at_ref: num(f.rvol[ref]), bb_width_ratio: ratio(num(f.bw[ref]), num(f.bw[e.x])),
       breakout_distance_atr: confirmed && a ? (v.cl[ref] - c.B) / a : null, breakout_thrust_atr: confirmed && a && ref >= 1 ? (v.cl[ref] - before) / a : null,

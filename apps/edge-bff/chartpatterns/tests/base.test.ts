@@ -70,6 +70,21 @@ test('the profile\'s base is at least 11 bars long: the 8-bar base of the fixtur
   assert.equal(f.length, 1); assert.ok((f[0].fingerprint.base_bars as number) >= 11);
 });
 
+test('a base that touches one level twice may be longer: 36 bars with two tops at one level is a base, and none without the touch route', () => {
+  const V0: PatternConfig = { ...FLAG_V0, families: ['base'] };
+  /* a rally of 30 in 12 bars, then 35 bars under its top: down, back to the top's level, down, up and through */
+  const B = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 12], [122, 9], [129.6, 9], [122, 9], [128, 8], [146, 6]]));
+  const f = confirmed(scanPatterns(B, V0)).filter(p => p.type === 'rally_base_rally');
+  assert.equal(f.length, 1, show(scanPatterns(B, V0)));
+  assert.ok((f[0].fingerprint.base_bars as number) > V0.base.maxBaseBars && (f[0].fingerprint.base_touches_top as number) >= 2);
+  const off: PatternConfig = { ...V0, base: { ...V0.base, touch: { ...V0.base.touch, minTouches: 99 } } };
+  assert.equal(confirmed(scanPatterns(B, off)).filter(p => p.type === 'rally_base_rally').length, 0, 'without its touches the base is too long');
+  const m = confirmed(scanPatterns(mirror(B, 260), V0)).filter(x => x.type === 'drop_base_drop');
+  assert.deepEqual(m.map(x => x.times.confirmed), [f[0].times.confirmed]);
+  const n = B.C.length, full = scanPatterns(B, V0);
+  for(let u = 50; u < n; u++) assert.deepEqual(knownBy(scanPatterns(head(B, u + 1), V0), u), knownBy(full, u), `cut ${u}`);
+});
+
 test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {
   for(const closes of [RBR, DBR]) for(const B of [fromCloses(closes), mirror(fromCloses(closes), 260)]){
     const full = scanPatterns(B, ONLY), n = B.C.length;

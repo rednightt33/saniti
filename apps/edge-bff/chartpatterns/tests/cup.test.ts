@@ -78,3 +78,29 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
     for(let t = 45; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
   }
 });
+
+test('two names by the handle\'s length: a short handle is a cup breakout, a long one a cup and handle; one signal per bottom and name', () => {
+  /* the cup of the first test, the rim broken three bars after the right lip */
+  const SHORT = path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [130.3, 4], [127, 2], [150, 6]]);
+  const B = fromCloses(SHORT), r = scanPatterns(B, ONLY), f = confirmed(r);
+  assert.deepEqual(f.map(p => p.type), ['cup_breakout'], show(r));
+  assert.ok((f[0].fingerprint.handle_bars as number) < ONLY.cup.namedHandleBars && f[0].checks.some(c => c.rule === 'handle_is_short' && c.pass));
+  assert.equal(patternSignals(r).cup_breakout[f[0].times.confirmed!], 1);
+  const any: PatternConfig = { ...ONLY, cup: { ...ONLY.cup, namedHandleBars: 1, namedHandleRatio: 0 } };
+  assert.deepEqual(confirmed(scanPatterns(B, any)).map(p => p.type), ['cup_and_handle'], 'the name follows the rule, not the series');
+  assert.deepEqual(confirmed(scanPatterns(mirror(B, 300), ONLY)).map(p => p.type), ['inverted_cup_breakout']);
+  for(const p of confirmed(scanPatterns(fromCloses(CUP), ONLY))) assert.ok((p.fingerprint.handle_bars as number) >= ONLY.cup.namedHandleBars && p.type === 'cup_and_handle');
+  const full = scanPatterns(B, ONLY), n = B.C.length;
+  for(let t = 50; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
+});
+
+test('a cup whose right lip is the lower one is a cup: each wall is read against its own lip', () => {
+  const LOWER = path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [128, 4], [123, 4], [150, 8]]);
+  const r = scanPatterns(fromCloses(LOWER), ONLY), f = confirmed(r);
+  assert.deepEqual(f.map(p => p.type), ['cup_and_handle'], show(r));
+  const a = Object.fromEntries(f[0].anchors.map(x => [x.role, x]));
+  assert.ok(a.lip_right.price < a.lip_left.price && Math.abs(f[0].levels.breakout - a.lip_right.price) < 1e-9 && (f[0].fingerprint.lips_diff as number) < 0);
+  /* a bar after the bottom that stands above the right lip: that lip is not the cup's */
+  const over = path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [129.5, 3], [124, 3], [128, 3], [123, 4], [150, 8]]);
+  for(const p of confirmed(scanPatterns(fromCloses(over), ONLY))) assert.ok(Math.abs(Object.fromEntries(p.anchors.map(x => [x.role, x])).lip_right.price - 128.2) > 1e-9, 'the lower later high is no right lip');
+});
