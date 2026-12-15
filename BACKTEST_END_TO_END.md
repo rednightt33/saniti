@@ -1029,7 +1029,10 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
   - The cross-thread broker budget of K9 b item 4.
   - The page port (Stage D).
 - **How to change things (section 14).** Adding a Flow indicator, transform or pattern needs no list here: the
-  registries decide, and the look-ahead gate tests it. Changing the Screener's lag probe or registry rebuilds
+  registries decide, and the look-ahead gate tests it. A Flow indicator with a Reference line (registry parameter `ref`)
+  also gives the reference tests `<series>_above`, `_below` and `_out` (EXEC-FL-SD-REF, the user 2026-12-15), which
+  `calc/flow.ts` `computeFlow` adds and the gate computes at every `ref` choice; the Backtest reads them through the
+  grammar (the Screener's "Above the Average line", "Outside the SD band"). Changing the Screener's lag probe or registry rebuilds
   `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`).
 
 ## 19. EXEC-MULTI-TIMEFRAME (2026-12-07): intraday timeframes along the pipeline
