@@ -10130,7 +10130,15 @@ in its staleness check.
   `snapshot.ts`, `apps/edge-bff/screener/src/core/validate.ts` and the generator moved 21 pointers; the screener-worker
   suite run before the push named them, and each was moved to its symbol's new line in `0e58f727` (the lesson held:
   no red CI run).
-- **Status:** fixed, on the beta since 2026-12-15 (`fb031b65`), tested by its author only.
+- **Recurred 2026-12-15 (CI run 49609758071, job 152775501210, Backtest look-ahead gate, push `546ef4ad`; also
+  `95a036f2`):** the merge of wave 1 S4 (EXEC-TERMINAL-REFINE R9) added two lines to
+  `apps/edge-bff/screener/src/core/contract.ts` (`BrokerRef.cls`) and two to `apps/screener-worker/src/refresh.ts`, and
+  eight pointers moved (`contract.ts` 164, 239-249, 290 twice, 717-726, 774; `refresh.ts` 518-528, 566-587). The merge
+  ran S4's own screener-worker test (`flow.test.ts`), not the whole suite. Fixed in `1cf69e470` (each pointer to its
+  symbol's new line); the pointer test passes, the suite 192 of 194 here (the two heap-limit tests, as on main). The lesson
+  holds for merges too: a merge that touches a file the guide cites runs the whole screener-worker suite before its push.
+- **Status:** fixed, on the beta since 2026-12-15 (`fb031b65`), tested by its author only; the recurrence of 2026-12-15
+  fixed in `1cf69e470` on the branch (a documentation fix, guarded by the pointer test).
 
 ### M710 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the beta since 2026-12-15 (`24198b88`), tested by its author only; numbered M677 until the merge of `main` `f31f9da9`, M701 until the merge of `main` `01c011ad` and M703 until the merge of `main` `80f1289a`, all on 2026-12-14; numbered M709 until the merge of `main` `6dad060f` on 2026-12-14; numbered M706 until the merge of `main` `42c6034c` on 2026-12-14)
 
