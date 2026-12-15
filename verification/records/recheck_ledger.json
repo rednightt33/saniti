@@ -27764,6 +27764,52 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M754",
    "tested_out_by": "",
    "from": "fix"
+  },
+  {
+   "key": "feature/stockbit-side-steps",
+   "finding_id": "STOCKBIT-SIDE-STEPS",
+   "title": "stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar",
+   "errors": [],
+   "finding": "Check on a daily round after the upload: the event reload starts at the round's start (side_steps_started before the broker fetch ends), the Radar starts only after side_steps_joined, Monitoring_Stockbit_Update holds events and stock_lists as before with the same corporate action and insider counts as a sequential round, a failed event load fails the round, a stock-list failure stays a warning, a stopped round (SIGTERM) or a failed broker fetch terminates the event subprocess (its transaction rolled back, no partial corporate action rows), and the round ends earlier by about the event step (13 min).",
+   "fix_note": "apps/stockbit-updater/updater.py SideSteps, run_events (Popen, started), main; test_side_steps.py; test_radar_step.py order test",
+   "author_test": "By its author only: test_side_steps.py 6 and the updater suite 41 passed (DB tests skipped); P0 measured the broker fetch and the event pulls together with one token (no empty answer, no slowdown). Not uploaded.",
+   "recheck_action": "Run a daily round and read its log order and counts; kill a round during the broker fetch and read that the event subprocess ended and nothing was committed.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "area": "Update broker Stockbit",
+   "fix_commits": [
+    "96c93a2b5"
+   ],
+   "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED"
+  },
+  {
+   "key": "feature/round-functions-jit-off",
+   "finding_id": "ROUND-FUNCTIONS-JIT-OFF",
+   "title": "refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010)",
+   "errors": [],
+   "finding": "Check after the migration is applied on dev: pg_proc.proconfig holds jit=off for the three functions and no other; the rows of Feature 02, 03 and 06 written by a round equal a run with the JIT on (a ticker rewritten both ways in a rolled-back transaction); the daily round's Feature 02 and 06 steps take less time than before (log seconds); a full-history rebuild of one ticker still completes (about 7% slower for Feature 02).",
+   "fix_note": "database/migrations/20261215_010_round_functions_jit_off.sql",
+   "author_test": "By its author only: rehearsed twice on a local PostgreSQL 16 (jit off inside the function, on after it); P0 measured the queries with the JIT on and off on dev (read-only). Not applied.",
+   "recheck_action": "Read proconfig on dev; compare a rewritten ticker with the JIT on and off in a rolled-back transaction; read the round log.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "area": "Update broker Stockbit",
+   "fix_commits": [
+    "9ccdd69e9"
+   ],
+   "evidence": "EXEC.md EXEC-STOCKBIT-DAILY-SPEED"
   }
  ]
 }

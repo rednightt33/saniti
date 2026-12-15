@@ -22859,3 +22859,19 @@ berikutnya juga butuh token baru.
 
 Lulus: berjalan bersamaan dengan token yang sama tidak menimbulkan jawaban kosong, penolakan atau perlambatan. P2 boleh
 dibangun seperti rencananya. Token disimpan sementara di folder sesi (mode 600) dan dihapus sesudah uji.
+
+**Go bangun, user 2026-12-15:** "Jalankan dulu langkah 2 dan 3."
+
+**Status 2026-12-15 (dibangun di branch; menerapkan dan meng-upload menunggu konfirmasi):**
+1. P2 `96c93a2b5`: `SideSteps` di `apps/stockbit-updater/updater.py` menjalankan event dan daftar saham di samping tarik
+   broker sejak awal round; Radar menunggu `side.join()`; daftar saham memakai koneksinya sendiri; round yang gagal atau
+   dihentikan menghentikan subproses event (transaksinya batal). `test_side_steps.py` (6 tes) dan seluruh tes updater
+   lulus (41, tes database dilewati).
+2. P1 `9ccdd69e9`: migration `20261215_010_round_functions_jit_off.sql` (`ALTER FUNCTION ... SET jit = off` untuk
+   `refresh_feature_02`, `_06`, `_03_stock_broker_daily`). Diuji dua kali di PostgreSQL 16 lokal: JIT mati di dalam
+   fungsi, menyala lagi sesudahnya. Pengisian ulang seluruh riwayat diukur: Feature 06 25% lebih cepat tanpa JIT, Feature
+   02 sekitar 7% lebih lambat (SKLT 19,8 → 21,2 detik); diterima karena jarang.
+3. Keduanya diuji oleh pembuatnya saja (ledger `feature/stockbit-side-steps`, `feature/round-functions-jit-off`,
+   `to_check`).
+4. Menunggu: migration diterapkan di dev; stockbit-updater di-upload (`deploy.sh`); `STOCKBIT_TOKEN` diganti token baru
+   (yang tersimpan kedaluwarsa 2026-12-14); satu round harian diukur dan dicatat.
