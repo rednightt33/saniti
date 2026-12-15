@@ -25718,6 +25718,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (gelombang lanjutan); apps/edge-bff/chartpatterns/tests/wave.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-triangle-names",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: nama triangle (ascending, descending, symmetrical)",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-TRIANGLE-NAMES",
+   "title": "Triangle naming by levelTol (consolidation.ts shapeOf; config consolidation.levelTol)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP24): (1) only names change: the same structures confirm with and without levelTol (set levelTol = flatTol to compare), none added or lost, and no rectangle or wedge is renamed; (2) a triangle is named ascending or descending only when its level line leans at most levelTol, in the mirror view too (up and down sides); (3) the name known at bar t does not change with later bars (causality), and the group/duplicate choice between the two drafts of one structure is unchanged; (4) whether 0.07 matches what the eye calls a level line (the value is the agent's choice, not judged on pictures).",
+   "errors": [],
+   "fix_commits": [
+    "f69bd55c"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/consolidation.ts, config.ts; tests/consolidation.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 60 of 60 (naming asserts in consolidation.test.ts); replay --probe 60 on idx_1d_300 (v0) passes; consolidation total 2,247 before and after, 278 renamed to symmetrical",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP24 dijawab); apps/edge-bff/chartpatterns/tests/consolidation.test.ts",
+   "from": "feature"
   }
  ]
 }

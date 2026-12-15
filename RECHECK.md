@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 69 item
+## Fitur baru menunggu cek pertama: 70 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -94,6 +94,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Mesin chart pattern: gelombang lanjutan (tiang, koreksi apa pun, lanjut) | `feature/chart-patterns-wave` | The continuation wave (wave.ts) and flags.inside (engine.ts) | `5569c0b2` | branch |
 | Mesin chart pattern: cup (dua nama, dinding per bibir, satu sinyal per dasar) | `feature/chart-patterns-cup-names` | Cup Breakout beside Cup and Handle; each wall read against its own lip; one signal per bottom and name (cup.ts) | `36e5402a` | branch |
 | Mesin chart pattern: base lanjutan yang menyentuh satu level dua atau tiga kali | `feature/chart-patterns-base-touch` | The touch route of the continuation base (base.ts baseTouches, limits; config base.touch) | `36e5402a` | branch |
+| Mesin chart pattern: nama triangle (ascending, descending, symmetrical) | `feature/chart-patterns-triangle-names` | Triangle naming by levelTol (consolidation.ts shapeOf; config consolidation.levelTol) | `f69bd55c` | branch |
 
 ## Menunggu uji ulang: 593 item
 
@@ -1433,9 +1434,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 70 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
-| **Total** | | **987** |
+| **Total** | | **988** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
