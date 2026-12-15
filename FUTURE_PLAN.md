@@ -1545,5 +1545,9 @@ dependensi indeks"). Read-only through pgweb; nothing written. Scripts and plans
   (`scripts/backfill_index_features.py:79-201`, `scripts/backfill_index_entities.py:82-135`); neither reads the stocks'
   Feature 02/03/05/06 nor the IHSG INDEX rows of the other. They can start once the broker rows and the changed-date plan
   are in.
+- **On 4 vCPU (2026-12-15, the user raised the limit in the dashboard for the test):** the same 16 tickers at 1 / 2 / 4
+  calls at once: 2.21 / 1.10 / 0.63 s a ticker as the function runs now (JIT on), 1.78 / 0.95 / 0.50 with JIT off;
+  nearly linear, so with more CPU the parallel steps of the plan (B1-B4, per-ticker loops) do pay. Memory peak 0.47 GB.
+  Estimated Feature 02 of a one-date round with 4 calls at once: about 9 min (JIT on) or 7.5 min (JIT off), from 33.
 - **Not measured yet:** whether the JIT also costs the other per-ticker and per-date calls (Feature 06, 07, 03, the
   INDEX steps); check with EXPLAIN ANALYZE of their statements, JIT on and off.

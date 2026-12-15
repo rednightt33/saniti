@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-15 — Postgres CPU limit raised from 1 to 4 vCPU by the user in the dashboard (temporary test, STOCKBIT-DAILY-SPEED step 5); `.railway/railway.ts` still says `cpu: 1`
+
+- **Who and why:** the user, in the Railway dashboard, after ERRORS M674 (the limit script refuses from an agent session;
+  UD233 option A): "Sudah saya ubah, coba cek." (2026-12-15). The test asked for 2 vCPU ("Oke, jalankan uji 2 vCPU
+  sementara sekarang"); the live limit read back is 4.
+- **Read back:** `serviceInstanceLimits` of Postgres `bb21a9f4`: `cpu: 4`, `memoryBytes: 2000000000` (unchanged);
+  deployment `96d9e595` SUCCESS (created 06:54:57 UTC); `pg_postmaster_start_time` 06:55:07 UTC; no Stockbit round was
+  running.
+- **Measured (read-only, pgweb, 06:57-07:10 UTC):** Feature 02 for the same 16 tickers as on 2026-12-14, seconds a ticker
+  at 1 / 2 / 4 calls at once: function as it runs (JIT on) 2.21 / 1.10 / 0.63; JIT off 1.78 / 0.95 / 0.50; the dropped
+  step-1 prototype with JIT off 0.70 / 0.39 / 0.22. CPU peak 2.21 vCPU; memory peak 0.47 GB of 2 GB. On 1 vCPU the same
+  test gave 1.74 / 1.57 / 1.65 (JIT off).
+- **Open:** keep 4, set 2, or back to 1 (asked); `.railway/railway.ts` follows the decision (`railway config pull
+  --force` and `config plan` then), until then it differs from the live limit.
+
 ## 2026-12-13 — stockbit-updater broker-first (`9d36769c`) and the broker round of 2026-11-10 … 12-11; terminal-publisher from `main` `4b3f1fa7` (`5e0f77c0`); a verify run of the published files; the live site's own code unchanged
 
 - **The user's words (2026-12-13):** "Oke, proceed. Lakukan monitor." (EXEC-STOCKBIT-ACTIVITY); "Sudah oke, jalankan sesuai
