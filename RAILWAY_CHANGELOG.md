@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-15 — `main` `00516bf2` → `fa79c3783` with no deployment: broker-pnl-worker and its cache volume in the resources list of `.railway/railway.ts` (ERRORS M752), Postgres `cpu: 4` as live
+
+- **Why:** `railway config plan` read broker-pnl-worker and `broker-pnl-worker-cache` as "to destroy" (declared, not in
+  `resources`), so a `railway config apply` from `main` would have deleted them. The user: "Jalankan yang saya remark
+  untuk memperbaiki kondisi broker PNL yg bisa terphapus karena railway config apply", then the permission for this one
+  push (2026-12-15).
+- **What moved:** only `.railway/railway.ts` and `scripts/tests/test_railway_ts_patterns.py`. Read back 08:38 UTC: every
+  GitHub-connected service made a SKIPPED deployment for the commit (edge-bff, screener-worker, market-ai-orc, the price
+  crons and the others); the live site's `live` branch unchanged. `railway config plan` from `main`: 0 to destroy; its 4
+  remaining changes are the IDX Redis pilot's. Nothing applied.
+
 ## 2026-12-15 — Postgres CPU limit raised from 1 to 4 vCPU by the user in the dashboard (STOCKBIT-DAILY-SPEED step 5 test), then kept
 
 - **Who and why:** the user, in the Railway dashboard, after ERRORS M751 (the limit script refuses from an agent session;

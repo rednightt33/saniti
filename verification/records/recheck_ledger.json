@@ -27726,11 +27726,12 @@
     "M752"
    ],
    "fix_commits": [
-    "f37f87a8c"
+    "f37f87a8c",
+    "fa79c3783"
    ],
    "fix_note": ".railway/railway.ts resources list; scripts/tests/test_railway_ts_patterns.py test_every_declared_resource_is_in_the_resources_list",
-   "runs_on": "branch",
-   "author_test": "By its author only: railway config plan read 0 to destroy after the fix (2 before); the new test passes, and its check finds the two names on the old file. Nothing applied.",
+   "runs_on": "not_code",
+   "author_test": "By its author only: railway config plan read 0 to destroy after the fix (2 before); the new test passes, and its check finds the two names on the old file. Nothing applied. On main as fa79c3783 (2026-12-15): every GitHub-connected service SKIPPED.",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
