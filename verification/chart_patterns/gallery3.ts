@@ -12,6 +12,11 @@
      side, the far side) x touches (2, 3 or more) x length (within today's rule, longer) x 3. A touch = a bar that is
      the extreme of two bars either side, within half an ATR (at the leg's start) of the base's extreme, at least 5 bars
      from the touch before. Answers "T1 t01=Y ..." (Y a base, N not, L too long, R unsure).
+   --kind bowl (the user 2026-12-15: "Cup dan nama triangle"): 24 cups of every name from the loose profile's
+     candidates file, to judge the BOWL alone (round 2: the verifiers refused most cups for a W, an M or a spike where
+     a round bowl should be): 4 classes of how well a parabola fits the closes between the lips (R2 up to 0.4, to 0.6,
+     to 0.8, more) x 3 classes of the largest swing inside the bowl against its depth (up to 0.25, to 0.45, more) x 2.
+     Answers "M1 m01=Y ..." (Y a bowl, N not a bowl, R unsure).
    Every picture has a note box (the user 2026-12-15: "untuk next HTML maybe kasih box agar saya bisa comment di pict
    nya"); the notes follow the answers in the copied text, one line a picture. The key goes to out/gallery3/key-<kind>.json.
 
@@ -29,7 +34,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), kind = opt('--kind');
-if(!target || !['cup', 'touch'].includes(kind)) throw new Error('gallery3: --kind cup|touch --out <file.html>');
+if(!target || !['cup', 'touch', 'bowl'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const stocks = new Map<string, Stock>(), stock = (t: string) => { if(!stocks.has(t)) stocks.set(t, load(t)); return stocks.get(t)! };
 const r = rng(seed), picked: any[] = [], cells: any[][] = [];
@@ -43,6 +48,30 @@ if(kind === 'cup'){
   for(const p of pool){ const f = p.fingerprint, a = p.anchors; p.k = { handle_bars: f.handle_bars, cup_bars: f.cup_bars, handle_to_cup_bars: f.handle_to_cup_bars, handle_depth: f.handle_depth,
     handle_low_position: f.handle_bars > 0 ? (a[3].index - a[2].index) / f.handle_bars : null, cup_fill: f.cup_fill, lips_diff: f.lips_diff, width_class: wC(f.handle_to_cup_bars), depth_class: dC(f.handle_depth) } }
   for(let a = 0; a < 4; a++) for(let b = 0; b < 3; b++) cells.push(pool.filter((p: any) => p.k.width_class === a && p.k.depth_class === b));
+  for(const cell of cells) for(let n = 0; n < 2 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
+} else if(kind === 'bowl'){
+  const doc = JSON.parse(fs.readFileSync(path.join(OUT, `candidates-${manifest.snapshot_id}-flag-v0-loose-uncalibrated-train.json`), 'utf8'));
+  const pool = doc.patterns.filter((p: any) => p.type.includes('cup') && p.times.confirmed !== null && !p.duplicateOf);
+  poolSize = pool.length;
+  const rC = (x: number) => x <= 0.4 ? 0 : x <= 0.6 ? 1 : x <= 0.8 ? 2 : 3, sC = (x: number) => x <= 0.25 ? 0 : x <= 0.45 ? 1 : 2;
+  for(const p of pool){
+    const st = stock(p.ticker), a = p.anchors[0].index, c = p.anchors[2].index, n = c - a + 1, y: number[] = [];
+    for(let x = a; x <= c; x++) y.push(p.dir * st.C[x]);
+    /* least squares y = b0 + b1 t + b2 t^2 on t in [-1, 1]: R2 of the fit */
+    const t = y.map((_, i) => 2 * i / (n - 1) - 1), S = (f: (i: number) => number) => { let z = 0; for(let i = 0; i < n; i++) z += f(i); return z };
+    const s0 = n, s2 = S(i => t[i] ** 2), s4 = S(i => t[i] ** 4), sy = S(i => y[i]), sty = S(i => t[i] * y[i]), st2y = S(i => t[i] ** 2 * y[i]), s1 = S(i => t[i]), s3 = S(i => t[i] ** 3);
+    const M = [[s0, s1, s2], [s1, s2, s3], [s2, s3, s4]], R = [sy, sty, st2y];
+    const det = (m: number[][]) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const col = (k: number) => M.map((row, i) => row.map((v, j) => j === k ? R[i] : v)), d0 = det(M), b = [0, 1, 2].map(k => det(col(k)) / d0);
+    const mean = sy / n, ssT = S(i => (y[i] - mean) ** 2), ssR = S(i => (y[i] - (b[0] + b[1] * t[i] + b[2] * t[i] ** 2)) ** 2);
+    /* the largest swing inside the bowl: a rise from a low and back down again (the middle of a W), against the depth */
+    let swing = 0, lo = Infinity, best = 0; const depth = Math.min(p.dir * p.anchors[0].price, p.dir * p.anchors[2].price) - p.dir * p.anchors[1].price;   // in the view
+    for(let i = 1; i < n - 1; i++){ if(y[i] < lo){ lo = y[i]; best = 0 } best = Math.max(best, y[i] - lo); swing = Math.max(swing, Math.min(best, best - (y[i] - lo))) }
+    const f = p.fingerprint;
+    p.k = { bowl_r2: ssT > 0 ? 1 - ssR / ssT : 0, bowl_opens_up: b[2] > 0, bowl_swing: depth > 0 ? swing / depth : null, cup_bars: f.cup_bars, cup_fill: f.cup_fill, bottom_position: f.bottom_position, lips_diff: f.lips_diff,
+      handle_bars: f.handle_bars, r2_class: rC(ssT > 0 ? 1 - ssR / ssT : 0), swing_class: sC(depth > 0 ? swing / depth : 9) };
+  }
+  for(let a = 0; a < 4; a++) for(let b = 0; b < 3; b++) cells.push(pool.filter((p: any) => p.k.r2_class === a && p.k.swing_class === b));
   for(const cell of cells) for(let n = 0; n < 2 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
 } else {
   const config = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0_LOOSE.base, minBaseBars: FLAG_V0.base.minBaseBars, maxBaseBars: 80, maxBaseToLeg: 6 } };
@@ -71,7 +100,7 @@ if(kind === 'cup'){
 }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
 const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', cup_breakout: 'Cup Breakout', inverted_cup_breakout: 'Inverted Cup Breakout', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
-const letter = kind === 'cup' ? 'c' : 't', shots: string[] = [], key: any[] = [];
+const letter = kind === 'cup' ? 'c' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
 picked.forEach((p, i) => {
   shots.push(renderSvg(stock(p.ticker), p, { lines: true, hideAfter: p.times.confirmed, after: 8, width: 640, height: 380 }));
   key.push({ id: letter + String(i + 1).padStart(2, '0'), ticker: p.ticker, type: p.type, patternId: p.id, ...p.k });
@@ -92,6 +121,9 @@ const TXT = kind === 'cup'
   ? { title: 'Galeri cup and handle', tag: 'C1', q: 'Apakah ini cup and handle (pegangannya cukup lebar dan cukup dalam), atau hanya harga menembus resistance?',
       lead: 'Garis biru putus-putus = jalur bibir kiri, dasar, bibir kanan dan titik terendah pegangan; garis hitam mendatar = bibir kanan yang ditembus; segitiga ungu = candle breakout. Pegangan = candle di antara bibir kanan dan candle breakout.',
       btn: [['Y', 'Cup and handle'], ['B', 'Hanya tembus resistance'], ['N', 'Bukan keduanya'], ['R', 'Ragu']] }
+  : kind === 'bowl' ? { title: 'Galeri mangkuk cup', tag: 'M1', q: 'Lihat MANGKUKNYA saja (dari bibir kiri ke bibir kanan; abaikan pegangan): apakah bentuknya mangkuk yang layak?',
+      lead: 'Garis biru putus-putus = jalur bibir kiri, dasar, bibir kanan dan titik terendah pegangan; garis hitam mendatar = bibir kanan yang ditembus; segitiga ungu = candle breakout.',
+      btn: [['Y', 'Ya, mangkuk'], ['N', 'Bukan mangkuk'], ['R', 'Ragu']] }
   : { title: 'Galeri base dengan dua atau tiga sentuhan', tag: 'T1', q: 'Apakah koreksi sesudah tiang ini layak disebut base (menyentuh satu level dua atau tiga kali)?',
       lead: 'Garis biru putus-putus = tiang; garis hitam mendatar = batas base yang ditembus; segitiga ungu = candle breakout. Base = candle di antara ujung tiang dan candle breakout.',
       btn: [['Y', 'Ya, base'], ['N', 'Bukan'], ['L', 'Terlalu panjang'], ['R', 'Ragu']] };

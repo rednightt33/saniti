@@ -31,6 +31,12 @@ test('the shape of two lines: level, rising and falling sides; rising highs, or 
   const s = (du: number, dl: number) => shapeOf(du, dl, 0.15, 1.25);
   assert.equal(s(0, 0.1), 'rectangle'); assert.equal(s(0.1, 0.5), 'ascending'); assert.equal(s(-0.5, 0), 'descending');
   assert.equal(s(-0.4, 0.4), 'symmetrical'); assert.equal(s(-0.9, -0.3), 'wedge');
+  /* the name of a triangle: a "level" line that leans towards the other by more than levelTol makes it symmetrical;
+     leaning away, or within levelTol, it keeps its name; two level lines stay a rectangle */
+  const n = (du: number, dl: number) => shapeOf(du, dl, 0.15, 1.25, 0.07);
+  assert.equal(n(-0.1, 0.5), 'symmetrical'); assert.equal(n(-0.05, 0.5), 'ascending'); assert.equal(n(0.1, 0.5), 'ascending');
+  assert.equal(n(-0.5, 0.1), 'symmetrical'); assert.equal(n(-0.5, 0.05), 'descending'); assert.equal(n(-0.5, -0.1), 'descending');
+  assert.equal(n(-0.1, 0.1), 'rectangle'); assert.equal(s(-0.1, 0.5), 'ascending', 'without levelTol the old name');
   assert.equal(s(0, -0.5), null, 'level highs, falling lows: widening'); assert.equal(s(0.5, 0.9), null, 'rising highs');
   assert.equal(s(-3.4, 0.7), null, 'a spike and its fade: the upper line falls by more than the limit');
 });

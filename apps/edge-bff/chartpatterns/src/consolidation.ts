@@ -41,13 +41,18 @@ const NAMES: Record<Shape, [PatternType, PatternType]> = {              // [brea
   wedge: ['falling_wedge', 'rising_wedge'],
 };
 /** the shape of two lines by their drifts (the second point above the first, as a share of Z; + rises in the view), or
-    null. A wedge must also converge (the gates measure that on the widths). */
-export function shapeOf(du: number, dl: number, flatTol: number, maxDrift: number): Shape | null {
+    null. A wedge must also converge (the gates measure that on the widths).
+    The NAME of a triangle (round 2, 2026-12-15: both verifiers called 33 of 62 ascending or descending triangles
+    symmetrical, their "level" line leaning; the user accepted them as triangles, so it is a naming error): beside a
+    line that is not level, the other is the level line of an ascending or descending triangle only within levelTol;
+    leaning TOWARDS the first by more (the two converge from both sides) the triangle is symmetrical. Leaning away it
+    keeps its name. What is found does not change, and two level lines stay a rectangle. */
+export function shapeOf(du: number, dl: number, flatTol: number, maxDrift: number, levelTol = flatTol): Shape | null {
   const flat = (x: number) => Math.abs(x) <= flatTol;
   if(Math.abs(du) > maxDrift || Math.abs(dl) > maxDrift) return null;
-  if(flat(du)) return flat(dl) ? 'rectangle' : dl > flatTol ? 'ascending' : null;
+  if(flat(du)) return flat(dl) ? 'rectangle' : dl > flatTol ? (du < -levelTol ? 'symmetrical' : 'ascending') : null;
   if(du > flatTol) return null;
-  return flat(dl) ? 'descending' : dl > flatTol ? 'symmetrical' : 'wedge';
+  return flat(dl) ? (dl > levelTol ? 'symmetrical' : 'descending') : dl > flatTol ? 'symmetrical' : 'wedge';
 }
 const geom = (c: Cand) => {
   const five = c.data.layout === 0, hi1 = c.pts[five ? 1 : 0], hi2 = c.pts[five ? 3 : 2], first = c.pts[0];
@@ -92,8 +97,8 @@ export const consolidation: Detector = {
       }
       /* five points: the shape is fixed by four pivots. Four points: the lower line still moves with the last low, so
          every shape the upper line allows is a candidate of its own, and at most one of them fits at the breakout */
-      const shapes: Shape[] = layout === 0 ? [shapeOf(du, dl, k.flatTol, k.maxDrift)].filter((s): s is Shape => s !== null)
-        : Math.abs(du) <= k.flatTol ? ['rectangle', 'ascending'] : du < -k.flatTol && du >= -k.maxDrift ? ['descending', 'symmetrical', 'wedge'] : [];
+      const shapes: Shape[] = layout === 0 ? [shapeOf(du, dl, k.flatTol, k.maxDrift, k.levelTol)].filter((s): s is Shape => s !== null)
+        : Math.abs(du) <= k.flatTol ? ['rectangle', du < -k.levelTol ? 'symmetrical' : 'ascending'] : du < -k.flatTol && du >= -k.maxDrift ? ['descending', 'symmetrical', 'wedge'] : [];
       if(!shapes.length) { out.push({ refused: `${tag}: the highs rise, the lows fall under level highs, or a line moves too far`, anchors }); continue }
       const w0 = lineU(first.index) - lineL(first.index), wEnd = lineU(hi2.index) - lineL(hi2.index);
       const checks = [
@@ -119,7 +124,7 @@ export const consolidation: Detector = {
     if(!g.lowB || c.x4 < 0) return [check('last_low', 0, '>=', 1)];
     let below = 0, still = 0;
     for(let x = g.first.x; x <= u; x++){ if(v.cl[x] < g.lineL(x) - tol) below++; if(v.hi[x] === v.lo[x]) still++ }
-    const shape = shapeOf(g.du, g.dl, k.flatTol, k.maxDrift), open = g.w0 > 0 ? (g.lineU(u) - g.lineL(u)) / g.w0 : 0, len = u - g.first.x;
+    const shape = shapeOf(g.du, g.dl, k.flatTol, k.maxDrift, k.levelTol), open = g.w0 > 0 ? (g.lineU(u) - g.lineL(u)) / g.w0 : 0, len = u - g.first.x;
     return [
       check('shape_holds', shape === SHAPES[c.data.shape] ? 1 : 0, '>=', 1),
       check('open_at_last_bar', open, '>=', k.minOpenWidth),
