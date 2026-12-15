@@ -52,7 +52,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -283,7 +284,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -514,7 +516,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -745,7 +748,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -976,7 +980,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -1113,7 +1118,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -1333,7 +1339,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -1563,7 +1570,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -1813,7 +1821,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -1983,7 +1992,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -2206,7 +2216,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -2446,7 +2457,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -2564,7 +2576,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -2815,7 +2828,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -3418,7 +3432,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -3531,7 +3546,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -3642,7 +3658,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -3769,7 +3786,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -3907,7 +3925,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -4273,7 +4292,8 @@
      "kind": "brokers",
      "default": "auto_c",
      "min": 1,
-     "max": 7
+     "max": 7,
+     "typed": true
     },
     {
      "key": "unit",
@@ -4717,7 +4737,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -5399,7 +5420,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -5908,7 +5930,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -6024,7 +6047,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -6273,7 +6297,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -6499,7 +6524,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -6797,7 +6823,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -7077,7 +7104,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -7190,7 +7218,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -7301,7 +7330,8 @@
      "label": "Brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "top",
@@ -7448,7 +7478,8 @@
      "label": "Numerator: brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "num_top",
@@ -7570,7 +7601,8 @@
      "label": "Denominator: brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "den_top",
@@ -8389,7 +8421,8 @@
      "kind": "brokers",
      "default": "panel",
      "min": 1,
-     "max": 10
+     "max": 10,
+     "typed": true
     },
     {
      "key": "unit",
@@ -9011,7 +9044,8 @@
      "label": "Chosen brokers",
      "status": "DECIDED",
      "kind": "brokers",
-     "default": []
+     "default": [],
+     "typed": true
     },
     {
      "key": "reset",

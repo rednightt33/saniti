@@ -34,11 +34,16 @@ import { drawnColors } from '../data/drawnColors';
 import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { lifeId } from './life';
+import { typedPicker, typedSummary } from './brokerTypePicker';
+import { isTyped, parseEntry, typeOfInvestors } from '../calc/brokerPick';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
 
 export function initIndicators(ctx: Ctx) {
   const { L, chart, ohlc, volume, N, closes, BOARDS, INVESTORS, allBrokers, makeFilter, IND_REG, Ind, volCtl, Hist, displayHooks, tipHooks } = ctx;
+  /* EXEC-FL-UPDATE: the brokers' names for box A (they arrive with the broker data; codes alone before) */
+  let brokerNames: Record<string, { name: string }> = {};
+  ctx.M.brokerInfo?.then((v: any) => { brokerNames = v || {} }, () => {});
   const NF = numberFormat('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
   const PALETTE = ['#171717', '#f5a623', '#7928ca', '#12a594', '#d6409f', '#0070f3', '#f23645', '#8f8f8f', '#089981'];
   const LINE_STYLES = { Solid:L.LineStyle.Solid, Dashed:L.LineStyle.Dashed, Dotted:L.LineStyle.Dotted };
@@ -669,7 +674,13 @@ export function initIndicators(ctx: Ctx) {
         continue;
       }
       const root = document.createElement('div'); root.className = 'fl'; root.dataset.k = k; box.appendChild(root);
-      if(k === 'brokers') {
+      if(k === 'brokers' && f.typed) {
+        /* EXEC-FL-UPDATE: a typed list's words ("AK F, BK D"); a click opens the settings, where box A is */
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-btn ind-btp'; b.setAttribute('aria-label', `Brokers of ${inst.def.name}: open the settings`);
+        b.onclick = e => { e.stopPropagation(); fltClose(); (inst.row.querySelector(':scope > [data-act="cfg"]') as HTMLElement | null)?.click() };
+        root.appendChild(b);
+        inst.flt.push({ root, close(){}, refresh(){}, sync:() => { root.hidden = !shown(f); b.textContent = typedSummary(inst.params.brokers, inst.params.investors) } });
+      } else if(k === 'brokers') {
         const state = new Set<string>(codes());
         const summary: any = (s: Set<string>) => s.size === 0 ? 'None' : s.size <= 3 ? [...s].join(', ') : `${s.size} selected`;
         summary.isModified = () => false;
@@ -684,7 +695,7 @@ export function initIndicators(ctx: Ctx) {
         const api = ctx.makeFilter(root, { title:k === 'boards' ? 'Board' : 'Investor', getOptions:() => opts, state,
           summary:summaryOf(all, Array.isArray(f.def) ? f.def : opts.map(o => o.id)),
           onChange:() => apply(k, opts.map(o => o.id).filter(id => state.has(id))) });
-        api.sync = () => { state.clear(); cur().forEach(x => state.add(x)); api.refresh() };
+        api.sync = () => { root.hidden = !shown(f); state.clear(); cur().forEach(x => state.add(x)); api.refresh() };   // EXEC-FL-UPDATE: the investor row hides beside a typed list
         inst.flt.push(api);
       }
     }
@@ -1718,6 +1729,22 @@ export function initIndicators(ctx: Ctx) {
           else store_[f.key] = [...state].sort(); picked?.(); live(recomputes) } });
       return host;
     }
+    /* EXEC-FL-UPDATE F3 (box A, UD267 = A): a typed list (the registry's `typed`: a Selected scope's list, FL23's and FL52's
+       lines, FL57's chosen brokers) gives each broker its own investor type, or names a group. A growing list (FL23, FL52)
+       keeps its kinds (saved, added, dismissed: data/invPick.ts setBrokers): a broker the rule added and left at the type
+       its Investor type row means stays the rule's (its code), one the user changed or picked is the user's (typed). */
+    function typedHost(f, store_, recomputes) {
+      const inv = () => store_[f.invKey], drawn = f.grow ? f.resolve(store_[f.key], store_) : store_[f.key];
+      const legacy = new Set<string>(Array.isArray(drawn) ? drawn.filter((x: string) => !isTyped([x])) : []);
+      return typedPicker({ value:drawn, investors:inv(), brokers:allBrokers, nameOf:c => brokerNames[c]?.name || '', max:f.max, label:f.label,
+        onChange:list => {
+          if(f.grow) {
+            const t = typeOfInvestors(inv()), back = list.map(x => { const e = parseEntry(x); return e?.code !== undefined && legacy.has(e.code) && e.type === t ? e.code : x });
+            Object.assign(store_, growParams(setBrokers(growOf(store_, SYMBOL), back, f.grow.cap), f.grow.token, SYMBOL));
+          } else store_[f.key] = list;
+          live(recomputes);
+        } });
+    }
     /* Option B7 (user 2026-12-07: "All / Selected lalu daftar"): a broker scope and its broker list are one row, named as the
        list ("Brokers"), the scope a segmented choice of its own values (All, Top N, Selected: the registry's options, so
        what the indicator computes and the saved inputs stay as they were); with Selected, the button of the codes under it.
@@ -1743,7 +1770,7 @@ export function initIndicators(ctx: Ctx) {
       seg.onkeydown = (e: any) => { if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
         const i = opts.indexOf(cur), j = Math.min(opts.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1))); pick(String(opts[j])) };
       wrap.append(lab, seg);
-      if(cur === 'selected' && (!bf.when || bf.when(store_))) { const host = brokersPicker(bf, store_, recomputes); host.classList.add('idlg-brk-list'); wrap.appendChild(host) }
+      if(cur === 'selected' && (!bf.when || bf.when(store_))) { const host = bf.typed ? typedHost(bf, store_, recomputes) : brokersPicker(bf, store_, recomputes); host.classList.add('idlg-brk-list'); wrap.appendChild(host) }
       return wrap;
     }
     function field(f, store_, recomputes) {
@@ -1775,6 +1802,8 @@ export function initIndicators(ctx: Ctx) {
       }
       /* EXEC-TERMINAL-FLOW-IND: broker codes (a default may be a token: a classification, the three largest net buyers) */
       if(f.kind === 'brokers' && def.flow && classDefault(f)) return classListRow(f, store_, recomputes);
+      if(f.kind === 'brokers' && f.typed) { const w = document.createElement('div'); w.className = 'idlg-row idlg-brk'; const lab = document.createElement('span'); lab.textContent = f.label; if(f.hint) lab.title = f.hint;
+        const host = typedHost(f, store_, recomputes); host.classList.add('idlg-brk-list'); w.append(lab, host); return w }
       if(f.kind === 'brokers') return row(f.label, brokersPicker(f, store_, recomputes), f.hint);
       /* a date: empty = the first visible candle; "On chart" picks it with the range tool (the dialog steps aside) */
       if(f.kind === 'date') {

@@ -4,6 +4,7 @@
    scripts/build_flow_registry.py); the numbers come from calc/flow.ts on the raw broker rows the worker sends
    (ctx.flowRows). Rules of the spreadsheet that need the chart: the default anchor and Broker Inventory's start are the
    first visible candle; "days" are the chart's candles (user 2026-10-30: "2-3 OK"). */
+import { entryLabel, isTyped } from '../calc/brokerPick';
 import { A_MARK } from './autoMark';
 import { REF_SKIP, addRefLines, refOutputs } from '../data/refLine';
 import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, investorIndex, loadersTable, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
@@ -139,8 +140,9 @@ const MEASURE_TEXT: Record<string, string> = { gross_buy:'Gross buy', gross_sell
 /** one side of FL46 in short: "Gross buy · Top 3 · Foreign" */
 export function ratioSideText(p: any, pre: string): string {
   const scope = p[pre + 'scope'] ?? 'all', inv = p[pre + 'investors'], brd = p[pre + 'boards'];
-  const who = scope === 'topn' ? `Top ${p[pre + 'top'] ?? 3}` : scope === 'selected' ? ((p[pre + 'brokers'] || []).join(', ') || 'no broker') : 'all';
-  return [MEASURE_TEXT[p[pre + 'measure']] || 'Gross buy', who, Array.isArray(inv) && inv.length === 1 ? inv[0] : '', Array.isArray(brd) && brd.length && brd.length < 3 ? brd.join('+') : '']
+  const list = p[pre + 'brokers'], typed = scope === 'selected' && isTyped(list);
+  const who = scope === 'topn' ? `Top ${p[pre + 'top'] ?? 3}` : scope === 'selected' ? ((list || []).map(entryLabel).join(', ') || 'no broker') : 'all';
+  return [MEASURE_TEXT[p[pre + 'measure']] || 'Gross buy', who, !typed && Array.isArray(inv) && inv.length === 1 ? inv[0] : '', Array.isArray(brd) && brd.length && brd.length < 3 ? brd.join('+') : '']
     .filter(Boolean).join(' · ');
 }
 /** FL46 Flow Ratio's gates (to-do 20, user 2026-11-05; AGENTS.md "Gates and evidence": the rule is shown in the dialog,
@@ -334,13 +336,15 @@ export function initFlowIndicators(ctx: Ctx) {
      says buyers or sellers ("Top 3 net sellers"); without one the Rank says who ("Top 3 net sellers" = rank Net sell) */
   const scopeText = (p: any, sided: boolean) => {
     if (p.scope === 'all') return 'All brokers';
-    if (p.scope === 'selected') return Array.isArray(p.brokers) && p.brokers.length ? (p.brokers.length <= 3 ? p.brokers.join(', ') : `${p.brokers.length} brokers`) : 'no broker';
+    /* EXEC-FL-UPDATE: a typed list names each broker with its type ("AK F, BK D") */
+    if (p.scope === 'selected') return Array.isArray(p.brokers) && p.brokers.length ? (p.brokers.length <= 3 ? p.brokers.map(entryLabel).join(', ') : `${p.brokers.length} brokers`) : 'no broker';
     const gross = p.rank === 'gross_buy' || p.rank === 'gross_sell';
     const one = Number(p.top) === 1, pl = (w: string) => one ? w.replace(/s$/, '') : w;     // QA Q7: "Top 1 net buyer"
     if (sided) return `Top ${p.top} ${gross ? 'gross' : 'net'} ${p.side === 'sell' ? pl('sellers') : p.side === 'both' ? (one ? 'buyer & seller' : 'buyers & sellers') : pl('buyers')}`;
     return `Top ${p.top} ${pl(p.rank === 'gross_buy' ? 'gross buyers' : p.rank === 'net_sell' ? 'net sellers' : 'net buyers')}`;
   };
-  const filterText = (p: any) => [p.investors && p.investors.length === 1 ? p.investors[0] : '', p.boards && p.boards.length < 3 ? p.boards.join('+') : '']
+  /* a typed list's brokers carry their types (the Investor type row does not apply to it) */
+  const filterText = (p: any) => [p.investors && p.investors.length === 1 && !(p.scope === 'selected' && isTyped(p.brokers)) ? p.investors[0] : '', p.boards && p.boards.length < 3 ? p.boards.join('+') : '']
     .filter(Boolean).join(' · ');
 
   /* EXEC-FLOW-NEW-3 (user 2026-11-08: "ketika indikator ini ditambahkan maka ada floating box di dalam chart"; "oke A"):
@@ -538,9 +542,18 @@ export function initFlowIndicators(ctx: Ctx) {
           return { ...base, kind:'select', options:os.map(o => o[0]), allOptions:(q.options || []).map(o => o[0]), labels:Object.fromEntries(os.map(o => [o[0], o[1]])), def } }
         case 'multi': {
           const isBoard = q.key.endsWith('boards'), all = isBoard ? ctx.BOARDS : ctx.INVESTORS;
-          return { ...base, kind:'multi', def:q.default, options:() => all, all:() => all.map(x => x.id), title:isBoard ? 'Board' : 'Investor' };
+          /* EXEC-FL-UPDATE (UD267 = A): while a Selected scope's list (FL57: its chosen list) is in use, each broker carries
+             its own type, so the Investor type row is not shown; it stays for Top N and All */
+          const pre = q.key.endsWith('investors') ? q.key.slice(0, -'investors'.length) : null, sc = pre !== null ? byKey[pre + 'scope'] : undefined;
+          const typedSel = pre !== null && (sc && (sc.options || []).some(o => o[0] === 'selected') && (byKey[pre + 'brokers'] as any)?.typed ? (p: any) => (p[pre + 'scope'] ?? sc.default) === 'selected'
+            : (byKey.list as any)?.typed && byKey.group && pre === '' ? (p: any) => (p.group ?? byKey.group.default) === 'list' : null);
+          const w0 = base.when;
+          return { ...base, ...(typedSel ? { when:(p: any) => !typedSel(p) && (!w0 || w0(p)) } : {}), kind:'multi', def:q.default, options:() => all, all:() => all.map(x => x.id), title:isBoard ? 'Board' : 'Investor' };
         }
         case 'brokers': { const k = scopeKey(q.key), g = groupOf(q.key); return { ...base, kind:'brokers', def:q.default, max:q.max ?? undefined, resolve:brokersOf, tokenLabel,
+          /* EXEC-FL-UPDATE: a list whose brokers carry their investor type (box A, app/brokerTypePicker.ts); its legacy
+             codes take the type of the Investor type row of the same prefix */
+          ...((q as any).typed ? { typed:true, invKey:q.key.replace(/(brokers|list)$/, 'investors') } : {}),
           ...(q.default === 'auto_c' || q.default === 'panel' ? { freezeToken:q.default } : {}),
           /* EXEC-INV-AUTO, EXEC-TERMINAL-INV-UI: FL23's and FL52's token stays a token (no saved broker): the list drawn
              is the saved and the added brokers, read at every computation (`grow`) */

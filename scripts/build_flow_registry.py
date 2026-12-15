@@ -528,6 +528,7 @@ def build():
     # by number (step 3 of 2026-11-23, the lab Flow dry run): a row the spreadsheet adds after FL48 (FL53) came before the
     # indicators this script adds (FL49-FL52); the order is the menu's and the registries' (no output changes today)
     indicators.sort(key=lambda i: int(i['id'][2:]))
+    mark_typed(indicators)
     return {'schema_version': 1, 'generated_by': 'scripts/build_flow_registry.py',
             'source': {'file': str(SPEC.relative_to(ROOT)), 'sha256': hashlib.sha256(SPEC.read_bytes()).hexdigest()},
             'families': FAMILIES, 'indicators': indicators}
@@ -556,6 +557,24 @@ def MAPS_HINT(e):
     if 'tips[' in line:
         return MAPS['tip']
     return f'a word the script does not know (line: {line.strip()})'
+
+
+# EXEC-FL-UPDATE (the user 2026-12-15; UD267 = A, UD270): the broker lists that may give each broker its own investor type
+# or name a group (calc/brokerPick.ts: "AK:F", "@inst:D"): the list of a Selected scope (FL46's numerator and
+# denominator each), FL23's and FL52's lines, FL57's chosen brokers. FL34's and FL56's class lists stay codes.
+TYPED_LISTS = {('FL23', 'brokers'), ('FL52', 'brokers'), ('FL57', 'list')}
+
+
+def mark_typed(indicators):
+    for ind in indicators:
+        for q in ind['params']:
+            if q.get('kind') != 'brokers':
+                continue
+            pre = q['key'][:-len('brokers')] if q['key'].endswith('brokers') else None
+            scope = next((x for x in ind['params'] if pre is not None and x['key'] == pre + 'scope'), None)
+            selected = scope is not None and any(o[0] == 'selected' for o in scope.get('options', []))
+            if selected or (ind['id'], q['key']) in TYPED_LISTS:
+                q['typed'] = True
 
 
 def main(argv):

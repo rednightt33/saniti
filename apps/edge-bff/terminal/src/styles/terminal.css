@@ -1863,6 +1863,47 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .idlg-brk .idlg-seg{grid-column:2;grid-row:1;min-width:176px;height:var(--h-md)}
 .idlg-brk .idlg-seg button{height:calc(var(--h-md) - 4px);font-size:var(--fs-base)}
 .idlg-brk .idlg-brk-list{grid-column:2;grid-row:2;width:100%;min-width:176px}
+/* EXEC-FL-UPDATE F3, box A (UD267 = A; the mockup EXEC-FL-UPDATE_UD260_mockup.html): a typed list spans the row under the
+   label and the scope, one row per broker or group with its F / D / Both; the Terminal's own tokens and its pill look */
+.idlg-brk .btp.idlg-brk-list{grid-column:1 / -1}
+.btp{display:flex;flex-direction:column;gap:6px;min-width:0}
+.btp-row{display:flex;align-items:center;gap:8px;height:34px;border:1px solid var(--border);border-radius:8px;padding:0 4px 0 10px;background:var(--surface);min-width:0}
+.btp-code{font-weight:var(--fw-semibold);font-size:var(--fs-base);white-space:nowrap;flex:none;min-width:28px}
+.btp-name{flex:1;min-width:0;font-size:var(--fs-12);font-weight:var(--fw-regular);color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btp-row.grp .btp-name{font-style:italic}
+.btp-seg{display:inline-flex;flex:none;background:var(--sel);border-radius:6px;padding:2px;gap:2px}
+.btp-seg button{border:0;background:transparent;font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--text-2);border-radius:4px;height:22px;padding:0 8px;cursor:pointer}
+.btp-seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--sel-shadow)}
+.btp-x{flex:none;border:0;background:transparent;color:var(--text-3);font-size:16px;line-height:1;width:24px;height:24px;border-radius:6px;cursor:pointer}
+.btp-x:hover,.btp-seg button:hover:not(.on){color:var(--text);background:var(--hover)}
+.btp-add{align-self:flex-start;border:1px dashed var(--border-2);background:var(--surface);border-radius:8px;height:30px;padding:0 10px;font:inherit;font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text);cursor:pointer}
+.btp-add:disabled{opacity:.5;cursor:not-allowed}
+.btp-pop{border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:var(--sel-shadow);padding:8px;max-height:280px;display:flex;flex-direction:column;gap:6px}
+.btp-q{height:30px;border:1px solid var(--border);border-radius:6px;padding:0 8px;font:inherit;font-size:var(--fs-12);font-weight:var(--fw-regular);outline:none}
+.btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}
+.btp-l{overflow:auto;min-height:0}
+.btp-h{font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;padding:6px 6px 2px}
+.btp-o{display:flex;align-items:center;gap:8px;width:100%;height:30px;border:0;background:transparent;padding:0 6px;border-radius:6px;font:inherit;font-size:var(--fs-12);font-weight:var(--fw-regular);color:var(--text);cursor:pointer;text-align:left}
+.btp-o:hover,.btp-o:focus-visible{background:var(--hover)}
+.btp-o b{font-weight:var(--fw-semibold);min-width:28px}.btp-o span{flex:1;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btp-o.grp span{text-align:right;font-size:var(--fs-xs)}
+.btp-none{padding:8px 6px;color:var(--text-3);font-size:var(--fs-12)}
+.btp-msg{font-size:var(--fs-sm);color:#9a4b00;background:#fdf6ec;border-radius:6px;padding:5px 8px;font-weight:var(--fw-regular)}
+.btp-hint{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-regular)}
+.ind-btp{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* EXEC-FL-UPDATE F4: the Flow Timeline's "By type" (the mockup): ink when it holds brokers; the Broker and Investor filters
+   faded and saying "by type" meanwhile; its window is box A */
+.fl-bytype.on > .fl-btn{background:var(--text);border-color:var(--text);color:var(--surface)}
+.fl-bytype.on > .fl-btn .fl-k{color:inherit;opacity:.75}
+.flow-filters.by-type #flBroker > .fl-btn,.flow-filters.by-type #flInvestor > .fl-btn{opacity:.45;cursor:not-allowed;pointer-events:none}
+.flow-filters.by-type #flBroker > .fl-btn .fl-v,.flow-filters.by-type #flInvestor > .fl-btn .fl-v{display:none}
+.flow-filters.by-type #flBroker > .fl-btn .fl-k::after,.flow-filters.by-type #flInvestor > .fl-btn .fl-k::after{content:" by type"}
+.fl-pop.fl-bytype-pop{width:400px;max-width:calc(100vw - 24px)}
+.fl-bt-h{display:block;font-size:var(--fs-base);font-weight:var(--fw-semibold);margin:2px 2px 4px}
+.fl-bt-p{margin:0 2px 10px;font-size:var(--fs-12);color:var(--text-2);line-height:1.45}
+.fl-bt-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.fl-bt-foot button{height:30px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text);cursor:pointer}
+.fl-bt-foot button[data-act="done"]{background:var(--text);border-color:var(--text);color:var(--surface)}
 /* the dialog's lists float over the page (makeFilter float), whole inside the window, never cut by the dialog's body */
 .fl .fl-pop.fl-float{position:fixed;right:auto;bottom:auto;translate:none;z-index:140}
 

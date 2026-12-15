@@ -36,6 +36,7 @@
    dispatches on the entry's `compute`).
    Worker-side module (imports the Terminal's flow module); the page reads the entries from GET /catalog. */
 import { boardIndex, computeFlow, flowDefaults, investorIndex } from '../../../terminal/src/calc/flow.ts';
+import { listProblem } from '../../../terminal/src/calc/brokerPick.ts';
 import type { FlowContext, FlowOut, FlowRows, Num } from '../../../terminal/src/calc/flow.ts';
 import { canonicalJson } from '../../../backtest/src/core/hash.ts';
 import { isIsoDate } from '../../../backtest/src/core/signals.ts';
@@ -132,6 +133,11 @@ function checkParam(e: FlowRegistryEntry, p: FlowRegistryParam, v: unknown, f: s
     case 'brokers': {
       if (isToken(v, p)) return v as string;
       const lo = p.min ?? 0, hi = p.max ?? undefined;
+      /* EXEC-FL-UPDATE (UD267 = A): a list the registry marks `typed` may give each broker its investor type or name a
+         group (calc/brokerPick.ts); the rule, how to pass it and an example of each are in the refusal */
+      if (p.typed && Array.isArray(v) && (v.length < lo || (hi !== undefined && v.length > hi)))
+        throw bad(`is a list of ${lo && hi !== undefined ? `${lo} to ${hi} ` : hi !== undefined ? `at most ${hi} ` : lo ? `at least ${lo} ` : ''}brokers or groups (right: ["AK:F", "BK:D"]; wrong: ${JSON.stringify(Array.from({ length: (hi ?? 1) + 1 }, (_, k) => `B${k}:F`))})`);
+      if (p.typed && Array.isArray(v)) { const why = listProblem(v, c => BROKER.test(c)); if (why) throw bad(why); return [...v] as string[] }
       if (!Array.isArray(v) || v.some(x => typeof x !== 'string' || !BROKER.test(x)) || new Set(v).size !== v.length || v.length < lo || (hi !== undefined && v.length > hi))
         throw bad(`is ${typeof p.default === 'string' ? `${JSON.stringify(p.default)} or ` : ''}a list of ${lo && hi !== undefined ? `${lo} to ${hi} ` : hi !== undefined ? `at most ${hi} ` : lo ? `at least ${lo} ` : ''}broker codes, each once (right: ["YP", "AK"]; wrong: ["yp", "YP", "YP"])`);
       return [...v] as string[];

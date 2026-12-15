@@ -3,6 +3,8 @@
      { broker, investor:'Foreign'|'Domestic', board:'Regular'|'Nego'|'Cash', net: Float64Array(N) }
    Fixture: the reference's synthetic series. Live: the published broker files (bv − sv per session); sessions before
    the first broker date have no rows and count as 0, as in the reference's setBroksumRows. */
+import { GROUPS, TYPE_INVESTORS, entryLabel, listProblem, parseList } from '../calc/brokerPick';
+import { typedPicker } from './brokerTypePicker';
 import { inputsOf } from '../data/inputs';
 import { UNIT } from '../data/timeframe';
 import { anchorTimeScale } from '../data/chartTime';
@@ -77,6 +79,11 @@ export function initFlow(ctx: Ctx) {
   /* ---- filter state ---- */
   const allBrokers = ctx.allBrokers = () => [...new Set(ctx.COMBOS.map(c=>c.broker))].sort();
   const flt = { brokers:new Set(allBrokers()), boards:new Set(BOARDS.map(b=>b.id)), investors:new Set(['Foreign']) };
+  /* EXEC-FL-UPDATE F4 (the user 2026-12-15: "in addition to existing settings, kita bisa tambahkan another button, yang
+     kalau di pop akan keluar box A"; the mockup's "By type"): brokers each with their own investor type, or groups
+     (calc/brokerPick.ts entries). While it holds anything it decides the brokers and the investor types, the Board filter
+     still applies; empty, the Broker and Investor filters apply as before. Kept with the filters (a layout's part). */
+  let byType: string[] = [];
   /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06): the Flow Timeline's filters are kept (they are part of a layout). Boards and
      investors as chosen; brokers as a list only when not every broker is chosen, applied to the ticker's own brokers once
      they arrive (a list with none of them means every broker) */
@@ -89,6 +96,7 @@ export function initFlow(ctx: Ctx) {
     if(kb && kb.length) { flt.boards.clear(); kb.forEach(b => flt.boards.add(b)) }
     if(ki && ki.length) { flt.investors.clear(); ki.forEach(b => flt.investors.add(b)) }
     if(k && Array.isArray(k.brokers) && k.brokers.length) keptBrokers = k.brokers.map(String);
+    if(k && Array.isArray(k.by_type) && !listProblem(k.by_type)) byType = k.by_type.map(String);
   } catch(e) { /* a broken entry: the defaults */ }
   /* QA round 3 (agent 4 L3): the kept list is applied on every broker file until the whole history is in (a broker of
      earlier years only is then found too), and only a choice the user makes is written back. A broker the ticker does not
@@ -99,9 +107,9 @@ export function initFlow(ctx: Ctx) {
     const all = flt.brokers.size === allBrokers().length, have = new Set(allBrokers());
     const others = (keptBrokers || []).filter(b => !have.has(b));          // kept for the tickers that have them
     const brokers = all ? (brokerTouched || !keptBrokers ? null : keptBrokers) : [...new Set([...flt.brokers, ...(brokerTouched ? [] : others)])].sort();
-    store.set(FKEY, JSON.stringify({ boards:[...flt.boards], investors:[...flt.investors], brokers })) };
+    store.set(FKEY, JSON.stringify({ boards:[...flt.boards], investors:[...flt.investors], brokers, ...(byType.length ? { by_type:byType } : {}) })) };
   const isDefault = () => flt.brokers.size===allBrokers().length && flt.boards.size===BOARDS.length
-    && flt.investors.size===1 && flt.investors.has('Foreign');
+    && flt.investors.size===1 && flt.investors.has('Foreign') && !byType.length;
 
   /* ---- flow chart ---- */
   const flowChart = ctx.flowChart = L.createChart($('flowChart'), {
@@ -241,8 +249,13 @@ export function initFlow(ctx: Ctx) {
   const recomputeFlow = () => {
     flowNet = new Float64Array(N);
     let used = 0;
+    /* EXEC-FL-UPDATE F4: with By type, a broker (or a group's broker, by its class) counts on its own investor types */
+    const typed = byType.length ? parseList(byType) : null, codeT = new Map<string, Set<string>>(), clsT = new Map<string, Set<string>>();
+    if(typed) for(const e of typed) { const to = e.group ? clsT : codeT, k = e.group ? GROUPS[e.group].cls : e.code!; to.set(k, new Set([...(to.get(k) || []), ...TYPE_INVESTORS[e.type ?? 'FD']])) }
+    const takes = (c: any) => typed ? flt.boards.has(c.board) && !!(codeT.get(c.broker)?.has(c.investor) || clsT.get(brokerInfo[c.broker]?.cls || '')?.has(c.investor))
+      : flt.brokers.has(c.broker) && flt.boards.has(c.board) && flt.investors.has(c.investor);
     ctx.COMBOS.forEach(c => {
-      if(!flt.brokers.has(c.broker) || !flt.boards.has(c.board) || !flt.investors.has(c.investor)) return;
+      if(!takes(c)) return;
       used++; for(let i=0;i<N;i++) flowNet[i] += c.net[i];
     });
     // EXEC-TERMINAL-FRESH: a session after the broker data's last date is left empty (no bar, the line stops), not zero
@@ -254,7 +267,7 @@ export function initFlow(ctx: Ctx) {
     schedulePlace();
     flowSummary();
     const note = $('flowNote');
-    const everything = flt.brokers.size===allBrokers().length && flt.boards.size===BOARDS.length && flt.investors.size===INVESTORS.length;
+    const everything = !byType.length && flt.brokers.size===allBrokers().length && flt.boards.size===BOARDS.length && flt.investors.size===INVESTORS.length;
     note.hidden = !(flowLoading || flowMore || everything || used===0 || ctx.brokerFailed);
     if(ctx.brokerFailed) { note.textContent = 'Broker data could not be loaded. Reload the page to try again.'; note.title = note.textContent; flowBars.setData([]); flowCum.setData([])
       // QA round 4 (L4): with no data there is no scale to show (it read "Rp 8, Rp 4, Rp 0")
@@ -516,8 +529,35 @@ export function initFlow(ctx: Ctx) {
     summary:listSummary(BOARDS.length), onChange:onFilter });
   const fInv = makeFilter($('flInvestor'), { title:'Investor', getOptions:()=>INVESTORS, state:flt.investors,
     summary:listSummary(INVESTORS.length, new Set(['Foreign'])), onChange:onFilter });
+  /* EXEC-FL-UPDATE F4: "By type", a button beside the filters whose window is box A (app/brokerTypePicker.ts) */
+  const byRoot = $('flByType');
+  if(byRoot) {
+    byRoot.innerHTML = `<button class="fl-btn" type="button" aria-haspopup="dialog" aria-expanded="false"><span class="fl-k">By type</span><span class="fl-v"></span><i class="chev"></i></button>
+      <div class="fl-pop fl-bytype-pop" hidden role="dialog" aria-label="Brokers by investor type"><b class="fl-bt-h">Brokers by investor type</b>
+        <p class="fl-bt-p">Each broker counts only the trades of its type. A group replaces the chosen brokers. While this list holds anything, the Broker and Investor filters are set by it.</p>
+        <div class="fl-bt-host"></div><div class="fl-bt-foot"><button type="button" data-act="clear">Clear</button><button type="button" data-act="done">Done</button></div></div>`;
+    const btn = byRoot.querySelector('.fl-btn') as HTMLElement, pop = byRoot.querySelector('.fl-pop') as HTMLElement, host = byRoot.querySelector('.fl-bt-host') as HTMLElement;
+    const api: FilterApi = { root:byRoot, close(){ pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); openPops.delete(api) }, refresh(){ paintBy() } };
+    const paintBy = () => {
+      const on = byType.length > 0;
+      $('flowFilters').classList.toggle('by-type', on);
+      for(const id of ['flBroker', 'flInvestor']) { const b = $(id)?.querySelector('.fl-btn') as HTMLElement | null; if(b) { b.toggleAttribute('disabled', on); b.title = on ? 'Set by "By type"' : '' } }
+      byRoot.classList.toggle('on', on);
+      (btn.querySelector('.fl-v') as HTMLElement).textContent = on ? `${byType.length} chosen` : 'Off';
+      btn.title = on ? byType.map(entryLabel).join(', ') : 'Brokers by investor type';
+    };
+    const fill = () => { host.innerHTML = ''; host.appendChild(typedPicker({ value:byType, brokers:allBrokers, nameOf:c => brokerInfo[c]?.name || '', label:'By type',
+      onChange:l => { byType = l; paintBy(); onFilter() } })) };
+    btn.onclick = e => { e.stopPropagation(); if(!pop.hidden) { api.close(); return } closeAll(); fill(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); openPops.add(api); (api as any).place?.(); (pop.querySelector('.btp-add') as HTMLElement | null)?.focus() };
+    pop.addEventListener('click', e => { e.stopPropagation(); const a = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null; if(!a) return;
+      if(a.dataset.act === 'clear') { byType = []; paintBy(); onFilter(); fill() } else { api.close(); btn.focus() } });
+    pop.addEventListener('keydown', e => { if(e.key === 'Escape' && !pop.querySelector('.btp-pop')) { e.stopPropagation(); api.close(); btn.focus() } });
+    (ctx as any).flowByTypeApi = api;
+    paintBy();
+  }
   $('flReset').onclick = () => {
     brokerTouched = true;                                   // Reset is the user's choice: every broker, written as such
+    byType = []; (ctx as any).flowByTypeApi?.refresh();
     flt.brokers.clear(); allBrokers().forEach(b=>flt.brokers.add(b));
     flt.boards.clear(); BOARDS.forEach(b=>flt.boards.add(b.id));
     flt.investors.clear(); flt.investors.add('Foreign');
