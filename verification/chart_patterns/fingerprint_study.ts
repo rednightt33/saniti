@@ -31,7 +31,7 @@ if(doc.set !== 'train') throw new Error('fingerprint_study: training candidates 
 
 const SEG = { pre: 5, pole: 9, cons: 9 };                                // samples per segment
 const byTicker = new Map<string, any[]>();
-for(const p of doc.patterns) if(p.type.endsWith('flag') && p.times.confirmed !== null && !p.duplicateOf) byTicker.set(p.ticker, [...(byTicker.get(p.ticker) ?? []), p]);
+for(const p of doc.patterns) if((p.type.endsWith('flag') || p.type.endsWith('pennant')) && p.times.confirmed !== null && !p.duplicateOf) byTicker.set(p.ticker, [...(byTicker.get(p.ticker) ?? []), p]);
 const rows: any[] = [];
 for(const [ticker, list] of byTicker){
   const s = load(ticker), bars = { T: s.T, O: s.O, H: s.H, L: s.L, C: s.C, V: s.V };
@@ -81,7 +81,7 @@ for(const [ticker, list] of byTicker){
        seen from the pattern's side (+ = the way it broke), after 10 and 20 bars; null where the bars run out or cross
        into the final-test period */
     const a = num(atr[t]), fwd = (h: number) => a && a >= 0.002 * c && t + h < s.C.length && s.T[t + h] < manifest.split.test_from ? d * (s.C[t + h] - c) / a : null;
-    rows.push({ ticker, id: p.id, type: p.type, family: p.type.includes('tight') ? 'tight_flag' : 'flag', dir: d, date: s.T[t], stage: p.stage, passedAtConfirm: !!p.flags.targetPassedAtConfirmation,
+    rows.push({ ticker, id: p.id, type: p.type, family: p.type.includes('tight') ? 'tight_flag' : p.type.includes('pennant') ? 'pennant' : 'flag', dir: d, date: s.T[t], stage: p.stage, passedAtConfirm: !!p.flags.targetPassedAtConfirmation,
       p0, target_to_stop: up === null ? null : up / down, bars_to_outcome: p.times.outcome === null ? null : p.times.outcome - t,
       fwd10: fwd(10), fwd20: fwd(20), base20: d * drift,
       fp: { ...p.fingerprint, ...own }, paths });
