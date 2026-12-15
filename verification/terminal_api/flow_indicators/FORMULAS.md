@@ -63,6 +63,24 @@ Later the Screener and the Backtest use the same module on the same raw data.
 - **Z-score** (U1, FL37): `z = (x - M) / SD` over the same non-null history as the percentile (the `baseline` candles
   before `t`, ready under the same rule); `M` its mean, `SD` its sample standard deviation (`n - 1`, as Feature_06
   `stddev_samp`); null with fewer than 2 values or `SD = 0`.
+- **Reference line** (UD186, the user 2026-12-10; EXEC-FL-SD-REF, the user 2026-12-15; `calc/flow.ts` `refOf`, `refRead`):
+  every indicator whose registry entry has the parameter `ref` (`scripts/build_flow_registry.py` `ref_params`, 28 today),
+  for each of its own series (its outputs other than `change`, `upper`, `lower`, `band`, `zero`). **Average** (`ref_avg`
+  n, default 20; FL14 10): the mean of the last n values up to `t`, `t` included. **Percentile** (`ref_pct` q, default 90,
+  over `ref_window` n, default 40): the q-th percentile of the last n values up to `t`, `t` included, linear between the
+  closest ranks (Excel `PERCENTILE.INC`). **Standard deviation** (`ref_sd` k, default 1, over `ref_sd_len` n, default 120;
+  UD282 "Pakai 1 SD 120 sesi"): two lines, `M ± k x SD` of the n values BEFORE `t` (`t` itself not counted: the user,
+  "tidak"), `M` their mean, `SD` their population standard deviation (`n`), the formula of FL34's STD band (`pastBand`,
+  its k = 1); a value is outside the band when it is above `M + k SD` or below `M - k SD` beyond the float tolerance
+  `1e-9 x max(1, |M|)` (a constant series is inside its zero-width band). Every line is null until n values (a band: n
+  values before `t`) without a gap are there; a gap starts the count again. Where each value stands, the outputs
+  `computeFlow` adds while a line is chosen (the Screener's and the Backtest's conditions "Above the Average line",
+  "Below the Percentile line", "Outside the SD band", ...): `<series>_above` (1 above the line, a band's upper line),
+  `<series>_below` (1 below the line, a band's lower line), and for a band `<series>_out` (1 outside on either side), 0
+  where not, null where the value or the line is missing. The Terminal draws the line (a band: `+k SD (n)` and `−k SD (n)`
+  in one colour) and, with the contrast switch, every candle above the line, or outside the band on either side ("atas
+  bawah"), in the contrast colour and the others grey; it reads the values as the chart shows them (after the "No trades"
+  rule), the Screener and the Backtest `computeFlow`'s.
 - **Default anchor** (FL18-FL20, FL23): the first visible candle; the values follow the chart's view.
 - **Defaults**: a parameter the caller leaves out takes its default in the registry (`flowRegistry.json`, from
   `Parameter_Terminal`), never a fallback inside a formula (`computeFlow`; Reviewer A, A4).

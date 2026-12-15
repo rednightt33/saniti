@@ -49,7 +49,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { computeFlow } from '../../terminal/src/calc/flow.ts';
+import { REF_TESTS, computeFlow, isRefParam, refKeysOf } from '../../terminal/src/calc/flow.ts';
 import { probeMtf } from '../../terminal/src/calc/mtf.ts';
 import { probeContext, probeLength, scaledBars, scaledLots, turnedContext } from '../src/core/flowprobe.ts';
 import { computeEntry } from '../src/core/flowscreener.ts';
@@ -1115,7 +1115,8 @@ const hasValue = out => Object.values(out).some(s => Array.isArray(s) && s.some(
     (flow.ts flowDefaults), so leaving it out changes no value either. */
 export function displayOnlyParams(r) {
   const defaults = Object.fromEntries(r.params.filter(p => p.default !== undefined).map(p => [p.key, p.default]));
-  const choosers = r.params.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1);
+  // EXEC-FL-SD-REF: the reference line's parameters add the reference tests (refOutputsOf), so they are never display only
+  const choosers = r.params.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1 && !isRefParam(p));
   const lists = r.params.filter(p => p.kind === 'multi' && choicesOf(p).length > 1).map(q => [q.key, [...choicesOf(q).map(o => [o]), choicesOf(q)]]);
   const others = [...choosers.map(q => [q.key, choicesOf(q)]), ...lists];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -1144,7 +1145,7 @@ export function displayOnlyParams(r) {
 function entryParams(r, sv, shared, W, problems) {
   const params = [], display = new Set(displayOnlyParams(r));
   for (const p of r.params) {
-    if (p.terminal_only) continue;                              // a Terminal-only option (user 2026-11-08 "A": the reference lines, FL34's STD band)
+    if (p.terminal_only) continue;                              // a Terminal-only option (user 2026-11-08 "A": FL34's STD band, the Plot and the reference line's contrast colour; EXEC-FL-SD-REF made the reference line's choice and numbers conditions)
     const rep = sv?.replace?.[p.key];
     if (rep === undefined) { params.push({ ...structuredClone(p), condition: !FLOW_DISPLAY_KINDS.includes(p.kind) && !display.has(p.key), ...(display.has(p.key) ? { display_only: true } : {}) }); continue }
     for (const x of rep) params.push(screenerParam(typeof x === 'string' ? shared[x] ?? { key: x } : x, W, `flow-kinds.json ${r.id}.screener`, problems));
@@ -1155,6 +1156,24 @@ function entryParams(r, sv, shared, W, problems) {
   for (const k of keys.filter((k, i) => keys.indexOf(k) !== i)) problems.push(`flow-kinds.json ${r.id}: parameter ${k} twice`);
   return params;
 }
+/* EXEC-FL-SD-REF (the user 2026-12-15: "ya, termasuk diatas percentile dan average line juga"): where each series of an
+   indicator stands against its Reference line, the outputs computeFlow adds while a line is chosen (calc/flow.ts
+   withRefTests: `<series>_above`, `_below` and, for a band, `_out`), derived from the registry's `ref` parameter (its
+   choices, its `lines` words and its `bands`), never listed: a 0/1 signal (kind F) per test and series the line is drawn
+   for (calc/flow.ts refKeysOf), its words the line's, and `ref` naming the series and the test, which the page builds its
+   conditions from ("Above the Average line", "Outside the SD band"). */
+const REF_WORDS = { above: 'above the reference line', below: 'below the reference line', out: 'outside the reference band' };
+export function refOutputsOf(r, params, outKeys) {
+  const ref = params.find(p => p.key === 'ref' && p.condition && p.kind === 'select');
+  if (!ref) return [];
+  const bands = Array.isArray(ref.bands) ? ref.bands : [], multi = outKeys.length > 1;
+  const words = k => typeof r.draw?.[k]?.label === 'string' && r.draw[k].label ? r.draw[k].label : k[0].toUpperCase() + k.slice(1).replace(/_/g, ' ');
+  return refKeysOf(r.id).filter(k => outKeys.includes(k)).flatMap(k => REF_TESTS.filter(t => t !== 'out' || bands.length).map(t => {
+    const w = multi ? `${words(k)} ${REF_WORDS[t]}` : REF_WORDS[t];
+    return { key: `${k}_${t}`, kind: 'F', label: w[0].toUpperCase() + w.slice(1), ref: { of: k, test: t } };
+  }));
+}
+
 /** The Screener's flow entries (generated, never typed: P5_FLOW.md sections 2 and 3): one per FL of flowRegistry.json,
     with the registry's name, family, unit, place, tip and parameters as they are, the outputs with their kind from
     flow-kinds.json (a test fails, and this build stops, when an FL or an output has no row), the default output (the
@@ -1177,8 +1196,9 @@ export function flowEntries(reg, kinds) {
     if (!FLOW_COMPUTES.includes(compute)) problems.push(`${where} compute ${compute} is not one of ${FLOW_COMPUTES.join(', ')}`);
     return compute;
   };
-  /* user 2026-11-08 ("A"): an indicator or output the registry marks terminal_only (FL49-FL52, the reference lines and
-     FL34's STD band) is drawn by the Terminal and not offered here, until a decision adds it with its kinds */
+  /* user 2026-11-08 ("A"): an indicator or output the registry marks terminal_only (FL49-FL52, FL34's STD band) is drawn
+     by the Terminal and not offered here, until a decision adds it with its kinds (EXEC-FL-SD-REF added the reference
+     line's tests: refOutputsOf) */
   const flows = reg.indicators.filter(r => !r.terminal_only).map(r => {
     const row = rows[r.id];
     if (!row) { problems.push(`flow-kinds.json: ${r.id} ${r.name} has no row`); return null }
@@ -1193,7 +1213,8 @@ export function flowEntries(reg, kinds) {
       ...(Array.isArray(r.collections) && r.collections.length ? { collections: r.collections.map(String) } : {}),   // flowRegistry.json, as an indicator's
       // an output's words are the Terminal's own (flowRegistry draw[k].label: "FA", "Volume z-score"; EXEC-ALPHA-GROUP, the
       // user 2026-12-06: "font FA harusnya CAPS."); an output the Terminal names nowhere keeps its key's words on the page
-      outputs: outKeys.map(o => ({ key: o, kind: row.outputs?.[o] ?? null, ...(typeof r.draw?.[o]?.label === 'string' && r.draw[o].label ? { label: r.draw[o].label } : {}) })),
+      outputs: [...outKeys.map(o => ({ key: o, kind: row.outputs?.[o] ?? null, ...(typeof r.draw?.[o]?.label === 'string' && r.draw[o].label ? { label: r.draw[o].label } : {}) })),
+        ...refOutputsOf(r, params, outKeys)],
       default_output: outKeys[0],
       params,
       adv_floor: !!row.adv_floor,
@@ -1248,7 +1269,9 @@ const basisDiffers = (a, b) => {
     window of one session, where a share or a concentration of one candle does not mix candles, is probed over several
     too. */
 export function basisContexts(e, compute = computeEntry) {
-  const cond = e.params.filter(p => p.condition && p.default !== undefined);
+  // EXEC-FL-SD-REF: the reference line's parameters stay at their defaults (they change no series the probe measures: a
+  // reference test reads what its series reads, basisReads)
+  const cond = e.params.filter(p => p.condition && p.default !== undefined && !isRefParam(p));
   const defaults = Object.fromEntries(cond.map(p => [p.key, structuredClone(p.default)]));
   for (const p of e.params) if (p.kind === 'date' && typeof defaults[p.key] === 'string') defaults[p.key] = 'view';
   const choosers = cond.filter(p => (p.kind === 'select' || p.kind === 'bool') && choicesOf(p).length > 1).map(q => [q.key, choicesOf(q)]);
@@ -1281,6 +1304,13 @@ export function basisContexts(e, compute = computeEntry) {
     another). An entry never computed (compute none) gets none: null. */
 export function basisReads(e, compute = computeEntry) {
   if (e.compute === 'none') return null;
+  // EXEC-FL-SD-REF: a reference test (an output with `ref`) reads its series over the line's look-back, so it reads what
+  // that series reads, from where it reads it: measured on the series, given to the test
+  const tests = e.outputs.filter(o => o.ref);
+  if (tests.length) {
+    const own = basisReads({ ...e, outputs: e.outputs.filter(o => !o.ref) }, compute);
+    return own && { ...own, ...Object.fromEntries(tests.map(o => [o.key, structuredClone(own[o.ref.of])])) };
+  }
   const B = PROBE.basis, res = Object.fromEntries(e.outputs.map(o => [o.key, { reads: new Set(), told: false, whole: false }]));
   for (const values of basisContexts(e, compute)) {
     const P = probeLength(e.params, values), L = 2 * P + 2, t0 = P;

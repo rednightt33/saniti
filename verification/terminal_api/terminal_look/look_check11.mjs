@@ -882,6 +882,65 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     F.names.join() === 'Reference line,Percentile,Percentile over the last (sessions),Contrast colour above the line' && F.knob !== null && Math.abs(F.knob) <= 0.5 && F.oneLine, F);
   await ctx.close();
 }
+/* EXEC-FL-SD-REF (the user 2026-12-15; AGENTS.md "EDGE Terminal look": new rows and lines): FL07 with the Reference line
+   Standard deviation (over 20 sessions here, so the stand-in data has many candles with a band) and its contrast on. The
+   settings show Reference line, Standard deviations, SD over the last (sessions) and the contrast switch
+   named "outside the band" (knob in the middle of its track), each row one line, no text cut, the Average's and the
+   Percentile's numbers not shown; choosing Average swaps the fields and names the switch "above the line" again. On the
+   chart the legend names "+1 SD (20)" and "−1 SD (20)" in one colour; at every candle read the value is in the contrast
+   colour exactly when it is above the upper line or below the lower one ("atas bawah"), grey inside, and candles of all
+   three kinds are read. 1440, 1152 and a phone. */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('sdref ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL07', params:{ ref:'sd', ref_sd:1, ref_sd_len:20, ref_color:true } }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  /* the legend at each candle across the pane: the value's colour against the band's two values */
+  const row = await p.locator('.ind-row[data-def="FL07"]').boundingBox(), plot = await p.locator('.ind-row[data-def="FL07"]').evaluate(r => { const c = r.closest('.tv-lightweight-charts, .chart, body'); return c ? c.getBoundingClientRect().width : innerWidth });
+  const seen = [], y = row.y + row.height + 40;
+  for (let x = 40; x < Math.min(plot, opt.viewport?.width ?? 390) - 90; x += nm === 'phone' ? 4 : 6) {
+    await p.mouse.move(x, y);
+    const L = await p.evaluate(() => { const b = document.querySelector('.ind-row[data-def="FL07"] > b'); if (!b) return null;
+      const sp = [...b.children].filter(e => e.tagName === 'SPAN'), num = t => { const m = /(−|-)?[\d.,]+(?=%)/.exec(t || ''); return m ? Number(m[0].replace('−', '-').replace(/,/g, '')) : null };
+      const part = s => ({ label:s.querySelector('i')?.textContent ?? '', v:num(s.textContent?.replace(s.querySelector('i')?.textContent ?? '', '')), color:getComputedStyle(s).color });
+      return sp.map(part) });
+    if (L && L.length >= 3 && L.every(q => q.v !== null)) seen.push(L);
+  }
+  const OR = 'rgb(255, 165, 0)', GR = 'rgb(176, 184, 180)';
+  const kinds = seen.map(([v, hi, lo]) => ({ v:v.v, hi:hi.v, lo:lo.v, col:v.color, labels:[hi.label, lo.label], one:hi.color === lo.color,
+    side:v.v > hi.v + 0.05 ? 'above' : v.v < lo.v - 0.05 ? 'below' : v.v < hi.v - 0.05 && v.v > lo.v + 0.05 ? 'inside' : 'edge' }));
+  const wrong = kinds.filter(k => k.side !== 'edge' && (k.side === 'inside' ? k.col !== GR : k.col !== OR));
+  const S = { read:kinds.length, above:kinds.filter(k => k.side === 'above').length, below:kinds.filter(k => k.side === 'below').length, inside:kinds.filter(k => k.side === 'inside').length,
+    labels:kinds[0]?.labels, oneColour:kinds.every(k => k.one), wrong:wrong.slice(0, 5) };
+  check(`EXEC-FL-SD-REF FL07 band (${nm}): the legend names +1 SD (20) and −1 SD (20) in one colour; the value orange above the upper line and below the lower one, grey inside (all three read)`,
+    S.read >= 10 && S.above > 0 && S.below > 0 && S.inside > 0 && !wrong.length && S.oneColour && S.labels?.join() === '+1 SD (20),−1 SD (20)', S);
+  if (nm === 'd1440') await p.screenshot({ path:`${SP}/look11_sdref_chart.png`, clip:{ x:0, y:Math.max(0, row.y - 10), width:1440, height:200 } });
+  /* the settings: the rows of the band, one line each, nothing cut; Average's fields once Average is chosen */
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL07"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const rowsOf = () => p.evaluate(() => { const rows = [...document.querySelectorAll('.idlg .idlg-row')], byName = t => rows.find(r => r.firstElementChild?.textContent === t);
+    const sw = rows.find(r => /^Contrast colour/.test(r.firstElementChild?.textContent || '')), t = sw?.querySelector('.track')?.getBoundingClientRect(), k = sw?.querySelector('.thumb')?.getBoundingClientRect();
+    const one = r => !!r && new Set([...r.children].filter(c => c.offsetWidth).map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1;
+    /* nothing cut: no text past its box, the control inside its row and the dialog, the name on one line (as high as the
+       Reference line's name) */
+    const lineH = byName('Reference line')?.firstElementChild?.getBoundingClientRect().height ?? 0, D = document.querySelector('.idlg').getBoundingClientRect();
+    const whole = r => !!r && [...r.querySelectorAll('span, select, input')].every(c => !c.offsetWidth || c.scrollWidth <= c.clientWidth + 1)
+      && [...r.children].every(c => c.getBoundingClientRect().right <= Math.min(r.getBoundingClientRect().right, D.right) + 0.5) && r.firstElementChild.getBoundingClientRect().height <= lineH + 1;
+    const names = rows.map(r => r.firstElementChild?.textContent).filter(n => /Reference|Percentile|Average|Standard|^SD |Contrast/.test(n || ''));
+    return { names, knob:t && k ? +((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2) : null, oneLine:names.every(n => one(byName(n))), whole:names.every(n => whole(byName(n))) } });
+  const F = await rowsOf();
+  check(`EXEC-FL-SD-REF FL07 settings (${nm}): Reference line Standard deviation shows its two fields and the switch "outside the band" (knob in the middle), one line each, nothing cut`,
+    F.names.join() === 'Reference line,Standard deviations,SD over the last (sessions),Contrast colour outside the band' && F.knob !== null && Math.abs(F.knob) <= 0.5 && F.oneLine && F.whole, F);
+  await p.selectOption('.idlg select[data-key="ref"]', 'avg'); await p.waitForTimeout(300);
+  const A = await rowsOf();
+  check(`EXEC-FL-SD-REF FL07 settings (${nm}): Average swaps the band's fields for its own and names the switch "above the line"`,
+    A.names.join() === 'Reference line,Average of the last (sessions),Contrast colour above the line' && A.oneLine && A.whole, A);
+  if (nm === 'd1440') { await p.selectOption('.idlg select[data-key="ref"]', 'sd'); await p.waitForTimeout(300);
+    await p.evaluate(() => { const r = [...document.querySelectorAll('.idlg .idlg-row')].find(x => x.firstElementChild?.textContent === 'Standard deviations'); r?.scrollIntoView({ block:'center' }) });
+    await p.waitForTimeout(200); await p.screenshot({ path:`${SP}/look11_sdref_settings.png`, clip:await p.locator('.idlg').boundingBox() }) }
+  R['sdref_' + nm] = { S, F, A };
+  await p.click('.idlg [data-act="cancel"]').catch(() => {});
+  await ctx.close();
+}
 /* EXEC-TERMINAL-REFINE R7 (UD279 A, UD281 A; AGENTS.md "EDGE Terminal look": a new heading and control): a Flow
    indicator's settings (FL02: Rupiah, needs the transaction counts) show the definition, its frequency note small under it,
    then the "Arti angka ini" row, open when the dialog opens: its text on the definition's column, its ink (title, date,
