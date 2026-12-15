@@ -23480,3 +23480,9 @@ kadang gagal sejak sebelum gelombang 1 (ERRORS M782, R27). Belum ada deploy; pus
 mendapat pilihan baru secara turunan dengan satu bendera pengecualian, ditanyakan ke user) dan S7 EDGE-ALGO-FLOW (migrasi,
 fungsi SQL, langkah publisher, tampilan Terminal; diuji dengan bacaan saja dan Postgres lokal sekali pakai). Tanpa tulisan
 ke database, deploy, atau uji besar. R22-R27 belum masuk gelombang 2 (menunggu kata user).
+
+**Gelombang 2 selesai 2026-12-15.** S7 digabung di `9e7070248`, S6 di `f92d51014`, dengan catatannya (EXEC-EDGE-ALGO-FLOW,
+EXEC-FL-SD-REF, ERRORS M783-M784, ledger, register UD299-UD308). Pemeriksaan pada pohon akhir: tripwire OK, sumber registry
+Screener sama, Terminal 1.689 tes, look_check11 penuh lulus pada build publik dan build lab (langkah EDGE algo), gerbang
+look-ahead, Screener, Backtest 140, screener-worker (sesudah 40 penunjuk baris `SCREENER_ONBOARDING.md` dipindah: ERRORS
+M711 kambuh lagi). Belum ada deploy, tulisan database, atau uji besar; semuanya menunggu go user.
