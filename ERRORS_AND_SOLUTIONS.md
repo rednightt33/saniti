@@ -8980,6 +8980,18 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M750 — CI red on the session branch `f44609ab` (Backtest look-ahead gate, job screener-worker): the guide pointer to `tflimit.ts` `timeframeCount` after its header gained a line (found 2026-12-15 reading the CI of the push; fixed in `4d919a51`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** job 152282918118: `tests/onboarding_pointers.test.ts` "`timeframeCount` is not on the first cited line of
+  apps/edge-bff/backtest/src/core/tflimit.ts:42 (it is on line 43)".
+- **Verified cause:** `ad1b5dcf` rewrote the header of `tflimit.ts` (re-check rc1215b B3-03) in one more line; the
+  pointer test was run before that edit, not after it.
+- **Class:** M729's and M715's: an edit of any file the guide points into, followed by a push without the worker's
+  pointer test (the guard of UD227).
+- **Solution (`4d919a51`):** the pointer cites line 43; pointer test 2 of 2; no deploy carried it.
+- **Status:** fixed in `4d919a51`, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** the pointer test runs after the last edit of a pointed-to file, not after the guide's own.
+
 ### M748 — SCREENER_ONBOARDING.md: the pointer test passed a pointer without a symbol, and a symbol found only in a comment or inside a longer name (found 2026-12-15 by re-check round rc1215b, B5-01, B5-02, B5-03; the rest of M737; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only; numbered M736 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215b B5-01: five pointers cited a docstring or a comment that named the symbol (`collect_garbage`

@@ -86,7 +86,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
 
-## Menunggu uji ulang: 619 item
+## Menunggu uji ulang: 620 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -228,7 +228,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | CI: penjaga menerima bentuk -mfoo, --collect-only, \|\| true, echo (ERRORS M726) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Harga harian: satu nilai kutipan bukan mapping menggagalkan semua market cap hari itu (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Harga harian: alasan dihitung dua kali untuk riwayat rusak (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
-| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 20 | 0 | 0 | 16 | 4 | 0 |
+| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 21 | 0 | 0 | 17 | 4 | 0 |
 | Data harga: market cap dan free float (EXEC-MCAP) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -1509,7 +1509,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `agents_20261215-mcap-r1/R5-N5` | attach_market_values reasons double count stocks with bad history | `1681dc33` | beta | M725 | 0 |
 
-### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (20)
+### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (21)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -1533,6 +1533,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261215-beta/B5-06` | M714 open part not updated | - | bukan kode | M714 | 0 |
 | `agents_20261215-beta/B5-07` | Generator comment still the shift-only rule | `ad1b5dcf` | branch | M709 | 0 |
 | `agents_20261215-beta/B5-08` | Register and ledger wording | - | bukan kode | - | 0 |
+| `errors/M750` | CI red on the session branch f44609ab: the tflimit.ts pointer | `4d919a51` | branch | M750 | 0 |
 
 ### Data harga: market cap dan free float (EXEC-MCAP) (1)
 
@@ -1544,7 +1545,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 619 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 620 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1554,7 +1555,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 60 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 14 |
-| **Total** | | **1052** |
+| **Total** | | **1053** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

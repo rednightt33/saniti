@@ -27663,6 +27663,31 @@
     "45b1a76f"
    ],
    "evidence": "ERRORS M729"
+  },
+  {
+   "key": "errors/M750",
+   "finding_id": "",
+   "title": "CI red on the session branch f44609ab: the tflimit.ts pointer",
+   "errors": [
+    "M750"
+   ],
+   "finding": "ERRORS M750: job 152282918118: the pointer test refused SCREENER_ONBOARDING.md `tflimit.ts:42` `timeframeCount` (now line 43) after the header of tflimit.ts gained a line.",
+   "fix_note": "the pointer cites line 43",
+   "author_test": "screener-worker pointer test 2 of 2",
+   "recheck_action": "Run the pointer test on the head; read the CI of the next push.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-SMI-MTF",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
+   "fix_commits": [
+    "4d919a51"
+   ],
+   "evidence": "ERRORS M750; CI run of f44609ab"
   }
  ]
 }
