@@ -111,6 +111,10 @@ export interface FlagConfig {
   maxPriorMove: number; priorMoveBars: number;
   /** the pole's start moves back to a lower low within this many bars before its swing low (0 = never) */
   poleStartBack: number;
+  /** the band pole finder (pole.ts bandPole), asked where the swings give no pole: at least minCloses closes outside the
+      Bollinger band on the pole's side, each at most maxGap bars after the one before; the start is the lowest low of
+      startBack bars before the first; its own least height in ATR. null = off */
+  bandPole: { minCloses: number; maxGap: number; startBack: number; minAtr: number } | null;
   /** pole start: at most this many shallow pauses are skipped; a pause is shallow up to this share of the pole so far */
   maxPoleSkips: number; maxPolePause: number;
   /** the correction gives back at most this share of the pole */
@@ -171,6 +175,9 @@ export const FLAG_V0: FlagConfig = {
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
   minPoleAtr: 4.5, maxPoleBars: 35, minPoleEff: 0.4, maxPoleSkips: 2, maxPolePause: 0.25, maxPriorMove: 1.5, priorMoveBars: 20, poleStartBack: 10,
+  /* the user's gallery B1 (2026-12-15, 18 band moves the swings miss): 3 closes outside the band keep 5 of 7 accepted
+     and none of the 3 refused; the accepted ones ran from 2.6 ATR */
+  bandPole: { minCloses: 3, maxGap: 2, startBack: 10, minAtr: 2.5 },
   maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5, pennantMinConverge: 0.3,
   textbook: { maxRollback: 0.45, parallelTol: 0.4, maxWidthRatio: 0.4, flatTol: 0.05, maxConsolBars: 25, maxDurationRatio: 2.5, minPoleAtr: 3.5, minBreakoutAtr: 0.2, maxVolumeRatio: 1 },
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
@@ -178,7 +185,7 @@ export const FLAG_V0: FlagConfig = {
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
   ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE, base: BASE_V0_LOOSE,
-  minPoleAtr: 3.5, maxPolePause: 0.35, maxPriorMove: 2,
+  minPoleAtr: 3.5, maxPolePause: 0.35, maxPriorMove: 2, bandPole: { minCloses: 2, maxGap: 2, startBack: 10, minAtr: 2.5 },
   maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9, pennantMinConverge: 0.25,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
 };
@@ -226,6 +233,10 @@ export function configProblems(c: FlagConfig): string[] {
   for(const [k, lo, hi, int] of RULES){
     const v = c?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
+  if(c?.bandPole !== null) for(const [k, lo, hi, int] of [['minCloses', 1, 100, true], ['maxGap', 1, 100, true], ['startBack', 0, 200, true], ['minAtr', 0, 100, false]] as [keyof NonNullable<FlagConfig['bandPole']>, number, number, boolean][]){
+    const v = c?.bandPole?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`bandPole.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
   for(const k of ['requireDrift', 'diagnostics'] as const) if(typeof c?.[k] !== 'boolean') out.push(`${k}: true or false`);
   if(!Array.isArray(c?.families) || !c.families.length || c.families.some(f => !FAMILIES.includes(f)) || new Set(c.families).size !== c.families.length) out.push(`families: one or more of ${FAMILIES.join(', ')}`);

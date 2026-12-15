@@ -51,7 +51,9 @@ export interface Cand {
   B: number; T: number; I: number; M: number;
   staticChecks: Check[]; checks: Check[]; passedAtConfirm: boolean; deadReason: string | null;
 }
-export interface Env { n: number; config: PatternConfig; atr: (number | null)[]; key: (i: number) => string | null }
+export interface Env { n: number; config: PatternConfig; atr: (number | null)[]; key: (i: number) => string | null;
+  /** Bollinger %B per bar (the band pole finder of pole.ts reads it; a value at x uses bars up to x) */
+  pctb?: ArrayLike<number | null> }
 export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'data' | 'staticChecks'> & { anchorsKey: string };
 export interface Detector {
   family: string;
@@ -111,7 +113,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   if(n < config.atrLength + 4 * maxScale + 4) return empty('insufficient_history', `${n} bars: fewer than the ${config.atrLength + 4 * maxScale + 4} the profile needs`);
 
   const atr = F.atr(bars, { length: config.atrLength }).atr;
-  const env: Env = { n, config, atr, key };
+  const env: Env = { n, config, atr, key, pctb: config.bandPole ? F.bollinger_pctb(bars, {}).percent_b : undefined };
   const neg = (a: Float64Array) => a.map(v => -v);
   const views: View[] = [{ d: 1, hi: H, lo: L, cl: C, op: O }, { d: -1, hi: neg(L), lo: neg(H), cl: neg(C), op: neg(O) }];
   const viewOf = (c: Cand) => views[c.d === 1 ? 0 : 1], detOf = new Map(detectors.map(d => [d.family, d]));
@@ -188,10 +190,13 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       const order = lastKind === 'H' ? [l, h] : [h, l];                   // the kind that alternates first
       for(const p of order) if(p && sw.add(p)) for(const det of detectors) if(p.kind === 'H' || det.alsoOnLows) for(const draft of det.propose(env, v, sw.points, t)){
         if('refused' in draft) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: ${draft.refused}`, anchors: draft.anchors }); continue }
-        const k = `${det.family}|${v.d}|${draft.anchorsKey}`, seen = byAnchors.get(k);
+        /* a candidate on a pole the band finder found (pole.ts) is one of its own beside the swings' candidate on the same
+           anchors: it never takes that one's place (the swings' pole may only be known later, at a larger scale) */
+        const viaBand = draft.data.band === 1;
+        const k = `${det.family}|${v.d}|${draft.anchorsKey}${viaBand ? '|band' : ''}`, seen = byAnchors.get(k);
         /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
         if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
-        const c: Cand = { ...draft, family: det.family, d: v.d, scale, scales: [scale], x4: -1, p4: NaN, lineAt: -1, state: 'pending', reported: false,
+        const c: Cand = { ...draft, id: viaBand ? `${draft.id}:band` : draft.id, family: det.family, d: v.d, scale, scales: [scale], x4: -1, p4: NaN, lineAt: -1, state: 'pending', reported: false,
           firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
           checks: draft.staticChecks, passedAtConfirm: false, deadReason: null };
         delete (c as unknown as { anchorsKey?: string }).anchorsKey;
@@ -212,11 +217,13 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     listed.push({ c, p: materialize(env, detOf.get(c.family)!, c, viewOf(c), feats) });
   }
   /* one pattern per group in an inventory: the first whose breakout was confirmed (so a confirmed one never loses its
-     place later), then the family's own order; the others of the group name it */
+     place later), then, of two confirmed at the same bar, the one whose pole the swings found before the one
+     the band finder found (pole.ts: what the engine reported before that finder keeps its place), then the family's own
+     order; the others of the group name it */
   const groups = new Map<string, { c: Cand; p: Pattern }[]>();
   for(const x of listed){ const k = `${x.c.family}|${x.c.d}|${detOf.get(x.c.family)!.group(x.c)}`; groups.set(k, [...(groups.get(k) ?? []), x]) }
   for(const g of groups.values()){
-    const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, ...det.order(x.c)];
+    const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, ...det.order(x.c)];
     const first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; return a.p.id < b.p.id ? -1 : 1 })[0];
     for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id;
   }

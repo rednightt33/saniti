@@ -50,3 +50,28 @@ test('the pole starts where the move began: a lower low within poleStartBack bar
   const full = scanPoles(S, ONLY);
   for(let t = 50; t < S.C.length; t++) assert.deepEqual(scanPoles(head(S, t + 1), ONLY), full.filter(p => p.knownAt <= t), `cut ${t}`);
 });
+
+/* the band pole finder (CP28, CP30): a move too small for the swing rule that rides its Bollinger band */
+const bandCloses = path(104, [[104.3, 10], [103.7, 10], [105.3, 5], [104.8, 4], [108.3, 6]]);
+const BAND = fromCloses(bandCloses), BAND_DOWN = fromCloses(bandCloses.map(c => 208 - c));
+test('a move that rides its Bollinger band is a pole where the swings give none; marked as from the band', () => {
+  for(const [bars, dir] of [[BAND, 1], [BAND_DOWN, -1]] as const){
+    const on = scanPoles(bars, ONLY).filter(p => p.dir === dir && p.end === 54);
+    assert.equal(on.length, 1, `dir ${dir}`);
+    assert.ok(on[0].band === 1 && on[0].atr < ONLY.minPoleAtr && on[0].atr >= ONLY.bandPole!.minAtr);
+    assert.equal(scanPoles(bars, { ...ONLY, bandPole: null }).filter(p => p.end === 54).length, 0, 'not with the finder off');
+    assert.equal(scanPoles(bars, { ...ONLY, bandPole: { ...ONLY.bandPole!, minCloses: 9 } }).filter(p => p.end === 54).length, 0, 'not with fewer closes than asked');
+    assert.equal(scanPoles(bars, { ...ONLY, bandPole: { ...ONLY.bandPole!, minAtr: 4.4 } }).filter(p => p.end === 54).length, 0, 'not under its own floor');
+    const flag = scanPatterns(bars, ONLY).patterns.find(x => x.type === (dir === 1 ? 'bullish_tight_flag' : 'bearish_tight_flag') && x.times.confirmed !== null)!;
+    assert.ok(flag && flag.fingerprint.pole_from_band === 1 && flag.anchors[0].index === on[0].start);
+  }
+});
+test('a pole the swings find stays the swings\' pole with the band finder on', () => {
+  const on = scanPoles(B, ONLY), off = scanPoles(B, { ...ONLY, bandPole: null });
+  assert.deepEqual(on.filter(p => !p.band), off.map(p => ({ ...p })));
+  assert.ok(off.length > 0);
+});
+test('causal with the band finder: poles and patterns of the bars so far are those the full scan knew by then', () => {
+  const full = scanPoles(BAND, ONLY);
+  for(let t = 45; t < BAND.C.length; t++) assert.deepEqual(scanPoles(head(BAND, t + 1), ONLY), full.filter(p => p.knownAt <= t), `cut ${t}`);
+});

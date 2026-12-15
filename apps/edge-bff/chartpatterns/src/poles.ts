@@ -14,12 +14,15 @@ import { findPole } from './pole.ts';
 export interface PoleEvent { dir: 1 | -1; start: number; end: number; knownAt: number;
   /** the scale that found it first (a larger scale that finds the same pole later changes nothing) */
   scale: number;
-  startPrice: number; endPrice: number; height: number; bars: number; atr: number; efficiency: number; skips: number; priorMove: number }
+  startPrice: number; endPrice: number; height: number; bars: number; atr: number; efficiency: number; skips: number; priorMove: number;
+  /** 1 = found by the band finder (pole.ts bandPole) */
+  band: 0 | 1 }
 export function scanPoles(bars: Bars, config: PatternConfig): PoleEvent[] {
   const n = bars.C.length, H = Float64Array.from(bars.H as number[]), L = Float64Array.from(bars.L as number[]), C = Float64Array.from(bars.C as number[]), O = Float64Array.from(bars.O as number[]);
   const neg = (a: Float64Array) => a.map(v => -v);
   const views: View[] = [{ d: 1, hi: H, lo: L, cl: C, op: O }, { d: -1, hi: neg(L), lo: neg(H), cl: neg(C), op: neg(O) }];
-  const env: Env = { n, config, atr: F.atr(bars, { length: config.atrLength }).atr, key: i => bars.T ? bars.T[i] ?? null : null };
+  const env: Env = { n, config, atr: F.atr(bars, { length: config.atrLength }).atr, key: i => bars.T ? bars.T[i] ?? null : null,
+    pctb: config.bandPole ? F.bollinger_pctb(bars, {}).percent_b : undefined };
   const swings = new Map<string, Swings>(), found = new Map<string, PoleEvent>();
   for(let t = 0; t < n; t++) for(const v of views) for(const scale of config.scales){
     const id = `${v.d}|${scale}`; let sw = swings.get(id); if(!sw) swings.set(id, sw = new Swings());
@@ -32,7 +35,7 @@ export function scanPoles(bars: Bars, config: PatternConfig): PoleEvent[] {
       const k = `${v.d}|${pole.l0.index}|${p.index}`, seen = found.has(k);
       if(seen) continue;
       found.set(k, { dir: v.d, start: pole.l0.index, end: p.index, knownAt: t, scale, startPrice: v.d * pole.l0.price, endPrice: v.d * p.price,
-        height: pole.P, bars: pole.poleBars, atr: pole.P / pole.atrRef, efficiency: pole.eff, skips: pole.skips, priorMove: pole.prior });
+        height: pole.P, bars: pole.poleBars, atr: pole.P / pole.atrRef, efficiency: pole.eff, skips: pole.skips, priorMove: pole.prior, band: pole.band });
     }
   }
   return [...found.values()].sort((a, b) => a.knownAt - b.knownAt || a.end - b.end || a.start - b.start);

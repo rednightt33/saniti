@@ -73,10 +73,12 @@ export const base: Detector = {
     const staticChecks = [...pole.checks, check('leg_end_is_extreme', (top - pole.h1.price) / pole.P, '<=', 0)];
     const bad = staticChecks.find(x => !x.pass);
     if(bad) return [{ refused: bad.rule, anchors }];
-    const type = NAMES[kind][v.d === 1 ? 0 : 1], start = sw[m - 1 - 1 - 2 * pole.skips];
+    const type = NAMES[kind][v.d === 1 ? 0 : 1], pivot = sw[m - 1 - 1 - 2 * pole.skips],
+      /* a band pole starts at a bar that is no swing point: the leg starts where the pole does */
+      start = pole.band ? { ...pivot, index: pole.l0.index, price: kind === 0 ? pole.l0.price : -pole.l0.price } : pivot;
     return [{ id: `${type}:${name(start.index)}:${name(last.index)}`, type, anchorsKey: `${kind}|${anchors.join('|')}`,
       pts: [{ role: 'leg_start', x: start.index, p: start.price, kind: start.kind, knownAt: start.knownAt }, { role: 'leg_end', x: last.index, p: last.price, kind: last.kind, knownAt: last.knownAt }],
-      runRole: 'base_low', data: { kind, P: pole.P, legBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, prior: pole.prior, lvl: NaN, minBars: env.config.base.minBaseBars }, staticChecks } satisfies Draft];
+      runRole: 'base_low', data: { kind, P: pole.P, legBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, prior: pole.prior, band: pole.band, lvl: NaN, minBars: env.config.base.minBaseBars }, staticChecks } satisfies Draft];
   },
   line(c, x, v) {
     if(c.confirmedAt !== null) return c.data.lvl;
@@ -119,7 +121,7 @@ export const base: Detector = {
     let before = -Infinity; for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
     const rng = v.hi[ref] - v.lo[ref];
     return {
-      leg_atr: P / c.data.atrRef, leg_bars: c.data.legBars, leg_speed: P / c.data.atrRef / c.data.legBars, leg_efficiency: c.data.eff, leg_prior_move: c.data.prior,
+      leg_atr: P / c.data.atrRef, leg_bars: c.data.legBars, leg_speed: P / c.data.atrRef / c.data.legBars, leg_efficiency: c.data.eff, leg_prior_move: c.data.prior, leg_from_band: c.data.band ?? 0,
       base_bars: b.bars, base_to_leg_bars: b.bars / c.data.legBars, base_height_to_leg: b.bars >= 1 ? (b.hi - b.lo) / P : null,
       base_efficiency: b.bars >= 1 ? b.eff : null, base_touches_top: tc ? tc.top : null, base_touches_bottom: tc ? tc.bottom : null,
       base_depth: b.bars >= 1 ? (c.data.kind === 0 ? (e.p - b.lo) / P : (b.hi - e.p) / P) : null,

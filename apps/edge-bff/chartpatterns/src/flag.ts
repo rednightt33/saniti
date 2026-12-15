@@ -42,7 +42,7 @@ export const flag: Detector = {
       id: `${type}:${name(h1.index)}:${name(l2.index)}:${name(h3.index)}`, type, anchorsKey: `${shape}|${h1.index}|${l2.index}|${h3.index}`,
       pts: [{ role: 'pole_start', x: l0.index, p: l0.price, kind: 'L', knownAt: l0.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt },
         { role: 'channel_low_1', x: l2.index, p: l2.price, kind: 'L', knownAt: l2.knownAt }, { role: 'channel_high_2', x: h3.index, p: h3.price, kind: 'H', knownAt: h3.knownAt }],
-      runRole: 'channel_low_2', data: { P, poleBars, atrRef: a, eff, skips, prior, shape }, staticChecks,
+      runRole: 'channel_low_2', data: { P, poleBars, atrRef: a, eff, skips, prior, band: pole.band, shape }, staticChecks,
     } };
     void t;
     return [draftOf(0), draftOf(1)];
@@ -110,7 +110,8 @@ export const flag: Detector = {
     const a = env.atr[ref], consol = ref - h1.x, isPennant = c.data.shape === 1;
     /* volume falls in the flag (every source says so, none makes it a rule: here it is part of the mark, no gate) */
     const volume = ratio(mean(h1.x + 1, Math.max(h1.x + 1, ref - 1), f.V), mean(l0.x + 1, h1.x, f.V));
-    return { textbook: (h1.p - Math.min(l2.p, c.p4)) / P <= k.maxRollback && wRef / P <= k.maxWidthRatio && consol <= k.maxConsolBars
+    /* a pole the band finder found is never textbook (CP30) */
+    return { textbook: !c.data.band && (h1.p - Math.min(l2.p, c.p4)) / P <= k.maxRollback && wRef / P <= k.maxWidthRatio && consol <= k.maxConsolBars
       && consol / c.data.poleBars <= k.maxDurationRatio && P / c.data.atrRef >= k.minPoleAtr
       && typeof a === 'number' && a > 0 && (v.cl[ref] - c.B) / a >= k.minBreakoutAtr
       && volume !== null && volume <= k.maxVolumeRatio

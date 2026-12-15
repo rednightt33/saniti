@@ -6,7 +6,9 @@ import { maxOver, mean, num, position52w, ratio, squeeze, viewPctb, viewRsi, typ
 import type { Pivot } from './pivots.ts';
 import type { Check } from './types.ts';
 
-export interface Pole { l0: Pivot; h1: Pivot; P: number; poleBars: number; atrRef: number; eff: number; skips: number; prior: number; checks: Check[] }
+export interface Pole { l0: Pivot; h1: Pivot; P: number; poleBars: number; atrRef: number; eff: number; skips: number; prior: number; checks: Check[];
+  /** 1 = found by the band finder (bandPole below), 0 = by the swings */
+  band: 0 | 1 }
 /** The move against the pole just before it, in poles: the highest high of the bars before the pole's start (twice the
     pole's bars, at least priorMoveBars) above that start. Above 1 the "pole" only wins back part of a larger fall: it
     is that fall's own correction (the other side's flag), not a pole (the user 2026-12-15, the pole gallery:
@@ -21,7 +23,48 @@ export function priorMove(v: View, l0x: number, l0p: number, poleBars: number, P
     checks (height in ATR, bars, efficiency) are returned, passed or not. */
 
 export function findPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { refused: string; l0: Pivot } {
-  const { config, atr } = env, h1 = sw[hi];
+  const swing = swingPole(env, v, sw, hi);
+  if(!('refused' in swing) && swing.checks.every(c => c.pass)) return swing;
+  const band = bandPole(env, v, sw, hi);
+  return band && band.checks.every(c => c.pass) ? band : swing;
+}
+/** How a pole's figures are measured from its two ends (one place, for both finders). */
+function measure(env: Env, v: View, l0: Pivot, h1: Pivot, skips: number, band: 0 | 1, minAtr: number, more: Check[]): Pole | { refused: string; l0: Pivot } {
+  const { config, atr } = env, P = h1.price - l0.price, poleBars = h1.index - l0.index, a = num(atr[l0.index]);
+  if(!(P > 0) || poleBars < 1) return { refused: 'no pole', l0 };
+  if(a === null || !(a > 0)) return { refused: 'ATR not ready at the pole start', l0 };
+  let path = 0;
+  for(let x = l0.index + 1; x <= h1.index; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
+  const eff = path > 0 ? Math.abs(v.cl[h1.index] - v.cl[l0.index]) / path : 0;
+  const prior = priorMove(v, l0.index, l0.price, poleBars, P, config.priorMoveBars);
+  return { l0, h1, P, poleBars, atrRef: a, eff, skips, prior, band, checks: [
+    check('pole_atr', P / a, '>=', minAtr), check('pole_bars', poleBars, '<=', config.maxPoleBars), check('pole_efficiency', eff, '>=', config.minPoleEff),
+    check('pole_is_not_a_correction', prior, '<=', config.maxPriorMove), ...more] };
+}
+/** The second finder (the user 2026-12-15, CP28: "Bollinger bukan menjadi syarat, tapi semacam tools tambahan untuk
+    mendeteksi potensial yang mungkin saat ini terlewat"; CP30 "Ya bangun dulu saja"): a move that rides its Bollinger
+    band. Asked only where the swings give no pole that passes. It ends at the same swing high; the closes outside the
+    band on the pole's side (%B above 1 in the view) run up to that high or the bar before it, each at most maxGap bars
+    after the one before, at least minCloses of them; it starts at the lowest low of the startBack bars before the first
+    such close (no bar there reaching the pole's end). Its own floor of size (such a move is smaller: the gallery B1's
+    accepted ones ran from 2.6 ATR); the other pole checks are the swing pole's. Bars up to the pole's end only. */
+function bandPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | null {
+  const k = env.config.bandPole, h1 = sw[hi];
+  if(!k || !env.pctb) return null;
+  const out = (x: number) => { const w = num(env.pctb![x]); return w !== null && (v.d === 1 ? w : 1 - w) > 1 };
+  let first = -1, closes = 0;
+  for(let x = h1.index, last = h1.index + 1; x >= 0 && last - x <= k.maxGap; x--) if(out(x)){ first = last = x; closes++ }
+  if(closes < 1) return null;                                             // the last such close is the pole's end or the bar before it
+  let l0: Pivot = { ...(sw[hi - 1] ?? h1), kind: 'L', index: first, price: v.lo[first] };
+  for(let x = first - 1, from = Math.max(0, first - k.startBack); x >= from; x--){
+    if(v.hi[x] >= h1.price) break;
+    if(v.lo[x] < l0.price) l0 = { ...l0, index: x, price: v.lo[x] };
+  }
+  const pole = measure(env, v, l0, h1, 0, 1, k.minAtr, [check('band_closes', closes, '>=', k.minCloses)]);
+  return 'refused' in pole ? null : pole;
+}
+function swingPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { refused: string; l0: Pivot } {
+  const { config } = env, h1 = sw[hi];
   let s = hi - 1;
   for(let k = 0; k < config.maxPoleSkips && s - 2 >= 0; k++){             // skip shallow pauses of the pole
     const lower = sw[s - 2], pauseHigh = sw[s - 1];
@@ -38,16 +81,7 @@ export function findPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { r
     if(v.hi[x] >= h1.price) break;
     if(v.lo[x] < l0.price) l0 = { ...sw[s], index: x, price: v.lo[x] };
   }
-  const P = h1.price - l0.price, poleBars = h1.index - l0.index, a = num(atr[l0.index]);
-  if(!(P > 0) || poleBars < 1) return { refused: 'no pole', l0 };
-  if(a === null || !(a > 0)) return { refused: 'ATR not ready at the pole start', l0 };
-  let path = 0;
-  for(let x = l0.index + 1; x <= h1.index; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
-  const eff = path > 0 ? Math.abs(v.cl[h1.index] - v.cl[l0.index]) / path : 0;
-  const prior = priorMove(v, l0.index, l0.price, poleBars, P, config.priorMoveBars);
-  return { l0, h1, P, poleBars, atrRef: a, eff, skips: (hi - 1 - s) / 2, prior, checks: [
-    check('pole_atr', P / a, '>=', config.minPoleAtr), check('pole_bars', poleBars, '<=', config.maxPoleBars), check('pole_efficiency', eff, '>=', config.minPoleEff),
-    check('pole_is_not_a_correction', prior, '<=', config.maxPriorMove)] };
+  return measure(env, v, l0, h1, (hi - 1 - s) / 2, 0, config.minPoleAtr, []);
 }
 
 /** How each indicator moves through the three phases of a pole pattern (the user 2026-12-14, a table of what a textbook
@@ -111,7 +145,7 @@ export function poleFingerprint(c: Cand, v: View, f: Feats, ref: number, l0: Poi
        units that do not: ATR per bar (pole_speed), percent per bar, and pole_speed as an angle on the convention that
        one ATR per bar is 45 degrees */
     pole_speed: P / atrRef / poleBars, pole_pct_per_bar: P / Math.abs(l0.p) / poleBars, pole_angle_deg: Math.atan(P / atrRef / poleBars) * 180 / Math.PI, pole_r2: r2,
-    pole_prior_move: c.data.prior ?? null, pole_wick_share: wick / P, pole_prominence: prior > 0 ? P / prior : null, pole_skips: c.data.skips, pole_gap_share: gap / P, pole_still_bars: stillPole,
+    pole_prior_move: c.data.prior ?? null, pole_from_band: c.data.band ?? 0, pole_wick_share: wick / P, pole_prominence: prior > 0 ? P / prior : null, pole_skips: c.data.skips, pole_gap_share: gap / P, pole_still_bars: stillPole,
     /* the consolidation against the pole: its length, and how much of the pole it gives back */
     consolidation_bars: ref - h1.x, duration_ratio: (ref - h1.x) / poleBars, rollback: low === null ? null : (h1.p - low) / P,
     bb_pctb_pole_max: maxOver(l0.x, h1.x, x => viewPctb(f, d, x)), bb_pctb_pole_end: viewPctb(f, d, h1.x),

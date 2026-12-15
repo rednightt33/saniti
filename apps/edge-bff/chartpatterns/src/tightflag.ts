@@ -50,7 +50,7 @@ export const tightFlag: Detector = {
     return [{ id: `${type}:${name(l0.index)}:${name(h1.index)}`, type, anchorsKey: anchors.join('|'),
       pts: [{ role: 'pole_start', x: l0.index, p: l0.price, kind: 'L', knownAt: l0.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt }],
       runRole: 'pullback_low', /* the line's two thresholds ride with the candidate: line() is given no profile */
-      data: { P: pole.P, poleBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, skips: pole.skips, prior: pole.prior, slope: 0, b: pole.h1.price, fit: -1,
+      data: { P: pole.P, poleBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, skips: pole.skips, prior: pole.prior, band: pole.band, slope: 0, b: pole.h1.price, fit: -1,
         minBars: env.config.tight.minPullbackBars, minRollback: env.config.tight.minRollback }, staticChecks } satisfies Draft];
   },
   line(c, x, v) {
