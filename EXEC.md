@@ -22908,6 +22908,23 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     - Terbuka: usulan analis lain untuk cup (mangkuk tidak bulat) belum disentuh; penamaan segitiga yang garis datarnya
       miring dan tanda textbook untuk breakout belum diterapkan; gelombang dan base belum diukur ulang terhadap masuk acak
       sesudah perubahan ini. `gallery3.ts` kini punya kotak catatan per gambar.
+  - **Semua pola terhadap masuk acak (user 2026-12-15: "Ukur ulang semua pola").** `measure_all.py`, set latihan,
+    profil v0, tiga dataset (harian 300 saham 17.217 breakout; 4 jam 200 saham 19.147; 1 jam 300 saham 32.709); tabel
+    lengkap di `reports/measure_all.md`. Selisih = tercapai - acak (p0 dari close candle breakout), poin persen,
+    harian / 4 jam / 1 jam; tanda + atau - hanya bila kedua periode searah dan rentang 90% tidak memuat nol:
+    - di atas acak di ketiganya: continuation_up +7,4 / +6,2 / +4,3 (+ + +); rectangle_up +6,7 / +11,0 / +10,4 (~ + +);
+      rectangle_down +6,7 / +5,1 / +9,7 (~ ~ +); double_bottom +4,9 / +20,8 / +15,1 (~ ~ +; contoh sedikit).
+    - di atas acak di dua: bullish_tight_flag +1,7 / +3,1 / -0,1; falling_wedge +6,2 / +4,2 / -2,0; rally_base_rally
+      +5,5 / +3,1 / +2,1 (+ ~ ~); descending_triangle_up +7,7 / +4,8 / +3,1 (+ ~ ~).
+    - di bawah acak di ketiganya: rising_wedge -5,7 / -8,4 / -8,0; ascending_triangle_down -6,8 / -9,1 / -8,7;
+      bearish_tight_flag -2,0 / -3,7 / -3,0; continuation_down -3,3 / -2,9 / -1,3; rally_base_drop -7,7 / -8,0 / -3,1.
+    - cup_and_handle dan cup_breakout: contoh terlalu sedikit (44 dan 75 harian) untuk kesimpulan; flag dan pennant
+      bertanda textbook -2,8 / +2,5 / +2,1 (tidak stabil). Semua pola digabung: +0,8 / +0,3 / +0,2.
+    Batas: in-sample; ketiga dataset memuat saham dan tahun yang beririsan (bukan tiga bukti terpisah); sekitar 28
+    tipe dibaca tiga kali sehingga beberapa tanda muncul karena kebetulan; acak tanpa drift, drift pasar belum
+    dikeluarkan (hampir semua pola arah turun di bawah acak dan arah naik di atasnya: belum dipisahkan dari drift itu);
+    23-25% breakout tidak mencapai target maupun invalidation dan tidak masuk hitungan tercapai. Tidak ada aturan yang
+    diubah dari angka ini.
   - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
     1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
     wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang
