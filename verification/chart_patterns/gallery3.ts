@@ -21,6 +21,10 @@
      six groups: the cups the fill floor 0.6 -> 0.5 added to the strict profile; V-like bowls (fill up to 0.53, round);
      and cups the strict profile refuses for ONE limit only: depth under 5 ATR, lips more than 0.15 of the depth apart,
      a handle deeper than half the cup, an advance before the left lip under 0.5 depths. Answers "C2 k01=Y ...".
+   --kind cup3 (the user 2026-12-15, CP27: "Ideally yang seperti INTP harus muncul. Jadi go with 1"): cups of the loose
+     profile, training set of the dataset in CP_DATASET, that the strict profile refuses for ONE of three limits only:
+     depth under 5 ATR, fill under 0.5, handle longer than half the cup; 4 of each. Answers "C3D d01=Y ..." on the
+     daily set and "C3H h01=Y ..." on the 1-hour set.
    --kind pstart (the user 2026-12-15: "Lanjut titik awal tiang"): where a pole starts. The six poles the user marked
      "tiang ada, titik awal salah" in the pole gallery (found again by date) and six more short poles (up to 9 bars) of
      the loose profile, each drawn up to three times with a different start: A the engine's; B the lowest low of the
@@ -43,7 +47,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), kind = opt('--kind');
-if(!target || !['cup', 'touch', 'bowl', 'cup2', 'pstart'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|pstart --out <file.html>');
+if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const stocks = new Map<string, Stock>(), stock = (t: string) => { if(!stocks.has(t)) stocks.set(t, load(t)); return stocks.get(t)! };
 const r = rng(seed), picked: any[] = [], cells: any[][] = [];
@@ -89,6 +93,27 @@ if(kind === 'cup'){
   }
   poolSize = pool.length;
   for(let n = 0; n < 6 && pool.length; n++) picked.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+} else if(kind === 'cup3'){
+  /* scanned here, cups only (the 1-hour set's whole candidates file is too large to write) */
+  const k0 = FLAG_V0.cup, config = { ...FLAG_V0_LOOSE, families: ['cup'] }, pool: any[] = [];
+  for(const { ticker } of manifest.tickers){
+    const st = stock(ticker);
+    for(const p of scanPatterns(st, config).patterns as any[]){
+      if(p.times.confirmed === null || p.duplicateOf || setOf(p, st.T, manifest.split.test_from, config.maxOutcomeBars).set !== 'train') continue;   // the final-test set stays locked
+      pool.push({ ...p, ticker });
+    }
+  }
+  for(const p of pool){
+    const f = p.fingerprint, fails: string[] = [];
+    if(f.depth_atr < k0.minDepthAtr) fails.push('shallow'); if(f.cup_fill < k0.minFill) fails.push('fill_low'); if(f.handle_to_cup_bars > k0.maxHandleRatio) fails.push('handle_long');
+    const rest = Math.abs(f.lips_diff) <= k0.lipTol && f.cup_bars >= k0.minCupBars && f.bottom_position >= k0.minBottomPos && f.bottom_position <= 1 - k0.minBottomPos && f.bowl_round >= k0.minBowlR2
+      && f.handle_depth >= k0.minHandleDepth && f.handle_depth <= k0.maxHandleDepth && f.prior_advance >= k0.minPriorAdvance;
+    const g = rest && fails.length === 1 ? ['shallow', 'fill_low', 'handle_long'].indexOf(fails[0]) : -1;
+    p.k = { group: fails.length === 1 ? fails[0] : null, depth_atr: f.depth_atr, cup_fill: f.cup_fill, handle_to_cup_bars: f.handle_to_cup_bars, handle_bars: f.handle_bars, cup_bars: f.cup_bars, bowl_round: f.bowl_round, handle_depth: f.handle_depth, g };
+  }
+  poolSize = pool.filter((p: any) => p.k.g >= 0).length;
+  for(let g = 0; g < 3; g++) cells.push(pool.filter((p: any) => p.k.g === g));
+  for(const cell of cells) for(let n = 0; n < 4 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
 } else if(kind === 'cup2'){
   const doc = JSON.parse(fs.readFileSync(path.join(OUT, `candidates-${manifest.snapshot_id}-flag-v0-loose-uncalibrated-train.json`), 'utf8')), k0 = FLAG_V0.cup;
   const pool = doc.patterns.filter((p: any) => p.type.includes('cup') && p.times.confirmed !== null && !p.duplicateOf);
@@ -156,7 +181,7 @@ if(kind === 'cup'){
 }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
 const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', pole_up: 'tiang naik', pole_down: 'tiang turun', cup_breakout: 'Cup Breakout', cup_short_handle: 'Cup, Short Handle', inverted_cup_short_handle: 'Inverted Cup, Short Handle', inverted_cup_breakout: 'Inverted Cup Breakout', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
-const letter = kind === 'cup' ? 'c' : kind === 'pstart' ? 's' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
+const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' ? 's' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
 picked.forEach((p, i) => {
   if(kind === 'pstart'){
     const st = stock(p.ticker), c = p.c, opts = [['A', c.A], ...(c.B !== c.A ? [['B', c.B]] : []), ...(c.C !== c.A && c.C !== c.B ? [['C', c.C]] : [])] as [string, number][];
@@ -169,7 +194,7 @@ picked.forEach((p, i) => {
   key.push({ id: letter + String(i + 1).padStart(2, '0'), ticker: p.ticker, type: p.type, patternId: p.id, ...p.k });
 });
 fs.mkdirSync(path.join(OUT, 'gallery3'), { recursive: true });
-fs.writeFileSync(path.join(OUT, 'gallery3', `key-${kind}.json`), JSON.stringify({ kind, seed, snapshot_id: manifest.snapshot_id, pool: poolSize, items: key }, null, 1));
+fs.writeFileSync(path.join(OUT, 'gallery3', `key-${kind}${kind === 'cup3' ? (intraday ? '-1h' : '-1d') : ''}.json`), JSON.stringify({ kind, seed, snapshot_id: manifest.snapshot_id, pool: poolSize, items: key }, null, 1));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 2 });
 const imgs: string[] = [];
@@ -187,6 +212,9 @@ const TXT = kind === 'cup'
   : kind === 'pstart' ? { title: 'Galeri titik awal tiang', tag: 'S1', q: 'Garis biru putus-putus = tiang. Pilihan mana yang titik AWAL tiangnya benar?',
       lead: 'Chart yang sama digambar dua atau tiga kali, masing-masing dengan titik awal tiang yang berbeda; ujung tiangnya sama. Bila tidak ada yang benar, pilih "Tidak ada" dan tulis di kotak catatan di mana seharusnya (atau kirim screenshot yang Anda coret).',
       btn: [['A', 'A'], ['B', 'B'], ['C', 'C (bila ada)'], ['X', 'Tidak ada']] }
+  : kind === 'cup3' ? { title: `Galeri batas cup (${intraday ? '1 jam' : 'harian'})`, tag: intraday ? 'C3H' : 'C3D', q: 'Lihat SELURUH polanya: apakah ini cup yang layak dilaporkan?',
+      lead: 'Cup yang sekarang DITOLAK profil ketat oleh satu batas saja: terlalu dangkal, isi mangkuk kurang (dasar berupa tusukan), atau pegangan lebih panjang dari setengah mangkuk. Garis biru putus-putus = bibir kiri, dasar, bibir kanan, titik terendah pegangan; garis hitam = bibir kanan yang ditembus; segitiga ungu = candle breakout. Bila bukan, tulis alasannya.',
+      btn: [['Y', 'Ya, cup'], ['N', 'Bukan cup'], ['R', 'Ragu']] }
   : kind === 'cup2' ? { title: 'Galeri cup, putaran 2', tag: 'C2', q: 'Lihat SELURUH polanya (mangkuk, pegangan, breakout): apakah ini cup yang layak?',
       lead: 'Garis biru putus-putus = jalur bibir kiri, dasar, bibir kanan dan titik terendah pegangan; garis hitam mendatar = bibir kanan yang ditembus, mulai dari tepi mangkuk; segitiga ungu = candle breakout. Bila bukan, tulis alasannya di kotak catatan (mis. terlalu dangkal, bentuk V, bibir tidak sejajar, pegangan terlalu dalam, tidak ada kenaikan sebelumnya).',
       btn: [['Y', 'Ya, cup'], ['N', 'Bukan cup'], ['R', 'Ragu']] }
@@ -208,7 +236,7 @@ button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opa
 <input id="nt" placeholder="Catatan untuk gambar ini (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
 <div class="row"><button id="pv">← Sebelumnya</button><span class="grow"></span><button id="nx">Berikutnya →</button></div></div>
 <div class="card" id="fin" style="margin-top:14px"><b id="ft">Jawaban Anda (terisi sendiri)</b><textarea id="ta" readonly></textarea><div class="row"><button id="cp">Salin semua jawaban</button><span id="msg" style="align-self:center;color:#6b6b6b"></span></div></div>
-<script>const ITEMS=${JSON.stringify(items)},KEY='cp-g3-${kind}',TAG='${TXT.tag}';let A={},N={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.ans')];
+<script>const ITEMS=${JSON.stringify(items)},KEY='cp-g3-${kind}-'+'${TXT.tag}',TAG='${TXT.tag}';let A={},N={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.ans')];
 try{A=JSON.parse(localStorage.getItem(KEY)||'{}');N=JSON.parse(localStorage.getItem(KEY+'-n')||'{}')}catch(e){}
 function text(){return TAG+' '+ITEMS.filter(x=>A[x.id]).map(x=>x.id+'='+A[x.id]).join(' ')+ITEMS.filter(x=>N[x.id]).map(x=>'\\n'+x.id+': '+N[x.id]).join('')}
 function show(){const it=ITEMS[i];$('hd').textContent=(i+1)+' / '+ITEMS.length+' · mesin menyebut ini: '+it.dir;$('im').src='data:image/jpeg;base64,'+it.img;

@@ -37,3 +37,16 @@ test('a rebound after a larger fall is no pole event', () => {
   assert.equal(scanPoles(R, ONLY).filter(p => p.dir === 1 && p.endPrice > 115 && p.endPrice < 117).length, 0);
   assert.ok(scanPoles(R, { ...ONLY, maxPriorMove: 100 }).some(p => p.dir === 1 && p.endPrice > 115 && p.endPrice < 117));
 });
+
+test('the pole starts where the move began: a lower low within poleStartBack bars before its swing low', () => {
+  /* up from 100, a pause too deep to be skipped (112 -> 104), then the last leg to 130: the pole starts at 100 */
+  const S = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [112, 4], [104, 3], [130, 6], [124, 4], [145, 8]]));
+  const at = (c: PatternConfig) => scanPoles(S, c).filter(p => p.dir === 1 && p.scale === 2 && Math.abs(p.endPrice - 130.2) < 1e-9);
+  const now = at(ONLY), before = at({ ...ONLY, poleStartBack: 0 });
+  assert.equal(now.length, 1, JSON.stringify(scanPoles(S, ONLY))); assert.equal(before.length, 1);
+  assert.ok(Math.abs(S.L[before[0].start] - 103.8) < 1e-9, 'without the rule: the last swing low');
+  assert.ok(Math.abs(S.L[now[0].start] - 99.8) < 1e-9 && now[0].start < before[0].start && now[0].height > before[0].height, 'with it: the low the move began at');
+  assert.equal(at({ ...ONLY, poleStartBack: 3 })[0].start, before[0].start, 'the low lies further back than 3 bars');
+  const full = scanPoles(S, ONLY);
+  for(let t = 50; t < S.C.length; t++) assert.deepEqual(scanPoles(head(S, t + 1), ONLY), full.filter(p => p.knownAt <= t), `cut ${t}`);
+});

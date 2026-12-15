@@ -19,6 +19,7 @@ export function priorMove(v: View, l0x: number, l0p: number, poleBars: number, P
 /** The pole that ends at the swing high `sw[hi]`: it starts at the swing low before it, or further back over at most
     maxPoleSkips shallow pauses of the same scale (a pause is shallow up to maxPolePause of the pole so far). Its three
     checks (height in ATR, bars, efficiency) are returned, passed or not. */
+
 export function findPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { refused: string; l0: Pivot } {
   const { config, atr } = env, h1 = sw[hi];
   let s = hi - 1;
@@ -29,7 +30,15 @@ export function findPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { r
     if(h1.index - lower.index > config.maxPoleBars) break;
     s -= 2;
   }
-  const l0 = sw[s], P = h1.price - l0.price, poleBars = h1.index - l0.index, a = num(atr[l0.index]);
+  /* the pole starts where the move began: a lower low in the startBack bars before that swing low, with no high at
+     the pole's end between, is its start (the user's gallery S1 of 2026-12-15: where such a low stood, the engine's
+     start was "the last leg" and the lower low was chosen, 5 of 5). Bars before the pole's end only. */
+  let l0 = sw[s];
+  for(let x = l0.index - 1, from = Math.max(0, sw[s].index - config.poleStartBack); x >= from; x--){
+    if(v.hi[x] >= h1.price) break;
+    if(v.lo[x] < l0.price) l0 = { ...sw[s], index: x, price: v.lo[x] };
+  }
+  const P = h1.price - l0.price, poleBars = h1.index - l0.index, a = num(atr[l0.index]);
   if(!(P > 0) || poleBars < 1) return { refused: 'no pole', l0 };
   if(a === null || !(a > 0)) return { refused: 'ATR not ready at the pole start', l0 };
   let path = 0;

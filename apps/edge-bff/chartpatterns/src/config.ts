@@ -109,6 +109,8 @@ export interface FlagConfig {
   /** a pole is not the correction of a larger move the other way: the move against it over the bars before its start
       (twice the pole's bars, at least priorMoveBars) is at most maxPriorMove poles */
   maxPriorMove: number; priorMoveBars: number;
+  /** the pole's start moves back to a lower low within this many bars before its swing low (0 = never) */
+  poleStartBack: number;
   /** pole start: at most this many shallow pauses are skipped; a pause is shallow up to this share of the pole so far */
   maxPoleSkips: number; maxPolePause: number;
   /** the correction gives back at most this share of the pole */
@@ -168,7 +170,7 @@ export const FLAG_V0: FlagConfig = {
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
-  minPoleAtr: 4.5, maxPoleBars: 35, minPoleEff: 0.4, maxPoleSkips: 2, maxPolePause: 0.25, maxPriorMove: 1.5, priorMoveBars: 20,
+  minPoleAtr: 4.5, maxPoleBars: 35, minPoleEff: 0.4, maxPoleSkips: 2, maxPolePause: 0.25, maxPriorMove: 1.5, priorMoveBars: 20, poleStartBack: 10,
   maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5, pennantMinConverge: 0.3,
   textbook: { maxRollback: 0.45, parallelTol: 0.4, maxWidthRatio: 0.4, flatTol: 0.05, maxConsolBars: 25, maxDurationRatio: 2.5, minPoleAtr: 3.5, minBreakoutAtr: 0.2, maxVolumeRatio: 1 },
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
@@ -191,7 +193,7 @@ export const FLAG_V1_CANDIDATE: FlagConfig = {
 };
 
 const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min, max, integer
-  ['atrLength', 2, 200, true], ['minPoleAtr', 0, 100, false], ['maxPriorMove', 0, 100, false], ['priorMoveBars', 1, 1000, true], ['maxPoleBars', 1, 500, true], ['minPoleEff', 0, 1, false],
+  ['atrLength', 2, 200, true], ['minPoleAtr', 0, 100, false], ['maxPriorMove', 0, 100, false], ['priorMoveBars', 1, 1000, true], ['poleStartBack', 0, 200, true], ['maxPoleBars', 1, 500, true], ['minPoleEff', 0, 1, false],
   ['maxPoleSkips', 0, 10, true], ['maxPolePause', 0, 1, false], ['maxRollback', 0, 1, false], ['maxWidthRatio', 0, 5, false],
   ['flatTol', 0, 5, false], ['parallelTol', 0, 10, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 1, false],
   ['pennantMinConverge', 0, 5, false], ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
