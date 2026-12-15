@@ -25,14 +25,15 @@ def closure_sql(names) -> str:
     if not names or not all(_NAME.match(n) for n in names):
         raise ValueError(f'function names must be plain lower-case identifiers: {names!r}')
     listed = ', '.join(f"'{n}'" for n in names)
-    return ("(WITH RECURSIVE pub AS (SELECT p.oid, p.proname, coalesce(p.prosrc, '') || coalesce(p.prosqlbody::text, '') AS body, "
+    return ("(WITH RECURSIVE pub AS (SELECT p.oid, p.proname, coalesce(p.prosrc, '') AS src, "
+            "md5(coalesce(p.prosrc, '') || coalesce(p.prosqlbody::text, '')) AS h, "
             "'public.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' AS sig FROM pg_proc AS p "
             "JOIN pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prokind = 'f'), "
             f"dep(oid) AS (SELECT f.oid FROM pub AS f WHERE f.proname IN ({listed}) "
             r"UNION SELECT c.oid FROM dep JOIN pub AS f ON f.oid = dep.oid JOIN pub AS c "
-            r"""ON f.body ~ ('\m"?' || c.proname || '"?\s*\(') OR EXISTS (SELECT 1 FROM pg_depend AS d """
-            "WHERE d.classid = 'pg_proc'::regclass AND d.objid = f.oid AND d.refclassid = 'pg_proc'::regclass AND d.refobjid = c.oid)) "
-            "SELECT md5(coalesce(string_agg(p.sig || ':' || md5(p.body), ',' ORDER BY p.sig), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)")
+            r"""ON f.src ~ ('\m"?' || c.proname || '"?\s*\(') OR c.oid IN (SELECT d.refobjid FROM pg_depend AS d """
+            "WHERE d.classid = 'pg_proc'::regclass AND d.objid = f.oid AND d.refclassid = 'pg_proc'::regclass)) "
+            "SELECT md5(coalesce(string_agg(p.sig || ':' || p.h, ',' ORDER BY p.sig), '')) FROM dep JOIN pub AS p ON p.oid = dep.oid)")
 
 
 def closure_names_sql(names) -> str:

@@ -242,6 +242,9 @@ export interface BuildInput extends Record<ReadFile, Columnar> {
   /** EXEC-MCAP check D-01: the sha256 of every file the build read, by name (refresh.ts `files`, the map its sameFiles
       compares): the snapshot's identity follows it; absent (a test calling buildSnapshot itself): the documents' content */
   fileShas?: Readonly<Record<string, string>>;
+  /** re-check agents_20261215-mcap-r1 R1 (D-02 part 2): the optional files the builder could not read (download, gzip,
+      sha256 or size), each with its reason: left out as a file refused by its content check is */
+  unreadable?: readonly { file: string; reason: string }[];
   ref: SnapshotReference; state: PublicationState;
   engine: { screener_engine: string; registry: string; screener_registry: string };
   tailLength: number; capBudgetMs: number; withinMax: number;
@@ -293,7 +296,7 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   const actions = actionsByTicker(input.actions);
   // EXEC-MCAP check D-02: an optional file that fails its check is left out (its metrics not available, the reason in
   // the refresh log), as a broken stock-lists file is; the prices of the publication are still served
-  const unusable: { file: string; reason: string }[] = [];
+  const unusable: { file: string; reason: string }[] = [...(input.unreadable ?? [])];
   let caps: Map<string, number>;
   try { caps = marketCaps(input.mcap) }
   catch (e) {

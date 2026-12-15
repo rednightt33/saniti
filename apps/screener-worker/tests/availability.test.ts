@@ -260,3 +260,26 @@ test('EXEC-MCAP check D-02: an indexed mcap file that fails its check is left ou
   assert.ok(rows.every(r => r[cap.id] === null));
   assert.ok(logs.events('refresh').some((e: any) => Array.isArray(e.unusable) && e.unusable[0]?.file === MCAP_FILE), 'the refresh log names the file');
 });
+
+// re-check agents_20261215-mcap-r1 R1 (D-02 part 2): the same when the optional file cannot be read at all (its size over
+// SCREENER_MAX_FILE_BYTES, a body that is not gzip, a sha256 that does not match, an HTTP error): the newer prices are
+// served without it; a required file failing the same way still fails the refresh (the price file over the cap)
+for (const [name, files] of Object.entries({
+  over_the_file_cap: { mcap: { bytes: 999_999_999 } }, not_gzip: { mcap: { body: 'garbage not gzip' } },
+  sha256_differs: { mcap: { sha256: 'a'.repeat(64) } }, http_500: { mcap: { status: 500 } },
+})) test(`check D-02 part 2: an optional mcap file that cannot be read (${name}) is left out; the newer prices are served`, async () => {
+  const { app, fake, port } = await start(pubOf('2026-10-27T13:03:23Z', [], MCAP()));
+  const cap = METRICS_CATALOG.metrics.find(m => m.requires?.file === MCAP_FILE)!;
+  const u2 = universe(6, 300, { last: '2026-10-28' });
+  fake.publish({ finished_at: '2026-10-28T13:03:23Z', ...u2, actions: [], files, mcap: Object.keys(u2.prices).filter(t => t !== 'IHSG').map(t => [t, 1e12, 35]) });
+  await app.refresher.tick();
+  assert.equal(app.state().current!.finished_at, '2026-10-28T13:03:23Z', 'the publication with newer prices is served');
+  assert.equal((await catalogOf(port)).get(cap.id).availability, 'REQUIRES_DATA', 'its metric is not available');
+});
+test('check D-02 part 2: a required file over the file cap still fails the refresh (the previous snapshot is kept)', async () => {
+  const { app, fake } = await start(pubOf('2026-10-27T13:03:23Z', [], MCAP()));
+  const u2 = universe(6, 300, { last: '2026-10-28' });
+  fake.publish({ finished_at: '2026-10-28T13:03:23Z', ...u2, actions: [], files: { price: { bytes: 999_999_999 } }, mcap: Object.keys(u2.prices).filter(t => t !== 'IHSG').map(t => [t, 1e12, 35]) });
+  await app.refresher.tick();
+  assert.equal(app.state().current!.finished_at, '2026-10-27T13:03:23Z', 'the previous publication is kept');
+});

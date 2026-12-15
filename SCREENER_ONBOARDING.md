@@ -407,7 +407,10 @@ and the borrowed backtest-worker files.
    and the presets computed again, so no answer names the older publication). Test: `tests/refresh.test.ts` "the same
    files on a new publication: no download, no recompute, no swap; only published_at advances (6d.2)".
 4. **Caps before any grant.** An indexed size above `SCREENER_MAX_FILE_BYTES`, or downloads above
-   `SCREENER_MAX_REFRESH_BYTES`, fail the refresh before `/xsection` is called (`refresh.ts:321-326, 355-357`).
+   `SCREENER_MAX_REFRESH_BYTES`, fail the refresh before `/xsection` is called (`refresh.ts:321-326, 355-357`). An
+   optional file (`OPTIONAL_FILES`, the market caps) over the file cap, or one the builder cannot read (download, gzip,
+   sha256) or whose check refuses it, is left out with its reason instead (log `left_out` or `unusable`); its metrics
+   read REQUIRES_DATA and the newer prices are served (EXEC-MCAP check D-02, ERRORS M719).
 5. **Grant only what is missing**, from the publication `/state` named (`refresh.ts:359-371`, `grant` `:23-45`): a
    skewed answer (terminal-api's two processes may lag each other up to a minute) is asked again
    `SCREENER_DOWNLOAD_RETRIES` times, then deferred 15 s (`SKEW_RETRY_MS`, `:78`; log `refresh_deferred`), never a
@@ -431,13 +434,13 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
 
 ### 1.7.3 The snapshot: what is computed once per publication
 
-`src/snapshot.ts` `buildSnapshot` (`:207-323`) and `ThreadSnapshot` (`:565-665`):
+`src/snapshot.ts` `buildSnapshot` (`:207-323`) and `ThreadSnapshot` (`:568-668`):
 
 - **Bars once per replica** in `SharedArrayBuffer` columns (O, H, L, C, V as `Float64Array`, a null volume as NaN, T as
   an index into one date table). Each ticker's slice goes through the backtest core's `priceSeries` (`datafile.ts:140`),
   so the Terminal's and the Backtest's row rules apply; every ticker must be in the reference file and IHSG present
   (`snapshot.ts:212-216`). F never runs on a typed view: bars are materialized back into plain arrays equal to
-  `priceSeries`' (`materialize`, `snapshot.ts:459`; test `tests/typed_views.test.ts`, F bit-identical).
+  `priceSeries`' (`materialize`, `snapshot.ts:462`; test `tests/typed_views.test.ts`, F bit-identical).
 - **No look-ahead.** E = `state.json` `price_through` (`snapshot.ts:223`); a price file holding a bar after E is refused
   with `DATA_INTEGRITY` and the previous snapshot keeps serving (`snapshot.ts:270-274`; semantic review S3; test
   `tests/snapshot.test.ts` "no look-ahead (6.5 as-of policy) ...").
@@ -446,7 +449,7 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   `stale`, and the P4 remarks from the `actions` file (`snapshot.ts:280-297`); EXEC-SCREENER-STOCK-LISTS: `indices` and
   `groups`, the codes of the lists of the reference file `stock_lists` the stock is a current member of, restricted to
   the listed stocks, and the catalog's `stock_lists` block with each list's listed stocks (`stocklists.ts:71`
-  `stockListsOf`, called at `snapshot.ts:312`). The file is read as `brokers` is (`refresh.ts:455` `stockLists`); one not indexed, missing, off the
+  `stockListsOf`, called at `snapshot.ts:312`). The file is read as `brokers` is (`refresh.ts:467` `stockLists`); one not indexed, missing, off the
   origin, of another sha256 or broken leaves the lists `REQUIRES_DATA` with a plain reason and the Screener running, and
   its sha256 is part of `referenceHash`, so a changed membership is a refresh and another snapshot.
 - **Pinned series** (`snapshot.ts:294-315`): every registry indicator at `registry.ts:421` `startParams` (the
@@ -455,18 +458,18 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   bands, the rising lags and vs-MA averages); every series the presets read. 113 series on the real publication when the registry held 53
   indicators (LOCAL, 2026-10-29); the `refresh` log line gives today's `pinned_series`.
   Each is a tail of `SCREENER_WITHIN_MAX` + 1 bars per ticker (`metrics.ts:313` `tailLength`) in one shared
-  `Float64Array`, written by the pre-warm through the one `series()` path (`prewarmChunk`, `snapshot.ts:530-547`),
+  `Float64Array`, written by the pre-warm through the one `series()` path (`prewarmChunk`, `snapshot.ts:533-550`),
   installed in each thread's `SeriesCache` as pinned entries (`:472`). Test: `tests/snapshot.test.ts` "the pre-warm: ...
   each tail equal to the dynamic series() on the same bars".
 - **Identity**: `price_data` = `dataVersion` over (ticker, `price`, pack sha256) of every ticker (`snapshot.ts:283`);
   `sid` = price_data + the actions contents + the reference hash + flow_data (P4) + the sha256 of every file read (EXEC-MCAP check D-01: what decides a rebuild, so a rebuild is always another sid) (`:292`), the key of every cache; `snapshot_digest` =
   sha256 over the series keys, tickers and every tail with its header (`:425-431`): two replicas at one publication log
   the same digest. Test: `tests/snapshot.test.ts` "version stability".
-- **Per thread** (`ThreadSnapshot`, `TickerView` `snapshot.ts:483-508`): each ticker's dates kept for the snapshot's
+- **Per thread** (`ThreadSnapshot`, `TickerView` `snapshot.ts:486-511`): each ticker's dates kept for the snapshot's
   life (about 10.6 MB per thread), price columns and the backtest core's `Calc` made on first use, `missingInput`
   answered from a per-ticker mask (`:389-394`), so a screen of pinned series reads no bar column (test
   `tests/views.test.ts`); `return_rank` cross-sections once per thread and snapshot, at most 16 windows (`crossSection`,
-  `snapshot.ts:653-663`).
+  `snapshot.ts:656-666`).
 
 Custom parameters are computed per request through the same `series()` call (`metrics.ts:259`), keyed by
 (`price_data`, `screener_engine`, the resolved reference) (`seriesKey`, `metrics.ts:339`), on the ticker's **full**
