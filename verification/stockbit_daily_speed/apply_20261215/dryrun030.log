@@ -1,0 +1,12 @@
+Starting Container
+OUT {"q": "tables", "ms": 7, "part": 0, "rows": [["index_stage.collapsed", "p", 1], ["index_stage.staged_date", "p", 1]]}
+OUT {"q": "columns", "ms": 42, "part": 0, "rows": [["collapsed", 21], ["staged_date", 5]]}
+OUT {"q": "rows", "ms": 1, "part": 0, "rows": [[0, 0]]}
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261215_030_index_stage.sql sha256=6fb938b1316fdb457845645d067e12101b943ac6e5c9d801a059e88ca504e871
+MIG DRYRUN_BODY_OK 20261215_030_index_stage.sql
+OUT {"q": "grants", "ms": 13, "part": 0, "rows": [["pgweb_reader", "collapsed", "SELECT"], ["pgweb_reader", "staged_date", "SELECT"], ["postgres", "collapsed", "UPDATE"], ["postgres", "collapsed", "DELETE"], ["postgres", "collapsed", "TRUNCATE"], ["postgres", "collapsed", "REFERENCES"]]}
+OUT {"q": "grants", "ms": 13, "part": 1, "rows": [["postgres", "collapsed", "TRIGGER"], ["postgres", "collapsed", "INSERT"], ["postgres", "collapsed", "SELECT"], ["postgres", "staged_date", "SELECT"], ["postgres", "staged_date", "UPDATE"], ["postgres", "staged_date", "DELETE"]]}
+OUT {"q": "grants", "ms": 13, "part": 2, "rows": [["postgres", "staged_date", "TRUNCATE"], ["postgres", "staged_date", "REFERENCES"], ["postgres", "staged_date", "TRIGGER"], ["postgres", "staged_date", "INSERT"]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0

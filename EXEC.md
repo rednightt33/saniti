@@ -22975,3 +22975,7 @@ OFF/SHADOW/ON (celah review: kode B3 semula aktif sendiri begitu migration 030 d
 (OFF sama dengan jalur lama dan tidak menyentuh `index_stage`; SHADOW 0 beda dua round, beda yang disuntikkan dilaporkan;
 ON 0 beda; 124 baris diarsipkan, dihapus, bisa dikembalikan). Uji oleh pembuatnya saja (ledger `feature/index-stage`).
 Round bayangan pertama dengan B3 membaca mentah dua kali (lebih lama); round kedua memakai baris tersimpan.
+
+**Round bayangan kedua, user 2026-12-15: "Oke, jalankan."** Migration 030 diterapkan di dev (DRYRUN `5a13381c`, APPLY,
+dibaca balik); stockbit-updater `ad6165e0` dari `4d61ea535`, lalu `3473c629` dengan `INDEX_STAGE_MODE=SHADOW`
+(`FEATURE_BATCH_MODE=SHADOW` tetap). Menunggu Run Now dari user.

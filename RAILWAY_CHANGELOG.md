@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-15 — stockbit-updater `ad6165e0` (commit `4d61ea535`), then `3473c629` with INDEX_STAGE_MODE=SHADOW (B3)
+
+- **Why:** the user 2026-12-15: "Oke, jalankan." (the second shadow round: Feature 02/06 and now the INDEX steps).
+- **What:** `apps/stockbit-updater/deploy.sh` from a clean `git archive` of `4d61ea535` (deployment `ad6165e0` SUCCESS
+  19:24 UTC). The variable `INDEX_STAGE_MODE=SHADOW` could not be set before it (Railway API "error sending request"), so
+  it was set afterwards with a redeploy of the same code: `3473c629` SUCCESS 19:26 UTC; read back `INDEX_STAGE_MODE=SHADOW`,
+  `FEATURE_BATCH_MODE=SHADOW`. A cron service: no round ran.
+- **Way back:** `INDEX_STAGE_MODE` unset (OFF: the INDEX path before B3, with the M769 fix).
+
 ## 2026-12-15 — stockbit-updater `8b123793` (commit `8fa6c84b6`): events and stock lists beside the round (P2), FEATURE_BATCH_MODE=SHADOW (B2)
 
 - **Why:** the user 2026-12-15: "Jalankan round bayangan" (the equality gate's steps 3-4 for UD269: the old path writes the

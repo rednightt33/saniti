@@ -1,5 +1,14 @@
 # Database changelog
 
+## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED B3: migration 20261215_030 (schema `index_stage`) applied on dev
+
+The user 2026-12-15: "Oke, jalankan." (apply 030, upload with INDEX_STAGE_MODE=SHADOW, a second shadow round).
+- DRYRUN job `5a13381c` (`params030_dryrun.json`, `dryrun030.log`): body OK; `index_stage.collapsed` (21 columns) and
+  `index_stage.staged_date` (5 columns), permanent, one index each, 0 rows; `pgweb_reader` may read both.
+- APPLY (`apply030.log`) (sha256 `6fb938b1…`, in `APPLIED.sha256`); read back through pgweb:
+  both tables exist, 0 rows. No public row changed; the tables fill in a SHADOW or ON round (internal, not exposed to the AI
+  or the pages).
+
 ## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED: migrations 20261215_010 (JIT off for the round's functions) and 20261215_020 (Feature 02/06 batch functions, schema shadow) applied on dev
 
 The user 2026-12-15: "Jalankan round bayangan" (after the question to apply both migrations and upload stockbit-updater
