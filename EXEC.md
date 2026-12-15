@@ -23218,3 +23218,9 @@ dicatat (ERRORS, ledger `to_check` per fitur, changelog); tidak ada deploy dan t
 
 **Go user 2026-12-15: "Go gelombang 1".** Gelombang 1 dimulai: S1-S5, Opus 5.5 xhigh, masing-masing di worktree Git
 sendiri; catatan (ERRORS, ledger, changelog) dibuat saat hasilnya digabung. Gelombang 2 menunggu go tersendiri.
+
+**User 2026-12-15: "gelombang 2 juga siapkan setelah gelombang 1 selesai".** Gelombang 2 dimulai sesudah S1-S4 selesai dan
+digabung: S6 EXEC-FL-SD-REF (kode saja) dan S7 EDGE-ALGO-FLOW. S7 membangun fungsi SQL sebagai migrasi maju, langkah
+publisher dan tampilan Terminal, dan mengujinya dengan bacaan kecil; menulis ke database dev (menerapkan migrasi), men-deploy
+publisher dan menjalankan uji besar (job yang membaca sekitar 47 juta baris) menunggu go user tersendiri, karena hari ini
+user menyatakan database hanya untuk dibaca ("You are feel free to read the database, not write").
