@@ -214,7 +214,7 @@ CHECK_COLLAPSED = f'''WITH a AS (
     WHERE f.trade_date >= %(lo)s AND f.trade_date < %(hi)s
       AND f.ticker IN (SELECT u."Ticker" FROM public."IDX_Stock_Universe" u WHERE u."Security Type" <> 'index')
     GROUP BY 1, 2, 3, 4),
- c AS (SELECT * FROM hist_universe WHERE trade_date >= %(lo)s AND trade_date < %(hi)s)
+ c AS (SELECT * FROM hist_universe WHERE trade_date >= %(lo)s AND trade_date < %(hi)s AND ticker = ANY(%(t)s::text[]))
 SELECT count(*) AS n FROM ((SELECT * FROM a EXCEPT SELECT * FROM c) UNION ALL (SELECT * FROM c EXCEPT SELECT * FROM a)) x'''
 
 
@@ -619,14 +619,14 @@ def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapsho
     for e in ents:
         lock(db, e['ticker'])
     p = plan(db, ents, until, since)
-    todo = p['entities']
     staging = b.has_stage(db) and not full
-    for e in todo:
+    for e in ents:  # also the entities with nothing new: a changed warmup date or member history gives them work
         e.update(warm='raw', reason='INDEX_FULL=1' if full else 'index_stage is not installed', replace=False)
         if staging:
             plan_warm(db, e)
+    todo = [e for e in ents if e['from_date'] <= p['last']]
     emit('plan', broker_first=p['first'], last=p['last'], window_first=p['window_first'], entities=len(todo),
-         up_to_date=p['up_to_date'], modes={e['ticker']: [e['mode'], e['from_date']] for e in todo}, apply=apply,
+         up_to_date=[e['ticker'] for e in ents if e['from_date'] > p['last']], modes={e['ticker']: [e['mode'], e['from_date']] for e in todo}, apply=apply,
          warm={e['ticker']: [e['warm'], e['reason']] for e in todo}, connections=connections)
     if not todo:
         return {'entities': 0, 'written': {}}

@@ -469,7 +469,8 @@ def persist_stage(db,ticker):
     with db.transaction():
         db.execute('DELETE FROM index_stage.collapsed WHERE ticker=%s AND trade_date>=%s',(ticker,lo))
         db.execute('DELETE FROM index_stage.staged_date WHERE ticker=%s AND trade_date>=%s',(ticker,lo))
-        c=db.execute('INSERT INTO index_stage.collapsed SELECT * FROM index_stage_new_c WHERE ticker=%s AND trade_date IN (SELECT trade_date FROM index_stage_new_d WHERE ticker=%s)',(ticker,ticker)).rowcount
+        names=sql.SQL(',').join(sql.Identifier('collapsed_at' if c=='calculated_at' else c) for c in COLLAPSED_COLUMNS if c!='broker')
+        c=db.execute(sql.SQL('INSERT INTO index_stage.collapsed ({}) SELECT {} FROM index_stage_new_c WHERE ticker=%s AND trade_date IN (SELECT trade_date FROM index_stage_new_d WHERE ticker=%s)').format(names,names),(ticker,ticker)).rowcount
         d=db.execute('''INSERT INTO index_stage.staged_date (ticker,trade_date,source_checked_at,member_mark,staged_at)
           SELECT ticker,trade_date,source_checked_at,member_mark,statement_timestamp() FROM index_stage_new_d WHERE ticker=%s''',(ticker,)).rowcount
     db.execute('DROP TABLE IF EXISTS pg_temp.index_stage_new_c,pg_temp.index_stage_new_d')
