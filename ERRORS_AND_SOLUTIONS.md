@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M675 — `.railway/railway.ts` left broker-pnl-worker and its cache volume out of its resources list, so `railway config apply` would have deleted them (2026-12-15; found while matching the file to the user's 4 vCPU; fixed in `f37f87a8c`, not applied (a file and a test only); tested by its author only)
+### M752 — `.railway/railway.ts` left broker-pnl-worker and its cache volume out of its resources list, so `railway config apply` would have deleted them (2026-12-15; found while matching the file to the user's 4 vCPU; fixed in `f37f87a8c`, not applied (a file and a test only); tested by its author only)
 
 - **Symptom:** `railway config plan` on 2026-12-15 showed "Plan: 0 to add, 4 to change, 2 to destroy: Delete service
   broker-pnl-worker, Delete volume broker-pnl-worker-cache". Nothing was applied.
@@ -8996,7 +8996,7 @@ in its staleness check.
   left to that execution. `set_postgres_memory.py` was safe meanwhile: it applies only a plan of exactly its one change.
 - **Lesson for new data:** none (operations).
 
-### M674 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD233)
+### M751 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD267)
 
 - **Symptom:** the user asked for a temporary 2 vCPU test of Postgres ("Oke, jalankan uji 2 vCPU sementara sekarang").
   The guards of the documented path (AGENTS.md "Postgres memory after large updates": `set_postgres_memory.py`, the
@@ -9012,7 +9012,7 @@ in its staleness check.
 - **General class:** a guard written for a once-a-day restart (cron margin) meets a frequent cron, and a check that
   needs a privileged view runs from a place without it; every path that restarts Postgres (memory, CPU, any later
   limit) shares both.
-- **Solution:** open. Options asked as UD233: run limit changes where the jobs can be read (postgres-memory-cron, like
+- **Solution:** open. Options asked as UD267: run limit changes where the jobs can be read (postgres-memory-cron, like
   the "Restart Postgres" button, which waits for running jobs) and skip its own eviction cron in the margin; or the user
   changes the limit in the Railway dashboard after the agent's read of what it can see.
 - **Lesson for new data:** none (operations).

@@ -62,7 +62,7 @@ def test_another_service_s_limit_is_never_taken():
 
 
 def test_every_declared_resource_is_in_the_resources_list():
-    """ERRORS M675: `railway config plan` read a service or volume declared in the file but left out of `resources` as one
+    """ERRORS M752: `railway config plan` read a service or volume declared in the file but left out of `resources` as one
     to destroy (broker-pnl-worker and its cache volume on 2026-12-15), so `railway config apply` would have deleted it."""
     import re
     declared = re.findall(r'const (\w+) = (?:service|volume|database|bucket)\(', TEXT)

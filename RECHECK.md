@@ -1130,7 +1130,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M675` | railway.ts left broker-pnl-worker and its cache volume out of its resources list; a config apply would have deleted them | `f37f87a8c` | branch | M675 | 0 |
+| `errors/M752` | railway.ts left broker-pnl-worker and its cache volume out of its resources list; a config apply would have deleted them | `f37f87a8c` | branch | M752 | 0 |
 
 ## Hitungan per status
 

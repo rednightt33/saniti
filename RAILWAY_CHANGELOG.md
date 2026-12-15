@@ -2,8 +2,8 @@
 
 ## 2026-12-15 — Postgres CPU limit raised from 1 to 4 vCPU by the user in the dashboard (STOCKBIT-DAILY-SPEED step 5 test), then kept
 
-- **Who and why:** the user, in the Railway dashboard, after ERRORS M674 (the limit script refuses from an agent session;
-  UD233 option A): "Sudah saya ubah, coba cek." (2026-12-15). The test asked for 2 vCPU ("Oke, jalankan uji 2 vCPU
+- **Who and why:** the user, in the Railway dashboard, after ERRORS M751 (the limit script refuses from an agent session;
+  UD267 option A): "Sudah saya ubah, coba cek." (2026-12-15). The test asked for 2 vCPU ("Oke, jalankan uji 2 vCPU
   sementara sekarang"); the live limit read back is 4.
 - **Read back:** `serviceInstanceLimits` of Postgres `bb21a9f4`: `cpu: 4`, `memoryBytes: 2000000000` (unchanged);
   deployment `96d9e595` SUCCESS (created 06:54:57 UTC); `pg_postmaster_start_time` 06:55:07 UTC; no Stockbit round was
@@ -14,7 +14,7 @@
   test gave 1.74 / 1.57 / 1.65 (JIT off).
 - **Kept (the user, 2026-12-15: "Biarkan 4 vCPU"):** `.railway/railway.ts` set to `cpu: 4` (`f37f87a8c`); `railway
   config plan` then shows no Postgres change. The same plan showed broker-pnl-worker and its cache volume as "to
-  destroy" (ERRORS M675): both added to the file's resources list, plan now 0 to destroy. Its 4 remaining changes are
+  destroy" (ERRORS M752): both added to the file's resources list, plan now 0 to destroy. Its 4 remaining changes are
   the IDX Redis pilot's, left to that execution. Nothing applied.
 
 ## 2026-12-13 — stockbit-updater broker-first (`9d36769c`) and the broker round of 2026-11-10 … 12-11; terminal-publisher from `main` `4b3f1fa7` (`5e0f77c0`); a verify run of the published files; the live site's own code unchanged
