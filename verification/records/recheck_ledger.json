@@ -25749,10 +25749,11 @@
    "run": "",
    "finding_id": "CHART-PATTERNS-CUP-BOWL",
    "title": "The cup's bowl: roundness gate and the rim (cup.ts bowlR2, rim; config cup.minBowlR2, minFill)",
-   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, gallery M1): (1) look-ahead: rim and bowl_round read bars up to the right lip only and are known when the right lip is a pivot; (2) the rim: with a higher left lip it is the last bar of the left wall whose high reaches the right lip's level, in the mirror view too; cup_bars, fill, bottom position, handle ratios and the neckline start use it everywhere (no place still measures from the left lip where the rim is meant); (3) bowlR2: the least-squares parabola and its R2 are right (degenerate input, a parabola opening downwards = 0), and a V passes it (only minFill holds a V: is that enough); (4) against the gallery: of the 17 accepted bowls how many are found, of the 5 refused how many are not (gallery3 key-bowl.json, answers-bowl.json), counting readings with other lips over the same bottom (m23); (5) the v0 floor of the fill went from 0.6 to 0.5 and tripled the cups (129 to 446): look at a sample of the added ones.",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, gallery M1): (1) look-ahead: rim and bowl_round read bars up to the right lip only and are known when the right lip is a pivot; (2) the rim: with a higher left lip it is the last bar of the left wall whose high reaches the right lip's level, in the mirror view too; cup_bars, fill, bottom position, handle ratios and the neckline start use it everywhere (no place still measures from the left lip where the rim is meant); (3) bowlR2: the least-squares parabola and its R2 are right (degenerate input, a parabola opening downwards = 0), and a V passes it (only minFill holds a V: is that enough); (4) against the gallery: of the 17 accepted bowls how many are found, of the 5 refused how many are not (gallery3 key-bowl.json, answers-bowl.json), counting readings with other lips over the same bottom (m23); (5) the v0 floor of the fill went from 0.6 to 0.5 and tripled the cups (129 to 446): look at a sample of the added ones. (6) gallery C2: v0 maxHandleDepth 0.5 to 0.6 and minPriorAdvance 0.5 to 0.3 (answers-cup2.json): look at a sample of the cups these add.",
    "errors": [],
    "fix_commits": [
-    "9d737bfd"
+    "9d737bfd",
+    "047e8d76"
    ],
    "fix_note": "apps/edge-bff/chartpatterns/src/cup.ts, config.ts; tests/cup.test.ts",
    "runs_on": "branch",

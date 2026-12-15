@@ -17117,6 +17117,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP23 | (answered 2026-12-15: "2. Betul, ini menambah RBR/ DBD - bisa siapkan lagi galerinya if needed," = A, with a gallery) EXEC-CHART-PATTERNS: the reading of the user's "triple top/bottom double top/ bottom malah itu bisa dijadikan kriteria base (apabila sblmnya ada pole)". Proposed reading: after a pole, a correction that touches one level two or three times (tops or bottoms) is a base, named so inside the continuation wave and accepted by the base family beside the sideways rule; the double and triple stay reversal patterns when no pole precedes them. Options: (A) that reading; (B) only name it inside the wave, the base family unchanged; (C) another meaning, the user explains | 2026-12-15 with context | the base rule of the tuning round | before the tuning round |
   | CP24 | (answered 2026-12-15: "Cup dan nama triangle" = A: the cup's bowl with a small gallery and the triangle names now; the pole's start and the missed rectangles after) EXEC-CHART-PATTERNS: which shape repairs come next (the user 2026-12-15: "Coba kita perbaiki pola lagi"). Open repairs, each from pictures the user or the verifiers already judged: (1) the cup's bowl (verifiers refused most cups for a W, an M or a spike instead of a round bowl; the user's galleries judged the handle, not the bowl); (2) a triangle whose "level" line leans is named ascending or descending though it is symmetrical (a naming error); (3) the pole's start ("titik awal tiang salah", 6 of 36 poles in the user's pole gallery); (4) rectangles the scouts marked and the engine misses (48 of 87 marks; mostly narrow shelves under the size floor) and the widening rectangle the user doubted. Options: (A) 1 and 2 now, 3 and 4 after; (B) all four in one round with one gallery; (C) the user names the pattern | 2026-12-15 with context | the next repair round | before the next repair round |
   | CP25 | (answered 2026-12-15: "Galeri cup lagi" = A) EXEC-CHART-PATTERNS: what follows the cup's bowl rule (gallery M1, 2026-12-15). Facts: the roundness rule keeps 16 of 17 bowls the user accepted and refuses 5 of 5 refused; but the strict profile (v0) still misses 9 of the 17 accepted for limits this gallery did not ask about (depth under 5 ATR, lips more than 0.15 of the depth apart, a handle deeper than half the cup, a small advance before the left lip), and lowering the fill floor from 0.6 to 0.5 raised the cups from 129 to 446, the added ones not yet seen by the user. Options: (A) one more cup gallery (the added cups and the cups at those four limits), then the pole's start; (B) go on to the pole's start and the missed rectangles now, the cup gallery later | 2026-12-15 with context | which cups the strict profile reports | before the final test list is written |
+  | CP26 | EXEC-CHART-PATTERNS: what the user's "buat another version ... yang mana handle-nya sedikit panjang" (gallery C2, 2026-12-15) asks for. Facts: the engine already reports two names per cup, Cup Breakout (short handle) and Cup and Handle (handle of at least 6 bars and 10% of the cup); in C2 the cups the user accepted outright have handles of 11 to 26 bars and the ones marked "handle terlalu pendek, but OK" 6 to 9 bars, while gallery C1 accepted two handles of 6 and 8 bars. Options: (A) raise the Cup and Handle name to handles of at least 10 bars, 6 to 9 becoming Cup Breakout; (B) three names: Cup Breakout (under 6), Cup and Handle with a short handle (6 to 9), Cup and Handle (10 or more); (C) keep 6 bars, the existing Cup and Handle is that version | 2026-12-15 with context | the cup names | before the final test list is written |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -22994,6 +22995,31 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     enam kelompok), 4 per kelompok: tambahan karena lantai isi 0,6 → 0,5; mirip V (isi ≤ 0,53, R² ≥ 0,8); dan yang
     ditolak v0 oleh SATU batas saja: kedalaman < 5 ATR, beda bibir > 0,15, pegangan lebih dalam dari 0,5, kenaikan
     sebelum bibir kiri < 0,5. Jawaban `C2 k01=Y …`. Tidak ada aturan yang diubah sebelum jawaban.
+  - Galeri C2 dijawab (user 2026-12-15): "C2 k01=Y k02=R k03=Y k04=Y k05=Y k06=N k07=R k08=R k09=R k10=Y k11=R k12=Y
+    k13=Y k14=Y k15=R k16=Y k17=R k18=Y k19=N k20=Y k21=R k22=N k23=Y k24=R"; catatan: k02 "ini lebih ke break
+    resistance,possible double top.. bukan cup and handle karna hgandle terlalu pendek, but could be."; k08, k09, k11,
+    k15, k17, k24 "handle terlalu pendek, but OK"; k20 "hampir, liat SS saya yang garis merah actually yang benar";
+    k21 "hampir, liat notes" (gambar: "ini adalah handlenya"); k07 (gambar) "mangkuk mulai dari titik X, meski pegangan
+    tetap masih pendek". Umum: "Kalau saya lihat hampir semuanya benar, membentuk sebuah pattern, cupnya sudah benar.
+    Ini sudah bisa kita pakai. Tapi kamu perlu buat another version yang akan bisa juga kita pakai, yang mana
+    handle-nya sedikit panjang." 12 Y, 9 R (7 di antaranya "pegangan pendek, but OK"), 3 N
+    (`out/gallery3/answers-cup2.json`). Bacaan per kelompok (4 gambar masing-masing):
+    - pegangan dalam (0,55-0,59): 3 Y, 1 R-OK → `maxHandleDepth` v0 0,5 → 0,6 (loose 0,7);
+    - kenaikan kecil (0,31-0,48): 2 Y, 2 R → `minPriorAdvance` v0 0,5 → 0,3 (loose 0,2);
+    - mirip V: 2 Y, 2 R-OK, tanpa N → tidak ada aturan khusus V;
+    - tambahan karena isi: 3 Y, 1 N → lantai isi 0,5 tetap;
+    - dangkal (4,2-4,8 ATR): 1 Y, 2 R, 1 N; bibir tidak sejajar (0,19-0,23): 1 Y, 2 R, 1 N → campur, batas tetap.
+    - k20 dan k21: pembacaan yang digambar user (bibir kanan = puncak sebelumnya, pegangan = koreksi sesudahnya) sudah
+      ditemukan mesin sebagai cup_and_handle atas dasar yang sama; galeri menampilkan pembacaan kedua (cup_breakout,
+      puncak berikutnya). Terbuka: cup_breakout sesudah cup_and_handle atas dasar yang sama dianggap duplikat atau
+      tidak. k07: user memilih puncak terdekat sebagai bibir kiri walau 0,27 kedalaman di bawah bibir kanan (di luar
+      lipTol v0 dan loose); tidak diubah.
+    - Pegangan: Y cup_and_handle di C2 berpegangan 11-26 bar; "terlalu pendek, but OK" 6-9 bar; di C1 dua Y
+      berpegangan 6 dan 8 bar. Arti "another version ... handle-nya sedikit panjang" ditanyakan (CP26).
+    - Dampak v0, harian 300 saham, set latihan (breakout terkonfirmasi, termasuk duplikat di ringkasan replay):
+      cup_and_handle 126 → 195, cup_breakout 175 → 238, inverted C&H 85 → 128, inverted breakout 60 → 77.
+      `npm test` 62 dari 62; `replay --probe 60` lolos (5.042 potongan). Diuji penulisnya saja (RECHECK
+      `feature/chart-patterns-cup-bowl`, catatan batas ditambahkan).
   - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
     1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
     wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang

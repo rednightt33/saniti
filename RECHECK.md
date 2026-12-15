@@ -95,7 +95,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Mesin chart pattern: cup (dua nama, dinding per bibir, satu sinyal per dasar) | `feature/chart-patterns-cup-names` | Cup Breakout beside Cup and Handle; each wall read against its own lip; one signal per bottom and name (cup.ts) | `36e5402a` | branch |
 | Mesin chart pattern: base lanjutan yang menyentuh satu level dua atau tiga kali | `feature/chart-patterns-base-touch` | The touch route of the continuation base (base.ts baseTouches, limits; config base.touch) | `36e5402a` | branch |
 | Mesin chart pattern: nama triangle (ascending, descending, symmetrical) | `feature/chart-patterns-triangle-names` | Triangle naming by levelTol (consolidation.ts shapeOf; config consolidation.levelTol) | `f69bd55c` | branch |
-| Mesin chart pattern: mangkuk cup (kelengkungan dan tepi mangkuk) | `feature/chart-patterns-cup-bowl` | The cup's bowl: roundness gate and the rim (cup.ts bowlR2, rim; config cup.minBowlR2, minFill) | `9d737bfd` | branch |
+| Mesin chart pattern: mangkuk cup (kelengkungan dan tepi mangkuk) | `feature/chart-patterns-cup-bowl` | The cup's bowl: roundness gate and the rim (cup.ts bowlR2, rim; config cup.minBowlR2, minFill) | `9d737bfd`, `047e8d76` | branch |
 
 ## Menunggu uji ulang: 593 item
 
