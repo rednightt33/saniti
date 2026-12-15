@@ -29168,6 +29168,29 @@
   },
   {
    "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-terminal-next-stage",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: tahap berikutnya Terminal, ditahan (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3g",
+   "title": "The Terminal's next stage as a held rights change: broker data for the visitor and the default plan",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 parts f and g (the user 2026-12-15: \"Tampil dengan data broker BBCA ... user allowed to click ... statistics dan broker summary\"; \"Sampai saya kasih go nanti\"). (1) Without migration 20261215_054 nothing of the broker data reaches a visitor or a Free account (Flow Timeline and Broker activity show their lock, no broker file or cut is served). (2) With it applied on a disposable database, as a visitor and as a Free account in a browser: the Flow Timeline and Broker activity of BBCA draw inside the plan's 730 days, corporate actions stay locked, another ticker still asks to sign in or upgrade, the visitor's shared quotas hold for the broker cut's size (megabytes and files per hour, the guest ceiling), and no control that was locked before opens besides those two. (3) The migration finds the plans by their flags, refuses a second run and its rollback block restores the rows; it is in no promotion step and no test database or snapshot holds it (conftest HELD_CHANGES). (4) The click measurement of ACCESS_MATRIX.md section 3 (apps/edge-bff/tests/test_measure_terminal_clicks.py) is right for a visitor and a Free account on a real Terminal: every control outside the plan opens the sign-in or the upgrade box, and the list of controls that work without a box is complete (drawing tools: question SY5).",
+   "fix_commits": [
+    "8ad699e1"
+   ],
+   "fix_note": "database/migrations/20261215_054, apps/edge-bff/tests/conftest.py HELD_CHANGES, tests/test_tab_states.py, tests/test_measure_terminal_clicks.py",
+   "runs_on": "branch",
+   "author_test": "tests/test_tab_states.py green (the plan rows and what terminal-api is sent, with and without 054; second run; rollback). The click measurement ran once on the local harness with a fake data service (34 controls per kind of user). Not tested: the page in a browser with 054 applied, the broker cut's size against the visitor's quotas, a real data service.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
    "errors": [
     "M771"
    ],
