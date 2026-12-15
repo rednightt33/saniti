@@ -86,11 +86,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-stochastic-I63` | Lab technical indicator I63 Alpha Stochastic (WaveTrend) | `79210947` | branch |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-price-structure-v2-I64` | Lab technical indicator I64 Alpha Price Structure V2 | `79210947` | branch |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-sma-band-I65` | Lab technical indicator I65 Alpha SMA Band | `79210947`, `22d6290e` | branch |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | branch |
-| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | `feature/alpha-smi-mtf-I67` | Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes) | `810eb22e`, `0d5b8578`, `4e810c0c`, `0e58f727` | branch |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-stochastic-I63` | Lab technical indicator I63 Alpha Stochastic (WaveTrend) | `79210947` | beta |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-price-structure-v2-I64` | Lab technical indicator I64 Alpha Price Structure V2 | `79210947` | beta |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-sma-band-I65` | Lab technical indicator I65 Alpha SMA Band | `79210947`, `22d6290e` | beta |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | beta |
+| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | `feature/alpha-smi-mtf-I67` | Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes) | `810eb22e`, `0d5b8578`, `4e810c0c`, `0e58f727` | beta |
 
 ## Menunggu uji ulang: 586 item
 
@@ -194,7 +194,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 2 | 2 | 0 | 0 |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | CI dan halaman Backtest | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -218,10 +218,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 1 | 0 | 0 | 1 | 0 | 0 |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 0 | 2 | 0 | 0 |
-| Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 0 | 1 | 0 | 0 |
-| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 1 | 0 | 0 | 1 | 0 | 0 |
+| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 1 | 0 | 1 | 0 | 0 | 0 |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 2 | 0 | 0 | 0 |
+| Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1185,8 +1185,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M702` | Multi-chart Terminal: no Session lines switch for chart 2-4 | `7f41db98` | beta | M702 | 0 |
 | `errors/M703` | Multi-chart Terminal: charts 2-4 drawn well after chart 1 | `7f41db98` | beta | M703 | 0 |
-| `errors/M705` | Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken | `f042f750` | branch | M705 | 0 |
-| `errors/M706` | Multi-chart Terminal: the Main badge's white letters glowed | `f042f750` | branch | M706 | 0 |
+| `errors/M705` | Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken | `f042f750` | beta | M705 | 0 |
+| `errors/M706` | Multi-chart Terminal: the Main badge's white letters glowed | `f042f750` | beta | M706 | 0 |
 
 ### CI dan halaman Backtest (1)
 
@@ -1408,26 +1408,26 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M714` | Screener registry check over its 25 minutes in CI after I67 (stand-in frames built and aligned per call) | `6a32f17b`, `4228f535` | branch | M714 | 0 |
+| `errors/M714` | Screener registry check over its 25 minutes in CI after I67 (stand-in frames built and aligned per call) | `6a32f17b`, `4228f535` | beta | M714 | 0 |
 
 ### Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M709` | Screener unit probe: a price level times a constant (percent band) is a price level (UD254 A) | `22d6290e` | branch | M709 | 0 |
-| `errors/M711` | SCREENER_ONBOARDING.md line pointer to basisReads after UD254 A | `810eb22e`, `77301e41` | branch | M711 | 0 |
+| `errors/M709` | Screener unit probe: a price level times a constant (percent band) is a price level (UD254 A) | `22d6290e` | beta | M709 | 0 |
+| `errors/M711` | SCREENER_ONBOARDING.md line pointer to basisReads after UD254 A | `810eb22e`, `77301e41` | beta | M711 | 0 |
 
 ### Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | branch | M704 | 0 |
+| `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | beta | M704 | 0 |
 
 ### Tabel dengan sort (T9, sembilan halaman) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | branch | M707 | 0 |
+| `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | beta | M707 | 0 |
 
 ## Hitungan per status
 

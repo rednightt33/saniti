@@ -1,5 +1,31 @@
 # Railway changelog
 
+## 2026-12-15 — The beta on `fb031b65`: Alpha SMI Multitimeframe (I67) and Alpha Stochastic, Price Structure V2, SMA Band, ATR Score (I63-I66) at the lab stage; backtest-worker uploaded and screener-worker built from the same commit; the live site unchanged
+
+- **The user's words (2026-12-14/15):** "Ok", to "Bolehkah saya memajukan branch `main` ke `fb031b65` (deploy beta
+  `edge-bff` dan `screener-worker`), lalu mengunggah `backtest-worker` dari commit yang sama?" (asked with context: the two
+  workers serve the beta and the live site; I63-I67 are lab, so the live site sees no change; the live site's edge-bff
+  untouched; no deployment waiting; `main` red on two items of `42c6034c`, ERRORS-side owner the multi-chart session).
+  The go for one beta deploy once every phase was built: "252 B once semua done" (UD256, EXEC-ALPHA-SMI-MTF).
+- **Before:** `main` `42c6034c` (the beta's edge-bff `ed16da7e` SUCCESS); backtest-worker `f3fb06e5` (SLEEPING, from
+  `63dcda52`), screener-worker `06fa42cc` (SLEEPING, `f662cf50`); no deployment waiting or building. CI of `fb031b65` on
+  the session branch: four runs green; "Generated files are current" red on `LEADERBOARD_FORMULAS.md` (drift from
+  `f042f750`'s sort change) and "Backtest look-ahead gate" red on one SCREENER_ONBOARDING.md pointer (`results.ts:192`,
+  moved by `f042f750`): both red on `main` `42c6034c` itself before this deploy (run on a clean copy of it).
+- **Order:**
+  1. **backtest-worker `27db6183`** SUCCESS 00:46 UTC: CLI upload (`railway up --path-as-root`, CLI 5.82.0, `RAILWAY_TOKEN`
+     unset) of `git archive fb031b65` of its Dockerfile's COPY paths with the Dockerfile at its path and at the root (83
+     files: `terminal/src/calc/mtf.ts` is new); start line `engine_version="dd73122655a9c69e"`,
+     `registry_version="78e76eacafad4266"`, the values the commit computes (tripwire). Rollback: `f3fb06e5`.
+  2. **`main` `42c6034c` → `fb031b65`** (fast-forward, 00:46 UTC): **`edge-bff` (the beta) `730c0fbd`** SUCCESS (rollback
+     `ed16da7e`, commit `42c6034c`) and **screener-worker `6f79a8a1`** SUCCESS 00:47 UTC (its watch paths: the Screener
+     core, generator, Backtest core, Terminal calc, lab and indRegistry.json; rollback `06fa42cc`). No other service
+     watches the files (edge-bff-live deploys from `live` only).
+- **Checks (after):** the beta `/version` `fb031b65`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200;
+  screener-worker loading its files after start. The lab items need the admin's session on the beta (not checked from
+  here; the re-check of RECHECK.md covers them).
+- **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
+
 ## 2026-12-14 — The beta on `80f1289a`: the multi-chart batch (UD246-UD249, ERRORS M702, M703), full-height column borders (UD248), ERRORS M701 and M611; the live site unchanged
 
 - **The user's words (2026-12-14):** "Ok push ke main dan deploy ke beta", to the push of eight commits asked with context

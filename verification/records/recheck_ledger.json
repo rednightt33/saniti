@@ -25169,7 +25169,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -25192,7 +25192,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -25217,7 +25217,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -25241,7 +25241,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -25267,7 +25267,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -25295,7 +25295,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -25319,7 +25319,7 @@
     "22d6290e"
    ],
    "fix_note": "build-screener-registry.mjs PROBE.level_shift [0.5, 2], levelShift, unitProbe; I65 overlay upper/lower level forms; registries regenerated (only I65 upper and lower changed class, the dry run and the regenerated diff agree); engine.test.ts LEVEL_LINES; tripwire core and worker records",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "screener tests/core/registry.test.ts and params.test.ts 86 (the bands are levels; levelShift on a band, a stop, a price change, a factor out of range, a factor that is not constant); backtest-worker 317 of 318 (the heap-limit test fails in this container, as on main), LEVEL_LINES with I65 upper and lower; tripwire OK",
    "status": "waiting",
    "open_row": "",
@@ -25345,7 +25345,7 @@
     "77301e41"
    ],
    "fix_note": "SCREENER_ONBOARDING.md:180 names build-screener-registry.mjs:1279; recurrence after F2: engine.ts:276, conditions.ts:291-295 and :411 (77301e41)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/screener-worker npm test 177 of 179 (the two heap-limit tests, as on main), the pointer test 2 of 2",
    "status": "waiting",
    "open_row": "",
@@ -25371,7 +25371,7 @@
     "42363508"
    ],
    "fix_note": "shared/chart-zoom.ts (hover layer kept and moved, viewMoving, atRest, writes on change), shared/smooth-scatter.ts (widthOf, cached offsets), sector scat.ts/xv.ts/ui.ts, leaderboard charts.ts, broker_pnl cards.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: vitest sector 161, broker_pnl 171, leaderboard 97; typecheck of six pages; frame probes with the CPU 4x and 2x slower at a 2x screen (scratchpad), before and after; look checks: Sector 8 files (zoom_hover caught the slip fixed in 42363508), Leaderboard 44/44, Broker P&L 116/116, Overview select_hover and map_select, Terminal look_check11 PASS",
    "status": "waiting",
    "open_row": "",
@@ -25386,7 +25386,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25411,7 +25411,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25436,7 +25436,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [

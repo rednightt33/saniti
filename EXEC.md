@@ -17090,7 +17090,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD255 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD253) (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD249) (answered 2026-12-14: "249 A": option A) EXEC-ALPHA-SMI-MTF: a timeframe of Alpha SMI Multitimeframe lower than the chart's (SMI 1h on a daily chart, screen or run). (A) as the Pine: the value of the last lower-timeframe bar inside the chart bar (on a daily bar, the day's last 1h bar), known at the bar's close; (B) only timeframes equal to or higher than the chart's, a lower one left empty | 2026-12-14 with context | F0 alignment | before F0 |
   | UD256 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD254) (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD252) (answered 2026-12-14: "250 A": option A) EXEC-ALPHA-SMI-MTF: when a higher-timeframe bar becomes known on an intraday chart or run. (A) the system's rule UD183 everywhere: at its nominal close (a morning 4h bar from 13:00 on a 1h chart); (B) as the Pine: when its last constituent bar closes (the same 4h bar from the 11:00 1h bar); only intraday charts and runs differ | 2026-12-14 with context | F0 alignment | before F0 |
   | UD257 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD255) (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD253) (answered 2026-12-14: "251 A": option A) EXEC-ALPHA-SMI-MTF: the plan limit on timeframes per screen or backtest (`max_timeframes`, tflimit.ts). (A) the indicator's timeframes count like conditions' (they load the same data); (B) they do not count | 2026-12-14 with context | F2, F3 | before F2 |
-  | UD258 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD256) (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD254) (answered 2026-12-14: "252 B once semua done": option B) EXEC-ALPHA-SMI-MTF: beta deploys. (A) one per phase (Terminal first, then Backtest, then Screener), each with its own confirmation; (B) one deploy when all phases are built | 2026-12-14 with context | the first beta deploy | before F1 ends |
+  | UD258 | (done 2026-12-15: the beta on `fb031b65`, the user's "Ok"; RAILWAY_CHANGELOG.md 2026-12-15) (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD256) (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD254) (answered 2026-12-14: "252 B once semua done": option B) EXEC-ALPHA-SMI-MTF: beta deploys. (A) one per phase (Terminal first, then Backtest, then Screener), each with its own confirmation; (B) one deploy when all phases are built | 2026-12-14 with context | the first beta deploy | before F1 ends |
   | UD259 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD257) (open) ERRORS M714, EXEC-ALPHA-SMI-MTF: the CI time of the Screener registry check (two generator runs at once, each limited to 1,500 s). After the fixes of M714 the two took 735 s and 706 s in CI (run 49378582367; 596 s before I67, 1,456 s after it before the fixes), and it grows with every indicator. (A) leave it and watch each CI run; (B) compute the SMI window of Alpha SMI Multitimeframe with a monotonic deque (same values, about a third of an I67 call less): its `k_length` drops from cost class O(N·n) to O(N), which removes the Screener's cap on that parameter and needs a reviewed reason in `screener-overlay.json` `cost_reviews` (the user approved the last one, 2026-11-02); (C) raise the check's time limit | 2026-12-14 with context | a margin for the registry check in CI | before the next indicator joins the registry |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
@@ -21838,7 +21838,7 @@ fixed-income-price-cron); (2) uploads of terminal-api, terminal-publisher, idx-i
 postgres-memory-cron; (3) broker-pnl-worker: a 1 GB volume at `/cache`, `BROKER_PNL_CACHE_DIR=/cache`,
 `BROKER_PNL_CACHE_DIR_BYTES=400000000`, `BROKER_PNL_DOWNLOAD_CONCURRENCY=16`, and its upload.
 
-## EXEC-ALPHA-STOCHASTIC — empat indikator Alpha dari Pine untuk Terminal, Screener dan Backtest: Alpha Stochastic, Alpha Price Structure V2, Alpha SMA Band, Alpha ATR Score (lab di beta; permintaan 2026-12-14; rencana ditulis 2026-12-14, menunggu go)
+## EXEC-ALPHA-STOCHASTIC — empat indikator Alpha dari Pine untuk Terminal, Screener dan Backtest: Alpha Stochastic, Alpha Price Structure V2, Alpha SMA Band, Alpha ATR Score (lab; permintaan 2026-12-14; dibangun 2026-12-14, di beta sebagai lab sejak 2026-12-15 `fb031b65`; menunggu cek ulang)
 
 **Nomor keputusan dan ERRORS diganti (2026-12-14, saat `main` `f31f9da9` digabung ke cabang):** register di `main` sudah
 memakai UD235-UD245 (Terminal multi-chart, Sector windows) dan ERRORS M677-M700 (EXEC-MCAP dan lainnya). Di dokumen ini
@@ -22122,7 +22122,7 @@ LEVEL_LINES: level swing I64 dan SMA I65). RECHECK.md: empat baris `to_check`
 (`feature/alpha-stochastic-I63`, `feature/alpha-price-structure-v2-I64`, `feature/alpha-sma-band-I65`,
 `feature/alpha-atr-score-I66`). Berikutnya (menunggu konfirmasi user): sinkron `main`, push dan baca CI (langkah 5),
 lalu deploy beta dengan konfirmasi (langkah 6 rencana: backtest-worker lalu `main`).
-## EXEC-ALPHA-SMI-MTF — indikator Alpha SMI Multitimeframe: satu indikator membaca tiga timeframe di Terminal, Screener dan Backtest (UD252; dimulai 2026-12-14, rencana dijawab, F0-F3 dibangun di cabang)
+## EXEC-ALPHA-SMI-MTF — indikator Alpha SMI Multitimeframe: satu indikator membaca tiga timeframe di Terminal, Screener dan Backtest (UD252; dimulai 2026-12-14, F0-F3 dibangun, di beta sebagai lab sejak 2026-12-15 `fb031b65`; menunggu cek ulang)
 
 **Keputusan user (verbatim):** "Opsi B" dan "Alpha SMI Multitimeframe" (2026-12-14, EXEC-ALPHA-STOCHASTIC indikator 4);
 "Weekyly dan monthly tidak usah ada - we'll go with A karna saat ini sedang di build terminal bisa ada 4 window multi
@@ -22235,6 +22235,12 @@ Live feed: hanya timeframe chart yang bergerak live; frame lain tetap dari file 
   diselaraskan ulang di tiap panggilan probe (I67 826 detik dari 1.886, 40.804 panggilan). `calc/mtf.ts` kini membangun
   frame saat dibaca dan menyimpan waktu serta penyelarasannya (`6a32f17b`, nilai tidak berubah); cek registry lokal
   1.187 detik.
+
+**Deploy beta (2026-12-15, UD258 B):** go user "Ok" atas pertanyaan dengan konteks (memajukan `main` ke `fb031b65`,
+mengunggah `backtest-worker` dari commit yang sama). `backtest-worker` `27db6183` (engine `dd73122655a9c69e`), beta
+`edge-bff` `730c0fbd` dan `screener-worker` `6f79a8a1` SUCCESS; situs live tidak berubah (`RAILWAY_CHANGELOG.md`
+2026-12-15). Yang tersisa: cek ulang item RECHECK.md (fitur I63-I67, ERRORS M709, M711, M714; model dan effort dipilih
+user, aturan 8) dan UD259 (waktu CI cek registry). Rilis ke situs live hanya atas permintaan user.
 
 **Pertanyaan ke user (register UD255-UD258), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
 semua done / Boleh push". Artinya: timeframe lebih rendah dari chart memberi nilai bar terakhirnya di dalam bar chart
