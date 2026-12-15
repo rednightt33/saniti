@@ -153,7 +153,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
    deliberate **registry release** (P6, section 2.4).
 4. **Feature 04 is unchanged and is not read at run time (P2 a).** It is the parity oracle in tests (section 1.12).
 5. **Nothing fabricated (I5).** Every cell is PASS, FAIL or NA, and every NA carries a reason code
-   (`apps/edge-bff/screener/src/core/contract.ts:290` `NA_REASONS`). A metric without data is shown disabled with its reason, never silently dropped.
+   (`apps/edge-bff/screener/src/core/contract.ts:292` `NA_REASONS`). A metric without data is shown disabled with its reason, never silently dropped.
 6. **No silent adjustment (I7).** Invalid input is refused with the field and the fix; never clamped, rounded or
    reordered (`validate.ts` header; `registry.ts` header: the backtest core's `resolveParams` first, then only
    narrowing).
@@ -419,7 +419,7 @@ and the borrowed backtest-worker files.
 6. **Build** on the builder thread (`thread.ts:108-127` `build`): `TerminalClient.file` downloads (or reads the disk cache by
    sha256) and `inflateVerified` checks sha256 and size; `buildSnapshot` decodes (section 1.7.3).
 7. **Cross-check** every ticker against its `/manifest`: rows = the sum of its yearly files, last date = their newest
-   (`refresh.ts:566-587` `crossCheck`).
+   (`refresh.ts:568-589` `crossCheck`).
 8. **Pre-warm, digest, install, presets, documents, swap** (`server.ts` host `complete`, `:354-391`): the pinned series
    are computed on the builder alone while a snapshot serves, at a cold start on the builder and every compute thread
    in chunks (`:359-364` `workers`); `snapshot_digest`; install on every compute thread, all-or-nothing (`pool.ts:234-240` `installAll`); the
@@ -427,7 +427,7 @@ and the borrowed backtest-worker files.
    universe documents; the swap (`server.ts:429-447` `swap`). The previous snapshot keeps serving requests pinned to it for
    `SCREENER_PREVIOUS_GRACE_S`, then is dropped with its caches.
 9. **Failure.** Any integrity failure keeps the previous snapshot, logs `REFRESH_FAILED` with its code, and the same
-   publication is retried after 60 s doubling to 16 min; a newer one is tried at once (`refresh.ts:518-528` `failed`).
+   publication is retried after 60 s doubling to 16 min; a newer one is tried at once (`refresh.ts:520-530` `failed`).
 
 Tests: `tests/refresh.test.ts` (a publication loads; a wrong sha256 is 424 `DATA_INTEGRITY` with no snapshot and keeps
 the previous one when held; manifest and reference mismatches; the caps; a restart on a warm disk cache grants
@@ -489,7 +489,7 @@ field), `transform` (`pct_distance`, `band_position`, `lag`, `change`, `rolling_
 `ratio`, `vs_index`), `pattern` (`breakout`, `breakdown`, `volspike`, `macross`, `macd_divergence`, `squeeze`,
 `stoch_cross_in_zone`, `new_high`, `silent`), `flow` (a Flow indicator of `flowRegistry.json` by id, bound through `flowmetrics.ts` `FLOW_BY_ID`; refused only
 when the id or an output is unknown),
-`xsection` (`return_rank`), `universe` (a row attribute; fundamentals use this kind too, `contract.ts:164` `UniverseRef`). These
+`xsection` (`return_rank`), `universe` (a row attribute; fundamentals use this kind too, `contract.ts:166` `UniverseRef`). These
 lists are data, read from `screener-metrics.json` (section 1.11), never kept in code; `transforms.ts` implements each
 `fn` and pattern `type` (`IMPLEMENTED_TRANSFORMS` `:303`, `IMPLEMENTED_PATTERNS` `:676`), and `catalogProblems`
 (`apps/edge-bff/screener/src/core/catalog.ts:278`) fails when the two disagree.
@@ -503,7 +503,7 @@ lists are data, read from `screener-metrics.json` (section 1.11), never kept in 
 A bar field compared with an output whose `price_compare_lag` is 1 (Donchian's prior band, `rolling_max` of the high)
 reads the lagged series `lag(x, 1)` as its own cached series, never a shifted view (`condition.ts` header).
 
-NA reasons (per cell, never failing the whole screen; `apps/edge-bff/screener/src/core/contract.ts:290` `NA_REASONS`): `INSUFFICIENT_HISTORY`,
+NA reasons (per cell, never failing the whole screen; `apps/edge-bff/screener/src/core/contract.ts:292` `NA_REASONS`): `INSUFFICIENT_HISTORY`,
 `NULL_AT_EVALUATION` (also for a missing input, e.g. IHSG volume), `FLOW_UNAVAILABLE`, `FLOW_LAGGED`,
 `NOT_APPLICABLE` (`applies_to`), `DATA_INTEGRITY`, `MIXED_ADJUSTMENT_BASIS`. Remarks explain a value and never change
 PASS, FAIL or NA: `STALE` and `PRICE_BREAK` per row, `PRICE_BREAK_IN_LOOKBACK` and (a flow cell whose output reads
@@ -613,7 +613,7 @@ window and refused after it ...".
 Header `x-screener-worker-key` (at least 32 characters, compared in constant time, `server.ts:180-184` `sameKey`) on every route
 except `/health` and `/ready`; `x-screener-owner` (16 hex: the first 16 of HMAC-SHA256(`SCREENER_WORKER_KEY`,
 `owner_key`) computed by edge-bff) selects the owner's lane and budget (`server.ts:541-546` `ownerOf`). Routes (`server.ts` header
-`:5-16` `WorkerHealth`, `contract.ts:774` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
+`:5-16` `WorkerHealth`, `contract.ts:776` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
 state), `GET /ready` (200 only with a loaded snapshot, else 503 `SCREENER_NOT_READY` with `Retry-After`: the Railway
 healthcheck), `GET /v1/catalog` and `/v1/universe` (`ETag`, `304`), `POST /v1/run`, `/v1/preview`, `/v1/counts` (gzip
 with `ETag`), `POST /v1/validate` (`{valid, definition_hash, normalized, versions}`; `versions` is additive,
@@ -1192,7 +1192,7 @@ Notes: "no" for terminal-api rests on `/xsection` validating names against the i
 service that reads `/xsection` needs its name in `XSECTION_SERVICES` (`apps/terminal-api/app/main.py:87`). "A wire kind
 the first time" means the first macro series needs one new reference kind in `contract.ts` `MetricRef` and in
 `apps/edge-bff/screener/src/core/catalog.ts:258` `KINDS` (worked example 2.13); a fundamental or a universe attribute is `kind: 'universe'`, read from a
-field of the worker's universe row (`condition.ts:278-292` `universeSpec`; `apps/edge-bff/screener/src/core/contract.ts:717-726` `UniverseRow`), so
+field of the worker's universe row (`condition.ts:278-292` `universeSpec`; `apps/edge-bff/screener/src/core/contract.ts:719-728` `UniverseRow`), so
 it needs no new kind (2.14). "File list" means the worker's list of files it reads (today `PHASE1_FILES`,
 `apps/screener-worker/src/snapshot.ts:86`): a file outside it is never downloaded, never enters the skip-unchanged rule
 or `sid`, and its metrics show `REQUIRES_DATA` whatever the index names (section 1.11). The one exception is the
@@ -1507,7 +1507,7 @@ Today's universe filters come from `ref/tickers.json.gz` (name, type, sector, in
 traded on E, history length) and, since EXEC-SCREENER-STOCK-LISTS (user 2026-11-09, options 1A, 2, 3), from the
 reference file `ref/stock_lists.json.gz`: index and stock-group (KONGLO) membership, current members only, as the
 filters `indices_in` / `indices_out` and `groups_in` / `groups_out` of the universe (values: the list `code`, such as
-`LQ45` or `SALIM`; `apps/edge-bff/screener/src/core/contract.ts:239-249` `indices_in`). Within one kind several codes mean any of them; Index and Group combine with
+`LQ45` or `SALIM`; `apps/edge-bff/screener/src/core/contract.ts:241-251` `indices_in`). Within one kind several codes mean any of them; Index and Group combine with
 AND, and with sector and industry as before. The page offers them as the Index and Group (konglomerasi) pickers of
 More filters, beside Sector and Industry (`universe-ui.ts:72` `listSec`). The core refuses an unknown code, a code
 listed twice or both included and excluded, and a list filter while the file is not available (`apps/edge-bff/screener/src/core/validate.ts:492`
@@ -1822,7 +1822,7 @@ time: `roe_ttm`, the latest `fiscal_period_end`, `filed_at`, currency. "Today on
 
 **L4 contract and catalog.**
 - No new wire kind: a fundamental is `{kind: 'universe', attr: 'roe'}`
-  (`apps/edge-bff/screener/src/core/contract.ts:164` `UniverseRef`). The entry exists (FACT: `id` `roe`, `group` `Fundamental`,
+  (`apps/edge-bff/screener/src/core/contract.ts:166` `UniverseRef`). The entry exists (FACT: `id` `roe`, `group` `Fundamental`,
   unit `%`, `requires {file: 'fundamentals', columns: ['roe']}`, formula "net income (TTM) / average equity x 100"); it
   is served in the catalog's `fundamentals[]` and turns `AVAILABLE` by derivation once the file is indexed. Change its
   `formula` to the definition the user settles (TTM, average or ending equity) and its `misuse` to "ROE is inflated by
