@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
-  "base_commit": "24198b88e18f9abc5db9e665f22e71f76d86888a",
-  "recorded_on": "619576d6e1e996d497fac94f5e68bf7b8922ccf8",
+  "base_commit": "d90446ac38144dd19b027ff12ae0a1dcd1384ac4",
+  "recorded_on": "8088380a10c45651e27ef252dd356f898d09260e",
   "recorded_at": "2026-12-15",
-  "engine_version": "b480b0b3e7e9a94b",
+  "engine_version": "5703dc5801925271",
   "base_engine_version": "fbc5c4564a3b5393",
-  "registry_version": "cf78ecc3d2f85411",
-  "worker_tree": "e7a1832a5ae80cd822bce56c9e09e6d8eed6dd0a2e60b245cfc9dfdc0a4aca79",
+  "registry_version": "1ad987acb792159a",
+  "worker_tree": "fdc9865fb695f23842fe0f031928f8bcc3a613a1523ea1884d380618c2e8fcce",
   "worker_files": 72,
   "exec": {
     "section": "EXEC-ALPHA-SMI-MTF",
-    "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... pakai 5 sonnet 5.5 high - temuan kamu verifikasi dan perbaiki. Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15: UD261 and the findings of re-check rc1215b)"
+    "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... pakai 5 sonnet 5.5 high - temuan kamu verifikasi dan perbaiki. Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15: UD259-UD262 and the findings of re-check rc1215b)"
   },
-  "note": "no worker source change: the baseline follows the engine and registry versions of the rc1215b formula fixes; tests/conditions-golden.json as recorded for UD261 (46 I14/I15 digests)"
+  "note": "tests/conditions-golden.json: the 46 I14/I15 digests of UD261 (M741); the baseline follows the engine and registry versions"
 }
