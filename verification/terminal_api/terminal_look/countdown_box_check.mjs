@@ -64,16 +64,29 @@ for (const tf of ['4h', '15m']) {
   const p = await ctx.newPage(); await p.goto(origin + '/terminal-app/');
   await p.waitForFunction(() => window.__mcChart?.ctx?.chart && !document.querySelector('.ml-boot'), null, { timeout:60000 }); await p.waitForTimeout(5000);
   const r = await p.evaluate(() => { const c = window.__mcChart.ctx, d = c.candle.dataByIndex(c.N - 1), box = document.querySelector('#chart').getBoundingClientRect();
-    return { y:c.candle.priceToCoordinate(d.close), top:box.top, side:c.candle.options().priceScaleId || 'right' } });
-  const png = await p.screenshot({ clip:{ x:0, y:r.top + r.y - 20, width:300, height:50 } });
+    /* the axis's right edge in the page (the left axis's: the chart's left plus its width): the scan stops there, so a green
+       candle of the plot at the price's height is not read as a row of the box (ERRORS M762, A5-05: the plot's candles
+       share the label's colour) */
+    const side = c.candle.options().priceScaleId || 'right', axisRight = box.left + (side === 'left' ? c.chart.priceScale('left').width() : box.width);
+    return { y:c.candle.priceToCoordinate(d.close), top:box.top, side, axisRight } });
+  /* ERRORS M762: the clip starts on a whole pixel; a fractional start blurred the box's edge rows into the page and an edge
+     row read as a narrower box (check round agents_20261215-flupdate-r1, A5-05) */
+  const png = await p.screenshot({ clip:{ x:0, y:Math.round(r.top + r.y - 20), width:300, height:50 } });
   await p.screenshot({ path:join(OUT, `countdown_box_${tf}.png`), clip:{ x:44, y:Math.max(0, r.top + r.y - 30), width:240, height:70 } });
   /* each pixel row's run of the label's colour (a green or red box), in CSS px */
-  const rows = await p.evaluate(async data => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+  const rows = await p.evaluate(async ([data, xMax]) => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
-    const box = (x, y) => { const k = (y * c.width + x) * 4; return (d[k + 1] > 120 && d[k] < 60) || (d[k] > 200 && d[k + 1] < 90) };
-    const out = []; for (let y = 0; y < c.height; y += 2) { let a = -1; for (let x = 0; x < 312; x++) if (box(x, y)) { a = x; break } if (a >= 0) out.push([y / 2, a / 2]) } return out }, png.toString('base64'));
+    /* ERRORS M762 (A5-05): a pixel of the box is the label's own colour (the commonest green or red pixel of the frame,
+       within 14 per channel); an edge row the screen blends into the page, darkened where a tick label lies under it, met
+       the looser test and read as a narrower box */
+    const loose = (k) => (d[k + 1] > 120 && d[k] < 60) || (d[k] > 200 && d[k + 1] < 90), seen = new Map();
+    for (let k = 0; k < d.length; k += 4) if (loose(k)) { const key = d[k] + ',' + d[k + 1] + ',' + d[k + 2]; seen.set(key, (seen.get(key) || 0) + 1) }
+    const ref = ([...seen].sort((a, b) => b[1] - a[1])[0]?.[0] || '0,0,0').split(',').map(Number);
+    const box = (x, y) => { const k = (y * c.width + x) * 4; return loose(k) && Math.abs(d[k] - ref[0]) <= 14 && Math.abs(d[k + 1] - ref[1]) <= 14 && Math.abs(d[k + 2] - ref[2]) <= 14 };
+    const out = []; for (let y = 0; y < c.height; y += 2) { let a = -1; for (let x = 0; x < Math.min(312, xMax); x++) if (box(x, y)) { a = x; break } if (a >= 0) out.push([y / 2, a / 2]) } return out }, [png.toString('base64'), Math.round(r.axisRight * 2)]);
   const starts = rows.map(x => x[1]), lo = Math.min(...starts), hi = Math.max(...starts);
-  R[tf] = { side:r.side, rows:rows.length, from:lo, to:hi };
+  R[tf] = { side:r.side, rows:rows.length, from:lo, to:hi, ...(hi - lo > 1 ? { rowsAt:rows } : {}) };   // the rows when they differ, to read which one
+  if (hi - lo > 1) writeFileSync(join(OUT, `countdown_rows_${tf}.png`), png);   // the frame the rows were read on
   if (!(rows.length >= 12 && hi - lo <= 1)) bad.push(`${tf}: the price row and the countdown row start at different x (${lo}..${hi}): two boxes, not one`);
   await ctx.close();
 }

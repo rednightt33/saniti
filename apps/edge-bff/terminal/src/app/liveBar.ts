@@ -258,11 +258,15 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     /* the series' title tag beside the label in the plot (the library's tag followed its own label: ERRORS M681) */
     tag = { zOrder:() => 'top' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), name = this.title(); if (!name || !this.shown() || yp == null) return;
       const { fs, family } = font(), h = labelH(fs), pad = fs / 12 * 5, left = (this.series.options().priceScaleId || 'right') === 'left';
-      t.useMediaCoordinateSpace(({ context:c, mediaSize }: any) => {
-        c.save(); c.font = `${fs}px ${family}`;
-        const w = Math.ceil(c.measureText(name).width) + 2 * pad + 1, x = left ? 0 : mediaSize.width - w;
-        c.fillStyle = this.priceView.backColor(); c.fillRect(x, Math.round(yp - h / 2), w, Math.round(h));
-        c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.fillText(name, x + pad + .5, Math.round(yp) + .5);
+      /* ERRORS M762: in device pixels, its top a pixel under the box's top (the box reaches a pixel above the labels, and
+         the plot's and the axis's canvases can round a pixel apart), so no row of the tag stands above the box beside the
+         axis (a row the check read as a second, narrower box) */
+      t.useBitmapCoordinateSpace(({ context:c, bitmapSize, horizontalPixelRatio:hx, verticalPixelRatio:vy }: any) => {
+        c.save(); c.font = `${fs * vy}px ${family}`;
+        const w = Math.ceil(c.measureText(name).width) + Math.round((2 * pad + 1) * hx), x = left ? 0 : bitmapSize.width - w;
+        const y0 = Math.floor((yp - h / 2) * vy), y1 = Math.round((yp + h / 2) * vy);
+        c.fillStyle = this.priceView.backColor(); c.fillRect(x, y0, w, y1 - y0);
+        c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.fillText(name, x + Math.round((pad + .5) * hx), Math.round(yp * vy) + .5 * vy);
         c.restore() }) } }) };
     attached(p: any) { this.req = p.requestUpdate }
     detached() { this.req = null }

@@ -8980,6 +8980,126 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M768 — box A, the By type control and the Screener picker: look, words and keys apart from the Terminal and the design system (found 2026-12-15 by check round agents_20261215-flupdate-r1, A10-02..10, A6-01, A6-03..05, A5-03, A5-04, A9-05, A9-06, A3-02, A8-02; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A10-02 (box A search squashed to 17 px, black text, a double focus ring), A10-03 (the Screener search squashed), A10-04 (the F/D segment unlike the dialog's pill), A10-05 ("Both" in the pickers, "F+D" elsewhere), A10-06 (By type on as an ink fill and "N chosen"), A10-07 (the greyed filters' reason never shown), A10-08 (row 34 px, a text x, radius 10, the placeholder), A10-09 and A10-10 (the Screener segment hand-rolled, the note's colours fixed, names cut, the domicile tag beside the type), A6-01 (Enter added a different broker for 29 of 108 codes), A6-03 (22-24 px touch targets), A6-04 (Select all reset chosen types), A6-05 (focus lost, Enter added nothing), A5-03, A9-05 (the group words cut), A5-04 (a ticked row grew), A9-06 (the Screener button past a 360 px screen), A3-02 (FL23/FL52 lines named "AK:F"), A8-02 (the countdown never showed 00:00).
+- **Root cause (VERIFIED):** measured by the checkers and read in the code: box A and the Screener picker were drawn with their own classes instead of the Terminal's seg-pill and x icon and the Screener's .seg and tokens; the search lists ran by alphabet and Enter took the first; pickTyped set every pick to FD; the redraw dropped the focus; closesIn ended at 1 s.
+- **Class:** a new control drawn from its own styles and words beside existing ones, and a search whose first row is not the best match.
+- **Solution:** box A takes seg-pill, the legend's x icon and red hover, 32 px rows, a field that keeps its height and the Terminal's focus, "Search code or name", one word per type (TYPE_WORD: F, D, F+D) everywhere, an exact code then a code prefix first for Enter (box A and the Screener), 44 px touch sizes (coarse pointer), "list not shown" for a group; By type changed looks as a changed filter and names its entries; the greyed filters carry their reason on their box; the Screener picker takes .seg.sm and the amber tokens, keeps a chosen type on Select all, keeps the focus, steady row heights, no domicile tag on a chosen row, a button that ellipsises; FL23/FL52 lines named by entryLabel with the entry as their key; 00:00 for the candle's last second.
+- **Checks:** flupdate_check.mjs (A6-01: every offered code typed and Enter adds it); look_check11.mjs (box A rows and pill); live_motion.test.ts (00:00); Terminal tests 1514, Screener page tests 1168; the Screener picker on the beta after the deploy.
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M767 — Terminal multi-chart cells: the legend cut hard at a cell's edge and the fold chevron over a narrow axis's top label (found 2026-12-15 by check round agents_20261215-flupdate-r1, A9-08, A9-09; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A9-08: in a 2-chart row at 1152 and 1024 the right cell's legend read "No broker data yet (throu|" and the change (lg-chg) fell outside the cell; A9-09: the pane fold chevron covered "150.0" and "40.0%".
+- **Root cause (VERIFIED):** the no-data note had no width limit (white-space nowrap) and the chevron sat at the axis's right edge whatever the axis's width.
+- **Class:** a chart part sized for a full-width chart and placed in a narrower one.
+- **Solution:** the note ellipsises at 40 % of the chart's width (--mc-w, a cell's width, set for chart 1 by the coordinator); an axis under 62 px puts the chevron at the plot's right edge and ends the legend row before it; a wide chart unchanged.
+- **Checks:** multichart_check.mjs; flupdate_check.mjs screenshot at 1440 (the note whole).
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M766 — Backtest: a typed broker list in a 96 px text field, its problem not shown (found 2026-12-15 by check round agents_20261215-flupdate-r1, A9-07; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A9-07: the Brokers field of a Flow condition showed about 9 characters of an 8-entry list; a bad list ("AK:X,@inst:F") gave no message in the window.
+- **Root cause (VERIFIED):** apps/edge-bff/backtest/src/condwin.ts drew every list as the same 96 px text field labelled "broker codes", with no check of the typed forms.
+- **Class:** a field kept from the codes-only lists that the typed lists outgrew.
+- **Solution:** a typed list takes the row's width, its label names the forms (AK:F, BK:D, CC:FD, @inst:F), and its problem (listProblem: what is wrong, how to pass, a right and a wrong example) shows under it.
+- **Checks:** Backtest page tests 134; the page on the beta after the deploy.
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M765 — FL23/FL52: a saved group list drew beside the rule's auto-added brokers (found 2026-12-15 by check round agents_20261215-flupdate-r1, A3-04; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A3-04: FL52 with brokers ["@inst:FD"] (a saved layout or a preset) drew the group and five brokers the rule added; box A showed six rows with no type pressed.
+- **Root cause (VERIFIED):** data/invPick.ts drawnList and growList added the rule's picks to any saved list.
+- **Class:** a list rule (brokers and groups never mix, EXEC-FL-UPDATE) kept by the picker but not by the code that grows the list.
+- **Solution:** a list holding a group takes no broker from the rule (drawnList, growList).
+- **Checks:** Terminal data tests; flupdate_check.mjs.
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M764 — FL57: the title named an investor type a typed chosen list ignores (TEMPORARY rule copy) (found 2026-12-15 by check round agents_20261215-flupdate-r1, A3-03; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A3-03: FL57 with Group = Chosen brokers and a typed list showed "Foreign" or "Domestic" in its title, with the same numbers.
+- **Root cause (VERIFIED):** app/flowIndicators.ts filterText left out the investors only for a Selected scope; the engine (calc/flow.ts listOf) also follows FL57's chosen list.
+- **Class:** one rule (which list carries the types) written in two places.
+- **Solution:** TEMPORARY: the page copies the engine's listOf (calc/flow.ts is a source the Screener registry pins: changing it rebuilds the registry and the Backtest worker's engine); tests/calc/flow_typed.test.ts holds the two expressions equal. The rule moves to shared/broker-entries.ts with the next change of calc/flow.ts (EXEC-FL-UPDATE open item).
+- **Checks:** flow_typed.test.ts (109).
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M763 — Terminal settings dialog: changes after FL23's or FL52's first pick were lost (found 2026-12-15 by check round agents_20261215-flupdate-r1, A3-01; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A3-01: after the first pick that turned the Auto token into a saved list, every later change (a type, x, a broker, a group) showed in box A but not on the chart or in params.brokers; Ok did not apply it.
+- **Root cause (VERIFIED):** the dialog bound its fields to inst.params as it was at opening; freezeTokens and a growing list's step replace inst.params with a new object, so later writes went to the old one.
+- **Class:** a form bound to an object its owner replaces.
+- **Solution:** the dialog's fields read and write through a live reference to inst.params and inst.style (a Proxy), whatever object they are now.
+- **Checks:** flupdate_check.mjs (FL23: a type and a removal after the first pick reach params.brokers).
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M762 — Terminal live label: tick labels over the box, a row read as a second box (found 2026-12-15 by check round agents_20261215-flupdate-r1, A8-01, A5-05; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A8-01: a grey "5," of a tick label showed over the box beside the narrower countdown (IHSG 5,293.80); A5-05: countdown_box_check failed in 3 of 7 runs (a row 7.5 px narrower).
+- **Root cause (VERIFIED):** the box was drawn in the axis's bottom layer, under the tick labels (lightweight-charts paints bottom views, tick labels, normal views, then labels), and a pixel narrower than the labels as drawn.
+- **Class:** a shape drawn in the layer under what it must hide.
+- **Solution:** the box is drawn in the normal layer (over tick labels, under the labels), 3 px past the wider label and a device pixel more above and below; the series tag beside it is drawn in device pixels, its top a pixel under the box's. The check measured wrongly too, and is corrected (not loosened): its clip starts on a whole pixel, its scan stops at the axis's edge (a green candle of the plot shares the label's colour), and a pixel of the box is the label's own colour (an edge row blended into the page over a tick label met the old test and read as a narrower box).
+- **Checks:** countdown_box_check.mjs 10 of 10 runs (before: 3 of 7 to 6 of 10 failing on edge rows), every row starting within 1 px.
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M761 — Terminal on a phone: the Flow filters past the screen, a dialog taller than the screen (found 2026-12-15 by check round agents_20261215-flupdate-r1, A4-04, A9-02, A6-06, A9-03; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A4-04, A9-02: at 390 and 360 By type (x 428-510) and Reset were off screen in a head the page cannot scroll; A6-06: "By type" wrapped; A9-03: FL52's dialog (y 0-844) put Ok / Cancel off a 360 x 740 screen.
+- **Root cause (VERIFIED):** the filters were one flex item that could not wrap; the dialog had no height limit (only its body).
+- **Class:** a row and a dialog sized for a desktop on a phone.
+- **Solution:** the filters wrap to another line, their words on one line; the dialog is at most the window's height, its body scrolling.
+- **Checks:** flupdate_check.mjs (By type and Reset answer a tap on the phone; FL52's dialog in a 360 x 740 window).
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M760 — Terminal pops placed once or never: By type and box A's add list ran off the screen (found 2026-12-15 by check round agents_20261215-flupdate-r1, A10-01, A6-02, A5-02, A9-01, A4-01, A4-02, A4-03, A5-01, A9-04; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A10-01, A6-02, A5-02, A9-01, A4-02: the By type pop opened downward with no height limit (bottom 1242-1306 on a 900 px window; Clear and Done unreachable; focus scrolled the shell); A4-01: an added asset's Flow Timeline head covered Done; A4-03: on a phone x -30; A5-01, A9-04: box A's add list inside the dialog's scrolling body (56-92 px seen).
+- **Root cause (VERIFIED):** flow.ts called api.place, which the By type api did not define; box A's list was in the dialog's flow.
+- **Class:** a pop placed by its own code instead of the page's one placement rule.
+- **Solution:** one placement (ui/floatPlace.ts: fixed over the page, where it fits whole, else on the side with more room cut to it, kept inside the window) for the dialog lists, By type and box A's add list; By type re-placed when its rows change, its rows scroll and Clear / Done stay; focus without scrolling the page.
+- **Checks:** flupdate_check.mjs (1440 x 900, 1152 x 720, phone: both pops whole in the window, Done answers, no scroll); look_check11.mjs (box A list whole in the window, 8 rows).
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M759 — Terminal multi-chart Sync Crosshair: leaving a chart left the others' crosshair; the Arrow cursor got a line back (found 2026-12-15 by check round agents_20261215-flupdate-r1, A7-01, A7-02; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A7-01: leaving chart 1 for the toolbar kept charts 2-4's vertical line and a horizontal chip at the last value; A7-02: the Arrow cursor showed a horizontal line after a Return chart's line had been put away.
+- **Root cause (VERIFIED):** the sync ignored events without a source event, the library's leave among them; the vertical-only mode switched the chart's horizontal line options, which the cursor choice also sets.
+- **Class:** a synced state that misses the end event, and two owners of one option.
+- **Solution:** the leading chart's leave clears the others; vertical-only puts the horizontal line far above the pane, the chart's options untouched.
+- **Checks:** multichart_check.mjs; probes (cross.mjs).
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M758 — Terminal: a maximised pane held by its index (found 2026-12-15 by check round agents_20261215-flupdate-r1, A7-03, A7-04; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A7-03: removing the maximised last indicator left chart-max on (the Flow Timeline hidden, no legends, Esc dead; pre-existing since 1d8d3c9d, 2026-11-08); A7-04: removing a maximised middle indicator maximised the next pane, kept after a reload.
+- **Root cause (VERIFIED):** maxPane was a pane index; a removal shifts the panes and did not end it.
+- **Class:** a view state keyed by a position its owner can change.
+- **Solution:** the maximised pane is held by its owner (the price pane or the indicator); removing the owner ends it, another removal moves it with its owner; the stored key follows the list.
+- **Checks:** flupdate_check.mjs (the owner removed gives everything back); multichart_check.mjs.
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
+### M757 — Typed broker lists: the Backtest worker refused every one; the Screener accepted unknown brokers (found 2026-12-15 by check round agents_20261215-flupdate-r1, A2-01, A2-02, A2-03; fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** A2-01: the Backtest refused AK:F, AK:D, @inst:F with UNKNOWN_BROKER ("AK:F is not a broker of the published broker list"), and every bad list with the same text; A2-02: the Screener accepted ZZZZ:F and QQ and showed 0 and a pass, the Backtest refused them; A2-03: a typed list given as a string got the codes-only wording.
+- **Root cause (VERIFIED):** apps/backtest-worker/src/validate.ts flowBrokers compared the whole entry with the codes; the Screener binding never knew the published list; checkParam took the codes-only branch for a string.
+- **Class:** the rules of a broker list copied per validator.
+- **Solution:** one membership rule in shared/broker-entries.ts (unknownBroker, its refusal text) read by the Backtest worker (by the entry's code) and the Screener binding (FlowBindContext.brokers, set by the worker from the published list); the form left to listProblem, also for a string.
+- **Checks:** backtest-worker validate tests (a typed list accepted, an unknown code refused naming the entry, each bad form with its rule); Screener flow tests (24); worker suites 321/322 and 192/194 (the heap tests, M594).
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the session branch, not deployed; tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Lesson for new data:** none.
+
 ### M756 — screener-worker did not watch two files its image copies (found 2026-12-15 in EXEC-FL-UPDATE; fixed on the service 2026-12-15 and in `d60e3ef8` on the session branch; tested by its author only)
 
 - **Symptom:** UD272 (asked 2026-12-15): `apps/edge-bff/shared/broker-entries.ts`, new in EXEC-FL-UPDATE and copied by

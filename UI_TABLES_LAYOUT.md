@@ -125,6 +125,14 @@ given back to the button that opened it; the expand button is the `#i-expand` ic
 `apps/edge-bff/tests/test_ui_consistency.py` refuses a page that builds its own frame, its own sort rule (T9) or its own
 number formats (design system rule 7, `shared/fmt.ts`).
 
+**L7. A pop over the page.** A list, a picker or a small window that opens from a button (a filter's list, a dialog's
+list, the Flow Timeline's By type, box A's "+ Add broker") is placed by one rule, `apps/edge-bff/terminal/src/ui/floatPlace.ts`
+in the Terminal: fixed over the page, under its button where it fits whole, else above where it fits whole, else on the
+side with more room cut to it (its rows scroll, its buttons stay), kept inside the window at every width, placed again
+when its rows change or the window scrolls or resizes, and its focus never scrolls the page (ERRORS M760, check round
+agents_20261215-flupdate-r1). A dialog is at most the window's height, its body scrolling (ERRORS M761). Check:
+`verification/terminal_api/terminal_look/flupdate_check.mjs`.
+
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.
 
@@ -198,6 +206,7 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Terminal · Institutional vs Retail window, broker lists | yes | yes | yes | look_check11 IR steps (UD188, EXEC-IR-TIDY); T9 multiple |
 | Terminal · Foreign × Domestic window, session table | yes | yes | yes | look_check11 FD steps (UD188) |
 | Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
+| Terminal · box A (settings dialog, Flow Timeline By type) and its "+ Add broker" list (EXEC-FL-UPDATE; L7) | yes (32 px rows, 44 px on touch) | yes (the list whole in the window, its rows scroll) | yes (placed again on a change) | `flupdate_check.mjs`, look_check11 B7 (ERRORS M760, M761, M768) |
 | Broker P&L · page table and window tables | not measured | not measured | not measured | — |
 | Leaderboard · panel and window tables | not measured | not measured | not measured | —; T9 multiple |
 | Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple |

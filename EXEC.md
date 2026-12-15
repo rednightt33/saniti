@@ -22848,6 +22848,21 @@ life global).
     integrity, indikator, visual, interaksi, bug visual, layar terpotong, inconsisrenty design. Setiap temuan kamu validasi
     ulang dan kamu akan memperbaikinya. Setelah itu apabila tidak perlu konfirmasi dari saya atau pertanyaan atau
     klarifikasi, feel free to deploy lagi." (putaran cek `agents_20261215-flupdate-r1`).
+  - **Putaran cek `agents_20261215-flupdate-r1` (10 Sonnet 5.5 medium, 2026-12-15, pada `1d895b55`):** A1 (angka FL berjenis
+    lawan database: 315 kasus, 0 selisih) tanpa temuan; 47 temuan dari A2-A10, semuanya divalidasi ulang dari kode atau browser
+    dan diperbaiki di `e5ddf77f` dan `5f95a6bb` (ERRORS M757-M768, kelas per kelas): daftar berjenis di worker Backtest dan
+    binding Screener (M757, A2-01 berat), pane maximise menurut pemiliknya (M758), crosshair sinkron saat keluar dan kursor
+    (M759), satu aturan penempatan pop (M760, temuan berat lima agen), filter dan dialog di ponsel (M761), lapisan kotak label
+    live (M762), isian dialog ke setelan yang berlaku (M763, A3-01 berat), kata judul FL57 (M764 SEMENTARA), daftar grup tanpa
+    broker otomatis (M765), isian daftar berjenis Backtest (M766), legenda dan chevron sel multi-chart (M767), rincian box A dan
+    picker Screener (M768). Keputusan desain yang diambil: satu kata per jenis di mana pun (F, D, F+D; "Both" di picker
+    diganti, A10-05) dan By type aktif tampil seperti filter lain yang diubah (A10-06; tampilan tinta dari mockup saya, bukan
+    permintaan user). Uji penulis: `flupdate_check.mjs` (baru), `look_check11.mjs`, `multichart_check.mjs`,
+    `countdown_box_check.mjs` 7 dari 7; tes Terminal 1514, Screener halaman 1168, Backtest halaman 134, worker Backtest
+    321/322 dan Screener 192/194 (tes heap, M594); tripwire direkam ulang. Diuji penulisnya saja; 47 baris RECHECK `waiting`.
+  - **Butir terbuka (aturan 1):** M764 SEMENTARA: aturan "daftar mana yang membawa jenis" disalin di
+    `app/flowIndicators.ts`; pemilik: sesi EXEC-FL-UPDATE; pemicu: perubahan `calc/flow.ts` berikutnya (yang membangun ulang
+    registry Screener): aturannya pindah ke `shared/broker-entries.ts` dan dibaca keduanya, salinannya dihapus bersama tesnya.
   - `look_check11.mjs` (build publik): semua lulus kecuali "B7 pill text centred (phone)" {"above":9.7,"below":8.3}
     (batas 1); build lama 9/9. Tinta huruf Inter di layar 3x jatuh beda menurut letak pil; snap ke piksel perangkat tidak
     menolong. Ditanyakan ke user (UD271).

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 61 item
+## Fitur baru menunggu cek pertama: 60 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -85,9 +85,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
-| Indikator FL: broker per jenis investor (EXEC-FL-UPDATE) | `feature/exec-fl-update-typed-brokers` | Chosen brokers with their own investor type, groups, box A, the Flow Timeline's By type | `4bba0c30`, `e04a4687`, `43a9bfa8`, `3115ae10` | beta |
 
-## Menunggu uji ulang: 624 item
+## Menunggu uji ulang: 671 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -235,6 +234,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 0 | 47 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1570,11 +1570,63 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M756` | screener-worker did not watch two files its image copies | `d60e3ef8` | branch | M756 | 0 |
 
+### Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 (47)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-flupdate-r1/A10-01` | Flow Timeline By type pop does not flip or clamp: with box A open it runs far below the viewport, Clear and Done unreachable; the Broker pop beside it flips upw | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A10-02` | Box A search field is squashed to 17 px (designed 30) and shows a double focus ring and black text, unlike the Terminal's fields | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A10-03` | Screener typed picker: search box shrunk to 21.5 px (designed 32) inside the 300 px pop | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A10-04` | Box A's F / D / Both segment does not match the dialog's own Top N \| Selected segment (the model in the same dialog) | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A10-05` | Same investor type is called 'Both' in the pickers and 'F+D' in the legend, summary, button and tooltip | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A10-06` | By type uses an ink-filled 'on' look and 'N chosen', while its neighbours show a modified filter as blue value text with the actual values | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A10-07` | The 'Set by "By type"' tooltip on the greyed Broker and Investor filters can never show | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A10-08` | Smaller box A parts differ from the Terminal's own controls (row height, x button, add button, popover, placeholder) | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A10-09` | Screener F / D / Both segment and the group note are hand-rolled instead of the design system's .seg and tokens | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A10-10` | Screener typed rows truncate broker names heavily and show the broker's domicile tag next to F/D/Both | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A2-01` | The Backtest refuses every typed Selected list (AK:F, @inst:F) with UNKNOWN_BROKER, and every bad-list refusal also says UNKNOWN_BROKER without rule or example | `e5ddf77f`, `5f95a6bb` | branch | M757 | 0 |
+| `agents_20261215-flupdate-r1/A2-02` | The Screener accepts a broker code that does not exist (ZZZZ:F, QQ) and shows 0 and a pass instead of refusing; the Backtest refuses the same code, so the two p | `e5ddf77f`, `5f95a6bb` | branch | M757 | 0 |
+| `agents_20261215-flupdate-r1/A2-03` | When a typed list is given as a string instead of a list, the refusal in the Screener and the Backtest describes the legacy form (right ["YP","AK"]) and its wro | `e5ddf77f`, `5f95a6bb` | branch | M757 | 0 |
+| `agents_20261215-flupdate-r1/A3-01` | FL23 / FL52 box A: after the first pick that turns the Auto token into a saved list, every later change in the open dialog is lost (chart keeps the old list, pi | `e5ddf77f`, `5f95a6bb` | branch | M763 | 0 |
+| `agents_20261215-flupdate-r1/A3-02` | FL23 / FL52 name each line with the raw entry text ('AK:F', 'CC:FD', '@inst:F', '@retail:D') in the legend row and the axis chips, while the pane's list button | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A3-03` | FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the lis | `e5ddf77f`, `5f95a6bb` | branch | M764 | 0 |
+| `agents_20261215-flupdate-r1/A3-04` | FL23 / FL52: a saved group still draws beside the rule's auto-added brokers, and the picker lists the group plus those brokers with no F / D / Both pressed | `e5ddf77f`, `5f95a6bb` | branch | M765 | 0 |
+| `agents_20261215-flupdate-r1/A4-01` | By type pop is covered by an added asset's Flow Timeline header: Clear and Done unreachable | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A4-02` | By type pop does not fit the screen height: Done/Clear fall below the viewport, the Add list runs 300-370px off screen | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A4-03` | On a 390px phone the By type pop is not kept inside the screen: its left edge goes to x=-30 / -9 | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A4-04` | On a 390px phone the By type button and Reset are off screen and cannot be reached | `e5ddf77f`, `5f95a6bb` | branch | M761 | 0 |
+| `agents_20261215-flupdate-r1/A5-01` | Box A '+ Add broker' popover is inline and mostly hidden below the dialog body's fold: nested scrolling, list shows 56-92 px | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A5-02` | Flow Timeline 'By type' pop runs off the bottom of the window (366 px) and scrolls the page; no max-height | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A5-03` | Group row description 'broker group (list not shown)' is cut to '(li...' in box A and in the Screener picker | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A5-04` | Screener broker list: a ticked row grows 29.5 -> 36 px (list jumps) and its name is cut to ~53 px ('Sukad...') | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A5-05` | M751 not stable: the repo's own countdown_box_check fails intermittently (a row starts 7.5 px later, 15M or 1H) | `e5ddf77f`, `5f95a6bb` | branch | M762 | 0 |
+| `agents_20261215-flupdate-r1/A6-01` | Typing a full broker code and pressing Enter adds a different broker for 29 of 108 codes (search matches names, first alphabetical match wins) | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A6-02` | Flow Timeline 'By type' pop opens downward from the bottom filter bar and is cut off by the screen: the add list, Clear and Done are not reachable | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A6-03` | F / D / Both segment and x are 22-24 px high on a touch device (rule 14 asks for 44 px hit area), in the Terminal dialog, the By type pop and the Screener picke | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A6-04` | Screener broker picker: 'Select all' resets the F/D type of brokers already chosen back to Both | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A6-05` | Screener broker picker: after ticking a broker or group with the keyboard (Space) focus drops to the page body, so a keyboard user must Tab from the top of the | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A6-06` | On a phone viewport the By type pop is clipped at the left edge (-30 px) and its button label wraps ('By' / 'type', '1 ch...') | `e5ddf77f`, `5f95a6bb` | branch | M761 | 0 |
+| `agents_20261215-flupdate-r1/A7-01` | Sync Crosshair: when the pointer leaves chart 1 the other charts keep their crosshair (vertical line, time label and, since M755, a horizontal line with a value | `e5ddf77f`, `5f95a6bb` | branch | M759 | 0 |
+| `agents_20261215-flupdate-r1/A7-02` | Choosing the Arrow cursor while a chart's horizontal line is put away brings the horizontal line and its price label back | `e5ddf77f`, `5f95a6bb` | branch | M759 | 0 |
+| `agents_20261215-flupdate-r1/A7-03` | Removing the maximised last indicator leaves the chart in a stuck half state: chart-max class stays on (Flow Timeline hidden, legends hidden), no pane is maximi | `e5ddf77f`, `5f95a6bb` | branch | M758 | 0 |
+| `agents_20261215-flupdate-r1/A7-04` | Removing a maximised indicator in the middle maximises the next indicator's pane (and keeps it after a reload) | `e5ddf77f`, `5f95a6bb` | branch | M758 | 0 |
+| `agents_20261215-flupdate-r1/A8-01` | A grey text fragment (like '5,') is drawn on the lower-left of the box, in the countdown row, when the price label is wide (IHSG '5,293.80'); BBRI does not show | `e5ddf77f`, `5f95a6bb` | branch | M762 | 0 |
+| `agents_20261215-flupdate-r1/A8-02` | The countdown never shows 00:00: it ends at 00:01 and the countdown row vanishes at the candle's end (C18 text says it reaches zero) | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A9-01` | Flow Timeline By type pop runs off the bottom of the viewport; Clear/Done unreachable; the whole app shell is scrolled up | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A9-02` | On phones (390, 360) the By type button is off-screen and unreachable (and Investor is cut) | `e5ddf77f`, `5f95a6bb` | branch | M761 | 0 |
+| `agents_20261215-flupdate-r1/A9-03` | Settings dialog of FL52 (10 lines) and FL23 (7 lines) is taller than a 360x740 phone: Ok/Cancel off-screen; on 390x844 FL52 touches/passes the bottom | `e5ddf77f`, `5f95a6bb` | branch | M761 | 0 |
+| `agents_20261215-flupdate-r1/A9-04` | '+ Add broker' list in the settings dialog opens below the fold of the dialog body: the list is not visible (only the search field, half cut) | `e5ddf77f`, `5f95a6bb` | branch | M760 | 0 |
+| `agents_20261215-flupdate-r1/A9-05` | The group explanation 'broker group (list not shown)' is cut off at every width (to 'b...' when the F/D/Both control shows in the Screener picker) | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A9-06` | Screener (360 wide): with a group chosen the broker button 'Institutional-heavy F+D' sticks out of the popover and of the screen | `e5ddf77f`, `5f95a6bb` | branch | M768 | 0 |
+| `agents_20261215-flupdate-r1/A9-07` | Backtest: the Brokers field for a typed list is a 96px text box at every width, so a typed list cannot be read; the bad list gives no visible message in the win | `e5ddf77f`, `5f95a6bb` | branch | M766 | 0 |
+| `agents_20261215-flupdate-r1/A9-08` | Multi-chart grid (lab), two charts side by side at 1152 and 1024: the right cell's legend row is cut hard by the cell (no ellipsis) and the OHLC change is hidde | `e5ddf77f`, `5f95a6bb` | branch | M767 | 0 |
+| `agents_20261215-flupdate-r1/A9-09` | Multi-chart cell: the pane fold chevron covers the last digits of the top axis label ('150.0' shows as '150', '40.0%' as '40.0') | `e5ddf77f`, `5f95a6bb` | branch | M767 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 624 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 671 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1582,9 +1634,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 61 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 14 |
-| **Total** | | **1058** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 60 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
+| **Total** | | **1105** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
