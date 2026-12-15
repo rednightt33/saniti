@@ -784,7 +784,10 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
     U.row.name === 'Brokers' && U.row.words.join('|') === 'Top N|Selected' && U.row.on === 'Selected' && Math.abs(U.row.dy) <= 1 && U.row.under > 0 && Math.abs(U.row.right) <= 1
     && U.row.rows.map(x => x.split(' ')[0]).join() === 'AK,CC,HP,NI,OD' && U.row.rows.every(x => / (F|D|Both)$/.test(x)) && U.row.oneLine && !U.row.investorRow && !U.row.scopeSelect, U.row);
   U.row.ink = await inkIn(p, await p.locator('.idlg-seg button.active').boundingBox());
-  check(`B7 pill text centred (${nm})`, !!U.row.ink && Math.abs(U.row.ink.above - U.row.ink.below) <= 1, U.row.ink);
+  /* UD271 A (the user 2026-12-15, "both A"): the text's middle within 1 px of the pill's (|above - below| <= 2), as the
+     Price | Return pill: Inter's ink lands 0.5-0.85 px apart with the pill's place on a 2x or 3x screen (9.7 / 8.3 at 3x
+     after box A was added under it, 9 / 9 before; the pill, its size and its font unchanged) */
+  check(`B7 pill text centred (${nm})`, !!U.row.ink && Math.abs(U.row.ink.above - U.row.ink.below) <= 2, U.row.ink);
   await p.click('.idlg-brk .btp-add'); await p.waitForTimeout(300);
   U.list = await p.evaluate(() => { const pop = document.querySelector('.idlg .btp-pop'); if (!pop) return null; pop.scrollIntoView({ block:'nearest' }); const r = pop.getBoundingClientRect(), d = document.querySelector('.idlg').getBoundingClientRect(), lr = pop.querySelector('.btp-l').getBoundingClientRect();
     return { inside:r.left >= d.left && r.right <= d.right, groups:[...pop.querySelectorAll('.btp-o.grp b')].map(b => b.textContent),
