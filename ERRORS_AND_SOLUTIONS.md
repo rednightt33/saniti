@@ -8980,6 +8980,27 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M725 — SCREENER_ONBOARDING.md: pointers without a symbol kept their line numbers while the code moved under them (found 2026-12-15 by check round rc1215, A5-04; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A5-04: the pointer test checks the symbol of 169 of the 281 pointers; of the 112 without one, 29 cited
+  a line whose code had moved since `22d6290e^` (for example `snapshot.ts:327` for the data block, now further down), and
+  two were wrong before this execution (`run.ts:361` for the cost mean's alpha, `COST_ALPHA` at 432 then; `run.ts:408`
+  for `CALC_KEEP`, at 619 then).
+- **Verified cause:** `apps/screener-worker/tests/onboarding_pointers.test.ts` can only check a pointer against a symbol
+  written next to it; a pointer without one is checked for an existing line only, so moved code goes unseen (ERRORS M711
+  moved the symbol pointers only).
+- **Class:** every pointer without a symbol in the guide, whoever moves the code: a scan from `22d6290e^` to this commit
+  found 49 moved, by this execution (`run.ts`, `snapshot.ts`, `validate.ts`, `conditions.ts`) and by others
+  (`publisher.py`, `refresh.ts`, `contract.ts`, `universe.ts`).
+- **Solution:** each moved pointer cites the line that holds the text it cited at `22d6290e^` (mapped through `git diff
+  -U0`); the two wrong ones cite their symbol with it (`run.ts:446` `COST_ALPHA`, `run.ts:633` `CALC_KEEP`, `:649`
+  `screenEnv`), so the test checks them from now on. Pointer test 2 of 2.
+- **Open part:** `refresh.ts:321-326, 355-357` and `refresh.ts:359-371` (guide lines 410-411) cited other code already at
+  `22d6290e^`; their meaning needs their author's reading, and the general fix (a symbol on every pointer, so the test
+  checks all of them) is a choice: asked (UD262).
+- **Status:** fixed on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a pointer carries its symbol, or a test cannot tell that it moved.
+
 ### M724 — `probeMtf` returned the stand-in times made at a shorter length when its dates array grew in place (found 2026-12-15 by check round rc1215, A5-01; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** rc1215 A5-01: after `T.push(...)` on the same dates array, `probeMtf` gave close keys of length 3 and frame
