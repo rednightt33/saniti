@@ -1,0 +1,15 @@
+node:fs:2430
+    return binding.writeFileUtf8(
+                   ^
+
+Error: ENOENT: no such file or directory, open 'results/picker_head.json'
+    at writeFileSync (node:fs:2430:20)
+    at file:///home/user/saniti/verification/mcap/recheck_20261215/R2/picker_probe.mjs:40:1
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'results/picker_head.json'
+}
+
+Node.js v22.23.5
