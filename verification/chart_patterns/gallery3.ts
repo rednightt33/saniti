@@ -1,0 +1,120 @@
+/* EXEC-CHART-PATTERNS: two galleries for the user after gallery R2b (2026-12-15; CP22 "kita jalankan opsi A untuk
+   detect screenshot A dan B saya tadi", CP23 "Betul, ini menambah RBR/ DBD - bisa siapkan lagi galerinya if needed").
+   Training set of the dataset named by CP_DATASET, pictures cut at the breakout bar, no ticker, date or price.
+
+   --kind cup: 24 cups (and inverted cups) of the loose profile's candidates file: 4 classes of the handle's length
+     against the cup (up to 5%, to 12%, to 25%, more) x 3 classes of its depth against the cup's depth (up to 0.20, to
+     0.35, more) x 2. The key also holds where the handle's low lies in the handle (the user's sketch A, a small bowl:
+     the low in the middle; sketch B, a drift down from the right rim: the low at the end). Answers "C1 c01=Y ..."
+     (Y cup and handle, B only a break of resistance, N neither, R unsure).
+   --kind touch: 24 continuation bases (Rally-Base-Rally, Drop-Base-Drop) from a scan made here with a wider net than
+     the rule (bases up to 80 bars and 6 legs), whose base touches one level two or three times: side (the breakout
+     side, the far side) x touches (2, 3 or more) x length (within today's rule, longer) x 3. A touch = a bar that is
+     the extreme of two bars either side, within half an ATR (at the leg's start) of the base's extreme, at least 5 bars
+     from the touch before. Answers "T1 t01=Y ..." (Y a base, N not, L too long, R unsure).
+   The key goes to out/gallery3/key-<kind>.json.
+
+     CP_DATASET=idx_1d_300 node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
+       verification/chart_patterns/gallery3.ts --kind cup|touch --out <file.html> [--seed 5] */
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { rng } from './items.ts';
+import { renderSvg } from './render.ts';
+import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
+const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
+const target = opt('--out'), seed = Number(opt('--seed', '5')), kind = opt('--kind');
+if(!target || !['cup', 'touch'].includes(kind)) throw new Error('gallery3: --kind cup|touch --out <file.html>');
+const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
+const stocks = new Map<string, Stock>(), stock = (t: string) => { if(!stocks.has(t)) stocks.set(t, load(t)); return stocks.get(t)! };
+const r = rng(seed), picked: any[] = [], cells: any[][] = [];
+let poolSize = 0;
+
+if(kind === 'cup'){
+  const doc = JSON.parse(fs.readFileSync(path.join(OUT, `candidates-${manifest.snapshot_id}-flag-v0-loose-uncalibrated-train.json`), 'utf8'));
+  const pool = doc.patterns.filter((p: any) => p.type.includes('cup') && p.times.confirmed !== null && !p.duplicateOf);
+  poolSize = pool.length;
+  const wC = (x: number) => x <= 0.05 ? 0 : x <= 0.12 ? 1 : x <= 0.25 ? 2 : 3, dC = (x: number) => x <= 0.2 ? 0 : x <= 0.35 ? 1 : 2;
+  for(const p of pool){ const f = p.fingerprint, a = p.anchors; p.k = { handle_bars: f.handle_bars, cup_bars: f.cup_bars, handle_to_cup_bars: f.handle_to_cup_bars, handle_depth: f.handle_depth,
+    handle_low_position: f.handle_bars > 0 ? (a[3].index - a[2].index) / f.handle_bars : null, cup_fill: f.cup_fill, lips_diff: f.lips_diff, width_class: wC(f.handle_to_cup_bars), depth_class: dC(f.handle_depth) } }
+  for(let a = 0; a < 4; a++) for(let b = 0; b < 3; b++) cells.push(pool.filter((p: any) => p.k.width_class === a && p.k.depth_class === b));
+  for(const cell of cells) for(let n = 0; n < 2 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
+} else {
+  const config = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0_LOOSE.base, minBaseBars: FLAG_V0.base.minBaseBars, maxBaseBars: 80, maxBaseToLeg: 6 } };
+  const pool: any[] = [], rule = FLAG_V0.base;
+  for(const { ticker } of manifest.tickers){
+    const s = stock(ticker);
+    for(const p of scanPatterns(s, config).patterns as any[]){
+      if(!['rally_base_rally', 'drop_base_drop'].includes(p.type) || p.times.confirmed === null || p.duplicateOf) continue;
+      if(setOf(p, s.T, manifest.split.test_from, config.maxOutcomeBars).set !== 'train') continue;       // the final-test set stays locked
+      const d = p.dir, e = p.anchors[1].index, u = p.times.confirmed, f = p.fingerprint, P = Math.abs(p.anchors[1].price - p.anchors[0].price), tol = 0.5 * P / f.leg_atr;
+      const hi = (x: number) => d === 1 ? s.H[x] : -s.L[x], lo = (x: number) => d === 1 ? s.L[x] : -s.H[x];
+      let top = -Infinity, bot = Infinity; for(let x = e + 1; x < u; x++){ top = Math.max(top, hi(x)); bot = Math.min(bot, lo(x)) }
+      const touches = (v: (x: number) => number, lvl: number, sg: number) => { let n = 0, last = -99;
+        for(let x = e; x < u; x++){ let ext = Math.abs(v(x) - lvl) <= tol; for(let j = Math.max(e, x - 2); ext && j <= Math.min(u - 1, x + 2); j++) if(sg * (v(j) - v(x)) > 0) ext = false;
+          if(ext && x - last >= 5){ n++; last = x } } return n };
+      const near = touches(hi, Math.max(top, hi(e)), 1), far = touches(lo, bot, -1);
+      if(Math.max(near, far) < 2) continue;
+      const side = near >= far ? 0 : 1, n = Math.max(near, far), long = f.base_bars > rule.maxBaseBars || f.base_bars > rule.maxBaseToLeg * f.leg_bars ? 1 : 0;
+      pool.push({ ...p, ticker, k: { base_bars: f.base_bars, leg_bars: f.leg_bars, base_to_leg_bars: f.base_to_leg_bars, base_depth: f.base_depth, base_efficiency: f.base_efficiency, base_height_to_leg: f.base_height_to_leg,
+        touches_breakout_side: near, touches_far_side: far, side_class: side, touch_class: n >= 3 ? 1 : 0, long_class: long } });
+    }
+  }
+  poolSize = pool.length;
+  for(let a = 0; a < 2; a++) for(let b = 0; b < 2; b++) for(let c = 0; c < 2; c++) cells.push(pool.filter(p => p.k.side_class === a && p.k.touch_class === b && p.k.long_class === c));
+  for(const cell of cells) for(let n = 0; n < 3 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
+}
+for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
+const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
+const letter = kind === 'cup' ? 'c' : 't', shots: string[] = [], key: any[] = [];
+picked.forEach((p, i) => {
+  shots.push(renderSvg(stock(p.ticker), p, { lines: true, hideAfter: p.times.confirmed, after: 8, width: 640, height: 380 }));
+  key.push({ id: letter + String(i + 1).padStart(2, '0'), ticker: p.ticker, type: p.type, patternId: p.id, ...p.k });
+});
+fs.mkdirSync(path.join(OUT, 'gallery3'), { recursive: true });
+fs.writeFileSync(path.join(OUT, 'gallery3', `key-${kind}.json`), JSON.stringify({ kind, seed, snapshot_id: manifest.snapshot_id, pool: poolSize, items: key }, null, 1));
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 2 });
+const imgs: string[] = [];
+for(let k = 0; k < shots.length; k += 12){
+  const part = shots.slice(k, k + 12);
+  await page.setContent('<body style="margin:0">' + part.map((x, i) => `<div id="g${i}" style="display:inline-block;line-height:0">${x}</div>`).join('') + '</body>');
+  for(let i = 0; i < part.length; i++) imgs.push((await page.locator(`#g${i}`).screenshot({ type: 'jpeg', quality: 82 })).toString('base64'));
+}
+await browser.close();
+const items = key.map((k, i) => ({ id: k.id, dir: NAME[k.type], img: imgs[i] }));
+const TXT = kind === 'cup'
+  ? { title: 'Galeri cup and handle', tag: 'C1', q: 'Apakah ini cup and handle (pegangannya cukup lebar dan cukup dalam), atau hanya harga menembus resistance?',
+      lead: 'Garis biru putus-putus = jalur bibir kiri, dasar, bibir kanan dan titik terendah pegangan; garis hitam mendatar = bibir kanan yang ditembus; segitiga ungu = candle breakout. Pegangan = candle di antara bibir kanan dan candle breakout.',
+      btn: [['Y', 'Cup and handle'], ['B', 'Hanya tembus resistance'], ['N', 'Bukan keduanya'], ['R', 'Ragu']] }
+  : { title: 'Galeri base dengan dua atau tiga sentuhan', tag: 'T1', q: 'Apakah koreksi sesudah tiang ini layak disebut base (menyentuh satu level dua atau tiga kali)?',
+      lead: 'Garis biru putus-putus = tiang; garis hitam mendatar = batas base yang ditembus; segitiga ungu = candle breakout. Base = candle di antara ujung tiang dan candle breakout.',
+      btn: [['Y', 'Ya, base'], ['N', 'Bukan'], ['L', 'Terlalu panjang'], ['R', 'Ragu']] };
+const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${TXT.title}</title>
+<style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0 0 4px}p{color:#6b6b6b;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
+img{width:100%;display:block;border-radius:6px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;min-height:44px}
+button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}button:disabled{opacity:.4}.grow{flex:1}textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}
+.done{background:#eefaf3;border-color:#9ad3b0}kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
+<h1>${TXT.title}</h1><p>${items.length} gambar dari data harga nyata (tanpa nama saham, tanggal atau harga). ${TXT.lead} Chart berhenti di candle breakout.</p>
+<div class="card"><div id="hd" style="font-weight:600;margin-bottom:6px"></div><img id="im" alt="chart"><div style="margin-top:10px;font-weight:600">${TXT.q}</div>
+<div class="row">${TXT.btn.map(([v, t], n) => `<button data-v="${v}" class="grow ans">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
+<div class="row"><button id="pv">← Sebelumnya</button><span class="grow"></span><button id="nx">Berikutnya →</button></div></div>
+<div class="card" id="fin" style="margin-top:14px"><b id="ft">Jawaban Anda (terisi sendiri)</b><textarea id="ta" readonly></textarea><div class="row"><button id="cp">Salin semua jawaban</button><span id="msg" style="align-self:center;color:#6b6b6b"></span></div></div>
+<script>const ITEMS=${JSON.stringify(items)},KEY='cp-g3-${kind}',TAG='${TXT.tag}';let A={},i=0;const $=id=>document.getElementById(id),B=[...document.querySelectorAll('.ans')];
+try{A=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+function text(){return TAG+' '+ITEMS.filter(x=>A[x.id]).map(x=>x.id+'='+A[x.id]).join(' ')}
+function show(){const it=ITEMS[i];$('hd').textContent=(i+1)+' / '+ITEMS.length+' · mesin menyebut ini: '+it.dir;$('im').src='data:image/jpeg;base64,'+it.img;
+ for(const b of B)b.classList.toggle('on',A[it.id]===b.dataset.v);$('pv').disabled=i===0;$('nx').disabled=i===ITEMS.length-1||!A[it.id];
+ $('ta').value=text();const all=ITEMS.every(x=>A[x.id]);$('fin').classList.toggle('done',all);$('ft').textContent=all?'Selesai. Salin teks ini lalu tempel ke chat:':'Jawaban Anda (terisi sendiri)'}
+function ans(v){A[ITEMS[i].id]=v;try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}if(i<ITEMS.length-1){i++;show()}else{show();$('fin').scrollIntoView({behavior:'smooth'});$('ta').focus();$('ta').select()}}
+for(const b of B)b.onclick=()=>ans(b.dataset.v);$('pv').onclick=()=>{if(i>0){i--;show()}};$('nx').onclick=()=>{if(i<ITEMS.length-1){i++;show()}};
+document.addEventListener('keydown',e=>{const b=B[Number(e.key)-1];if(b)ans(b.dataset.v)});
+$('cp').onclick=async()=>{$('ta').focus();$('ta').select();try{await navigator.clipboard.writeText($('ta').value);$('msg').textContent='Tersalin.'}catch(e){$('msg').textContent='Teks sudah terpilih: tekan Ctrl+C / Cmd+C.'}};
+const first=ITEMS.findIndex(x=>!A[x.id]);i=first<0?ITEMS.length-1:first;show();</script></main></body></html>`;
+fs.writeFileSync(target, html);
+console.log(JSON.stringify({ kind, items: items.length, pool: poolSize, cells: cells.map(c => c.length), kb: Math.round(html.length / 1024), file: target }));
