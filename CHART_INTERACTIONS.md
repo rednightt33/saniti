@@ -81,8 +81,10 @@ treemap tile has no border or ring, only a shadow ("tanpa tanda, tapi shadow saj
 rgba(0,0,0,.32)`, SVG `drop-shadow(0 3px 5px rgba(0,0,0,.32))`, `.6` in dark, the tile on top). Exceptions the user set:
 the Leaderboard's Participants "Consistency vs strength" and Nego + Cash "Non-regular value vs own history" scatters
 show no selected mark on their card ("buat selected state tanpa response apapun for now"); the Sector pair matrix cell,
-the Rotation timeline's week column, the Rotation compass cards and the Radar candidate cards keep their rings ("Yang lain
-leave as is"). A selected scatter dot (the user 2026-12-12, UI-ENHANCE-BATCH: "opsi 2",
+the Rotation timeline's week column and the Rotation compass cards keep their rings ("Yang lain
+leave as is"); a selected Radar candidate card has no ring since the user 2026-12-15 (EXEC-TERMINAL-REFINE R12: "Cards juga
+selected state jangan ada border hitam, cukup shadow pop up"): its border line goes and the soft shadow `--shadow` (the
+Terminal's `--sel-shadow`) lifts it, under the pointer too (`radar/tests/look/view.mjs` R12). A selected scatter dot (the user 2026-12-12, UI-ENHANCE-BATCH: "opsi 2",
 "Option A — Garis berhenti di titik"; the standard for every scatter since the user 2026-12-13: "juga untuk selected state
 opsi 2 untuk scatterplot tadi juga masukan", "1A"): filled in ink (`--text`, a 1.5 px `--surface` ring), a dashed line
 from each axis to the dot and none past it, its values held as chips on both axes while the pointer is away (`axHover`); a
