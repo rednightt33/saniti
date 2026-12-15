@@ -25635,7 +25635,8 @@
    "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, the base family; the one code review at the end, CP14): (1) look-ahead: the base read from the bars after the leg's end and before the bar asked about, the line before the base has its bars, the level stored by gates() and frozen at the breakout, the flipped view and the flipped swings of a leg down, Detector.alsoOnLows in core.ts, knownBy on real bars; (2) the rules as base.ts states them: the leg is the flags' pole with its checks, the base's bars, depth and sideways rule, the base holding above a down leg's low; continuation: target = line + leg, invalidation = the base's low; reversal: target = the leg's start, invalidation = the leg's end; the names under the mirror; one signal per leg end and kind; (3) no level at or below zero. (4) the standards' gaps closed 2026-12-15: reversal minSeparation, cup minFill, consolidation breakout_not_too_early and price_fills_the_pattern (oneSide reads bars before u), the textbook mark's volume condition (Detector.marks takes the indicator series), each against reports/pattern_standards.md.",
    "errors": [],
    "fix_commits": [
-    "621c7034"
+    "621c7034",
+    "c27398cf"
    ],
    "fix_note": "apps/edge-bff/chartpatterns/src/base.ts, core.ts, config.ts, types.ts, engine.ts, index.ts; tests/base.test.ts",
    "runs_on": "branch",
