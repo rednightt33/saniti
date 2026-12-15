@@ -83,12 +83,35 @@ def window_start(db,ticker,from_date,sessions=WARMUP_SESSIONS):
      WHERE ticker=%s AND date<%s ORDER BY d DESC LIMIT %s) x''',(ticker,from_date,sessions)).fetchone()
     return r['w'] if r['n']==sessions else None
 
+# INDEX_STAGE_MODE (the equality gate of EXEC-STOCKBIT-DAILY-SPEED: the new path first runs beside the old one):
+#   OFF    (default, also unset) the path before B3: raw staging, Feature 02 by INSERT_TICKER, the checks on their usual
+#          samples; index_stage is neither read nor written;
+#   SHADOW the old path writes the public tables as with OFF; then the new path runs as a dry run (stored warmup where
+#          resolve_warm allows it, else raw; its own checks) and its staged rows are compared with the public rows the
+#          old path just wrote (EXCEPT ALL both ways, every column but calculated_at). The result is reported, never
+#          raised; public rows are not written. When an entity's rows are equal its index_stage rows are written
+#          (persist_stage), so the next shadow round takes the stored route;
+#   ON     the new path writes the public tables.
+STAGE_MODES=('OFF','SHADOW','ON')
+NEW_PATH=False  # set per run or phase (set_new_path); False: every B3 addition is off
+
+def stage_mode(value=None):
+    mode=(os.environ.get('INDEX_STAGE_MODE','OFF') if value is None else value).strip().upper() or 'OFF'
+    if mode not in STAGE_MODES:raise ValueError(f'INDEX_STAGE_MODE must be one of {", ".join(STAGE_MODES)}, not {mode!r}')
+    return mode
+
+def set_new_path(on):
+    global NEW_PATH
+    NEW_PATH=bool(on)
+    return NEW_PATH
+
 def has_stage(db):
-    """index_stage (migration 20261215_030) is there; without it every run stages from raw and records nothing."""
-    return db.execute("SELECT to_regclass('index_stage.collapsed') IS NOT NULL AND to_regclass('index_stage.staged_date') IS NOT NULL AS ok").fetchone()['ok']
+    """The new path is on and index_stage (migration 20261215_030) is there; else every run stages from raw and
+    records nothing (with the new path off the schema is not even looked up)."""
+    return NEW_PATH and db.execute("SELECT to_regclass('index_stage.collapsed') IS NOT NULL AND to_regclass('index_stage.staged_date') IS NOT NULL AS ok").fetchone()['ok']
 
 def has_batch_f02(db):
-    return db.execute('SELECT to_regprocedure(%s) IS NOT NULL AS ok',(F02_BATCH,)).fetchone()['ok']
+    return NEW_PATH and db.execute('SELECT to_regprocedure(%s) IS NOT NULL AS ok',(F02_BATCH,)).fetchone()['ok']
 
 def resolve_warm(from_date,window_of,staged,stamps,floor=None):
     """Where an incremental run takes its warmup from. No database: window_of(from_date) gives the market dates of the
@@ -477,6 +500,86 @@ def persist_stage(db,ticker):
     emit('stage_persisted',ticker=ticker,lo=lo,collapsed_rows=c,dates=d)
     return {'lo':lo,'collapsed_rows':c,'dates':d}
 
+def shadow_compare(db,ticker,from_date=None,features=None,all_features=False):
+    """INDEX_STAGE_MODE=SHADOW: the staged calc tables of this session against the public rows of the same dates (the
+    dates apply_chunks would write: from from_date for the broker features, or every feature with all_features; every
+    date else), EXCEPT ALL both ways over every column but calculated_at. Per table: rows staged, rows stored, lost
+    (stored rows the new path does not produce), extra (new rows that are not stored), absent (stored keys the new
+    path does not hold at all: what a replacing run would remove)."""
+    out={}
+    for f,base in BASE.items():
+        if features is not None and f not in features:continue
+        target=base+'_INDEX';stage='calc'+str(f);dc='date' if f in (1,2,3) else 'trade_date'
+        names=sql.SQL(',').join(sql.Identifier(c) for c in cols(db,target) if c!='calculated_at')
+        keys=['ticker',dc]+(['broker','investor_type','market_board'] if f in (2,5) else ['market_board'] if f in (3,6) else ['timeframe','asset_type'] if f==4 else [])
+        lo=from_date if (from_date is not None and (f in BROKER or all_features)) else date.min
+        r=db.execute(sql.SQL('''WITH n AS MATERIALIZED (SELECT {c} FROM {s} WHERE ticker=%(t)s AND {d}>=%(lo)s),
+          o AS MATERIALIZED (SELECT {c} FROM public.{p} WHERE ticker=%(t)s AND {d}>=%(lo)s)
+          SELECT (SELECT count(*) FROM n) AS rows,(SELECT count(*) FROM o) AS stored,
+           (SELECT count(*) FROM (SELECT * FROM o EXCEPT ALL SELECT * FROM n) x) AS lost,
+           (SELECT count(*) FROM (SELECT * FROM n EXCEPT ALL SELECT * FROM o) y) AS extra,
+           (SELECT count(*) FROM o WHERE NOT EXISTS (SELECT 1 FROM n WHERE {k})) AS absent''').format(
+            c=names,s=sql.Identifier(stage),p=sql.Identifier(target),d=sql.Identifier(dc),
+            k=sql.SQL(' AND ').join(sql.SQL('n.{}=o.{}').format(sql.Identifier(x),sql.Identifier(x)) for x in keys)),{'t':ticker,'lo':lo}).fetchone()
+        out[target]={k:int(r[k]) for k in ('rows','stored','lost','extra','absent')}
+    return out
+
+def shadow_equal(tables):
+    return all(t['lost']==0 and t['extra']==0 for t in tables.values())
+
+def shadow_summary(entities,seconds):
+    """The shadow part of the round's index_result, from {ticker: {'tables': shadow_compare's, 'warm', 'from_date',
+    'replace'} or {'error': text}}. No database. equal is true only when every entity was compared and none differs."""
+    tables,differing,errors,would_remove={}, [], {}, {}
+    for ticker,e in sorted(entities.items()):
+        if e.get('error'):
+            errors[ticker]=str(e['error'])[:300];continue
+        for name,t in e['tables'].items():
+            total=tables.setdefault(name,{'rows':0,'stored':0,'lost':0,'extra':0})
+            for k in total:total[k]+=t[k]
+        if not shadow_equal(e['tables']):differing.append(ticker)
+        if e.get('replace'):would_remove[ticker]=sum(t['absent'] for t in e['tables'].values())
+    return {'equal':bool(entities) and not differing and not errors,'entities':len(entities),
+            'stored_warmup':sorted(t for t,e in entities.items() if e.get('warm')=='stored'),
+            'raw_warmup':sorted(t for t,e in entities.items() if e.get('warm')=='raw'),
+            'moved_from_date':{t:str(e['from_date']) for t,e in sorted(entities.items()) if e.get('moved')},
+            'differing':differing,'errors':errors,'would_remove_stored_rows':would_remove,'tables':tables,
+            'seconds':round(seconds,1)}
+
+def shadow_check(db,ticker,from_date,features=None,all_features=False,warm=None,moved=False,replace=False):
+    """After a dry run of the new path on this session: compare, and when equal write the run's index_stage rows."""
+    tables=shadow_compare(db,ticker,from_date,features,all_features)
+    equal=shadow_equal(tables)
+    if equal and not replace:persist_stage(db,ticker)
+    else:db.execute('DROP TABLE IF EXISTS pg_temp.index_stage_new_c,pg_temp.index_stage_new_d')
+    emit('index_shadow_entity',ticker=ticker,equal=equal,warm=warm,from_date=from_date,tables=tables)
+    return {'tables':tables,'warm':warm,'from_date':from_date,'moved':moved,'replace':replace}
+
+def open_session(application_name='index-stage-shadow',timeout='20min'):
+    """A session of its own for a dry run (the round's INDEX settings)."""
+    c=psycopg.connect(os.environ['DATABASE_URL'],row_factory=dict_row,autocommit=True,application_name=application_name)
+    for s in (f"SET statement_timeout='{timeout}'","SET lock_timeout='10s'","SET work_mem='64MB'",'SET max_parallel_workers_per_gather=0'):c.execute(s)
+    return c
+
+def shadow_ihsg(ticker,sample,from_date,connect=None):
+    """INDEX_STAGE_MODE=SHADOW for IHSG, after the old path wrote from from_date (None: the full rebuild): the new
+    path's prepare on a session of its own, then shadow_check. Any error is returned in the report, never raised."""
+    started=time.monotonic();entities={}
+    try:
+        set_new_path(True)
+        with (connect or open_session)() as db:
+            with db.transaction():
+                db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+                info=prepare(db,ticker,sample,False,from_date=from_date)
+            entities[ticker]=shadow_check(db,ticker,info['from_date'],warm=info['warm'],moved=info['from_date']!=from_date)
+    except Exception as exc:  # the public rows are the old path's: a shadow failure is reported, not raised
+        entities[ticker]={'error':f'{type(exc).__name__}: {exc}'}
+    finally:
+        set_new_path(False)
+    report=shadow_summary(entities,time.monotonic()-started)
+    emit('index_shadow',**report)
+    return report
+
 def prepare(db,ticker,sample,smoke=False,from_date=None):
     """from_date: EXEC-INDEX-INCREMENTAL (see the module text); returns the manifest, and with from_date the window
     actually used as manifest_window (None: full). EXEC-STOCKBIT-DAILY-SPEED B3: 'warm' in the result says where the
@@ -488,7 +591,7 @@ def prepare(db,ticker,sample,smoke=False,from_date=None):
     create_stages(db)
     first=None if smoke else window_start(db,ticker,from_date)
     if first is None:from_date=None  # too few sessions before it: the full rebuild
-    warm={'warm':'raw','reason':'full rebuild' if from_date is None else 'index_stage is not installed','moved':[]}
+    warm={'warm':'raw','reason':'full rebuild' if from_date is None else 'INDEX_STAGE_MODE is not ON' if not NEW_PATH else 'index_stage is not installed','moved':[]}
     staging=not smoke and has_stage(db)
     if staging:snapshot_stamps(db)
     if staging and from_date is not None:
@@ -515,7 +618,8 @@ def prepare(db,ticker,sample,smoke=False,from_date=None):
         # the accepted sample is the last stored session before from_date: its rows were not changed, the window
         # must reproduce them exactly (a check of the warmup on every incremental run)
         sample=db.execute('SELECT max(date) AS d FROM index_market_calendar WHERE date<%s',(from_date,)).fetchone()['d']
-    start=sample if from_date is not None else None  # Feature 02/03 from the accepted sample on; the checks too (UD271)
+    # new path: Feature 02/03 from the accepted sample on, and the checks too (UD271); else every staged date, as before
+    start=sample if (NEW_PATH and from_date is not None) else None
     stage2(db,ticker,start=start)
     if stored:
         # Feature 06 from the collapsed rows: stored ones before from_date, this run's raw rows summed over brokers after
@@ -621,6 +725,7 @@ def main():
         if not db.execute('SELECT pg_try_advisory_lock(hashtextextended(%s,0)) AS ok',('index-bulk:'+a.ticker,)).fetchone()['ok']:raise RuntimeError('Another INDEX writer is active')
         with db.transaction():
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+            set_new_path(stage_mode()=='ON')
             prepare(db,a.ticker,a.sample_date,a.smoke)
             if not a.apply:
                 raise psycopg.Rollback()

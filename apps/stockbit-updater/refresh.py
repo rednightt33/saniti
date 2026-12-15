@@ -522,6 +522,16 @@ def index_from_date(c) -> date:
     return (newest + timedelta(days=1)) if newest else None
 
 
+def index_stage_mode(b) -> str:
+    """INDEX_STAGE_MODE (scripts/backfill_index_features.py): OFF (default) the INDEX path before B3; SHADOW that path
+    writes, then the new path (warmup from stored rows, UD270) runs as a dry run and is compared with the rows just
+    written, the result in index_result.shadow and index_result.entities.shadow, never raised; ON the new path writes."""
+    try:
+        return b.stage_mode()
+    except ValueError as exc:
+        raise RefreshFailed(str(exc)) from exc
+
+
 def refresh_index(emit, ticker: str = 'IHSG', sample: date = date(2026, 8, 31)) -> dict:
     """scripts/backfill_index_features.py prepare + apply_chunks (UPDATE_TABLE.md step 5). EXEC-INDEX-INCREMENTAL: the
     broker INDEX features from the first changed date (warmup window before it), prices in full; INDEX_FULL=1 forces
@@ -530,6 +540,9 @@ def refresh_index(emit, ticker: str = 'IHSG', sample: date = date(2026, 8, 31)) 
     import backfill_index_features as b
     from psycopg.rows import dict_row
     t0 = time.monotonic()
+    mode = index_stage_mode(b)
+    b.set_new_path(mode == 'ON')
+    shadow = None
     with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, autocommit=True,
                          application_name='stockbit-updater-index') as db:
         db.execute("SET statement_timeout='20min'")
@@ -547,11 +560,16 @@ def refresh_index(emit, ticker: str = 'IHSG', sample: date = date(2026, 8, 31)) 
                                     f'FROM public."{t}_INDEX"').fetchone()['d']) for f, t in b.BASE.items()}
         for t in b.BASE.values():
             db.execute(f'ANALYZE public."{t}_INDEX"')
+        if mode == 'SHADOW':  # the new path as a dry run on a session of its own, compared with the rows just written
+            shadow = b.shadow_ihsg(ticker, sample, info['from_date'])
     emit('index_done', newest=newest, from_date=info['from_date'], window_first=info['window_first'],
-         seconds=round(time.monotonic() - t0, 1))
-    return {'newest': newest, 'from_date': str(info['from_date']) if info['from_date'] else None,
-            'window_first': str(info['window_first']) if info['window_first'] else None,
-            'seconds': round(time.monotonic() - t0, 1)}
+         seconds=round(time.monotonic() - t0, 1), stage_mode=mode, warm=info.get('warm'))
+    out = {'newest': newest, 'from_date': str(info['from_date']) if info['from_date'] else None,
+           'window_first': str(info['window_first']) if info['window_first'] else None,
+           'seconds': round(time.monotonic() - t0, 1), 'stage_mode': mode}
+    if shadow is not None:
+        out['shadow'] = shadow
+    return out
 
 
 def refresh_index_entities(emit, batch: int | None = None) -> dict:
@@ -572,13 +590,15 @@ def refresh_index_entities(emit, batch: int | None = None) -> dict:
         db.execute("SET lock_timeout='10s'")
         db.execute("SET work_mem='64MB'")
         db.execute('SET max_parallel_workers_per_gather=0')
-        result = x.run(db, None, apply=True, batch=batch, since=since)
+        result = x.run(db, None, apply=True, batch=batch, since=since, mode=index_stage_mode(x.b))
         if result['entities']:
             for t in x.b.BASE.values():
                 db.execute(f'ANALYZE public."{t}_INDEX"')
     out = {'entities': result['entities'], 'since': str(since) if since else None,
            'window_first': str(result.get('window_first')) if result.get('window_first') else None,
            'last': str(result.get('last')) if result.get('last') else None,
-           'seconds': round(time.monotonic() - t0, 1)}
+           'seconds': round(time.monotonic() - t0, 1), 'stage_mode': result.get('stage_mode')}
+    if result.get('shadow') is not None:
+        out['shadow'] = result['shadow']
     emit('index_entities_done', **out)
     return out

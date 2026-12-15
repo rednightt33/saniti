@@ -41,7 +41,7 @@ EXEC-STOCKBIT-DAILY-SPEED B3 (UD270, UD271; migration 20261215_030_index_stage.s
 - Member history (member_changes): a member period recorded after a date was staged, that covers the date for a symbol
   with raw rows on it, makes the entity a first fill again (every row from rows_from recomputed, stored rows the new
   computation does not hold removed).
-- Entities with a stored warmup run on INDEX_ENTITY_CONNECTIONS connections (default 3), one entity per connection at a
+- Entities with a stored warmup run on INDEX_ENTITY_CONNECTIONS connections (default 2), one entity per connection at a
   time, each with its own session tables and its advisory lock; a failure stops the entities not started yet and fails
   the run when the running ones have ended. Each connection has the session's work_mem (64 MB per sort or hash), so
   three of them may use three times what one does.
@@ -77,6 +77,12 @@ DETAIL_COLS = ('trade_date', 'ticker', 'broker', 'market_board', 'investor_type'
 emit = b.emit
 SESSION = ("SET statement_timeout='30min'", "SET lock_timeout='10s'", "SET work_mem='64MB'",
            'SET max_parallel_workers_per_gather=0')
+
+
+# UD270's second part removes stored rows a member-history re-stage no longer produces (apply_chunks replace=). The user
+# has not answered that question yet: until then such an entity is refused in ON (run raises after the others are
+# written) and SHADOW only reports how many stored rows it would remove.
+ALLOW_REPLACE = False
 
 
 class NeedsRaw(Exception):
@@ -358,7 +364,7 @@ def stage_entity(db, e, window_first, from_date, mode, broker_first, history_fir
     # Feature 02/03 from the accepted sample (the last stored session before the from date) or, for a first fill, the
     # from date; the independent checks sample from there (UD271)
     sample = db.execute('SELECT max(date) AS d FROM index_market_calendar WHERE date<%s', (from_date,)).fetchone()['d']
-    start = sample if mode == 'continue' else from_date
+    start = (sample if mode == 'continue' else from_date) if b.NEW_PATH else None  # off: every staged date, as before
     b.stage2(db, ticker, whole=True, start=start)
     f2 = round(time.monotonic() - started, 1)
     freq = b.stage6(db, ticker, anchored, s0, collapsed='collapsed6', seed=False)
@@ -368,7 +374,9 @@ def stage_entity(db, e, window_first, from_date, mode, broker_first, history_fir
     b.validate6(db, freq, anchored, s0)
     if mode == 'continue':
         b.compare_sample(db, ticker, sample, {1, 2, 3, 4, 5, 6} if e['has_price'] else {2, 3, 5, 6})
-    if warm_from is not None:
+    if not b.NEW_PATH:
+        pass
+    elif warm_from is not None:
         b.record_stage(db, ticker, 'hist6', warm_from, from_date)
     elif mode == 'continue':
         skip = b.stored_broker_differences(db, ticker, max(window_first, e['rows_from']), from_date)  # nothing is stored before rows_from
@@ -511,7 +519,7 @@ def plan_warmups(db, ents, full=False):
     work); with INDEX_FULL=1 (full) or without index_stage every entity stays on the raw path, as before UD270."""
     staging = not full and b.has_stage(db)
     for e in ents:
-        e.update(warm='raw', reason='INDEX_FULL=1' if full else 'index_stage is not installed', replace=False)
+        e.update(warm='raw', reason='INDEX_FULL=1' if full else 'index_stage is not installed' if b.NEW_PATH else 'INDEX_STAGE_MODE is not ON', replace=False)
         if staging:
             plan_warm(db, e)
     return ents
@@ -531,7 +539,7 @@ def lock(db, ticker):
         raise RuntimeError(f'Another INDEX writer is active for {ticker}')
 
 
-def stage_stored(e, p, apply, snapshot, connect):
+def stage_stored(e, p, apply, snapshot, connect, check=None):
     """One entity with a stored warmup, on its own connection: its lock, its session tables, the stored rows of
     [window_first, from date), raw rows from the from date, the features and checks, then the writes."""
     ticker, from_date, window_first = e['ticker'], e['from_date'], e['window_first']
@@ -554,26 +562,33 @@ def stage_stored(e, p, apply, snapshot, connect):
                  collapsed_rows=collapsed)
             read_months(w, from_date, p['last'], [ticker], [ticker], window_first)
             staged = stage_entity(w, e, window_first, from_date, 'continue', p['first'], window_first, warm_from=from_date)
+        if check is not None:  # SHADOW: the dry run's rows against the public rows, on this session
+            return check(w, e)
         if apply:
             b.apply_chunks(w, ticker, snapshot, from_date=from_date, features=features_of(e), all_features=True, catalog=False)
     return staged if apply else {}
 
 
-def run_stored(group, p, apply, snapshot, connections, connect):
+def run_stored(group, p, apply, snapshot, connections, connect, check=None, results=None):
     """The entities with a stored warmup over `connections` sessions. Returns (written, entities for the raw path); an
-    error stops the entities not started yet and is raised when the running ones have ended."""
-    written, needs_raw, errors, stop = {}, [], [], threading.Event()
+    error stops the entities not started yet and is raised when the running ones have ended. check, results (SHADOW):
+    each entity's comparison goes into results and an error is recorded there with its entity instead of raised."""
+    written, needs_raw, errors, stop = ({} if results is None else results), [], [], threading.Event()
 
     def one(e):
         if stop.is_set():
             return
         try:
-            written[e['ticker']] = stage_stored(e, p, apply, snapshot, connect)
+            written[e['ticker']] = stage_stored(e, p, apply, snapshot, connect, check)
         except NeedsRaw as reason:
             emit('stored_warmup_refused', ticker=e['ticker'], reason=str(reason))
             e.update(warm='raw', reason=str(reason))
             needs_raw.append(e)
         except Exception as exc:  # noqa: BLE001 - reported with its entity, raised below
+            if check is not None:
+                written[e['ticker']] = {'error': f'{type(exc).__name__}: {exc}'}
+                emit('entity_shadow_failed', ticker=e['ticker'], error=f'{type(exc).__name__}: {exc}'[:500])
+                return
             stop.set()
             errors.append((e['ticker'], exc))
             emit('entity_failed', ticker=e['ticker'], error=f'{type(exc).__name__}: {exc}'[:500])
@@ -586,16 +601,17 @@ def run_stored(group, p, apply, snapshot, connections, connect):
     return written, needs_raw
 
 
-def run_raw(db, todo, p, apply, batch, snapshot):
+def run_raw(db, todo, p, apply, batch, snapshot, check=None, results=None):
     """Entities staged from raw, on the main connection: one read of IDX_Broker_Summary per month for a batch (the first
-    batch's read also collapses every entity), as before UD270. Records what it staged in index_stage."""
+    batch's read also collapses every entity), as before UD270. Records what it staged in index_stage. check, results
+    (SHADOW): a dry run whose rows are compared per entity; an entity's error is recorded in results, not raised."""
     window_first = market_window_start(db, min(e['from_date'] for e in todo))
     if window_first is None:
         raise RuntimeError(f'fewer than {b.WARMUP_SESSIONS} broker dates before {min(e["from_date"] for e in todo)}')
     stage_members(db, [e['ticker'] for e in todo])
     first_fill = [e['ticker'] for e in todo if e['mode'] == 'first']
     history_first = p['first'] if first_fill else window_first
-    written = {}
+    written = {} if results is None else results
     batches = [todo[i:i + batch] for i in range(0, len(todo), batch)]
     for k, group in enumerate(batches):
         with db.transaction():
@@ -608,55 +624,117 @@ def run_raw(db, todo, p, apply, batch, snapshot):
             read_months(db, history_first if k == 0 else window_first, p['last'], names,
                         [e['ticker'] for e in todo] if k == 0 else [], window_first)
         for e in group:
+            if check is not None:
+                try:
+                    with db.transaction():
+                        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+                        stage_entity(db, e, window_first, e['from_date'], e['mode'], p['first'], history_first)
+                    written[e['ticker']] = check(db, e)
+                except Exception as exc:  # noqa: BLE001 - SHADOW: recorded with its entity
+                    written[e['ticker']] = {'error': f'{type(exc).__name__}: {exc}'}
+                    emit('entity_shadow_failed', ticker=e['ticker'], error=f'{type(exc).__name__}: {exc}'[:500])
+                continue
             with db.transaction():
                 db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
                 staged = stage_entity(db, e, window_first, e['from_date'], e['mode'], p['first'], history_first)
             if apply:
                 b.apply_chunks(db, e['ticker'], snapshot, from_date=e['from_date'], features=features_of(e),
-                               all_features=True, catalog=False, replace=e.get('replace', False))
+                               all_features=True, catalog=False, replace=ALLOW_REPLACE and e.get('replace', False))
             written[e['ticker']] = staged if apply else {}
     return written, window_first
 
 
+def shadow_entities(db, plans, p, batch, connections, connect):
+    """INDEX_STAGE_MODE=SHADOW, after the old path wrote the entities of `plans` (each with the mode and from date it
+    was written with): the new path as a dry run for the same entities, each compared with the public rows
+    (backfill_index_features.shadow_check). Entities whose warmup is stored run on the worker sessions, the others in
+    the raw batches on this one. Nothing public is written; an error is recorded with its entity, never raised."""
+    started, results = time.monotonic(), {}
+    try:
+        b.set_new_path(True)
+        ents = [dict(e) for e in plans]
+        plan_warmups(db, ents, False)
+
+        def check(session, e):
+            return b.shadow_check(session, e['ticker'], e['from_date'], features_of(e), all_features=True, warm=e['warm'],
+                                  moved=bool(e.get('moved')), replace=e.get('replace', False))
+
+        stored = [e for e in ents if e['warm'] == 'stored']
+        raw = [e for e in ents if e['warm'] != 'stored']
+        if stored:
+            for e in stored:  # each worker takes the entity's lock on its own session
+                db.execute('SELECT pg_advisory_unlock(hashtextextended(%s,0))', ('index-bulk:' + e['ticker'],))
+            done, back = run_stored(stored, p, False, None, connections, connect, check=check, results=results)
+            for e in stored:
+                lock(db, e['ticker'])
+            raw += back
+        if raw:
+            run_raw(db, sorted(raw, key=lambda e: e['ticker']), p, False, batch, None, check=check, results=results)
+    except Exception as exc:  # noqa: BLE001 - the public rows are the old path's: reported, not raised
+        for e in plans:
+            results.setdefault(e['ticker'], {'error': f'{type(exc).__name__}: {exc}'})
+    finally:
+        b.set_new_path(False)
+    report = b.shadow_summary(results, time.monotonic() - started)
+    emit('index_shadow', **report)
+    return report
+
+
 def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapshot=None, connections=None, connect=None,
-        full=None):
-    """connections: sessions for the entities with a stored warmup (INDEX_ENTITY_CONNECTIONS, default 3); connect: how a
-    worker opens its session (open_connection); full: every entity from raw (INDEX_FULL=1)."""
+        full=None, mode=None):
+    """connections: sessions for the entities with a stored warmup (INDEX_ENTITY_CONNECTIONS, default 2); connect: how a
+    worker opens its session (open_connection); full: every entity from raw (INDEX_FULL=1); mode: INDEX_STAGE_MODE
+    (backfill_index_features: OFF the path before B3, SHADOW that path and then the new one as a compared dry run, ON
+    the new path)."""
     snapshot = snapshot or uuid.uuid4()
+    mode = b.stage_mode(mode)
     full = os.environ.get('INDEX_FULL') == '1' if full is None else full
-    connections = connections or int(os.environ.get('INDEX_ENTITY_CONNECTIONS', '3'))
+    connections = connections or int(os.environ.get('INDEX_ENTITY_CONNECTIONS', '2'))
     connect = connect or open_connection
+    b.set_new_path(mode == 'ON')
     ents = load_entities(db, tickers)
     for e in ents:
         lock(db, e['ticker'])
     p = plan(db, ents, until, since)
     plan_warmups(db, ents, full)
     todo = [e for e in ents if e['from_date'] <= p['last']]
+    # UD270's removal of stored rows (apply_chunks replace=) waits for the user's answer: such an entity is not written
+    refused = [e for e in todo if e.get('replace') and not ALLOW_REPLACE]
+    todo = [e for e in todo if e not in refused]
     emit('plan', broker_first=p['first'], last=p['last'], window_first=p['window_first'], entities=len(todo),
-         up_to_date=[e['ticker'] for e in ents if e['from_date'] > p['last']], modes={e['ticker']: [e['mode'], e['from_date']] for e in todo}, apply=apply,
-         warm={e['ticker']: [e['warm'], e['reason']] for e in todo}, connections=connections)
-    if not todo:
-        return {'entities': 0, 'written': {}}
-    stored = [e for e in todo if e['warm'] == 'stored']
-    raw = [e for e in todo if e['warm'] != 'stored']
-    written, window_first, back = {}, p['window_first'], []
-    if stored:
-        for e in stored:  # each worker takes the entity's lock on its own session
-            db.execute('SELECT pg_advisory_unlock(hashtextextended(%s,0))', ('index-bulk:' + e['ticker'],))
-        done, back = run_stored(stored, p, apply, snapshot, connections, connect)
-        written.update(done)
-        for e in back:
-            lock(db, e['ticker'])
-        raw += back
-        if not raw:
-            window_first = min(e['window_first'] for e in stored)
-    if raw:
-        done, window_first = run_raw(db, sorted(raw, key=lambda e: e['ticker']), p, apply, batch, snapshot)
-        written.update(done)
-    emit('complete', committed=apply, entities=len(todo), snapshot_id=snapshot, stored_warmup=len(stored) - len(back),
-         raw=len(raw))
-    return {'entities': len(todo), 'written': written, 'window_first': window_first, 'last': p['last'],
-            'warm': {e['ticker']: e['warm'] for e in todo}}
+         up_to_date=[e['ticker'] for e in ents if e['from_date'] > p['last']],
+         modes={e['ticker']: [e['mode'], e['from_date']] for e in todo}, apply=apply,
+         warm={e['ticker']: [e['warm'], e['reason']] for e in todo}, connections=connections, stage_mode=mode,
+         refused={e['ticker']: e['reason'] for e in refused})
+    result = {'entities': len(todo), 'written': {}, 'stage_mode': mode}
+    if todo:
+        plans = [dict(e) for e in todo]  # as planned, before the run: what SHADOW repeats
+        stored = [e for e in todo if e['warm'] == 'stored']
+        raw = [e for e in todo if e['warm'] != 'stored']
+        written, window_first, back = {}, p['window_first'], []
+        if stored:
+            for e in stored:  # each worker takes the entity's lock on its own session
+                db.execute('SELECT pg_advisory_unlock(hashtextextended(%s,0))', ('index-bulk:' + e['ticker'],))
+            done, back = run_stored(stored, p, apply, snapshot, connections, connect)
+            written.update(done)
+            for e in back:
+                lock(db, e['ticker'])
+            raw += back
+            if not raw:
+                window_first = min(e['window_first'] for e in stored)
+        if raw:
+            done, window_first = run_raw(db, sorted(raw, key=lambda e: e['ticker']), p, apply, batch, snapshot)
+            written.update(done)
+        emit('complete', committed=apply, entities=len(todo), snapshot_id=snapshot, stored_warmup=len(stored) - len(back),
+             raw=len(raw))
+        result.update(written=written, window_first=window_first, last=p['last'], warm={e['ticker']: e['warm'] for e in todo})
+        if mode == 'SHADOW' and apply:
+            result['shadow'] = shadow_entities(db, plans, p, batch, connections, connect)
+    if refused:
+        raise RuntimeError('member history changed for ' + ', '.join(e['ticker'] for e in refused) + ': the full re-stage '
+                           "would remove stored rows, which waits for the user's decision (UD270); the other entities were "
+                           'written. ' + '; '.join(f"{e['ticker']}: {e['reason']}" for e in refused)[:600])
+    return result
 
 
 def main():
@@ -666,7 +744,7 @@ def main():
     a.add_argument('--until', type=date.fromisoformat, help='last broker date read (default the newest)')
     a.add_argument('--since', type=date.fromisoformat, help='recompute continuing entities from this date')
     a.add_argument('--apply', action='store_true', help='write; default a dry run')
-    a.add_argument('--connections', type=int, help='sessions for entities with a stored warmup (default INDEX_ENTITY_CONNECTIONS or 3)')
+    a.add_argument('--connections', type=int, help='sessions for entities with a stored warmup (default INDEX_ENTITY_CONNECTIONS or 2)')
     a.add_argument('--full', action='store_true', help='every entity from raw rows (as INDEX_FULL=1)')
     args = a.parse_args()
     tickers = [t.strip().upper() for t in args.tickers.split(',')] if args.tickers else None
@@ -675,7 +753,7 @@ def main():
         for setting in SESSION:
             db.execute(setting)
         run(db, tickers, args.apply, args.batch, args.until, args.since, connections=args.connections,
-            full=True if args.full else None)
+            full=True if args.full else None)  # INDEX_STAGE_MODE decides the path (default OFF)
 
 
 if __name__ == '__main__':
