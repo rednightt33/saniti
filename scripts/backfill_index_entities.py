@@ -29,14 +29,32 @@ broker rows are the sum of its member stocks of that day.
   stored Feature 03 row; prices (Feature 01/04) are staged from the first price bar and written from the same date.
 
 Default is a dry run (nothing public is written). --apply writes each entity with backfill_index_features.apply_chunks
-(per year, idempotent, read back)."""
+(per year, idempotent, read back).
+
+EXEC-STOCKBIT-DAILY-SPEED B3 (UD270, UD271; migration 20261215_030_index_stage.sql), a continuing entity:
+- Warmup from storage (plan_warm, backfill_index_features.resolve_warm): when every market date of its warmup is in
+  index_stage.staged_date with the stamp broker_summary_date_quality.checked_at has now, the broker rows before its
+  from date are its stored Feature_05_..._INDEX rows and the collapsed rows are index_stage.collapsed; raw rows are read
+  from the from date only (stage_stored). A warmup date whose stamp changed moves the from date back to it. A warmup
+  that is not covered is read from raw in the batches below, as before, and that run records the dates it staged
+  (record_stage, persist_stage): no backfill. INDEX_FULL=1 (--full) keeps every entity on the raw path.
+- Member history (member_changes): a member period recorded after a date was staged, that covers the date for a symbol
+  with raw rows on it, makes the entity a first fill again (every row from rows_from recomputed, stored rows the new
+  computation does not hold removed).
+- Entities with a stored warmup run on INDEX_ENTITY_CONNECTIONS connections (default 3), one entity per connection at a
+  time, each with its own session tables and its advisory lock; a failure stops the entities not started yet and fails
+  the run when the running ones have ended. Each connection has the session's work_mem (64 MB per sort or hash), so
+  three of them may use three times what one does.
+- The independent checks sample the dates from the accepted sample on (UD271)."""
 from __future__ import annotations
 
 import argparse
 import os
 import sys
+import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -57,6 +75,12 @@ DETAIL_COLS = ('trade_date', 'ticker', 'broker', 'market_board', 'investor_type'
                'calculated_at') + b.COVER
 
 emit = b.emit
+SESSION = ("SET statement_timeout='30min'", "SET lock_timeout='10s'", "SET work_mem='64MB'",
+           'SET max_parallel_workers_per_gather=0')
+
+
+class NeedsRaw(Exception):
+    """An entity planned with a stored warmup that must be staged from raw after all (the reason is the message)."""
 
 
 def load_entities(db, tickers=None):
@@ -266,9 +290,11 @@ def seed_anchors(db, ticker, s0, from_date):
         common, common, sql.Identifier('Feature_06_Foreign_Domestic_INDEX')), (ticker, s0, from_date))
 
 
-def stage_entity(db, e, window_first, from_date, mode, broker_first, history_first):
+def stage_entity(db, e, window_first, from_date, mode, broker_first, history_first, warm_from=None):
     """The per-entity session tables in the names the IHSG stages read, then the features and their checks.
-    broker_first: the first broker date; history_first: where hist6 starts in this run."""
+    broker_first: the first broker date; history_first: where hist6 starts in this run. warm_from (UD270): the rows of
+    bulk5_all and hist6 before it are stored rows (Feature_05_..._INDEX without coverage counts, index_stage.collapsed),
+    from it on they were read from raw in this run."""
     ticker = e['ticker']
     drop_staged(db)
     db.execute(f'CREATE TEMP TABLE bulk5 (LIKE public.{F05} INCLUDING ALL) ON COMMIT PRESERVE ROWS')
@@ -288,15 +314,22 @@ def stage_entity(db, e, window_first, from_date, mode, broker_first, history_fir
           bool_or(source_balance_gap) g, SUM(frequency_source_rows) n, SUM(buy_freq_known_rows) nb, SUM(sell_freq_known_rows) ns,
           SUM(CASE WHEN buy_freq_known_rows = frequency_source_rows THEN buy_freq END) xb,
           SUM(CASE WHEN sell_freq_known_rows = frequency_source_rows THEN sell_freq END) xs
-          FROM bulk5 GROUP BY 1, 2, 3),
+          FROM bulk5 WHERE trade_date >= %s GROUP BY 1, 2, 3),
         c AS (SELECT trade_date, market_board, investor_type, buy_value, sell_value, net_value, buy_lots, sell_lots, net_lots,
           buy_freq::numeric, sell_freq::numeric, source_balance_gap, frequency_source_rows::numeric, buy_freq_known_rows::numeric,
           sell_freq_known_rows::numeric, strict_buy_freq::numeric, strict_sell_freq::numeric FROM hist6
           WHERE ticker = %s AND trade_date >= %s)
         SELECT count(*) AS n FROM ((SELECT * FROM d EXCEPT SELECT * FROM c) UNION ALL (SELECT * FROM c EXCEPT SELECT * FROM d)) x''',
-                            (ticker, window_first)).fetchone()['n']
+                            (warm_from or window_first, ticker, warm_from or window_first)).fetchone()['n']
     if consistent:
         raise RuntimeError(f'{ticker}: broker rows and collapsed rows differ on {consistent} keys in the window')
+    if warm_from is not None:
+        # the stored warmup: the stored broker rows summed over brokers must be the stored collapsed rows (the coverage
+        # counts are only in the collapsed rows)
+        differing = b.warmup_differences(db, ticker, 'hist6', window_first, warm_from)
+        if differing:
+            raise RuntimeError(f'{ticker}: stored broker rows and index_stage.collapsed differ on {len(differing)} '
+                               f'warmup dates (first {differing[0]}); INDEX_FULL=1 stages from raw')
     b.create_stages(db)
     # Feature 06 from the collapsed rows: the whole history (first fill), or from continuation_start with derived
     # anchors (continuation). A continuing entity with a board traded in the window but never stored (its cumulative
@@ -307,6 +340,8 @@ def stage_entity(db, e, window_first, from_date, mode, broker_first, history_fir
         missing = [r['market_board'] for r in db.execute(f'''SELECT DISTINCT market_board FROM hist6 WHERE ticker = %s
             AND trade_date >= %s AND market_board NOT IN (SELECT DISTINCT market_board FROM public.{F06_INDEX}
             WHERE ticker = %s AND trade_date < %s)''', (ticker, s0, ticker, from_date))]
+        if missing and warm_from is not None:
+            raise NeedsRaw(f'boards traded in the window without a stored Feature 06 row: {missing}')
         if missing:
             emit('feature6_full_history', ticker=ticker, boards_without_stored_rows=missing)
             if history_first > broker_first:
@@ -320,16 +355,28 @@ def stage_entity(db, e, window_first, from_date, mode, broker_first, history_fir
     if anchored:
         seed_anchors(db, ticker, s0, from_date)
     started = time.monotonic()
-    b.stage2(db, ticker, whole=True)
+    # Feature 02/03 from the accepted sample (the last stored session before the from date) or, for a first fill, the
+    # from date; the independent checks sample from there (UD271)
+    sample = db.execute('SELECT max(date) AS d FROM index_market_calendar WHERE date<%s', (from_date,)).fetchone()['d']
+    start = sample if mode == 'continue' else from_date
+    b.stage2(db, ticker, whole=True, start=start)
     f2 = round(time.monotonic() - started, 1)
     freq = b.stage6(db, ticker, anchored, s0, collapsed='collapsed6', seed=False)
     price_rows = len(b.stage_prices(db, ticker)) if e['has_price'] else 0
-    b.validate2(db)
-    b.validate3(db)
+    b.validate2(db, start)
+    b.validate3(db, start)
     b.validate6(db, freq, anchored, s0)
     if mode == 'continue':
-        sample = db.execute('SELECT max(date) AS d FROM index_market_calendar WHERE date<%s', (from_date,)).fetchone()['d']
         b.compare_sample(db, ticker, sample, {1, 2, 3, 4, 5, 6} if e['has_price'] else {2, 3, 5, 6})
+    if warm_from is not None:
+        b.record_stage(db, ticker, 'hist6', warm_from, from_date)
+    elif mode == 'continue':
+        skip = b.stored_broker_differences(db, ticker, window_first, from_date)
+        if skip:
+            emit('stored_rows_differ_from_raw', ticker=ticker, dates=len(skip), first=skip[0], last=skip[-1])
+        b.record_stage(db, ticker, 'hist6', window_first, from_date, skip)
+    else:
+        b.record_stage(db, ticker, 'hist6', from_date, from_date)
     staged = {f: db.execute(sql.SQL('SELECT count(*) AS n FROM {} WHERE {}>=%s').format(
         sql.Identifier('calc' + str(f)), sql.Identifier('date' if f in (1, 2, 3) else 'trade_date')), (from_date,)).fetchone()['n']
         for f in features_of(e)}

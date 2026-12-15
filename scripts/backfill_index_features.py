@@ -10,6 +10,21 @@ Without enough sessions before from_date the run is the full rebuild.
 
 Reads monthly raw slices once, computes aggregate history once, validates accepted samples before
 public writes, and applies idempotent year chunks. Temporary stages survive chunk commits.
+
+EXEC-STOCKBIT-DAILY-SPEED B3 (UD270, UD271; migration 20261215_030_index_stage.sql): an incremental run takes its warmup
+from stored rows when they are known to be current, and stages raw rows from from_date only.
+- Broker rows of the warmup (bulk5) are the stored Feature_05_..._INDEX rows; the rows Feature 06 reads (per date, board
+  and investor type, with the frequency coverage) are index_stage.collapsed. IHSG's Feature 06 then takes the collapsed
+  path the entities use (stage6 collapsed=).
+- resolve_warm decides: a warmup date is taken from storage only while index_stage.staged_date holds it with the stamp
+  broker_summary_date_quality.checked_at has now (every write statement on IDX_Broker_Summary stamps its dates). A date
+  whose stamp changed moves from_date back to it; a warmup not covered by staged dates is staged from raw as before, and
+  that run fills index_stage (record_stage, persist_stage), so there is no separate backfill. INDEX_FULL=1 and missing
+  index_stage tables keep the raw path.
+- Feature 02 is written by public.feature_02_insert (migration 20261215_020, the stock formula) from the last stored
+  session before from_date; INSERT_TICKER stays for a database without that function.
+- The independent checks of an incremental run (validate2, validate3) sample the dates from that session on (UD271);
+  compare_sample still shows that the warmup reproduces the last stored session.
 """
 from __future__ import annotations
 import argparse
@@ -43,6 +58,10 @@ COVER=('frequency_source_rows','buy_freq_known_rows','sell_freq_known_rows','buy
 MIGRATION='database/migrations/20261025_001_index_feature05_remove_frequency_coverage.sql'
 WARMUP_SESSIONS=330  # >= 312 (F06 252 + 60; F02 311), with a margin
 BROKER=(2,3,5,6)
+F02_BATCH='public.feature_02_insert(text[],date[],regclass,regclass)'
+# index_stage.collapsed in the column order of the session tables hist6 / collapsed6 (broker '*', calculated_at first)
+STAGE_VALUES=('buy_value','sell_value','net_value','buy_lots','sell_lots','net_lots','buy_freq','sell_freq','source_balance_gap')
+STAGE_COVER=COVER+('strict_buy_freq','strict_sell_freq')
 
 def emit(event,**kw):
     print(json.dumps(dict(event=event,**kw),default=str),flush=True)
@@ -64,6 +83,47 @@ def window_start(db,ticker,from_date,sessions=WARMUP_SESSIONS):
      WHERE ticker=%s AND date<%s ORDER BY d DESC LIMIT %s) x''',(ticker,from_date,sessions)).fetchone()
     return r['w'] if r['n']==sessions else None
 
+def has_stage(db):
+    """index_stage (migration 20261215_030) is there; without it every run stages from raw and records nothing."""
+    return db.execute("SELECT to_regclass('index_stage.collapsed') IS NOT NULL AND to_regclass('index_stage.staged_date') IS NOT NULL AS ok").fetchone()['ok']
+
+def has_batch_f02(db):
+    return db.execute('SELECT to_regprocedure(%s) IS NOT NULL AS ok',(F02_BATCH,)).fetchone()['ok']
+
+def resolve_warm(from_date,window_of,staged,stamps,floor=None):
+    """Where an incremental run takes its warmup from. No database: window_of(from_date) gives the market dates of the
+    warmup before from_date in order (None: too few), staged {date: raw stamp recorded when the date was staged},
+    stamps {date: the raw stamp now}; floor: the entity's rows_from (nothing is stored or written before it).
+    Returns warm 'stored' or 'raw', the from_date to use, the reason and the stale dates that moved from_date.
+    1. A warmup date staged with another stamp than the raw one now has was changed since: from_date moves back to the
+       earliest such date (never before floor), and the earlier warmup is examined again.
+    2. A warmup date that was never staged, a warmup reaching before floor, or too few dates: raw."""
+    moved=[]
+    while True:
+        window=window_of(from_date)
+        if not window:return dict(warm='raw',from_date=from_date,reason='fewer market dates than the warmup needs',moved=moved)
+        stale=sorted(d for d in window if d in staged and staged[d]!=stamps.get(d) and (floor is None or d>=floor))
+        if stale:
+            moved.append(stale[0]);from_date=stale[0];continue
+        if floor is not None and window[0]<floor:
+            return dict(warm='raw',from_date=from_date,reason='the warmup starts before rows_from',moved=moved)
+        missing=[d for d in window if d not in staged]
+        if missing:
+            return dict(warm='raw',from_date=from_date,reason=f'{len(missing)} warmup dates are not staged in index_stage (first {missing[0]})',moved=moved)
+        return dict(warm='stored',from_date=from_date,reason='every warmup date is staged with the current raw stamp',moved=moved)
+
+def stage_state(db,ticker):
+    """(staged, stamps) of resolve_warm for one entity, read in the caller's snapshot."""
+    staged={r['trade_date']:r['source_checked_at'] for r in db.execute('SELECT trade_date,source_checked_at FROM index_stage.staged_date WHERE ticker=%s',(ticker,))}
+    stamps={r['trade_date']:r['checked_at'] for r in db.execute('SELECT trade_date,checked_at FROM public.broker_summary_date_quality')}
+    return staged,stamps
+
+def stored_sessions(db,ticker,from_date,sessions=WARMUP_SESSIONS):
+    """IHSG's warmup: its sessions-th stored INDEX sessions before from_date in order (window_start's dates), or None."""
+    rows=[r['d'] for r in db.execute('''SELECT DISTINCT date AS d FROM public."Feature_03_Stock_Broker_Daily_INDEX"
+     WHERE ticker=%s AND date<%s ORDER BY d DESC LIMIT %s''',(ticker,from_date,sessions))]
+    return sorted(rows) if len(rows)==sessions else None
+
 def month_ranges(first,last):
     cur=date(first.year,first.month,1)
     while cur<=last:
@@ -75,10 +135,18 @@ def copy_rows(db,table,names,rows):
     with db.cursor().copy(sql.SQL('COPY {} ({}) FROM STDIN').format(sql.Identifier(table),sql.SQL(',').join(map(sql.Identifier,names)))) as cp:
         for r in rows:cp.write_row([r[c] for c in names])
 
-def stage_raw(db,ticker,first,last):
+def stage_raw(db,ticker,first,last,stored_before=None):
+    """stored_before (UD270): the broker rows of [first, stored_before) are the stored Feature_05_..._INDEX rows (their
+    coverage columns stay 0: Feature 06 then reads index_stage.collapsed, stage_collapsed); raw months from stored_before."""
     db.execute('CREATE TEMP TABLE bulk5 (LIKE public."Feature_05_Foreign_Domestic_Broker_Detail" INCLUDING ALL) ON COMMIT PRESERVE ROWS')
     db.execute('ALTER TABLE bulk5 '+','.join('ADD COLUMN '+c+' bigint NOT NULL DEFAULT 0' for c in COVER))
     manifest=[]
+    if stored_before is not None:
+        names=sql.SQL(',').join(map(sql.Identifier,cols(db,BASE[5])))
+        n=db.execute(sql.SQL('INSERT INTO bulk5 ({}) SELECT {} FROM public.{} WHERE ticker=%s AND trade_date>=%s AND trade_date<%s').format(
+            names,names,sql.Identifier(BASE[5]+'_INDEX')),(ticker,first,stored_before)).rowcount
+        emit('warmup_from_stored_rows',ticker=ticker,first=first,before=stored_before,broker_rows=n)
+        first=stored_before
     for lo,hi in month_ranges(first,last):
         begun=time.monotonic()
         plan=db.execute('''EXPLAIN (FORMAT JSON) SELECT "Date","Broker","Investor Type","Market Board",SUM("Buy Value")
@@ -121,10 +189,14 @@ def stage_raw(db,ticker,first,last):
     db.execute('CREATE UNIQUE INDEX ON index_market_calendar(date)')
     return manifest
 
-def stage2(db,ticker,whole=False):
+def stage2(db,ticker,whole=False,start=None):
     """whole (EXEC-INDEX-GROUP-HISTORY): the entity in one statement instead of one per broker/investor/board pair; the
     calendar is the entity's own sessions either way (index_market_calendar), so the rows are the same (measured
-    2026-11-15: GPRAJOGO 107,425 rows, 0 differing)."""
+    2026-11-15: GPRAJOGO 107,425 rows, 0 differing).
+    start (EXEC-STOCKBIT-DAILY-SPEED B3): Feature 02 rows from that date only (None: every staged date), written by
+    public.feature_02_insert from bulk5, the stock formula of migration 20261215_020 (its history frames are evaluated
+    for the written rows only; equality gate 2026-12-15: 0 differing rows for the 77 entities on 1 and 24 dates).
+    INSERT_TICKER below stays for a database without that function; it writes every staged date."""
     db.execute('''CREATE TEMP TABLE feature_02_v2_daily_base ON COMMIT PRESERVE ROWS AS
      SELECT trade_date AS date,ticker,broker,investor_type,market_board,buy_value,sell_value,buy_lots,sell_lots,net_value,net_lots FROM bulk5''')
     db.execute('CREATE UNIQUE INDEX ON feature_02_v2_daily_base(ticker,broker,investor_type,market_board,date)')
@@ -134,7 +206,12 @@ def stage2(db,ticker,whole=False):
     statement=statement.replace('FROM (SELECT DISTINCT date FROM daily) AS available','FROM index_market_calendar AS available')
     if 'INSERT INTO calc2' not in statement or 'FROM index_market_calendar AS available' not in statement:raise RuntimeError('F02 SQL contract changed')
     pairs=db.execute('SELECT DISTINCT broker,investor_type,market_board FROM feature_02_v2_daily_base ORDER BY 1,2,3').fetchall()
-    if whole:
+    batch=has_batch_f02(db)
+    if batch:
+        rows=db.execute("SELECT public.feature_02_insert(ARRAY[%s]::text[],ARRAY[%s]::date[],'bulk5'::regclass,'calc2'::regclass) AS n",(ticker,start)).fetchone()['n']
+        emit('feature2_progress',pairs=len(pairs),total_pairs=len(pairs),statements=1,writer='feature_02_insert',start=start,rows=rows)
+        pairs=[];whole=False
+    elif whole:
         db.execute(statement,(ticker,));emit('feature2_progress',pairs=len(pairs),total_pairs=len(pairs),statements=1)
     for i,p in enumerate([] if whole else pairs,1):
         db.execute(statement,(ticker,p['broker'],p['investor_type'],p['market_board']))
@@ -207,10 +284,15 @@ def stage_prices(db,ticker):
     copy_rows(db,'calc4',F4_COLUMNS,result)
     return history
 
-def validate2(db):
+def validate2(db,start=None):
+    """start (UD271): an incremental run checks only dates from it (the last stored session before the first written
+    date): that session, the first written date and the last date, with the usual samples that fall in that range."""
     calendar=[r['date'] for r in db.execute('SELECT date FROM index_market_calendar ORDER BY date')]
     sample_days={calendar[i] for i in (0,4,19,59,270,310,len(calendar)-1) if i<len(calendar)}
     sample_days.update(date(y,1,2) for y in range(calendar[0].year,calendar[-1].year+1))
+    if start is not None:
+        later=[d for d in calendar if d>=start]
+        sample_days={d for d in sample_days if d>=start}|set(later[:2])|set(later[-1:])
     checks=0
     pairs=db.execute('SELECT DISTINCT broker,investor_type,market_board FROM feature_02_v2_daily_base ORDER BY 1,2,3').fetchall()
     for pair in pairs:
@@ -259,15 +341,15 @@ def validate6(db,frequency,from_date=None,first=None):
             checks+=1
     emit('feature6_independent_validated',comparisons=checks,rows=len(expected))
 
-def validate3(db):
-    stored={(r['date'],r['market_board']):r for r in db.execute('SELECT * FROM calc3')};checks=0
+def validate3(db,start=None):
+    stored={(r['date'],r['market_board']):r for r in db.execute('SELECT * FROM calc3 WHERE date>=%s',(start or date.min,))};checks=0
     with db.cursor(name='independent_broker_rank_reference',row_factory=dict_row) as cur:
         cur.execute('''SELECT trade_date,market_board,b.broker,SUM(net_value) AS net,SUM(buy_value) AS buy,
          SUM(sell_value) AS sell,bool_or(buy_value<>0 OR sell_value<>0 OR buy_lots<>0 OR sell_lots<>0) AS active,
          coalesce(SUM(net_value) FILTER(WHERE investor_type='Foreign'),0) AS foreign_net,
          coalesce(SUM(net_value) FILTER(WHERE investor_type='Domestic'),0) AS domestic_net,p.broker_classification AS classification
-         FROM bulk5 b LEFT JOIN public."IDX_Broker_Profile" p ON p.broker_code=b.broker
-         GROUP BY trade_date,market_board,b.broker,p.broker_classification ORDER BY trade_date,market_board,b.broker''')
+         FROM bulk5 b LEFT JOIN public."IDX_Broker_Profile" p ON p.broker_code=b.broker WHERE b.trade_date>=%s
+         GROUP BY trade_date,market_board,b.broker,p.broker_classification ORDER BY trade_date,market_board,b.broker''',(start or date.min,))
         groups=0
         for key,it in itertools.groupby(cur,lambda r:(r['trade_date'],r['market_board'])):
             entries=list(it);buyers=sorted([r for r in entries if r['net']>0],key=lambda r:(-r['net'],r['broker']));sellers=sorted([r for r in entries if r['net']<0],key=lambda r:(r['net'],r['broker']))
@@ -306,9 +388,98 @@ def create_stages(db):
         db.execute(sql.SQL('CREATE TEMP TABLE {} (LIKE public.{} INCLUDING ALL) ON COMMIT PRESERVE ROWS').format(sql.Identifier('calc'+str(f)),sql.Identifier(base+'_INDEX' if f==4 else base)))
     for c in COVER:db.execute(sql.SQL('ALTER TABLE calc6 ADD COLUMN {} bigint NOT NULL DEFAULT 0').format(sql.Identifier(c)))
 
+COLLAPSE_BULK5='''SELECT trade_date,ticker,'*'::text AS broker,market_board,investor_type,SUM(buy_value) AS buy_value,
+ SUM(sell_value) AS sell_value,SUM(net_value) AS net_value,SUM(buy_lots) AS buy_lots,SUM(sell_lots) AS sell_lots,SUM(net_lots) AS net_lots,
+ SUM(buy_freq)::bigint AS buy_freq,SUM(sell_freq)::bigint AS sell_freq,bool_or(source_balance_gap) AS source_balance_gap,
+ statement_timestamp() AS calculated_at,SUM(frequency_source_rows)::bigint AS frequency_source_rows,
+ SUM(buy_freq_known_rows)::bigint AS buy_freq_known_rows,SUM(sell_freq_known_rows)::bigint AS sell_freq_known_rows,
+ SUM(buy_freq_missing_rows)::bigint AS buy_freq_missing_rows,SUM(sell_freq_missing_rows)::bigint AS sell_freq_missing_rows,
+ SUM(CASE WHEN buy_freq_known_rows=frequency_source_rows THEN buy_freq END)::bigint AS strict_buy_freq,
+ SUM(CASE WHEN sell_freq_known_rows=frequency_source_rows THEN sell_freq END)::bigint AS strict_sell_freq
+ FROM bulk5 WHERE trade_date>=%s GROUP BY trade_date,ticker,market_board,investor_type'''
+COLLAPSED_COLUMNS=('trade_date','ticker','broker','market_board','investor_type')+STAGE_VALUES+('calculated_at',)+STAGE_COVER
+
+def create_collapsed(db,name):
+    """A session table in hist6's shape (backfill_index_entities.create_read_tables): Feature 05 columns with broker '*',
+    the coverage counts and the strict frequency sums; what stage6(collapsed=) reads."""
+    db.execute(sql.SQL('CREATE TEMP TABLE {} (LIKE public."Feature_05_Foreign_Domestic_Broker_Detail" INCLUDING DEFAULTS) ON COMMIT PRESERVE ROWS').format(sql.Identifier(name)))
+    db.execute(sql.SQL('ALTER TABLE {} ').format(sql.Identifier(name))+sql.SQL(','.join('ADD COLUMN '+c+' bigint NOT NULL DEFAULT 0' for c in COVER)+',ADD COLUMN strict_buy_freq bigint,ADD COLUMN strict_sell_freq bigint'))
+
+def load_collapsed(db,target,ticker,first,before):
+    """index_stage.collapsed rows of [first, before) into a hist6-shaped session table; the row count."""
+    names=sql.SQL(',').join(map(sql.Identifier,COLLAPSED_COLUMNS))
+    picked=sql.SQL(',').join(sql.SQL("'*'") if c=='broker' else sql.Identifier('collapsed_at') if c=='calculated_at' else sql.Identifier(c) for c in COLLAPSED_COLUMNS)
+    return db.execute(sql.SQL('INSERT INTO {} ({}) SELECT {} FROM index_stage.collapsed WHERE ticker=%s AND trade_date>=%s AND trade_date<%s').format(
+        sql.Identifier(target),names,picked),(ticker,first,before)).rowcount
+
+def warmup_differences(db,ticker,collapsed,first,before):
+    """Dates of [first, before) on which the broker rows in bulk5 summed over brokers are not the collapsed rows (values,
+    lots, raw frequency sums and gap; the coverage counts are compared by the caller where bulk5 holds them)."""
+    return [r['trade_date'] for r in db.execute(sql.SQL('''WITH d AS (SELECT trade_date,market_board,investor_type,SUM(buy_value) bv,SUM(sell_value) sv,
+      SUM(net_value) nv,SUM(buy_lots) bl,SUM(sell_lots) sl,SUM(net_lots) nl,SUM(buy_freq)::numeric bf,SUM(sell_freq)::numeric sf,bool_or(source_balance_gap) g
+      FROM bulk5 WHERE ticker=%s AND trade_date>=%s AND trade_date<%s GROUP BY 1,2,3),
+     c AS (SELECT trade_date,market_board,investor_type,buy_value,sell_value,net_value,buy_lots,sell_lots,net_lots,buy_freq::numeric,sell_freq::numeric,
+      source_balance_gap FROM {} WHERE ticker=%s AND trade_date>=%s AND trade_date<%s)
+     SELECT DISTINCT trade_date FROM ((SELECT * FROM d EXCEPT SELECT * FROM c) UNION ALL (SELECT * FROM c EXCEPT SELECT * FROM d)) x ORDER BY 1''').format(
+        sql.Identifier(collapsed)),(ticker,first,before,ticker,first,before))]
+
+def stored_broker_differences(db,ticker,first,before):
+    """Dates of [first, before) on which the raw-staged broker rows (bulk5) are not the stored Feature_05_..._INDEX rows.
+    Such a date is not recorded as staged (record_stage), so a later run does not take it from storage."""
+    names=sql.SQL(',').join(sql.Identifier(c) for c in cols(db,BASE[5]) if c!='calculated_at')
+    return [r['trade_date'] for r in db.execute(sql.SQL('''WITH a AS (SELECT {} FROM bulk5 WHERE ticker=%s AND trade_date>=%s AND trade_date<%s),
+     b AS (SELECT {} FROM public.{} WHERE ticker=%s AND trade_date>=%s AND trade_date<%s)
+     SELECT DISTINCT trade_date FROM ((SELECT * FROM a EXCEPT SELECT * FROM b) UNION ALL (SELECT * FROM b EXCEPT SELECT * FROM a)) x ORDER BY 1''').format(
+        names,names,sql.Identifier(BASE[5]+'_INDEX')),(ticker,first,before,ticker,first,before))]
+
+def snapshot_stamps(db):
+    """stage_stamp: every market date's raw stamp and the newest member-history record, as this snapshot sees them (the
+    snapshot the raw rows are read in); record_stage stores them with the dates it stages."""
+    db.execute('DROP TABLE IF EXISTS pg_temp.stage_stamp')
+    db.execute('''CREATE TEMP TABLE stage_stamp ON COMMIT PRESERVE ROWS AS
+      SELECT q.trade_date,q.checked_at AS source_checked_at,
+        (SELECT greatest(max(recorded_from),max(recorded_to)) FROM (SELECT recorded_from,recorded_to FROM public."Stock_List_Member_History"
+          UNION ALL SELECT recorded_from,recorded_to FROM public."IDX_Stock_Universe_History") h) AS member_mark
+      FROM public.broker_summary_date_quality q''')
+
+def record_stage(db,ticker,collapsed,lo,from_date,skip=()):
+    """What persist_stage writes after the feature rows of this run are written: the collapsed rows of the dates staged
+    from raw (>= lo) and, for index_stage.staged_date, those market dates with their stamps of the staging snapshot
+    (stage_stamp), without the warmup dates in skip (their stored broker rows differ from raw: stored_broker_differences).
+    from_date None: every staged date is written by this run."""
+    if not has_stage(db) or db.execute("SELECT to_regclass('pg_temp.stage_stamp') IS NULL AS missing").fetchone()['missing']:return
+    db.execute('DROP TABLE IF EXISTS pg_temp.index_stage_new_c,pg_temp.index_stage_new_d')
+    names=sql.SQL(',').join(sql.Identifier('collapsed_at' if c=='calculated_at' else c) for c in COLLAPSED_COLUMNS if c!='broker')
+    picked=sql.SQL(',').join(sql.Identifier(c) for c in COLLAPSED_COLUMNS if c!='broker')
+    db.execute(sql.SQL('CREATE TEMP TABLE index_stage_new_c ON COMMIT PRESERVE ROWS AS SELECT {} FROM index_stage.collapsed WITH NO DATA').format(names))
+    db.execute(sql.SQL('INSERT INTO index_stage_new_c ({}) SELECT {} FROM {} WHERE ticker=%s AND trade_date>=%s').format(names,picked,sql.Identifier(collapsed)),(ticker,lo))
+    db.execute('''CREATE TEMP TABLE index_stage_new_d ON COMMIT PRESERVE ROWS AS
+      SELECT %s::text AS ticker,s.trade_date,s.source_checked_at,s.member_mark,%s::date AS lo FROM stage_stamp s
+      WHERE s.trade_date>=%s AND NOT (s.trade_date=ANY(%s::date[]))''',(ticker,lo,lo,list(skip)))
+    emit('stage_recorded',ticker=ticker,lo=lo,from_date=from_date,dates=db.execute('SELECT count(*) AS n FROM index_stage_new_d').fetchone()['n'],
+         skipped=list(skip)[:10],skipped_dates=len(skip))
+
+def persist_stage(db,ticker):
+    """index_stage of one entity, after apply_chunks wrote and read back its feature rows: the collapsed rows and the
+    staged dates from lo on are replaced by this run's (a date left out is staged from raw again by a later run)."""
+    if db.execute("SELECT to_regclass('pg_temp.index_stage_new_d') IS NULL AS missing").fetchone()['missing'] or not has_stage(db):return None
+    head=db.execute('SELECT min(lo) AS lo,count(*) AS n FROM index_stage_new_d WHERE ticker=%s',(ticker,)).fetchone()
+    lo=head['lo'] or db.execute('SELECT min(trade_date) AS lo FROM index_stage_new_c WHERE ticker=%s',(ticker,)).fetchone()['lo']
+    if lo is None:return None
+    with db.transaction():
+        db.execute('DELETE FROM index_stage.collapsed WHERE ticker=%s AND trade_date>=%s',(ticker,lo))
+        db.execute('DELETE FROM index_stage.staged_date WHERE ticker=%s AND trade_date>=%s',(ticker,lo))
+        c=db.execute('INSERT INTO index_stage.collapsed SELECT * FROM index_stage_new_c WHERE ticker=%s AND trade_date IN (SELECT trade_date FROM index_stage_new_d WHERE ticker=%s)',(ticker,ticker)).rowcount
+        d=db.execute('''INSERT INTO index_stage.staged_date (ticker,trade_date,source_checked_at,member_mark,staged_at)
+          SELECT ticker,trade_date,source_checked_at,member_mark,statement_timestamp() FROM index_stage_new_d WHERE ticker=%s''',(ticker,)).rowcount
+    db.execute('DROP TABLE IF EXISTS pg_temp.index_stage_new_c,pg_temp.index_stage_new_d')
+    emit('stage_persisted',ticker=ticker,lo=lo,collapsed_rows=c,dates=d)
+    return {'lo':lo,'collapsed_rows':c,'dates':d}
+
 def prepare(db,ticker,sample,smoke=False,from_date=None):
     """from_date: EXEC-INDEX-INCREMENTAL (see the module text); returns the manifest, and with from_date the window
-    actually used as manifest_window (None: full)."""
+    actually used as manifest_window (None: full). EXEC-STOCKBIT-DAILY-SPEED B3: 'warm' in the result says where the
+    warmup came from ('stored' or 'raw') and why; from_date may have moved back to a warmup date changed in raw."""
     u=db.execute('SELECT "Security Type" AS kind FROM public."IDX_Stock_Universe" WHERE "Ticker"=%s',(ticker,)).fetchone()
     if not u or u['kind']!='index':raise ValueError('Target is not a universe-classified index')
     if db.execute('SELECT 1 FROM public."Universe_Fixed_income" WHERE ticker=%s',(ticker,)).fetchone():raise ValueError('Ambiguous index/bond identity')
@@ -316,7 +487,18 @@ def prepare(db,ticker,sample,smoke=False,from_date=None):
     create_stages(db)
     first=None if smoke else window_start(db,ticker,from_date)
     if first is None:from_date=None  # too few sessions before it: the full rebuild
-    manifest=stage_raw(db,ticker,sample if smoke else (first or bounds['first']),sample if smoke else bounds['last'])
+    warm={'warm':'raw','reason':'full rebuild' if from_date is None else 'index_stage is not installed','moved':[]}
+    staging=not smoke and has_stage(db)
+    if staging:snapshot_stamps(db)
+    if staging and from_date is not None:
+        warm=resolve_warm(from_date,lambda f:stored_sessions(db,ticker,f),*stage_state(db,ticker))
+        if warm['moved']:
+            from_date=warm['from_date'];first=window_start(db,ticker,from_date)
+            if first is None:from_date=None;warm=dict(warm,warm='raw',reason='too few sessions before the changed warmup date')
+    stored=from_date is not None and warm['warm']=='stored'
+    emit('warmup_plan',ticker=ticker,from_date=from_date,window_first=first,**{k:(v if k!='moved' else [str(d) for d in v]) for k,v in warm.items() if k!='from_date'})
+    manifest=stage_raw(db,ticker,sample if smoke else (first or bounds['first']),sample if smoke else bounds['last'],
+                       stored_before=from_date if stored else None)
     if smoke:
         # Integration fixture only, session-local and always rolled back: exercises complete
         # 252+60-session warmups without another full historical raw scan.
@@ -328,15 +510,37 @@ def prepare(db,ticker,sample,smoke=False,from_date=None):
          FROM fixture_seed CROSS JOIN generate_series(0,329)g''',(sample,))
         db.execute('INSERT INTO index_market_calendar SELECT DISTINCT trade_date FROM bulk5')
         db.execute('ANALYZE bulk5');emit('smoke_fixture_ready',sessions=330,public_writes=False)
-    stage2(db,ticker);freq=stage6(db,ticker,from_date,first);history=stage_prices(db,ticker)
     if from_date is not None:
         # the accepted sample is the last stored session before from_date: its rows were not changed, the window
         # must reproduce them exactly (a check of the warmup on every incremental run)
         sample=db.execute('SELECT max(date) AS d FROM index_market_calendar WHERE date<%s',(from_date,)).fetchone()['d']
-    validate2(db);validate3(db);validate6(db,freq,from_date,first);compare_sample(db,ticker,sample,{1,4} if smoke else None)
+    start=sample if from_date is not None else None  # Feature 02/03 from the accepted sample on; the checks too (UD271)
+    stage2(db,ticker,start=start)
+    if stored:
+        # Feature 06 from the collapsed rows: stored ones before from_date, this run's raw rows summed over brokers after
+        create_collapsed(db,'collapsed6')
+        kept=load_collapsed(db,'collapsed6',ticker,first,from_date)
+        db.execute(sql.SQL('INSERT INTO collapsed6 ({}) ').format(sql.SQL(',').join(map(sql.Identifier,COLLAPSED_COLUMNS)))+sql.SQL(COLLAPSE_BULK5),(from_date,))
+        db.execute('ANALYZE collapsed6')
+        differing=warmup_differences(db,ticker,'collapsed6',first,from_date)
+        if differing:raise RuntimeError(f'{ticker}: stored broker rows and index_stage.collapsed differ on {len(differing)} warmup dates (first {differing[0]}); INDEX_FULL=1 stages from raw')
+        emit('warmup_collapsed_rows',ticker=ticker,rows=kept,checked_dates='all')
+        freq=stage6(db,ticker,from_date,first,collapsed='collapsed6')
+        if staging:record_stage(db,ticker,'collapsed6',from_date,from_date)
+    else:
+        freq=stage6(db,ticker,from_date,first)
+        if staging:
+            create_collapsed(db,'collapsed_all')
+            db.execute(sql.SQL('INSERT INTO collapsed_all ({}) ').format(sql.SQL(',').join(map(sql.Identifier,COLLAPSED_COLUMNS)))+sql.SQL(COLLAPSE_BULK5),(date.min,))
+            lo=db.execute('SELECT min(trade_date) AS d FROM bulk5').fetchone()['d']
+            skip=stored_broker_differences(db,ticker,lo,from_date) if from_date is not None else []
+            if skip:emit('stored_rows_differ_from_raw',ticker=ticker,dates=len(skip),first=skip[0],last=skip[-1])
+            record_stage(db,ticker,'collapsed_all',lo,from_date,skip)
+    history=stage_prices(db,ticker)
+    validate2(db,start);validate3(db,start);validate6(db,freq,from_date,first);compare_sample(db,ticker,sample,{1,4} if smoke else None)
     emit('dry_run_validated',ticker=ticker,broker_range=bounds,price_rows=len(history),manifest=manifest,
-         from_date=from_date,window_first=first)
-    return {'manifest':manifest,'from_date':from_date,'window_first':first,'sample':sample}
+         from_date=from_date,window_first=first,warm=warm['warm'],warm_reason=warm['reason'])
+    return {'manifest':manifest,'from_date':from_date,'window_first':first,'sample':sample,'warm':warm['warm'],'warm_reason':warm['reason']}
 
 def archive_and_migrate(db,ticker,snapshot):
     for base in BASE.values():
@@ -353,11 +557,14 @@ def archive_and_migrate(db,ticker,snapshot):
     db.execute((ROOT/MIGRATION).read_text(),prepare=False)
     emit('schema_cleanup_verified',snapshot_id=snapshot,feature5_columns=len(cols(db,BASE[5]+'_INDEX')))
 
-def apply_chunks(db,ticker,snapshot,from_date=None,features=None,all_features=False,catalog=True):
+def apply_chunks(db,ticker,snapshot,from_date=None,features=None,all_features=False,catalog=True,replace=False):
     """from_date (EXEC-INDEX-INCREMENTAL): broker features written for dates >= from_date only; prices in full.
     EXEC-INDEX-GROUP-HISTORY: features limits the features written (a group has no price: 2, 3, 5, 6), all_features
     applies from_date to the price features too (an entity's rows start at its rows_from), catalog=False leaves the
-    catalog text to its own migration."""
+    catalog text to its own migration. replace (UD270: an entity re-staged in full because its member history changed):
+    stored rows of a written chunk that the stage does not hold are deleted before the read-back (without it the
+    read-back refuses them, which is what an ordinary run does). After the last chunk the run's index_stage rows are
+    written (persist_stage)."""
     summary={}
     for f,base in BASE.items():
         if features is not None and f not in features:continue
@@ -379,13 +586,19 @@ def apply_chunks(db,ticker,snapshot,from_date=None,features=None,all_features=Fa
                 written=db.execute(command,(ticker,lo,hi)).rowcount
                 rerun=db.execute(command,(ticker,lo,hi)).rowcount
                 if rerun:raise RuntimeError('Idempotent rerun modified rows')
+                removed=0
+                if replace:
+                    removed=db.execute(sql.SQL('DELETE FROM public.{} t WHERE t.ticker=%s AND t.{}>=%s AND t.{}<%s AND NOT EXISTS (SELECT 1 FROM {} s WHERE {})').format(
+                        sql.Identifier(target),sql.Identifier(dc),sql.Identifier(dc),sql.Identifier(stage),
+                        sql.SQL(' AND ').join(sql.SQL('s.{}=t.{}').format(sql.Identifier(k),sql.Identifier(k)) for k in keys)),(ticker,lo,hi)).rowcount
                 projection=sql.SQL(',').join(map(sql.Identifier,analytical))
                 check=sql.SQL('SELECT count(*) AS n FROM ((SELECT {} FROM public.{} WHERE ticker=%s AND {}>=%s AND {}<%s EXCEPT SELECT {} FROM {} WHERE ticker=%s AND {}>=%s AND {}<%s) UNION ALL (SELECT {} FROM {} WHERE ticker=%s AND {}>=%s AND {}<%s EXCEPT SELECT {} FROM public.{} WHERE ticker=%s AND {}>=%s AND {}<%s))x').format(projection,sql.Identifier(target),sql.Identifier(dc),sql.Identifier(dc),projection,sql.Identifier(stage),sql.Identifier(dc),sql.Identifier(dc),projection,sql.Identifier(stage),sql.Identifier(dc),sql.Identifier(dc),projection,sql.Identifier(target),sql.Identifier(dc),sql.Identifier(dc))
                 bad=db.execute(check,(ticker,lo,hi)*4).fetchone()['n']
                 if bad:raise RuntimeError(f'Post-write payload mismatch F{f}/{y}')
                 fingerprint=db.execute(sql.SQL("SELECT count(*) AS rows,md5(string_agg(md5((to_jsonb(s)-'calculated_at')::text),'' ORDER BY {})) AS hash FROM {} s WHERE ticker=%s AND {}>=%s AND {}<%s").format(sql.SQL(',').join(map(sql.Identifier,keys)),sql.Identifier(stage),sql.Identifier(dc),sql.Identifier(dc)),(ticker,lo,hi)).fetchone()
-            emit('chunk_committed',feature=f,year=y,written=written,rerun_modified=rerun,mismatches=bad,**fingerprint)
+            emit('chunk_committed',feature=f,year=y,written=written,rerun_modified=rerun,mismatches=bad,**({'removed':removed} if replace else {}),**fingerprint)
         summary[f]=db.execute(sql.SQL('SELECT count(*) AS rows,MIN({}) AS first,MAX({}) AS last FROM public.{} WHERE ticker=%s').format(sql.Identifier(dc),sql.Identifier(dc),sql.Identifier(target)),(ticker,)).fetchone()
+    persist_stage(db,ticker)
     if not catalog:
         emit('bulk_complete',snapshot_id=snapshot,ticker=ticker,summary=summary,from_date=from_date);return summary
     with db.transaction():
