@@ -22645,4 +22645,10 @@ life global).
   ukur pikselnya.
 - **Keputusan:** UD262 = A (user 2026-12-15: "UD262 - A catat dulu"): Terminal, Flow Timeline, Backtest dan Screener
   sekaligus. UD260: user minta contoh tampilan jendelanya dalam HTML dulu.
+- **Tambahan user (2026-12-15):** "Bisa tambah juga untuk opsinya mau tambah retail heavy atau insti heavy bisa toggle D F
+  atau both. kalau ini dipilih maka akan wipe out selected broker. insti dan retail jangan di reveal broker listnya": di
+  pilihan broker ada kelompok Institutional-heavy dan Retail-heavy (nama kelas yang sudah dipakai Terminal, `app/flow.ts`),
+  masing-masing F / D / Both; memilih kelompok menghapus broker satuan yang sudah dipilih; isi kelompok tidak ditampilkan.
+  Mockup UD260 (Opsi A dan B) diperbarui dengan kelompok ini. Dugaan yang ditanyakan: sebaliknya, menambah broker satuan
+  menghapus kelompok (keduanya tidak dicampur).
 - **Status:** diperiksa 2026-12-15; menunggu UD260, UD261, UD263 dan go eksekusi.
