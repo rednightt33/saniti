@@ -1,5 +1,28 @@
 # Database changelog
 
+## 2026-12-15 — EXEC-MCAP check round: catalog wording of Feature_08_Group_Daily (migration 20261215_002) and a read-only dry run of the market-cap history rule (ERRORS M722, M724)
+
+The user's order of the check round (2026-12-15, EXEC.md EXEC-MCAP "Check round"): "Fix only CONFIRMED findings ...
+Any deploy ... waits for the user's explicit confirmation".
+
+- **Migration `20261215_002_feature_08_catalog_text.sql`** (findings B-03 and A-03, ERRORS M722; wording only, no
+  formula, version, function or data row): `Column_Catalog` and `Feature_Catalog` v2 `weight_basis` name market cap on
+  every date (no `adv20_value`: every date was recomputed); the `weight_basis` and `index_level` misuse warnings say
+  DOSS has no quarter or year share history (it has a daily market cap since 2026-12-14) and Consumer Electronics has
+  no level until 2026-12-14. DRYRUN then APPLY (`verification/mcap/check_20261215/main/cat_dryrun.log`,
+  `cat_apply.log`), sha256 `7d341b25…` in APPLIED.sha256; read back: 18 active rows (4 v2), the new texts;
+  `scripts/audit_feature_catalog_semantics.py` PASS: 751 active, 751 verified, 0 incomplete
+  (`verification/mcap/check_20261215/main/catalog_audit.log`).
+- **Correction of the entry below:** "DOSS has no TradingView share count" is not right: TradingView gives DOSS's daily
+  count (market cap Rp 215,625,000,000 on 2026-12-14, the first and only one), not its quarter and year history; 30
+  stocks got their first market cap from the daily data on 2026-12-14 (`verification/mcap/check_20261215/main/b_probe.log`).
+  The Consumer Electronics row of 2026-12-14 has a weight; its level resumes with the refresh of 2026-12-15 (MC19).
+- **Market-cap history, dry runs only (finding A-01, ERRORS M724; no row written):** `verification/mcap/m3_history_job.py`
+  with the new spike rule, `"dry_run": true`: 29 named stocks (`a01_dryrun.log`) and all 862 (`a01_fulldry.log`, 192 s,
+  quotes 862, bars 861: EDGE refused by TradingView as before, M669): 807 accepted; a rewrite would empty **5,574** stored
+  values of 55 stocks (0.42 % of 1,321,274) and change 294 others (stocks whose TradingView bars moved since
+  2026-12-14). Nothing is rewritten until the user decides (MC18).
+
 ## 2026-12-15 — EXEC-MCAP M5-2 and M5-3 on dev: the Overview's size and the Sector weights on market cap (migrations 20261214_004, _005), Feature_08_Group_Daily recomputed from 2021-01-25, its catalog v2 (migration 20261215_001)
 
 The user 2026-12-15 00:49 WIB (MC14): "Dihitung ulang sejak tanggal 2021, tapi onward hanya 300 sesi terbaru yang

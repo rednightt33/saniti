@@ -28,6 +28,15 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
+## SECTOR-WINDOWS-390 — Sector windows: whole rows at 390 px (ERRORS M727; found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/E-02`)
+
+- What: at 390x844 the pair list of the Pair matrix window (`pmM`, `.xv-lb`) cuts its last visible row by 4 px
+  (UI_TABLES_LAYOUT rule T2); 1440 and 900 pass. The look check measures T2 at 1440 only.
+- To do: `apps/edge-bff/sector/src/xv.ts` `fitRows` for the stacked list, and a 390 step for every window of
+  `tests/look/windows.mjs` XW-2/3 (the general class: a layout rule checked at one size).
+- Owner: the agent of the next Sector page change. Trigger: the next change of `apps/edge-bff/sector`, or the user's go
+  (not part of EXEC-MCAP: the cut is the same on the traded-value basis).
+
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 
 **Kata user:** "saya mau screener ini dijadikan page baru" (2026-11-12); "Sekarang kita akan fokus ke S1 sampai S7 tadi.

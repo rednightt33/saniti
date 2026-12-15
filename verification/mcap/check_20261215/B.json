@@ -1,0 +1,161 @@
+{
+ "agent": "B",
+ "findings": [
+  {
+   "id": "B-01",
+   "area": "documentation (SECTOR_FORMULAS.md section 1 'Sumber kebenaran')",
+   "title": "SECTOR_FORMULAS.md still says feature_08_weight is today the 20-session traded value (adv20_value) and equals the Overview tile",
+   "severity": "minor",
+   "status": "VERIFIED",
+   "what_is_wrong": "The source-of-truth list at the top of SECTOR_FORMULAS.md says feature_08_weight 'Hari ini sama dengan ukuran kotak Overview: rata-rata nilai transaksi 20 sesi (adv20_value). Nanti bisa diganti market cap'. Since migration 20261214_005 the function returns stock_market_cap with basis market_cap, and the same document says so further down (the 'Sejak 15 Des 2026' and 'Sebelumnya' bullets, lines 96-104).",
+   "expected": "The explanation document names market cap as the current basis in every place it describes the basis (AGENTS.md: a change of public.feature_08_weight updates SECTOR_FORMULAS.md in the same commit).",
+   "actual": "SECTOR_FORMULAS.md:13-15 names adv20_value as 'today' and market cap as a future option; the same file lines 96-99 say the opposite.",
+   "evidence": [
+    "SECTOR_FORMULAS.md:13-15",
+    "SECTOR_FORMULAS.md:96-104",
+    "database/migrations/20261214_005_sector_weight_market_cap.sql (body: SELECT c.ticker, c.market_cap, 'market_cap' FROM stock_market_cap)",
+    "verification/mcap/check_20261215/B/check.log (f08_basis: 96,732 weighted rows, all market_cap)"
+   ],
+   "repro_steps": [
+    "sed -n 8,16p SECTOR_FORMULAS.md",
+    "sed -n 96,100p SECTOR_FORMULAS.md"
+   ],
+   "suspected_root_cause": "The M5-3 edit appended new bullets but left the original 'Sumber kebenaran' sentence; scripts/tests/test_sector_formulas_doc.py compares fingerprints and constants only, not this prose.",
+   "general_class": "explanation document updated by adding a new statement while an older statement of the same fact stays in place (also check OVERVIEW_FORMULAS and LEADERBOARD_FORMULAS: no equivalent stale 'today' sentence found by grep for adv20/overview_stock_size/traded value)",
+   "proposed_fix_layer": "documentation (rewrite lines 13-15); optionally a test that fails on 'adv20_value' next to 'Hari ini' in the doc"
+  },
+  {
+   "id": "B-02",
+   "area": "Feature_08_Group_Daily / MC15 A premise",
+   "title": "Consumer Electronics gets a weight on 2026-12-14 (DOSS's first and only market cap), so the next refresh will draw an index level the MC15 A decision says it has not",
+   "severity": "minor",
+   "status": "SUSPECTED",
+   "what_is_wrong": "MC15 A kept 'a stock without a market cap has no weight, Consumer Electronics shows no line' on the premise that DOSS has no market cap. Price_Stock_Indonesia_IDX holds DOSS's first market_cap on 2026-12-14 (215,625,000,000; none on any earlier date, 565 daily rows, 1 with a cap), written by the daily cron. Feature_08_Group_Daily row Consumer Electronics 2026-12-14 therefore has members>0 and weight_sum not null (index_level null only because ret_1d_w needs the previous date's weight). From the next refresh (2026-12-15) ret_1d_w and index_level are computed and chain from the placeholder level 100 of 2021-01-25 (a date with no member), so the page will show a one-point-then-growing line for the industry. The catalog v2 text says 'NULL for a group whose members never have a market cap (Consumer Electronics since 2025)' and the register says it 'shows no line'; both become untrue.",
+   "expected": "Behaviour matching the decision as recorded, or the decision/docs updated when DOSS starts carrying a market cap daily (stocks with a daily TradingView value but no share-count history enter the weights at their first daily value).",
+   "actual": "On 2026-12-14: Consumer Electronics weight_sum not null, index_level null. Five (group, date) cases of index_level NULL with weight_sum not null exist (Software 2021-09-08, Alternative Energy Equipment 2022-01-10, Education & Support Services 2021-09-09, Sports Equipment & Hobbies Goods 2022-03-21, Consumer Electronics 2026-12-14): each is the first weighted date of a group.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/catalog3.log (doss: market_cap null 2026-12-01..11, 215625000000 on 2026-12-14; doss_mc_first_last: min cap date 2026-12-14, 1 of 565)",
+    "verification/mcap/check_20261215/B/catalog.log (null_level_with_weight 5; null_level_members_weight_groups; groups_members_no_weight Consumer Electronics 564 days 2024-08-07..2026-12-11; f08_null_levels)",
+    "EXEC.md register row MC15",
+    "database/migrations/20261215_001_feature_08_catalog_market_cap.sql (index_level misuse text)"
+   ],
+   "repro_steps": [
+    "SELECT group_name, date, members, weight_sum, ret_1d_w, index_level FROM \"Feature_08_Group_Daily\" WHERE group_name='Consumer Electronics' AND date >= '2026-12-11' ORDER BY date",
+    "after the 2026-12-15 refresh run the same query: confirm ret_1d_w and index_level are not null"
+   ],
+   "suspected_root_cause": "The decision MC15 was taken from a snapshot in which DOSS had no market cap; the daily cron (M2) now supplies a value for stocks that have no share-count history, so a group's 'no weight' state is not permanent.",
+   "general_class": "stocks without history but with a daily value (M3: 51 stocks 'tanpa riwayat', 4 rejected) enter weights at their first daily date; any group whose only members are such stocks starts its line late, chained from a base of 100 on 2021-01-25",
+   "proposed_fix_layer": "decision/documentation first (ask the user: does the CE line appear from 2026-12-15, with base 100 on the first date it has a return?), then catalog text and SECTOR_FORMULAS wording; confirm with a read after the 2026-12-15 refresh"
+  },
+  {
+   "id": "B-03",
+   "area": "Feature_Catalog v2 text",
+   "title": "Active weight_basis definition still names adv20_value although no stored row holds it",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "Active v2 weight_basis definition ends '... adv20_value (20-session average traded value) before.' but every row of Feature_08_Group_Daily has weight_basis market_cap or NULL (all 1,419 dates were recomputed), so no reader can meet adv20_value in this table. (weight_sum v2's misuse_warning also contains 'traded value', as a negation: acceptable.)",
+   "expected": "Active text states the current basis only; the history lives in DATABASE_CHANGELOG.",
+   "actual": "A whole-row regex over the 18 active rows finds traded-value wording only in weight_basis.definition and weight_sum.misuse_warning.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/catalog2.log (fcat_regex_whole_row)",
+    "verification/mcap/check_20261215/B/check.log (f08_basis: market_cap 96,732 rows, NULL 2,598 rows, no adv20_value)"
+   ],
+   "repro_steps": [
+    "see catalog2.log probe fcat_regex_whole_row"
+   ],
+   "suspected_root_cause": "The text was written to explain the version change, not the current data.",
+   "general_class": "catalog definitions carrying change history",
+   "proposed_fix_layer": "next catalog migration (low priority, optional)"
+  }
+ ],
+ "checked_ok": [
+  {
+   "what": "Check 1: stock_market_cap, overview_stock_size, feature_08_weight and stock_traded_value_20d equal my independent recomputation on 10 random market dates (2022-02-25, 2023-05-30, 2023-12-05, 2025-01-30 = first day after the 27-29 Jan holiday, 2025-04-22, 2025-07-23, 2025-08-27, 2025-09-22, 2026-08-07, 2026-08-11) plus the two earliest possible dates (2021-02-22, 2021-02-23). Mine: Python over the raw final Daily rows of the market's (IHSG) 20 newest sessions; market cap = value of the newest day in the window holding one; traded value = sum(close x volume)/20 with sum>0. 0 missing, 0 extra, 0 value differences in every function and date; no duplicate (ticker,date) rows; every basis column read 'market_cap' for overview_stock_size and feature_08_weight; no non-positive market cap. (I had read the function bodies in the migrations before writing my code, so the comparison is of my Python against the SQL, written from the definition in the task, not blind.)",
+   "evidence": [
+    "verification/mcap/check_20261215/B/check_job.py",
+    "verification/mcap/check_20261215/B/check.log (q=check1 lines)"
+   ]
+  },
+  {
+   "what": "2026-12-14: BBCA market cap = 714,995,271,875,000 in both stock_market_cap and overview_stock_size, basis market_cap; overview_stock_size has 820 rows, all 820 in IDX_Stock_Universe stocks (universe 862).",
+   "evidence": [
+    "verification/mcap/check_20261215/B/catalog.log (bbca_1214)"
+   ]
+  },
+  {
+   "what": "Check 2: validate_feature_08.validate returned 0 differences on 10 dates other than the backfill's: 2022-04-18 (right after Easter/holiday gap), 2022-07-05, 2022-11-16, 2024-11-22, 2025-03-21, 2025-06-10, 2025-09-16, 2025-11-25, 2026-06-29, 2026-07-31.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/check.log (q=validate)"
+   ]
+  },
+  {
+   "what": "Feature_08_Group_Daily structure: 1,419 dates x 70 groups (1 MARKET, 11 SECTOR, 58 INDUSTRY) = 99,330 rows, one row per group per date (0 duplicate keys), dates equal the market's 1,419 final sessions since 2021-01-25; weight_basis is 'market_cap' on all 96,732 rows with a weight and NULL on the 2,598 rows without (no row with weight and another basis, none with basis and no weight, none with weight_sum <= 0); no adv20_value anywhere (no mixed bases); index_level chain-linked on all 99,330 rows (level(t) = last non-null level x (1+ret_1d_w/100); first row 100), 0 mismatches, 0 negative levels. The latest 6 dates all hold 70 rows; 2026-12-14 has 70 market_cap rows.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/check.log (f08_basis, f08_basis_vs_weight, f08_rows_per_date, f08_dupes, f08_groups, f08_dates_vs_market, f08_chain)",
+    "verification/mcap/check_20261215/B/catalog.log (f08_latest_dates_tail)"
+   ]
+  },
+  {
+   "what": "MARKET row breadth (n_ema50, above_ema50, n_ema200, above_ema200) equals the Overview's BREADTH_SQL on 5 dates: 2021-09-07, 2023-04-04, 2026-05-19, 2026-12-01, 2026-12-14.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/check.log (q=breadth)"
+   ]
+  },
+  {
+   "what": "Check 2 sums: sector and industry weight_sum add up exactly (2026-12-14: 8,320,425,234,475,141 each) and sit under the MARKET row (8,325,290,986,082,564; the 4.9 T gap is stocks without a sector). The MARKET weight_sum is 209,697,128,771,731 below sum(stock_market_cap over stocks) on 2026-12-14; that equals exactly the 12 stocks (MPRO 113.6 T, MORA 47.3 T, BTPN 24.9 T, ...) that hold a market cap in the window but no final row on the date: members need a close that day, as the validator and catalog say.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/catalog.log (sector_sum_vs_market, f08_market_weight_vs_stock_market_cap)",
+    "verification/mcap/check_20261215/B/catalog3.log (cap_no_close_1214_top, cap_no_close_1214_sum)"
+   ]
+  },
+  {
+   "what": "Check 3: Feature_Catalog for Feature_08_Group_Daily has 18 active rows (14 v1 + 4 v2: weight_basis, weight_sum, ret_1d_w, index_level), the 4 v1 rows inactive, all CALCULATION_VERIFIED, v2 validation_evidence lists m54_f08_apply.log and m53_rehearsal.log; Column_Catalog has 18 columns = the 18 physical columns, 0 orphans, definitions of weight_basis and weight_sum name market cap; Table_Catalog definition/update_rule/related_functions (feature_08_weight, stock_market_cap) updated; no other Table_Catalog or active Feature_Catalog row of another table mentions overview_stock_size; Feature_Relationship_Catalog has 0 mentions of overview_stock_size/adv20_value. scripts/audit_feature_catalog_semantics.py: overall PASS (751 active, 751 verified, 0 incomplete, 22 tables). Only residual traded-value wording: see B-03.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/catalog.log",
+    "verification/mcap/check_20261215/B/catalog2.log",
+    "verification/mcap/check_20261215/B/catalog3.log (rel_catalog_mention 0)",
+    "verification/mcap/check_20261215/B/audit.log"
+   ]
+  },
+  {
+   "what": "Check 4: reproducing the old overview_stock_size body (20261115_020) in my own SQL for 2026-12-14 and 2022-04-11: 889 / 686 tickers, 0 missing, 0 extra, 0 value differences against stock_traded_value_20d; gate passing sets (round(value) > 5e8, > 5e9, as apps/edge-bff/leaderboard/src/app.ts:64 applies them) are identical (2026-12-14: 401 and 151 tickers; 2022-04-11: 357 and 183). Had the gate read the market-cap size it would have passed 820 / 646 tickers at Rp 500 M, so the split matters.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/check.log (q=check4)"
+   ]
+  },
+  {
+   "what": "Leaderboard reads only stock_traded_value_20d: apps/terminal-publisher/leaderboard.py:147 (SIZE_SQL) and :762; the only other mention of overview_stock_size there is a comment (:145). The publisher commit uploaded for MC12 (980c3d03) and the beta commit 24198b88 both hold that line (git show), so switching overview_stock_size to market cap (M5-2) cannot change a Leaderboard figure. Functions that call the changed functions in the database: feature_08_weight, overview_stock_size, refresh_feature_08_day only (pg_proc prosrc search). Sector reads WEIGHT_SQL=feature_08_weight and TRADED_SQL=stock_traded_value_20d (sector.py:103-106); Overview SIZE_SQL=overview_stock_size (overview.py:86).",
+   "evidence": [
+    "apps/terminal-publisher/leaderboard.py:145-147,762",
+    "git show 980c3d03:apps/terminal-publisher/leaderboard.py (line 147)",
+    "verification/mcap/check_20261215/B/catalog.log (fn_src_refs)",
+    "LEADERBOARD_FORMULAS.md:249-251"
+   ]
+  },
+  {
+   "what": "Known recorded limitation, not reported as a bug: stocks with a final close but no market cap (24 of 832 on 2026-12-14, e.g. KAQI, BRRC, TGUK, PPRI; 49 of 808 on 2025-05-14; 39 of 768 on 2024-03-13; 11 of 596 on 2021-09-07) have no weight and no tile (MC15 A, EXEC.md M0: 24 stocks without a share count; MC10 quarterly limit). The 24 on 2026-12-14 match the M0 list sizes.",
+   "evidence": [
+    "verification/mcap/check_20261215/B/catalog3.log (nocap_with_close_counts, nocap_with_close_1214, new_listing_nocap_recent)",
+    "EXEC.md:8095-8097"
+   ]
+  }
+ ],
+ "cannot_tell": [
+  {
+   "what": "Whether the published Leaderboard files on storage carry values from stock_traded_value_20d (not market cap) for the newest broker date",
+   "why": "I have no read access to the storage bucket from this session; code at the deployed publisher commit and the function results are verified, the stored files are not read."
+  },
+  {
+   "what": "Whether any page shows both the Overview's market-cap total (stocks with a cap in the 20-session window, 8,535 T on 2026-12-14) and the Sector page's market total (members with a close that day, 8,325 T), which differ by 209.7 T (2.5%)",
+   "why": "The difference is fully explained and by design, but whether a user can see both totals side by side is a front-end question outside this area (agents on the pages decide)."
+  },
+  {
+   "what": "Whether the 6% of listed stocks without a historical market cap (2025: 49 of 808) materially tilts industry index lines for small industries",
+   "why": "MC15 A accepted the rule; sizing the effect per industry would need a separate analysis (not asked)."
+  }
+ ],
+ "notes": [
+  "Runner collisions with the other agents: several first attempts hit RUNNER_BUSY, SET_FAILED or a log of another job; the logs cited are the final successful runs (check.log JOB_DONE B, catalog.log, catalog2.log (4 probes had a quoting error in my params, repeated in catalog3.log), catalog3.log, audit.log).",
+  "Everything was read-only (SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY / BEGIN READ ONLY); no repository file outside verification/mcap/check_20261215/B/ was changed."
+ ]
+}

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 69 item
+## Fitur baru menunggu cek pertama: 65 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -81,13 +81,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: geser dan zoom chart yang halus (main chart, Flow Timeline, Flow Timeline aset) | `feature/terminal-smooth-nav` | The Terminal's smooth navigation (the user's guide, interactions only) | `b5dd2bfc` | beta |
 | Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak | `feature/smooth-all` | Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles | `8404d989`, `2fccf0c7` | beta |
 | EDGE: pemuatan halaman (PAGE_LOAD_ARCHITECTURE) | `feature/page-files-warm` | edge-bff fills its page-file caches at start, as the site's owner | `6af5df38` | beta |
-| Data harga: market cap dan free float (EXEC-MCAP) | `feature/mcap-daily-and-history` | Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts | `0e0f28f2`, `23369697`, `ca7ea897`, `672968b9` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
-| Leaderboard: batas likuiditas (EXEC-MCAP M5-1) | `feature/mcap-m5-1-leaderboard-traded-value` | The Leaderboard reads stock_traded_value_20d, its own liquidity source, not the Overview's size function | `c7c4836c` | beta |
-| Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3) | `feature/mcap-m5-2-m5-3-overview-sector-market-cap` | Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value | `c8a6d1148` | beta |
-| Screener: market cap (EXEC-MCAP M5-4) | `feature/mcap-m5-4-screener-market-cap` | Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview | `e04f5b44b` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-stochastic-I63` | Lab technical indicator I63 Alpha Stochastic (WaveTrend) | `79210947` | beta |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-price-structure-v2-I64` | Lab technical indicator I64 Alpha Price Structure V2 | `79210947` | beta |
@@ -95,7 +91,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | beta |
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | `feature/alpha-smi-mtf-I67` | Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes) | `810eb22e`, `0d5b8578`, `4e810c0c`, `0e58f727` | beta |
 
-## Menunggu uji ulang: 588 item
+## Menunggu uji ulang: 602 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -195,7 +191,6 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI dan halaman Backtest | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -226,6 +221,21 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 2 | 0 | 0 | 0 |
 | Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 2 | 0 | 2 | 0 | 0 | 0 |
 | Backtest tripwire: persetujuan perubahan core Screener (ERRORS M716, MC17) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Market cap: riwayat jumlah saham yang salah sesudah split/bonus (ERRORS M724) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Harga harian: satu nilai TradingView rusak menghentikan seluruh run harga (ERRORS M725) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Market cap: pernyataan "DOSS tanpa jumlah saham TradingView" (ERRORS M722) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| CI: suite market-python-sandbox tidak dijalankan (ERRORS M726) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Dokumen Sector: sumber bobot masih "nilai transaksi" (ERRORS M722) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Katalog Feature 08: teks weight_basis menyebut adv20_value (ERRORS M722) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Publisher: stempel tidak mencakup fungsi yang dipanggil (stock_market_cap) (ERRORS M717) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Dokumen Sector dan kontrak: teks basis lama, kolom value_20d hilang (ERRORS M722) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Dokumen Overview: saham tanpa transaksi tidak punya kotak (ERRORS M723) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Screener worker: rebuild dengan sid sama membuat semua run 500 (ERRORS M718) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Screener worker: file opsional rusak menahan refresh (ERRORS M719) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Screener: kolom Min/Max berbeda dengan filter yang berlaku (ERRORS M720) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Screener: pembulatan angka market cap (ERRORS M721) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Screener: urutan ketik Min/Max mengubah rentang (ERRORS M720) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Screener: pencarian kolom "mkt" tidak menemukan Market cap (ERRORS M720, bagian pencarian) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1171,12 +1181,6 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M673` | Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag | `5386da09` | beta | M673 | 0 |
 
-### CI: tes layanan Python (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M678` | idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only | `59820057`, `7097d0afe` | beta | M678 | 0 |
-
 ### CI dan halaman Backtest (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -1440,21 +1444,111 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M716` | The Backtest tripwire has no approval path for a Screener core change | `fd9e8f05` | branch | M716 | 0 |
 
+### Market cap: riwayat jumlah saham yang salah sesudah split/bonus (ERRORS M724) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/A-01` | A single wrong share-count period of 15-50 % (or exactly 50 %) is not rejected, so market cap halves for a quarter after a 2:1 split (ALDO, ASDM, SONA) or a bonus (SGER) | `69c5df5b` | branch | M724 | 0 |
+
+### Harga harian: satu nilai TradingView rusak menghentikan seluruh run harga (ERRORS M725) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/A-02` | attach_market_values is documented 'never raises' but raises on malformed quote values, and its call is outside any try, so one bad TradingView value aborts the whole daily price run | `69c5df5b` | branch | M725 | 0 |
+
+### Market cap: pernyataan "DOSS tanpa jumlah saham TradingView" (ERRORS M722) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/A-03` | DOSS is not among the stocks without a market cap: it has a TV_DAILY market cap on 2026-12-14; only its history is missing. The records say it has no TradingView share count | `69c5df5b` | branch | M722 | 0 |
+
+### CI: suite market-python-sandbox tidak dijalankan (ERRORS M726) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/A-04` | The Python-folder guard counts market-python-sandbox as run although CI runs only 2 of its 60 test files (the generated_file-marked ones) | `69c5df5b`, `32e2b775` | branch | M726 | 0 |
+
+### Dokumen Sector: sumber bobot masih "nilai transaksi" (ERRORS M722) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/B-01` | SECTOR_FORMULAS.md still says feature_08_weight is today the 20-session traded value (adv20_value) and equals the Overview tile | `69c5df5b` | branch | M722 | 0 |
+
+### Katalog Feature 08: teks weight_basis menyebut adv20_value (ERRORS M722) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/B-03` | Active weight_basis definition still names adv20_value although no stored row holds it | `69c5df5b` | branch | M722 | 0 |
+
+### Publisher: stempel tidak mencakup fungsi yang dipanggil (stock_market_cap) (ERRORS M717) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/C-01` | Carried Overview/Sector day files and the 300 carried sector weights are not invalidated by a change of stock_market_cap or of the market_cap values | `69c5df5b` | branch | M717 | 0 |
+
+### Dokumen Sector dan kontrak: teks basis lama, kolom value_20d hilang (ERRORS M722) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/C-02` | SECTOR_FORMULAS.md still says in three places that the weights are traded value, contradicting its own section 3 (market cap since 15 Dec) | `69c5df5b` | branch | M722 | 0 |
+
+### Dokumen Overview: saham tanpa transaksi tidak punya kotak (ERRORS M723) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/C-03` | The document says a stock that did not trade keeps its tile size, but the day file holds no row for it: 12 stocks with a market cap (Rp 209.6 T, MPRO Rp 113.6 T) have no tile on 2026-12-14 | `69c5df5b` | branch | M723 | 0 |
+
+### Screener worker: rebuild dengan sid sama membuat semua run 500 (ERRORS M718) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/D-01` | A publication whose mcap file differs but gives the same market caps is rebuilt as a new snapshot with the SAME sid; the old snapshot's retire then drops the new snapshot from the compute threads and every run answers 500 | `69c5df5b` | branch | M718 | 0 |
+
+### Screener worker: file opsional rusak menahan refresh (ERRORS M719) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/D-02` | An indexed but invalid optional mcap file fails the whole refresh: the Screener keeps the older snapshot (no new prices) until the publisher is fixed | `69c5df5b` | branch | M719 | 0 |
+
+### Screener: kolom Min/Max berbeda dengan filter yang berlaku (ERRORS M720) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/D-03` | After a refused Min (Min above Max) the Min field keeps the refused number and its invalid mark while the filter applies the old Min; raising the Max later does not reconcile them | `69c5df5b` | branch | M720 | 0 |
+
+### Screener: pembulatan angka market cap (ERRORS M721) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/D-06` | Rounding in the chip and column: a Min of 0.0005T shows '> 0.00T'; 1.234-5.678T shows '1.23-5.68T'; 199.9999999T reads back as the Mega bucket; a cap of 999.6B shows '1,000B' and 9.996T '10.00T' | `69c5df5b` | branch | M721 | 0 |
+
+### Screener: urutan ketik Min/Max mengubah rentang (ERRORS M720) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/E-01` | Typing a Min above the old Max, then raising the Max, leaves the fields showing one range and the filter, count and run using another | `69c5df5b` | branch | M720 | 0 |
+
+### Screener: pencarian kolom "mkt" tidak menemukan Market cap (ERRORS M720, bagian pencarian) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/E-04` | The same quantity is named 'market cap', 'Mkt cap' and 'market capitalisation' on different pages, and several Sector labels still say only 'weight' | `69c5df5b` | branch | M720 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 588 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 602 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 9 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 105 |
+| `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **981** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 65 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 9 |
+| **Total** | | **1001** |
 
-Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

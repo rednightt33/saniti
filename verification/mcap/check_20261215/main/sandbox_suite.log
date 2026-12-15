@@ -1,0 +1,89 @@
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+.....................................F.................................. [ 31%]
+.........................
+TEST_E_MEASUREMENTS {"input_files": 4, "input_rows": 1688000, "input_bytes": 13798788, "analysis_peak_rss_mb": 405.6, "analysis_cpu_seconds": 2.347, "peak_intermediate_bytes": 17883136, "duckdb_memory_limit_mb": 256, "validator_peak_rss_mb": 488.2, "validator_cpu_seconds": 5.63, "wall_seconds": 7.0, "values_checked": 844}
+............................................... [ 38%]
+........................................................................ [ 46%]
+........................................................................ [ 54%]
+........................................................................ [ 62%]
+........................................................................ [ 69%]
+........................................................................ [ 77%]
+.............................F.......................................... [ 85%]
+........................................................................ [ 93%]
+.................................................................        [100%]
+=================================== FAILURES ===================================
+________________ test_a_weekly_analysis_records_its_derivation _________________
+
+weekly = {'api': <starlette.testclient.TestClient object at 0x7f0ac57e66d0>, 'bundle_id': 'bundle_dbe895a0952a2a171dee5618', 'd...d_service.DataNeedService object at 0x7f0b141e6720>, 'governor': <conftest.FakeGovernor object at 0x7f0b14a24f50>, ...}
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7f0b158c23c0>
+
+    def test_a_weekly_analysis_records_its_derivation(weekly, caplog) -> None:
+        from app.data_need import data_contract_sha256
+    
+        assert weekly["need"]["requests"]["data_request_1_A"]["resample_semantics_version"] == 1
+        runtime = weekly["api"].get("/v1/runtime", headers=HEADERS).json()
+        assert runtime["derived_frequency"] == {"enabled": True, "version": 1}
+        with caplog.at_level(logging.INFO):
+            body = weekly["api"].post(f"/v1/sessions/{weekly['session_id']}/execute",
+                                      json={"request_id": "req_bundle_1", "code": CODE}, headers=HEADERS).json()
+        assert body["status"] == "OK", body
+        traces = [json.loads(r.getMessage()) for r in caplog.records if '"saniti_resample"' in r.getMessage()]
+>       assert len(traces) == 1 and traces[0]["target_frequency"] == "1W" and traces[0]["semantics_version"] == 1
+E       assert (0 == 1)
+E        +  where 0 = len([])
+
+tests/test_derived_frequency_session.py:60: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"event":"data_need_reviewed","request_id":"req_bundle_1","need_id":"need_9e129bbd880d0572386255d5","request_group_id":"data_request_1","revision":1,"status":"APPROVED","mode":"ANALYSIS","research":null,"issues":[],"warnings":["HISTORICAL_REFERENCE_USES_CURRENT_STATE"]}
+{"event":"bundle_built","request_id":"req_bundle_1","need_id":"need_9e129bbd880d0572386255d5","bundle_id":"bundle_dbe895a0952a2a171dee5618","status":"READY","coverage":"PASS","issues":[],"parts_reused":0,"rows":1203,"bytes":17083,"quality_flags":{"data_request_1_A":[],"data_request_1_B":[]},"replayed":false}
+{"event":"session_opened","request_id":"req_bundle_1","session_id":"sess_5c953b4f3b8b71debc51701c","bundle_id":"bundle_dbe895a0952a2a171dee5618","uid":20201,"cpu_budget":900,"bound_bundle":false,"conversation":false}
+----------------------------- Captured stdout call -----------------------------
+{"event":"session_execution","session_id":"sess_5c953b4f3b8b71debc51701c","execution_id":"exe_6fdae7890e19ba59810ed888","status":"OK","runtime_ms":96,"cpu_seconds":0.06,"outputs":1,"modules":[],"access":[{"call":"load","data_request_id":"data_request_1_A","range_id":null,"rows":1200},{"call":"load","data_request_id":"data_request_1_B","range_id":null,"rows":3},{"call":"resample","data_request_id":"data_request_1_A","range_id":null,"rows":243},{"call":"resampled_returns","data_request_id":"data_request_1_A","range_id":null,"rows":243}],"error_type":null,"error_message":null}
+{"event":"saniti_resample","request_id":"req_bundle_1","session_id":"sess_5c953b4f3b8b71debc51701c","execution_id":"exe_6fdae7890e19ba59810ed888","data_request_id":"data_request_1_A","source_frequency":"1D","target_frequency":"1W","input_rows":1200,"rows":243,"periods":81,"rules_sha256":"a33f55d74b007be24b4d66a08712d45f6f97761fe8871c9d6caa3aa508e23711","semantics_version":1,"incomplete_periods":1}
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/sessions/sess_5c953b4f3b8b71debc51701c/execute "HTTP/1.1 200 OK"
+--------------------------- Captured stdout teardown ---------------------------
+{"event":"session_closed","session_id":"sess_5c953b4f3b8b71debc51701c","reason":"SANDBOX_STOPPED"}
+_______________ test_a_crash_is_labelled_after_the_process_exits _______________
+
+session = {'api': <starlette.testclient.TestClient object at 0x7f0ae20191d0>, 'bundle_id': 'bundle_243534bd547cbde3d8d054e0', 'd...d_service.DataNeedService object at 0x7f0ae2706570>, 'governor': <conftest.FakeGovernor object at 0x7f0ae21896d0>, ...}
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7f0ae227fd90>
+
+    def test_a_crash_is_labelled_after_the_process_exits(session, caplog) -> None:  # noqa: F811
+        caplog.set_level(logging.INFO, logger="market_python_sandbox")
+        code = "import sys\nprint('boom', file=sys.__stderr__, flush=True)\nimport os\nos._exit(7)"
+        error = ended(run(session, code))
+        assert error["close_reason"] == "WORKER_CRASHED", error
+        ended_logs = [r.getMessage() for r in caplog.records if '"session_worker_ended"' in r.getMessage()]
+>       assert ended_logs and '"exit_code":7' in ended_logs[-1] and "boom" in ended_logs[-1]
+E       assert ([])
+
+tests/test_session_worker_state.py:77: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"event":"data_need_reviewed","request_id":"req_bundle_1","need_id":"need_8c4e111590015ec40d9c824d","request_group_id":"data_request_1","revision":1,"status":"APPROVED","mode":"ANALYSIS","research":null,"issues":[],"warnings":["HISTORICAL_REFERENCE_USES_CURRENT_STATE"]}
+{"event":"bundle_built","request_id":"req_bundle_1","need_id":"need_8c4e111590015ec40d9c824d","bundle_id":"bundle_243534bd547cbde3d8d054e0","status":"READY","coverage":"PASS","issues":[],"parts_reused":0,"rows":1203,"bytes":17083,"quality_flags":{"data_request_1_A":[],"data_request_1_B":[]},"replayed":false}
+{"event":"session_opened","request_id":"req_bundle_1","session_id":"sess_590304681040bdeeee9b35df","bundle_id":"bundle_243534bd547cbde3d8d054e0","uid":20201,"cpu_budget":900,"bound_bundle":false,"conversation":false}
+----------------------------- Captured stdout call -----------------------------
+{"event":"session_worker_ended","session_id":"sess_590304681040bdeeee9b35df","reason":"WORKER_CRASHED","exit_code":7,"worker_log_tail":"boom"}
+{"event":"session_closed","session_id":"sess_590304681040bdeeee9b35df","reason":"WORKER_CRASHED"}
+{"event":"session_execution","session_id":"sess_590304681040bdeeee9b35df","execution_id":"exe_073c665fd3b5cd79153f20ea","status":"SESSION_ENDED","reason":"WORKER_CRASHED","cause":null}
+=============================== warnings summary ===============================
+../../../../../var/tmp/sbxv/venv/lib/python3.13/site-packages/starlette/testclient.py:51
+  /var/tmp/sbxv/venv/lib/python3.13/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/test_supporting_data.py::test_a_bundle_dataset_comes_back_as_one_file_of_its_approved_ranges
+tests/test_supporting_data.py::test_an_xlsx_gets_a_sheet_for_each_input_its_rows_do_not_cover
+tests/test_supporting_data.py::test_an_xlsx_gets_a_sheet_for_each_input_its_rows_do_not_cover
+tests/test_supporting_data.py::test_an_xlsx_gets_a_sheet_for_each_input_its_rows_do_not_cover
+tests/test_supporting_data.py::test_an_xlsx_gets_a_sheet_for_each_input_its_rows_do_not_cover
+  /home/user/saniti/apps/market-python-sandbox/app/dataneed_service.py:1503: DeprecationWarning: fetch_arrow_table() is deprecated, use to_arrow_table() instead.
+    [[str(f) for f in files], *params]).fetch_arrow_table()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_derived_frequency_session.py::test_a_weekly_analysis_records_its_derivation
+FAILED tests/test_session_worker_state.py::test_a_crash_is_labelled_after_the_process_exits
+2 failed, 927 passed, 6 warnings in 572.39s (0:09:32)

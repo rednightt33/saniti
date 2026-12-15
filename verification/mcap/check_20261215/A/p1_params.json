@@ -1,0 +1,9 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [
+  ["constraints", null, "SELECT conname, convalidated, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'public.\"Price_Stock_Indonesia_IDX\"'::regclass AND contype='c' AND conname LIKE '%market_cap%' OR conrelid = 'public.\"Price_Stock_Indonesia_IDX\"'::regclass AND conname LIKE '%free_float%'"],
+  ["shares_constraints", null, "SELECT conname, convalidated, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'public.\"IDX_Shares_History\"'::regclass"],
+  ["trigger", null, "SELECT tgname, pg_get_triggerdef(oid) FROM pg_trigger WHERE tgrelid = 'public.\"Price_Stock_Indonesia_IDX\"'::regclass AND NOT tgisinternal"],
+  ["src_by_date_recent", null, "SELECT date, market_cap_source, count(*), count(free_float_pct) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE date >= DATE '2026-12-08' GROUP BY 1,2 ORDER BY 1,2"],
+  ["last_dates", null, "SELECT date, count(*) FILTER (WHERE is_final), count(*) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE date >= DATE '2026-12-01' GROUP BY 1 ORDER BY 1 DESC LIMIT 12"],
+  ["violations_in_recent", null, "SELECT count(*) FILTER (WHERE (market_cap IS NULL) <> (market_cap_source IS NULL)) AS cap_no_src, count(*) FILTER (WHERE market_cap <= 0) AS cap_nonpos, count(*) FILTER (WHERE (free_float_pct IS NULL) <> (free_float_source IS NULL)) AS ff_no_src, count(*) FILTER (WHERE free_float_pct <= 0 OR free_float_pct > 100) AS ff_range, count(*) FILTER (WHERE market_cap_source NOT IN ('TV_DAILY','TV_FQ_HISTORY','TV_FY_HISTORY')) AS bad_src FROM public.\"Price_Stock_Indonesia_IDX\" WHERE date >= DATE '2026-10-01'"]
+ ]}

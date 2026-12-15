@@ -1,0 +1,5 @@
+Re-run of E/screener_order.mjs at 1440x950 against a build of the working tree that already carried the uncommitted universe-ui.ts patch commented "EXEC-MCAP check D-03" (updateUniverseLight resets both bound fields to the applied range and clears their validity). Only the 1440 lines were kept.
+{"tag":"1440","label":"typed Min=100 (old Max 10)","min":"100","max":"10","minValid":false,"maxValid":true,"qf":"Market Cap Small","count":"6","pressed":["Small\n1-10T"]}
+{"tag":"1440","label":"then typed Max=300","min":"1","max":"300","minValid":true,"maxValid":true,"qf":"Market Cap 1-300T","count":"62","pressed":[]}
+{"tag":"1440","label":"typed Max=0.5 (below Min 100)","min":"100","max":"0.5","minValid":true,"maxValid":false,"qf":"Market Cap 100-300T","count":"27","pressed":[]}
+{"tag":"1440","label":"then Min=0.1","min":"0.1","max":"300","minValid":true,"maxValid":true,"qf":"Market Cap 0.1-300T","count":"62","pressed":[]}

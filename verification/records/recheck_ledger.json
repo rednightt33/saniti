@@ -22404,7 +22404,7 @@
    "execution": "EXEC-MCAP",
    "runs_on": "beta",
    "key": "feature/mcap-daily-and-history",
-   "status": "to_check",
+   "status": "checked",
    "from": "feature",
    "area": "Data harga: market cap dan free float (EXEC-MCAP)",
    "finding_id": "MCAP-M1-M3",
@@ -22422,17 +22422,25 @@
    "fix_note": "database/migrations/20261214_001_mcap_columns.sql, _002; apps/idx-price-cron/price_update.py (attach_market_values, daily_market_values, history_rows, write_shares_history, market_monitoring, store_market_step, MARKET_UPDATES); apps/telegram-monitor/telegram_monitor.py market_cap_line; verification/mcap/m3_history_job.py",
    "author_test": "test_price_mcap.py (14), test_price_mcap_db.py (6, local PostgreSQL 16), test_price_update.py, test_price_no_trade_db.py, telegram-monitor 59; migration DRYRUN e2cbf167 and APPLY dd78dad6 on dev with probes; M3 method on 7 stocks: median deviation 0.0 % from TradingView's quarter/year-end market cap",
    "recheck_action": "After the idx-price-cron deploy and the M3 write: read a daily run's market_step and Monitoring_Price_ALL row, compare 20 random stocks' market_cap with TradingView's quote and market_cap_basic_fq_h, run a recovery over a session that has a value, and an UPDATE of a market column on a scratch copy to see no Feature 01 queue row.",
-   "evidence": "EXEC.md EXEC-MCAP; verification/mcap/M0.md; DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M1"
+   "evidence": "EXEC.md EXEC-MCAP; verification/mcap/M0.md; DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M1; checked in check_20261215 (5 checkers Sonnet 5.5 high, 2026-12-15; journals verification/mcap/check_20261215/A-E.json, verdicts main/VERDICTS.md): findings rows check_20261215/*"
   },
   {
    "run": "",
    "open_row": "EXEC.md register MC9",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261215-mcap",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-15",
+     "evidence": "verification/mcap/check_20261215/A.json A-04: market-python-sandbox ran 2 of 60 test files; its remainder fixed as M726 (row agents_20261215-mcap/A-04)"
+    }
+   ],
    "tested_out_by": "none",
    "execution": "EXEC-MCAP",
    "runs_on": "beta",
    "key": "errors/M678",
-   "status": "waiting",
+   "status": "partly",
    "from": "fix",
    "area": "CI: tes layanan Python",
    "finding_id": "M678",
@@ -25063,7 +25071,7 @@
    "execution": "EXEC-MCAP",
    "runs_on": "beta",
    "key": "feature/mcap-m5-1-leaderboard-traded-value",
-   "status": "to_check",
+   "status": "checked",
    "from": "feature",
    "area": "Leaderboard: batas likuiditas (EXEC-MCAP M5-1)",
    "finding_id": "MCAP-M5-1",
@@ -25076,7 +25084,7 @@
    "fix_note": "database/migrations/20261214_003_stock_traded_value_20d.sql; apps/terminal-publisher/leaderboard.py SIZE_SQL, PROBE_SQL, STAMP_SQL",
    "author_test": "DRYRUN d5708309 and APPLY 8a7c8d7a on dev: 889 tickers, 0 differ from overview_stock_size; tests/test_leaderboard.py 24 passed incl. the guard test; LEADERBOARD_FORMULAS.md check passed",
    "recheck_action": "After the upload: compare leaderboard-day stocks.size with stock_traded_value_20d for 20 stocks; after M5-2 compare the Leaderboard's gate counts before and after.",
-   "evidence": "DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M5-1"
+   "evidence": "DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M5-1; checked in check_20261215 (5 checkers Sonnet 5.5 high, 2026-12-15; journals verification/mcap/check_20261215/A-E.json, verdicts main/VERDICTS.md): findings rows check_20261215/*"
   },
   {
    "run": "",
@@ -25086,7 +25094,7 @@
    "execution": "EXEC-MCAP",
    "runs_on": "beta",
    "key": "feature/mcap-m5-2-m5-3-overview-sector-market-cap",
-   "status": "to_check",
+   "status": "checked",
    "from": "feature",
    "area": "Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3)",
    "finding_id": "MCAP-M5-2-3",
@@ -25099,7 +25107,7 @@
    "fix_note": "database/migrations/20261214_004, 20261214_005; verification/sector_analysis/db/validate_feature_08.py; apps/terminal-publisher/sector.py (value_20d, day key); apps/edge-bff/sector/src/xv-ov.ts, xv.ts seg, model.ts, types.ts, words.ts",
    "author_test": "rehearsal bdeb1332 (004+005+refresh on 8 dates, rolled back): validator 0 differences; DRYRUN 40703f55 of 004's first version; publisher tests 27 (test_sector.py), page vitest 161, look windows.mjs 16 steps incl. XW-17",
    "recheck_action": "Re-run the validator on 10 random dates after the backfill; open the Overview and the Sector Market map on the beta, switch Tile size; compare 20 stocks' sizes with stock_market_cap.",
-   "evidence": "EXEC.md EXEC-MCAP M5; verification/mcap/m53_rehearsal.log"
+   "evidence": "EXEC.md EXEC-MCAP M5; verification/mcap/m53_rehearsal.log; checked in check_20261215 (5 checkers Sonnet 5.5 high, 2026-12-15; journals verification/mcap/check_20261215/A-E.json, verdicts main/VERDICTS.md): findings rows check_20261215/*"
   },
   {
    "run": "",
@@ -25109,7 +25117,7 @@
    "execution": "EXEC-MCAP",
    "runs_on": "beta",
    "key": "feature/mcap-m5-4-screener-market-cap",
-   "status": "to_check",
+   "status": "checked",
    "from": "feature",
    "area": "Screener: market cap (EXEC-MCAP M5-4)",
    "finding_id": "MCAP-M5-4",
@@ -25122,7 +25130,7 @@
    "fix_note": "apps/terminal-publisher/publisher.py (xsection_mcap, MCAP_*); apps/screener-worker/src/snapshot.ts (OPTIONAL_FILES, marketCaps, sid), refresh.ts (filesToRead, sameFiles), thread.ts, catalog.ts; apps/edge-bff/screener/src/core (contract, screen tie-break, screener-metrics cap, universe); page cap-filter.ts, universe-ui.ts, layout/filters.ts, extra-columns.ts, layout/columns.ts, results.ts, state.ts, csv.ts, preview.ts, texts.ts",
    "author_test": "page vitest tests/page + bundle 1,164 (after npm run build), full core and page 1,640 minus the bundle file that needs a build; screener-worker npm test 181 with 2 heap tests failing locally at HEAD too (CI green); worker availability/snapshot/shown/allow/onboarding_pointers green; publisher test_publisher 375 (10 old failures: bucket packages not installed locally); edge-bff test_decisions_small shown attributes; Chromium smoke tests/smoke/m54_market_cap.mjs ok (in CI Backtest page smoke)",
    "recheck_action": "Run the smoke m54_market_cap.mjs and the worker availability test; on the beta after the deploys compare 20 stocks' cap in GET /universe with stock_market_cap(E); set the Mid bucket and check the count against SQL; reload a saved screen with a cap filter; add the Market cap column and sort it; export the CSV; open the preview.",
-   "evidence": "EXEC.md EXEC-MCAP M5-4; apps/edge-bff/screener/tests/smoke/m54_market_cap.mjs; apps/screener-worker/tests/availability.test.ts"
+   "evidence": "EXEC.md EXEC-MCAP M5-4; apps/edge-bff/screener/tests/smoke/m54_market_cap.mjs; apps/screener-worker/tests/availability.test.ts; checked in check_20261215 (5 checkers Sonnet 5.5 high, 2026-12-15; journals verification/mcap/check_20261215/A-E.json, verdicts main/VERDICTS.md): findings rows check_20261215/*"
   },
   {
    "run": "",
@@ -25575,6 +25583,491 @@
    "author_test": "node --test scripts/screener/check_backtest_untouched.test.mjs: 11 pass (2 failed before on main: the fixed I61); npm run tripwire OK against origin/main 24198b88",
    "recheck_action": "In a scratch copy change a Screener core file: the tripwire fails naming --record-screener; record it; it passes; change it again: it fails; add an entry to version.ts SOURCES: the tripwire names it; run the indicator release steps of INDICATOR_BETA_TO_LIVE.md Part A in order.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M716"
+  },
+  {
+   "key": "agents_20261215-mcap/A-01",
+   "execution": "EXEC-MCAP",
+   "area": "Market cap: riwayat jumlah saham yang salah sesudah split/bonus (ERRORS M724)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "A-01",
+   "title": "A single wrong share-count period of 15-50 % (or exactly 50 %) is not rejected, so market cap halves for a quarter after a 2:1 split (ALDO, ASDM, SONA) or a bonus (SGER)",
+   "finding": "agents_20261215-mcap, agent A, A-01, major, VERIFIED: A single wrong share-count period of 15-50 % (or exactly 50 %) is not rejected, so market cap halves for a quarter after a 2:1 split (ALDO, ASDM, SONA) or a bonus (SGER). TradingView leaves the quarter right after some splits/bonuses on the pre-split share basis while its neighbours are re-based. The M3 job accepts such a period: period_checks compares our cap with TradingView's own market_cap_basic_fq_h, which was derived from the same wrong count, so it passes; share_spikes (m3_history_job.py:104-122) only flags a count that deviates MORE than 50 % (strict >) from both neighbours, so a ratio of 0.526 (SGER) or exactly 0.500 (ALDO, ASDM, SONA) is kept. The stored market cap then halves at the period end and stays halved for the quarter, with price continuous. This is the M677 mechanism (a wrong period that passes TradingView's own check) with a threshold gap.",
+   "errors": [
+    "M724"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "verification/mcap/m3_history_job.py share_spikes (runs of up to 4 ends, SPIKE_RULES, today's count) and the dry run's changed/emptied counts; test_m3_history_job.py; the stored history unchanged (MC18)",
+   "runs_on": "branch",
+   "author_test": "python3 -m pytest verification/mcap/test_m3_history_job.py: 9 pass; dry runs a01_dryrun.log (29 stocks) and a01_fulldry.log (862 stocks, 5,574 values would empty)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Rerun the agent's p12/p13 probes on the dry-run plan (not the stored data until MC18 is applied): ALDO 2024-09-30, ASDM, SONA, SGER 2022-06-30 empty, not halved; look for the same mechanism in FY rows and the newest period; a rights issue (a step) keeps its values.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/A.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M724",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/A-02",
+   "execution": "EXEC-MCAP",
+   "area": "Harga harian: satu nilai TradingView rusak menghentikan seluruh run harga (ERRORS M725)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "A-02",
+   "title": "attach_market_values is documented 'never raises' but raises on malformed quote values, and its call is outside any try, so one bad TradingView value aborts the whole daily price run",
+   "finding": "agents_20261215-mcap, agent A, A-02, major, VERIFIED: attach_market_values is documented 'never raises' but raises on malformed quote values, and its call is outside any try, so one bad TradingView value aborts the whole daily price run. Only fetch() is inside try (price_update.py:1062-1065). The per-stock loop (daily_market_values, history_rows) is not. Original check (6) says a failed quote never fails the price run. The call at price_update.py:1646 sits before bulk_upsert_prices and outside the try at line 1713, so an exception there propagates to main_with_session_audit (except BaseException, line 1769): no prices are written for any of the ~900 symbols, and the recovery run reads the same quote again.",
+   "errors": [
+    "M725"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "apps/idx-price-cron/price_update.py attach_market_values (each stock's parsing guarded: bad_value, bad_history); test_price_mcap.py",
+   "runs_on": "branch",
+   "author_test": "python3 -m pytest apps/idx-price-cron: 59 pass, 11 skipped; the new test fails 8 checks on the old code",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Rerun the agent's malformed quotes (1e30 shares, 1e300 float, 1e20 close time and period end, a scalar history, a non-mapping answer) through attach_market_values and the daily run path: no exception, the prices written, the other stocks keep their values; look for other parsing outside the guard in the run.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/A.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M725",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/A-03",
+   "execution": "EXEC-MCAP",
+   "area": "Market cap: pernyataan \"DOSS tanpa jumlah saham TradingView\" (ERRORS M722)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "A-03",
+   "title": "DOSS is not among the stocks without a market cap: it has a TV_DAILY market cap on 2026-12-14; only its history is missing. The records say it has no TradingView share count",
+   "finding": "agents_20261215-mcap, agent A, A-03, minor, VERIFIED: DOSS is not among the stocks without a market cap: it has a TV_DAILY market cap on 2026-12-14; only its history is missing. The records say it has no TradingView share count. EXEC.md:8364 and MC15 (EXEC.md:17210), DATABASE_CHANGELOG.md:25 and SECTOR_FORMULAS.md:108,176 state that DOSS has no TradingView share count, so no market cap and no weight, and that Consumer Electronics therefore shows no line (MC15 'A' was decided on that premise). On 2026-12-14 DOSS has market_cap 215,625,000,000 (TV_DAILY, 1,725,000,000 shares, shares_field total_shares_outstanding_calculated, close 125). TradingView now returns market_cap_calc 217,350,000,000 at close 126. What is missing is DOSS's FQ/FY history (IDX_Shares_History holds one DAILY row and no FQ/FY), so Consumer Electronics has no level before 2026-12-14, and Feature_08_Group_Daily has weight_sum 215.6bn, members 1, level NULL on 2026-12-14 (first point).",
+   "errors": [
+    "M722"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "SECTOR_FORMULAS.md section 3 and 6, EXEC.md EXEC-MCAP note, DATABASE_CHANGELOG correction, Feature_Catalog texts (migration 20261215_002)",
+   "runs_on": "branch",
+   "author_test": "migration 20261215_002 DRYRUN and APPLY read back (cat_apply.log); doc tests pass",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Grep the documents, EXEC.md and the catalog for statements that a stock has no TradingView share count; compare with Price_Stock_Indonesia_IDX market_cap_source TV_DAILY rows.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/A.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M722",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/A-04",
+   "execution": "EXEC-MCAP",
+   "area": "CI: suite market-python-sandbox tidak dijalankan (ERRORS M726)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "A-04",
+   "title": "The Python-folder guard counts market-python-sandbox as run although CI runs only 2 of its 60 test files (the generated_file-marked ones)",
+   "finding": "agents_20261215-mcap, agent A, A-04, major, VERIFIED: The Python-folder guard counts market-python-sandbox as run although CI runs only 2 of its 60 test files (the generated_file-marked ones). test_every_python_service_with_tests_is_run_by_a_workflow (apps/edge-bff/tests/test_cdb_ci_coverage.py:177-186) treats a folder as run when any workflow step with that working-directory contains the text 'pytest' (runs_pytest_in, line 173-174). For apps/market-python-sandbox the only such step is generated-files.yml:75-90, which runs `python -m pytest -m generated_file -q -rs`. The folder holds 60 tests/test_*.py files, 2 of which carry the generated_file mark; the other 58 (the sandbox that runs model-written Python) run in no workflow. The guard passes (6 passed locally), so M678's class (suites in no workflow) is reported closed while one remains.",
+   "errors": [
+    "M726"
+   ],
+   "fix_commits": [
+    "69c5df5b",
+    "32e2b775"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_cdb_ci_coverage.py (pytest_selections, python_test_files, a new test); .github/workflows/backend-tests.yml job market-python-sandbox; apps/market-python-sandbox/tests/conftest.py (the service log reaches caplog); open part MC23 (root-only tests in CI)",
+   "runs_on": "branch",
+   "author_test": "test_cdb_ci_coverage.py: 7 pass (the old guard passed with the gap; the new one named the 60 files before the job was added); the sandbox suite locally (sandbox_suite.log)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the guard on a copy where a folder is run only with -m or with a file list that leaves one out: it fails; read the first CI run of backend-tests.yml market-python-sandbox.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/A.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M726",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/B-01",
+   "execution": "EXEC-MCAP",
+   "area": "Dokumen Sector: sumber bobot masih \"nilai transaksi\" (ERRORS M722)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "B-01",
+   "title": "SECTOR_FORMULAS.md still says feature_08_weight is today the 20-session traded value (adv20_value) and equals the Overview tile",
+   "finding": "agents_20261215-mcap, agent B, B-01, minor, VERIFIED: SECTOR_FORMULAS.md still says feature_08_weight is today the 20-session traded value (adv20_value) and equals the Overview tile. The source-of-truth list at the top of SECTOR_FORMULAS.md says feature_08_weight 'Hari ini sama dengan ukuran kotak Overview: rata-rata nilai transaksi 20 sesi (adv20_value). Nanti bisa diganti market cap'. Since migration 20261214_005 the function returns stock_market_cap with basis market_cap, and the same document says so further down (the 'Sejak 15 Des 2026' and 'Sebelumnya' bullets, lines 96-104).",
+   "errors": [
+    "M722"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "SECTOR_FORMULAS.md sections 1, 3, 6, 7, 8.8, 9; verification/sector_analysis/CONTRACT.md",
+   "runs_on": "branch",
+   "author_test": "scripts/tests/test_sector_formulas_doc.py pass; the figures from docs_probe.log",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read SECTOR_FORMULAS.md and the contract for any statement of the weight basis or of a figure computed on traded value presented as current; recompute two examples.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/B.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M722",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/B-03",
+   "execution": "EXEC-MCAP",
+   "area": "Katalog Feature 08: teks weight_basis menyebut adv20_value (ERRORS M722)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "B-03",
+   "title": "Active weight_basis definition still names adv20_value although no stored row holds it",
+   "finding": "agents_20261215-mcap, agent B, B-03, nit, VERIFIED: Active weight_basis definition still names adv20_value although no stored row holds it. Active v2 weight_basis definition ends '... adv20_value (20-session average traded value) before.' but every row of Feature_08_Group_Daily has weight_basis market_cap or NULL (all 1,419 dates were recomputed), so no reader can meet adv20_value in this table. (weight_sum v2's misuse_warning also contains 'traded value', as a negation: acceptable.)",
+   "errors": [
+    "M722"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "database/migrations/20261215_002_feature_08_catalog_text.sql (applied on dev)",
+   "runs_on": "branch",
+   "author_test": "DRYRUN and APPLY with readback (cat_dryrun.log, cat_apply.log); audit_feature_catalog_semantics.py",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the active Feature_Catalog and Column_Catalog rows of Feature_08_Group_Daily for traded-value wording or premises the data no longer holds.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/B.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M722",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/C-01",
+   "execution": "EXEC-MCAP",
+   "area": "Publisher: stempel tidak mencakup fungsi yang dipanggil (stock_market_cap) (ERRORS M717)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "C-01",
+   "title": "Carried Overview/Sector day files and the 300 carried sector weights are not invalidated by a change of stock_market_cap or of the market_cap values",
+   "finding": "agents_20261215-mcap, agent C, C-01, minor, VERIFIED: Carried Overview/Sector day files and the 300 carried sector weights are not invalidated by a change of stock_market_cap or of the market_cap values. The publisher decides whether to rebuild a carried day file / carried weight by fingerprints that do not cover the market-cap source. (1) The weight/size function fingerprints (sector.py:122-123 WEIGHT_FN_SQL, overview.py:96 SIZE_FN_SQL and its use in STAMP_SQL overview.py:142) hash only the bodies of feature_08_weight and overview_stock_size. Since migrations 20261214_004/005 both are one-line wrappers (285 and 97 characters, both call stock_market_cap, log C/p6.log c5_weight_fn_fingerprint_inputs) so the real logic (the 20-session window, the 'newest row holding a market cap' rule) lives in stock_market_cap, whose body is in no fingerprint. (2) The content fingerprint of the newest 3 sessions, FP_PRICE_SQL (overview.py:109-111, used by both modules), hashes open/high/low/close/volume only, not market_cap; dates older than the window are never compared. By contrast the traded-value function IS fingerprinted (sector.py fp['traded_fn'] from TRADED_FN_SQL, in day_key), so the market-cap path was missed while its sibling was covered.",
+   "errors": [
+    "M717"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "apps/terminal-publisher/fnstamp.py; overview.py, sector.py, leaderboard.py, broker_pnl.py stamps; FP_PRICE_SQL market_cap; Dockerfile; tests test_fnstamp.py, the Dockerfile and schema tests; four formula documents",
+   "runs_on": "branch",
+   "author_test": "publisher tests 142 pass with a throwaway Postgres (test_fnstamp.py: a change two calls down changes the stamp); the stamps run on dev (c01_sql.log)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On a throwaway database change a function a stamp only calls (stock_market_cap's window): every stamp that depends on it changes; look for any other key in the publisher that names its inputs by hand (fingerprints, carry checks).",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/C.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M717",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/C-02",
+   "execution": "EXEC-MCAP",
+   "area": "Dokumen Sector dan kontrak: teks basis lama, kolom value_20d hilang (ERRORS M722)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "C-02",
+   "title": "SECTOR_FORMULAS.md still says in three places that the weights are traded value, contradicting its own section 3 (market cap since 15 Dec)",
+   "finding": "agents_20261215-mcap, agent C, C-02, minor, VERIFIED: SECTOR_FORMULAS.md still says in three places that the weights are traded value, contradicting its own section 3 (market cap since 15 Dec). Stale sentences after the M5-3 switch: lines 14-15 ('Hari ini sama dengan ukuran kotak Overview: rata-rata nilai transaksi 20 sesi (adv20_value). Nanti bisa diganti market cap'), line 135 ('Keranjang ini memakai bobot nilai transaksi' in the expand-window contribution paragraph, while the same paragraph of 8.8 and the real example use market cap) and line 181 ('baris industri adalah indeks EDGE di atas (nilai transaksi)'). Section 7's column table (lines 189-200) also gives `weight` the 25 Nov value 'Rp 1,10 T per hari' (adv20) and has no row for the new `value_20d` column that the day files now carry (only section 3 mentions it); the contracts verification/sector_analysis/CONTRACT.md lines 16, 39, 45, 67, 103 also still show adv20_value as the example/today's basis.",
+   "errors": [
+    "M722"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "SECTOR_FORMULAS.md section 7 table (weight, value_20d rows), 8.8, 6; CONTRACT.md",
+   "runs_on": "branch",
+   "author_test": "scripts/tests/test_sector_formulas_doc.py pass; BBCA 25 Nov from docs_probe.log",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Compare SECTOR_FORMULAS.md section 7 with a sector-day file and the contract with sector-meta and sector-stocks as published.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/C.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M722",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/C-03",
+   "execution": "EXEC-MCAP",
+   "area": "Dokumen Overview: saham tanpa transaksi tidak punya kotak (ERRORS M723)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "C-03",
+   "title": "The document says a stock that did not trade keeps its tile size, but the day file holds no row for it: 12 stocks with a market cap (Rp 209.6 T, MPRO Rp 113.6 T) have no tile on 2026-12-14",
+   "finding": "agents_20261215-mcap, agent C, C-03, nit, VERIFIED: The document says a stock that did not trade keeps its tile size, but the day file holds no row for it: 12 stocks with a market cap (Rp 209.6 T, MPRO Rp 113.6 T) have no tile on 2026-12-14. OVERVIEW_FORMULAS.md section 7 ('saham yang hari itu tidak bertransaksi tetap punya ukuran (market cap baris terakhirnya)') is true of overview_stock_size (820 rows on 2026-12-14) but not of overview-day-<date>: its rows come from Feature 01 of that date (overview.py DAY_SQL, STOCK_SET), 832 stocks, of which 808 have a size. The 12 sized stocks without a Feature 01 row that day (AKKU, AMFG, BTPN, FIRE, MORA, MPRO, NICK, SFAN, STTP, SURE, VOKS, WIDI; cap Rp 209.6 T together) are absent from the file, so the map draws 808 sized tiles, not 820 (the ledger row quotes 820 stocks). Same on 2026-12-11 (9 stocks, including DCII). Before M5-2 the same holds for traded value, so this is not new behaviour, only a document/expectation mismatch.",
+   "errors": [
+    "M723"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "OVERVIEW_FORMULAS.md section 7",
+   "runs_on": "branch",
+   "author_test": "scripts/tests/test_overview_formulas_doc.py pass",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Count the stocks of an overview-day file against overview_stock_size of that date and read OVERVIEW_FORMULAS.md section 7.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/C.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M723",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/D-01",
+   "execution": "EXEC-MCAP",
+   "area": "Screener worker: rebuild dengan sid sama membuat semua run 500 (ERRORS M718)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "D-01",
+   "title": "A publication whose mcap file differs but gives the same market caps is rebuilt as a new snapshot with the SAME sid; the old snapshot's retire then drops the new snapshot from the compute threads and every run answers 500",
+   "finding": "agents_20261215-mcap, agent D, D-01, major, VERIFIED: A publication whose mcap file differs but gives the same market caps is rebuilt as a new snapshot with the SAME sid; the old snapshot's retire then drops the new snapshot from the compute threads and every run answers 500. refresh.ts sameFiles() compares file sha256 (so a changed mcap file triggers a rebuild), but snapshot.ts builds the sid from the market_cap values only (capSha over [ticker, market_cap]; null when no stock has one). Two publications whose mcap files differ in sha but not in market_cap values (only free_float_pct or as_of changed, or the file goes from absent to all-null) therefore give the same sid. server.ts swap() schedules retire(old) after deadline_ms+1s when old.price_data === s.price_data; retire() calls pool.drop(old.sid) and results/counts.dropSnapshot(old.sid), which is also the new snapshot's sid.",
+   "errors": [
+    "M718"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "apps/screener-worker/src/snapshot.ts (sid with the files' sha256), thread.ts (fileShas), server.ts (swap, retire guard); tests availability.test.ts, snapshot.test.ts",
+   "runs_on": "branch",
+   "author_test": "screener-worker npm test: 181 of 183 pass (the 2 heap tests fail here at HEAD and at 37ef9a05 alike); D's repro scripts: a new sid, 200 after the retire",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Rerun D's repro (a publication that changes only the free float, then only the actions file): the worker keeps answering 200; look for any other cache keyed by the sid that a retire drops.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/D.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M718",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/D-02",
+   "execution": "EXEC-MCAP",
+   "area": "Screener worker: file opsional rusak menahan refresh (ERRORS M719)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "D-02",
+   "title": "An indexed but invalid optional mcap file fails the whole refresh: the Screener keeps the older snapshot (no new prices) until the publisher is fixed",
+   "finding": "agents_20261215-mcap, agent D, D-02, minor, VERIFIED: An indexed but invalid optional mcap file fails the whole refresh: the Screener keeps the older snapshot (no new prices) until the publisher is fixed. The mcap file is documented as 'optional, never required' (snapshot.ts OPTIONAL_FILES comment), but once the publication indexes it, a bad file (negative or non-numeric market_cap, duplicate ticker, missing column, a file over max_file_bytes) throws DATA_INTEGRITY in buildSnapshot/refresh and the entire refresh is abandoned, including the new price and actions files.",
+   "errors": [
+    "M719"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "apps/screener-worker/src/snapshot.ts (unusable), server.ts (usableFiles); tests",
+   "runs_on": "branch",
+   "author_test": "availability.test.ts D-02 test pass",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Publish an invalid mcap beside newer prices: the newer prices serve, cap REQUIRES_DATA; do the same for the other optional files.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/D.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M719",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/D-03",
+   "execution": "EXEC-MCAP",
+   "area": "Screener: kolom Min/Max berbeda dengan filter yang berlaku (ERRORS M720)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "D-03",
+   "title": "After a refused Min (Min above Max) the Min field keeps the refused number and its invalid mark while the filter applies the old Min; raising the Max later does not reconcile them",
+   "finding": "agents_20261215-mcap, agent D, D-03, minor, VERIFIED: After a refused Min (Min above Max) the Min field keeps the refused number and its invalid mark while the filter applies the old Min; raising the Max later does not reconcile them. onUniverseField refuses a Min above the Max with setCustomValidity + return, without resetting the field or the state. The field keeps '300', the filter keeps the old Min. When the user then raises the Max, the handler only clears the validity of the Max field; the Min field still shows 300 and stays invalid, while the heading, chip and count use the old Min.",
+   "errors": [
+    "M720"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "apps/edge-bff/screener/src/universe-ui.ts (the pair as typed, the fields follow the range applied); tests/smoke/m54_market_cap.mjs",
+   "runs_on": "branch",
+   "author_test": "npx vitest run tests/page: 1131 pass; tsc; the smoke passes and fails on the old code",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Type every order of Min and Max around a refused bound (D's and E's sequences and others) at 1440, 900 and 390: the fields, heading, chip, count and run agree.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/D.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M720",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/D-06",
+   "execution": "EXEC-MCAP",
+   "area": "Screener: pembulatan angka market cap (ERRORS M721)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "D-06",
+   "title": "Rounding in the chip and column: a Min of 0.0005T shows '> 0.00T'; 1.234-5.678T shows '1.23-5.68T'; 199.9999999T reads back as the Mega bucket; a cap of 999.6B shows '1,000B' and 9.996T '10.00T'",
+   "finding": "agents_20261215-mcap, agent D, D-06, nit, VERIFIED: Rounding in the chip and column: a Min of 0.0005T shows '> 0.00T'; 1.234-5.678T shows '1.23-5.68T'; 199.9999999T reads back as the Mega bucket; a cap of 999.6B shows '1,000B' and 9.996T '10.00T'. toT rounds to 6 decimals of T and capRangeText to at most 2 decimals, so the chip/bucket can differ from the applied bound; compact() rounds before choosing the unit.",
+   "errors": [
+    "M721"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "apps/edge-bff/screener/src/format.ts compact(); src/cap-filter.ts (toT, toB, tn); tests/page/market-cap.test.ts",
+   "runs_on": "branch",
+   "author_test": "npx vitest run tests/page: 1131 pass (values.test.ts expectations kept)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Write values at every unit boundary (999.5e6, 999.6e9, 9.995e12, 99.996e9) and bounds under 0.01T through the filter, column, preview and CSV.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/D.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M721",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/E-01",
+   "execution": "EXEC-MCAP",
+   "area": "Screener: urutan ketik Min/Max mengubah rentang (ERRORS M720)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "E-01",
+   "title": "Typing a Min above the old Max, then raising the Max, leaves the fields showing one range and the filter, count and run using another",
+   "finding": "agents_20261215-mcap, agent E, E-01, major, VERIFIED: Typing a Min above the old Max, then raising the Max, leaves the fields showing one range and the filter, count and run using another. The Market cap Min/Max fields check each bound against the STORED other bound, not against what the other field now says. If the user first types a Min that is above the current Max (a normal way to move a range up, for example Small 1-10T to 100-300T by typing Min first), the Min is refused ('The Min is above the Max.'), the filter keeps the old range, and the refused value stays typed in the field. When the user then raises the Max (300), the Max is accepted, but the Min field is never committed again. The Min field keeps showing 100 (and keeps a stale invalid flag even though 100 < 300), while the filter, the group title, the quick filter, the chip, the universe count and the run all use Min 1. The mirror case (Max typed below the old Min, then Min lowered) leaves Max showing 0.5 while the filter keeps Max 300.",
+   "errors": [
+    "M720"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "as D-03",
+   "runs_on": "branch",
+   "author_test": "as D-03",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "as D-03",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/E.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M720",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/E-04",
+   "execution": "EXEC-MCAP",
+   "area": "Screener: pencarian kolom \"mkt\" tidak menemukan Market cap (ERRORS M720, bagian pencarian)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "E-04",
+   "title": "The same quantity is named 'market cap', 'Mkt cap' and 'market capitalisation' on different pages, and several Sector labels still say only 'weight'",
+   "finding": "agents_20261215-mcap, agent E, E-04, nit, VERIFIED: The same quantity is named 'market cap', 'Mkt cap' and 'market capitalisation' on different pages, and several Sector labels still say only 'weight'. Screener: filter 'Market cap', picker 'Market cap', column header 'Mkt cap' (the picker's search for 'mkt' finds nothing, 'cap' and 'market' do). Overview: 'size: market cap' (overview/src/model.ts:35). Sector: the publisher's label 'market capitalisation' (apps/terminal-publisher/sector.py:78) in chart subtitles and tooltips, while the rail says 'Weight', the Rotation tab says 'size = weight', 'the 10 largest by weight' and the Pair windows 'size = weight' without naming market cap. The Sector reader has to know 'weight' now means market cap; the Overview and Screener use a different spelling than the Sector.",
+   "errors": [
+    "M720"
+   ],
+   "fix_commits": [
+    "69c5df5b"
+   ],
+   "fix_note": "apps/edge-bff/screener/src/extra-columns.ts LOCAL_COLUMNS short, localHeader; results.ts; layout/columns.ts; the smoke searches \"mkt\"",
+   "runs_on": "branch",
+   "author_test": "the smoke passes; tsc",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Search the column picker by every header the table shows; the wording across pages is MC22 (b), not part of this row.",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/E.json; main/VERDICTS.md; ERRORS_AND_SOLUTIONS.md M720",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/B-02",
+   "execution": "EXEC-MCAP",
+   "area": "Sector: garis Consumer Electronics muncul lagi sejak 15 Des (MC19)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "B-02",
+   "title": "Consumer Electronics gets a weight on 2026-12-14 (DOSS's first and only market cap), so the next refresh will draw an index level the MC15 A decision says it has not",
+   "finding": "agents_20261215-mcap, agent B, B-02, minor, SUSPECTED: Consumer Electronics gets a weight on 2026-12-14 (DOSS's first and only market cap), so the next refresh will draw an index level the MC15 A decision says it has not. MC15 A kept 'a stock without a market cap has no weight, Consumer Electronics shows no line' on the premise that DOSS has no market cap. Price_Stock_Indonesia_IDX holds DOSS's first market_cap on 2026-12-14 (215,625,000,000; none on any earlier date, 565 daily rows, 1 with a cap), written by the daily cron. Feature_08_Group_Daily row Consumer Electronics 2026-12-14 therefore has members>0 and weight_sum not null (index_level null only because ret_1d_w needs the previous date's weight). From the next refresh (2026-12-15) ret_1d_w and index_level are computed and chain from the placeholder level 100 of 2021-01-25 (a date with no member), so the page will show a one-point-then-growing line for the industry. The catalog v2 text says 'NULL for a group whose members never have a market cap (Consumer Electronics since 2025)' and the register says it 'shows no line'; both become untrue.",
+   "errors": [
+    "M722"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-MCAP register MC19",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/B.json; main/VERDICTS.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/D-04",
+   "execution": "EXEC-MCAP",
+   "area": "Live: halaman Screener live masih bilang market cap belum disetujui (MC21)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "D-04",
+   "title": "The live page offers Market cap in Metric filters and conditions (correct unit Rp B, works) but still states elsewhere that market cap has no data, and the stock preview gains a 'Market cap —' row",
+   "finding": "agents_20261215-mcap, agent D, D-04, minor, VERIFIED: The live page offers Market cap in Metric filters and conditions (correct unit Rp B, works) but still states elsewhere that market cap has no data, and the stock preview gains a 'Market cap —' row. MC16 accepted that Metric filters and conditions show Market cap on the live site. Not named in MC16: the old page also (1) keeps the quick filter 'Market Cap' and the More filters group disabled with T.noCap 'No data: market cap waits for its shares-outstanding data, which is planned but not yet approved' (now false), (2) always lists 'Market cap' under 'Not available yet' with that text (layout/filters.ts:139), (3) draws the preview's 'Fundamentals' section for every AVAILABLE fundamental with a '—' value and tooltip 'The preview does not carry this value yet' (preview.ts:195-196), so a stock preview shows 'Market cap —', (4) writes '# market cap, not available' into every CSV (csv.ts:39) and says in Method & sources that market cap has no data (preview.ts:268).",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-MCAP register MC21",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/D.json; main/VERDICTS.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/E-02",
+   "execution": "EXEC-MCAP",
+   "area": "Sector: baris terakhir daftar Pair matrix terpotong 4 px di 390 px (ERRORS M727)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "E-02",
+   "title": "At 390 px the pair list of the Pair matrix window shows its last row cut by 4 px (not whole rows); the same on the older basis, so not caused by EXEC-MCAP",
+   "finding": "agents_20261215-mcap, agent E, E-02, minor, VERIFIED: At 390 px the pair list of the Pair matrix window shows its last row cut by 4 px (not whole rows); the same on the older basis, so not caused by EXEC-MCAP. UI_TABLES_LAYOUT T2 says a list that scrolls shows only whole rows (last row bottom minus list bottom within +-0.5 px). At 390x844 the left list of the pmM window (.xv-lb) scrolls (clientHeight 330, scrollHeight 416), its rows are not grown (--rh empty), and the 10th row ends 4.00 px below the list bottom (row 30 px).",
+   "errors": [
+    "M727"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "PLAN.md SECTOR-WINDOWS-390",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/E.json; main/VERDICTS.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/E-03",
+   "execution": "EXEC-MCAP",
+   "area": "Sector/Screener: alasan pilihan nonaktif hanya di tooltip (MC22 a)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "E-03",
+   "title": "The reason a disabled 'Value traded' choice gives is only in a title tooltip: not reachable by keyboard or on a phone",
+   "finding": "agents_20261215-mcap, agent E, E-03, nit, VERIFIED: The reason a disabled 'Value traded' choice gives is only in a title tooltip: not reachable by keyboard or on a phone. On a day file without value_20d the choice is a disabled button whose reason ('Value traded is not in this publication yet: the next publisher run adds it') is only its title attribute. A disabled button takes no focus and a phone has no hover, so at 390 px and for keyboard users the choice looks greyed with no visible reason.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-MCAP register MC22",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/E.json; main/VERDICTS.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261215-mcap/E-05",
+   "execution": "EXEC-MCAP",
+   "area": "Screener: format angka market cap beda dengan halaman lain (MC22 c)",
+   "run": "agents_20261215-mcap",
+   "finding_id": "E-05",
+   "title": "The Screener writes a market cap as '4.60T', '63.6T', '317T', '5,131T' (three significant digits), the Sector and Overview as 'Rp 4.60T', 'Rp 317.00T' (shared rp(), two decimals at T)",
+   "finding": "agents_20261215-mcap, agent E, E-05, nit, VERIFIED: The Screener writes a market cap as '4.60T', '63.6T', '317T', '5,131T' (three significant digits), the Sector and Overview as 'Rp 4.60T', 'Rp 317.00T' (shared rp(), two decimals at T). The Mkt cap column and the preview use the Screener's own compact style (no Rp prefix in the column, decimals drop with size, thousands comma above 1,000T); shared/fmt.ts rp() writes 'Rp 111.70T' with two decimals. A user who reads the same stock on two pages sees two shapes of the same number. In the column the decimal points do not line up (4.60T over 63.6T over 317T).",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-MCAP register MC22",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "verification/mcap/check_20261215/E.json; main/VERDICTS.md",
+   "from": "fix"
   }
  ]
 }

@@ -8980,6 +8980,224 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M727 — Sector Pair matrix window at 390 px: the pair list's last visible row is cut by 4 px (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/E-02`; OPEN, not caused by EXEC-MCAP: the same on the traded-value basis; PLAN.md item)
+
+- **Symptom:** at 390x844 the left list of the Pair matrix window (`.xv-lb`, `pmM`) scrolls (client 330 px, scroll
+  416 px) and its 10th row ends 4.00 px below the list (rows 30 px): UI_TABLES_LAYOUT rule T2 (whole rows) fails. 1440 and
+  900 pass; `?basis=adv` gives the same cut.
+- **Root cause (suspected, from the measurement):** `apps/edge-bff/sector/src/xv.ts` `fitRows` grows the rows of the
+  window's table box (`.xv-tw`) but leaves `--rh` empty for the stacked list at 390; the look check
+  (`tests/look/windows.mjs` XW-2/3) measures T2 at 1440 only, so no check saw it. To confirm: run
+  `verification/mcap/check_20261215/E/sector_pmM_390.mjs` and read `--rh` of `.xv-lb`.
+- **General class:** a layout rule checked at one size only.
+- **Status:** OPEN; outside the EXEC-MCAP check's scope (the user's order: what EXEC-MCAP shipped), so not fixed in this
+  round. PLAN.md "Sector windows: whole rows at 390 px" holds it with its trigger.
+
+### M726 — The CI coverage guard counted `market-python-sandbox` as run while CI ran 2 of its 60 test files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-04`; fixed in `69c5df5b` on the branch, not deployed (CI only); tested by its author only)
+
+- **Symptom:** `apps/edge-bff/tests/test_cdb_ci_coverage.py::test_every_python_service_with_tests_is_run_by_a_workflow`
+  passed (M678's fix), but the only workflow step in `apps/market-python-sandbox` was `generated-files.yml`
+  `python -m pytest -m generated_file -q -rs`: 2 of the folder's 60 `tests/test_*.py` files. The sandbox that runs the
+  model's Python had 58 test files in no workflow.
+- **Root cause (verified in the code):** `runs_pytest_in` took a folder as run when any step in it contained the text
+  "pytest": a marker subset (`-m`), a name subset (`-k`) or a list of files counted as the whole suite. Its glob
+  `apps/*test_*.py` also matched non-tests (`app/backtest_validation.py`).
+- **General class:** a coverage guard satisfied by a mention of the runner, not by the files the runner selects (the
+  class of M678, one layer down).
+- **Fix:** the guard compares files, not text: `pytest_selections` reads each step's pytest command (its path arguments
+  relative to the step's directory, or the whole directory without any; less `--ignore`); a command with `-m`, `-k`,
+  `--deselect` or `--lf` selects nothing; a test file is a pytest default name (`test_*.py`, `*_test.py`). The test now
+  fails for every tracked test file no step selects (it named the 60 sandbox files, and no other). New test
+  `test_a_marker_subset_or_one_file_does_not_count_as_the_suite` (a marker run selects nothing, a one-file run that
+  file, a bare run the folder). `backend-tests.yml` gains the job `market-python-sandbox` (`pip install -r
+  requirements-dev.txt`, `python -m pytest -q`).
+- **The suite itself (run locally in a clean venv as root, `verification/mcap/check_20261215/main/sandbox_suite.log`):**
+  927 passed, 2 failed: `test_derived_frequency_session` and `test_session_worker_state` read a log event through
+  pytest's `caplog`, but the service's logger does not propagate (`app/main.py` `_configure_logging`), so they failed
+  whenever they ran. Both are marked root-only (`requires_root`), so they never ran on a non-root machine either. Fixed
+  in `32e2b775` (`tests/conftest.py`: an autouse fixture configures the logger first and lets it propagate during a
+  test).
+- **Open part:** 34 of the 60 files hold root-only isolation tests (`requires_root`: an analysis started as a slot
+  user); GitHub's runner is not root, so the new job skips them. Running them in CI (with `sudo`) or keeping them for a
+  root machine is asked (MC23).
+- **Status:** FIXED in `69c5df5b` and `32e2b775` on the branch (CI runs it on the next push); tested by its author only (RECHECK
+  row `agents_20261215-mcap/A-04`). The suite's result in CI is read on the first push and reported; a red file there is a new
+  entry, not a reason to drop the job.
+- **Lesson:** a guard that a suite runs checks what is selected, not that the runner's name appears.
+
+### M725 — One malformed TradingView value would stop the whole daily price run: `attach_market_values` guarded the fetch, not the parsing (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-02`; fixed in `69c5df5b` on the branch, not deployed (idx-price-cron deploys from `main`); tested by its author only)
+
+- **Symptom (reproduced, no production failure seen):** with the fetch stubbed, a share count of 1e30 or a float of
+  1e300 raised `decimal.InvalidOperation`, a close time or period end of ±1e20 `OverflowError`, a scalar where a list is
+  due `TypeError`. The call (`price_update.py` `market = attach_market_values(...)`) sits outside every try, before the
+  price upsert: no candle of the ~900 symbols would be written, and the recovery run would read the same quote.
+- **Root cause (verified in the code):** the "never raises" guard wrapped `fetch_quotes` only; `daily_market_values` and
+  `history_rows` trust the value ranges and the list shapes.
+- **General class:** a best-effort enrichment guarded at its I/O but not at its parsing, inside a job whose main write
+  must not depend on it.
+- **Fix:** each stock's parsing is guarded inside `attach_market_values`: a value the day's step cannot take leaves that
+  stock's market columns NULL (reason `bad_value`), a period history it cannot take is left out (reason `bad_history`,
+  the day's value kept); an answer that is not a mapping reads as no quote. The reasons and their tickers go to the
+  run's `market_step` log line as the others do. Test `test_a_value_the_parsing_cannot_take_leaves_that_stock_empty_and_never_raises`
+  (seven malformed quotes, each beside a good stock that keeps its value; 8 of its checks fail on the old code).
+- **Status:** FIXED in `69c5df5b` on the branch; deploys with the next `main` push (idx-price-cron, the user's confirmation);
+  tested by its author only (RECHECK row `agents_20261215-mcap/A-02`).
+- **Lesson:** "never raises" is a property of the whole function, tested with bad input, not of its first call.
+
+### M724 — Market cap history: a wrong share-count period of 10-50 % (and exactly 50 %) between agreeing neighbours was kept, so market cap halved for a quarter after a split or bonus (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-01`; the job fixed in `69c5df5b` on the branch; the stored history not rewritten yet (MC18); tested by its author only)
+
+- **Symptom:** ALDO (split ex 2024-07-08): market cap Rp 1,161 T on 2024-09-27, Rp 0,624 T on 2024-09-30 with the close
+  +7.4%, halved until 2024-12-30. ASDM 2023-12-28 → 2024-01-02 Rp 179 → 92 M, back to 189 M on 2024-04-01. SONA doubled on
+  2024-07-01. SGER (bonus 10:9 ex 2022-06-30) ×0.539 on the day with the close ×1.025.
+- **Root cause (verified):** TradingView leaves some quarters after a split or bonus on the old share basis while the
+  periods around are re-based. The M3 job's per-period check compares with TradingView's own period market cap, made
+  from the same wrong count, so it passes; `share_spikes` rejected a count only when it differed **more than 50 %** from
+  both neighbours, so 0.500 (ALDO, ASDM, SONA) and 0.526 (SGER) passed, and a run of two wrong periods (SGER) was never
+  looked at.
+- **General class:** a source's period value checked only against another value of the same source (M677's mechanism),
+  with a single fixed threshold for a spike.
+- **Fix (the job, `verification/mcap/m3_history_job.py`):** `share_spikes` rejects a run of up to 4 consecutive period
+  ends whose counts all differ, the same way, from both the count before the run and the count after it while those two
+  agree: more than 10 % when they agree within 5 %, more than 50 % when they agree within 10 % (the old rule, BNII).
+  Today's count (the daily quote) closes the series, so a wrong newest period is caught. A step (a rights issue), small
+  drift and a run longer than a year are kept. Its days stay NULL, as for M677 ("a wrong value is worse than none"). The
+  dry run now counts per stock the stored values a run would change and empty. Tests on other cases than the observed
+  (a 15 % dip, a two-period run with its year row, a five-period run kept, drift kept, a newest period with and without
+  today's count).
+- **Effect on the stored history (dry run `verification/mcap/check_20261215/main/a01_fulldry.log`, read only, 862 stocks):**
+  68 stocks would change; 5,574 values would be emptied (0.42 % of 1,321,274), most on HOPE 662, SLIS 365, JAST 307, REAL
+  302, ARGO 271, HATM 239 (2025-06 to 2026-03), SMGA 217; 294 other values differ from the stored ones for reasons not of
+  this rule (TradingView's bars of a few stocks moved since 2026-12-14, PRDL 110, XSPI 86, SMMA 73).
+- **Status:** the job FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK row `agents_20261215-mcap/A-01`). The
+  stored values are unchanged: rewriting them (the job for the 55 stocks with emptied values, then Feature 08 recomputed
+  and the publisher's files rebuilt) waits for the user (MC18, EXEC-MCAP register).
+- **Lesson:** a spike rule tuned on one example (BNII, ×0.06) misses the common case (a split, ×0.5); tune it on the
+  mechanism (a run that comes back), not on the size of the first example.
+
+### M723 — The Overview map draws 808 of the 820 stocks that have a size: a stock without a Feature 01 row that day has no tile, while OVERVIEW_FORMULAS.md said it keeps one (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-03`; the document fixed in `69c5df5b` on the branch; tested by its author only)
+
+- **Symptom:** OVERVIEW_FORMULAS.md section 7 said a stock that did not trade keeps its size. On 2026-12-14
+  `overview_stock_size` sizes 820 stocks; the day file holds 808 of them: AKKU, AMFG, BTPN, FIRE, MORA, MPRO, NICK, SFAN,
+  STTP, SURE, VOKS, WIDI (Rp 209.6 T together, MPRO Rp 113.6 T) have no Feature 01 row that day, so no tile.
+- **Root cause (verified):** the document described the SQL function; the day file is built from Feature 01 of the date
+  (`overview.py` `DAY_SQL`). Not new: the traded-value size had the same row set.
+- **General class:** a document that describes a function where the page reads a file built from another row set.
+- **Fix:** section 7 states that the map draws the stocks with a Feature 01 row that date, with the 2026-12-14 figures
+  (808 drawn, the 12 named). Whether a stock that did not trade should keep a tile is asked (MC20).
+- **Status:** document FIXED in `69c5df5b`; tested by its author only (RECHECK row `agents_20261215-mcap/C-03`).
+
+### M722 — Documents and catalog texts still named the traded-value weights, and the premise that DOSS has no TradingView share count was wrong (found 2026-12-15 by the EXEC-MCAP check round, findings `agents_20261215-mcap/B-01`, `B-03`, `C-02`, `A-03`; fixed in `69c5df5b` on the branch and migration `20261215_002` on dev; tested by its author only)
+
+- **Symptom:** SECTOR_FORMULAS.md said in its source list that `feature_08_weight` "today" is the 20-session traded value
+  (lines 13-15), wrote `raw_weight` in "Rp per day", the 8.8 basket and the official-index comparison "traded value", and
+  its file table had no `value_20d` row and a BBCA weight of "Rp 1,10 T per hari" (B-01, C-02). The Sector contract
+  (`verification/sector_analysis/CONTRACT.md`) showed `adv20_value` as the basis. The active catalog text of
+  `weight_basis` named `adv20_value` as the basis "before", though every date was recomputed (B-03). EXEC.md MC15, the
+  catalog and SECTOR_FORMULAS.md said DOSS has no TradingView share count and Consumer Electronics never a market cap: DOSS
+  has a daily market cap since 2026-12-14 (Rp 215.6 M; TradingView gives its daily count, not its quarter and year
+  history), and so do 29 other stocks for the first time (A-03, B-02).
+- **Root cause (verified):** M5-3 edited the sections it wrote (3, 8.8) and not the older prose that describes the same
+  basis elsewhere; the doc tests compare fingerprints and constants, not prose. The DOSS statement was read from the
+  history before the daily values began.
+- **General class:** prose that states a data fact once (the basis, a stock's coverage) and is not re-read when the fact
+  changes.
+- **Fix:** SECTOR_FORMULAS.md sections 1, 3, 6, 7, 8.8 and 9 name market cap (BBCA 25 Nov 2026: Rp 715,55 T of Financials
+  Rp 2.536,03 T = 28,216 %; `value_20d` Rp 1,10 T per day; the official-index comparison recomputed on market cap); the
+  contract's basis, meta and file examples; migration `20261215_002_feature_08_catalog_text.sql` (wording only: Column_Catalog
+  and Feature_Catalog v2 `weight_basis`, Feature_Catalog v2 `index_level`), applied on dev and read back. Consumer
+  Electronics: the line resumes with the refresh of 2026-12-15 under MC15 A's own rule; confirming that is asked (MC19).
+- **Status:** FIXED in `69c5df5b` and on dev (migration `20261215_002`); tested by its author only (RECHECK rows
+  `agents_20261215-mcap/B-01`, `B-03`, `C-02`, `A-03`).
+- **Lesson:** when a basis changes, grep every document and catalog row for the old name and its words, not only the
+  sections the change wrote.
+
+### M721 — Screener market cap: a filter bound under 0.01T read "0.00T" and the compact numbers kept the unit of the unrounded value ("1000B") (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-06`; fixed in `69c5df5b` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** a Min of 0.0005T showed "> 0.00T"; a value of Rp 999.6 B wrote "1000B" in the column; typed bounds
+  carried float noise (1.1 × 1000).
+- **Root cause (verified):** `cap-filter.ts` wrote a bound with at most two decimals, and `format.ts` `compact()` chose
+  the unit and decimals from the value before rounding.
+- **General class:** a number's unit or decimals chosen before the rounding that decides them.
+- **Fix:** `compact()` picks the unit and decimals from the rounded value (999.6e9 → "1.00T", 9.996e12 → "10.0T",
+  99.996e9 → "100B"); a bound is written with the fewest decimals that write it exactly (at most 9: 0.0005T, 0.25T);
+  the Rp T ↔ Rp B conversion rounds away float noise. Tests on other values than the observed.
+- **Status:** FIXED in `69c5df5b` on the branch; deploys with the next `main` push; tested by its author only (RECHECK row
+  `agents_20261215-mcap/D-06`).
+
+### M720 — Screener market cap: the Min and Max fields could disagree with the range applied (found 2026-12-15 by the EXEC-MCAP check round, findings `agents_20261215-mcap/D-03` and `E-01`; fixed in `69c5df5b` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** from Big (50-200T), a Min of 300 is refused (above the Max); a Max of 400 typed next applied 50-400T while
+  the Min field still read 300 and stayed invalid (D-03). From Small (1-10T), Min 100 then Max 300: the fields read 100
+  and 300, the filter, chip, count (62 of 94) and run used 1-300T; typing Max first gave 100-300T and 27 stocks (E-01).
+- **Root cause (verified):** `universe-ui.ts` checked each field against the stored other bound only, so a refused
+  bound was dropped, never re-read when the other field made the pair valid, and nothing redrew the fields from the
+  range applied.
+- **General class:** a pair of inputs validated one at a time against stored state instead of as the pair the user
+  typed.
+- **Fix:** the range is the pair as typed: each edit reads both fields; a pair with the Min above the Max is refused at
+  the field just edited, a valid pair applies both and clears the other field's refusal; the fields that are not being
+  typed in follow the range applied. The smoke (`tests/smoke/m54_market_cap.mjs`) checks both directions (a refused Min
+  applied by the Max typed next, 300-400T; a refused Max applied by the Min typed next, 0.1-0.5T); it fails on the old
+  code.
+- **Also (finding `agents_20261215-mcap/E-04`, its search part):** the column picker searched a column's name and a copy of it,
+  while the table header of a page-drawn column lived in another map ("Mkt cap"), so "mkt" found nothing. The header is
+  now the column's own `short` (`LOCAL_COLUMNS`), read by the header, the "Ranked by" line and the search; the smoke
+  searches "mkt". The wording across pages is asked (MC22 b).
+- **Status:** FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK rows `agents_20261215-mcap/D-03`, `E-01`,
+  `E-04`).
+
+### M719 — screener-worker: an invalid optional file (the market-cap file) stalled the refresh instead of being left out (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-02`; fixed in `69c5df5b` on the branch, not deployed (screener-worker deploys from `main`, beta and live); tested by its author only)
+
+- **Symptom:** a publication whose `mcap` file holds an invalid value (a negative market cap) failed the snapshot build,
+  so the worker kept serving the older publication; the newer prices did not reach the Screener.
+- **Root cause (verified):** `snapshot.ts` read the optional market caps with the same throw as a required file, unlike
+  the stock lists (an optional file that is left out when it cannot be used).
+- **General class:** an optional input validated as a required one.
+- **Fix:** a `DataError` of the market caps leaves the file out (`unusable`, with its reason in the refresh log), the
+  rows carry no market cap and the catalog's availability derives REQUIRES_DATA from the files actually read
+  (`usableFiles`). Test: an invalid `mcap` beside a newer publication serves the newer publication with cap unavailable.
+- **Status:** FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK row `agents_20261215-mcap/D-02`).
+
+### M718 — screener-worker: a rebuild with the same snapshot id retired the snapshot in use, so every Screener run answered 500 (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-01`; fixed in `69c5df5b` on the branch, not deployed: the worker of beta and live (`27ae037b`) still has it; tested by its author only)
+
+- **Symptom (reproduced):** a publication that changed only the free float (or any file outside the old snapshot id)
+  built a snapshot with the same `sid`; the swap retired the previous snapshot, whose `sid` was the one now in use, and
+  dropped its thread pool and caches: every `/v1/run` answered 500 until the next publication.
+- **Root cause (verified):** the `sid` hashed the price data, actions, reference and flow data, not every file read (the
+  market-cap file only through its caps), and `retire` dropped by `sid` without checking that the current snapshot
+  shares it.
+- **General class:** a cache identity that does not cover every input, and a release keyed by that identity.
+- **Fix:** the `sid` includes a hash of the sha256 of every file read (the index's own sha256, `fileShas`), so a new
+  file content is a new snapshot; `retire` refuses to drop a `sid` the current or previous snapshot still holds (a log
+  line `retire_shared_sid`), and the swap retires only the snapshot that left. Tests: a free-float-only change gives a
+  new `sid` and runs answer 200 after the retire; the same files give the same `sid`.
+- **Status:** FIXED in `69c5df5b` on the branch; the deployed worker keeps the defect until a `main` push (the user's
+  confirmation); tested by its author only (RECHECK row `agents_20261215-mcap/D-01`).
+- **Lesson:** an identity used to release resources covers every input of what it names.
+
+### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b` on the branch, not deployed (terminal-publisher is a CLI upload); tested by its author only)
+
+- **Symptom (latent, no wrong file today):** `overview_stock_size` and `feature_08_weight` became one-line wrappers of
+  `stock_market_cap` (migrations `20261214_004/005`); the Overview stamp and the Sector `weight_fn` hashed only the
+  wrappers' bodies, so an edit of `stock_market_cap` (its 20-session window, say) would leave carried day files and the
+  300 carried sector weights on the old values. `FP_PRICE_SQL` (the newest 3 sessions' content) did not read
+  `market_cap`. The same mechanism: Broker P&L's stamp listed eight `feature_09_*` functions by name, and the walk also
+  calls `feature_09_walk` and `feature_09_product`, which no list named (read on dev, `verification/mcap/check_20261215/main/c01_probe.log`);
+  the Leaderboard's `stock_traded_value_20d`.
+- **Root cause (verified):** each stamp named the functions it reads, not what they call.
+- **General class:** a change-detection key that names its inputs by hand instead of deriving them (as M442).
+- **Fix:** `apps/terminal-publisher/fnstamp.py` derives, in the database at run time, the closure of the named public
+  functions and every public function their bodies call (recursively) and hashes `signature:md5(body)` of all of them;
+  the Overview (size), Sector (weight, traded value), Leaderboard and Broker P&L stamps use it, and no module hashes a
+  body by itself any more (a test fails when one does). `FP_PRICE_SQL` reads `market_cap`. The Dockerfile copies
+  `fnstamp.py`, and its test now follows the publisher's imports through the page modules. Tests on a throwaway Postgres:
+  a change two calls down changes the stamp, an unrelated function or a name that only starts alike does not, recursion
+  ends, the publisher's `search_path` (pg_catalog) finds the same closure. The four formula documents name it.
+- **Status:** FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK row `agents_20261215-mcap/C-01`). The next
+  publisher upload (the user's confirmation) rebuilds every Overview, Sector, Leaderboard and Broker P&L file once (the
+  code and the stamps change; Broker P&L runs `refresh_feature_09`, 1-2 minutes).
+- **Lesson:** a key that says "this input changed" is derived from the input's own dependencies, never listed by hand.
+
 ### M716 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; fixed in `fd9e8f05` on the branch, not deployed (a local check: nothing deploys it); tested by its author only; MC17 A; numbered M715 until the merge of `main` `973d7efd` on 2026-12-15)
 
 - **Symptom:** `npm run tripwire` (apps/edge-bff/screener) failed after EXEC-MCAP M5-4 on the merged tree: "engine_version

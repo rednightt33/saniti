@@ -1,0 +1,51 @@
+{
+ "mode": "APPLY",
+ "migrations": [],
+ "probes": [
+  [
+   "doss",
+   null,
+   "SELECT date, close, volume, market_cap FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='DOSS' AND timeframe='Daily' AND is_final AND date >= DATE '2026-12-01' ORDER BY date"
+  ],
+  [
+   "doss_mc_first_last",
+   null,
+   "SELECT min(date), max(date), count(*) FILTER (WHERE market_cap IS NOT NULL), count(*), min(date) FILTER (WHERE market_cap IS NOT NULL) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker='DOSS' AND timeframe='Daily' AND is_final"
+  ],
+  [
+   "nocap_with_close_1214",
+   null,
+   "SELECT p.ticker, p.close, p.volume FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.date=DATE '2026-12-14' AND p.timeframe='Daily' AND p.is_final AND p.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock') AND NOT EXISTS (SELECT 1 FROM public.stock_market_cap(DATE '2026-12-14') c WHERE c.ticker=p.ticker) ORDER BY 3 DESC NULLS LAST LIMIT 20"
+  ],
+  [
+   "nocap_with_close_counts",
+   null,
+   "SELECT v.d, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM public.stock_market_cap(v.d) c WHERE c.ticker=p.ticker)), count(*) FROM (VALUES (DATE '2026-12-14'),(DATE '2025-05-14'),(DATE '2024-03-13'),(DATE '2022-05-09'),(DATE '2021-09-07')) v(d) JOIN public.\"Price_Stock_Indonesia_IDX\" p ON p.date=v.d AND p.timeframe='Daily' AND p.is_final AND p.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock') GROUP BY v.d ORDER BY v.d"
+  ],
+  [
+   "cap_no_close_1214_top",
+   null,
+   "SELECT c.ticker, c.market_cap, (SELECT max(date) FROM public.\"Price_Stock_Indonesia_IDX\" x WHERE x.ticker=c.ticker AND x.timeframe='Daily' AND x.is_final AND x.date <= DATE '2026-12-14') FROM public.stock_market_cap(DATE '2026-12-14') c WHERE c.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock') AND NOT EXISTS (SELECT 1 FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker=c.ticker AND p.date=DATE '2026-12-14' AND p.timeframe='Daily' AND p.is_final) ORDER BY 2 DESC LIMIT 8"
+  ],
+  [
+   "cap_no_close_1214_sum",
+   null,
+   "SELECT count(*), sum(c.market_cap) FROM public.stock_market_cap(DATE '2026-12-14') c WHERE c.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock') AND NOT EXISTS (SELECT 1 FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker=c.ticker AND p.date=DATE '2026-12-14' AND p.timeframe='Daily' AND p.is_final)"
+  ],
+  [
+   "dit_rows",
+   null,
+   "SELECT ticker, min(date) FILTER (WHERE market_cap IS NOT NULL), min(date), max(date) FROM public.\"Price_Stock_Indonesia_IDX\" WHERE ticker IN ('BACH','NAIK','TIRA') AND timeframe='Daily' AND is_final GROUP BY 1"
+  ],
+  [
+   "new_listing_nocap_recent",
+   null,
+   "SELECT p.ticker, min(p.date) AS first_date, min(p.date) FILTER (WHERE p.market_cap IS NOT NULL) AS first_cap FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock') AND p.timeframe='Daily' AND p.is_final AND p.date >= DATE '2024-01-01' GROUP BY 1 HAVING min(p.date) >= DATE '2024-06-01' AND (min(p.date) FILTER (WHERE p.market_cap IS NOT NULL) IS NULL OR min(p.date) FILTER (WHERE p.market_cap IS NOT NULL) > min(p.date) + 14) ORDER BY 2 LIMIT 25"
+  ],
+  [
+   "rel_catalog_mention",
+   null,
+   "SELECT count(*) FROM public.\"Feature_Relationship_Catalog\" r WHERE r::text ~* 'overview_stock_size|adv20_value'"
+  ]
+ ]
+}
