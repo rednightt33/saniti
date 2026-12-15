@@ -33,7 +33,16 @@
       "evidence": "ERRORS M257; report 6.8: factor 0 passes the degeneracy probe (finite, varying output) yet gives 1,128 direction flips in 2,115 bars on BBRI against 60 at factor 3"
     }
   ],
-  "cost_reviews": [],
+  "cost_reviews": [
+    {
+      "indicator": "I67",
+      "param": "k_length",
+      "from": "O(N·n)",
+      "to": "O(N)",
+      "reason": "smiOfBars takes the window's highest high and lowest low from two monotonic deques (apps/edge-bff/terminal/src/lab/index.ts windowHighLow): each bar enters and leaves each deque once, so the work per bar does not grow with k_length; no built-in hides a loop (plain pushes, pops and index moves). The values equal the K-bar loop on every bar (alpha_smi_mtf.test.ts).",
+      "reviewed": "2026-12-15, the user: \"Perbaiki 260, 261, 262, 259\" (UD259, option B: the SMI window as a monotonic deque, its class lowered with a reviewed reason; EXEC.md EXEC-ALPHA-SMI-MTF); kernel read by the author"
+    }
+  ],
   "indicators": {
     "I01": {
       "shape": "line",

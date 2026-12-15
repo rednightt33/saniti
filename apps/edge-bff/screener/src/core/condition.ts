@@ -90,7 +90,9 @@ export interface TickerInput {
   row: UniverseRow;
   ihsgCalendar: readonly string[];
   /** the caller's one series path for this ticker (metrics.ts series(ctx, tickerCalc(t), r)) */
-  series(r: ResolvedSeries): { tail: Tail; source: SeriesSource };
+  /** a series of the ticker; `windowStart`: where the data it reads starts when that is later than the ticker's own window
+      (a formula that reads an intraday frame cut to its newest bars, read on a daily screen: UD260 A) */
+  series(r: ResolvedSeries): { tail: Tail; source: SeriesSource; windowStart?: string };
   /** a population-level value (stage S1) by the bound condition's xsection key; null when the ticker has none */
   xsection(key: string): number | null;
   /** the snapshot's answer of metrics.ts missingInput for this ticker, when the caller has one (TickerBars.missing) */
@@ -152,11 +154,11 @@ const startOf = (r: ResolvedSeries, tail: Tail, input: TickerInput, extra: numbe
     last price bar when the broker data is behind the prices, and an event there scans within_max sessions back from it
     (QA unit B: "tail of FL32.buy on BBCA starts at bar 269, but bar 268 is needed" with the broker data one session
     behind). A series with values before its tail (a price indicator) is read at its last bar only. */
-function read(input: TickerInput, r: ResolvedSeries, reach: number): { view: BarView; tail: Tail; source: SeriesSource } {
-  const { tail, source } = input.series(r);
+function read(input: TickerInput, r: ResolvedSeries, reach: number): { view: BarView; tail: Tail; source: SeriesSource; windowStart?: string } {
+  const { tail, source, windowStart } = input.series(r);
   if (input.at - reach < tail.from && tail.firstValid >= 0 && tail.firstValid < tail.from)
     throw new RangeError(`condition: the tail of ${r.label} on ${input.ticker} starts at bar ${tail.from}, but bar ${input.at - reach} is needed (evaluate at the last bar)`);
-  return { view: viewOfTail(tail, missingInput(input, r.inputs, input.at) !== null), tail, source };
+  return { view: viewOfTail(tail, missingInput(input, r.inputs, input.at) !== null), tail, source, ...(windowStart !== undefined ? { windowStart } : {}) };
 }
 
 /** The bound side of a STATE / EVENT comparison (a side that is not a series: metrics.ts notSeriesRefusal). */
@@ -315,9 +317,9 @@ function bindValue(id: string, t: ValueTest, f: string, ctx: BindContext, catalo
     id, kind: 'value', test: testOf(r.ref), series: [r], xsection: null, universeAttr: null,
     summary: summaryOf([{ kind: 'series', r }], r.label, r.unit, catalog),
     evaluate: input => {
-      const { view, tail, source } = read(input, r, 0);
+      const { view, tail, source, windowStart } = read(input, r, 0);
       const e = evaluateValue(view, rule, input.at);
-      return { cell: cellOf(id, e, input, r.unit, [{ r, tail, extra: 0 }]), source };
+      return { cell: cellOf(id, e, input, r.unit, [{ r, tail, extra: 0, ws: windowStart }]), source };
     },
   };
 }
@@ -395,7 +397,7 @@ function bindCompare(id: string, kind: 'state' | 'event', lhs: Side, op: string,
       const e = kind === 'state'
         ? evaluateState(lv, op as 'gt' | 'lt', rv, input.at)
         : evaluateEvent(crossSignal(lv, op as 'crosses_above' | 'crosses_below', rv), within, ctx.withinMax, input.at, { lhs: lv, rhs: rv });
-      const read2 = sides.flatMap((s, k) => s.kind === 'value' ? [] : [{ r: s.r, tail: reads[k]!.tail, extra: kind === 'event' ? within : 0 }]);
+      const read2 = sides.flatMap((s, k) => s.kind === 'value' ? [] : [{ r: s.r, tail: reads[k]!.tail, extra: kind === 'event' ? within : 0, ws: reads[k]!.windowStart }]);
       // a bar field is the snapshot itself (never computed for a request), so only the other sides decide the source
       const source: SeriesSource = reads.every((x, k) => !x || x.source === 'precomputed' || (sides[k] as { r: ResolvedSeries }).r.kind === 'price') ? 'precomputed' : 'dynamic';
       return { cell: cellOf(id, e, input, unit, read2), source };
@@ -414,11 +416,11 @@ function bindPattern(id: string, kind: 'state' | 'event', p: PatternRef, within:
     id, kind, test, series: [r], xsection: null, universeAttr: null,
     summary: { metric: spec.id, params_resolved: params, is_default: canonicalJson(params) === canonicalJson(defaultsOf(spec)), unit: null },
     evaluate: input => {
-      const { view, tail, source } = read(input, r, kind === 'event' ? ctx.withinMax : 0);
+      const { view, tail, source, windowStart } = read(input, r, kind === 'event' ? ctx.withinMax : 0);
       const e = kind === 'state' ? evaluateStatePattern(view, input.at) : evaluateEvent(i => signalAt(view, i), within, ctx.withinMax, input.at);
       // an EVENT reads the signal on bars [at - within + 1, at], each over its own window (which already holds the bar
       // before that a cross reads), so the lookback extends by within - 1 bars, not by within as a cross's sides do
-      return { cell: cellOf(id, e, input, null, [{ r, tail, extra: kind === 'event' ? within - 1 : 0 }]), source };
+      return { cell: cellOf(id, e, input, null, [{ r, tail, extra: kind === 'event' ? within - 1 : 0, ws: windowStart }]), source };
     },
   };
 }
@@ -449,10 +451,10 @@ function bindRank(id: string, m: RankRef, t: ValueTest, f: string, ctx: BindCont
     id, kind: 'value', test: { kind: 'value', metric: norm, op: t.op, value: t.value, ...(two ? { value2: t.value2 } : {}) },
     series: [of], xsection: x, universeAttr: null, summary: base,
     evaluate: input => {
-      const v = input.xsection(x.key), { view, tail, source } = read(input, of, 0);
+      const v = input.xsection(x.key), { view, tail, source, windowStart } = read(input, of, 0);
       const e: Evaluation = typeof v === 'number' && Number.isFinite(v) ? { status: valuePasses(v, rule) ? 'pass' : 'fail', reason: null, value: v }
         : { status: 'na', reason: naReason(view, input.at) ?? 'NULL_AT_EVALUATION', value: null };
-      return { cell: cellOf(id, e, input, 'percentile', [{ r: of, tail, extra: 0 }]), source };
+      return { cell: cellOf(id, e, input, 'percentile', [{ r: of, tail, extra: 0, ws: windowStart }]), source };
     },
   };
 }
@@ -514,14 +516,14 @@ function bindWindow(id: string, t: WindowTest, f: string, ctx: BindContext): Raw
       // the tails are read once per ticker, not once per session (the series path keys every read)
       const memo = new Map<ResolvedSeries, ReturnType<TickerInput['series']>>();
       const at = input.at, moved: TickerInput = { ...input, series: r => { let x = memo.get(r); if (!x) { x = input.series(r); memo.set(r, x) } return x } };
-      let dynamic = false, inner1: CellRemark | null = null, lotsHit = false, windowHit = false;
+      let dynamic = false, inner1: CellRemark | null = null, lotsHit = false, windowHit = false, windowDate: string | undefined;
       const crossed = new Set<string>();
       const outcome = (i: number): SessionOutcome => {
         const r = inner.evaluateAt({ ...moved, at: i });
         if (r.source === 'dynamic') dynamic = true;
         // EXEC-MULTI-TIMEFRAME F3: a session whose value starts at the intraday window is not a distortion; it is kept
         // apart and named only when nothing else marks the window
-        if (r.cell.remark === 'WINDOW_START_IN_LOOKBACK') windowHit = true;
+        if (r.cell.remark === 'WINDOW_START_IN_LOOKBACK') { windowHit = true; windowDate ??= r.cell.remark_dates?.[0] }
         else if (r.cell.remark) { inner1 ??= r.cell.remark; if (r.cell.remark === 'FLOW_BASIS_IN_LOOKBACK') lotsHit = true; for (const d of r.cell.remark_dates ?? []) crossed.add(d) }
         return r.cell.status === 'na' ? { status: 'na', reason: r.cell.reason ?? 'NULL_AT_EVALUATION' } : { status: r.cell.status === 'pass' ? 'pass' : 'fail' };
       };
@@ -537,9 +539,12 @@ function bindWindow(id: string, t: WindowTest, f: string, ctx: BindContext): Raw
         if (hit.length) { lotsHit = true; for (const d of hit) crossed.add(d) }
       }
       const remark: CellRemark | null = lotsHit ? 'FLOW_BASIS_IN_LOOKBACK' : crossed.size || inner1 ? 'PRICE_BREAK_IN_LOOKBACK' : null;
-      // the window's own sessions reaching before the intraday window's first bar count as reading past it too
-      if (!remark && input.windowStart !== undefined && (windowHit || at - L + 1 < 0))
-        return { cell: toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: 'sessions', remark: 'WINDOW_START_IN_LOOKBACK', remarkDates: [input.windowStart] }), source: dynamic ? 'dynamic' : 'precomputed' };
+      // the window's own sessions reaching before the intraday window's first bar count as reading past it too; a session
+      // whose series reads a cut frame of its own (UD260 A: a daily input reading an intraday frame) names that start
+      if (!remark && (windowHit || (input.windowStart !== undefined && at - L + 1 < 0))) {
+        const start = windowDate ?? input.windowStart;
+        return { cell: toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: 'sessions', remark: 'WINDOW_START_IN_LOOKBACK', remarkDates: start === undefined ? [] : [start] }), source: dynamic ? 'dynamic' : 'precomputed' };
+      }
       return { cell: toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: 'sessions', remark, remarkDates: [...crossed].sort() }), source: dynamic ? 'dynamic' : 'precomputed' };
     },
   };
@@ -548,7 +553,8 @@ function bindWindow(id: string, t: WindowTest, f: string, ctx: BindContext): Raw
 /* ---- helpers ------------------------------------------------------------------------------------------------------- */
 
 /** One series a cell read at input.at, with the sessions its test reads beyond the series' own (an EVENT's within). */
-interface ReadSide { r: ResolvedSeries; tail: Tail; extra: number }
+/** `ws`: the start of the data the series reads when its own (TickerInput.series windowStart, UD260 A) */
+interface ReadSide { r: ResolvedSeries; tail: Tail; extra: number; ws?: string }
 /** The ticker's first candle with broker data in the loaded window (the bar of FLOW_PRESENCE's first value; at when it
     has none, so nothing before it is read). */
 const flowFirst = (input: TickerInput): number => { const f = input.series(FLOW_PRESENCE).tail.firstValid; return f < 0 ? input.at : f };
@@ -568,6 +574,19 @@ function seriesReads(series: readonly ResolvedSeries[]): { price: boolean; lots:
     price: series.some(r => !readsFlow(r) || reads(r).some(x => x !== 'lots') || (r.flowPriceSides?.length ?? 0) > 0),
     lots: series.some(r => readsFlow(r) && reads(r).includes('lots')),
   };
+}
+/** a window start as a key of the input's calendar: a daily input reads an intraday key's session */
+const onInputCalendar = (input: TickerInput, key: string): string => (input.dates[0]?.length ?? 0) <= 10 ? key.slice(0, 10) : key;
+/** the later of the ticker's window start and the series' own (undefined: neither cut) */
+function laterStart(input: TickerInput, ws: string | undefined): string | undefined {
+  const a = input.windowStart, b = ws === undefined ? undefined : onInputCalendar(input, ws);
+  return a === undefined ? b : b === undefined ? a : a > b ? a : b;
+}
+/** the first bar of the input at or after a window start (0 for the input's own window) */
+function firstBarFrom(input: TickerInput, start: string): number {
+  let lo = 0, hi = input.dates.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (input.dates[m] < start) lo = m + 1; else hi = m }
+  return lo;
 }
 /** The cell of an evaluation with its remark (EXEC-PRICE-DISTORTION; contract.ts CELL_REMARKS, evaluate.ts
     cellRemarkOf): a series that is not flow crosses a PRICE_BREAK date of the row over its lookback (startOf); a flow
@@ -591,8 +610,16 @@ function cellOf(id: string, e: Evaluation, input: TickerInput, unit: string | nu
   // EXEC-MULTI-TIMEFRAME F3 (UD176 A): on an intraday window (input.windowStart), a value that reads the whole history
   // (a lookback start null: cumulative, calendar, a recursive output without a fitting effective window) or bars before
   // the window's first one (a start below 0: an event's search, a long window) starts at the window: marked, lowest
-  if (!mark.remark && input.windowStart !== undefined && sides.some(({ r, tail, extra }) => { if (readsFlow(r)) return false; const s0 = startOf(r, tail, input, extra); return s0 === null || s0 < 0 }))
-    mark = { remark: 'WINDOW_START_IN_LOOKBACK', dates: [input.windowStart] };
+  // UD260 A (the user 2026-12-15): a series whose data starts later than the ticker's window (a formula reading an
+  // intraday frame cut to its newest bars, on a daily screen) is marked the same way from where its data starts: the
+  // later of the two starts, as a bar of this input (a daily input reads the frame's first session)
+  if (!mark.remark) for (const { r, tail, extra, ws } of sides) {
+    if (readsFlow(r)) continue;
+    const start = laterStart(input, ws);
+    if (start === undefined) continue;
+    const s0 = startOf(r, tail, input, extra);
+    if (s0 === null || s0 < firstBarFrom(input, start)) { mark = { remark: 'WINDOW_START_IN_LOOKBACK', dates: [onInputCalendar(input, start)] }; break }
+  }
   return toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: unit as string | null, remark: mark.remark, remarkDates: mark.dates });
 }
 const defaultsOf = (m: MetricDefinition): ParamMap => Object.fromEntries(m.params.map(p => [p.key, p.default]));

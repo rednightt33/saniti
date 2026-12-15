@@ -28,7 +28,7 @@
    of the public build). */
 
 /* ==== EXEC-ALPHA-INDICATORS (the user 2026-12-06; INDICATOR_BETA_TO_LIVE.md Part A): lab since 2026-12-06 ==== */
-import { DEFAULTS, DRAWINGS, F, SRC, def, ema, rma, sma, srcOf, stdev, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
+import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, pineNe, rma, sma, srcOf, stdev, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
 import { above, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
 import { frameIndex, mtfOf } from '../calc/mtf';
 
@@ -268,16 +268,11 @@ const xDn = (a: Series, b: Series | number, t: number) => {
   return t > 0 && a0 !== null && a1 !== null && b0 !== null && b1 !== null && a0 < b0 && a1 >= b1;
 };
 const bit = (on: boolean) => on ? 1 : 0;
-/** TradingView compares two floats as equal when they differ by less than about 1e-10 (probed on IDX:BBCA, 2026-12-15:
-    `1e-9 != 0` true, `1e-10 != 0` and `1e-30 != 0` false, `1.0 < 1.0 + 5e-11` false, `1000 == 1000 + 5e-11` true). A
-    port compares as the Pine does where a compared value decays toward 0: a range or an ATR on a flat or suspended
-    stock (ERRORS M722, check round rc1215 A2-01, A2-02: with exact comparisons SMI read about -99 and the ATR Score 99
-    for years where the Pine reads 0). */
-export const PINE_EPS = 1e-10;
-/** Pine's a != b */
-export const pineNe = (a: number, b: number) => Math.abs(a - b) > PINE_EPS;
-/** Pine's a < b */
-export const pineLt = (a: number, b: number) => b - a > PINE_EPS;
+/* TradingView compares two floats as equal when they differ by less than about 1e-10 (calc/indicators.ts PINE_EPS; probed
+   on IDX:BBCA, 2026-12-15). A port compares as the Pine does where a compared value decays toward 0: a range or an ATR
+   on a flat or suspended stock (ERRORS M722, check round rc1215 A2-01, A2-02: with exact comparisons SMI read about -99
+   and the ATR Score 99 for years where the Pine reads 0). The helpers live in calc (UD261: the released ports use them). */
+export { PINE_EPS, pineNe, pineLt } from '../calc/indicators';
 /** a whole-number parameter that def does not floor (its key is no length key): floored, or null below `min` */
 const whole = (v: unknown, min: number): number | null => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= min ? n : null };
 
@@ -565,14 +560,35 @@ const SMI_MTF_OUTS = ['smi1', 'smi1_ema', 'smi2', 'smi2_ema', 'smi3', 'smi3_ema'
   'smi1_ob', 'smi1_os', 'smi1_out', 'smi2_ob', 'smi2_os', 'smi2_out', 'smi3_ob', 'smi3_os', 'smi3_out',
   'both_ob', 'both_os', 'both_out', 'all_ob', 'all_os', 'all_out',
   'x12_ob', 'x12_ob_up', 'x12_ob_down', 'x12_os', 'x12_os_up', 'x12_os_down'];
+/** The highest high and lowest low of the last K bars, none when one of them lacks its high or low: two monotonic deques
+    (each bar enters and leaves each once), so the work per bar does not grow with K. The user's UD259 B (2026-12-15:
+    "Perbaiki ... 259"): the K-bar loop per bar it replaced, on frames of several bars a day, was most of the Screener
+    generator's time in CI (ERRORS M714); the values are the loop's exactly (a maximum and a minimum;
+    alpha_smi_mtf.test.ts compares them on every bar), and k_length's cost class is O(N) with its reviewed reason
+    (screener-overlay.json cost_reviews). */
+export function windowHighLow(H: ArrayLike<number>, L: ArrayLike<number>, K: number): { hh: Series; ll: Series } {
+  const n = H.length, hh: Series = new Array<Num>(n).fill(null), ll: Series = new Array<Num>(n).fill(null);
+  const hi: number[] = [], lo: number[] = [];
+  let hs = 0, ls = 0, bad = -1;
+  for (let i = 0; i < n; i++) {
+    const a = H[i], b = L[i];
+    if (!Number.isFinite(a) || !Number.isFinite(b)) bad = i;
+    else {
+      while (hi.length > hs && (H[hi[hi.length - 1]] as number) <= a) hi.pop();
+      hi.push(i);
+      while (lo.length > ls && (L[lo[lo.length - 1]] as number) >= b) lo.pop();
+      lo.push(i);
+    }
+    const from = i - K + 1;
+    while (hs < hi.length && hi[hs] < from) hs++;
+    while (ls < lo.length && lo[ls] < from) ls++;
+    if (from >= 0 && bad < from && hs < hi.length) { hh[i] = H[hi[hs]] as number; ll[i] = L[lo[ls]] as number }
+  }
+  return { hh, ll };
+}
 /** SMI and its EMA on one timeframe's bars (the Pine's smiFunc) */
 export function smiOfBars(H: ArrayLike<number>, L: ArrayLike<number>, C: ArrayLike<number>, K: number, D: number, E: number): { smi: Series; sig: Series } {
-  const n = C.length, hh: Series = new Array<Num>(n).fill(null), ll: Series = new Array<Num>(n).fill(null);
-  for (let i = K - 1; i < n; i++) {
-    let h = -Infinity, l = Infinity, ok = true;
-    for (let j = i - K + 1; j <= i; j++) { const a = H[j], b = L[j]; if (!Number.isFinite(a) || !Number.isFinite(b)) { ok = false; break } if (a > h) h = a; if (b < l) l = b }
-    if (ok) { hh[i] = h; ll[i] = l }
-  }
+  const n = C.length, { hh, ll } = windowHighLow(H, L, K);
   const rel = hh.map((h, i) => h === null || !Number.isFinite(C[i]) ? null : C[i] - (h + (ll[i] as number)) / 2);
   const rng = hh.map((h, i) => h === null ? null : h - (ll[i] as number));
   /* a bar without its high, low or close has no SMI (the Pine's 0 before its denominator exists is for a bar with prices:

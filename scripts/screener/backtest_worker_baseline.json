@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
-  "base_commit": "42c6034ca17ad8e8cbc64c51faa5ec65a6245029",
-  "recorded_on": "8ca2a786a319f9a0aa1a57bb412ad0cfd99b9b1e",
-  "recorded_at": "2026-12-14",
-  "engine_version": "dd73122655a9c69e",
-  "base_engine_version": "c64d07733754a454",
-  "registry_version": "78e76eacafad4266",
-  "worker_tree": "b9976180a45c8c43fd9a753df571c9da44a4fe4952d0e1f8c23810dd7f6e3c6b",
+  "base_commit": "24198b88e18f9abc5db9e665f22e71f76d86888a",
+  "recorded_on": "8fc2f2d37a7b4631de65d82b798ade32ef896333",
+  "recorded_at": "2026-12-15",
+  "engine_version": "6722672a717ed7e4",
+  "base_engine_version": "fbc5c4564a3b5393",
+  "registry_version": "3e278a484015d45c",
+  "worker_tree": "e7a1832a5ae80cd822bce56c9e09e6d8eed6dd0a2e60b245cfc9dfdc0a4aca79",
   "worker_files": 72,
   "exec": {
     "section": "EXEC-ALPHA-SMI-MTF",
-    "decision": "\"mulai kerjakan UD235 di branch\", \"249 A / 250 A / 251 A / 252 B once semua done / Boleh push\" and \"lanjut F3\" (2026-12-14, EXEC-ALPHA-SMI-MTF F2-F3)"
+    "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15, UD261)"
   },
-  "note": "F2 worker and F3 tests (gate stand-in frames from day 200, conditions stand-in frames, I67 daily-run tests); recorded on the merge of main 42c6034c"
+  "note": "tests/conditions-golden.json: the 46 Stochastic (I14) and Stochastic RSI (I15) digests that UD261 changes (a flat window read exactly, ERRORS M729), recorded again; the header of conditions-unchanged.test.ts says so"
 }

@@ -717,9 +717,23 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
      (ERRORS M717, rc1215 A3-01: the lookup key alone held them, the entry was stored without them) */
   const mtfVersions = (dv: DataVersions, r: ResolvedSeries): DataVersions => ({ ...dv, price_data: `${dv.price_data}|${tfsOf(r).map(tf =>
     `${tf}:${tf === DAILY ? snap.dv.price_data : frames?.get(tf)?.dv.price_data ?? '-'}`).join(',')}` });
+  /* where the intraday data such a series reads starts for one stock: the latest window start of the frames it reads
+     (each holds a stock's newest window_bars, UD176 A), so a test whose window reaches before it carries the window
+     remark (condition.ts cellOf; UD260 A, the user 2026-12-15: a daily screen reading 5m through I67 counted only what
+     the frame holds, without a remark) */
+  const mtfWindowStart = (r: ResolvedSeries, ticker: string): string | undefined => {
+    let ws: string | undefined;
+    for (const tf of tfsOf(r)) {
+      if (tf === DAILY) continue;
+      const w = frames?.get(tf)?.windowStart(ticker);
+      if (w !== undefined && (ws === undefined || w > ws)) ws = w;
+    }
+    return ws;
+  };
   const mtfSeries = (ctx: SeriesContext, dv: DataVersions, r: ResolvedSeries, t: TickerBars, lru: string, base: string) => {
     const versions = mtfVersions(dv, r);
-    return seriesOn({ ...ctx, versions }, seriesKey(versions, r), r, t, lru, base);
+    const out = seriesOn({ ...ctx, versions }, seriesKey(versions, r), r, t, lru, base), ws = mtfWindowStart(r, t.ticker);
+    return ws === undefined ? out : { ...out, windowStart: ws };
   };
   /* the session ends are the latest close of a session over the market's bars of the base timeframe (IHSG's frame)
      and the stock's own, as the Backtest's (engine.ts frameSet with the run's IHSG; timekey.ts sessionEnds): a stock

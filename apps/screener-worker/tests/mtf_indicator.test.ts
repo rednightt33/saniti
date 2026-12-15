@@ -117,3 +117,26 @@ test('a stock without its last hourly bars reads the 4h bar the Backtest reads: 
   assert.ok(Math.abs(backtest - stockOnly) > 1e-6, `the case shows the rule: ${backtest} vs ${stockOnly}`);
   assert.ok(Math.abs(got - backtest) < 1e-8, `the worker reads ${got}, the Backtest ${backtest} (the stock's calendar alone: ${stockOnly})`);
 });
+
+test('a daily test whose indicator reads an intraday frame cut by its window carries the window remark (UD260 A)', async () => {
+  // the 1h frame cut to its newest 200 bars (40 sessions of 5): every stock's window starts at its first hourly bar
+  const h4 = intradayDoc(u.prices, '4h', { sessions: 40, per: 2, minutes: 240, barsPerYear: 500 });
+  const cut = await worker({ finished_at: '2026-10-27T13:10:23Z', ...u, actions: [], intraday: { '1h': intradayDoc(u.prices, '1h', { sessions: 40, per: 5, windowBars: 200 }), '4h': h4 } });
+  const whole = await worker({ finished_at: '2026-10-27T13:11:23Z', ...u, actions: [], intraday: { '1h': intradayDoc(u.prices, '1h', { sessions: 40, per: 5 }), '4h': h4 } });
+  const h1 = intradayDoc(u.prices, '1h', { sessions: 40, per: 5 }), start = new Date((h1.ts[h1.t.indexOf('T000')] + 7 * 3600) * 1000).toISOString().slice(0, 10);
+  const run = async (w: { port: number }, params: Record<string, unknown>, length: number | null, seq: number) => {
+    const inner = smi(params), test = length === null ? inner : { kind: 'window', mode: 'ever', length, test: inner };
+    const r = await call(w.port, 'POST', '/v1/run', body({ universe: { ...U, tickers: ['T000'] }, conditions: [{ id: 'a', enabled: true, test }], logic: 'all' }, seq), auth(OWNER_A));
+    assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 300));
+    const c = r.body.rows[0]?.cells[0];
+    return { remark: c?.remark ?? null, dates: c?.remark_dates ?? [] };
+  };
+  const hourly = { tf1: '1h', tf2: 'daily', tf3: 'daily' }, daily = { tf1: 'daily', tf2: 'daily', tf3: 'daily' };
+  const marked = { remark: 'WINDOW_START_IN_LOOKBACK', dates: [start] }, clean = { remark: null, dates: [] };
+  assert.deepEqual(await run(cut, hourly, 60, 30), marked, 'a window of 60 sessions over a frame of 40');
+  // SMI reads its whole history (registry: recursive, no effective window), so its value on a cut frame is marked as on
+  // an intraday screen (UD176 A)
+  assert.deepEqual(await run(cut, hourly, null, 31), marked, 'one value on the cut frame');
+  assert.deepEqual(await run(cut, daily, 60, 32), clean, 'the same test on the daily bars reads the whole history');
+  assert.deepEqual(await run(whole, hourly, 60, 33), clean, 'a frame its window did not cut is not marked');
+});

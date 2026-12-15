@@ -2,17 +2,17 @@
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
   "base_commit": "24198b88e18f9abc5db9e665f22e71f76d86888a",
-  "recorded_on": "61f8adf8a95f480f38eb3e21c10caaeacff63a68",
+  "recorded_on": "8fc2f2d37a7b4631de65d82b798ade32ef896333",
   "recorded_at": "2026-12-15",
-  "engine_version": "5e02040f4755b6be",
+  "engine_version": "11e771b1860ba6a8",
   "base_engine_version": "fbc5c4564a3b5393",
-  "registry_version": "78e76eacafad4266",
-  "core_tree": "8b238f7a0f4d5be99b46c516a7d0ab96b60defb025c5160baab2d221822d07d6",
+  "registry_version": "3e278a484015d45c",
+  "core_tree": "668eaefc9ac537341d888a3134e00c3f308de20894016d4fe79568c298d2e02e",
   "core_files": 22,
   "exec": {
     "section": "EXEC-ALPHA-SMI-MTF",
-    "decision": "\"Persetujuan user (aturan 8 AGENTS.md, cek pertama dan cek ulang): jalankan 5 sub-agen ... Hanya agen utama yang memperbaiki.\" (2026-12-15, check round rc1215 of EXEC-ALPHA-SMI-MTF and EXEC-ALPHA-STOCHASTIC: the confirmed findings fixed)",
+    "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15, UD259-UD262); the comment of priceLevels.ts from check round rc1215 (A5-05)",
     "date": "2026-12-15"
   },
-  "note": "rc1215 fixes: priceLevels.ts comment follows the loosened unit rule (A5-05); lab formulas and calc/mtf.ts move engine_version (ERRORS M721-M724)"
+  "note": "backtest-registry.json rebuilt from the UD261 formulas (registry_version follows indicators.ts); priceLevels.ts comment (rc1215 A5-05)"
 }
