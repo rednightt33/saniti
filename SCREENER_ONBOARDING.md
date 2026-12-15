@@ -389,7 +389,7 @@ and the borrowed backtest-worker files.
   proposed dev values (LOCAL, provisional) is the worker README's "Configuration" table. Tests: `tests/config.test.ts`;
   `tests/readme_config.test.ts` (the README table against `loadConfig` itself).
 - **Start-up check** (`apps/screener-worker/src/version.ts:69-84` `checkStartup`): the screener registry has no problem against the base
-  registry (`registry.ts:206` `registryProblems`); `screener-metrics.json` and `presets.json` pass `catalogProblems`
+  registry (`registry.ts:209` `registryProblems`); `screener-metrics.json` and `presets.json` pass `catalogProblems`
   with the transforms and patterns `transforms.ts` computes (`IMPLEMENTED_TRANSFORMS`, `IMPLEMENTED_PATTERNS`); the
   backtest registry artifact matches its sources; every source `screener-registry.json` names (except the build-only
   oracle script) is in the image with the recorded sha256. Otherwise `startup_check_failed` and exit.
@@ -453,7 +453,7 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   `stockListsOf`, called at `snapshot.ts:372` `stockListsOf`). The file is read as `brokers` is (`refresh.ts:467` `stockLists`); one not indexed, missing, off the
   origin, of another sha256 or broken leaves the lists `REQUIRES_DATA` with a plain reason and the Screener running, and
   its sha256 is part of `referenceHash`, so a changed membership is a refresh and another snapshot.
-- **Pinned series** (`snapshot.ts:396-419` `desc0`): every registry indicator at `registry.ts:421` `startParams` (the
+- **Pinned series** (`snapshot.ts:396-419` `desc0`): every registry indicator at `registry.ts:424` `startParams` (the
   registry defaults, except I43 at anchor Week: P17 a does not offer its default Session), 122 outputs on 2026-12-06; the core's declared
   derived series of the default cards (`condition.ts:723` `declaredDerivedSeries`: the bar fields, the prior Donchian
   bands, the rising lags and vs-MA averages); every series the presets read. 113 series on the real publication when the registry held 53
@@ -865,7 +865,7 @@ available; it never runs with a leg removed.
   under a key with every frame's data version, never pins it (`snapshot.ts`), and validation checks them against the
   served timeframes and counts them in `max_timeframes` (`validate.ts`; UD257 A). Contract: `apps/edge-bff/backtest/CONTRACT.md` 14.9.
 - **Narrow-only.** The overlay and the derived narrowing may only narrow the base registry
-  (`registry.ts:206` `registryProblems` fails on a wider range), so every transferable screener condition is also valid
+  (`registry.ts:209` `registryProblems` fails on a wider range), so every transferable screener condition is also valid
   for the Backtest.
 - **Checks.** `npm run registry:check` re-derives every field and fails on a difference
   (`tests/core/registry-check.test.mjs`); the cost probe's rule is tested in `tests/core/registry-cost.test.mjs`; the
@@ -982,7 +982,7 @@ Other parity and oracle checks every change must keep green (FACT):
 | `price_data` | `dataVersion` (`datafile.ts:417`) over (ticker, `price`, pack sha256) of every ticker of the price file (`snapshot.ts:374` `dataVersion`) | a publication changes any price | every answer `versions`; `data_version` pinning |
 | `flow_data` | sha256 over the sorted `name:sha256` of the loaded broker day files (EXEC-SCREENER-FLOW-CANDLES P4, FACT; `snapshot.ts:378` `brokerFlowData`; null when none) | a broker day loads, changes or leaves the window | every answer; result cache key |
 | `registry` | `registry_version` of `backtest-registry.json`, passed through | `indRegistry.json` or `indicators.ts` changes (a registry release) | every answer; saved items |
-| `screener_registry` | sha256 of the generated `screener-registry.json` without the field (`apps/edge-bff/screener/src/core/registry.ts:197` `SCREENER_REGISTRY_VERSION`) | the overlay, the base, the generator or a probe result changes | every answer; saved items |
+| `screener_registry` | sha256 of the generated `screener-registry.json` without the field (`apps/edge-bff/screener/src/core/registry.ts:200` `SCREENER_REGISTRY_VERSION`) | the overlay, the base, the generator or a probe result changes | every answer; saved items |
 | `screener_engine` | the first 16 hex of the sha256 over `<path> \t <sha256>` of the screener core (`.ts`, `.json`), the worker's `src`, the backtest core, the Terminal's calc module and `apps/backtest-worker/src/terminal.ts`, plus the Node major (`apps/screener-worker/src/version.ts:29-63` `ENGINE_SOURCES`) | any of that code changes | every answer; cache keys |
 | `definition_hash` | sha256 of the canonical JSON of the normalized definition, parameters resolved, labels removed (`apps/edge-bff/screener/src/core/validate.ts:678` `definitionHash`) | the screen changes | run and counts; result cache; saved items |
 | `sid` (internal) | price_data + the actions contents + the reference hash + flow_data (P4, FACT; `snapshot.ts:393` `sid`) | any of the four changes | every cache key |

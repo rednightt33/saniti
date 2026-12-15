@@ -1784,6 +1784,17 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 .bpk-o b{font-weight:600}
 .bpk-o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}
 .bpk-o i{font-style:normal;font-size:11px;color:var(--text-3)}
+/* EXEC-FL-UPDATE F5 (UD267 = A): a typed list's rows hold the tick and, once chosen, the F / D / Both choice; the groups
+   first; a line says what a group or a broker replaced */
+div.bpk-o{display:flex;align-items:center;gap:8px}
+div.bpk-o > label{display:grid;grid-template-columns:auto 34px minmax(0,1fr) auto;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer}
+div.bpk-o.bpk-g > label{grid-template-columns:auto auto minmax(0,1fr)}
+div.bpk-o.bpk-g span{font-style:italic}
+.bpk-h{font-size:10.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;padding:8px 6px 2px}
+.bpk-t{display:inline-flex;flex:none;background:var(--sel, #f2f2f2);border-radius:6px;padding:2px;gap:2px}
+.bpk-t button{border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:500;color:var(--text-2);border-radius:4px;height:22px;padding:0 7px;cursor:pointer}
+.bpk-t button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.bpk-note{margin:6px;font-size:11.5px;color:#9a4b00;background:#fdf6ec;border-radius:6px;padding:5px 8px}
 .bpk-o.off{opacity:.45;cursor:not-allowed}
 .bpk-none{padding:12px 6px;color:var(--text-3)}
 .bpk-f{display:flex;justify-content:flex-end;border-top:1px solid var(--border);padding-top:8px}

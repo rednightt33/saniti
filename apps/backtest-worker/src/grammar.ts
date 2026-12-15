@@ -32,7 +32,7 @@ import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 import { resolveSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { ResolvedSeries, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { FLOW_BY_ID, indicatorDepth, readsFlow, seriesKeyOf } from '../../edge-bff/screener/src/core/flowmetrics.ts';
-import { parseEntry, withCode } from '../../edge-bff/terminal/src/calc/brokerPick.ts';
+import { parseEntry, withCode } from '../../edge-bff/shared/broker-entries.ts';
 import type { FlowBindContext, TickerFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowParamValue } from '../../edge-bff/screener/src/core/contract.ts';
 import { basisDistorted } from './basis.ts';

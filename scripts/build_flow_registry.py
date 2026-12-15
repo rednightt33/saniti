@@ -560,7 +560,7 @@ def MAPS_HINT(e):
 
 
 # EXEC-FL-UPDATE (the user 2026-12-15; UD267 = A, UD270): the broker lists that may give each broker its own investor type
-# or name a group (calc/brokerPick.ts: "AK:F", "@inst:D"): the list of a Selected scope (FL46's numerator and
+# or name a group (shared/broker-entries.ts: "AK:F", "@inst:D"): the list of a Selected scope (FL46's numerator and
 # denominator each), FL23's and FL52's lines, FL57's chosen brokers. FL34's and FL56's class lists stay codes.
 TYPED_LISTS = {('FL23', 'brokers'), ('FL52', 'brokers'), ('FL57', 'list')}
 

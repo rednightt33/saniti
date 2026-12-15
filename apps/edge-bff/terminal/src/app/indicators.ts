@@ -35,7 +35,7 @@ import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { lifeId } from './life';
 import { typedPicker, typedSummary } from './brokerTypePicker';
-import { isTyped, parseEntry, typeOfInvestors } from '../calc/brokerPick';
+import { isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
 
@@ -1916,7 +1916,7 @@ export function initIndicators(ctx: Ctx) {
     const onKey = (e: any) => {
       if(back.hidden) return;                                            // stepped aside for a pick on the chart: its keys are the chart's
       if(e.key === 'Escape' && cbox.open) { e.stopPropagation(); e.preventDefault(); cbox.escape(); return }
-      if(document.querySelector('.cs-pop:not([hidden]), .idlg .fl-pop:not([hidden])')) return;      // a dropdown list is open: it handles Esc itself
+      if(document.querySelector('.cs-pop:not([hidden]), .idlg .fl-pop:not([hidden]), .idlg .btp-pop')) return;      // a dropdown list is open (box A's too, EXEC-FL-UPDATE): it handles Esc itself
       if(e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(false) }
       else if(e.key === 'Enter' && e.target.tagName === 'INPUT' && (e.target.type === 'number' || (e.target.type === 'text' && e.target.classList.contains('idlg-in')))) { e.preventDefault(); e.target.blur(); close(true) }   // CHK1210-A2-2: a Flow field is a text field
       else if(e.key === 'Tab') {
@@ -1944,7 +1944,8 @@ export function initIndicators(ctx: Ctx) {
     };
     document.addEventListener('keydown', onKey, true);
     openFor = inst; back.hidden = false; paint();
-    ([...body.querySelectorAll('input:not([type=checkbox]),select,.fl-btn')].find((x: any) => x.offsetParent) as any || back.querySelector('.idlg-btn.pri')).focus();
+    /* EXEC-FL-UPDATE: box A's first broker choice is a first field too (the scope's pill above it stays in view) */
+    ([...body.querySelectorAll('input:not([type=checkbox]),select,.fl-btn,.btp-seg button.on,.btp-add')].find((x: any) => x.offsetParent) as any || back.querySelector('.idlg-btn.pri')).focus();
   }
 
   /* ---- wiring ---- */

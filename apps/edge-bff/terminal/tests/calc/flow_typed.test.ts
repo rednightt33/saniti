@@ -1,6 +1,6 @@
 // EXEC-FL-UPDATE F0, F1, F7 (the user 2026-12-15: "kalau kita menambahkan broker, kita tidak bisa menambahkan broker from
 // 2 distinct investor type ... misal mau nambah AK - foreign type dan BK - domestic type"; UD267 = A, UD268 = B, UD270):
-// a chosen broker list may give each broker its own investor type, or name a group (calc/brokerPick.ts).
+// a chosen broker list may give each broker its own investor type, or name a group (shared/broker-entries.ts).
 // (1) The forms and their rules. (2) A saved list keeps its numbers: every indicator that reads a chosen list gives the
 // same output with a legacy list and the typed list the settings dialog turns it into (toTyped), for each Investor type
 // row. (3) A mixed list against a direct sum of the broker rows, the market totals of the types it holds (UD268 B), the
@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import '../../src/lab/index';
 import { computeFlow, flowDefaults, flowRows, type FlowContext } from '../../src/calc/flow';
-import { entryLabel, isTyped, listProblem, parseEntry, toTyped, typedInvestors, withCode, codesOf } from '../../src/calc/brokerPick';
+import { entryLabel, isTyped, listProblem, parseEntry, toTyped, typedInvestors, withCode, codesOf } from '../../../shared/broker-entries';
 import REG from '../../src/data/flowRegistry.json';
 
 type Row = { d: string; b: string; i: string; m: string; bv: number; sv: number; bl: number; sl: number; bf: number; sf: number };
@@ -33,7 +33,7 @@ const C: FlowContext = { rows:flowRows(ROWS, DAYS.length, d => at.get(d) ?? -1),
 const run = (id: string, p: Record<string, unknown>) => computeFlow(id, C, { ...flowDefaults(id), ...p });
 const values = (o: Record<string, (number | null)[]>) => Object.keys(o).sort().map(k => o[k]);
 
-describe('the forms (calc/brokerPick.ts)', () => {
+describe('the forms (shared/broker-entries.ts)', () => {
   it('reads a legacy code, a typed broker and a group; refuses the rest', () => {
     expect(parseEntry('AK')).toEqual({ code:'AK', type:null });
     expect(parseEntry('AK:F')).toEqual({ code:'AK', type:'F' });

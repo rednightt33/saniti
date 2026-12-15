@@ -4,7 +4,7 @@
    scripts/build_flow_registry.py); the numbers come from calc/flow.ts on the raw broker rows the worker sends
    (ctx.flowRows). Rules of the spreadsheet that need the chart: the default anchor and Broker Inventory's start are the
    first visible candle; "days" are the chart's candles (user 2026-10-30: "2-3 OK"). */
-import { entryLabel, isTyped } from '../calc/brokerPick';
+import { entryLabel, isTyped } from '../../../shared/broker-entries';
 import { A_MARK } from './autoMark';
 import { REF_SKIP, addRefLines, refOutputs } from '../data/refLine';
 import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, investorIndex, loadersTable, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';

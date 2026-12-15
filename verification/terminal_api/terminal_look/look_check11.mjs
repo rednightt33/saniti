@@ -769,30 +769,37 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   // (3) the settings dialog's Brokers row and its floating list
   await p.evaluate(() => document.querySelector('.ind-row[data-def="FL18"] [data-act="cfg"]').click());
   await p.waitForSelector('.idlg-brk', { timeout:5000 });
-  U.row = await p.evaluate(() => { const r = document.querySelector('.idlg-brk'), l = r.querySelector(':scope > span').getBoundingClientRect(), s = r.querySelector('.idlg-seg').getBoundingClientRect(), f = r.querySelector('.fl-btn').getBoundingClientRect();
+  /* EXEC-FL-UPDATE F3 (UD267 = A; it replaced B7's codes' button for a list that takes investor types): box A under the
+     pill, one row per broker with F / D / Both, the Investor type row not shown while Selected; "+ Add broker" opens the
+     list of groups and brokers inside the dialog; Escape closes it only */
+  U.row = await p.evaluate(() => { const r = document.querySelector('.idlg-brk'), l = r.querySelector(':scope > span').getBoundingClientRect(), s = r.querySelector('.idlg-seg').getBoundingClientRect(), bx = r.querySelector('.btp')?.getBoundingClientRect();
     const mid = q => q.top + q.height / 2;
     return { name:r.querySelector(':scope > span').textContent, words:[...r.querySelectorAll('.idlg-seg button')].map(b => b.textContent), on:r.querySelector('.idlg-seg button.active')?.textContent,
-      dy:+(mid(l) - mid(s)).toFixed(1), right:+(s.right - f.right).toFixed(1), under:+(f.top - s.bottom).toFixed(1), summary:r.querySelector('.fl-v').textContent,
+      dy:+(mid(l) - mid(s)).toFixed(1), under:bx ? +(bx.top - s.bottom).toFixed(1) : null, right:bx ? +(s.right - bx.right).toFixed(1) : null,
+      rows:[...r.querySelectorAll('.btp-row')].map(x => x.querySelector('.btp-code').textContent + ' ' + x.querySelector('.btp-seg .on')?.textContent),
+      oneLine:[...r.querySelectorAll('.btp-row')].every(x => x.getBoundingClientRect().height <= 36),
+      investorRow:[...document.querySelectorAll('.idlg .idlg-row')].some(x => /^Investor type/.test(x.textContent || '') && x.offsetParent !== null),
       scopeSelect:!!document.querySelector('.idlg select[data-key="scope"]') } });
-  check(`B7 Brokers row (${nm}): one row named Brokers, Top N | Selected with Selected on, the name on the pill's line, the codes' button under it with its right edge on the pill's`,
-    U.row.name === 'Brokers' && U.row.words.join('|') === 'Top N|Selected' && U.row.on === 'Selected' && Math.abs(U.row.dy) <= 1 && Math.abs(U.row.right) <= 1 && U.row.under > 0 && U.row.summary === 'AK, CC, HP +2' && !U.row.scopeSelect, U.row);
+  check(`B7 Brokers row (${nm}): one row named Brokers, Top N | Selected with Selected on, the name on the pill's line, box A under it to the pill's right edge, a row per broker with its type, no Investor type row`,
+    U.row.name === 'Brokers' && U.row.words.join('|') === 'Top N|Selected' && U.row.on === 'Selected' && Math.abs(U.row.dy) <= 1 && U.row.under > 0 && Math.abs(U.row.right) <= 1
+    && U.row.rows.map(x => x.split(' ')[0]).join() === 'AK,CC,HP,NI,OD' && U.row.rows.every(x => / (F|D|Both)$/.test(x)) && U.row.oneLine && !U.row.investorRow && !U.row.scopeSelect, U.row);
   U.row.ink = await inkIn(p, await p.locator('.idlg-seg button.active').boundingBox());
   check(`B7 pill text centred (${nm})`, !!U.row.ink && Math.abs(U.row.ink.above - U.row.ink.below) <= 1, U.row.ink);
-  await p.click('.idlg-brk .fl-btn'); await p.waitForTimeout(300);
-  U.list = await p.evaluate(() => { const pop = document.querySelector('.idlg .fl-pop:not([hidden])'); if (!pop) return null; const r = pop.getBoundingClientRect(), lr = pop.querySelector('.fl-list').getBoundingClientRect();
-    const corners = [[r.left + 6, r.top + 6], [r.right - 6, r.top + 6], [r.left + 6, r.bottom - 6], [r.right - 6, r.bottom - 6]].map(([x, y]) => pop.contains(document.elementFromPoint(x, y)));
-    return { inside:r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, corners, rows:[...pop.querySelectorAll('.fl-opt')].filter(o => { const q = o.getBoundingClientRect(); return q.top >= lr.top - 1 && q.bottom <= lr.bottom + 1 }).length,
-      focus:pop.contains(document.activeElement) } });
+  await p.click('.idlg-brk .btp-add'); await p.waitForTimeout(300);
+  U.list = await p.evaluate(() => { const pop = document.querySelector('.idlg .btp-pop'); if (!pop) return null; pop.scrollIntoView({ block:'nearest' }); const r = pop.getBoundingClientRect(), d = document.querySelector('.idlg').getBoundingClientRect(), lr = pop.querySelector('.btp-l').getBoundingClientRect();
+    return { inside:r.left >= d.left && r.right <= d.right, groups:[...pop.querySelectorAll('.btp-o.grp b')].map(b => b.textContent),
+      rows:[...pop.querySelectorAll('.btp-o')].filter(o => { const q = o.getBoundingClientRect(); return q.top >= lr.top - 1 && q.bottom <= lr.bottom + 1 }).length, focus:document.activeElement?.classList.contains('btp-q') } });
   await p.screenshot({ path:`${SP}/look11_ud1207_brokers_${nm}.png` });
-  check(`B7 broker list (${nm}): floats over the dialog, whole inside the window (its four corners are the list), at least 8 rows seen, the focus in it`,
-    !!U.list && U.list.inside && U.list.corners.every(Boolean) && U.list.rows >= 8 && U.list.focus, U.list);
+  check(`B7 box A list (${nm}): inside the dialog, the two groups first, at least 8 rows seen, the focus in its search`,
+    !!U.list && U.list.inside && U.list.groups.join() === 'Institutional-heavy,Retail-heavy' && U.list.rows >= 8 && U.list.focus, U.list);
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
-  U.esc = await p.evaluate(() => ({ list:!!document.querySelector('.idlg .fl-pop:not([hidden])'), dialog:!document.querySelector('.idlg-back').hidden, focus:document.activeElement === document.querySelector('.idlg-brk .fl-btn') }));
-  check(`B7 broker list (${nm}): Escape closes the list only, the focus back on its button`, !U.esc.list && U.esc.dialog && U.esc.focus, U.esc);
-  // Top N takes the codes' button away (the scope is the indicator's own input)
+  U.esc = await p.evaluate(() => ({ list:!!document.querySelector('.idlg .btp-pop'), dialog:!document.querySelector('.idlg-back').hidden, focus:document.activeElement === document.querySelector('.idlg-brk .btp-add') }));
+  check(`B7 box A list (${nm}): Escape closes the list only, the focus back on + Add broker`, !U.esc.list && U.esc.dialog && U.esc.focus, U.esc);
+  // Top N takes box A away and shows the Top N and Investor type rows (the scope is the indicator's own input)
   await p.click('.idlg-seg button[data-v="topn"]'); await p.waitForTimeout(250);
-  U.topn = await p.evaluate(() => ({ list:!!document.querySelector('.idlg-brk .fl-btn'), top:[...document.querySelectorAll('.idlg-row > span:first-child')].some(s => s.textContent === 'Top N') }));
-  check(`B7 Top N (${nm}): no codes' button, the Top N row shown`, !U.topn.list && U.topn.top, U.topn);
+  U.topn = await p.evaluate(() => ({ list:!!document.querySelector('.idlg-brk .btp'), top:[...document.querySelectorAll('.idlg-row > span:first-child')].some(s => s.textContent === 'Top N'),
+    investorRow:[...document.querySelectorAll('.idlg .idlg-row')].some(x => /^Investor type/.test(x.textContent || '') && x.offsetParent !== null) }));
+  check(`B7 Top N (${nm}): no box A, the Top N and Investor type rows shown`, !U.topn.list && U.topn.top && U.topn.investorRow, U.topn);
   await p.click('.idlg [data-act="cancel"]'); await p.waitForTimeout(250);
   // (4) codes drawn in boxes on the chart: the ink in the middle of each box (boxes clear of others), the floating boxes put aside
   if (nm !== 'phone') {

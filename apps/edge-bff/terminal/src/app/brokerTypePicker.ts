@@ -7,10 +7,10 @@
      F / D / Both choice, a × to take it off;
    - "+ Add broker": a list with a search, the groups first, then the brokers not on the list; a pick starts at Both;
    - a group taken replaces the chosen brokers, and a broker the groups; a line under the list says what was removed.
-   The value is a list of calc/brokerPick.ts entries ("AK:F", "@inst:D"). A legacy list (codes only) is shown with each
+   The value is a list of shared/broker-entries.ts entries ("AK:F", "@inst:D"). A legacy list (codes only) is shown with each
    broker at the type its Investor type row meant (toTyped), so the numbers stay the same. No formula here.
    ========================================================================== */
-import { GROUPS, GROUP_IDS, PICK_TYPES, TYPE_WORD, entryString, parseList, toTyped, type PickEntry, type PickType } from '../calc/brokerPick';
+import { GROUPS, GROUP_IDS, PICK_TYPES, TYPE_WORD, entryString, parseList, toTyped, type PickEntry, type PickType } from '../../../shared/broker-entries';
 
 export interface TypedPickerOptions {
   /** the list as saved (typed, legacy codes, or a token) */

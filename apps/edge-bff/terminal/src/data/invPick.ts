@@ -3,7 +3,7 @@
    the sellers, the fill) is calc/invPick.ts, one implementation the Backtest's point-in-time FL23 shares; this module
    feeds it the panel's broker sessions and closes, and holds the list rules of the three places (`growList`: the
    user's saved list kept, the rule's brokers added; user 2026-12-07 B, "A, ketiganya"). */
-import { parseEntry } from '../calc/brokerPick';
+import { parseEntry } from '../../../shared/broker-entries';
 import type { BrokerRow } from './types';
 import { viewFollower, type FollowOptions } from '../app/viewFollow';
 import { InvPick, closeReturn, type PickOptions, type PickResult } from '../calc/invPick';
@@ -84,7 +84,7 @@ export interface AutoPart { add: string[]; off: string[]; on?: boolean; kept?: s
 export interface GrowList { saved: string[]; auto: AutoPart }
 export const NO_AUTO: AutoPart = Object.freeze({ add:[], off:[] }) as AutoPart;
 const uniq = (xs: Iterable<string>) => [...new Set(xs)];
-/* EXEC-FL-UPDATE (UD270): a saved broker of FL23 or FL52 may carry its investor type ("AK:F", calc/brokerPick.ts); the
+/* EXEC-FL-UPDATE (UD270): a saved broker of FL23 or FL52 may carry its investor type ("AK:F", shared/broker-entries.ts); the
    rule's brokers are codes. A broker is one broker whatever its type: the rule does not add AK beside a saved "AK:F", and
    a dismissed "AK:F" keeps AK off. A group ("@inst:D") is its own entry. */
 const codeOf = (x: string) => parseEntry(x)?.code ?? x;

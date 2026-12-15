@@ -179,7 +179,13 @@ describe('parameter refusals (P5_FLOW.md section 1)', () => {
     expect(R({ metric: 'FL24', params: { boards: ['Regular', 'Regular'] } })!.code).toBe('INVALID_CONDITION');
     expect(R({ metric: 'FL24', params: { boards: ['Tunai'] } })).toMatchObject({ code: 'INVALID_CONDITION', details: { allowed: ['Regular', 'Nego', 'Cash'] } });
     expect(R({ metric: 'FL23', params: { holders: 'selected', brokers: ['YP', 'AK', 'CC', 'DX', 'KK', 'LG'] } })!.message).toMatch(/a list of at most 5 broker codes/);
-    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP', 'YP'] } })!.message).toMatch(/is a list of broker codes, each once/);
+    /* EXEC-FL-UPDATE (UD267 = A): a Selected scope's list takes typed entries and groups (shared/broker-entries.ts); the
+       refusal names the broker, the rule and a right example */
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP', 'YP'] } })!.message).toMatch(/names YP twice: each broker or group once.*right: \["AK:FD"\]/);
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP:F', 'AK:D'] } })).toBeNull();
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['@inst:F', '@retail:D'] } })).toBeNull();
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['@inst:F', 'AK:D'] } })!.message).toMatch(/both brokers and groups.*right:/);
+    expect(R({ metric: 'FL11', params: { scope: 'selected', brokers: ['YP:X'] } })!.code).toBe('INVALID_CONDITION');
     expect(R({ metric: 'FL01', params: { scope: 'selected', brokers: ['yp'] } })!.code).toBe('INVALID_CONDITION');
     expect(R({ metric: 'FL18', params: { anchor_sessions: 60 } })).toMatchObject({ code: 'PARAM_OUT_OF_RANGE', field: 'definition.conditions[0].test.metric.params.anchor_sessions', details: { min: 1, max: 59, integer: true } });
     expect(R({ metric: 'FL24', params: { nope: 1 } })).toMatchObject({ code: 'INVALID_CONDITION', field: 'definition.conditions[0].test.metric.params.nope' });

@@ -215,7 +215,9 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
      above and below), and the box as wide as the wider of the two labels, at the plot's side of the axis (it filled the
      whole axis before) */
   const font = () => { const l = ctx.chart.options().layout; return { fs:l.fontSize || 12, family:l.fontFamily || 'sans-serif' } };
-  const labelH = (fs: number) => fs * (1 + 5 / 12);
+  /* ERRORS M751: a primitive's axis label is taller than the library's own: 2.5 px above and below for a 12 px font plus the
+     2 px the library adds to a primitive's label (SeriesPrimitivePriceAxisViewWrapper additionalPadding): fs x 21/12 */
+  const labelH = (fs: number) => fs * (1 + 9 / 12);
   /** an axis label's width as lightweight-charts draws it: border 1, padding fs/12 x 5 on both sides, the text, the tick */
   const labelW = (c: CanvasRenderingContext2D, text: string, fs: number, tick: boolean) => 1 + 2 * (fs / 12) * 5 + Math.ceil(c.measureText(text).width) + (tick ? 5 : 0);
   class CloseLabel {
@@ -237,7 +239,10 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
       const left = (this.series.options().priceScaleId || 'right') === 'left';
       t.useBitmapCoordinateSpace(({ context:c, bitmapSize, verticalPixelRatio:vy, horizontalPixelRatio:hx }: any) => {
         c.save(); c.font = `${fs}px ${family}`;
-        const w = Math.max(labelW(c, this.series.priceFormatter().format(s.value), fs, true), labelW(c, this.text, fs, false)) * hx;
+        /* ERRORS M751 (EXEC-FL-UPDATE F6): a primitive's axis label keeps the tick's room even with no tick drawn (the
+           library's moveTextToInvisibleTick is false for primitive views), so the countdown is as wide as a label with a
+           tick; counting it without the tick left the box 5 px short of a countdown with hours ("01:29:55") */
+        const w = Math.max(labelW(c, this.series.priceFormatter().format(s.value), fs, true), labelW(c, this.text, fs, true)) * hx;
         c.restore();
         c.fillStyle = this.view.backColor(); c.beginPath();
         c.roundRect(left ? bitmapSize.width - w : 0, Math.round(top * vy), Math.min(w, bitmapSize.width), Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };

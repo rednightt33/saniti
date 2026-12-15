@@ -16,7 +16,7 @@
 import REG from '../data/flowRegistry.json' with { type: 'json' };
 import { fdQuadrant, fdShown } from './fd';
 import { InvPick, LIST_MAX, closeReturn } from './invPick';
-import { GROUPS, TYPE_INVESTORS, parseEntry, parseList, typedInvestors, type PickEntry } from './brokerPick';
+import { GROUPS, TYPE_INVESTORS, parseEntry, parseList, typedInvestors, type PickEntry } from '../../../shared/broker-entries';
 
 export type Num = number | null;
 export type Series = Num[];

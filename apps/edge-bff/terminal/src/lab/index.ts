@@ -247,7 +247,7 @@ registerFlow('FL57', (c, p) => {
   const list = group === 'inst' ? K.resolveBrokers(c, p.inst, () => K.classBrokers(c, 'Institutional-heavy'))
     : group === 'retail' ? K.resolveBrokers(c, p.retail, () => K.classBrokers(c, 'Retail-heavy'))
     : group === 'list' ? K.resolveBrokers(c, p.list, () => []) : null;
-  /* EXEC-FL-UPDATE (UD270): the chosen list may name each broker's investor type, or a group (calc/brokerPick.ts) */
+  /* EXEC-FL-UPDATE (UD270): the chosen list may name each broker's investor type, or a group (shared/broker-entries.ts) */
   const C = group === 'list' ? K.selected(g, R, list) : list ? R.brokers.map((b, k) => list.includes(b) ? k : -1).filter(k => k >= 0) : null;
   if (!C || C.length) for (let t = 0; t < R.N; t++) if (R.has[t]) net[t] = K.cw(g, C, 'bl', t, t) - K.cw(g, C, 'sl', t, t);
   const pct = Number(p.top_pct), minLots = Number(p.min_lots);

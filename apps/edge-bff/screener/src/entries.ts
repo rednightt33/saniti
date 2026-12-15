@@ -2,6 +2,7 @@
    registry indicator (catalog.indicators, I01-I53 today) and per non-indicator metric (catalog.metrics, fundamentals),
    each with its parameters and the choices of its operator select. Everything comes from the catalog answer; the page
    holds no indicator list, no synonym table and no default of its own (report 6.9, 9.2 P6). Pure: no DOM. */
+import { entryLabel, listProblem } from '../../shared/broker-entries.ts';
 import type {
   Availability, BrokerWindow, CatalogFlow, CatalogIndicator, CatalogOperators, CatalogMetric, CatalogOutput, CatalogParam, CatalogResponse,
   MetricKind, ParamMap, ParamValue, PatternSide, TestForm, TestFormSpec, TestKind, TestOp,
@@ -90,6 +91,8 @@ export type EntryParam = Omit<CatalogParam, 'type'> & {
   type: CatalogParam['type'] | FlowParamType;
   option_labels?: Record<string, string>;
   sessions?: boolean; wire?: unknown; count?: { min: number; max: number | null };
+  /** EXEC-FL-UPDATE: a broker list whose brokers carry their investor type or that names groups (shared/broker-entries.ts) */
+  typed?: boolean;
   /** a date parameter: the loaded broker window it must fall in (data.broker_window) */
   dates?: { first: string | null; last: string | null };
 };
@@ -102,7 +105,7 @@ export const listOf = (v: unknown): string[] => typeof v === 'string' && v ? v.s
 export const optionText = (p: EntryParam, x: unknown): string => {
   if (p.type === 'multi') { const l = listOf(x); return l.length ? l.map(v => p.option_labels?.[v] ?? v).join(' + ') : 'none' }
   if (p.type === 'date') return x === 'view' || x === '' || x == null ? 'start of the broker data' : String(x);
-  if (p.type === 'brokers') { const l = listOf(x); return l.length ? l.join(' + ') : noBrokers(p) }
+  if (p.type === 'brokers') { const l = listOf(x); return l.length ? l.map(entryLabel).join(' + ') : noBrokers(p) }
   return p.option_labels?.[String(x)] ?? String(x);
 };
 /** a broker list left empty in words (it is read as the Terminal's default): no broker where that default is a list
@@ -290,7 +293,7 @@ function flowParamsOf(f: CatalogFlow, w: BrokerWindow | null | undefined): Entry
       case 'bool': out.push({ ...base, type:'boolean', default:q.default === true }); break;
       case 'multi': out.push({ ...base, type:'multi', default:(Array.isArray(q.default) ? q.default : []).map(String).join(LIST_SEP), options:values, ...ol, wire:q.default }); break;
       case 'date': out.push({ ...base, type:'date', default:typeof q.default === 'string' && q.default ? q.default : 'view', dates:{ first:w?.first ?? null, last:w?.last ?? null } }); break;
-      case 'brokers': out.push({ ...base, type:'brokers', default:Array.isArray(q.default) ? q.default.map(String).join(LIST_SEP) : '', wire:q.default, count:{ min:q.min ?? 0, max:q.max ?? null } }); break;
+      case 'brokers': out.push({ ...base, type:'brokers', default:Array.isArray(q.default) ? q.default.map(String).join(LIST_SEP) : '', wire:q.default, count:{ min:q.min ?? 0, max:q.max ?? null }, ...((q as { typed?: boolean }).typed ? { typed:true } : {}) }); break;
     }
   }
   return out;
@@ -466,6 +469,9 @@ export function paramError(p: EntryParam, v: ParamValue): string | null {
   if (p.type === 'brokers') {
     const l = listOf(v);
     if (!l.length) return null;                                     // the Terminal's default
+    /* EXEC-FL-UPDATE: a typed list, the shared rule's words (shared/broker-entries.ts listProblem: what is wrong, the rule, an example) */
+    if (p.typed) { const why = listProblem(l, c => BROKER_CODE.test(c)); if (why) return `The list ${why}.`; const c = p.count;
+      if (c?.max != null && l.length > c.max) return `Name at most ${c.max} brokers or groups.`; return null }
     if (l.some(x => !BROKER_CODE.test(x))) return 'Enter broker codes of up to 6 letters or digits, separated by commas (right: YP, AK; wrong: Mirae).';
     if (new Set(l).size !== l.length) return 'Name each broker once (right: YP, AK; wrong: YP, YP).';
     const c = p.count;

@@ -136,7 +136,7 @@ export interface FlowRegistryParam {
       sent, computeFlow takes its default */
   display_only?: boolean;
   /** EXEC-FL-UPDATE (UD267 = A): a broker list whose entries may carry their investor type ("AK:F") or name a group
-      ("@inst:D"), calc/brokerPick.ts (the Flow registry's `typed`) */
+      ("@inst:D"), shared/broker-entries.ts (the Flow registry's `typed`) */
   typed?: boolean;
 }
 /** An output's kind (flow-kinds.json): a letter of OPERATORS.md section 4, {kind, unit}, or by a select parameter (whose

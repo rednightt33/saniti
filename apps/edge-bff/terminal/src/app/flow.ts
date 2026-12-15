@@ -3,7 +3,7 @@
      { broker, investor:'Foreign'|'Domestic', board:'Regular'|'Nego'|'Cash', net: Float64Array(N) }
    Fixture: the reference's synthetic series. Live: the published broker files (bv − sv per session); sessions before
    the first broker date have no rows and count as 0, as in the reference's setBroksumRows. */
-import { GROUPS, TYPE_INVESTORS, entryLabel, listProblem, parseList } from '../calc/brokerPick';
+import { GROUPS, TYPE_INVESTORS, entryLabel, listProblem, parseList } from '../../../shared/broker-entries';
 import { typedPicker } from './brokerTypePicker';
 import { inputsOf } from '../data/inputs';
 import { UNIT } from '../data/timeframe';
@@ -81,7 +81,7 @@ export function initFlow(ctx: Ctx) {
   const flt = { brokers:new Set(allBrokers()), boards:new Set(BOARDS.map(b=>b.id)), investors:new Set(['Foreign']) };
   /* EXEC-FL-UPDATE F4 (the user 2026-12-15: "in addition to existing settings, kita bisa tambahkan another button, yang
      kalau di pop akan keluar box A"; the mockup's "By type"): brokers each with their own investor type, or groups
-     (calc/brokerPick.ts entries). While it holds anything it decides the brokers and the investor types, the Board filter
+     (shared/broker-entries.ts entries). While it holds anything it decides the brokers and the investor types, the Board filter
      still applies; empty, the Broker and Investor filters apply as before. Kept with the filters (a layout's part). */
   let byType: string[] = [];
   /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06): the Flow Timeline's filters are kept (they are part of a layout). Boards and
