@@ -102,6 +102,14 @@ export function poleFingerprint(c: Cand, v: View, f: Feats, ref: number, l0: Poi
     gap_atr_at_ref: ref > 0 && atrAtRef ? (v.op[ref] - v.cl[ref - 1]) / atrAtRef : null,
     breakout_distance_atr: confirmed && atrAtRef ? (v.cl[ref] - c.B) / atrAtRef : null,
     breakout_thrust_atr: confirmed && atrAtRef && ref >= 1 ? (v.cl[ref] - before) / atrAtRef : null,
+    /* the breakout bar itself (the user 2026-12-15: "breakout dari flagnya juga mesti di capture in terms of fingerprint.
+       Not just the pole"): its range in ATR, the share of that range that is body in the breakout's direction, its
+       volume against the pole's average, and where its close stands against the pole's top (in poles; above 0 = a new
+       high). With rvol, close location, gap, distance and thrust above, and each series' `_breakout_change` below */
+    breakout_range_atr: confirmed && atrAtRef ? rng / atrAtRef : null,
+    breakout_body_share: confirmed && rng > 0 ? (v.cl[ref] - v.op[ref]) / rng : null,
+    breakout_volume_to_pole: confirmed ? ratio(num(f.V[ref]), volPole) : null,
+    breakout_close_vs_pole_top: confirmed ? (v.cl[ref] - h1.p) / P : null,
     trend_vs_ema50_atr: e50 !== null ? d * ((d * l0.p) - e50) / atrRef : null,
     ema50_slope_atr: e50 !== null && e50b !== null ? d * (e50 - e50b) / atrRef : null,
     /* seen from the pole's side, as the %B figures are: RSI and the place in the 52-week range read 100 - x and 1 - x for
