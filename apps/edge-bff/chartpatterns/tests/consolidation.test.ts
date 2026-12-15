@@ -94,14 +94,16 @@ test('no pattern: a breakout before the second high is known, lines that widen, 
 test('four points: the last low carries the lower line only once it has stood for the scale\'s bars', () => {
   /* a high, a low, a lower high, a last low, then the breakout. No five-point shape exists here (the low before the
      first high is the base, far below). Three bars after the last low the line through the two lows is a line */
-  const slow = scanPatterns(fromCloses(path(60, [[110, 10], [96, 9], [106, 8], [100, 4], [125, 6]])), ONLY), f = confirmed(slow);
+  /* (the two rules on where a breakout may come are tested below; here they are set aside) */
+  const FOUR: PatternConfig = { ...ONLY, consolidation: { ...ONLY.consolidation, minApexProgress: 0, maxOneSide: 1, minOpenWidth: 0.15 } };
+  const slow = scanPatterns(fromCloses(path(60, [[110, 10], [96, 9], [106, 8], [100, 4], [125, 6]])), FOUR), f = confirmed(slow);
   assert.deepEqual(f.map(p => [p.type, p.anchors.length]), [['symmetrical_triangle_up', 4]], show(slow));
   const stood = f[0].checks.find(c => c.rule === 'last_low_stood')!;
   assert.ok(stood.pass && (stood.value as number) >= Math.min(...f[0].scales));
   assert.deepEqual(f[0].anchors.map(x => x.role), ['high_1', 'low_1', 'high_2', 'low_2']);
   /* the same shape with the breakout on the bar after the last low: that low is one bar old, no swing, and nothing is
      confirmed; the event says which rule refused it */
-  const fast = scanPatterns(fromCloses(path(60, [[110, 10], [96, 9], [106, 8], [100, 4], [125, 2]])), ONLY);
+  const fast = scanPatterns(fromCloses(path(60, [[110, 10], [96, 9], [106, 8], [100, 4], [125, 2]])), FOUR);
   assert.equal(fast.patterns.filter(p => p.times.confirmed !== null).length, 0, show(fast));
 });
 
@@ -115,6 +117,17 @@ test('a line is trusted only near its points: a breakout long after them is none
   /* a falling channel: both lines fall by the same amount, the width does not shrink */
   const channel = scanPatterns(fromCloses(path(130, [[100, 10], [112, 5], [88, 8], [100, 5], [76, 8], [120, 10]])), ONLY);
   assert.equal(channel.patterns.filter(p => p.type === 'falling_wedge' && p.times.confirmed !== null).length, 0, show(channel));
+});
+
+test('a triangle breaks out past half of the way to its apex, and price fills the pattern (the literature\'s two rules)', () => {
+  const B = fromCloses(SYM), tri = (k: Partial<PatternConfig['consolidation']>) => confirmed(scanPatterns(B, { ...ONLY, consolidation: { ...ONLY.consolidation, ...k } })).map(p => p.type);
+  const p = confirmed(scanPatterns(B, ONLY))[0];
+  assert.ok((p.fingerprint.apex_progress as number) >= ONLY.consolidation.minApexProgress && (p.fingerprint.longest_one_side_share as number) <= ONLY.consolidation.maxOneSide);
+  assert.ok(p.checks.some(c => c.rule === 'breakout_not_too_early') && p.checks.some(c => c.rule === 'price_fills_the_pattern'));
+  /* the same triangle under a rule it does not meet is no triangle: each rule is one that can refuse */
+  assert.deepEqual(tri({ minApexProgress: 0.99, minOpenWidth: 0 }), []); assert.deepEqual(tri({ maxOneSide: 0.05 }), []);
+  /* a rectangle has no apex: the first rule is not asked of it */
+  assert.ok(!confirmed(scanPatterns(fromCloses(RECT), ONLY))[0].checks.some(c => c.rule === 'breakout_not_too_early'));
 });
 
 test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {

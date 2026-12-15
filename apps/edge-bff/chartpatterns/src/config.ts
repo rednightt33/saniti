@@ -34,6 +34,10 @@ export interface ConsolidationConfig {
   /** at the breakout the lines are still at least minOpenWidth of that first width apart, and each line's two points
       span at least minAnchorSpan of the pattern's length (a line is trusted only near its points) */
   minOpenWidth: number; minAnchorSpan: number;
+  /** a triangle breaks out at least this share of the way from its first bar to the apex (the literature: half to
+      three quarters of the way; near the apex is minOpenWidth's business); and price fills the pattern: the longest
+      run of closes on one side of the middle between the lines is at most maxOneSide of the pattern's bars */
+  minApexProgress: number; maxOneSide: number;
   /** a close, or the last low, may pass a line by this share of Z; a four-point pattern's last leg (the last high to
       the last low) spans at least minLastLeg of Z */
   containTol: number; minLastLeg: number;
@@ -104,7 +108,9 @@ export interface FlagConfig {
   /** the strict standard behind the `textbook` mark of a confirmed flag or pennant (the first round's verifiers';
       the user 2026-12-15, CP18: a mark on the page, not a rule of detection). minBreakoutAtr: the breakout close
       stands this many ATR beyond the line. A pennant is not held to parallelTol and flatTol */
-  textbook: { maxRollback: number; parallelTol: number; maxWidthRatio: number; flatTol: number; maxConsolBars: number; maxDurationRatio: number; minPoleAtr: number; minBreakoutAtr: number };
+  textbook: { maxRollback: number; parallelTol: number; maxWidthRatio: number; flatTol: number; maxConsolBars: number; maxDurationRatio: number; minPoleAtr: number; minBreakoutAtr: number;
+    /** the consolidation's average volume is at most this multiple of the pole's (the literature: volume falls in the flag) */
+    maxVolumeRatio: number };
   /** a close may pass the lower line by this share of the width; the last leg spans at least this share of the width */
   containTol: number; minLastLeg: number;
   /** the correction lasts at most this many bars and this multiple of the pole's bars */
@@ -120,16 +126,16 @@ export interface FlagConfig {
 }
 export const REVERSAL_V0: ReversalConfig = {
   minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60, extremumTol: 0.15, necklineTol: 0.25,
-  headProminence: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, minSeparation: 5, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
+  headProminence: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, minSeparation: 10, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
 };
 export const REVERSAL_V0_LOOSE: ReversalConfig = {
   ...REVERSAL_V0, minHeightAtr: 3, minPriorTrend: 1.2, extremumTol: 0.25, necklineTol: 0.4,
-  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, minSeparation: 4, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6,
+  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, minSeparation: 7, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6,
 };
-export const CONSOLIDATION_V0: ConsolidationConfig = { minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.15, minAnchorSpan: 0.4, containTol: 0.1, minLastLeg: 0.4 };
-export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, containTol: 0.15, minLastLeg: 0.3 };
-export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.45, minPriorAdvance: 0.5, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.5, maxHandleRatio: 0.5 };
-export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.2, minFill: 0.38, minPriorAdvance: 0.3, minHandleDepth: 0.05, maxHandleDepth: 0.6, maxHandleRatio: 0.6 };
+export const CONSOLIDATION_V0: ConsolidationConfig = { minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.25, minAnchorSpan: 0.4, minApexProgress: 0.5, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4 };
+export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, minApexProgress: 0.35, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3 };
+export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.6, minPriorAdvance: 0.5, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.5, maxHandleRatio: 0.5 };
+export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.2, minFill: 0.5, minPriorAdvance: 0.3, minHandleDepth: 0.05, maxHandleDepth: 0.6, maxHandleRatio: 0.6 };
 export const TIGHT_V0: TightFlagConfig = { minPullbackBars: 3, minRollback: 0.15, minAnchorSpan: 0.4 };
 export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback: 0.1, minAnchorSpan: 0.3 };
 export const BASE_V0: BaseConfig = { minBaseBars: 3, maxBaseBars: 20, maxBaseToLeg: 2, maxDepth: 0.5, maxBaseEff: 0.6 };
@@ -141,7 +147,7 @@ export const FLAG_V0: FlagConfig = {
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
   minPoleAtr: 4.5, maxPoleBars: 35, minPoleEff: 0.4, maxPoleSkips: 2, maxPolePause: 0.25, maxPriorMove: 1.5, priorMoveBars: 20,
   maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5, pennantMinConverge: 0.3,
-  textbook: { maxRollback: 0.45, parallelTol: 0.4, maxWidthRatio: 0.4, flatTol: 0.05, maxConsolBars: 25, maxDurationRatio: 2.5, minPoleAtr: 3.5, minBreakoutAtr: 0.2 },
+  textbook: { maxRollback: 0.45, parallelTol: 0.4, maxWidthRatio: 0.4, flatTol: 0.05, maxConsolBars: 25, maxDurationRatio: 2.5, minPoleAtr: 3.5, minBreakoutAtr: 0.2, maxVolumeRatio: 1 },
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
   breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
 };
@@ -179,7 +185,7 @@ const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
 ];
 const CONSOLIDATION_RULES: [keyof ConsolidationConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minBars', 1, 5000, true], ['maxBars', 5, 5000, true], ['flatTol', 0, 5, false], ['maxDrift', 0, 20, false],
-  ['minConverge', 0, 1, false], ['minOpenWidth', 0, 1, false], ['minAnchorSpan', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
+  ['minConverge', 0, 1, false], ['minOpenWidth', 0, 1, false], ['minAnchorSpan', 0, 1, false], ['minApexProgress', 0, 1, false], ['maxOneSide', 0, 1, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 5, false],
 ];
 const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minPriorTrend', 0, 20, false], ['trendLookback', 5, 1000, true], ['extremumTol', 0, 1, false],
@@ -202,7 +208,7 @@ export function configProblems(c: FlagConfig): string[] {
     const v = c?.reversal?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`reversal.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
-  for(const k of ['maxRollback', 'parallelTol', 'maxWidthRatio', 'flatTol', 'maxConsolBars', 'maxDurationRatio', 'minPoleAtr', 'minBreakoutAtr'] as const){
+  for(const k of ['maxRollback', 'parallelTol', 'maxWidthRatio', 'flatTol', 'maxConsolBars', 'maxDurationRatio', 'minPoleAtr', 'minBreakoutAtr', 'maxVolumeRatio'] as const){
     const v = c?.textbook?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < 0) out.push(`textbook.${k}: a number from 0`);
   }

@@ -44,7 +44,7 @@ test('a channel against the pole stays a flag; the textbook mark follows the str
   assert.deepEqual(f.map(p => p.type), ['bullish_flag'], show(r));
   assert.equal(typeof f[0].flags.textbook, 'boolean');
   /* the same scan with a strict standard nothing meets, and with one everything meets: the same pattern, the mark differs */
-  const none = confirmed(scanPatterns(B, { ...ONLY, textbook: { ...ONLY.textbook, minPoleAtr: 1e6 } })), all = confirmed(scanPatterns(B, { ...ONLY, textbook: { maxRollback: 1, parallelTol: 99, maxWidthRatio: 99, flatTol: 99, maxConsolBars: 1e6, maxDurationRatio: 1e6, minPoleAtr: 0, minBreakoutAtr: 0 } }));
+  const none = confirmed(scanPatterns(B, { ...ONLY, textbook: { ...ONLY.textbook, minPoleAtr: 1e6 } })), all = confirmed(scanPatterns(B, { ...ONLY, textbook: { maxRollback: 1, parallelTol: 99, maxWidthRatio: 99, flatTol: 99, maxConsolBars: 1e6, maxDurationRatio: 1e6, minPoleAtr: 0, minBreakoutAtr: 0, maxVolumeRatio: 1e6 } }));
   assert.deepEqual([none[0].id, none[0].times.confirmed, none[0].flags.textbook], [f[0].id, f[0].times.confirmed, false]);
   assert.deepEqual([all[0].id, all[0].times.confirmed, all[0].flags.textbook], [f[0].id, f[0].times.confirmed, true]);
   assert.ok(!r.patterns.some(p => p.times.confirmed === null && 'textbook' in p.flags), 'no mark before a breakout');

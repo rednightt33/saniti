@@ -22761,6 +22761,23 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     breakout, lantai 3 minggu untuk segitiga/rectangle/wedge. Dua hal dari halaman web yang tidak ditindaklanjuti:
     teks di satu halaman StockCharts yang meminta agen otomatis mengirim permintaan HTTP ke situsnya, dan catatan situs
     Bulkowski bahwa isinya tidak untuk melatih sistem AI (angkanya dikutip dengan sumber; tidak ada yang dilatih).
+  - **Celah standar ditutup (user 2026-12-15: "A" = tutup celah dulu sebelum verifikasi; diuji penyusunnya saja).**
+    (1) reversal: dua ekstrem terakhir minimal 10 bar terpisah (longgar 7; tadinya 5 dan 4); (2) cup: `minFill` 0,6
+    (longgar 0,5; tadinya 0,45 dan 0,38) supaya bentuk V tidak lolos; (3) segitiga: breakout paling awal di
+    `minApexProgress` 0,5 jalan ke apex (longgar 0,35) dan garis masih terbuka `minOpenWidth` 0,25 (v0); (4) "ruang
+    putih": deret close terpanjang di satu sisi tengah pola paling banyak `maxOneSide` 0,5 panjang pola (longgar 0,65),
+    direkam sebagai `longest_one_side_share`; (5) volume: tanda buku teks flag/pennant kini juga menuntut volume
+    konsolidasi ≤ volume tiang (`textbook.maxVolumeRatio` 1), tetap bukan gerbang (`Detector.marks` menerima seri
+    indikator); (6) satuan: DIUKUR, tidak diubah. Harian 300 saham, v0: selisih ekstrem dalam persen harga median 1,4-2,4%;
+    dalam 3% harga: double bottom 68%, double top 88%, triple 75-100%; dalam 6%: 87-100%; tinggi pola di bawah 10% harga
+    hanya 0-8%. Aturan mesin (15% dari tinggi pola) sudah menghasilkan pola yang memenuhi standar persen-harga, jadi
+    dibiarkan; `bottoms_spread_pct` dan `last_two_bottoms_apart` direkam.
+    Tes 53 dari 53 (tes baru: segitiga di bawah aturan yang tidak dipenuhinya bukan segitiga; cup V bukan cup dan menjadi
+    cup bila `minFill` diturunkan). `replay --probe 60` (harian 300 saham, v0): 5.177 potongan lulus. Breakout set latihan
+    (v0, 300 saham): double bottom 84, double top 64, triple 8 + 5, H&S 130, inverse 116, cup 103, inverted cup 6, segitiga
+    126-256 per tipe, rectangle 134 + 201, wedge 474 + 376, flag 130 + 225 (35 + 54 buku teks), pennant 162 + 262 (63 + 84),
+    flag ketat 1.830 + 2.255, base 1.110-1.663 per tipe. Catatan: triple dan inverted cup terlalu sedikit di profil v0
+    untuk dinilai (di bawah 10).
   - Riset base (2026-12-15, pencarian web): tidak ada buku aturan baku untuk RBR/DBR/RBD/DBD; sumbernya tulisan praktisi
     dan deskripsi indikator TradingView. Yang disepakati: base = candle berbadan kecil dan rentang sempit; makin SEDIKIT
     waktu di base makin kuat ("time at level"); kaki keluar ideal besar dan cepat; RBR dan DBR membentuk zona demand, DBD

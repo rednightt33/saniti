@@ -28,7 +28,7 @@
    the pattern's range; target = the line at the breakout bar + targetK x M; invalidation = the lower of the last low
    and the lower line at that bar (the last low alone where the line has left the price range).
    One signal per last high: the four-point reading of a five-point pattern is its duplicate. */
-import { check, type Cand, type Detector, type Draft } from './core.ts';
+import { check, type Cand, type Detector, type Draft, type View } from './core.ts';
 import type { Pivot } from './pivots.ts';
 import { mean, num, position52w, ratio, squeeze, viewRsi } from './features.ts';
 import type { PatternType } from './types.ts';
@@ -58,6 +58,14 @@ const geom = (c: Cand) => {
   const Z = c.data.Z, w0 = lineU(first.x) - lineL(first.x);
   return { five, first, hi1, hi2, lowA, lowB, mU, mL, lineU, lineL, Z, w0, du: (hi2.p - hi1.p) / Z, dl: lowB ? (lowB.p - lowA.p) / Z : NaN };
 };
+
+/** the longest run of bars, from the pattern's first bar to the bar before u, whose close stays on one side of the
+    middle between the two lines (white space: a pattern price does not cross is two lines around nothing) */
+function oneSide(g: ReturnType<typeof geom>, v: View, u: number): number {
+  let run = 0, best = 0, side = 0;
+  for(let x = g.first.x; x < u; x++){ const s = v.cl[x] >= (g.lineU(x) + g.lineL(x)) / 2 ? 1 : -1; run = s === side ? run + 1 : 1; side = s; if(run > best) best = run }
+  return best;
+}
 
 export const consolidation: Detector = {
   family: 'consolidation',
@@ -115,6 +123,9 @@ export const consolidation: Detector = {
     return [
       check('shape_holds', shape === SHAPES[c.data.shape] ? 1 : 0, '>=', 1),
       check('open_at_last_bar', open, '>=', k.minOpenWidth),
+      /* a triangle's breakout comes after at least minApexProgress of the way to the apex (1 - the width left) */
+      ...(shape === 'ascending' || shape === 'descending' || shape === 'symmetrical' ? [check('breakout_not_too_early', 1 - open, '>=', k.minApexProgress)] : []),
+      check('price_fills_the_pattern', oneSide(g, v, u) / Math.max(1, len), '<=', k.maxOneSide),
       ...(shape === 'wedge' ? [check('converges', open, '<=', 1 - k.minConverge)] : []),
       check('upper_anchor_span', (g.hi2.x - g.hi1.x) / len, '>=', k.minAnchorSpan),
       check('lower_anchor_span', (g.lowB.x - g.lowA.x) / len, '>=', k.minAnchorSpan),
@@ -157,6 +168,7 @@ export const consolidation: Detector = {
       size_atr: g.Z / c.data.atrRef, size_pct: g.Z / Math.abs(g.lowA.p), formation_bars: ref - g.first.x, points: g.five ? 5 : 4,
       upper_drift: g.du, lower_drift: has ? g.dl : null, convergence: has && (w0 as number) > 0 ? 1 - (wEnd as number) / (w0 as number) : null,
       width_end_to_start: ratio(wEnd, w0),
+      longest_one_side_share: has ? oneSide(g, v, ref) / len : null,
       upper_anchor_span_share: (g.hi2.x - g.hi1.x) / len, lower_anchor_span_share: g.lowB ? (g.lowB.x - g.lowA.x) / len : null, apex_progress: apex !== null && apex > g.first.x ? (ref - g.first.x) / (apex - g.first.x) : null,
       last_low_to_lower_line: has && c.x4 >= 0 ? (c.p4 - g.lineL(c.x4)) / g.Z : null,
       last_low_age: c.x4 >= 0 ? ref - c.x4 : null,

@@ -7,6 +7,7 @@
    the channel's lowest low. One signal per pole end; a later consolidation on a pole that runs on through an earlier
    flag is its own pattern (review R12). */
 import { check, type Cand, type Detector, type Draft } from './core.ts';
+import { mean, ratio } from './features.ts';
 import { findPole, poleFingerprint } from './pole.ts';
 
 const geom = (c: Cand) => {
@@ -104,12 +105,15 @@ export const flag: Detector = {
       lower_anchor_span_share: ref > h1.x && c.x4 >= 0 ? (c.x4 - l2.x) / (ref - h1.x) : null,
     };
   },
-  marks(env, c, v, ref) {
-    const k = env.config.textbook, { h1, l2, mU, mD, P, lineU } = geom(c), wRef = lineU(l2.x) - l2.p, span = Math.max(1, c.x4 - h1.x);
+  marks(env, c, v, f, ref) {
+    const k = env.config.textbook, { l0, h1, l2, mU, mD, P, lineU } = geom(c), wRef = lineU(l2.x) - l2.p, span = Math.max(1, c.x4 - h1.x);
     const a = env.atr[ref], consol = ref - h1.x, isPennant = c.data.shape === 1;
+    /* volume falls in the flag (every source says so, none makes it a rule: here it is part of the mark, no gate) */
+    const volume = ratio(mean(h1.x + 1, Math.max(h1.x + 1, ref - 1), f.V), mean(l0.x + 1, h1.x, f.V));
     return { textbook: (h1.p - Math.min(l2.p, c.p4)) / P <= k.maxRollback && wRef / P <= k.maxWidthRatio && consol <= k.maxConsolBars
       && consol / c.data.poleBars <= k.maxDurationRatio && P / c.data.atrRef >= k.minPoleAtr
       && typeof a === 'number' && a > 0 && (v.cl[ref] - c.B) / a >= k.minBreakoutAtr
+      && volume !== null && volume <= k.maxVolumeRatio
       && (isPennant || (mD * span / P <= k.flatTol && wRef > 0 && Math.abs(mU - mD) * span / wRef <= k.parallelTol)) };
   },
   group: c => String(c.pts[1].x),

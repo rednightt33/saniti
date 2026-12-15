@@ -170,6 +170,9 @@ export const reversal: Detector = {
       height_atr: M / c.data.atrRef, height_pct: M / Math.abs(first.p), width_bars: last.x - first.x, bars_since_last_bottom: ref - last.x,
       prior_trend: (c.data.priorHigh - first.p) / M,
       bottoms_spread: (Math.max(...ls.map(l => l.p)) - Math.min(...ls.map(l => l.p))) / M,
+      /* the same spread as the literature states it, in percent of the price ("lows within 3%") */
+      bottoms_spread_pct: (Math.max(...ls.map(l => l.p)) - Math.min(...ls.map(l => l.p))) / Math.abs(first.p),
+      last_two_bottoms_apart: ls.length >= 2 ? ls[ls.length - 1].x - ls[ls.length - 2].x : null,
       last_vs_first_bottom: (last.p - first.p) / M,
       time_symmetry: ls.length >= 3 ? Math.min(ls[1].x - first.x, last.x - ls[1].x) / Math.max(ls[1].x - first.x, last.x - ls[1].x) : null,
       neckline_slope: shapeOf(c) === 'hs' ? (c.pts[3].p - c.pts[1].p) / M : 0,

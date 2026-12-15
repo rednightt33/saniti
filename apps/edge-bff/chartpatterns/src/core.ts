@@ -73,7 +73,7 @@ export interface Detector {
   lines(c: Cand, end: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
   /** marks of a confirmed pattern, read at its breakout bar (a level of quality the page can filter on; never a gate) */
-  marks?(env: Env, c: Cand, v: View, ref: number): { textbook?: boolean };
+  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean };
   /** one signal per group: the patterns of a group are duplicates of its first (group key, then the order after
       "breakout confirmed first": smaller sorts first) */
   group(c: Cand): string; order(c: Cand): number[];
@@ -254,7 +254,7 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
       ageBars: at - (c.confirmedAt ?? c.firstSeen) },
     fingerprint: det.fingerprint(env, c, v, f, ref), checks: c.checks, duplicateOf: null,
     flags: { ...(c.passedAtConfirm ? { targetPassedAtConfirmation: true } : {}), ...(hasTarget ? {} : { noTarget: true }), ...(c.deadReason ? { deadReason: c.deadReason } : {}),
-      ...(confirmed && det.marks ? det.marks(env, c, v, ref) : {}) },
+      ...(confirmed && det.marks ? det.marks(env, c, v, f, ref) : {}) },
   };
 }
 

@@ -257,3 +257,16 @@ https://app.unpkg.com/@cmike444/supply-and-demand-zones@1.3.1/files/README.md
    is our own and the user's judgement is the standard.
 7. **Failure is common.** Break-even failure rates of 5-54% and reversal-direction breaks of 32-40% (wedges) are the
    literature's own figures: a pattern that fails is still that pattern.
+
+## 6. Gaps closed on 2026-12-15 (the user: close the gaps before the verification round)
+
+| Gap | What changed in the engine |
+|---|---|
+| Reversal extremes too close | the last two extremes at least 10 bars apart (loose 7) |
+| V-shaped cups | minFill 0.6 (loose 0.5): a V fills half the bowl |
+| Triangle breakout too early or at the apex | at least half of the way to the apex (loose 0.35); the lines still 25% of the first width apart |
+| White space | the longest run of closes on one side of the middle is at most half of the pattern's bars (loose 0.65) |
+| Volume | part of the textbook mark of a flag or pennant (consolidation volume at most the pole's); still no gate |
+| Units (percent of price) | measured, not changed: on 300 stocks the engine's extremes differ by a median 1.4-2.4% of price, 87-100% within 6%, and 92-100% of patterns are at least 10% of price high |
+
+Still open: the books (Edwards & Magee, Murphy, O'Neil) were not opened; rows marked [recall] wait for that check.

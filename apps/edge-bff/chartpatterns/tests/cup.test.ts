@@ -21,9 +21,9 @@ const ONLY: PatternConfig = { ...FLAG_V0, families: ['cup'] };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags]));
 /* an advance to the left lip, a bowl, the right lip at the same level, a handle, the breakout */
-const CUP = path(100, [[130, 12], [118, 6], [112, 6], [110, 6], [112, 6], [118, 6], [130.3, 6], [124, 4], [150, 8]]);
+const CUP = path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [130.3, 4], [124, 4], [150, 8]]);
 /* the same with swings inside the bowl: the lips are not neighbours in the swing view */
-const BUMPY = path(100, [[130, 12], [114, 8], [119, 3], [110, 6], [116, 5], [113, 3], [130.3, 9], [124, 4], [150, 8]]);
+const BUMPY = path(100, [[130, 12], [113, 3], [117, 3], [110, 6], [114, 5], [111, 4], [116, 3], [130.3, 4], [124, 4], [150, 8]]);
 
 test('cup and handle: lips at one level, the bottom between them, breakout above the right lip; target = lip + depth', () => {
   for(const closes of [CUP, BUMPY]){
@@ -49,13 +49,17 @@ test('no cup: a bottom at the edge (a spike and a slow recovery), no advance int
   const without = (k: Partial<PatternConfig['cup']>): PatternConfig => ({ ...ONLY, cup: { ...ONLY.cup, ...k } });
   const spike = fromCloses(path(100, [[130, 12], [110, 3], [130.3, 33], [124, 4], [150, 8]]));
   assert.equal(confirmed(scanPatterns(spike, ONLY)).length, 0);
-  assert.deepEqual(confirmed(scanPatterns(spike, without({ minBottomPos: 0 }))).map(p => p.type), ['cup_and_handle']);
-  const noAdvance = fromCloses(path(129, [[130, 2], [118, 6], [112, 6], [110, 6], [112, 6], [118, 6], [130.3, 6], [124, 4], [150, 8]]));
+  assert.deepEqual(confirmed(scanPatterns(spike, without({ minBottomPos: 0, minFill: 0 }))).map(p => p.type), ['cup_and_handle']);
+  const noAdvance = fromCloses(path(129, [[130, 2], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [130.3, 4], [124, 4], [150, 8]]));
   assert.equal(confirmed(scanPatterns(noAdvance, ONLY)).length, 0);
   assert.deepEqual(confirmed(scanPatterns(noAdvance, without({ minPriorAdvance: 0 }))).map(p => p.type), ['cup_and_handle']);
-  const deep = fromCloses(path(100, [[130, 12], [118, 6], [112, 6], [110, 6], [112, 6], [118, 6], [130.3, 6], [114, 6], [150, 10]]));
+  const deep = fromCloses(path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [130.3, 4], [114, 6], [150, 10]]));
   assert.equal(confirmed(scanPatterns(deep, ONLY)).length, 0, show(scanPatterns(deep, ONLY)));
   assert.deepEqual(confirmed(scanPatterns(deep, without({ maxHandleDepth: 1 }))).map(p => p.type), ['cup_and_handle']);
+  /* a V between the lips (straight down, straight up) is no cup: its closes fill half of the bowl, a U fills more */
+  const vee = fromCloses(path(100, [[130, 12], [110, 15], [130.3, 15], [124, 4], [150, 8]]));
+  assert.equal(confirmed(scanPatterns(vee, ONLY)).length, 0, show(scanPatterns(vee, ONLY)));
+  assert.deepEqual(confirmed(scanPatterns(vee, without({ minFill: 0.4 }))).map(p => p.type), ['cup_and_handle']);
 });
 
 test('the mirror: an inverted cup and handle breaks down by the same rules', () => {
