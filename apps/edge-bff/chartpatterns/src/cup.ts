@@ -83,7 +83,13 @@ export const cup: Detector = {
       const anchors = [A.index, bx, C.index], a = num(env.atr[A.index]), bars = C.index - rim;
       if(a === null || !(a > 0)) { out.push({ refused: 'ATR not ready at the left lip', anchors }); break }
       let fill = 0, priorLow = Infinity;
-      for(let x = rim; x <= C.index; x++) fill += Math.min(1, Math.max(0, (lip - v.cl[x]) / depth));
+      /* the fill is read on closes throughout: against the lowest CLOSE of the bowl, not the lowest low (a bottom
+         that is one candle's wick made every close look shallow; the depth, the target and the bottom stay the low) */
+      let lowClose = Infinity;
+      for(let x = rim; x <= C.index; x++) lowClose = Math.min(lowClose, v.cl[x]);
+      const fillDepth = lip - lowClose;
+      if(!(fillDepth > 0)) continue;
+      for(let x = rim; x <= C.index; x++) fill += Math.min(1, Math.max(0, (lip - v.cl[x]) / fillDepth));
       for(let x = Math.max(0, A.index - k.trendLookback); x < A.index; x++) priorLow = Math.min(priorLow, v.lo[x]);
       const pos = (bx - rim) / bars, round = bowlR2(v.cl.slice(rim, C.index + 1));
       const checks = [

@@ -59,10 +59,17 @@ test('no cup: a bottom at the edge (a spike and a slow recovery), no advance int
   const deep = fromCloses(path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [130.3, 4], [114, 6], [150, 10]]));
   assert.equal(confirmed(scanPatterns(deep, ONLY)).length, 0, show(scanPatterns(deep, ONLY)));
   assert.deepEqual(confirmed(scanPatterns(deep, without({ maxHandleDepth: 1 }))).map(p => p.type), ['cup_and_handle']);
-  /* a V between the lips (straight down, straight up) is no cup: its closes fill half of the bowl, a U fills more */
+  /* a V between the lips (straight down, straight up) fills half of the bowl. The user accepted V-like bowls (gallery
+     C2 of 2026-12-15), so the shipped floor lets it through; the rule still refuses it once the floor is above a half */
   const vee = fromCloses(path(100, [[130, 12], [110, 15], [130.3, 15], [124, 4], [150, 8]]));
-  assert.equal(confirmed(scanPatterns(vee, ONLY)).length, 0, show(scanPatterns(vee, ONLY)));
-  assert.deepEqual(confirmed(scanPatterns(vee, without({ minFill: 0.4 }))).map(p => p.type), ['cup_and_handle']);
+  assert.equal(confirmed(scanPatterns(vee, ONLY)).length, 1, show(scanPatterns(vee, ONLY)));
+  assert.equal(confirmed(scanPatterns(vee, without({ minFill: 0.6 }))).length, 0);
+  /* the fill is read against the lowest close: a bottom that is one candle's wick does not make the bowl look empty */
+  const wick = fromCloses(CUP), plain = confirmed(scanPatterns(fromCloses(CUP), ONLY));
+  wick.L[plain[0].anchors[1].index] -= 8;
+  const w = confirmed(scanPatterns(wick, ONLY));
+  assert.equal(w.length, 1, show(scanPatterns(wick, ONLY)));
+  assert.ok(Math.abs((w[0].fingerprint.cup_fill as number) - (plain[0].fingerprint.cup_fill as number)) < 0.05 && w[0].levels.height > plain[0].levels.height + 7, JSON.stringify([w[0].fingerprint.cup_fill, plain[0].fingerprint.cup_fill, w[0].levels.height, plain[0].levels.height]));
 });
 
 test('the mirror: an inverted cup and handle breaks down by the same rules', () => {
