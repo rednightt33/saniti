@@ -10,6 +10,7 @@ EXEC-GO-1025). How to run a round and read its result: `UPDATE_TABLE.md` section
 | `broker_import.py` | The Broker Summary importer: missing dates (from the newest broker date, M753), symbols, `buy_freq`/`sell_freq`, per-date control in `stockbit_full_broker_import_status`; VERIFY compares 15 columns both ways (averages to 1e-12 relative). EXEC-STOCKBIT-ACTIVITY (2026-12-13, ERRORS M754): every date is read broker-first through `activity_fetch.py` (`/order-trade/broker/activity`, every broker × Domestic/Foreign × Regular/Nego/Tunai, `BROKER_ACTIVITY_WORKERS` at a time, default 2; a filter answered without the date is asked again after 5, 10, 20, 40, 60 s, then stops the date), because Stockbit answers the ticker-first `/marketdetectors/{symbol}` about 2 times per 30 s per account. Long codes (EXEC-UNIVERSE-BROKER L1) come from the same answers; `BROKER_LONG_CODES=false` loads four-letter symbols only |
 | `activity_fetch.py` | The broker-first fetch and its row checks (identity, duplicates, negatives, whole frequencies, missing averages and buy/sell imbalance as issues); tests `test_activity_fetch.py` (fake Stockbit) and `verification/stockbit_activity/live_check.py` (read-only, VERIFY and new dates against history and price volume) |
 | `refresh.py` | Feature 05 per changed date, 02 and 06 per ticker, 03 per date, checks, INDEX tables when needed; at the end of a round the Radar tables (`refresh_radar`, EXEC-RADAR: Feature 07 per stale ticker and date, a failure is a warning in `features.radar`) |
+| `test_feature_batch.py` | EXEC-STOCKBIT-DAILY-SPEED B2 (UD269): the batches (ticker order, size, one transaction each, reused and closed connections, a failed batch stopping the later ones and failing the step), the step order and checks in OFF, SHADOW and ON, the shadow comparison (columns read from the table, `calculated_at` skipped, never failing the round), the Radar ticker step on the pool only in ON (no database) |
 | `stock_lists.py` | EXEC-STOCK-CATALOG: reads the 66 enabled `Stock_List` lists (33 indices, 33 KONGLO groups) and their members from Stockbit and applies them with `apply_stock_list_snapshot` (all lists or none). A refusal or failure writes a FAILED `Stock_List_Load_Log` row and is a warning in `Monitoring_Stockbit_Update.stock_lists`; the round stays SUCCESS (decision D2). Lists Stockbit shows outside `Stock_List` are reported, never loaded |
 | `test_stock_lists.py` | Its tests against a local PostgreSQL with migration 20261109_001 |
 | `stockbit_ihsg_daily.py` | The user's IHSG daily helper, unchanged |
@@ -21,6 +22,13 @@ Variables (names only): `DATABASE_URL` (reference to Postgres), `STOCKBIT_TOKEN`
 (`APPLY`, `VERIFY` or `CHECK`: volume, database and token expiry only, no Stockbit call),
 `UPDATER_VERIFY_DATE` (read only in VERIFY), `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` (reference to
 telegram-monitor).
+`FEATURE_BATCH_MODE` (EXEC-STOCKBIT-DAILY-SPEED B2, UD269; unset means `OFF`): `OFF` calls `refresh_feature_02`/`_06`
+once per ticker as before; `SHADOW` does the same, then writes the same tickers and dates with `feature_02_insert`/
+`feature_06_insert` into `shadow."Feature_02_Broker_Rolling"`/`"Feature_06_Foreign_Domestic"` and compares them with the
+public rows (`features.batch_shadow`, the equality gate's step 4; never fails the round); `ON` writes the public tables
+with `refresh_feature_02_batch`/`_06_batch` and runs the Radar's ticker step on the same pool. `SHADOW` and `ON` need
+migration `20261215_020`; `ON` only after the gate has passed and the user said so. `FEATURE_BATCH_SIZE` (default 10
+tickers a statement) and `FEATURE_BATCH_CONNECTIONS` (default 4) size the pool.
 
 Since 2026-11-09 (EXEC-STOCKBIT-CRON) the service is a Railway cron job (`0 15 1 1 *`, a once-a-year schedule that
 only satisfies Railway): a deploy, a variable change or a platform restore runs nothing; a round runs when the user
