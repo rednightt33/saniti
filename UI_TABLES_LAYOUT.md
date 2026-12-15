@@ -214,6 +214,14 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Screener · results table, the Market cap column of Add column (EXEC-MCAP M5-4, 2026-12-14; the default table unchanged) | not measured | not measured | n/a | `tests/smoke/m54_market_cap.mjs` (the column after Avg value, its cells, its sort T9 shared); T1/T2 wait for the Screener's page-wide audit (EXEC-UD188-PANELS) |
 | Terminal · multi-chart arrangement menu (lab, EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred) |
 
+**Enlarge table (where a window's right panel holds a chart above its table):** "Enlarge table" by the table's search gives
+the table the whole right panel and then reads "Show chart"; the left panel stays; kept while the window is open, not after
+it closes; a window without a chart above its table has none (the user 2026-12-13, the Sector windows' checklist, item 4;
+EXEC-TERMINAL-REFINE R17, the user 2026-12-15). Where: every Sector expand window with a chart (`sector/src/xv.ts`); the
+Leaderboard's seven rank windows, f1, f2, f3, f5, f6, p4, b2, whose right panel holds "Whole universe in rank order" above
+the table (`leaderboard/src/windows.ts` `rankWin`; the other Leaderboard windows put their chart beside the table; check
+`leaderboard/tests/look/check.mjs` R17 at 1440, 1152, 390).
+
 **Resizable columns (T12), approved by the user table by table:** Corporate Actions · the events table (UI-ENHANCE-BATCH
 item 9, 2026-12-12; whole-height borders UD248, 2026-12-14). No other EDGE table has resizable columns (read 2026-12-14:
 the other drag handles of the pages, the Screener's and Backtest's panes, the Terminal's side panel, the Sector windows' and

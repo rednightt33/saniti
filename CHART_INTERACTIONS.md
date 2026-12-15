@@ -95,7 +95,9 @@ strength and Non-regular value windows, and Broker P&L's Depth vs size; the scat
 next changed are listed in section 5. A zoomed scatter of a window with a table lists only its stocks in view ("N of M stocks in
 the chart's view"), as Depth vs size. The Leaderboard's rank chart ("Whole universe in rank order"): the wheel zooms its
 ranks, the value axis follows the bars in view, the hover's ticker and rank stand on the rank axis below the plot (C1
-chips), no bar under it; Reset zoom or a double-click on the rank axis gives the whole universe back. Click again or Esc clears a selection, except where a panel
+chips), no bar under it; Shift + wheel or a sideways swipe moves along the ranks by the pixels turned, the span kept (C2;
+EXEC-TERMINAL-REFINE R13, the user 2026-12-15: "shift + scroll = horizontal scroll"; it zoomed out before); Reset zoom or a
+double-click on the rank axis gives the whole universe back. Click again or Esc clears a selection, except where a panel
 always has one item chosen. Hover stays lighter than the selection and never draws a dark border.
 
 **C7. Panes.** The panes of one chart share their dates (a zoom or a move of one moves all), touch with no gap or divider
@@ -324,7 +326,7 @@ chips). "—" = the chart has no such interaction.
 | Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
 | Leaderboard · scatters (card, window) | module, Ctrl box, C15a (canvas) | yes | dot ↔ row marked; no scroll | — |
 | Leaderboard · per-session charts (card, windows) | module | yes | — (p1/b1 tables not linked) | — |
-| Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range | — |
+| Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Shift + wheel and a sideways swipe move along the ranks (C2, R13; `wheelPx`, `clampWin` of the module), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range | — |
 | Leaderboard · treemap, sector bars | — | line / tooltip | click picks | — |
 | Sector · Cumulative return, · stocks, pair ratio, Breadth vs price | module | yes | row → line or marker; no chart click | — |
 | Sector · Momentum, Rotation map, stock momentum quadrant | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |

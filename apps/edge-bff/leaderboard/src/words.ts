@@ -47,7 +47,9 @@ export const W = {
     customN: (n: number, d: string) => `${n} broker session${n === 1 ? '' : 's'} · broker data to ${dShort(d)}`,
     customFixed: 'The start was after the end: the start moved to the session before the end',
     customKept: 'An empty date keeps the range as it was',
-    to9: (d: string) => `to ${dShort(d)}` },
+    to9: (d: string) => `to ${dShort(d)}`,
+    // EXEC-TERMINAL-REFINE R17: the table of a window with a chart above it takes the whole right panel (the Sector windows' words)
+    enlarge: 'Enlarge table', showChart: 'Show chart' },
   notChanged: 'Not changed by Investor, Brokers or Broker class',
   domMirror: 'All brokers: domestic net = − foreign net in every stock',
   wholeMarket: 'Whole market · not changed by Liquidity',
