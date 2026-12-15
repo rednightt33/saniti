@@ -36,6 +36,18 @@ def load():
 
 
 b, x = load()
+REFRESH = (ROOT / 'apps/stockbit-updater/refresh.py').read_text()
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def new_path_on():
+    """The rules below are the new path's (INDEX_STAGE_MODE=ON, or the dry run of SHADOW); a test of OFF switches it off."""
+    b.set_new_path(True)
+    yield
+    b.set_new_path(False)
 D0 = date(2026, 1, 1)
 DAYS = [D0 + timedelta(days=i) for i in range(40)]          # the market dates
 T1, T2 = datetime(2026, 3, 1, tzinfo=timezone.utc), datetime(2026, 3, 2, tzinfo=timezone.utc)
@@ -213,10 +225,10 @@ def test_member_change_reads_both_history_tables_with_stage_members_periods():
 
 def test_the_run_wires_the_rules():
     run = ENTITY[ENTITY.index('def run(db, tickers=None'):ENTITY.index('def main():')]
-    assert "os.environ.get('INDEX_FULL') == '1'" in run and "INDEX_ENTITY_CONNECTIONS', '3'" in run
+    assert "os.environ.get('INDEX_FULL') == '1'" in run and "INDEX_ENTITY_CONNECTIONS', '2'" in run
     assert 'plan_warmups(db, ents, full)' in run
     raw = ENTITY[ENTITY.index('def run_raw('):ENTITY.index('def run(db, tickers=None')]
-    assert "replace=e.get('replace', False)" in raw                      # only a member-history re-stage removes rows
+    assert "replace=ALLOW_REPLACE and e.get('replace', False)" in raw    # only a member-history re-stage, once allowed
     stored = ENTITY[ENTITY.index('def stage_stored('):ENTITY.index('def run_stored(')]
     assert stored.index('lock(w, ticker)') < stored.index('REPEATABLE READ') < stored.index('plan_warm(w,') < stored.index('read_months(w, from_date')
     assert 'replace' not in stored
@@ -249,3 +261,88 @@ def test_internal_tables_match_what_the_scripts_write():
     assert sorted(collapsed) == sorted(written), (collapsed, written)
     assert columns[len(collapsed):] == ['ticker', 'trade_date', 'source_checked_at', 'member_mark', 'staged_at']
     assert 'index_stage.collapsed' in IHSG and 'index_stage.staged_date' in IHSG
+
+
+# ---- INDEX_STAGE_MODE: the new path does not start by itself (the equality gate)
+
+def test_mode_parsing(monkeypatch):
+    monkeypatch.delenv('INDEX_STAGE_MODE', raising=False)
+    assert b.stage_mode() == 'OFF'
+    for raw, mode in (('', 'OFF'), ('  ', 'OFF'), ('off', 'OFF'), (' Shadow ', 'SHADOW'), ('ON', 'ON')):
+        monkeypatch.setenv('INDEX_STAGE_MODE', raw)
+        assert b.stage_mode() == mode
+        assert b.stage_mode(raw) == mode
+    monkeypatch.setenv('INDEX_STAGE_MODE', 'yes')
+    with pytest.raises(ValueError, match='OFF, SHADOW, ON'):
+        b.stage_mode()
+
+
+def test_off_asks_nothing_about_index_stage_or_the_batch_function():
+    b.set_new_path(False)
+    db = fake()
+    assert b.has_stage(db) is False and b.has_batch_f02(db) is False and not db.sent
+    ents = x.plan_warmups(db, [entity()])
+    assert ents[0]['warm'] == 'raw' and 'INDEX_STAGE_MODE' in ents[0]['reason'] and not db.sent
+
+
+def test_off_keeps_the_old_checks_and_feature_02_writer():
+    prepare = IHSG[IHSG.index('def prepare(db,ticker,sample'):IHSG.index('def archive_and_migrate')]
+    assert 'start=sample if (NEW_PATH and from_date is not None) else None' in prepare
+    entity_stage = ENTITY[ENTITY.index('def stage_entity('):ENTITY.index('def features_of(')]
+    assert "if b.NEW_PATH else None" in entity_stage and 'if not b.NEW_PATH:\n        pass' in entity_stage
+    assert 'NEW_PATH=False' in IHSG and 'return NEW_PATH and db.execute' in IHSG
+
+
+def tables(lost=0, extra=0, absent=0):
+    return {'Feature_02_Broker_Rolling_INDEX': {'rows': 10, 'stored': 10, 'lost': lost, 'extra': extra, 'absent': absent},
+            'Feature_06_Foreign_Domestic_INDEX': {'rows': 2, 'stored': 2, 'lost': 0, 'extra': 0, 'absent': 0}}
+
+
+def test_shadow_report_shape_and_equal():
+    import json
+    report = b.shadow_summary({'GA': {'tables': tables(), 'warm': 'stored', 'from_date': DAYS[3], 'moved': False},
+                               'GB': {'tables': tables(), 'warm': 'raw', 'from_date': DAYS[2], 'moved': True}}, 12.34)
+    assert report == {'equal': True, 'entities': 2, 'stored_warmup': ['GA'], 'raw_warmup': ['GB'],
+                      'moved_from_date': {'GB': str(DAYS[2])}, 'differing': [], 'errors': {},
+                      'would_remove_stored_rows': {},
+                      'tables': {'Feature_02_Broker_Rolling_INDEX': {'rows': 20, 'stored': 20, 'lost': 0, 'extra': 0},
+                                 'Feature_06_Foreign_Domestic_INDEX': {'rows': 4, 'stored': 4, 'lost': 0, 'extra': 0}},
+                      'seconds': 12.3}
+    json.dumps(report)                                           # goes into Monitoring_Stockbit_Update.index_result
+
+
+def test_shadow_report_difference_error_and_rows_a_replacing_run_would_remove():
+    report = b.shadow_summary({'GA': {'tables': tables(lost=1, extra=2), 'warm': 'stored', 'from_date': DAYS[3]},
+                               'GB': {'error': 'RuntimeError: boom'},
+                               'GC': {'tables': tables(lost=7, absent=5), 'warm': 'raw', 'from_date': DAYS[0], 'replace': True}}, 1)
+    assert report['equal'] is False and report['differing'] == ['GA', 'GC'] and report['errors'] == {'GB': 'RuntimeError: boom'}
+    assert report['would_remove_stored_rows'] == {'GC': 5}
+    assert report['tables']['Feature_02_Broker_Rolling_INDEX'] == {'rows': 20, 'stored': 20, 'lost': 8, 'extra': 2}
+    assert b.shadow_summary({}, 0)['equal'] is False             # nothing compared is not "equal"
+
+
+def test_shadow_never_raises_and_never_writes_public():
+    ihsg = IHSG[IHSG.index('def shadow_ihsg('):IHSG.index('def prepare(db,ticker,sample')]
+    assert 'except Exception as exc' in ihsg and 'apply_chunks' not in ihsg and 'finally:\n        set_new_path(False)' in ihsg
+    ents = ENTITY[ENTITY.index('def shadow_entities('):ENTITY.index('def run(db, tickers=None')]
+    assert 'except Exception as exc' in ents and 'apply_chunks' not in ents and 'b.set_new_path(False)' in ents
+    assert 'run_stored(stored, p, False, None' in ents and 'p, False, batch, None, check=check' in ents   # apply=False
+    check = IHSG[IHSG.index('def shadow_check('):IHSG.index('def open_session(')]
+    assert 'if equal and not replace:persist_stage(db,ticker)' in check      # index_stage only for rows proved equal
+
+
+def test_on_refuses_a_run_that_would_remove_stored_rows_until_the_user_answers():
+    assert x.ALLOW_REPLACE is False
+    run = ENTITY[ENTITY.index('def run(db, tickers=None'):ENTITY.index('def main():')]
+    assert "refused = [e for e in todo if e.get('replace') and not ALLOW_REPLACE]" in run
+    assert run.index('run_raw(db, sorted(raw') < run.index('if refused:') and 'raise RuntimeError(' in run[run.index('if refused:'):]
+    assert "b.set_new_path(mode == 'ON')" in run and "if mode == 'SHADOW' and apply:" in run
+
+
+def test_the_round_passes_the_mode_and_carries_the_shadow_result_to_index_result():
+    index = REFRESH[REFRESH.index('def index_stage_mode('):REFRESH.index('def refresh_index_entities(')]
+    assert "b.set_new_path(mode == 'ON')" in index and "if mode == 'SHADOW':" in index
+    assert "shadow = b.shadow_ihsg(ticker, sample, info['from_date'])" in index and "out['shadow'] = shadow" in index
+    assert index.index('b.apply_chunks(') < index.index('b.shadow_ihsg(')          # after the old path wrote
+    entities = REFRESH[REFRESH.index('def refresh_index_entities('):]
+    assert 'mode=index_stage_mode(x.b)' in entities and "out['shadow'] = result['shadow']" in entities

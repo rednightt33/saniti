@@ -31,7 +31,10 @@ broker rows are the sum of its member stocks of that day.
 Default is a dry run (nothing public is written). --apply writes each entity with backfill_index_features.apply_chunks
 (per year, idempotent, read back).
 
-EXEC-STOCKBIT-DAILY-SPEED B3 (UD270, UD271; migration 20261215_030_index_stage.sql), a continuing entity:
+EXEC-STOCKBIT-DAILY-SPEED B3 (UD270, UD271; migration 20261215_030_index_stage.sql). INDEX_STAGE_MODE
+(backfill_index_features.stage_mode) decides: OFF (default) the path above, unchanged; SHADOW that path writes, then
+shadow_entities runs what follows as a dry run and compares it with the rows just written (reported, never raised);
+ON what follows writes. A continuing entity on the new path:
 - Warmup from storage (plan_warm, backfill_index_features.resolve_warm): when every market date of its warmup is in
   index_stage.staged_date with the stamp broker_summary_date_quality.checked_at has now, the broker rows before its
   from date are its stored Feature_05_..._INDEX rows and the collapsed rows are index_stage.collapsed; raw rows are read
