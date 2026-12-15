@@ -170,7 +170,7 @@ entities on one date while another heavy statement ran. The checks and writes ca
 In `verification/stockbit_daily_speed/b3/`: `REPORT_B3.md`, `setup_local.sh`, `ddl.sql`, `ddl2.sql`,
 `functions.sql`, `stub.sql`, `load_fixture.py`, `synthetic.sql`, `synthetic_history.sql`, `arrive.sh`, `round.py`,
 `rounds.sh`, `compare.py`, `stale.sql`, `member.sql`, `member2.sql`, `old/` (the reference scripts), `proof.py`,
-`proof.jsonl`, the logs. The dev statements are in `/tmp/claude-0/s/295281322873/scratchpad/fable/idx.py`
+`proof.jsonl`, the logs. The dev statements are in `verification/stockbit_daily_speed/gate/idx.py`
 (`stmt_a`, `stmt_b(live=True)`, `stmt_c`).
 
 ---
