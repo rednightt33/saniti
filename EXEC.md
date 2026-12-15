@@ -22823,6 +22823,11 @@ life global).
     indikator x 3 baris Investor type, FL23, FL52, FL57; daftar campuran dan kelompok lawan jumlah langsung), semua tes calc
     Terminal, tes Screener `flow.test`/`bundle.test`, `tsc`, tripwire Backtest (rekaman baru), `countdown_box_check.mjs`,
     `multichart_check.mjs`, probe browser box A dan Flow Timeline.
+  - Sesudah registry Screener dibangun ulang (`128f0b3c`) dan rekaman tripwire dibuat ulang: tripwire OK; Screener vitest
+    (page, core, bundle) 1.644 lulus, 1 dilewati, 0 gagal; backtest-worker 320 dari 321 dan screener-worker 192 dari 194:
+    yang gagal hanya tes batas heap thread (`server.test.ts` M463, `heap.test.ts`), dan keduanya gagal juga pada `main`
+    `00516bf2` di mesin ini (dicoba di checkout terpisah): ERRORS M594 (Node di mesin ini mengabaikan batas heap thread;
+    CI yang menilainya).
   - `look_check11.mjs` (build publik): semua lulus kecuali "B7 pill text centred (phone)" {"above":9.7,"below":8.3}
     (batas 1); build lama 9/9. Tinta huruf Inter di layar 3x jatuh beda menurut letak pil; snap ke piksel perangkat tidak
     menolong. Ditanyakan ke user (UD271).
