@@ -9354,7 +9354,7 @@ in its staleness check.
 - **Status:** fixed in `3c8584b3`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a cache key is derived once and passed to both the read and the write.
 
-### M729 — CI red on main `b65aada9` (job screener-worker): two SCREENER_ONBOARDING.md line pointers did not follow the Screener page edits of the re-check round (found 2026-12-15 reading the CI of the push; fixed in `45b1a76f` on the branch; its push to `main` (a document only: no service deploys) waits for the user's go; tested by its author only)
+### M729 — CI red on main `b65aada9` (job screener-worker): two SCREENER_ONBOARDING.md line pointers did not follow the Screener page edits of the re-check round (found 2026-12-15 reading the CI of the push; fixed in `45b1a76f`, in `main` since 2026-12-15 (`d90446ac`, no service deployed: a document only; the Backtest look-ahead gate green); tested by its author only)
 
 - **Symptom:** `tests/onboarding_pointers.test.ts` (run by the screener-worker job): `results.ts:193` `resNote` (now 196) and
   `universe-ui.ts:71` `listSec` (now 72). The deployments of `b65aada9` were not affected (a document only).
@@ -9365,6 +9365,10 @@ in its staleness check.
 - **Fix:** the two pointers; the worker's pointer test passes (2 of 2).
 - **Lesson:** after editing any file SCREENER_ONBOARDING.md points into, run `tests/onboarding_pointers.test.ts` before
   the push, whichever app the file belongs to.
+- **Second red, the same push round:** on `main` `d90446ac` (the pointer fix) the records job failed: this entry said
+  "tested by its author only" and no RECHECK row named it (`scripts/tests/test_recheck_ledger.py`); only
+  `test_record_status.py` had been run before the push. The row `errors/M729` added; both record tests pass. The same
+  lesson: a new ERRORS entry runs both record tests (`test_recheck_ledger.py`, `test_record_status.py`) before its push.
 
 ### M728 — The Screener's main smoke (`tests/smoke/smoke.mjs`) fails 11 of its steps on the branch and on its base alike, and no workflow runs it (found 2026-12-15 by the main agent while testing the EXEC-MCAP check round fixes; OPEN; PLAN.md item)
 

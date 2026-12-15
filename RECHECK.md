@@ -228,8 +228,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | CI: penjaga menerima bentuk -mfoo, --collect-only, \|\| true, echo (ERRORS M726) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Harga harian: satu nilai kutipan bukan mapping menggagalkan semua market cap hari itu (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Harga harian: alasan dihitung dua kali untuk riwayat rusak (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: penunjuk baris SCREENER_ONBOARDING.md (ERRORS M729) | EXEC-MCAP | 1 | 0 | 0 | 0 | 1 | 0 |
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 21 | 0 | 0 | 17 | 4 | 0 |
-| Data harga: market cap dan free float (EXEC-MCAP) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1509,6 +1509,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `agents_20261215-mcap-r1/R5-N5` | attach_market_values reasons double count stocks with bad history | `1681dc33` | beta | M725 | 0 |
 
+### CI: penunjuk baris SCREENER_ONBOARDING.md (ERRORS M729) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M729` | CI red on main b65aada9: two SCREENER_ONBOARDING.md line pointers did not follow the Screener page edits | `45b1a76f` | bukan kode | M729 | 0 |
+
 ### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (21)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -1534,12 +1540,6 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261215-beta/B5-07` | Generator comment still the shift-only rule | `ad1b5dcf` | branch | M709 | 0 |
 | `agents_20261215-beta/B5-08` | Register and ledger wording | - | bukan kode | - | 0 |
 | `errors/M750` | CI red on the session branch f44609ab: the tflimit.ts pointer | `4d919a51` | branch | M750 | 0 |
-
-### Data harga: market cap dan free float (EXEC-MCAP) (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M729` | Two guide pointers after the Screener page edits (CI red on main b65aada9) | `45b1a76f` | branch | M729 | 0 |
 
 ## Hitungan per status
 

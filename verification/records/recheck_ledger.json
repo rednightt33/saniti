@@ -26483,6 +26483,31 @@
    "from": "fix"
   },
   {
+   "key": "errors/M729",
+   "execution": "EXEC-MCAP",
+   "area": "CI: penunjuk baris SCREENER_ONBOARDING.md (ERRORS M729)",
+   "run": "",
+   "finding_id": "M729",
+   "title": "CI red on main b65aada9: two SCREENER_ONBOARDING.md line pointers did not follow the Screener page edits",
+   "finding": "ERRORS M729 symptom: tests/onboarding_pointers.test.ts (the screener-worker job of the Backtest look-ahead gate) failed on main b65aada9: results.ts:193 resNote (now 196) and universe-ui.ts:71 listSec (now 72).",
+   "errors": [
+    "M729"
+   ],
+   "fix_commits": [
+    "45b1a76f"
+   ],
+   "fix_note": "SCREENER_ONBOARDING.md (two pointers)",
+   "runs_on": "not_code",
+   "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts: 2 pass; the Backtest look-ahead gate of main d90446ac green",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the screener-worker pointer test; edit a file SCREENER_ONBOARDING.md points into and see the test name the moved pointer.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M729; CI run of main d90446ac",
+   "from": "fix"
+  },
+  {
    "key": "agents_20261215-alpha/A3-01",
    "finding_id": "A3-01",
    "title": "Screener: I67 series kept its old value after a frame republish",
@@ -27638,31 +27663,6 @@
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [],
    "evidence": "ERRORS -; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
-  },
-  {
-   "key": "errors/M729",
-   "finding_id": "",
-   "title": "Two guide pointers after the Screener page edits (CI red on main b65aada9)",
-   "errors": [
-    "M729"
-   ],
-   "finding": "ERRORS M729: tests/onboarding_pointers.test.ts (screener-worker job) failed on main b65aada9: results.ts:193 resNote (now 196) and universe-ui.ts:71 listSec (now 72).",
-   "fix_note": "the two pointers (45b1a76f, by the EXEC-MCAP session); the row added at the merge of main d90446ac into claude/sharp-clarke-sfu3ao, where the records test required it",
-   "author_test": "the worker pointer test 2 of 2 (as the entry says)",
-   "recheck_action": "Run the pointer test on main; read the two pointers against the code.",
-   "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "waiting",
-   "from": "fix",
-   "runs_on": "branch",
-   "execution": "EXEC-MCAP",
-   "area": "Data harga: market cap dan free float (EXEC-MCAP)",
-   "fix_commits": [
-    "45b1a76f"
-   ],
-   "evidence": "ERRORS M729"
   },
   {
    "key": "errors/M750",
