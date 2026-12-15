@@ -648,10 +648,16 @@ export function validateDefinition(input: unknown, ctx: ValidateContext, field =
     if (x.enabled) for (const r of indicatorTimeframes(test, `${f}.test`)) if (r.timeframe !== DAILY) checkTimeframe(r.timeframe, r.place, ctx, true, 'its default');
     return { id: x.id, enabled: x.enabled, ...(x.label !== undefined ? { label: x.label as string } : {}), test, ...(tf !== base ? { timeframe: tf } : {}) };
   });
+  /* EXEC-ALPHA-SMI-MTF (ERRORS M718, rc1215 A3-02): a metric filter is a value test too, so the timeframes its
+     indicator reads are served and counted as a condition's (every place of a definition that holds a test: the
+     conditions and the universe's metric filters; the worker loads the same, run.ts definitionTimeframes) */
+  const filterTfs = (universe.metric_filters ?? []).flatMap((t, i) => indicatorTimeframes(t, `${field}.universe.metric_filters[${i}]`)
+    .map(r => ({ timeframe: r.timeframe, place: r.place, id: `metric_filters[${i}]` })));
+  for (const r of filterTfs) if (r.timeframe !== DAILY) checkTimeframe(r.timeframe, r.place, ctx, true, 'its default');
   // UD179 B (UD180 A): the plan's cap on the different timeframes, daily included, every condition on or off
-  // ... and (UD257 A) the timeframes the conditions' indicators read count like the conditions' own
-  const over = timeframesOver(base, conditions.flatMap((c, i) => [{ timeframe: c.timeframe ?? base, place: `${field}.conditions[${i}]`, id: c.id },
-    ...indicatorTimeframes(c.test, `${field}.conditions[${i}].test`).map(r => ({ timeframe: r.timeframe, place: r.place, id: c.id }))]), ctx.limits.max_timeframes, 'screen');
+  // ... and (UD257 A) the timeframes the conditions' and the filters' indicators read count like the conditions' own
+  const over = timeframesOver(base, [...conditions.flatMap((c, i) => [{ timeframe: c.timeframe ?? base, place: `${field}.conditions[${i}]`, id: c.id },
+    ...indicatorTimeframes(c.test, `${field}.conditions[${i}].test`).map(r => ({ timeframe: r.timeframe, place: r.place, id: c.id }))]), ...filterTfs], ctx.limits.max_timeframes, 'screen');
   if (over) throw new ScreenerError('LIMIT_EXCEEDED', over.message, over.field, over.details);
   if (!LOGICS.includes(d.logic as string)) throw new ScreenerError('INVALID_CONDITION', `${field}.logic must be one of ${LOGICS.join(', ')}.`, `${field}.logic`, { allowed: LOGICS });
   const out: Definition = { universe, conditions, logic: d.logic as Definition['logic'], ...(base !== DAILY ? { timeframe: base } : {}) };

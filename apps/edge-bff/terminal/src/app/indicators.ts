@@ -101,14 +101,27 @@ export function initIndicators(ctx: Ctx) {
      already holds are used as they are). Until a timeframe's bars arrive its line is empty, then the indicator is computed
      again; a timeframe the ticker or the plan does not have stays empty and the legend says so. */
   const MTF_BASE = TF === 'D' ? 'daily' : TF;                // 'W' and 'M' equal no timeframe an indicator reads
-  const MTF_ENDS = isIntraday(TF) ? sessionEnds(TF, BARS.T) : undefined;
-  const MTF_CLOSE = TF === 'D' ? BARS.T.map(d => d + '~') : MTF_ENDS ? BARS.T.map(k => closeKey(k, TF, MTF_ENDS.get(k.slice(0, 10))))
+  /* an intraday chart's session ends are the latest close of each session over the market's bars of the chart's
+     timeframe (IHSG's) and the stock's own, the Backtest's and the Screener's rule (timekey.ts sessionEnds): the
+     stock's own until IHSG's bars arrive, asked with the first indicator that reads other timeframes (ERRORS M719,
+     rc1215 A4-01: a stock without its last bars of a session made a higher bar known before the market's session end) */
+  let MTF_ENDS = isIntraday(TF) ? sessionEnds(TF, BARS.T) : undefined;
+  const mtfClose = () => TF === 'D' ? BARS.T.map(d => d + '~') : MTF_ENDS ? BARS.T.map(k => closeKey(k, TF, MTF_ENDS.get(k.slice(0, 10))))
     : BARS.T.map((k, i) => ((ctx.M.endDates || [])[i] || k) + '~');
+  let MTF_CLOSE = mtfClose(), mtfMarketAsked = false;
+  const mtfMarket = () => {
+    if(!MTF_ENDS || mtfMarketAsked || ctx.M.mode !== 'live' || ctx.SYMBOL === 'IHSG') return;
+    mtfMarketAsked = true;
+    const life = lifeId();
+    frameRows('IHSG', TF).then(rows => { if(rows && rows.T.length){ MTF_ENDS = sessionEnds(TF, rows.T, BARS.T); MTF_CLOSE = mtfClose() } }, () => {})
+      .then(() => { if(life === lifeId()) list.forEach(inst => { if(inst.def.mtf) recompute(inst) }) });
+  };
   const mtfFrames: Record<string, FrameBars | null> = {}, mtfAsked = new Set<string>();
   if(DAY) mtfFrames.daily = { T:DAY.days, O:DAY.daily.map(r => r.o), H:DAY.daily.map(r => r.h), L:DAY.daily.map(r => r.l), C:DAY.daily.map(r => r.c) };
   const mtfTfs = (r, p) => [...new Set((r.params || []).filter(q => q.reads_timeframe).map(q => String(p[q.k])))] as string[];
   const mtfInput = (tfs: string[]): MtfInput => {
     const frames: Record<string, FrameBars> = {};
+    if(tfs.some(tf => tf !== MTF_BASE)) mtfMarket();
     for(const tf of tfs){
       if(tf === MTF_BASE) continue;
       const f = mtfFrames[tf];
@@ -767,11 +780,13 @@ export function initIndicators(ctx: Ctx) {
       else inst.parts.push({ o, kind:'line', series:mk(L.LineSeries, o.step ? { lineType:L.LineType.WithSteps } : {}) });
     });
     inst.series = inst.parts.find(pt => pt.series)?.series || null;
-    if(panel && (r.guides.length || r.levelsParam)) inst.series.applyOptions({ autoscaleInfoProvider:orig => {   // keep visible reference levels inside the pane (e.g. RSI 30 / 70)
+    /* keep visible reference levels inside the pane (e.g. RSI 30 / 70), on every series of the pane: the first one can be
+       hidden or empty (I67's SMI +1 on a timeframe the stock has no bars of; ERRORS M720, rc1215 A1-01) */
+    if(panel && (r.guides.length || r.levelsParam || (r.guideParams && r.guideParams.length))) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => {
       const res = orig(), lv = drawn(inst) && inst.style.guides.on ? guideLevels(inst) : [];
       if(!res || !res.priceRange || !lv.length) return res;
       return { ...res, priceRange:{ minValue:Math.min(res.priceRange.minValue, ...lv), maxValue:Math.max(res.priceRange.maxValue, ...lv) } };
-    } });
+    } }));
     if(inst.def.fill) { const host = inst.parts.find(p => p.o.k === inst.def.fill[0]); if(host){ inst.fillPrim = new BandFill(); host.series.attachPrimitive(inst.fillPrim) } }
     if(inst.def.fills) inst.fillPrims = inst.def.fills.map(f => { const host = inst.parts.find(p => p.o.k === f.a && p.series); if(!host) return null;
       const prim = new BandFill(); host.series.attachPrimitive(prim); return { f, prim } }).filter(Boolean);
@@ -956,7 +971,10 @@ export function initIndicators(ctx: Ctx) {
         inst.guideLines.push([pt.series, pt.series.createPriceLine({ price:0, color:alpha(st.out[pt.o.k].color, .55), lineWidth:1, lineStyle:L.LineStyle.Dotted, axisLabelVisible:true, title:'' })]);
     });
     if(st.guides && st.guides.on && drawn(inst)) {
-      const host = inst.parts[0].series;
+      /* the guides hang on a series that is drawn: the first part shown with a value, else the first (a price line of a
+         hidden or empty series is not painted; ERRORS M720, rc1215 A1-01) */
+      const has = pt => (inst.disp[pt.o.k] || []).some(v => v !== null && v !== undefined);
+      const host = (inst.parts.find(pt => pt.series && shown(pt) && has(pt)) || inst.parts[0]).series;
       /* EXEC-PINE-INDICATORS: a reference line drawn as its source draws it (registry `guideStyle` {color, width, style};
          Alpha Volatile's thick black 0), else the light dashed default */
       const gs = r.guideStyle || {}, gStyle = gs.style === 'solid' ? L.LineStyle.Solid : gs.style === 'dotted' ? L.LineStyle.Dotted : L.LineStyle.Dashed;

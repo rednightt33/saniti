@@ -8980,6 +8980,139 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M724 — `probeMtf` returned the stand-in times made at a shorter length when its dates array grew in place (found 2026-12-15 by check round rc1215, A5-01; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A5-01: after `T.push(...)` on the same dates array, `probeMtf` gave close keys of length 3 and frame
+  times of 9 for prices of length 4 (12 frame bars).
+- **Verified cause:** `apps/edge-bff/terminal/src/calc/mtf.ts` `probeTimes` (ERRORS M714) kept the times per dates array
+  and checked the array's current length against `n`, not the length the kept times were made for.
+- **Class:** a cache keyed by identity whose value depends on the content: `frameIndex` keeps its alignment by identity
+  and length (it did); the same rule for `probeTimes`. Not reachable today (only the generators and the tests call it, no
+  probe grows a dates array). An array changed in place at the same length stays a limit by design, now written beside
+  `frameIndex` (rc1215 A4-03).
+- **Solution:** the kept times carry the length they were made for and are made again at another.
+  Test: `apps/edge-bff/terminal/tests/calc/mtf_cache.test.ts` (a grown array gives the direct construction).
+- **Status:** fixed, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a kept value stores what it was made from, and is read only when that still holds.
+
+### M723 — Alpha SMI (I67, I64): the K-1 bars after a bar without its high or low read SMI 0 instead of no value (found 2026-12-15 by check round rc1215, A2-03; the rest of ERRORS M713; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A2-03: CDIA daily, a lost high on bar 163: bar 172 read SMI 0.000 where the same bar without the
+  hole reads -65.305.
+- **Verified cause:** ERRORS M713 emptied the bar that lost a field; the next K-1 bars have no highest high or lowest low
+  (their window holds the lost bar), so `smiV2` left its default 0 there (the Pine's 0 before a denominator exists).
+- **Class:** every value computed over a window that holds a missing bar; the same rule as M713 for the window.
+- **Solution:** `smiOfBars` (`apps/edge-bff/terminal/src/lab/index.ts`) gives no SMI on a bar whose K-bar window holds a bar
+  without its high or low; the warm-up's 0 (the first K-1 bars of a series) stays, as the Pine draws it.
+  Test: `apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts`.
+- **Status:** fixed, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** "no value on a missing bar" holds for every window that reads it, not only the bar.
+
+### M722 — Alpha ports compared floats exactly where Pine compares with a tolerance: SMI (I64, I67) and ATR Score (I66) on a long-flat or suspended stock (found 2026-12-15 by check round rc1215, A2-01, A2-02; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A2-01: on 1,470 synthetic bars run in TradingView and in the repo (the same bars), the Pine SMI had
+  1,193 zeros and a sum of -1,840.27, the repo 78 zeros and -32,691: a stock whose last move was down read "SMI oversold"
+  for about 1,000 flat bars (smi1_os, both_os, x12_os, all_os), and I64's swing levels differed. A2-02: the ATR Score
+  read 99 ("Liquid") where the Pine reads 0 ("Noisy") after about 230 flat sessions (TV 964 bars below 30, repo 130).
+- **Verified cause:** TradingView treats two floats closer than about 1e-10 as equal (probed again on IDX:BBCA,
+  2026-12-15: `1e-9 != 0` true, `1e-10 != 0` and `1e-30 != 0` false, `1.0 < 1.0 + 5e-11` false). The Pine's
+  `denominator != 0 ? ... : 0.0` gives 0 once the decaying range EMA is under it; `atrRatio < atrRatio[i]` counts nothing
+  once the ratios are. The ports compared exactly (`smiV2` `v !== 0`, the ATR Score `r < ratio[t - i]`).
+- **Class:** every Pine port whose branch or count compares a value that decays toward 0 (a range, an ATR, a deviation
+  on a flat or suspended stock). In this execution: I64, I66, I67. The released Alpha ports (I54-I62) and other Pine
+  ports were not checked for it: asked (UD261).
+- **Solution:** `PINE_EPS` (1e-10), `pineNe`, `pineLt` in `apps/edge-bff/terminal/src/lab/index.ts`, used in `smiV2`'s
+  `!= 0` and the ATR Score's `<`. Test: `apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts` (the TradingView digests
+  of A2's synthetic bars: SMI 1,465 values, 1,193 zeros, sum -1,840.27; I64 two parameter sets; I66 1,356 scores, 333 above
+  70, 964 below 30); the ANTM fixtures unchanged (910 formula tests).
+- **Status:** fixed, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a Pine port compares as Pine compares (`PINE_EPS`) wherever a compared value can reach 0; its
+  check runs a flat stretch after a move, not only a flat start.
+
+### M721 — Alpha Stochastic: a flat price with decimals read WT1 ±66.67 ("Oversold") (found 2026-12-15 by check round rc1215, A4-02 and A2-04; the rest of ERRORS M710; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A4-02: a flat price of 1000.47 or 4.2 gave WT1 -66.67 and `in_os` 1 on 203 of 300 bars, and the
+  Screener matched "WT1 > 60" on a flat fractional-price stock; integer prices gave no value (M710's fix). A2-04: the same
+  at 0.37, 7.1, 2150.7, 4999.99; TradingView's EMA of a constant is exact at every value tried, so M710's note that the
+  Pine shows the same noise is wrong.
+- **Verified cause:** `emaExact` seeded with `sum / n`; `1000.47 x 25 / 25` is not `1000.47` in floating point, so the
+  EMA, the deviation from it and the EMA of the deviation were rounding residues, and WT1 their ratio (1 / 0.015).
+- **Class:** an EMA seeded by a plain sum over a constant (M710's class); `emaExact` is used by I63 only. The released
+  indicators that read rounding residues on a flat fractional price (CCI -66.67, MACD/PPO/AO ±1e-13, %B, Band Width,
+  Alpha Extract's bull and bear events, measured by a scan of every registry formula) are not this execution's: asked
+  (UD261).
+- **Solution:** the seed is the mean taken from the first value (first + mean of the differences): the same number up to
+  rounding, exactly the constant on a flat start (`apps/edge-bff/terminal/src/lab/index.ts` `emaExact`).
+  Test: `pine_epsilon.test.ts` (seven flat prices, no WT1 and no Oversold); the ANTM fixture unchanged.
+- **Status:** fixed, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a flat series is tested at a fractional price too.
+
+### M720 — Terminal: the reference lines of an indicator disappeared when its first line was hidden or empty (Alpha SMI Multitimeframe's OB, OS and 0 on a timeframe without bars) (found 2026-12-15 by check round rc1215, A1-01; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A1-01: with SMI +1 on 5m (no 5m bars for the stock) or with SMI +1 hidden in Style, no OB, OS or 0
+  line was painted (pixel rows of the guide colour: [489, 512, 534] by default, [] in both states), while
+  `marketLabIndicators.list().guides` still listed [-40, 0, 40]; the pane's scale no longer held the levels. RSI with its
+  line hidden lost its 30 and 70 the same way.
+- **Verified cause:** `apps/edge-bff/terminal/src/app/indicators.ts` hung every guide on `inst.parts[0].series` and the
+  autoscale of the guide levels on the first series only; Lightweight Charts paints no price line of a series that is
+  hidden or has no data. The browser check read the list of price lines, not the pixels.
+- **Class:** anything drawn on one chosen series of a multi-line indicator (guides, the guide autoscale) when that series
+  can be hidden or empty: every registry indicator with guides.
+- **Solution:** the guides hang on the first part that is shown and has a value (else the first), and every series of the
+  pane keeps the guide levels in its autoscale. `verification/terminal_api/terminal_look/smi_mtf_check.mjs` now reads the
+  painted rows by default, in the 5m state and with SMI +1 hidden (all three [489..534] rows present); look_check11 PASS.
+- **Status:** fixed, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a check of something drawn reads the pixels, not only the objects the code made.
+
+### M719 — Screener and Terminal: on an intraday chart or screen, a stock without its last bars of a session made a higher-timeframe bar known before the market's session ended (found 2026-12-15 by check round rc1215, A4-01; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A4-01 (real ANTM 1h/4h bars, the last two hourly bars of a session dropped): the Backtest read
+  `smi2@2026-12-02T14:00` 67.89, the Screener and the Terminal 62.49; over 44 sessions 88 SMI values and 38 flags differed
+  (`x12_os_up@2026-10-16T14:00` Backtest 0, Terminal 1). Daily screens and runs agreed.
+- **Verified cause:** the rule (`apps/edge-bff/backtest/src/core/timekey.ts` `sessionEnds`): a session ends at the latest
+  close over the market's bars of the base timeframe and the stock's own. The Backtest passes IHSG's bars
+  (`engine.ts` `frameSet(tf, dates, data.ihsg.dates, ...)`); the Screener worker's `withFrames` (`apps/screener-worker/src/run.ts`,
+  EXEC-ALPHA-SMI-MTF F3) passed no market calendar, and the Terminal (`app/indicators.ts`, F1) only the stock's bars.
+- **Class:** every place that builds a multi-timeframe input on an intraday base: the Backtest (right), the Screener
+  worker and the Terminal; the next formula that reads frames uses the same input.
+- **Solution:** the Screener worker passes IHSG's bars of the base timeframe (the frame's `index`); the Terminal loads
+  IHSG's bars of the chart's timeframe with the first indicator that reads other timeframes and recomputes the session
+  ends from both (the stock's own until they arrive). Test: `apps/screener-worker/tests/mtf_indicator.test.ts` (a stock
+  without its last two hourly bars: the worker reads the Backtest core's value, 57.30, not the stock-only 65.33; it
+  fails without the fix).
+- **Status:** fixed, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a rule with a market part (a calendar, an index) is passed the market everywhere it is applied;
+  a check compares the three surfaces on a stock with gaps.
+
+### M718 — Screener: a universe metric filter that reads Alpha SMI Multitimeframe on an intraday timeframe filtered out every stock, unchecked (found 2026-12-15 by check round rc1215, A3-02; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A3-02: a metric filter on I67 with tf1 = 1h answered 200 with `filtered_out 8, eligible 0`, no
+  warning; with the plan's `max_timeframes` 1 it was not refused.
+- **Verified cause:** the timeframes an indicator's parameters name were checked (served), counted (`max_timeframes`) and
+  loaded only for conditions: `apps/edge-bff/screener/src/core/validate.ts` (the conditions' walk) and the worker's
+  `definitionTimeframes` (`apps/screener-worker/src/run.ts`); a filter's frame was never loaded, so its value was empty.
+- **Class:** every place of a definition that holds a value test: conditions and the universe's metric filters.
+- **Solution:** validate.ts serves and counts the filters' indicator timeframes as the conditions'; `definitionTimeframes`
+  loads them. Test: `mtf_indicator.test.ts` (the filter loads the 1h frame and keeps the stocks the condition matches;
+  `max_timeframes` 1 refuses it naming `metric_filters[0]`; it fails without the fix).
+- **Status:** fixed, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a rule about what a test reads is applied by walking every place a test can stand, not a list.
+
+### M717 — Screener worker: a series of Alpha SMI Multitimeframe kept its old value after an intraday file was republished (found 2026-12-15 by check round rc1215, A3-01; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** rc1215 A3-01: after a republish that changed only T000's 1h closes, a long-running worker still answered
+  `smi1` 35.643 (tf1 = 1h) while a fresh worker answered 98.850; the run log named the new 1h file.
+- **Verified cause:** `apps/screener-worker/src/run.ts` looked such a series up under `mtfKey` (with every frame's data
+  version) but `series()` (`apps/edge-bff/screener/src/core/metrics.ts`) stored it under its context's versions, which
+  held the daily data only; a republish of a frame alone keeps the snapshot, so the stored entry was read again.
+- **Class:** a cache entry looked up under one key and stored under another; every series that reads data beyond its
+  context (frames).
+- **Solution:** the series is computed with a context whose versions hold every timeframe it reads, so it is looked up
+  and stored under the same key. Test: `apps/screener-worker/tests/mtf_indicator.test.ts` (after the republish the worker
+  reads the fresh worker's value; it fails without the fix).
+- **Status:** fixed, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a cache key is derived once and passed to both the read and the write.
+
 ### M714 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the beta since 2026-12-15 (`fb031b65`), tested by its author only; numbered M713 until the merge of `main` `6dad060f` on 2026-12-14; numbered M710 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** run 49346516253, job 151855752088: `tests/core/registry-check.test.mjs` "is current: build-screener-registry.mjs
@@ -9007,11 +9140,12 @@ in its staleness check.
   chart is daily, so every intraday bar of a day is known by its close; a timeframe needs a first and a last bar (UD255 A)
   and a count of its own (two each was tried: the 1h and 4h stand-ins were then the same bars, SMI +1 never crossed
   SMI +2, and the generator read the cross flags as price changes). One call over mixed options 12.0 ms -> 10.0 ms; local
-  registry build 1,187 s -> 1,023 s; in CI (run 49378582367, push `8a8eaedf`) the two checks took 735 s and 706 s of 1,500; the
+  registry build 1,187 s -> 1,023 s; in CI the two checks took 735 s and 706 s of 1,500 on `8a8eaedf` (run 49378582367), but 1,261 s on `fb031b65` (run 49432099275, the same code on a slower runner; 866 s on `626d453f`, run 49432939467; rc1215 A5-02); the
   look-ahead gate, the conditions and intraday tests and the cache tests pass. The registry is rebuilt: only I67's
   `effective_window` details move (the stand-in's bars), its classes and units stay.
-- **Open part (rule 7):** the registry check keeps about half of its 1,500 s (735 s measured), and the generator grows
-  with every indicator. A further cut needs a decision: the SMI window as a monotonic deque (O(N) per bar, measured about a third of
+- **Open part (rule 7):** the registry check took 735 to 1,261 s of its 1,500 s on the same code (runner speed alone
+  moves it by 1.46x; at the slowest runner seen, about 1,360 to 1,470 s by the ratio to `reach.test.mjs`, rc1215 A5-02),
+  and the generator grows with every indicator. A further cut needs a decision: the SMI window as a monotonic deque (O(N) per bar, measured about a third of
   an I67 call) lowers `k_length`'s cost class, which `cost_reviews` admits only with a reviewed reason; asked in EXEC.md
   (pending decisions, UD259).
 - **Status:** fixed, on the beta since 2026-12-15 (`fb031b65`), tested by its author only.
@@ -9087,8 +9221,8 @@ in its staleness check.
   1500 gave WT1 -68.09 from bar 97, `in_os` 1, colour red, instead of no value.
 - **Verified cause:** the EMA helper updates as a x x + (1 - a) x prev (Pine's own form); for a constant 1500 that is
   not exactly 1500 (rounding, about 2e-13), so close - EMA and the EMA of its size were both rounding noise and WT1 their
-  ratio. TradingView's arithmetic is the same form, so the user's Pine on TradingView shows the same noise on such a
-  stock.
+  ratio. (Corrected 2026-12-15, rc1215 A2-04: TradingView's EMA of a constant is exact, so the Pine shows no such noise;
+  a fractional flat price kept it until ERRORS M721.)
 - **Class:** a ratio of two quantities that are both 0 in exact arithmetic (x - EMA(x) over an EMA of its size, a
   z-score of a constant). A scan of every registry formula on a flat series (2026-12-14) found no other output that
   reads rounding noise.

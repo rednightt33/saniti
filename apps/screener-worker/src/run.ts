@@ -428,13 +428,15 @@ export const resultKey = (desc: SnapshotDesc, hash: string, options: RunOptionsN
 /** EXEC-MULTI-TIMEFRAME F3 (UD172 B): the intraday timeframes a screen reads, each enabled condition's (its own, else
     the definition's base; screen.ts conditionTf), shortest first; [] for a daily screen. A preview reads the base as
     well (its chart is on the base's bars). */
-export function definitionTimeframes(def: Pick<Definition, 'timeframe' | 'conditions'>, withBase = false): string[] {
+export function definitionTimeframes(def: Pick<Definition, 'timeframe' | 'conditions'> & { universe?: Pick<Definition['universe'], 'metric_filters'> }, withBase = false): string[] {
   const s = new Set<string>();
   for (const c of def.conditions) if (c.enabled) {
     const tf = conditionTf(def, c); if (tf !== DAILY) s.add(tf);
     // EXEC-ALPHA-SMI-MTF: the timeframes its indicators' parameters name are loaded for their formulas
     for (const r of indicatorTimeframes(c.test, '')) if (r.timeframe !== DAILY) s.add(r.timeframe);
   }
+  // ... and those of the universe's metric filters (ERRORS M718, rc1215 A3-02: a filter's frame was never loaded)
+  for (const t of def.universe?.metric_filters ?? []) for (const r of indicatorTimeframes(t, '')) if (r.timeframe !== DAILY) s.add(r.timeframe);
   if (withBase && def.timeframe && def.timeframe !== DAILY) s.add(def.timeframe);
   return [...s].sort((a, b) => tfMinutes(a) - tfMinutes(b));
 }
@@ -710,10 +712,22 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
      version of every timeframe it reads, so it is never another data's entry, and it is never pinned (snapshot.ts) */
   const readTfs = new WeakMap<ResolvedSeries, string[]>();
   const tfsOf = (r: ResolvedSeries): string[] => { let v = readTfs.get(r); if (!v) readTfs.set(r, v = [...new Set(indicatorTimeframes(r.ref, '').map(x => x.timeframe))].sort()); return v };
-  const mtfKey = (dv: DataVersions, r: ResolvedSeries): string => seriesKey({ ...dv, price_data: `${dv.price_data}|${tfsOf(r).map(tf =>
-    `${tf}:${tf === DAILY ? snap.dv.price_data : frames?.get(tf)?.dv.price_data ?? '-'}`).join(',')}` }, r);
+  /* the data versions such a series is computed on: its own and every timeframe it reads. The series is looked up AND
+     stored under them (series() keys its entry by its context's versions), so a republished frame is another entry
+     (ERRORS M717, rc1215 A3-01: the lookup key alone held them, the entry was stored without them) */
+  const mtfVersions = (dv: DataVersions, r: ResolvedSeries): DataVersions => ({ ...dv, price_data: `${dv.price_data}|${tfsOf(r).map(tf =>
+    `${tf}:${tf === DAILY ? snap.dv.price_data : frames?.get(tf)?.dv.price_data ?? '-'}`).join(',')}` });
+  const mtfSeries = (ctx: SeriesContext, dv: DataVersions, r: ResolvedSeries, t: TickerBars, lru: string, base: string) => {
+    const versions = mtfVersions(dv, r);
+    return seriesOn({ ...ctx, versions }, seriesKey(versions, r), r, t, lru, base);
+  };
+  /* the session ends are the latest close of a session over the market's bars of the base timeframe (IHSG's frame)
+     and the stock's own, as the Backtest's (engine.ts frameSet with the run's IHSG; timekey.ts sessionEnds): a stock
+     without its last bars of a session does not make a higher bar known before the market's session ends (ERRORS
+     M719, rc1215 A4-01: the market was left out here) */
+  const marketDates = (base: string): readonly string[] => base === DAILY ? [] : frames?.get(base)?.index?.dates ?? [];
   const withFrames = (t: TickerBars, base: string): TickerCalc => {
-    const read = frameSet(base, t.dates, [], tf => {
+    const read = frameSet(base, t.dates, marketDates(base), tf => {
       const v = tf === DAILY ? calc(t.ticker) : frameCalc(tf, t.ticker);
       return v && v.dates.length ? { keys: v.dates, calc: new Calc(v.bars, undefined, { dates: v.dates }) } : null;
     });
@@ -731,7 +745,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
     const f: ScreenFrame = {
       timeframe: tf, evaluationDate: snap.desc.data.evaluation_date, avgBars: fv.avgBars,
       bars: ticker => frameCalc(tf, ticker),
-      series: (r, t) => tfsOf(r).length ? seriesOn(ctx, mtfKey(fv.dv, r), r, t, `${tf}\u0000${t.ticker}`, tf) : seriesOn(ctx, fkeyOf(r), r, t, `${tf}\u0000${t.ticker}`),
+      series: (r, t) => tfsOf(r).length ? mtfSeries(ctx, fv.dv, r, t, `${tf}\u0000${t.ticker}`, tf) : seriesOn(ctx, fkeyOf(r), r, t, `${tf}\u0000${t.ticker}`),
       windowStart: ticker => fv.windowStart(ticker),
       predictMs: (r, bars) => predictMs(threadTracker, r, bars, sessions),
       ...(fv.index ? { index: fv.index } : {}),
@@ -743,7 +757,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
     capBudgetMs: env.capBudgetMs, index: snap.ihsg, withinMax: env.withinMax, catalog: METRICS_CATALOG, flow,
     evaluationDate: snap.desc.data.evaluation_date, rows: snap.desc.rows, ihsgCalendar: snap.ihsgCalendar,
     bars: ticker => calc(ticker),
-    series: (r: ResolvedSeries, t: TickerBars) => tfsOf(r).length ? seriesOn(sctx, mtfKey(snap.dv, r), r, t, t.ticker, DAILY) : seriesOn(sctx, keyOf(r), r, t, t.ticker),
+    series: (r: ResolvedSeries, t: TickerBars) => tfsOf(r).length ? mtfSeries(sctx, snap.dv, r, t, t.ticker, DAILY) : seriesOn(sctx, keyOf(r), r, t, t.ticker),
     frame,
     // EXEC-PRICE-DISTORTION D-5: the ticker's actions in the broker window whose lots are not on one basis (snapshot.ts)
     flowBasisDates: ticker => snap.desc.flowBasis?.[ticker] ?? [],

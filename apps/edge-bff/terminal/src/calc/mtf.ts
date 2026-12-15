@@ -73,7 +73,9 @@ export function mtfOf(bars: { T?: ReadonlyArray<string>; C: ArrayLike<unknown>; 
 /** Per chart bar, the index of the frame bar it reads (-1: nothing known yet). It depends only on the frame's times, the
     chart's close keys and the session ends, so it is kept per those arrays (by identity and length: an array that grows
     is another one) and a formula computed again on the same dates (a parameter changed, a probe of the prices) aligns
-    once (ERRORS M714). */
+    once (ERRORS M714). Its users never change these arrays in place at the same length (the Terminal builds its keys
+    once per page and its live feed moves prices only; the Backtest and the Screener build them per run): an array
+    changed in place would be read as kept (rc1215 A4-03, a limit by design). */
 const ALIGNED = new WeakMap<readonly string[], { tf: Tf; close: readonly string[]; n: number; m: number; ends: unknown; idx: Int32Array }[]>();
 export function frameIndex(input: MtfInput, tf: Tf, frame: FrameBars): Int32Array {
   const list = ALIGNED.get(frame.T) ?? [], n = input.close.length, m = frame.T.length;
@@ -122,14 +124,16 @@ export function probeMtf(B: { T?: ReadonlyArray<string>; O: ArrayLike<unknown>; 
 }
 /* The stand-in's times depend on the dates only: kept per dates array (the probes scale, shift and poison prices and keep
    the dates array; a cut is a new one) or, without dates, per length, so frameIndex aligns each once (ERRORS M714) */
-type ProbeTimes = { close: string[]; frame(tf: Tf, k: number): string[] };
+type ProbeTimes = { n: number; close: string[]; frame(tf: Tf, k: number): string[] };
 const TIMES = new WeakMap<ReadonlyArray<string>, ProbeTimes>(), UNDATED = new Map<number, ProbeTimes>();
 function probeTimes(T: ReadonlyArray<string> | undefined, n: number): ProbeTimes {
+  // kept for this dates array at this length only: an array that grew in place is made again (ERRORS M724, rc1215 A5-01:
+  // the times made at the shorter length were returned for the longer one)
   const kept = T && T.length === n ? TIMES.get(T) : !T ? UNDATED.get(n) : undefined;
-  if (kept) return kept;
+  if (kept && kept.n === n) return kept;
   const dates = Array.from({ length: n }, (_, i) => T?.[i] ?? new Date(Date.UTC(2001, 0, 1 + i)).toISOString().slice(0, 10));
   const frames = new Map<Tf, string[]>();
-  const made: ProbeTimes = { close: dates.map(afterSession), frame(tf, k) {
+  const made: ProbeTimes = { n, close: dates.map(afterSession), frame(tf, k) {
     let f = frames.get(tf);
     if (!f) {
       const len = tfMinutes(tf), times = Array.from({ length: k }, (_, s) => { const m = 9 * 60 + s * len; return `T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` });
