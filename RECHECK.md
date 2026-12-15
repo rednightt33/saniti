@@ -90,7 +90,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3) | `feature/mcap-m5-2-m5-3-overview-sector-market-cap` | Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value | `c8a6d1148` | branch |
 | Screener: market cap (EXEC-MCAP M5-4) | `feature/mcap-m5-4-screener-market-cap` | Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview | `e04f5b44b` | branch |
 
-## Menunggu uji ulang: 605 item
+## Menunggu uji ulang: 604 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -218,8 +218,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 2 | 0 | 1 | 1 | 0 | 0 |
-| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 17 | 0 | 0 | 17 | 0 | 0 |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC | 4 | 0 | 0 | 4 | 0 | 0 |
+| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 20 | 0 | 0 | 16 | 4 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1415,52 +1414,46 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | beta | M707 | 0 |
 | `errors/M715` | CI red on main 42c6034c: a Screener document pointer and the Leaderboard formulas document did not follow the sort change | `f0b3eb0a` | branch | M715 | 0 |
 
-### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (17)
+### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (20)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-alpha/A3-01` | Screener: I67 series kept its old value after a frame republish | `3c8584b3` | branch | M717 | 0 |
-| `agents_20261215-alpha/A3-02` | Screener: a metric filter reading I67 intraday was never loaded or counted | `3c8584b3` | branch | M718 | 0 |
-| `agents_20261215-alpha/A4-01` | Screener and Terminal session ends without the market calendar | `3c8584b3` | branch | M719 | 0 |
-| `agents_20261215-alpha/A1-01` | Terminal: guides vanished when the first line was hidden or empty | `3c8584b3` | branch | M720 | 0 |
-| `agents_20261215-alpha/A2-01` | I64/I67: SMI against Pine's float tolerance on flat stocks | `3c8584b3` | branch | M722 | 0 |
-| `agents_20261215-alpha/A2-03` | I67/I64: K-1 bars after a lost high or low read 0 | `3c8584b3` | branch | M723, M713 | 0 |
-| `agents_20261215-alpha/A5-01` | probeMtf: kept times not checked for length | `3c8584b3` | branch | M724 | 0 |
-| `agents_20261215-alpha/A5-02` | Records: the CI time of the registry check | `3c8584b3` | branch | M714 | 0 |
-| `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099` | branch | M725, M711 | 0 |
-| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3` | branch | M717, M718 | 0 |
-| `agents_20261215-alpha/A3-03` | Screener: daily test over an intraday frame cut at its depth, no remark | `96f79181` | branch | M730 | 0 |
-| `agents_20261215-alpha/A4-02-class` | Released indicators: fractional flat residue and Pine tolerance | `96f79181`, `591d975c` | branch | M729 | 0 |
-| `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181` | branch | M725 | 0 |
-| `errors/M726` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c` | branch | M726 | 0 |
-| `errors/M727` | Shared EMA/RMA step: prev + a(v - prev), as TradingView and TA-Lib | `96f79181` | branch | M727 | 0 |
-| `errors/M728` | Alpha Extract (I59): median warm-up with na last, lazy or of the crossovers | `96f79181`, `591d975c` | branch | M728 | 0 |
-| `errors/M731` | I67: SMI window by monotonic deques (UD259 B) | `96f79181` | branch | M731 | 0 |
-
-### Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) (4)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `agents_20261215-alpha/A4-02` | I63: flat fractional price read WT1 +-66.67 | `3c8584b3` | branch | M721 | 0 |
-| `agents_20261215-alpha/A2-04` | I63: M710 note wrong, fractional flat noise | `3c8584b3` | branch | M721, M710 | 0 |
-| `agents_20261215-alpha/A2-02` | I66: ATR Score against Pine's float tolerance | `3c8584b3` | branch | M722 | 0 |
-| `agents_20261215-alpha/A5-05` | priceLevels.ts comment after M709 | `3c8584b3` | branch | M709 | 0 |
+| `agents_20261215-alpha/A1-01` | Terminal: guides vanished when the first line was hidden or empty | `3c8584b3`, `ad1b5dcf` | branch | M720 | 1 |
+| `agents_20261215-alpha/A5-02` | Records: the CI time of the registry check | `3c8584b3`, `ad1b5dcf` | branch | M714 | 1 |
+| `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099`, `ad1b5dcf` | branch | M725, M711 | 1 |
+| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3`, `ad1b5dcf` | branch | M717, M718 | 1 |
+| `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181`, `ad1b5dcf` | branch | M725 | 1 |
+| `errors/M726` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c`, `ad1b5dcf` | branch | M726 | 1 |
+| `agents_20261215-beta/B1-01` | Built-in ta.crossover is exact on TradingView | `ad1b5dcf` | branch | M734 | 0 |
+| `agents_20261215-beta/B2-01` | Alpha Volatile decile starts 10 bars late | `ad1b5dcf` | branch | M733 | 0 |
+| `agents_20261215-beta/B2-02` | Alpha KAMA ta.sma restarts at a hole | `ad1b5dcf` | branch | M732 | 0 |
+| `agents_20261215-beta/B2-03` | M729 says to the bit; parity floor | - | bukan kode | M729 | 0 |
+| `agents_20261215-beta/B3-03` | tflimit.ts header says metric filters are not counted | `ad1b5dcf` | branch | M718 | 0 |
+| `agents_20261215-beta/B4-01` | Guides vanish with the only line hidden | `ad1b5dcf` | branch | M735 | 0 |
+| `agents_20261215-beta/B4-02` | Market calendar asked once per page | `ad1b5dcf` | branch | M735 | 0 |
+| `agents_20261215-beta/B5-01` | Pointers citing prose or a comment | `ad1b5dcf` | branch | M736 | 0 |
+| `agents_20261215-beta/B5-02` | Prose "line N" references stale | `ad1b5dcf` | branch | M736 | 0 |
+| `agents_20261215-beta/B5-03` | A symbol-less pointer passes the test | `ad1b5dcf` | branch | M736 | 0 |
+| `agents_20261215-beta/B5-04` | CI durations missing from the records | - | bukan kode | M714 | 0 |
+| `agents_20261215-beta/B5-06` | M714 open part not updated | - | bukan kode | M714 | 0 |
+| `agents_20261215-beta/B5-07` | Generator comment still the shift-only rule | `ad1b5dcf` | branch | M709 | 0 |
+| `agents_20261215-beta/B5-08` | Register and ledger wording | - | bukan kode | - | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 605 |
-| `fixed` | diuji ulang agen lain: beres | 199 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 604 |
+| `fixed` | diuji ulang agen lain: beres | 213 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 9 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 105 |
-| `accepted` | diterima user apa adanya | 5 |
+| `open` | belum diperbaiki | 108 |
+| `accepted` | diterima user apa adanya | 7 |
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 10 |
-| **Total** | | **1001** |
+| **Total** | | **1020** |
 
-Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 108 baris `open`, 43 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
