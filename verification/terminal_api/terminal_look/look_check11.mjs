@@ -41,7 +41,7 @@ function priceRunsPastBroker(src) {
 }
 const DATA = priceRunsPastBroker(process.argv[3] || process.env.LOOK_DATA || join(SP, 'look'));
 console.log(`look_check11: screenshots in ${SP}, data from ${DATA}`);
-const { origin, close, lock:LOCK } = await serve(DATA, 'BBRI');
+const { origin, close, lock:LOCK, algo:ALGO } = await serve(DATA, 'BBRI');
 const b = await chromium.launch(); const errs = [], R = {}, bad = [];
 const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
 
@@ -1335,6 +1335,123 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   check(`R6 dim (${nm}): one layer under two windows (one pinned), none once both are closed`, F.two.n === 1 && F.two.wins.length === 2 && F.two.wins.every(z => z > F.two.dz) && F.gone === 0, { two:F.two, gone:F.gone });
   R['refine_' + nm] = F;
   await ctx.close();
+}
+/* FUTURE_PLAN EDGE-ALGO-FLOW (lab; the user 2026-12-15: "EDGE algo boxnya taro di sebelah kiri Board All", "ini seharusnya
+   tidak boleh berwarna biru"): the EDGE algo button, its pop, its lines and the Members window, measured. Runs on a lab build
+   (TERMINAL_BUILD naming one) with the stand-in's EDGE algo parts in DATA (algo_BBRI_recent.json and _older.json, the
+   publisher's documents: serve.mjs answers them to /bundle {"algo": true}); the public build has no button and says so in R.
+   - the button stands directly left of Board, one line, the Flow filters' grey border (never blue); open, its border goes and
+     the soft shadow takes its place; "On · 3" in ink and bold;
+   - the pop is whole inside the window, its switch's knob in the middle of its track, each line's name on one line, its
+     checkboxes in ink;
+   - on: the three lines drawn on their own scale from the first candle in view (a view change sums again from the new first
+     candle), the Default line thin grey, each legend value whole inside the legend at the pointer and moving with it;
+   - the Members window whole inside the window, its tabs counting their rows, no x or + in a row, equal column gaps and
+     whole rows (UI_TABLES_LAYOUT.md T1, T2), again after a resize;
+   - a stock whose newest pick is not ok (the stand-in JECX: 103 sessions) says "Not available" with its reason, its switch off. */
+const blue = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || ''); return !!m && (m[4] === undefined || +m[4] > 0) && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  if (!await p.evaluate(() => !!document.querySelector('#flEdge'))) { R['edge_algo_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
+  const hasData = await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
+  if (!hasData) { R['edge_algo_' + nm] = 'no stand-in EDGE algo parts in DATA (algo_BBRI_recent.json)'; check(`EDGE algo (${nm}, lab): the stand-in parts are in DATA`, false, 'missing'); await ctx.close(); continue }
+  const E = {};
+  await p.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded();
+  const btnState = () => p.evaluate(() => { const h = document.querySelector('#flEdge'), bt = h.querySelector('.fl-btn'), v = h.querySelector('.fl-v'), cs = getComputedStyle(bt), vs = getComputedStyle(v);
+    const bo = document.querySelector('#flBoard .fl-btn'), r = bt.getBoundingClientRect(), rb = bo.getBoundingClientRect();
+    return { next:h.nextElementSibling?.id, text:v.textContent, oneLine:r.height <= 30.5 && v.scrollWidth <= v.clientWidth + 1, border:cs.borderTopColor, boardBorder:getComputedStyle(bo).borderTopColor,
+      shadow:cs.boxShadow, outline:cs.outlineStyle === 'none' ? 'none' : cs.outlineColor, color:vs.color, weight:+vs.fontWeight,
+      leftOf:Math.abs(r.top - rb.top) <= 1 ? r.right <= rb.left + 0.5 : r.bottom <= rb.top + 0.5, expanded:bt.getAttribute('aria-expanded') } });
+  E.closed = await btnState();
+  check(`EDGE algo button (${nm}, lab): directly left of Board, one line, the filters' grey border, not blue, "Off"`,
+    E.closed.next === 'flBoard' && E.closed.leftOf && E.closed.oneLine && E.closed.border === E.closed.boardBorder && !blue(E.closed.border) && !blue(E.closed.color) && E.closed.text === 'Off', E.closed);
+  await p.click('#flEdge .fl-btn'); await p.waitForTimeout(250);
+  E.open = await btnState();
+  E.pop = await p.evaluate(() => { const pop = document.querySelector('.ea-pop'), r = pop.getBoundingClientRect(), t = pop.querySelector('.ea-tg .track').getBoundingClientRect(), k = pop.querySelector('.ea-tg .thumb').getBoundingClientRect();
+    const names = [...pop.querySelectorAll('.ea-name')].map(n => ({ t:n.textContent, h:n.getBoundingClientRect().height, lh:parseFloat(getComputedStyle(n).lineHeight) || 17 }));
+    const outside = [...pop.querySelectorAll('*')].filter(e => { const x = e.getBoundingClientRect(); return x.width && (x.left < r.left - 0.5 || x.right > r.right + 0.5) }).length;
+    return { box:[r.left, r.top, r.right, r.bottom].map(Math.round), vw:innerWidth, vh:innerHeight, knob:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2),
+      names, outside, checks:[...pop.querySelectorAll('input[data-o]')].map(c => getComputedStyle(c).accentColor) } });
+  check(`EDGE algo pop (${nm}, lab): open, the button's border goes and the soft shadow comes (not blue); the pop whole inside the window, the switch's knob centred, each name on one line, checkboxes in ink`,
+    E.open.expanded === 'true' && /rgba\(0, 0, 0, 0\)|transparent/.test(E.open.border) && E.open.shadow !== 'none' && (E.open.outline === 'none' || !blue(E.open.outline))
+      && E.pop.box[0] >= 0 && E.pop.box[1] >= 0 && E.pop.box[2] <= E.pop.vw && E.pop.box[3] <= E.pop.vh && Math.abs(E.pop.knob) <= 0.5 && E.pop.outside === 0
+      && E.pop.names.length === 4 && E.pop.names.every(n => n.h <= n.lh * 1.4) && E.pop.checks.every(c => !blue(c)), { open:E.open, pop:E.pop });
+  await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}_pop.png` });
+  await p.click('.ea-tg'); await p.waitForTimeout(700);
+  E.on = await btnState();
+  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  await p.locator('#flowChart').scrollIntoViewIfNeeded();
+  // a series' data() holds its points only: the first point's candle is read from its time (__edgeAlgo.timeOf, the page's candles)
+  const lines = () => p.evaluate(() => { const a = document.querySelector('#flowChart').__edgeAlgo, st = a.state(), times = [];
+    for (let i = 0; a.timeOf(i) !== undefined; i++) times.push(a.timeOf(i));
+    const pts = s => s.data().filter(d => d.value !== undefined).map(d => times.indexOf(d.time));
+    const lg = document.querySelector('#flowBody .flow-legend').getBoundingClientRect(), fc = document.querySelector('#flowChart').getBoundingClientRect();
+    const items = [...document.querySelectorAll('.ea-leg, .ea-mem')].map(e => { const r = e.getBoundingClientRect(); return { t:e.textContent, whole:[...e.querySelectorAll('b, .ea-ln')].every(x => x.scrollWidth <= x.clientWidth + 1),
+      inside:r.left >= lg.left - 0.5 && r.right <= lg.right + 0.5 && r.top >= lg.top - 0.5 && r.bottom <= lg.bottom + 0.5 } });
+    const range = document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange();
+    return { start:st.start, first:Math.max(0, Math.ceil(range?.from ?? 0)), fol:pts(a.series.fol), exp:pts(a.series.exp), visible:[a.series.fol.options().visible, a.series.abs.options().visible, a.series.exp.options().visible],
+      scale:a.series.fol.options().priceScaleId, cum:[a.cumLine.options().color, a.cumLine.options().lineWidth], items, legendIn:lg.left >= fc.left - 0.5 && lg.right <= fc.right + 0.5 } });
+  E.lines = await lines();
+  check(`EDGE algo on (${nm}, lab): "On · 3" in ink and bold; Followers and Price-explained drawn on their own scale from the first candle in view, Absorbers off; the Default line thin grey; the legend's values whole and inside it`,
+    /^On · 3$/.test(E.on.text) && !blue(E.on.color) && E.on.weight >= 600 && E.lines.visible.join() === 'true,false,true' && E.lines.scale === 'edge'
+      && E.lines.fol.length > 20 && E.lines.fol[0] >= E.lines.first && E.lines.start === E.lines.first && E.lines.cum.join() === '#a3a3a3,1'
+      && E.lines.items.length === 4 && E.lines.items.every(i => i.whole && i.inside) && E.lines.legendIn, { on:E.on, lines:{ ...E.lines, fol:E.lines.fol.length, exp:E.lines.exp.length } });
+  await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}_on.png` });
+  /* the pointer: each value is the line's at the candle under it */
+  const fb = await p.locator('#flowChart').boundingBox(), leg = () => p.evaluate(() => document.querySelector('.ea-leg[data-o="fol"] .ea-v')?.textContent);
+  await p.mouse.move(fb.x + fb.width * .45, fb.y + fb.height * .7); await p.waitForTimeout(200); const v1 = await leg();
+  await p.mouse.move(fb.x + fb.width * .8, fb.y + fb.height * .7); await p.waitForTimeout(200); const v2 = await leg();
+  E.hover = [v1, v2];
+  check(`EDGE algo legend (${nm}, lab): the Followers value follows the pointer (two candles, two rupiah figures)`, /^[−]?Rp [\d.,]+[TBMK]?$/.test(v1 || '') && /^[−]?Rp [\d.,]+[TBMK]?$/.test(v2 || '') && v1 !== v2, E.hover);
+  /* a view change: summed again from the new first candle in view (the main chart's range moved by 40 candles) */
+  await p.evaluate(() => { const ts = document.querySelector('#chart').__smoothNav.chart.timeScale(), r = ts.getVisibleLogicalRange(); ts.setVisibleLogicalRange({ from:r.from - 40, to:r.to - 40 }) }); await p.waitForTimeout(600);
+  E.moved = await lines();
+  check(`EDGE algo view change (${nm}, lab): the lines start again on the new first candle in view`, E.moved.start === E.moved.first && E.moved.first !== E.lines.first && E.moved.fol[0] >= E.moved.first, { before:E.lines.first, after:E.moved.first, start:E.moved.start });
+  /* the Members window */
+  await p.mouse.move(2, 2);
+  await p.locator('.ea-mem').click(); await p.waitForTimeout(600);
+  const W = '.fw[data-win="edgeAlgo"]';
+  const win = () => p.evaluate(W => { const w = document.querySelector(W), r = w.getBoundingClientRect(), tabs = [...w.querySelectorAll('[data-tab]')];
+    const on = w.querySelector('[data-tab].active'), cs = getComputedStyle(on);
+    return { box:[r.left, r.top, r.right, r.bottom].map(Math.round), vw:innerWidth, vh:innerHeight, tabs:tabs.map(t => t.textContent), active:on.textContent, activeColor:cs.color, activeBorder:cs.borderTopColor,
+      rows:w.querySelectorAll('.ea-t tbody tr').length, buttons:w.querySelectorAll('.ea-t tbody button').length, empty:w.querySelector('.ea-empty')?.textContent || null,
+      cut:[...w.querySelectorAll('.ea-t td:not(.ea-nm), .ea-t th')].filter(c => c.scrollWidth > c.clientWidth + 1).length, sideways:(w.querySelector('.pw-scroll')?.scrollWidth || 0) > (w.querySelector('.pw-scroll')?.clientWidth || 0) + 1 } }, W);
+  E.win = { ...(await win()), t:await UDT(p, W + ' .ea-t') };
+  const count = t => +((t || '').match(/(\d+)$/) || [0, -1])[1];
+  check(`EDGE algo Members (${nm}, lab): the window whole inside the window, Followers active (not blue), its count its rows, no x or + in a row, nothing cut, no sideways scroll, equal gaps and whole rows`,
+    E.win.box[0] >= 0 && E.win.box[1] >= 0 && E.win.box[2] <= E.win.vw && E.win.box[3] <= E.win.vh && /^Followers \d+$/.test(E.win.active) && !blue(E.win.activeColor) && !blue(E.win.activeBorder)
+      && count(E.win.active) === E.win.rows && E.win.buttons === 0 && E.win.cut === 0 && !E.win.sideways && E.win.t.length === 1 && E.win.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), E.win);
+  await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}_win.png` });
+  await p.locator(W + ' [data-tab="A"]').click(); await p.waitForTimeout(250);
+  E.abs = { ...(await win()), t:await UDT(p, W + ' .ea-t') };
+  await p.locator(W + ' [data-tab="S"]').click(); await p.waitForTimeout(250);
+  E.sw = await win();
+  check(`EDGE algo Members tabs (${nm}, lab): Absorbers counts its rows (equal gaps, whole rows); Style switch shows its sessions or says why there is none`,
+    /^Absorbers \d+$/.test(E.abs.active) && count(E.abs.active) === E.abs.rows && E.abs.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2) && /^Style switch \d+$/.test(E.sw.active)
+      && (count(E.sw.active) === 0 ? !!E.sw.empty : E.sw.rows === count(E.sw.active)), { abs:E.abs, sw:E.sw });
+  /* a resize: the rows are whole again */
+  await p.locator(W + ' [data-tab="F"]').click(); await p.waitForTimeout(200);
+  const grip = await p.locator(W + ' .fw-grip').boundingBox();
+  if (grip) { await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await p.mouse.move(grip.x - 60, grip.y - 70, { steps:5 }); await p.mouse.up(); await p.waitForTimeout(500) }
+  E.resized = { ...(await win()), t:await UDT(p, W + ' .ea-t') };
+  check(`EDGE algo Members after a resize (${nm}, lab): whole rows and equal gaps again, nothing cut`, !!grip && E.resized.cut === 0 && E.resized.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), E.resized);
+  R['edge_algo_' + nm] = E;
+  await ctx.close();
+  /* a stock whose newest pick is not ok: the reason on the button and in the pop, the switch off and disabled */
+  ALGO.as = 'JECX';
+  const c2 = await b.newContext(opt), q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));
+  await q.goto(origin + '/terminal-app/'); await q.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  await q.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).catch(() => {});
+  await q.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await q.click('#flEdge .fl-btn'); await q.waitForTimeout(250);
+  const NA = await q.evaluate(() => ({ text:document.querySelector('#flEdge .fl-v').textContent, title:document.querySelector('#flEdge .fl-btn').title, why:document.querySelector('.ea-why').textContent,
+    hidden:document.querySelector('.ea-why').hidden, sw:[document.querySelector('#eaOn').checked, document.querySelector('#eaOn').disabled], members:document.querySelector('.ea-act [data-act="members"]').disabled }));
+  ALGO.as = null;
+  check(`EDGE algo not available (${nm}, lab): "Not available" with its reason on the button and in the pop, the switch off and disabled`,
+    NA.text === 'Not available' && /120 sessions/.test(NA.title) && NA.why === NA.title && !NA.hidden && NA.sw.join() === 'false,true' && NA.members, NA);
+  await q.screenshot({ path:`${SP}/look11_edgealgo_${nm}_na.png` });
+  R['edge_algo_na_' + nm] = NA;
+  await c2.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);

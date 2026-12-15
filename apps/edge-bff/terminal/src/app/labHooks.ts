@@ -18,6 +18,9 @@ export interface LayoutGridHook {
       One listener: a build of the page sets it and takes it away when it ends (null) */
   watch(fn: ((byUser: boolean) => void) | null): void;
 }
-export const labHooks: { boot?: () => void; life?: (ctx: Ctx) => void; cell?: () => boolean; layoutGrid?: LayoutGridHook } = {};
+/* `algo` (FUTURE_PLAN EDGE-ALGO-FLOW, app/algo/index.ts): the EDGE algo of the Flow Timeline, after the Flow Timeline is
+   built; while it is set the page asks /bundle for the ticker's EDGE algo parts (data/live.ts) */
+export const labHooks: { boot?: () => void; life?: (ctx: Ctx) => void; cell?: () => boolean; layoutGrid?: LayoutGridHook;
+  algo?: (ctx: Ctx) => void } = {};
 /** the page is chart 2, 3 or 4 of a multi-chart Terminal (lab build only) */
 export const inCell = () => !!labHooks.cell?.();

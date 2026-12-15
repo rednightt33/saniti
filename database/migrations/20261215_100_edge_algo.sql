@@ -334,6 +334,9 @@ BEGIN
           SELECT f.trade_date FROM public."Feature_05_Foreign_Domestic_Broker_Detail" AS f
           WHERE f.ticker = p_ticker AND f.market_board = 'Regular' AND f.trade_date <= p_through
             AND (v_full OR f.trade_date >= v_from)
+            -- a full build reads no broker row before the stock's first final close (the prices start in 2018)
+            AND f.trade_date >= coalesce((SELECT min(q.date) FROM public."Price_Stock_Indonesia_IDX" AS q
+                                          WHERE q.ticker = p_ticker AND q.timeframe = 'Daily' AND q.is_final), p_through)
             AND EXISTS (SELECT 1 FROM public."Price_Stock_Indonesia_IDX" AS p WHERE p.ticker = p_ticker AND p.date = f.trade_date
                         AND p.timeframe = 'Daily' AND p.is_final)
           GROUP BY f.trade_date HAVING sum(f.buy_value) > 0) AS x;
@@ -805,8 +808,8 @@ DECLARE v_n integer;
 BEGIN
     SELECT count(*) INTO v_n FROM public."Column_Catalog" WHERE table_schema = 'public'
        AND table_name IN ('edge_algo_pick', 'edge_algo_member', 'edge_algo_day');
-    IF v_n <> 45 THEN
-        RAISE EXCEPTION 'catalog: % Column_Catalog rows for the edge_algo tables, 45 expected', v_n;
+    IF v_n <> 44 THEN
+        RAISE EXCEPTION 'catalog: % Column_Catalog rows for the edge_algo tables, 44 expected', v_n;
     END IF;
 END
 $check$;

@@ -10,6 +10,8 @@
 import '@edge-lab';
 // EXEC-TERMINAL-MULTICHART: the page's own lab code (the multi-chart Terminal), the lab build only; none in the public one
 import '@edge-lab-page';
+// FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo of the Flow Timeline, the lab build only; none in the public one
+import '@edge-lab-algo';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/terminal.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
@@ -193,6 +195,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   const flow = initFlow(ctx);
   initEvents(ctx);
   finishFlow(ctx, flow);
+  if (M.mode === 'live') labHooks.algo?.(ctx);              // FUTURE_PLAN EDGE-ALGO-FLOW (lab build): its button beside the filters
   initDrawings(ctx);
   initIndicators(ctx);
   ctx.presets = initPresets(ctx);                          // EXEC-IND-PRESETS: live only (null in the fixture)

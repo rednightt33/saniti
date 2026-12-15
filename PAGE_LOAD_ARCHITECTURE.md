@@ -143,6 +143,16 @@ A file that grows without end is published as the part the first view needs and 
   says it is loading and shows no count and no short list. Parts of two publications are never joined (`part.set`).
 - The whole file stays published while a site runs a page that reads it (the live site, section 8).
 
+A per-ticker file in parts (FUTURE_PLAN EDGE-ALGO-FLOW, the lab Terminal's EDGE algo, 2026-12-15): the stock's EDGE algo
+file is `algo/{TICKER}/recent` (the sessions from 1 January of the year before the newest one, and the newest pick's state)
+and `algo/{TICKER}/older` (everything before), named in the stock's manifest and answered with its `/bundle` when the page
+asks `"algo": true` (`apps/terminal-publisher/edge_algo.py`, terminal-api `main.py` `ALGO_LOCK`). The page reads the recent
+part with the chart and the older part after it (`terminal/src/app/algo/edgeAlgo.ts`). Instead of a `set` digest of the
+whole document in both parts, the older part carries the digest of its own content and the recent part names it
+(`part.older.digest`): the page joins only a matching pair (`app/algo/model.ts` `joinParts`), so parts of two publications
+are still never joined, and the older part is written again only when its own content changes (a correction before the
+recent part, the full build, a new year), not with every new session of 861 stocks.
+
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:

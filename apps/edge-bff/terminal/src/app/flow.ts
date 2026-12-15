@@ -153,6 +153,7 @@ export function initFlow(ctx: Ctx) {
     priceScaleId:'left', color:'#171717', lineWidth:2, priceLineVisible:false, lastValueVisible:false,
     crosshairMarkerRadius:3, priceFormat:{ type:'custom', formatter:(v: number)=>axisTextFor(()=>flowCum, v), minMove:1 }
   });
+  (ctx as any).flowCumSeries = flowCum;                   // FUTURE_PLAN EDGE-ALGO-FLOW (lab): thin grey while its lines are on
   // ERRORS M326: the same last bar as the main chart; added after the series, so the scales keep their formats
   anchorTimeScale(L, flowChart, ohlc.map(b => b.time));
   let flowNet = new Float64Array(N), flowCumArr = new Float64Array(N);
