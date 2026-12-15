@@ -648,7 +648,7 @@ export function validateDefinition(input: unknown, ctx: ValidateContext, field =
     if (x.enabled) for (const r of indicatorTimeframes(test, `${f}.test`)) if (r.timeframe !== DAILY) checkTimeframe(r.timeframe, r.place, ctx, true, 'its default');
     return { id: x.id, enabled: x.enabled, ...(x.label !== undefined ? { label: x.label as string } : {}), test, ...(tf !== base ? { timeframe: tf } : {}) };
   });
-  /* EXEC-ALPHA-SMI-MTF (ERRORS M718, rc1215 A3-02): a metric filter is a value test too, so the timeframes its
+  /* EXEC-ALPHA-SMI-MTF (ERRORS M730, rc1215 A3-02): a metric filter is a value test too, so the timeframes its
      indicator reads are served and counted as a condition's (every place of a definition that holds a test: the
      conditions and the universe's metric filters; the worker loads the same, run.ts definitionTimeframes) */
   const filterTfs = (universe.metric_filters ?? []).flatMap((t, i) => indicatorTimeframes(t, `${field}.universe.metric_filters[${i}]`)

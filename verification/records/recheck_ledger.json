@@ -25176,7 +25176,7 @@
    "fix_commits": [
     "79210947"
    ],
-   "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4); checked in rc1215: A1 drawing ok (colours, OB/OS/middle, dialog); A2 exact on KOCI and CDIA daily, 3 parameter sets, WT1/WT2 to 1e-15; A3 registry ok; A4 three paths equal; findings rows rc1215/A4-02, rc1215/A2-04 (fixed M721); journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4); checked in rc1215: A1 drawing ok (colours, OB/OS/middle, dialog); A2 exact on KOCI and CDIA daily, 3 parameter sets, WT1/WT2 to 1e-15; A3 registry ok; A4 three paths equal; findings rows rc1215/A4-02, rc1215/A2-04 (fixed M733); journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "feature/alpha-price-structure-v2-I64",
@@ -25199,7 +25199,7 @@
    "fix_commits": [
     "79210947"
    ],
-   "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4); checked in rc1215: A1 drawing ok, A1-04 a left-edge label cut (cosmetic, not fixed); A2 exact on KOCI/CDIA (reconstruction calibrated on ANTM) but flat stretches differ: rc1215/A2-01 (fixed M722); A3/A4 ok; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4); checked in rc1215: A1 drawing ok, A1-04 a left-edge label cut (cosmetic, not fixed); A2 exact on KOCI/CDIA (reconstruction calibrated on ANTM) but flat stretches differ: rc1215/A2-01 (fixed M734); A3/A4 ok; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "feature/alpha-sma-band-I65",
@@ -25248,7 +25248,7 @@
    "fix_commits": [
     "79210947"
    ],
-   "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4); checked in rc1215: A1 drawing ok; A2 exact on KOCI and CDIA except a long flat stretch: rc1215/A2-02 (fixed M722); A3/A4 ok; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "EXEC.md EXEC-ALPHA-STOCHASTIC (the user's requests and answers of 2026-12-14, the plan, the findings of steps 1-4); checked in rc1215: A1 drawing ok; A2 exact on KOCI and CDIA except a long flat stretch: rc1215/A2-02 (fixed M734); A3/A4 ok; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "feature/alpha-smi-mtf-I67",
@@ -25277,7 +25277,7 @@
     "4e810c0c",
     "0e58f727"
    ],
-   "evidence": "EXEC.md EXEC-ALPHA-SMI-MTF (the user's requests and answers of 2026-12-14, the plan, F0-F3 status); checked in rc1215: A1 findings rc1215/A1-01 (fixed M720), A1-02 warm-up 0 then gap (the Pine's na != 0 ternary; A2 exact on CDIA from its first bars: not a defect), A1-03 label chips overlap (library labels, not fixed), A1-05 SMI +3 hidden by default as the user's Pine (the finding wording said three); A2 exact on CDIA daily, 1h, 4h, UD253 A/UD254 A held, rc1215/A2-01 (M722), A2-03 (M723); A3 rc1215/A3-01 (M717), A3-02 (M718), A3-03 (UD260), A3-05; A4 rc1215/A4-01 (M719), lab gating ok (no id on the live site or public bundles); A5 rc1215/A5-01 (M724); journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "EXEC.md EXEC-ALPHA-SMI-MTF (the user's requests and answers of 2026-12-14, the plan, F0-F3 status); checked in rc1215: A1 findings rc1215/A1-01 (fixed M732), A1-02 warm-up 0 then gap (the Pine's na != 0 ternary; A2 exact on CDIA from its first bars: not a defect), A1-03 label chips overlap (library labels, not fixed), A1-05 SMI +3 hidden by default as the user's Pine (the finding wording said three); A2 exact on CDIA daily, 1h, 4h, UD253 A/UD254 A held, rc1215/A2-01 (M734), A2-03 (M735); A3 rc1215/A3-01 (M729), A3-02 (M730), A3-03 (UD260), A3-05; A4 rc1215/A4-01 (M731), lab gating ok (no id on the live site or public bundles); A5 rc1215/A5-01 (M736); journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "errors/M714",
@@ -25298,7 +25298,7 @@
      "round": 1,
      "verdict": "fixed",
      "date": "2026-12-15",
-     "evidence": "A5: the original timeouts are gone in all four CI runs read (1,456.6 / 734.8 / 1,261.0 / 865.6 s of 1,500); the cache gives equal values in every reachable scenario (25 timeframe combinations, scale, shift, cut, poison, undated, intraday ends, eviction). Caveats as written: A5-01 latent growth hole (fixed 3c8584b3, M724) and A5-02 thin margin (records corrected; UD259)."
+     "evidence": "A5: the original timeouts are gone in all four CI runs read (1,456.6 / 734.8 / 1,261.0 / 865.6 s of 1,500); the cache gives equal values in every reachable scenario (25 timeframe combinations, scale, shift, cut, poison, undated, intraday ends, eviction). Caveats as written: A5-01 latent growth hole (fixed 3c8584b3, M736) and A5-02 thin margin (records corrected; UD259)."
     }
    ],
    "tested_out_by": "agents_20261215-alpha",
@@ -25580,7 +25580,7 @@
    "finding_id": "A3-01",
    "title": "Screener: I67 series kept its old value after a frame republish",
    "errors": [
-    "M717"
+    "M729"
    ],
    "finding": "rc1215 A3-01: (medium) the Screener worker serves stale I67 values after an intraday frame is republished: mtfKey (run.ts:713) is only used for the lookup; series() stores under seriesKey(ctx.versions, r) without the frame version. Repro probe_sw2: T000 smi1 35.643 before and after the republish, fresh worker 98.850.",
    "fix_note": "run.ts mtfSeries: looked up and stored under the versions of every timeframe it reads",
@@ -25606,14 +25606,14 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M717; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M729; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A3-02",
    "finding_id": "A3-02",
    "title": "Screener: a metric filter reading I67 intraday was never loaded or counted",
    "errors": [
-    "M718"
+    "M730"
    ],
    "finding": "rc1215 A3-02: (medium) universe.metric_filters accepts I67 with intraday timeframes and bypasses the served and max_timeframes checks (validate.ts:564-577 vs 648/654) and definitionTimeframes reads conditions only: filtered_out 8, eligible 0, status 200; max_timeframes 1 not refused.",
    "fix_note": "validate.ts filterTfs served and counted; run.ts definitionTimeframes loads metric filters",
@@ -25639,14 +25639,14 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M718; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M730; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A4-01",
    "finding_id": "A4-01",
    "title": "Screener and Terminal session ends without the market calendar",
    "errors": [
-    "M719"
+    "M731"
    ],
    "finding": "rc1215 A4-01: (medium-low) an intraday Backtest run and the Screener/Terminal read a session end from different calendars: screener-worker run.ts:716 frameSet(base, dates, []), Terminal indicators.ts:111 the stock's own bars, Backtest engine.ts:199 IHSG; with the last two hourly bars dropped smi2@2026-12-02T14:00 Backtest 67.89 vs 62.49; 88 SMI and 38 flag differences over 44 sessions.",
    "fix_note": "Screener withFrames passes IHSG's bars of the base timeframe; the Terminal loads IHSG's bars of the chart timeframe and recomputes the ends",
@@ -25672,17 +25672,17 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M719; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M731; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A1-01",
    "finding_id": "A1-01",
    "title": "Terminal: guides vanished when the first line was hidden or empty",
    "errors": [
-    "M720"
+    "M732"
    ],
    "finding": "rc1215 A1-01: (medium-low) the OB, OS and 0 guide lines are not drawn when SMI +1 has no values or is hidden (indicators.ts:963-964 host = parts[0].series); pixel rows [489,512,534] by default, [] with tf1 5m or SMI +1 hidden while list().guides still reports [-40,0,40]; smi_mtf_check reads the list only.",
-   "fix_note": "3c8584b3 guides host; FIX: a guide host series (M735) when no line is shown with values",
+   "fix_note": "3c8584b3 guides host; FIX: a guide host series (M747) when no line is shown with values",
    "author_test": "smi_mtf_check.mjs (painted rows default, 5m, SMI +1 hidden); look_check11 PASS",
    "recheck_action": "Hide the first line of I67 and of RSI and set a timeframe without bars; read the painted pixels.",
    "run": "agents_20261215-alpha",
@@ -25706,14 +25706,14 @@
     "3c8584b3",
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M720; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M732; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A4-02",
    "finding_id": "A4-02",
    "title": "I63: flat fractional price read WT1 +-66.67",
    "errors": [
-    "M721"
+    "M733"
    ],
    "finding": "rc1215 A4-02: (low) M710 only holds for exactly representable prices: a flat 1000.47 / 4.2 gives WT1 -66.67 and in_os 1 (339 of 400 fractional prices); the Screener matches \"WT1 > 60\" on a flat fractional stock.",
    "fix_note": "emaExact seeds from the first value",
@@ -25739,14 +25739,14 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M721; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M733; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A2-04",
    "finding_id": "A2-04",
    "title": "I63: M710 note wrong, fractional flat noise",
    "errors": [
-    "M721",
+    "M733",
     "M710"
    ],
    "finding": "rc1215 A2-04: (low) M710 partly closed and its TradingView note wrong: TV's EMA of a constant is exact for every constant tried; the repo still gives WT1 +-66.67 on 203 of 300 bars at 0.37, 7.1, 0.1, 2150.7, 2345.67, 4999.99.",
@@ -25773,14 +25773,14 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M721, M710; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M733, M710; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A2-01",
    "finding_id": "A2-01",
    "title": "I64/I67: SMI against Pine's float tolerance on flat stocks",
    "errors": [
-    "M722"
+    "M734"
    ],
    "finding": "rc1215 A2-01: (high) I64 and I67 give a wrong SMI on flat or suspended stocks: TradingView compares floats with a 1e-10 epsilon; the Pine's denominator != 0 gives 0 once the range EMA is under it, the repo tests v !== 0 (lab/index.ts:367 smiV2). Synthetic 1,470 bars: TV 1,193 zeros sum -1840.27, repo 78 zeros sum -32,691.",
    "fix_note": "PINE_EPS, pineNe in smiV2",
@@ -25806,14 +25806,14 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M722; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M734; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A2-02",
    "finding_id": "A2-02",
    "title": "I66: ATR Score against Pine's float tolerance",
    "errors": [
-    "M722"
+    "M734"
    ],
    "finding": "rc1215 A2-02: (high) I66 gives the opposite regime on a long-flat stock: the Pine counts atrRatio < atrRatio[i] with the 1e-10 epsilon; TV score 0, repo 99 at k=700/1000/1399; TV 964 bars below 30, repo 130.",
    "fix_note": "pineLt in the ATR Score count",
@@ -25839,14 +25839,14 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M722; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M734; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A2-03",
    "finding_id": "A2-03",
    "title": "I67/I64: K-1 bars after a lost high or low read 0",
    "errors": [
-    "M723",
+    "M735",
     "M713"
    ],
    "finding": "rc1215 A2-03: (low) M713 only partly closed: for a lost high or low the next K-1 bars read exactly 0 instead of no value (smiV2 default fill); CDIA bar 172 reads 0.000 where the bar without the hole reads -65.305.",
@@ -25873,14 +25873,14 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M723, M713; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M735, M713; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A5-01",
    "finding_id": "A5-01",
    "title": "probeMtf: kept times not checked for length",
    "errors": [
-    "M724"
+    "M736"
    ],
    "finding": "rc1215 A5-01: (low, latent) probeMtf returns stale stand-in times when the same dates array grows in place: mtf.ts:128 reads TIMES by identity and never checks the stored length; after T.push close length 3, frame times 9 for prices 12.",
    "fix_note": "the kept times carry their length",
@@ -25906,7 +25906,7 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M724; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M736; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A5-02",
@@ -25916,7 +25916,7 @@
     "M714"
    ],
    "finding": "rc1215 A5-02: (medium) the CI margin is thinner than the records say: registry-check 1,456.6 s (324a9415), 734.8 s (8a8eaedf), 1,261.0 s (fb031b65), 865.6 s (626d453f); M714 and UD259 quote only 735/706 s; UD259's \"1,456 s before the fixes\" was after step 1.",
-   "fix_note": "3c8584b3 records; FIX: M714, M731 and UD259 carry 690-1,272 s and the 985.3 s after the deque",
+   "fix_note": "3c8584b3 records; FIX: M714, M743 and UD259 carry 690-1,272 s and the 985.3 s after the deque",
    "author_test": "records only",
    "recheck_action": "Read the registry-check durations of the newest CI runs.",
    "run": "agents_20261215-alpha",
@@ -25947,11 +25947,11 @@
    "finding_id": "A5-04",
    "title": "SCREENER_ONBOARDING pointers without a symbol",
    "errors": [
-    "M725",
+    "M737",
     "M711"
    ],
    "finding": "rc1215 A5-04: (low) the pointer test checks the symbol of 169 of 281 pointers; of the 112 without one, 29 kept their line number while the code moved (22d6290e^ to HEAD); e.g. line 548 run.ts:361 for alpha 0.2 while COST_ALPHA is at run.ts:444 (stale before the round).",
-   "fix_note": "515f6099 pointers; FIX: the stricter pointer test (M736) and the pointers it refused",
+   "fix_note": "515f6099 pointers; FIX: the stricter pointer test (M748) and the pointers it refused",
    "author_test": "onboarding_pointers.test.ts 2 of 2; ptr_fix.mts mapping dry run clean but lines 410-411",
    "recheck_action": "Recount the symbol-less pointers whose cited text moved since 22d6290e^.",
    "run": "agents_20261215-alpha",
@@ -25975,7 +25975,7 @@
     "515f6099",
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M725, M711; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M737, M711; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A5-05",
@@ -26015,8 +26015,8 @@
    "finding_id": "A3-05",
    "title": "screener-worker: no test of I67's frames",
    "errors": [
-    "M717",
-    "M718"
+    "M729",
+    "M730"
    ],
    "finding": "rc1215 A3-05: (low) no screener-worker test covers any I67 code (mtfKey, withFrames, daily frame loading, snapshot readsFrames skip), which is why A3-01 and A3-02 went unseen.",
    "fix_note": "3c8584b3 tests; FIX: mtf_indicator.test.ts adds the pre-warm skip and the latest frame start (both fail under the two mutations)",
@@ -26043,14 +26043,14 @@
     "3c8584b3",
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M717, M718; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M729, M730; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A3-03",
    "finding_id": "A3-03",
    "title": "Screener: daily test over an intraday frame cut at its depth, no remark",
    "errors": [
-    "M730"
+    "M742"
    ],
    "finding": "rc1215 A3-03: (low-medium) a daily screen that reads an intraday frame through an indicator is cut at the frame's 1,500 bars without a remark (streak 60: 8 stocks with tf1 daily, 0 with 1h over a 40-session frame); design decision for the user.",
    "fix_note": "series path returns windowStart (run.ts mtfWindowStart); condition.ts cellOf marks a lookback before the later start; window tests carry an inner session's start",
@@ -26076,14 +26076,14 @@
    "fix_commits": [
     "96f79181"
    ],
-   "evidence": "ERRORS M730; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M742; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A4-02-class",
    "finding_id": "A4-02-class",
    "title": "Released indicators: fractional flat residue and Pine tolerance",
    "errors": [
-    "M729"
+    "M741"
    ],
    "finding": "rc1215 A4-02-class: (scan by the main agent from A4-02) released indicators read rounding residue on a flat fractional price: CCI -66.67, MACD/PPO/AO +-1e-13, %B and Band Width, Alpha Extract bull/bear events; and the Pine float tolerance (A2-01/02) was not checked in the released Pine ports.",
    "fix_note": "calc/indicators.ts: a flat window gives the exact average and a deviation of 0 (sma, ewm seed, wma, stdev, kSma, kEma, kWma, kStd, CCI); PINE_EPS helpers moved to calc and every float comparison of I54-I60 goes through them",
@@ -26110,17 +26110,17 @@
     "96f79181",
     "591d975c"
    ],
-   "evidence": "ERRORS M729; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M741; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A5-04-open",
    "finding_id": "A5-04-open",
    "title": "SCREENER_ONBOARDING lines 410-411 and pointers without symbols",
    "errors": [
-    "M725"
+    "M737"
    ],
    "finding": "rc1215 A5-04-open: (open part of A5-04) SCREENER_ONBOARDING lines 410-411 cite refresh.ts code that was different already at 22d6290e^; the general fix (a symbol on every pointer) is a choice.",
-   "fix_note": "96f79181 symbols; FIX: every pointer must carry a symbol, a whole word in code (M736)",
+   "fix_note": "96f79181 symbols; FIX: every pointer must carry a symbol, a whole word in code (M748)",
    "author_test": "screener-worker tests/onboarding_pointers.test.ts 2/2; every pointer now has a symbol",
    "recheck_action": "Read a sample of the guide's pointers against the code they describe (not only the symbol); check that no pointer is left without a symbol.",
    "run": "agents_20261215-alpha",
@@ -26144,17 +26144,17 @@
     "96f79181",
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M725; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M737; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
-   "key": "errors/M726",
+   "key": "errors/M738",
    "finding_id": "",
    "title": "Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine",
    "errors": [
-    "M726"
+    "M738"
    ],
-   "finding": "ERRORS M726: on the synthetic bars TradingView has 285 KAMA values, the port 380; the script's second math.sum (the denominator, inside the ternary) is fed only on the runs where the condition holds.",
-   "fix_note": "96f79181 the denominator call site; FIX: pineSma for the angle (M732)",
+   "finding": "ERRORS M738: on the synthetic bars TradingView has 285 KAMA values, the port 380; the script's second math.sum (the denominator, inside the ternary) is fed only on the runs where the condition holds.",
+   "fix_note": "96f79181 the denominator call site; FIX: pineSma for the angle (M744)",
    "author_test": "pine_epsilon.test.ts KAMA digests equal TradingView (integer and /3); alpha_kama.test.ts oracle; settle.test.ts",
    "recheck_action": "Run the user's KAMA script on TradingView against the port on bars that start flat and move, and on a real stock from its first bar; look for other Pine ports with a history function inside a branch.",
    "run": "",
@@ -26179,16 +26179,16 @@
     "591d975c",
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M726; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
+   "evidence": "ERRORS M738; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
   },
   {
-   "key": "errors/M727",
+   "key": "errors/M739",
    "finding_id": "",
    "title": "Shared EMA/RMA step: prev + a(v - prev), as TradingView and TA-Lib",
    "errors": [
-    "M727"
+    "M739"
    ],
-   "finding": "ERRORS M727: ewm stepped a*v + (1-a)*prev; on the synthetic bars Alpha Divergence found 1 BULL DIV where TradingView finds 2.",
+   "finding": "ERRORS M739: ewm stepped a*v + (1-a)*prev; on the synthetic bars Alpha Divergence found 1 BULL DIV where TradingView finds 2.",
    "fix_note": "calc/indicators.ts ewm: prev = prev + a * (v - prev)",
    "author_test": "pine_epsilon.test.ts (Alpha Divergence and Alpha Extract digests); parity 531/531; I64/I66/I67 TradingView digests hold",
    "recheck_action": "Compare EMA-based released formulas with TradingView on a stock with a long suspension; check parity with Feature 04 and TA-Lib.",
@@ -26212,16 +26212,16 @@
    "fix_commits": [
     "96f79181"
    ],
-   "evidence": "ERRORS M727; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
+   "evidence": "ERRORS M739; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
   },
   {
-   "key": "errors/M728",
+   "key": "errors/M740",
    "finding_id": "",
    "title": "Alpha Extract (I59): median warm-up with na last, lazy or of the crossovers",
    "errors": [
-    "M728"
+    "M740"
    ],
-   "finding": "ERRORS M728: TradingView's BDO starts one bar earlier (1,441 against 1,440 on the synthetic bars) and counts 13 BULL, 14 BEAR against 8, 8.",
+   "finding": "ERRORS M740: TradingView's BDO starts one bar earlier (1,441 against 1,440 on the synthetic bars) and counts 13 BULL, 14 BEAR against 8, 8.",
    "fix_note": "calc/indicators.ts alpha_extract: median of the window sorted with na last; the second crossover runs only where the first did not cross",
    "author_test": "pine_epsilon.test.ts digests; alpha_extract.test.ts oracle",
    "recheck_action": "Run the user's Alpha Extract script on TradingView against the port on synthetic and real bars (BULL/BEAR dates); look for other Pine v6 ports with a history function behind and/or.",
@@ -26246,14 +26246,14 @@
     "96f79181",
     "591d975c"
    ],
-   "evidence": "ERRORS M728; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
+   "evidence": "ERRORS M740; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
   },
   {
-   "key": "errors/M731",
+   "key": "errors/M743",
    "finding_id": "",
    "title": "I67: SMI window by monotonic deques (UD259 B)",
    "errors": [
-    "M731"
+    "M743"
    ],
    "finding": "ERRORS M714/UD259: the registry check in CI took 735-1,261 s of 1,500; I67 k_length was O(N·n).",
    "fix_note": "lab/index.ts windowHighLow (deques); screener-overlay.json cost_reviews I67.k_length O(N·n) -> O(N) with the user's words",
@@ -26279,14 +26279,14 @@
    "fix_commits": [
     "96f79181"
    ],
-   "evidence": "ERRORS M731; screener-overlay.json cost_reviews"
+   "evidence": "ERRORS M743; screener-overlay.json cost_reviews"
   },
   {
    "key": "agents_20261215-beta/B1-01",
    "finding_id": "B1-01",
    "title": "Built-in ta.crossover is exact on TradingView",
    "errors": [
-    "M734"
+    "M746"
    ],
    "finding": "rc1215b B1-01: (info) TradingView's built-in ta.cross, ta.crossover and ta.crossunder are exact, manual >/< tolerant (WT1 vs SMA(3): ta.crossunder 9, manual 10); a released port wrapping a built-in crossover in pineGt/pineLe may differ from TV.",
    "fix_note": "calc/indicators.ts: exact comparisons where the scripts call built-in crossovers (KAMA, Alpha Extract, Alpha Divergence)",
@@ -26304,14 +26304,14 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M734; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B1/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M746; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B1/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B1-02",
    "finding_id": "B1-02",
    "title": "Registry check run on a tree in edit",
    "errors": [],
-   "finding": "rc1215b B1-02: (info) registry:check could not be judged on a tree that was being edited; read it on a clean commit and the CI time of M731 on the next push.",
+   "finding": "rc1215b B1-02: (info) registry:check could not be judged on a tree that was being edited; read it on a clean commit and the CI time of M743 on the next push.",
    "fix_note": "",
    "author_test": "none: an observation; the registry check of the next CI run answers it",
    "recheck_action": "Read the registry check of the next CI run.",
@@ -26332,7 +26332,7 @@
    "finding_id": "B2-01",
    "title": "Alpha Volatile decile starts 10 bars late",
    "errors": [
-    "M733"
+    "M745"
    ],
    "finding": "rc1215b B2-01: (low) Alpha Volatile (I54) rolling decile starts 10 bars later than TradingView: TV from bar 114 (array.sort puts na last, idx 89 filled by 90 values), port null until 124; synthetic 4,885 vs 4,875 values, BPII 920 vs 910; alpha_volatile.test.ts encodes the same rule.",
    "fix_note": "the window is the last lookback bars, na sorted last; the decile exists once its place holds a value",
@@ -26350,14 +26350,14 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M733; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B2/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M745; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B2/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B2-02",
    "finding_id": "B2-02",
    "title": "Alpha KAMA ta.sma restarts at a hole",
    "errors": [
-    "M732"
+    "M744"
    ],
    "finding": "rc1215b B2-02: (medium) Alpha KAMA (I58) loses ENTER LONG/SHORT after a KAMA restart because the shared sma restarts its window at a null: ENTER SHORT 31 (99,521) on TV, 29 (94,305) in the port; TV's ta.sma skips na and holds; 39-102 outputs per fixture null in bars 105-250.",
    "fix_note": "pineSma (last n valid values, held on na) for the angle",
@@ -26375,19 +26375,19 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M732; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B2/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M744; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B2/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B2-03",
    "finding_id": "B2-03",
-   "title": "M729 says to the bit; parity floor",
+   "title": "M741 says to the bit; parity floor",
    "errors": [
-    "M729"
+    "M741"
    ],
-   "finding": "rc1215b B2-03: (info) M729 says non-flat windows keep their value to the bit, but with M727's step Stochastic and Stochastic RSI move about 1e-13 on 15,050 fixture bars; the TA-Lib floor 1e-12 x max is relied on only by flat-window residue.",
-   "fix_note": "M729 reworded",
-   "author_test": "M729 read against the measured differences",
-   "recheck_action": "Read M729 against the measured differences.",
+   "finding": "rc1215b B2-03: (info) M741 says non-flat windows keep their value to the bit, but with M739's step Stochastic and Stochastic RSI move about 1e-13 on 15,050 fixture bars; the TA-Lib floor 1e-12 x max is relied on only by flat-window residue.",
+   "fix_note": "M741 reworded",
+   "author_test": "M741 read against the measured differences",
+   "recheck_action": "Read M741 against the measured differences.",
    "run": "agents_20261215-beta",
    "open_row": "",
    "recheck": [],
@@ -26398,14 +26398,14 @@
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [],
-   "evidence": "ERRORS M729; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B2/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M741; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B2/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B3-01",
    "finding_id": "B3-01",
    "title": "Window remark from a frame the output does not read",
    "errors": [
-    "M730"
+    "M742"
    ],
    "finding": "rc1215b B3-01: (low) mtfWindowStart takes the latest start of every frame in the parameters, but smi1 reads only tf1: smi1 with tf1=1h, tf2=4h (cut) is marked 2026-09-23 while its value 83.3585 equals the tf2=daily one (unmarked).",
    "fix_note": "",
@@ -26421,14 +26421,14 @@
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [],
-   "evidence": "ERRORS M730; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B3/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M742; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B3/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B3-02",
    "finding_id": "B3-02",
    "title": "No remark when the only condition fails everywhere",
    "errors": [
-    "M730"
+    "M742"
    ],
    "finding": "rc1215b B3-02: (low/info) a single-condition daily screen with a window longer than a cut frame returns 0 rows with warnings [] and no remark (streak 60 over a 1h frame of 40 sessions; daily gives 8 rows).",
    "fix_note": "",
@@ -26444,16 +26444,16 @@
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [],
-   "evidence": "ERRORS M730; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B3/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M742; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B3/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B3-03",
    "finding_id": "B3-03",
    "title": "tflimit.ts header says metric filters are not counted",
    "errors": [
-    "M718"
+    "M730"
    ],
-   "finding": "rc1215b B3-03: (info) the tflimit.ts header (lines 15-16) still says metric filters are not counted; since M718 their I67 timeframes are.",
+   "finding": "rc1215b B3-03: (info) the tflimit.ts header (lines 15-16) still says metric filters are not counted; since M730 their I67 timeframes are.",
    "fix_note": "header rewritten",
    "author_test": "the header read against validate.ts timeframesOver",
    "recheck_action": "Read the header against validate.ts.",
@@ -26469,7 +26469,7 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M718; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B3/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M730; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B3/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B3-04",
@@ -26497,7 +26497,7 @@
    "finding_id": "B4-01",
    "title": "Guides vanish with the only line hidden",
    "errors": [
-    "M735"
+    "M747"
    ],
    "finding": "rc1215b B4-01: (low) the guides of a single-line oscillator vanish when its only line is hidden (RSI: 0 painted rows, 2 shown; list().guides [30,70]); the same for I67 with every shown line empty or hidden.",
    "fix_note": "a guide host series in the pane while no line can host the guides",
@@ -26515,14 +26515,14 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M735; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B4/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M747; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B4/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B4-02",
    "finding_id": "B4-02",
    "title": "Market calendar asked once per page",
    "errors": [
-    "M735"
+    "M747"
    ],
    "finding": "rc1215b B4 (read in code, not reproduced): mtfMarket() asks IHSG's bars once per page life; if that request fails, the chart keeps the stock-only calendar and never retries.",
    "fix_note": "a failed ask is asked again with the next computation",
@@ -26540,14 +26540,14 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M735; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B4/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M747; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B4/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B5-01",
    "finding_id": "B5-01",
    "title": "Pointers citing prose or a comment",
    "errors": [
-    "M736"
+    "M748"
    ],
    "finding": "rc1215b B5-01: (medium-low) the pointer test matches a substring of the first cited line, so five pointers pass while citing prose or a comment (publisher.py:11 collect_garbage, :10 Publisher.run, :753 verify, refresh.ts:455 stockLists, state.ts:138 definitionOf; smaller: screener.py:86, datafile.ts:92/116, publisher.py:1277, snapshot.ts:150).",
    "fix_note": "whole-word symbol in the code of the range; the refused pointers cite the code",
@@ -26565,14 +26565,14 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M736; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M748; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B5-02",
    "finding_id": "B5-02",
    "title": "Prose \"line N\" references stale",
    "errors": [
-    "M736"
+    "M748"
    ],
    "finding": "rc1215b B5-02: (low) guide lines 773 and 1852 \"DEFAULTS line 215, F line 277\" and 1855 \"resolveParams line 46\" are outside the test and stale.",
    "fix_note": "made pointers with symbols",
@@ -26590,14 +26590,14 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M736; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M748; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B5-03",
    "finding_id": "B5-03",
    "title": "A symbol-less pointer passes the test",
    "errors": [
-    "M736"
+    "M748"
    ],
    "finding": "rc1215b B5-03: (low) the test asserts only >= 120 pointers with a symbol and the guide says a pointer without one is checked for lines only, so a new symbol-less pointer passes.",
    "fix_note": "every pointer must carry a symbol; the guide's rule says so",
@@ -26615,7 +26615,7 @@
    "fix_commits": [
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M736; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M748; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B5-04",
@@ -26624,8 +26624,8 @@
    "errors": [
     "M714"
    ],
-   "finding": "rc1215b B5-04: (low) UD259 omits 866 s; M714 and M731 say 735 to 1,261 s; 1,272.3 s (ea700b33) and 690.3 s (8fc2f2d3) are outside it; about 1,300 s of 1,500 by the ratio method.",
-   "fix_note": "M714, M731 and UD259 carry the measured range",
+   "finding": "rc1215b B5-04: (low) UD259 omits 866 s; M714 and M743 say 735 to 1,261 s; 1,272.3 s (ea700b33) and 690.3 s (8fc2f2d3) are outside it; about 1,300 s of 1,500 by the ratio method.",
+   "fix_note": "M714, M743 and UD259 carry the measured range",
    "author_test": "the records read against the CI job logs",
    "recheck_action": "Read the records against the CI job logs.",
    "run": "agents_20261215-beta",
@@ -26645,9 +26645,9 @@
    "finding_id": "B5-05",
    "title": "The deque did not shorten the CI check",
    "errors": [
-    "M731"
+    "M743"
    ],
-   "finding": "rc1215b B5-05: (medium) M731/UD259 B did not shorten the CI check: 985.3 s on 619576d6 against 690-1,272 s before; at K = 10 the deque costs what the scan did; the margin stays.",
+   "finding": "rc1215b B5-05: (medium) M743/UD259 B did not shorten the CI check: 985.3 s on 619576d6 against 690-1,272 s before; at K = 10 the deque costs what the scan did; the margin stays.",
    "fix_note": "",
    "author_test": "",
    "recheck_action": "Decided by the user (UD266).",
@@ -26661,7 +26661,7 @@
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [],
-   "evidence": "ERRORS M731; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
+   "evidence": "ERRORS M743; journal /tmp/claude-0/s/712211658822/scratchpad/recheck2_2026-12-15/B5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on b8265eaa)"
   },
   {
    "key": "agents_20261215-beta/B5-06",
@@ -26670,7 +26670,7 @@
    "errors": [
     "M714"
    ],
-   "finding": "rc1215b B5-06: (low) M714's \"Open part (rule 7)\" still read \"asked in EXEC.md, UD259\" without M731.",
+   "finding": "rc1215b B5-06: (low) M714's \"Open part (rule 7)\" still read \"asked in EXEC.md, UD259\" without M743.",
    "fix_note": "M714 open part rewritten",
    "author_test": "M714 read",
    "recheck_action": "Read M714.",

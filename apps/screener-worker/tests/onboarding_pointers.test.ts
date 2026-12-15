@@ -47,7 +47,7 @@ test('the pointer check fails on each kind of drift (a line that moved under its
     // a section forgets the files the section before it named
     ['## 1\n\n`apps/b/src/server.ts:2`\n\n## 2\n\n`server.ts:2`\n', /`server\.ts:2`: names no single file/],
     ['## 1\n\n`apps/a/src/server.ts:5` `pinnedSeries`\n', /`pinnedSeries` is not on the first cited line of apps\/a\/src\/server\.ts:5 \(apps\/a\/src\/server\.ts no longer has it\)/],
-    // UD262 A, rc1215b B5-01/B5-03 (ERRORS M736): a pointer without a symbol, a symbol only in a comment of the range, a
+    // UD262 A, rc1215b B5-01/B5-03 (ERRORS M748): a pointer without a symbol, a symbol only in a comment of the range, a
     // symbol that is only part of a longer name
     ['## 1\n\n`apps/a/src/pool.ts:2`\n', /`apps\/a\/src\/pool\.ts:2`: no symbol beside it/],
     ['## 1\n\n`apps/a/src/server.ts:1` `a`\n', /`a` is not on the first cited line of apps\/a\/src\/server\.ts:1/],

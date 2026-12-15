@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M736 — SCREENER_ONBOARDING.md: the pointer test passed a pointer without a symbol, and a symbol found only in a comment or inside a longer name (found 2026-12-15 by re-check round rc1215b, B5-01, B5-02, B5-03; the rest of M725; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only)
+### M748 — SCREENER_ONBOARDING.md: the pointer test passed a pointer without a symbol, and a symbol found only in a comment or inside a longer name (found 2026-12-15 by re-check round rc1215b, B5-01, B5-02, B5-03; the rest of M737; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only; numbered M736 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215b B5-01: five pointers cited a docstring or a comment that named the symbol (`collect_garbage`
   `publisher.py:11`, `verify` `publisher.py:753`, `definitionOf` `state.ts:138`, ...) and passed; B5-02: three "line N"
@@ -8996,12 +8996,12 @@ in its staleness check.
 - **Status:** fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a check is as strict as its match: a substring is not a symbol.
 
-### M735 — Terminal: the guides of an indicator disappeared when none of its lines was shown with values (RSI with its line hidden), and a failed ask for the market's bars was never asked again (found 2026-12-15 by re-check round rc1215b, B4-01 and B4's reading of the code; the rest of M720; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only)
+### M747 — Terminal: the guides of an indicator disappeared when none of its lines was shown with values (RSI with its line hidden), and a failed ask for the market's bars was never asked again (found 2026-12-15 by re-check round rc1215b, B4-01 and B4's reading of the code; the rest of M732; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only; numbered M735 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215b B4-01: RSI, CCI or Williams %R with its only line hidden painted 0 guide rows (2 with the line
   shown) while `list().guides` named them; the same for I67 with every shown line empty or hidden. B4 also read in
   `mtfMarket` that IHSG's bars were asked once per page life, so a failed ask kept the stock's own calendar for good.
-- **Verified cause:** M720 hung the guides on the first part shown with values, else the first part, whose price lines
+- **Verified cause:** M732 hung the guides on the first part shown with values, else the first part, whose price lines
   are not painted when it is hidden or empty; the rejection handler of `mtfMarket` left `mtfMarketAsked` set.
 - **Solution (`ad1b5dcf`):** a pane with guides has a guide host (`apps/edge-bff/terminal/src/app/indicators.ts`
   `guideHost`): a series with no line, no value label and no marker, given data at a guide level and a scale over the
@@ -9011,12 +9011,12 @@ in its staleness check.
 - **Status:** fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a drawing that hangs on a data series needs a series that is always drawn.
 
-### M734 — The Pine ports compared the script's built-in crossovers with Pine's float tolerance, where TradingView's ta.crossover is exact (found 2026-12-15 by re-check round rc1215b, B1-01, from the UD261 fix M729; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only)
+### M746 — The Pine ports compared the script's built-in crossovers with Pine's float tolerance, where TradingView's ta.crossover is exact (found 2026-12-15 by re-check round rc1215b, B1-01, from the UD261 fix M741; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only; numbered M734 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215b B1-01: on TradingView WT1 against its SMA(3) crosses under 9 times with `ta.crossunder` and 10 with
   `a < b and a[1] >= b[1]`; the main agent's probe: x alternating +-5e-11 crosses 0 on 49 of 100 bars with
   `ta.crossover`, `ta.crossunder` and on 98 with `ta.cross`, on none with the written operators.
-- **Verified cause:** M729 put every float comparison of the released ports through the tolerance helpers, the
+- **Verified cause:** M741 put every float comparison of the released ports through the tolerance helpers, the
   script's `ta.crossover` / `ta.crossunder` included (Alpha KAMA's ENTER LONG and SHORT, Alpha Extract's BULL and BEAR,
   Alpha Divergence's SMI against 0); TradingView applies its tolerance to the written operators only.
 - **Solution (`ad1b5dcf`):** the three ports compare exactly where the script calls a built-in crossover and through the
@@ -9026,26 +9026,26 @@ in its staleness check.
 - **Lesson for new data:** check a language rule on each operator, not on the language: Pine's tolerance is the
   operators', not its built-ins'.
 
-### M733 — Alpha Volatile (I54): the rolling decile started 10 bars after TradingView's (found 2026-12-15 by re-check round rc1215b, B2-01; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only)
+### M745 — Alpha Volatile (I54): the rolling decile started 10 bars after TradingView's (found 2026-12-15 by re-check round rc1215b, B2-01; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only; numbered M733 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215b B2-01: TradingView draws the decile from bar 114 (MA 26, lookback 100, decile 9), the port from
   bar 124; on the synthetic bars of `pine_epsilon.test.ts` 1,355 values against 1,345.
-- **Verified cause:** the script's `f_rolling_decile` sorts the last lookback bars with na last (ERRORS M728, the same
+- **Verified cause:** the script's `f_rolling_decile` sorts the last lookback bars with na last (ERRORS M740, the same
   mechanism) and reads place floor(decile / 10 x size) - 1, which 90 values already fill; the port waited for a full
   window of values. `tests/calc/alpha_volatile.test.ts` encoded the same rule.
 - **Solution (`ad1b5dcf`):** the window is the last lookback bars (fewer at the start), a missing value sorted last; the
   decile exists once its place holds a value. TradingView on 2026-12-15 (two settings, synthetic bars): equal to the bit.
   The decile is an output of the Screener and Backtest registries too, so it exists there from the same bar.
 - **Status:** fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only.
-- **Lesson for new data:** a sort that meets na is part of the formula; M728's class held a second case.
+- **Lesson for new data:** a sort that meets na is part of the formula; M740's class held a second case.
 
-### M732 — Alpha KAMA (I58): ENTER LONG and SHORT were missing for 13 bars after the KAMA had a hole, where TradingView's ta.sma skips it (found 2026-12-15 by re-check round rc1215b, B2-02; the open part of M726; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only)
+### M744 — Alpha KAMA (I58): ENTER LONG and SHORT were missing for 13 bars after the KAMA had a hole, where TradingView's ta.sma skips it (found 2026-12-15 by re-check round rc1215b, B2-02; the open part of M738; fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only; numbered M732 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215b B2-02: on checker B2's synthetic bars (5,000) TradingView counts 31 ENTER SHORT (index sum
   99,521), the port 29; on the 8 real fixtures 39 to 102 bars per stock had no angle or signal (bars 105-250).
 - **Verified cause:** the angle reads `ta.sma(kama, 14)`; TradingView's `ta.sma` takes the last 14 valid values and
   holds its mean on a missing bar, while the port used the shared `sma`, which restarts at a missing value (the released
-  indicators' rule), so after a hole (the KAMA is missing between two runs of its block, more so since M726) the angle
+  indicators' rule), so after a hole (the KAMA is missing between two runs of its block, more so since M738) the angle
   waited for 14 values in a row.
 - **Class:** a Pine port that applies `ta.sma`, `ta.highest`, `ta.lowest`, `ta.stdev` or `math.sum` to a series with holes
   (checker B2 measured that these skip na on TradingView; `ta.ema`, `ta.rma`, `ta.wma` give na there and go on). In the
@@ -9056,7 +9056,7 @@ in its staleness check.
 - **Status:** fixed in `ad1b5dcf`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** Pine's window functions skip na; a port reading a series with holes says which rule it follows.
 
-### M731 — Screener: the SMI window of Alpha SMI Multitimeframe cost O(N·n) in `k_length`, so the registry check in CI grew with it (UD259 B, the user 2026-12-15: "Perbaiki 260, 261, 262, 259"; fixed in `96f79181`, on the branch, not deployed, tested by its author only)
+### M743 — Screener: the SMI window of Alpha SMI Multitimeframe cost O(N·n) in `k_length`, so the registry check in CI grew with it (UD259 B, the user 2026-12-15: "Perbaiki 260, 261, 262, 259"; fixed in `96f79181`, on the branch, not deployed, tested by its author only; numbered M731 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** ERRORS M714: the two registry generator runs of CI took 735 s and 706 s on `8a8eaedf` and 1,261 s on
   `fb031b65` against a limit of 1,500 s each; I67 was the largest share, its highest-high and lowest-low window read K
@@ -9076,7 +9076,7 @@ in its staleness check.
   (UD266); re-checked by rc1215b (partly).
 - **Lesson for new data:** a speed-up is measured where it is meant to help, at the default, before it is called one.
 
-### M730 — Screener: a daily test whose indicator reads an intraday frame cut to its newest bars counted only what the frame holds, without the window remark (found 2026-12-15 by check round rc1215, A3-03; UD260 A, the user 2026-12-15: "Perbaiki 260"; fixed in `96f79181`, on the branch, not deployed, tested by its author only)
+### M742 — Screener: a daily test whose indicator reads an intraday frame cut to its newest bars counted only what the frame holds, without the window remark (found 2026-12-15 by check round rc1215, A3-03; UD260 A, the user 2026-12-15: "Perbaiki 260"; fixed in `96f79181`, on the branch, not deployed, tested by its author only; numbered M730 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A3-03: a daily streak of 60 over Alpha SMI Multitimeframe with SMI +1 on 1h matched 0 stocks over a
   frame of 40 sessions (8 with SMI +1 daily), and no cell said that the frame starts inside the test's window.
@@ -9099,13 +9099,13 @@ in its staleness check.
   and a screen whose only condition fails on every stock shows no remark at all (the cell is not listed, UD265).
 - **Lesson for new data:** a series that reads data with a start of its own says where it starts.
 
-### M729 — Released indicators read rounding residue on a flat price with decimals, and the released Pine ports compared floats exactly (found 2026-12-15 by the main agent from check round rc1215 A4-02, A2-01, A2-02; UD261, the user 2026-12-15: "Perbaiki 261"; fixed in `96f79181`, on the branch, not deployed, tested by its author only)
+### M741 — Released indicators read rounding residue on a flat price with decimals, and the released Pine ports compared floats exactly (found 2026-12-15 by the main agent from check round rc1215 A4-02, A2-01, A2-02; UD261, the user 2026-12-15: "Perbaiki 261"; fixed in `96f79181`, on the branch, not deployed, tested by its author only; numbered M729 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** a flat price with decimals (the back-adjusted prices before 2021-09 of 230 stocks, `priceFormat.ts`): CCI
   (I19) -66.67, MACD, PPO and AO +-1e-13 ("MACD < 0" true), %B 0.4999 and Band Width where there is no band, Stochastic and
   Alpha Extract (I59) values and events made of residue (a scan of every formula on flat 1000.47, 4.2, 333.33, 77.7 against
   flat 1500). And the ports of the user's Pine scripts (I54-I60) compared floats exactly where TradingView treats two
-  floats closer than 1e-10 as equal (ERRORS M722 for the lab ports).
+  floats closer than 1e-10 as equal (ERRORS M734 for the lab ports).
 - **Verified cause:** the shared averages and deviations of `apps/edge-bff/terminal/src/calc/indicators.ts` (`sma`, `ewm`,
   `wma`, `stdev` and the TA-Lib kernels `kSma`, `kEma`, `kWma`, `kStd`, CCI's sums) summed a window of equal values in
   floats (0.1 + 0.1 + 0.1 = 0.30000000000000004); the ports used `>`, `<`, `!==` on floats.
@@ -9113,25 +9113,25 @@ in its staleness check.
   Pine script; not the Feature 04 values in the database (computed elsewhere, compared strictly by the parity test).
 - **Solution (`96f79181`):** a window of n equal values gives that value as its average and 0 as its deviation, exactly
   (counted as each kernel goes); the running sums go on as before, so the flat-window rule itself changes no other bar
-  (with M727's step the averages move by about 1e-13 relative elsewhere, checker rc1215b B2-03; on the 8 real
-  fixtures, with M727's step: Stochastic, Stochastic RSI, CMF and EOM differ only where TA-Lib left residue next to 0,
-  8e-10 at most; the other formulas by 4e-11 relative at most; Alpha KAMA and Alpha Extract by M726 and M728). The Pine helpers (`PINE_EPS`, `pineGt`,
+  (with M739's step the averages move by about 1e-13 relative elsewhere, checker rc1215b B2-03; on the 8 real
+  fixtures, with M739's step: Stochastic, Stochastic RSI, CMF and EOM differ only where TA-Lib left residue next to 0,
+  8e-10 at most; the other formulas by 4e-11 relative at most; Alpha KAMA and Alpha Extract by M738 and M740). The Pine helpers (`PINE_EPS`, `pineGt`,
   `pineLt`, `pineGe`, `pineLe`, `pineNe`) moved to calc and every float comparison of Alpha Volatile, Inside Bar, Alpha
   Price Action BUY and SELL, Alpha KAMA, Alpha Extract and Alpha Divergence goes through them. Against TradingView on the
   synthetic bars of `pine_epsilon.test.ts` (integer and divided by 3), the six ports and Alpha KAMA equal the user's
   scripts on 59 digests; without the tolerance Alpha KAMA differs. The parity test accepts TA-Lib's residue next to zero
   (within 1e-12 of the series' largest value, as for the reference engine; `PARITY.md`); the Backtest golden
   (`conditions-golden.json`, the 46 Stochastic and Stochastic RSI digests) and the Screener golden grammar
-  (`golden-grammar.json`, 19 forms: 1 of I14, 16 of I58 by M726, 2 of I59 by M728; `591d975c`) recorded again. Tests:
+  (`golden-grammar.json`, 19 forms: 1 of I14, 16 of I58 by M738, 2 of I59 by M740; `591d975c`) recorded again. Tests:
   `apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts` (every formula on a flat price with decimals; the ports against
   TradingView), fail on the old formulas.
-- **Open part:** the lab Pine ports I61-I67 compare through the helpers only where M722 found a value decaying toward 0;
+- **Open part:** the lab Pine ports I61-I67 compare through the helpers only where M734 found a value decaying toward 0;
   the rest of their comparisons before they leave the lab (EXEC register UD263).
 - **Status:** fixed in `96f79181`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a sum of equal values is not the value in floats; and a port compares as its source language
   does.
 
-### M728 — Alpha Extract (I59): the baseline started a bar late and a second crossover was read where TradingView skips it (found 2026-12-15 by the main agent verifying UD261 on TradingView; fixed in `96f79181`, on the branch, not deployed, tested by its author only)
+### M740 — Alpha Extract (I59): the baseline started a bar late and a second crossover was read where TradingView skips it (found 2026-12-15 by the main agent verifying UD261 on TradingView; fixed in `96f79181`, on the branch, not deployed, tested by its author only; numbered M728 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** on the synthetic bars of `pine_epsilon.test.ts`, TradingView's BDO starts one bar earlier (1,441 values
   against 1,440) and counts 13 BULL and 14 BEAR against the port's 8 and 8.
@@ -9141,7 +9141,7 @@ in its staleness check.
   the bars where the first did not cross, and its bar before is the bar of its last run; the port evaluated both on
   every bar.
 - **Class:** every port of a Pine v6 script with a history function on the right of `and`/`or`, and every sort of a
-  window that may hold na: Alpha Volatile's rolling decile had it too (M733, found by checker rc1215b B2-01).
+  window that may hold na: Alpha Volatile's rolling decile had it too (M745, found by checker rc1215b B2-01).
 - **Solution (`96f79181`):** the baseline's median follows the sort with na last; each crossover call site keeps the values of
   its own last run. Both digests of the synthetic bars now equal TradingView's. On the 8 real fixtures the BDO differs
   beyond rounding only in its first 50 bars (to bar 75), and BULL or BEAR moves on 1-10 bars per stock over the whole
@@ -9149,7 +9149,7 @@ in its staleness check.
 - **Status:** fixed in `96f79181`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** in Pine v6 a history function behind `or` is a call site of its own.
 
-### M727 — The shared running average stepped as a·v + (1-a)·prev where TradingView and TA-Lib step prev + a·(v - prev) (found 2026-12-15 by the main agent verifying UD261 on TradingView; fixed in `96f79181`, on the branch, not deployed, tested by its author only)
+### M739 — The shared running average stepped as a·v + (1-a)·prev where TradingView and TA-Lib step prev + a·(v - prev) (found 2026-12-15 by the main agent verifying UD261 on TradingView; fixed in `96f79181`, on the branch, not deployed, tested by its author only; numbered M727 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** on the synthetic bars, Alpha Divergence (I60) found 1 BULL DIV where TradingView finds 2 and a different
   last swing low; Alpha Extract's BDO sums differed.
@@ -9164,7 +9164,7 @@ in its staleness check.
 - **Status:** fixed in `96f79181`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** the same formula in another order is another double; the reference's order is part of it.
 
-### M726 — Alpha KAMA (I58): the KAMA's denominator was read from the condition's sum, where the script's second math.sum is a series of its own (found 2026-12-15 by the main agent verifying UD261 on TradingView; fixed in `96f79181`, on the branch, not deployed, tested by its author only)
+### M738 — Alpha KAMA (I58): the KAMA's denominator was read from the condition's sum, where the script's second math.sum is a series of its own (found 2026-12-15 by the main agent verifying UD261 on TradingView; fixed in `96f79181`, on the branch, not deployed, tested by its author only; numbered M726 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** on the synthetic bars TradingView has 285 KAMA values, the port 380; the port's KAMA ran on the 95 bars
   where TradingView's is missing and restarts from 0.
@@ -9173,19 +9173,19 @@ in its staleness check.
   denominator's sum holds fewer values (na until it has len of them: the KAMA is na there and starts again from 0) and,
   after a run where the condition failed, others. The port used one sum for both.
 - **Class:** every Pine port with a history function called in a branch (the ternary, `if`, a lazy `and`/`or`): Alpha
-  Extract's crossovers (M728); none other in the ports read.
+  Extract's crossovers (M740); none other in the ports read.
 - **Solution (`96f79181`):** the denominator's values are kept apart and summed alone, read once when they equal the
   condition's (the same values in the same order: the same bits on the 8 fixtures). The KAMA equals TradingView's on both
   synthetic series (285 and 1,281 values, the sums to the bit, ENTER LONG and SHORT). On the 8 real fixtures the KAMA
   is missing on 32-101 more bars early on (between bars 123 and 310) and differs until bar 550-850, as the restart from 0
   fades; ENTER LONG and SHORT differ on 0-3 bars outside those. The Terminal draws it from the settled bar (UD33), which on
   BBCA is now 324 bars after the cut (188-220 before).
-- **Open part, closed in `ad1b5dcf`:** after a hole of the KAMA its angle read the shared `sma` (M732, checker rc1215b B2-02).
-- **Status:** fixed in `96f79181` and `ad1b5dcf`, on the branch, not deployed; re-checked by rc1215b (partly: M732).
+- **Open part, closed in `ad1b5dcf`:** after a hole of the KAMA its angle read the shared `sma` (M744, checker rc1215b B2-02).
+- **Status:** fixed in `96f79181` and `ad1b5dcf`, on the branch, not deployed; re-checked by rc1215b (partly: M744).
 - **Lesson for new data:** check a port against TradingView on bars that start flat and move, not only on its own
   second reading of the Pine.
 
-### M725 — SCREENER_ONBOARDING.md: pointers without a symbol kept their line numbers while the code moved under them (found 2026-12-15 by check round rc1215, A5-04; fixed in `515f6099`, on the branch, not deployed, tested by its author only)
+### M737 — SCREENER_ONBOARDING.md: pointers without a symbol kept their line numbers while the code moved under them (found 2026-12-15 by check round rc1215, A5-04; fixed in `515f6099`, on the branch, not deployed, tested by its author only; numbered M725 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A5-04: the pointer test checks the symbol of 169 of the 281 pointers; of the 112 without one, 29 cited
   a line whose code had moved since `22d6290e^` (for example `snapshot.ts:327` for the data block, now further down), and
@@ -9209,7 +9209,7 @@ in its staleness check.
 - **Status:** fixed in `515f6099` and `96f79181`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a pointer carries its symbol, or a test cannot tell that it moved.
 
-### M724 — `probeMtf` returned the stand-in times made at a shorter length when its dates array grew in place (found 2026-12-15 by check round rc1215, A5-01; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only)
+### M736 — `probeMtf` returned the stand-in times made at a shorter length when its dates array grew in place (found 2026-12-15 by check round rc1215, A5-01; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only; numbered M724 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A5-01: after `T.push(...)` on the same dates array, `probeMtf` gave close keys of length 3 and frame
   times of 9 for prices of length 4 (12 frame bars).
@@ -9224,7 +9224,7 @@ in its staleness check.
 - **Status:** fixed in `3c8584b3`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a kept value stores what it was made from, and is read only when that still holds.
 
-### M723 — Alpha SMI (I67, I64): the K-1 bars after a bar without its high or low read SMI 0 instead of no value (found 2026-12-15 by check round rc1215, A2-03; the rest of ERRORS M713; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only)
+### M735 — Alpha SMI (I67, I64): the K-1 bars after a bar without its high or low read SMI 0 instead of no value (found 2026-12-15 by check round rc1215, A2-03; the rest of ERRORS M713; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only; numbered M723 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A2-03: CDIA daily, a lost high on bar 163: bar 172 read SMI 0.000 where the same bar without the
   hole reads -65.305.
@@ -9237,7 +9237,7 @@ in its staleness check.
 - **Status:** fixed in `3c8584b3`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** "no value on a missing bar" holds for every window that reads it, not only the bar.
 
-### M722 — Alpha ports compared floats exactly where Pine compares with a tolerance: SMI (I64, I67) and ATR Score (I66) on a long-flat or suspended stock (found 2026-12-15 by check round rc1215, A2-01, A2-02; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only)
+### M734 — Alpha ports compared floats exactly where Pine compares with a tolerance: SMI (I64, I67) and ATR Score (I66) on a long-flat or suspended stock (found 2026-12-15 by check round rc1215, A2-01, A2-02; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only; numbered M722 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A2-01: on 1,470 synthetic bars run in TradingView and in the repo (the same bars), the Pine SMI had
   1,193 zeros and a sum of -1,840.27, the repo 78 zeros and -32,691: a stock whose last move was down read "SMI oversold"
@@ -9258,7 +9258,7 @@ in its staleness check.
 - **Lesson for new data:** a Pine port compares as Pine compares (`PINE_EPS`) wherever a compared value can reach 0; its
   check runs a flat stretch after a move, not only a flat start.
 
-### M721 — Alpha Stochastic: a flat price with decimals read WT1 ±66.67 ("Oversold") (found 2026-12-15 by check round rc1215, A4-02 and A2-04; the rest of ERRORS M710; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only)
+### M733 — Alpha Stochastic: a flat price with decimals read WT1 ±66.67 ("Oversold") (found 2026-12-15 by check round rc1215, A4-02 and A2-04; the rest of ERRORS M710; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only; numbered M721 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A4-02: a flat price of 1000.47 or 4.2 gave WT1 -66.67 and `in_os` 1 on 203 of 300 bars, and the
   Screener matched "WT1 > 60" on a flat fractional-price stock; integer prices gave no value (M710's fix). A2-04: the same
@@ -9276,7 +9276,7 @@ in its staleness check.
 - **Status:** fixed in `3c8584b3`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a flat series is tested at a fractional price too.
 
-### M720 — Terminal: the reference lines of an indicator disappeared when its first line was hidden or empty (Alpha SMI Multitimeframe's OB, OS and 0 on a timeframe without bars) (found 2026-12-15 by check round rc1215, A1-01; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only)
+### M732 — Terminal: the reference lines of an indicator disappeared when its first line was hidden or empty (Alpha SMI Multitimeframe's OB, OS and 0 on a timeframe without bars) (found 2026-12-15 by check round rc1215, A1-01; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only; numbered M720 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A1-01: with SMI +1 on 5m (no 5m bars for the stock) or with SMI +1 hidden in Style, no OB, OS or 0
   line was painted (pixel rows of the guide colour: [489, 512, 534] by default, [] in both states), while
@@ -9293,7 +9293,7 @@ in its staleness check.
 - **Status:** fixed in `3c8584b3`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a check of something drawn reads the pixels, not only the objects the code made.
 
-### M719 — Screener and Terminal: on an intraday chart or screen, a stock without its last bars of a session made a higher-timeframe bar known before the market's session ended (found 2026-12-15 by check round rc1215, A4-01; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only)
+### M731 — Screener and Terminal: on an intraday chart or screen, a stock without its last bars of a session made a higher-timeframe bar known before the market's session ended (found 2026-12-15 by check round rc1215, A4-01; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only; numbered M719 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A4-01 (real ANTM 1h/4h bars, the last two hourly bars of a session dropped): the Backtest read
   `smi2@2026-12-02T14:00` 67.89, the Screener and the Terminal 62.49; over 44 sessions 88 SMI values and 38 flags differed
@@ -9313,7 +9313,7 @@ in its staleness check.
 - **Lesson for new data:** a rule with a market part (a calendar, an index) is passed the market everywhere it is applied;
   a check compares the three surfaces on a stock with gaps.
 
-### M718 — Screener: a universe metric filter that reads Alpha SMI Multitimeframe on an intraday timeframe filtered out every stock, unchecked (found 2026-12-15 by check round rc1215, A3-02; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only)
+### M730 — Screener: a universe metric filter that reads Alpha SMI Multitimeframe on an intraday timeframe filtered out every stock, unchecked (found 2026-12-15 by check round rc1215, A3-02; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only; numbered M718 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A3-02: a metric filter on I67 with tf1 = 1h answered 200 with `filtered_out 8, eligible 0`, no
   warning; with the plan's `max_timeframes` 1 it was not refused.
@@ -9327,7 +9327,7 @@ in its staleness check.
 - **Status:** fixed in `3c8584b3`, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a rule about what a test reads is applied by walking every place a test can stand, not a list.
 
-### M717 — Screener worker: a series of Alpha SMI Multitimeframe kept its old value after an intraday file was republished (found 2026-12-15 by check round rc1215, A3-01; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only)
+### M729 — Screener worker: a series of Alpha SMI Multitimeframe kept its old value after an intraday file was republished (found 2026-12-15 by check round rc1215, A3-01; fixed in `3c8584b3`, on the branch, not deployed, tested by its author only; numbered M717 until the merge of `main` `b65aada9` on 2026-12-15)
 
 - **Symptom:** rc1215 A3-01: after a republish that changed only T000's 1h closes, a long-running worker still answered
   `smi1` 35.643 (tf1 = 1h) while a fresh worker answered 98.850; the run log named the new 1h file.
@@ -9418,7 +9418,7 @@ in its staleness check.
 - **Open part (rule 7):** the registry check took 690 to 1,272 s of its 1,500 s on the same code (690.3 s on `8fc2f2d3`,
   735 and 706 s on `8a8eaedf`, 866 s on `626d453f`, 1,261 s on `fb031b65`, 1,272.3 s on `ea700b33`; runner speed alone
   moves it by 1.8x; at the slowest runner seen, about 1,300 s by the ratio to `reach.test.mjs`, rc1215 A5-02 and rc1215b
-  B5-04), and the generator grows with every indicator. UD259 B (the deque, M731) was built: the values are the scan's,
+  B5-04), and the generator grows with every indicator. UD259 B (the deque, M743) was built: the values are the scan's,
   but the check did not get shorter (985.3 s on `619576d6`, rc1215b B5-05); the margin is asked again (UD266).
 - **Status:** fixed, on the beta since 2026-12-15 (`fb031b65`), tested by its author only.
 - **Lesson for new data:** a probe input derived from the bars (frames, a calendar) is built when read and kept per the
@@ -9494,7 +9494,7 @@ in its staleness check.
 - **Verified cause:** the EMA helper updates as a x x + (1 - a) x prev (Pine's own form); for a constant 1500 that is
   not exactly 1500 (rounding, about 2e-13), so close - EMA and the EMA of its size were both rounding noise and WT1 their
   ratio. (Corrected 2026-12-15, rc1215 A2-04: TradingView's EMA of a constant is exact, so the Pine shows no such noise;
-  a fractional flat price kept it until ERRORS M721.)
+  a fractional flat price kept it until ERRORS M733.)
 - **Class:** a ratio of two quantities that are both 0 in exact arithmetic (x - EMA(x) over an EMA of its size, a
   z-score of a constant). A scan of every registry formula on a flat series (2026-12-14) found no other output that
   reads rounding noise.

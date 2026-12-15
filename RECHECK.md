@@ -1418,22 +1418,22 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-alpha/A1-01` | Terminal: guides vanished when the first line was hidden or empty | `3c8584b3`, `ad1b5dcf` | branch | M720 | 1 |
+| `agents_20261215-alpha/A1-01` | Terminal: guides vanished when the first line was hidden or empty | `3c8584b3`, `ad1b5dcf` | branch | M732 | 1 |
 | `agents_20261215-alpha/A5-02` | Records: the CI time of the registry check | `3c8584b3`, `ad1b5dcf` | branch | M714 | 1 |
-| `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099`, `ad1b5dcf` | branch | M725, M711 | 1 |
-| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3`, `ad1b5dcf` | branch | M717, M718 | 1 |
-| `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181`, `ad1b5dcf` | branch | M725 | 1 |
-| `errors/M726` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c`, `ad1b5dcf` | branch | M726 | 1 |
-| `agents_20261215-beta/B1-01` | Built-in ta.crossover is exact on TradingView | `ad1b5dcf` | branch | M734 | 0 |
-| `agents_20261215-beta/B2-01` | Alpha Volatile decile starts 10 bars late | `ad1b5dcf` | branch | M733 | 0 |
-| `agents_20261215-beta/B2-02` | Alpha KAMA ta.sma restarts at a hole | `ad1b5dcf` | branch | M732 | 0 |
-| `agents_20261215-beta/B2-03` | M729 says to the bit; parity floor | - | bukan kode | M729 | 0 |
-| `agents_20261215-beta/B3-03` | tflimit.ts header says metric filters are not counted | `ad1b5dcf` | branch | M718 | 0 |
-| `agents_20261215-beta/B4-01` | Guides vanish with the only line hidden | `ad1b5dcf` | branch | M735 | 0 |
-| `agents_20261215-beta/B4-02` | Market calendar asked once per page | `ad1b5dcf` | branch | M735 | 0 |
-| `agents_20261215-beta/B5-01` | Pointers citing prose or a comment | `ad1b5dcf` | branch | M736 | 0 |
-| `agents_20261215-beta/B5-02` | Prose "line N" references stale | `ad1b5dcf` | branch | M736 | 0 |
-| `agents_20261215-beta/B5-03` | A symbol-less pointer passes the test | `ad1b5dcf` | branch | M736 | 0 |
+| `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099`, `ad1b5dcf` | branch | M737, M711 | 1 |
+| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3`, `ad1b5dcf` | branch | M729, M730 | 1 |
+| `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181`, `ad1b5dcf` | branch | M737 | 1 |
+| `errors/M738` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c`, `ad1b5dcf` | branch | M738 | 1 |
+| `agents_20261215-beta/B1-01` | Built-in ta.crossover is exact on TradingView | `ad1b5dcf` | branch | M746 | 0 |
+| `agents_20261215-beta/B2-01` | Alpha Volatile decile starts 10 bars late | `ad1b5dcf` | branch | M745 | 0 |
+| `agents_20261215-beta/B2-02` | Alpha KAMA ta.sma restarts at a hole | `ad1b5dcf` | branch | M744 | 0 |
+| `agents_20261215-beta/B2-03` | M741 says to the bit; parity floor | - | bukan kode | M741 | 0 |
+| `agents_20261215-beta/B3-03` | tflimit.ts header says metric filters are not counted | `ad1b5dcf` | branch | M730 | 0 |
+| `agents_20261215-beta/B4-01` | Guides vanish with the only line hidden | `ad1b5dcf` | branch | M747 | 0 |
+| `agents_20261215-beta/B4-02` | Market calendar asked once per page | `ad1b5dcf` | branch | M747 | 0 |
+| `agents_20261215-beta/B5-01` | Pointers citing prose or a comment | `ad1b5dcf` | branch | M748 | 0 |
+| `agents_20261215-beta/B5-02` | Prose "line N" references stale | `ad1b5dcf` | branch | M748 | 0 |
+| `agents_20261215-beta/B5-03` | A symbol-less pointer passes the test | `ad1b5dcf` | branch | M748 | 0 |
 | `agents_20261215-beta/B5-04` | CI durations missing from the records | - | bukan kode | M714 | 0 |
 | `agents_20261215-beta/B5-06` | M714 open part not updated | - | bukan kode | M714 | 0 |
 | `agents_20261215-beta/B5-07` | Generator comment still the shift-only rule | `ad1b5dcf` | branch | M709 | 0 |

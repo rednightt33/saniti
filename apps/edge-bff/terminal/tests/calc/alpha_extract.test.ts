@@ -4,8 +4,8 @@
 // ta.lowest over the window with a missing value left out, nz to 0 for the levels, crossover / crossunder. Plus the
 // signals the user asked for (BULL, BEAR; no zero cross), the warm-up as TradingView draws it, and causality. The
 // reading was measured on TradingView on 2026-12-15 (tests/calc/pine_epsilon.test.ts, equal to the bit on synthetic
-// bars): the EMA step prev + alpha x (x - prev) (ERRORS M727), the median's window sorted with na last, and Pine v6's
-// lazy `or`, whose second crossover runs only where the first did not cross (ERRORS M728); ta.crossover exact (M734).
+// bars): the EMA step prev + alpha x (x - prev) (ERRORS M739), the median's window sorted with na last, and Pine v6's
+// lazy `or`, whose second crossover runs only where the first did not cross (ERRORS M740); ta.crossover exact (M746).
 import { describe, expect, it } from 'vitest';
 import { F } from '../../src/calc/indicators';
 // released 2026-11-26: the formulas are in calc/indicators.ts (INDICATOR_BETA_TO_LIVE.md Part B)
@@ -58,7 +58,7 @@ function pine(B: ReturnType<typeof bars>, P: P) {
     const U = Math.max(na(upRaw) ? 0 : upRaw, 0), D = Math.min(na(dnRaw) ? 0 : dnRaw, 0);
     out.bdo[t] = osc[t]; out.signal[t] = sig; out.upper[t] = U; out.lower[t] = -Math.abs(D); out.uext[t] = U * (1 + P.ex); out.lext[t] = -Math.abs(D * (1 + P.ex));
     // each ta.crossover / ta.crossunder call site with the values of its own last run (Pine v6 `or` is lazy)
-    // (ta.crossover / ta.crossunder compare exactly on TradingView, ERRORS M734)
+    // (ta.crossover / ta.crossunder compare exactly on TradingView, ERRORS M746)
     const run = (site: { a: N; b: N }, b: number, up: boolean) => { const a0 = osc[t], hit = !na(a0) && !na(site.a) && !na(site.b) &&
       (up ? (a0 as number) > b && (site.a as number) <= (site.b as number) : (a0 as number) < b && (site.a as number) >= (site.b as number)); site.a = a0; site.b = b; return hit };
     const bullHit = run(sites.l, out.lower[t] as number, true) || run(sites.le, out.lext[t] as number, true);

@@ -13,7 +13,7 @@
    A pointer must name one file and existing lines and carry a symbol, and its symbol must be on the first line of a cited
    range as a whole word, and in the code of the range (not only in a comment or prose of it): a range
    starts where the thing it names starts, so code that moves under a pointer is seen even while the range still covers
-   the symbol further down (UD262 A, the user 2026-12-15; check round rc1215b B5-01, B5-03, ERRORS M736: a symbol-less
+   the symbol further down (UD262 A, the user 2026-12-15; check round rc1215b B5-01, B5-03, ERRORS M748: a symbol-less
    pointer passed unchecked, and a symbol found in a comment or a longer name passed while the range cited prose). A refusal names the document line, the pointer and the line the symbol is on now. Spans in
    code fences are not prose and are skipped. */
 import { execFileSync } from 'node:child_process';

@@ -103,7 +103,7 @@ export function initIndicators(ctx: Ctx) {
   const MTF_BASE = TF === 'D' ? 'daily' : TF;                // 'W' and 'M' equal no timeframe an indicator reads
   /* an intraday chart's session ends are the latest close of each session over the market's bars of the chart's
      timeframe (IHSG's) and the stock's own, the Backtest's and the Screener's rule (timekey.ts sessionEnds): the
-     stock's own until IHSG's bars arrive, asked with the first indicator that reads other timeframes (ERRORS M719,
+     stock's own until IHSG's bars arrive, asked with the first indicator that reads other timeframes (ERRORS M731,
      rc1215 A4-01: a stock without its last bars of a session made a higher bar known before the market's session end) */
   let MTF_ENDS = isIntraday(TF) ? sessionEnds(TF, BARS.T) : undefined;
   const mtfClose = () => TF === 'D' ? BARS.T.map(d => d + '~') : MTF_ENDS ? BARS.T.map(k => closeKey(k, TF, MTF_ENDS.get(k.slice(0, 10))))
@@ -784,7 +784,7 @@ export function initIndicators(ctx: Ctx) {
     inst.series = inst.parts.find(pt => pt.series)?.series || null;
     /* a pane's guides need a painted series to hang on; when no line of the indicator is shown with values (every line
        hidden, or empty on a timeframe without bars) they hang on this one: no line, no value, no marker, only data at a
-       guide level while it hosts them (checker rc1215b B4-01, ERRORS M735: RSI with its line hidden lost 30 and 70) */
+       guide level while it hosts them (checker rc1215b B4-01, ERRORS M747: RSI with its line hidden lost 30 and 70) */
     inst.guideHost = panel && (r.guides.length || r.levelsParam || (r.guideParams && r.guideParams.length))
       ? mk0(L.LineSeries, { lineVisible:false, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false, color:'rgba(0,0,0,0)',
           // its one value would give the pane no range: the scale spans the guide levels while it hosts them
@@ -793,7 +793,7 @@ export function initIndicators(ctx: Ctx) {
             return { priceRange:{ minValue:lo - pad, maxValue:hi + pad } } } }) : null;
     inst.guideHostData = false;
     /* keep visible reference levels inside the pane (e.g. RSI 30 / 70), on every series of the pane: the first one can be
-       hidden or empty (I67's SMI +1 on a timeframe the stock has no bars of; ERRORS M720, rc1215 A1-01) */
+       hidden or empty (I67's SMI +1 on a timeframe the stock has no bars of; ERRORS M732, rc1215 A1-01) */
     if(panel && (r.guides.length || r.levelsParam || (r.guideParams && r.guideParams.length))) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => {
       const res = orig(), lv = drawn(inst) && inst.style.guides.on ? guideLevels(inst) : [];
       if(!res || !res.priceRange || !lv.length) return res;
@@ -985,7 +985,7 @@ export function initIndicators(ctx: Ctx) {
     let hostUsed = false;
     if(st.guides && st.guides.on && drawn(inst)) {
       /* the guides hang on a series that is drawn: the first part shown with a value (a price line of a hidden or empty
-         series is not painted; ERRORS M720, rc1215 A1-01), else the pane's guide host (M735), else the first */
+         series is not painted; ERRORS M732, rc1215 A1-01), else the pane's guide host (M747), else the first */
       const has = pt => (inst.disp[pt.o.k] || []).some(v => v !== null && v !== undefined);
       const lv0 = guideLevels(inst)[0];
       let host = inst.parts.find(pt => pt.series && shown(pt) && has(pt))?.series;

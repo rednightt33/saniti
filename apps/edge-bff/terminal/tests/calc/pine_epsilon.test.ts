@@ -1,4 +1,4 @@
-// Check round rc1215 (A2-01, A2-02, A2-03, A2-04, A4-02; ERRORS M721, M722, M723): the Alpha ports compare as Pine does,
+// Check round rc1215 (A2-01, A2-02, A2-03, A2-04, A4-02; ERRORS M733, M734, M735): the Alpha ports compare as Pine does,
 // against TradingView on bars both sides build the same way. The bars are checker A2's synthetic series (an integer LCG,
 // so the Pine and this test build identical OHLC: flat from the start, short walks at 30-80, 200-260 and 1400-1470, flat
 // otherwise); the TradingView digests are the user's scripts (I66, from the user's TradingView account) and A2's
@@ -37,7 +37,7 @@ describe("Pine's float comparison (PINE_EPS)", () => {
   });
 });
 
-describe('the SMI of a flat-then-moving series against TradingView (I67, I64; ERRORS M722)', () => {
+describe('the SMI of a flat-then-moving series against TradingView (I67, I64; ERRORS M734)', () => {
   it('reads 0 once the range EMA is under PINE_EPS, as the Pine does: 1,193 zeros, sum -1840.27', () => {
     const { smi, sig } = smiOfBars(H, L, C, 10, 3, 3), a = dig(smi, 0, UPTO), e = dig(sig, 0, UPTO);
     expect(a.n).toBe(1465); expect(a.z).toBe(1193); near(a.s, -1840.2732973166223); near(a.w, -1487808.446184868);
@@ -60,7 +60,7 @@ describe('the SMI of a flat-then-moving series against TradingView (I67, I64; ER
   });
 });
 
-describe('the ATR Score of a long flat stretch against TradingView (I66; ERRORS M722)', () => {
+describe('the ATR Score of a long flat stretch against TradingView (I66; ERRORS M734)', () => {
   it('counts ratios as the Pine compares them: score 0 ("Noisy") once the ratios are under PINE_EPS', () => {
     const o = F.alpha_atr_score(B, {});
     let n = 0, s = 0, w = 0, hi = 0, lo = 0;
@@ -70,7 +70,7 @@ describe('the ATR Score of a long flat stretch against TradingView (I66; ERRORS 
   });
 });
 
-describe('a flat price at any value gives no WT1 (I63; ERRORS M721)', () => {
+describe('a flat price at any value gives no WT1 (I63; ERRORS M733)', () => {
   it('fractional and integer constants alike', () => {
     for (const p of [1500, 1000.47, 333.33, 4.2, 0.37, 2150.7, 4999.99]) {
       const c = Array(300).fill(p), o = F.alpha_stochastic({ O: c, H: c, L: c, C: c, V: c.map(() => 1), T: c.map((_, i) => String(i)) }, {});
@@ -80,7 +80,7 @@ describe('a flat price at any value gives no WT1 (I63; ERRORS M721)', () => {
   });
 });
 
-describe('a bar whose K-bar window lost its high or low has no SMI (ERRORS M723)', () => {
+describe('a bar whose K-bar window lost its high or low has no SMI (ERRORS M735)', () => {
   it('the K-1 bars after a lost high are empty, not 0; a lost close empties its own bar only', () => {
     const K = 10, h = H.slice(0, 300), l = L.slice(0, 300), c = C.slice(0, 300);
     h[250] = NaN;
@@ -97,8 +97,8 @@ describe('a bar whose K-bar window lost its high or low has no SMI (ERRORS M723)
    of the user's scripts run on TradingView (IDX:BBCA 1D, calc_bars_count 1470) on 2026-12-15 with the bars built in
    Pine: Alpha Volatile, Inside Bar, Alpha Price Action BUY and SELL, Alpha Extract, Alpha Divergence (one script,
    digests by name) and Alpha KAMA (simwai's script, its source the bars). They hold with Pine's float comparison
-   (PINE_EPS), TradingView's EMA step (ERRORS M727), Alpha KAMA's two math.sum call sites (M726) and Alpha Extract's
-   median window and lazy `or` (M728); without the comparison Alpha KAMA's digests differ. */
+   (PINE_EPS), TradingView's EMA step (ERRORS M739), Alpha KAMA's two math.sum call sites (M738) and Alpha Extract's
+   median window and lazy `or` (M740); without the comparison Alpha KAMA's digests differ. */
 const TV_PORTS: Record<number, Record<string, number>> = {
   1: { vn: 1444, vs: -459.3333434365768, vw: -230277.34830100628, us: 1107.328445316439, uw: 509010.50161213626, ao: 9, aw: 12851, bo: 53, bw: 35810, ibn: 1344, ibw: 1001374, bun: 9, buw: 7723, bdn: 16, bdw: 11638, pa1s: 1402890, pa1w: 1047554968, paAn: 192, paAs: 188442, paBn: 171, paBs: 168171, brAn: 11, brAw: 7977, brBn: 9, brBw: 3496, ps1s: 1404002, psAn: 157, psAs: 154287, bsAn: 6, bsAw: 1720, bsBn: 3, bsBw: 1551, on: 1441, os: -219.61659981304817, ow: -107636.72061045584, ss: -217.20501724973573, sw: -112067.22405553919, ups: 216.5233861787538, bln: 13, blw: 4326, ben: 14, bew: 5400, psn: 189, psw: 55065, dbn: 2, dbw: 2885, dsn: 1, dsw: 54, dyn: 0, dyw: 0, shs: 1407957, sls: 1380539 },
   3: { vn: 1444, vs: -153.11111447894518, vw: -76759.11610042753, us: 369.1094817720592, uw: 169670.16720394653, ao: 9, aw: 12851, bo: 53, bw: 35810, ibn: 1344, ibw: 1001374, bun: 9, buw: 7723, bdn: 16, bdw: 11638, pa1s: 467629.99999999907, pa1w: 349184989.3333333, paAn: 192, paAs: 62814.00000000001, paBn: 171, paBs: 56057, brAn: 11, brAw: 7977, brBn: 9, brBw: 3496, ps1s: 468000.6666666665, psAn: 157, psAs: 51428.99999999991, bsAn: 6, bsAw: 1720, bsBn: 3, bsBw: 1551, on: 1441, os: -216.85124396775512, ow: -104881.83163465059, ss: -214.43966140526257, sw: -109302.65633548312, ups: 216.54403361062867, bln: 13, blw: 4310, ben: 14, bew: 5400, psn: 189, psw: 55065, dbn: 2, dbw: 2885, dsn: 1, dsw: 54, dyn: 0, dyw: 0, shs: 469318.99999999173, sls: 460179.66666665924 },
@@ -112,7 +112,7 @@ function syntheticBy(div: number) {
   return { O: C3, H: h.map(v => v / div), L: l.map(v => v / div), C: C3, V: c.map(() => 1), T: c.map((_, i) => String(i)) };
 }
 const fl = (x: readonly V[]) => { let n = 0, w = 0; for (let k = 0; k < UPTO; k++) if (x[k] === 1) { n++; w += k } return { n, w } };
-describe('the released Pine ports equal TradingView on flat and moving bars (UD261; ERRORS M726, M727, M728)', () => {
+describe('the released Pine ports equal TradingView on flat and moving bars (UD261; ERRORS M738, M739, M740)', () => {
   for (const div of [1, 3]) it(`bars divided by ${div}: 52 digests of six ports and Alpha KAMA`, () => {
     const S = syntheticBy(div), d = (x: readonly V[]) => dig(x, 0, UPTO);
     const v = F.alpha_volatile(S, DEFAULTS.alpha_volatile), ib = F.inside_bar(S, {}), pb = F.price_action_buy(S, DEFAULTS.price_action_buy);
@@ -161,7 +161,7 @@ describe('a flat price with decimals reads as a whole one in every formula (UD26
   });
 });
 
-/* Check round rc1215b (B2-01, B2-02; ERRORS M732, M733): measured on TradingView on 2026-12-15 by the main agent, after
+/* Check round rc1215b (B2-01, B2-02; ERRORS M744, M745): measured on TradingView on 2026-12-15 by the main agent, after
    checker B2 found them. Alpha KAMA's ta.sma of the KAMA skips the KAMA's missing bars and holds its last mean there
    (on checker B2's bars, a Park-Miller generator: flat stretches and walks of three sizes, 5,000 bars, read over bars
    0-4998); Alpha Volatile's rolling decile is the value at its place of the last lookback bars sorted with na last (on
@@ -178,7 +178,7 @@ function parkMiller(N: number) {
   }
   return { O: C, H, L, C, V: C.map(() => 1), T: C.map((_, i) => String(i)) };
 }
-describe('Alpha KAMA reads ta.sma over its missing bars and Alpha Volatile its decile as TradingView (ERRORS M732, M733)', () => {
+describe('Alpha KAMA reads ta.sma over its missing bars and Alpha Volatile its decile as TradingView (ERRORS M744, M745)', () => {
   it('KAMA, its SMA and ENTER LONG / SHORT on 5,000 bars equal TradingView to the bit', () => {
     const S = parkMiller(5000), o = F.alpha_kama(S, DEFAULTS.alpha_kama), ma = pineSma(o.kama, 14), d = (x: readonly V[]) => dig(x, 0, 4999);
     const k = d(o.kama), m = d(ma), lf = fl5(o.long), sf = fl5(o.short);

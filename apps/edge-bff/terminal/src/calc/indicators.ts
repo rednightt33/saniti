@@ -44,10 +44,10 @@ export const pineGe = (a: number, b: number): boolean => !(b - a > PINE_EPS);
 export const pineLe = (a: number, b: number): boolean => !(a - b > PINE_EPS);
 export const pineNe = (a: number, b: number): boolean => Math.abs(a - b) > PINE_EPS;
 /* TradingView's built-in ta.crossover, ta.crossunder and ta.cross compare EXACTLY (TradingView 2026-12-15, checker
-   rc1215b B1-01, ERRORS M734: x alternating +-5e-11 crosses 0 on 49 of 100 bars with ta.crossover, on none with
+   rc1215b B1-01, ERRORS M746: x alternating +-5e-11 crosses 0 on 49 of 100 bars with ta.crossover, on none with
    `x > 0 and x[1] <= 0`), so a port keeps exact comparisons where the script calls them and the helpers above where the
    script writes the operators itself. */
-/** Pine's ta.sma on a series with missing values (checker rc1215b B2-02, ERRORS M732; TradingView 2026-12-15): the mean
+/** Pine's ta.sma on a series with missing values (checker rc1215b B2-02, ERRORS M744; TradingView 2026-12-15): the mean
     of the last n VALID values, a missing value skipped, and on a bar whose value is missing the last mean held; missing
     until n values exist. The shared `sma` restarts at a missing value (the released indicators' rule), so a Pine port
     reads a series with holes (Alpha KAMA's, missing between two runs of its block) through this one. */
@@ -97,7 +97,7 @@ function ewm(x: In, n: number, a: number): Series {
     // the seed of n equal values is that value (UD261). The step is TradingView's and TA-Lib's, prev + a x (v - prev): a
     // value equal to the average keeps it exactly, and the bits are TradingView's (a x v + (1 - a) x prev differed by a
     // unit in the last place, which a ratio of two decaying averages, an SMI on a flat stock, turned into another
-    // divergence: ERRORS M727, TradingView on the synthetic bars of tests/calc/pine_epsilon.test.ts, 2026-12-15)
+    // divergence: ERRORS M739, TradingView on the synthetic bars of tests/calc/pine_epsilon.test.ts, 2026-12-15)
     if(prev === null) { if(c === 0) first = v; else if(v !== first) flat = false; s += v; c++; if(c === n) { prev = flat ? first : s / n; o[i] = prev } }
     else { prev = prev + a * (v - prev); o[i] = prev }
   }
@@ -674,7 +674,7 @@ function periodKey(anchor: string, key: string): string {              // VWAP a
    - decile = the sorted window's value at floor(decile / 10 x n) - 1 (at least 0) of the last lookback_length distances
      (drawn only); the window is the last lookback_length bars (fewer at the start), a missing distance in it sorted last
      as the Pine's array.sort puts na (TradingView, 2026-12-15), so the decile exists once that place holds a value
-     (checker rc1215b B2-01, ERRORS M733: it waited for a full window, 10 bars later at the defaults);
+     (checker rc1215b B2-01, ERRORS M745: it waited for a full window, 10 bars later at the defaults);
    - outside: distance > upper_z (above) or < lower_z (below), strict.
    Outputs for the Terminal: distance (dots, red outside the band, blue inside: `direction` -1 / 1), decile, upper_z,
    lower_z. Flags for the Screener and the Backtest (1 on the bar, else 0; null where the band is not computed yet):
@@ -851,7 +851,7 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
      inside the true branch of the ternary. Each call site is its own series in Pine, fed only when it is called: the
      condition's on every run of the block, the denominator's only on the runs where the condition held, so it has fewer
      values (na until it holds len of them: the KAMA is na there and starts again from 0) and, after a run where the
-     condition failed, other ones (ERRORS M726; TradingView, synthetic bars of tests/calc/pine_epsilon.test.ts,
+     condition failed, other ones (ERRORS M738; TradingView, synthetic bars of tests/calc/pine_epsilon.test.ts,
      2026-12-15: equal to the bit) */
   const raw: Nn[] = new Array(n).fill(null), runs: Nn[] = [], called: Nn[] = [];
   const sumOf = (xs: Nn[], len: number): Nn => { if (xs.length < len) return null; let s = 0; for (let j = xs.length - len; j < xs.length; j++) { const v = xs[j]; if (v === null) return null; s += v } return s };
@@ -882,14 +882,14 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
     const b = sxy / sxx; return ym + b * (5 - 1 - 2 - xm);
   });
   /* angle, colour, signals */
-  const ma = pineSma(kama, gl);                                         // ta.sma skips KAMA's missing bars (M732)
+  const ma = pineSma(kama, gl);                                         // ta.sma skips KAMA's missing bars (M744)
   const tr: Nn[] = cl.map((_, t) => { const h = hi[t], l = lo[t]; if (h === null || l === null) return null; const q = nz(t > 0 ? cl[t - 1] : null); return Math.max(h - l, Math.abs(h - q), Math.abs(l - q)) });
   const atr = kamaHann(tr, gl);
   const angle: Nn[] = kama.map((k, t) => { const m = ma[t]; return k === null || m === null || atr[t] === 0 ? null : Math.atan((k - m) / atr[t]) * 180 / Math.PI });
   const color_index = angle.map(a => { if (a === null) return null; const x = Math.trunc(19 * (a + 20)); return x <= 0 ? 0 : Math.min(19, Math.floor(x / 40)) });
   const color_state = color_index.map(k => k === null ? null : Math.floor(k / 4));
   const up = (a: Nn[], b: Nn[], t: number, dn: boolean) => { const a0 = a[t], b0 = b[t], a1 = t > 0 ? a[t - 1] : null, b1 = t > 0 ? b[t - 1] : null;
-    return a0 !== null && b0 !== null && a1 !== null && b1 !== null && (dn ? a0 < b0 && a1 >= b1 : a0 > b0 && a1 <= b1) };   // ta.crossover / crossunder: exact (M734)
+    return a0 !== null && b0 !== null && a1 !== null && b1 !== null && (dn ? a0 < b0 && a1 >= b1 : a0 > b0 && a1 <= b1) };   // ta.crossover / crossunder: exact (M746)
   const kama1: Nn[] = kama.map((_, t) => t > 0 ? kama[t - 1] : null);
   const signal = (dn: boolean) => kama.map((k, t) => { const a = angle[t]; if (k === null || a === null) return null;
     return up(cl, kama, t, dn) && up(kama, kama1, t, dn) && (dn ? pineLt(a, -0.5) : pineGt(a, 0.5)) ? 1 : 0 });
@@ -934,7 +934,7 @@ F.alpha_extract = def('alpha_extract', AE_OUTS, () => 'OHLC', (B: Seg, p) => {
   const t = p.ma_type, raw0: Nn[] = t === 'RMA' ? rma(src, L) : t === 'SMA' ? sma(src, L) : t === 'WMA' ? wma(src, L) : t === 'HMA' ? hma(src, L) : t === 'TEMA' ? tema(src, L) : ema(src, L);
   /* the script's hlMedian: the window's values sorted with a missing one last (array.sort puts na at the end, TradingView
      2026-12-15), so a window still missing a value at its start has a median once the middle places hold values
-     (ERRORS M728: the baseline, BDO and signal started a bar later than TradingView's) */
+     (ERRORS M740: the baseline, BDO and signal started a bar later than TradingView's) */
   const baseline: Nn[] = raw0.map((_, i) => {
     if (i < M - 1) return null;
     const w: number[] = []; for (let j = 0; j < M; j++) { const v = raw0[i - j]; if (v !== null) w.push(v) }
@@ -960,10 +960,10 @@ F.alpha_extract = def('alpha_extract', AE_OUTS, () => 'OHLC', (B: Seg, p) => {
   const upper = up.map(v => Math.max(nz(v), 0)), lower = dn.map(v => Math.min(nz(v), 0));
   const upper_extreme = upper.map(v => v * (1 + ex)), lower_extreme = lower.map(v => v * (1 + ex));
   const cross = (b: number[], i: number, above: boolean) => { const a0 = bdo[i], a1 = i > 0 ? bdo[i - 1] : null;
-    return a0 !== null && a1 !== null && (above ? a0 > b[i] && a1 <= b[i - 1] : a0 < b[i] && a1 >= b[i - 1]) };   // ta.crossover / crossunder: exact (M734)
+    return a0 !== null && a1 !== null && (above ? a0 > b[i] && a1 <= b[i - 1] : a0 < b[i] && a1 >= b[i - 1]) };   // ta.crossover / crossunder: exact (M746)
   /* the script's `ta.crossover(osc, x) or ta.crossover(osc, y)` in Pine v6: `or` does not evaluate its right side when the
      left is true, so the second crossover runs only on the bars where the first did not cross, and its bar before is
-     the bar of its last run (ERRORS M728: TradingView counted bounces the port did not) */
+     the bar of its last run (ERRORS M740: TradingView counted bounces the port did not) */
   const flag = (above: boolean, x: number[], y: number[]) => { let pa: Nn = null, pb: Nn = null;
     return bdo.map((v, i) => {
       const c1 = cross(x, i, above);
@@ -1010,7 +1010,7 @@ function divergenceRun(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: Array
   let armed = false, level: Nn = null, triggered = false;
   for (let t = 0; t < n; t++) {
     const s = smi[t], s1 = t > 0 ? smi[t - 1] : null;
-    // the script's ta.crossover / ta.crossunder of SMI and 0 compare exactly (M734); every other comparison below is
+    // the script's ta.crossover / ta.crossunder of SMI and 0 compare exactly (M746); every other comparison below is
     // written in the script, so with Pine's float tolerance (PINE_EPS)
     const up0 = s !== null && s1 !== null && s > 0 && s1 <= 0, dn0 = s !== null && s1 !== null && s < 0 && s1 >= 0;
     if (s !== null && pineLt(s, -40) && !tL) { tL = true; cLP = B.L[t]; cLS = s; cLB = t }

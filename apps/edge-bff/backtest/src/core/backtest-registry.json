@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "registry_version": "cf78ecc3d2f85411",
+  "registry_version": "1ad987acb792159a",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "4f81f8cc8ce375e58d9c6e89bdbba02f09b3beafee4c32aea7c0c3a892404e8b"
+      "sha256": "5427110cca44df6ec3b46dbb48360088a92491180327b64f860ece15f8b646ce"
     }
   ],
   "indicators": [

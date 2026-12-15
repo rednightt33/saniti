@@ -2,11 +2,11 @@
    a formula whose parameters name the timeframes it reads) on a daily screen, over the fake terminal's publication
    with 1h and 4h frames:
    - its series is stored under the data version of every timeframe it reads, so a republished frame is read at once
-     (ERRORS M717: the entry was stored without them, and a long-running worker kept the old value);
+     (ERRORS M729: the entry was stored without them, and a long-running worker kept the old value);
    - a universe metric filter that reads I67 loads the frames its parameters name and counts them in the plan's
-     timeframe limit, as a condition does (ERRORS M718: its frame was never loaded and every stock was filtered out);
+     timeframe limit, as a condition does (ERRORS M730: its frame was never loaded and every stock was filtered out);
    - on an intraday screen a session's end is the latest close over the market's bars (IHSG's) and the stock's own, the
-     Backtest's rule, so a stock without its last hourly bars reads the 4h bar the Backtest reads (ERRORS M719). */
+     Backtest's rule, so a stock without its last hourly bars reads the 4h bar the Backtest reads (ERRORS M731). */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/server.ts';
@@ -52,7 +52,7 @@ const values = (r: { status: number; body: any }) => {
 let u: ReturnType<typeof universe>;
 before(() => { u = universe(8, 300) });
 
-test('a republished 1h frame moves the I67 values read from it at once, as a fresh worker reads them (ERRORS M717)', async () => {
+test('a republished 1h frame moves the I67 values read from it at once, as a fresh worker reads them (ERRORS M729)', async () => {
   const w = await worker(publication(u));
   const run = async (params: Record<string, unknown>, seq: number) => values(await call(w.port, 'POST', '/v1/run', body(onCondition(smi(params)), seq), auth(OWNER_A)));
   const daily = await run({ tf1: 'daily' }, 1), hourly = await run({ tf1: '1h' }, 2);
@@ -68,7 +68,7 @@ test('a republished 1h frame moves the I67 values read from it at once, as a fre
   assert.equal((await run({ tf1: 'daily' }, 5)).T000, daily.T000, 'the daily series did not move');
 });
 
-test('a metric filter that reads I67 on 1h loads that frame, filters as a condition does and counts its timeframes (ERRORS M718)', async () => {
+test('a metric filter that reads I67 on 1h loads that frame, filters as a condition does and counts its timeframes (ERRORS M730)', async () => {
   const w = await worker(publication(u));
   const run = (def: unknown, seq: number, limits?: Record<string, number>) => call(w.port, 'POST', '/v1/run', body(def, seq, limits), auth(OWNER_A));
   const filtered = await run(onFilter(smi({ tf1: '1h', tf2: 'daily', tf3: 'daily' })), 10);
@@ -96,7 +96,7 @@ function dropLate(doc: ReturnType<typeof intradayDoc>, ticker: string, per: numb
   return { ...doc, ...out, tickers };
 }
 
-test('a stock without its last hourly bars reads the 4h bar the Backtest reads: session ends from the market and the stock (ERRORS M719)', async () => {
+test('a stock without its last hourly bars reads the 4h bar the Backtest reads: session ends from the market and the stock (ERRORS M731)', async () => {
   const h1 = dropLate(intradayDoc(u.prices, '1h', { sessions: 40, per: 5 }), 'T000', 5, 3);
   const h4 = intradayDoc(u.prices, '4h', { sessions: 40, per: 2, minutes: 240, barsPerYear: 500 });
   const w = await worker({ finished_at: '2026-10-27T13:09:23Z', ...u, actions: [], intraday: { '1h': h1, '4h': h4 } });

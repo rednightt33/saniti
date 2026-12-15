@@ -127,7 +127,7 @@ export function probeMtf(B: { T?: ReadonlyArray<string>; O: ArrayLike<unknown>; 
 type ProbeTimes = { n: number; close: string[]; frame(tf: Tf, k: number): string[] };
 const TIMES = new WeakMap<ReadonlyArray<string>, ProbeTimes>(), UNDATED = new Map<number, ProbeTimes>();
 function probeTimes(T: ReadonlyArray<string> | undefined, n: number): ProbeTimes {
-  // kept for this dates array at this length only: an array that grew in place is made again (ERRORS M724, rc1215 A5-01:
+  // kept for this dates array at this length only: an array that grew in place is made again (ERRORS M736, rc1215 A5-01:
   // the times made at the shorter length were returned for the longer one)
   const kept = T && T.length === n ? TIMES.get(T) : !T ? UNDATED.get(n) : undefined;
   if (kept && kept.n === n) return kept;

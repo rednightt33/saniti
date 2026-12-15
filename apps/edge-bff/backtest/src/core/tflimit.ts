@@ -9,7 +9,7 @@
      does not allow. A condition that reads the broker data, or a daily-only reference, reads daily, and so counts as
      daily.
    The universe's filters (price, ADV20, sectors) choose no timeframe and are not counted; a metric filter on an
-   indicator that reads timeframes counts them as a condition does (the Screener's validate.ts; ERRORS M718).
+   indicator that reads timeframes counts them as a condition does (the Screener's validate.ts; ERRORS M730).
    The refusal names the timeframes with the conditions that read each, the one that went over, and the way out, with a
    right and a wrong example built from the definition itself (AGENTS.md "Gates and evidence").
    Pure module, read by both workers' validators (screener core validate.ts, backtest-worker validate.ts). */

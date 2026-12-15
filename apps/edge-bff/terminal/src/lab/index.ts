@@ -270,7 +270,7 @@ const xDn = (a: Series, b: Series | number, t: number) => {
 const bit = (on: boolean) => on ? 1 : 0;
 /* TradingView compares two floats as equal when they differ by less than about 1e-10 (calc/indicators.ts PINE_EPS; probed
    on IDX:BBCA, 2026-12-15). A port compares as the Pine does where a compared value decays toward 0: a range or an ATR
-   on a flat or suspended stock (ERRORS M722, check round rc1215 A2-01, A2-02: with exact comparisons SMI read about -99
+   on a flat or suspended stock (ERRORS M734, check round rc1215 A2-01, A2-02: with exact comparisons SMI read about -99
    and the ATR Score 99 for years where the Pine reads 0). The helpers live in calc (UD261: the released ports use them). */
 export { PINE_EPS, pineNe, pineLt } from '../calc/indicators';
 /** a whole-number parameter that def does not floor (its key is no length key): floored, or null below `min` */
@@ -300,7 +300,7 @@ function emaExact(x: ArrayLike<number | null>, n: number): Series {
   const o: Series = new Array<Num>(x.length).fill(null), a = 2 / (n + 1);
   // the seed is the mean of the first n values taken from the first one (first + mean of the differences): the same
   // number up to rounding, and exactly the constant on a flat start at any price (1000.47 x 25 / 25 is not 1000.47:
-  // WT1 read -66.67 on a flat fractional price; TradingView's EMA of a constant is exact; ERRORS M721, rc1215 A4-02, A2-04)
+  // WT1 read -66.67 on a flat fractional price; TradingView's EMA of a constant is exact; ERRORS M733, rc1215 A4-02, A2-04)
   let prev: number | null = null, s = 0, c = 0, first = 0;
   for (let i = 0; i < x.length; i++) {
     const v = x[i];
@@ -596,7 +596,7 @@ export function smiOfBars(H: ArrayLike<number>, L: ArrayLike<number>, C: ArrayLi
   const lost = (i: number) => !Number.isFinite(H[i]) || !Number.isFinite(L[i]) || !Number.isFinite(C[i]);
   const { smi } = smiV2(rel, rng, D, E);
   // ... nor a bar whose K-bar window holds a bar without its high or low (its range is not known: the Pine's 0 there
-  // would be a value made from no data; ERRORS M723, rc1215 A2-03, the rest of M713)
+  // would be a value made from no data; ERRORS M735, rc1215 A2-03, the rest of M713)
   let lastLost = -1;
   for (let i = 0; i < n; i++) {
     if (!Number.isFinite(H[i]) || !Number.isFinite(L[i])) lastLost = i;

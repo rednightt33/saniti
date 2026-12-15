@@ -435,7 +435,7 @@ export function definitionTimeframes(def: Pick<Definition, 'timeframe' | 'condit
     // EXEC-ALPHA-SMI-MTF: the timeframes its indicators' parameters name are loaded for their formulas
     for (const r of indicatorTimeframes(c.test, '')) if (r.timeframe !== DAILY) s.add(r.timeframe);
   }
-  // ... and those of the universe's metric filters (ERRORS M718, rc1215 A3-02: a filter's frame was never loaded)
+  // ... and those of the universe's metric filters (ERRORS M730, rc1215 A3-02: a filter's frame was never loaded)
   for (const t of def.universe?.metric_filters ?? []) for (const r of indicatorTimeframes(t, '')) if (r.timeframe !== DAILY) s.add(r.timeframe);
   if (withBase && def.timeframe && def.timeframe !== DAILY) s.add(def.timeframe);
   return [...s].sort((a, b) => tfMinutes(a) - tfMinutes(b));
@@ -714,7 +714,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
   const tfsOf = (r: ResolvedSeries): string[] => { let v = readTfs.get(r); if (!v) readTfs.set(r, v = [...new Set(indicatorTimeframes(r.ref, '').map(x => x.timeframe))].sort()); return v };
   /* the data versions such a series is computed on: its own and every timeframe it reads. The series is looked up AND
      stored under them (series() keys its entry by its context's versions), so a republished frame is another entry
-     (ERRORS M717, rc1215 A3-01: the lookup key alone held them, the entry was stored without them) */
+     (ERRORS M729, rc1215 A3-01: the lookup key alone held them, the entry was stored without them) */
   const mtfVersions = (dv: DataVersions, r: ResolvedSeries): DataVersions => ({ ...dv, price_data: `${dv.price_data}|${tfsOf(r).map(tf =>
     `${tf}:${tf === DAILY ? snap.dv.price_data : frames?.get(tf)?.dv.price_data ?? '-'}`).join(',')}` });
   /* where the intraday data such a series reads starts for one stock: the latest window start of the frames it reads
@@ -738,7 +738,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
   /* the session ends are the latest close of a session over the market's bars of the base timeframe (IHSG's frame)
      and the stock's own, as the Backtest's (engine.ts frameSet with the run's IHSG; timekey.ts sessionEnds): a stock
      without its last bars of a session does not make a higher bar known before the market's session ends (ERRORS
-     M719, rc1215 A4-01: the market was left out here) */
+     M731, rc1215 A4-01: the market was left out here) */
   const marketDates = (base: string): readonly string[] => base === DAILY ? [] : frames?.get(base)?.index?.dates ?? [];
   const withFrames = (t: TickerBars, base: string): TickerCalc => {
     const read = frameSet(base, t.dates, marketDates(base), tf => {

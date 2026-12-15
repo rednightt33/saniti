@@ -37,5 +37,5 @@
     "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... pakai 5 sonnet 5.5 high - temuan kamu verifikasi dan perbaiki. Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15: UD261 and the findings of re-check rc1215b)",
     "date": "2026-12-15"
   },
-  "note": "UD261 (ERRORS M729) and M726-M728; re-check rc1215b: M732 (KAMA ta.sma over holes), M733 (Alpha Volatile decile), M734 (built-in crossovers exact); verified against TradingView (tests/calc/pine_epsilon.test.ts)"
+  "note": "UD261 (ERRORS M741) and M738-M740; re-check rc1215b: M744 (KAMA ta.sma over holes), M745 (Alpha Volatile decile), M746 (built-in crossovers exact); verified against TradingView (tests/calc/pine_epsilon.test.ts)"
 }

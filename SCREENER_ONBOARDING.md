@@ -36,7 +36,7 @@ technical, tapi ada macro juga dll)".
   out before, or one only a single file has, or, among several, the one whose cited first line holds the symbol; a bare
   `:line` is in the file the section named last; every pointer carries the symbol of the code it cites, written next to
   it, a whole word on its first cited line and in the code of the range (a range may open with the code's comment, but a
-  comment or prose alone does not hold it; UD262 A, ERRORS M736). `apps/screener-worker/tests/onboarding_pointers.test.ts`
+  comment or prose alone does not hold it; UD262 A, ERRORS M748). `apps/screener-worker/tests/onboarding_pointers.test.ts`
   (in the worker's `npm test`) reads every pointer by this rule and fails naming the line to change when the code moves
   or a pointer has no symbol. Lines move: when a line does not match, search for the symbol.
 - **Labels.** FACT: in code on `main` or deployed, in data, or in a recorded measurement. BRANCH (no longer used: every part it marked in

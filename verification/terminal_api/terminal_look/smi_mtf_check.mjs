@@ -10,8 +10,8 @@
      - the Overbought and Oversold lines are guides of their parameters (`guideParams`, ERRORS M712): 40, -40 and the 0
        guide drawn, no `ob` or `os` output, and Overbought set to 60 moves its guide to 60;
      - the guides are painted (pixel rows of the guide colour across the pane), also while SMI +1 has no bars (the 5m
-       state) and while it is hidden (ERRORS M720, check round rc1215 A1-01: they hung on SMI +1's series), and while
-       every line is hidden (ERRORS M735, rc1215b B4-01); none with the guide switch off;
+       state) and while it is hidden (ERRORS M732, check round rc1215 A1-01: they hung on SMI +1's series), and while
+       every line is hidden (ERRORS M747, rc1215b B4-01); none with the guide switch off;
      - no page error. Screenshots in OUT.
    Usage: node smi_mtf_check.mjs OUT */
 import { createRequire } from 'node:module';
@@ -86,7 +86,7 @@ await p.screenshot({ path:join(OUT, 'smi_mtf_5m_missing.png') });
 await p.evaluate(() => { const I = (window).marketLabIndicators; const saved = JSON.parse(I.export()); saved.forEach(s => { if (s.def === 'alpha_smi_mtf') { s.params.tf1 = '1h'; s.style.out.smi1.on = false; s.style.out.smi1_ema.on = false } }); I.import(JSON.stringify(saved)) });
 await p.waitForTimeout(1500);
 const rowsHidden = await guideRows();
-// every line hidden: the guides hang on the pane's guide host (ERRORS M735, rc1215b B4-01: RSI with its only line hidden
+// every line hidden: the guides hang on the pane's guide host (ERRORS M747, rc1215b B4-01: RSI with its only line hidden
 // lost its guides); with the guide switch off, none is painted
 await p.evaluate(() => { const I = (window).marketLabIndicators; const saved = JSON.parse(I.export()); saved.forEach(s => { if (s.def === 'alpha_smi_mtf') Object.values(s.style.out).forEach(o => { o.on = false }) }); I.import(JSON.stringify(saved)) });
 await p.waitForTimeout(1500);

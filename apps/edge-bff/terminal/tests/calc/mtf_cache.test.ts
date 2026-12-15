@@ -64,7 +64,7 @@ describe('frameIndex kept per its arrays (ERRORS M714)', () => {
   });
 });
 
-describe('the stand-in times of a dates array that grows in place (ERRORS M724, rc1215 A5-01)', () => {
+describe('the stand-in times of a dates array that grows in place (ERRORS M736, rc1215 A5-01)', () => {
   it('are made again at the new length, equal to a direct construction', () => {
     const T = days.slice(0, 50), B = bars(1, T), first = probeMtf(B);
     expect(first.close.length).toBe(50);
