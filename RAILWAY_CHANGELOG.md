@@ -27,6 +27,12 @@
   additive). The beta's Market map "Value traded" works from that run.
 - **Not changed:** no migration (004 and 005 wait for the user), no edge-bff, edge-bff-live or worker deploy, no variable,
   no publisher run started, no Postgres restart.
+- **First run (2026-12-15, read back from its log):** the run that started 06:01 WIB (23:01 UTC; its trigger is not in
+  the log, not the 07:30 schedule) after migrations 004/005 and the Feature 08 recompute (DATABASE_CHANGELOG
+  2026-12-15): `mcap` xsection written (820 rows, 717 with free float, `mcap.572a8824`), Overview built 23 of 23 files
+  (kept 0: its size function changed), Sector 33 of 33 (kept 0: weight function and code changed), Leaderboard 3 files
+  without error, `done` 109 files in 834.6 s, the broker-basis Telegram sent (`price_breaks=0`). The 07:30 WIB run found
+  every family unchanged and wrote nothing.
 
 ## 2026-12-14 — The beta on `01c011ad`: ERRORS M701 (the Backtest page's module order) and the EXEC-MULTI-TIMEFRAME F5 records; the live site unchanged
 

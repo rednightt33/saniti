@@ -8359,7 +8359,8 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
   sesi terbaru yang dipakai. Go"): migrasi 004 dan 005 (DRYRUN lalu APPLY; 820 saham bermarket cap 14 Des, Rp 8.535 T),
   backfill Feature 08 dari 25 Jan 2021 (1.419 tanggal, 99.330 baris, 213,7 detik, validator 0 beda di 10 tanggal,
   breadth sama dengan Overview di 14 tanggal), katalog Feature 08 v2 (migrasi `20261215_001`; audit PASS). Berlaku di
-  halaman (beta dan live, file bersama) mulai run publisher 2026-12-15 07:30 WIB. Temuan: Consumer Electronics (satu
+  halaman (beta dan live, file bersama) sejak run publisher 2026-12-15 06:01 WIB (Overview 23 file, Sector 33 file, file
+  `mcap` 820 saham; dibaca dari lognya). Temuan: Consumer Electronics (satu
   anggota, DOSS, tanpa jumlah saham di TradingView) tidak punya level indeks sejak 2025 (MC15). DATABASE_CHANGELOG
   2026-12-15.
 - **Push `main` (MC14 bagian 2) ditahan untuk koreksi:** jawaban MC14 ditulis dengan "market cap di Screener live baru
@@ -21869,8 +21870,9 @@ implementation plan ke saya"; keputusan "SW1 A --> siapkan port nanti utk updoat
   ("1 - sekarang lagi ingestion data broker. Nanti publisher jalan sekaligus naikin data broker."); pemicu: user meminta
   unggahan publisher bersama data broker; pemilik: agen yang diminta. **Selesai 2026-12-14:** diunggah bersama EXEC-MCAP
   (user: "MC12 upload publisher sekarang"), terminal-publisher `348ff8ba` dari `980c3d03` (RAILWAY_CHANGELOG); run
-  pertamanya 2026-12-15 07:30 WIB. Bagian (c) kini menunggu run itu; pemilik: agen EXEC-MCAP (pengingat terjadwal
-  2026-12-15 08:30 WIB). Run pertamanya menghitung ulang bagian Sector sekali
+  pertamanya 2026-12-15 07:30 WIB. Bagian (c) **selesai 2026-12-15:** contoh nyata di SECTOR_FORMULAS.md 8.8 (Financials 1M ke 14
+  Des 2026, bobot market cap: BBRI −1,254 pp, BBCA +0,979 pp, keranjang −1,448 %, IDXFINANCE −1,91 %), sesudah run publisher
+  06:01 WIB yang membangun ulang semua file Sector dengan riwayat bobot. Run pertamanya menghitung ulang bagian Sector sekali
   (20 file harian, bobot 300 tanggal); halaman lain tidak tersentuh. Sampai itu, kontribusi di jendela memakai bobot file
   harian tanggal halaman dan menuliskannya.
 - **Cek awal SECTOR-QA-20261214** (perintah user 2026-12-14: "Jalankan cek awal kondisi existing halaman Sector Analysis

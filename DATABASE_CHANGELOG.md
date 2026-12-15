@@ -30,9 +30,11 @@ dipakai. Go" (every date since 2021 once; the daily refresh as before, the publi
   `weight_basis`, `weight_sum`, `ret_1d_w`, `index_level` (v1 off; 18 active, 4 of them v2), `Column_Catalog` of the
   first two, `Table_Catalog` definition, update rule and related functions. `scripts/audit_feature_catalog_semantics.py`
   PASS (751 active, 751 verified, 0 incomplete; `m54_catalog_audit.log`).
-- **Effect:** the publisher's next run (2026-12-15 07:30 WIB) builds every Overview file (its size function changed) and
-  every Sector day file (its weight function changed), and writes the Screener's `mcap` file; the Overview and Sector
-  pages of the beta and of the live site show market cap from then (the files are shared).
+- **Effect:** the publisher's run of 2026-12-15 06:01 WIB built every Overview file (23) and every Sector file (33) and
+  wrote the Screener's `mcap` file (820 stocks); the Overview and Sector pages of the beta and of the live site show
+  market cap since (the files are shared; RAILWAY_CHANGELOG 2026-12-14 upload entry, "First run"). A real contribution
+  example (Financials 1M to 2026-12-14: BBRI −1.254 pp, BBCA +0.979 pp, basket −1.448 %, IDXFINANCE −1.91 %) is in
+  SECTOR_FORMULAS.md 8.8 (`verification/mcap/m54_contrib.log`).
 - **Not done here:** `DATABASE_SCHEMA.md` (the daily `database-schema-docs.yml` refresh writes the new function).
 
 ## 2026-12-14 — EXEC-TERMINAL-MULTICHART 1.5: `edge_bff.terminal_layouts.grid` (migration 20261214_003), applied on dev

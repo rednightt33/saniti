@@ -360,7 +360,12 @@ yang sama dengan kartunya (seri, file harian, file saham per sektor); yang baru:
   Jumlah kontribusi = return keranjang, yang bisa berbeda dari indeks resmi IDX; jendela menulis keduanya berdampingan
   ("Basket weighted by …: x · official index y"). File lama tanpa riwayat bobot memakai bobot tanggal halaman dan berkata begitu.
   *Contoh ilustrasi (bukan data):* tiga saham berbobot 50/30/20 % dengan return +4 %, −2 %, +1 % → kontribusi +2,00 pp,
-  −0,60 pp, +0,20 pp; keranjang +1,60 %. Contoh dengan angka nyata ditambahkan setelah publisher menulis riwayat bobot di beta.
+  −0,60 pp, +0,20 pp; keranjang +1,60 %.
+  *Contoh nyata* (dev, bobot market cap; Financials 1M = 16 Nov → 14 Des 2026, 94 saham dengan harga di kedua ujung):
+  BBRI bobot awal 18,51 % × return −6,77 % = **−1,254 pp**; BBCA 27,40 % × +3,57 % = **+0,979 pp**; BMRI 14,42 % ×
+  −2,82 % = −0,407 pp; BBNI 5,34 % × −6,11 % = −0,327 pp; BSWD 0,75 % × −34,83 % = −0,262 pp; LIFE 0,84 % × −27,72 % =
+  −0,234 pp. Jumlah semua kontribusi = keranjang **−1,448 %**, sedangkan indeks resmi IDXFINANCE −1,91 % (free float)
+  (`verification/mcap/m54_contrib.log`).
 - **Rentang Custom kartu** (keputusan SW7 A, 2026-12-13): kartu yang sedang memakai rentang Custom membuka jendelanya pada
   rentang itu (pilihan "Custom" terpilih di rail; Rank change: tanggal pembanding; Breadth heatmap table: kolom "Up <rentang>"),
   dihitung dengan fungsi kartu yang sama (`relSpan`, `compare`, `weeks`, `rankBy`, `adPeriod`, `rangeOn`, `customSpan`), jadi
