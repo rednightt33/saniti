@@ -348,7 +348,7 @@ function notDrawn(e: Entry, key: string, params: ParamMap): string | null {
   const rt = e.flow!.outputs.find(o => o.key === key)?.ref, line = rt && e.params.find(p => p.key === 'ref');
   if (rt) { const why = notDrawn(e, rt.of, params); if (why) return why }   // its series first (a side)
   if (rt && line) {
-    const ok = (line.options || []).filter(v => v !== 'off' && (rt.test !== 'out' || (line.bands || []).includes(v)));
+    const ok = (line.options || []).filter(v => v !== String(line.default) && (rt.test !== 'out' || (line.bands || []).includes(v)));
     if (!ok.includes(String(params[line.key] ?? line.default)))
       return `${outWords(e.flow!, key)} is read only with ${line.label || line.key} ${ok.map(v => optionText(line, v)).join(' or ')}: choose one of its conditions ("Above the ${line.lines?.[ok[0]] ?? 'line'}"), or read ${outWords(e.flow!, rt.of)}.`;
   }
