@@ -19,7 +19,12 @@
   `live` (unchanged).
 - **Checks:** the beta `/version` `b65aada9`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200; screener-
   worker's refresh read `price`, `actions`, `mcap`, 862 stocks, `market_cap=820`, `unusable=[]`, no `REFRESH_FAILED`;
-  the sandbox `/ready` 200 after "Application startup complete". CI of `b65aada9`: read to its end below.
+  the sandbox `/ready` 200 after "Application startup complete".
+- **CI of `b65aada9` (main), read to its end:** Backend tests (the new market-python-sandbox job included), edge-bff image
+  builds, Backtest page smoke, Generated files, Record statuses: success; Backtest look-ahead gate: backtest-worker and
+  screener-and-backtest-page success, **screener-worker red**: two SCREENER_ONBOARDING.md line pointers (ERRORS M729; a
+  document, no service affected). The fix `45b1a76f` is on the branch; its push to `main` deploys nothing and waits for
+  the user's go.
 - **What the live site sees:** its pages unchanged (`37ef9a05`); the shared screener-worker no longer answers 500 after a
   rebuild with the same identity (M718) and keeps serving newer prices when the market-cap file is bad (M719).
 
