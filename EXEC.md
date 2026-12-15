@@ -22879,3 +22879,17 @@ dibangun seperti rencananya. Token disimpan sementara di folder sesi (mode 600) 
    `to_check`).
 4. Menunggu: migration diterapkan di dev; stockbit-updater di-upload (`deploy.sh`); `STOCKBIT_TOKEN` diganti token baru
    (yang tersimpan kedaluwarsa 2026-12-14); satu round harian diukur dan dicatat.
+**Gerbang kesamaan 1:1 (user 2026-12-15: "Boleh dikonfirmasi dulu apabila kita menjalankan proses yang sudah dipropose,
+apakah hasilnya akan 1:1 in terms of kesamaan data dengan proses existing ... kita tidak mau mengorbankan kualitas data
+karena kecepatan."; atas usulan gerbang: "Oke, coba."):** cara baru (desain `verification/stockbit_daily_speed/`) hanya
+dipakai bila lulus 0 beda pada setiap langkah:
+1. kode final (bukan prototipe) dibandingkan dengan baris tersimpan untuk semua saham, termasuk saham muda, pada 1, 5 dan
+   24 tanggal serta seluruh riwayat saham muda;
+2. setiap tabel yang tersentuh, baris per baris (`EXCEPT ALL` dua arah, semua kolom kecuali `calculated_at`), termasuk
+   versi indeks Feature 01-06 untuk 77 entitas; tidak memakai sidik jari;
+3. proses menulis diuji ke tabel bayangan, lalu dibandingkan dengan tabel asli;
+4. round bayangan: cara lama menulis tabel asli, cara baru menulis tabel bayangan untuk tanggal yang sama; ganti hanya
+   sesudah satu atau beberapa round 0 beda;
+5. pengecekan jumlah baris dan rekonsiliasi yang ada tetap dipakai.
+Langkah 1 dan 2 (hanya membaca) dijalankan sekarang; 3 dan 4 menulis ke tabel bayangan dan menunggu keputusan UD269-UD272
+serta konfirmasi. Catatan: batas 30 detik pgweb bisa dinaikkan per kueri (`SET statement_timeout`, diuji 40 detik).
