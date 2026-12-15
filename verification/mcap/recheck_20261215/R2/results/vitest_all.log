@@ -1,0 +1,8 @@
+
+ RUN  v3.2.4 /home/user/saniti/apps/edge-bff/screener
+
+ ✓ tests/core/flow.test.ts (24 tests) 26643ms
+   ✓ catalog (P5_FLOW.md section 2) > holds one generated entry per FL of flowRegistry.json (its name, family, unit, tip, outputs and parameters), the Screener's versions as flow-kinds.json states them, then the Screener's own entries; FL31 and ksei_net REQUIRES_DATA  2639ms
+   ✓ catalog (P5_FLOW.md section 2) > every FL output has its kind in flow-kinds.json (the build fails without one), with the ADV floor flags of EXEC.md  20516ms
+   ✓ parity with the Terminal (P5_FLOW.md section 5) > every FL the Terminal computes as it is, at its default parameters, equals computeFlow called the Terminal's way, bit for bit, on every candle of every stock (FL34 at the last broker date only, its guard)  610ms
+   ✓ parameter refusals (P5_FLOW.md section 1) > a select or switch whose every option gives the same values (the Terminal's "Plot") is display-only, derived by the generator's probe: not a condition parameter, refused if sent, its default used; one that changes a value (FL34 "Change line vs") stays (QA unit B, QA5)  2500ms
