@@ -22926,3 +22926,15 @@ konfirmasi user. Setiap migration di dev dan upload stockbit-updater tetap menun
   ulang penuh bila riwayat anggota berubah mundur atau data mentah tanggal lama berubah; pemeriksaan hanya tanggal yang
   ditulis; entitas lewat 2-3 koneksi.
 - B4 (UD272): urutan pencarian tanggal penuh sesudah langkah fitur, dengan putaran kedua bila menemukan tanggal tambahan.
+
+**Status bangun 2026-12-15 (branch; belum diterapkan, belum di-upload):**
+- B1 `fcb333865`: migration `20261215_020_feature_02_06_batch.sql` dan `scripts/tests/test_feature_batch_formula.py`
+  (gagal bila rumus satu jalur berubah sendiri). Diuji di PostgreSQL 16 lokal dengan baris Feature 05 asli AADI, CDIA, SKLT,
+  XKGS: seluruh riwayat dan inkremental (1 dan 24 tanggal terakhir) sama dengan fungsi lama, 0 baris beda; penolakan
+  ticker ganda/kosong/tidak berpasangan. Diterapkan kedua kali ditolak oleh pemeriksaan awal (sengaja).
+- B2 `86c924169`: `FEATURE_BATCH_MODE` di `refresh.py` (bawaan OFF), `test_feature_batch.py` 12 tes; terhadap PostgreSQL
+  lokal mode SHADOW dan ON 0 baris beda.
+- B3 (UD270-UD271): sedang dibangun.
+- B4 (UD272), temuan sebelum membangun: publisher tetap dipicu di akhir round, jadi memindahkan pencarian tanggal penuh
+  ke sesudah langkah fitur tidak mempercepat data terbit (total round sama). Ditanyakan ke user sebelum dibangun.
+- Ledger: `feature/feature-02-06-batch-functions`, `feature/feature-batch-runner` (`to_check`).
