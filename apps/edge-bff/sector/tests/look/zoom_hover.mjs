@@ -346,7 +346,7 @@ await step('C15 smooth glide, throw and Ctrl box; C6a opsi 2 on the Sector scatt
    sama seperti modul broker PNL Net foreign vs price", the Leaderboard's chart of that name): the selected dot of each card
    scatter is drawn once, in ink at its own size, on its item's place, with nothing larger, no halo and no ring under or around
    it; the dashed guides stop at it and the two chips hold its values; its name is no bolder than the others' */
-const SCAT = [['ov', 'Momentum', '[data-card=mmCard] .ovx-cv', '.ovx-dot'], ['rot', 'stock momentum quadrant', '[data-card=rotC] .qdp', 'g.dt']];
+const SCAT = [['ov', 'Momentum', '[data-card=mmCard] .ovx-cv', '.ovx-dot'], ['rot', 'Rotation map', '[data-card=rotA] .rrg', 'g.pt'], ['rot', 'stock momentum quadrant', '[data-card=rotC] .qdp', 'g.dt']];
 for (const w of [1440, 1152, 390, 360]) await step(`R14 the card scatters' selected dot is ink at its own size, nothing around it, guides and chips on it (${w})`, async () => {
   await open(w); const bad = [];
   for (const [t, name, box, tg] of SCAT) {
