@@ -101,6 +101,10 @@ DAY_SQL = (f'SELECT p.ticker::text, p.close::float8, p.volume::float8, t.close, 
            f'LEFT JOIN {F04} AS t ON t.ticker = p.ticker AND t.trade_date = p.date AND t.timeframe = \'Daily\' '
            f"AND t.asset_type = 'equity' WHERE p.date = %s AND p.timeframe = 'Daily' AND p.is_final AND p.ticker IN {STOCK_SET}")
 WEIGHT_SQL = 'SELECT ticker, weight, weight_basis FROM public.feature_08_weight(%s)'
+# EXEC-MCAP M5-3: the Market map's "Value traded" tile size reads each stock's own 20-session average traded value (the
+# Leaderboard's liquidity source), not the weight: once the weight is market cap the two differ (SW4)
+TRADED_SQL = 'SELECT ticker, value_20d FROM public.stock_traded_value_20d(%s)'
+TRADED_FN_SQL = ("SELECT md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure('public.stock_traded_value_20d(date)')")
 # a stock's own Feature 04 rows back from a date (status above/below each EMA), STATUS_CAP + 1 of them per ticker
 F04_HISTORY_SQL = (f'SELECT x.ticker, h.trade_date::text, h.close > h.ema_50, h.close > h.ema_200 '
                    f'FROM unnest(%s::text[]) AS x(ticker) CROSS JOIN LATERAL (SELECT t.trade_date, t.close, t.ema_50, '
@@ -171,10 +175,11 @@ def window_inputs(run, m):
 
 
 def day_key(d, prior, tickers, fp):
-    """What a day file was built from: its base (its prior market date, the stock list it indexes) and the fingerprints
-    of its inputs within the recheck window (prices and Feature 04 up to the date: the returns, the weight and the
-    sessions in status read them)."""
-    return {'base': [prior, tickers], 'win': {k: v for k, v in fp.items() if k.split(':', 1)[1] <= d}}
+    """What a day file was built from: its base (its prior market date, the stock list it indexes, the traded-value
+    function's body: EXEC-MCAP M5-3) and the fingerprints of its inputs within the recheck window (prices and Feature 04
+    up to the date: the returns, the weight and the sessions in status read them)."""
+    return {'base': [prior, tickers, fp.get('traded_fn')], 'win': {k: v for k, v in fp.items()
+                                                                 if k != 'traded_fn' and k.split(':', 1)[1] <= d}}
 
 
 still_valid = overview.still_valid
@@ -299,9 +304,10 @@ def rows_of(doc, tickers):
     return out
 
 
-def day_doc(d, prior, stock_index, rows, weights, hist, dates, status):
+def day_doc(d, prior, stock_index, rows, weights, hist, dates, status, traded=None):
     """One picker date. rows: DAY_SQL rows; weights: {ticker: weight}; hist: {ticker: {date: close}} of the series dates
-    (dates, oldest first); status: {ticker: (days50, since50, days200, since200)}."""
+    (dates, oldest first); status: {ticker: (days50, since50, days200, since200)}; traded: {ticker: 20-session average
+    traded value} (stock_traded_value_20d; None where the function is not there: the column is null)."""
     rows = sorted(rows, key=lambda r: stock_index[r[0]])
     at = dates.index(d)
 
@@ -320,6 +326,7 @@ def day_doc(d, prior, stock_index, rows, weights, hist, dates, status):
                    'volume': col(lambda r: num(r[2], 0)),
                    **{k: col(lambda r, n=n: ret(r[0], n)) for k, n in RETURNS},
                    'weight': col(lambda r: num(weights.get(r[0]), 0)),
+                   'value_20d': col(lambda r: num((traded or {}).get(r[0]), 0)),
                    'above_ema50': col(lambda r: flag(r[3], r[4])), 'above_ema200': col(lambda r: flag(r[3], r[5])),
                    'd_ema50': col(lambda r: dist(r[3], r[4])), 'd_ema200': col(lambda r: dist(r[3], r[5])),
                    'days50': col(lambda r: st(r[0], 0)), 'days200': col(lambda r: st(r[0], 2)),
@@ -458,6 +465,9 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         closes.setdefault(t, {})[d] = (o, h, lo, c)
     f08 = stream(F08_SQL, (market_dates[0], market_dates[-1]))
     window, fp = window_inputs(stream, m)
+    # EXEC-MCAP M5-3: the day files' value_20d comes from stock_traded_value_20d (absent before migration 20261214_003:
+    # the column is null); its body is part of a day file's key, so a new body builds the day files again
+    fp['traded_fn'] = (conn.execute(TRADED_FN_SQL).fetchone() or (None,))[0]
     # the stocks' closes of the series dates (overview.stock_history: carried, the window and new stocks read again)
     prev_docs = [] if full_history else previous_stock_docs(read, previous)
     prev_stocks = None if full_history else previous_closes(read, previous, tickers, prev_docs)
@@ -489,7 +499,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         held = ((carry or {}).get('days') or {}).get(d)
         # only a file built on the same stock list (its positions) by this code (carry valid)
         if carry is None or name not in previous or read is None or not isinstance(held, dict) \
-                or (held.get('base') or [None, None])[1:] != [tick_digest]:
+                or (held.get('base') or [None, None])[1:2] != [tick_digest]:    # its stock list (base[2]: traded fn)
             return {}
         docs_now[d] = rows_of(_safe(read, name), tickers)
         return docs_now[d]
@@ -519,7 +529,8 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
             counted = count_back(stream, ask, d)
             for t in ask:
                 status[t] = merge(status[t], counted.get(t, (None,) * 4))
-        doc = day_doc(d, prior, stock_index, rows, weights, hist, market_dates, status)
+        traded = {t: v for t, v in stream(TRADED_SQL, (d,))} if fp['traded_fn'] else None
+        doc = day_doc(d, prior, stock_index, rows, weights, hist, market_dates, status, traded)
         docs_now[d] = rows_of(doc, tickers)
         built.append((name, doc, len(doc['stocks']['i']), d))
     if basis is None:                            # every day file was kept: the basis of a date read in this run, else

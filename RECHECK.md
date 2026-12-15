@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 66 item
+## Fitur baru menunggu cek pertama: 69 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -91,8 +91,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-sma-band-I65` | Lab technical indicator I65 Alpha SMA Band | `79210947`, `22d6290e` | beta |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | beta |
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | `feature/alpha-smi-mtf-I67` | Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes) | `810eb22e`, `0d5b8578`, `4e810c0c`, `0e58f727` | beta |
+| Leaderboard: batas likuiditas (EXEC-MCAP M5-1) | `feature/mcap-m5-1-leaderboard-traded-value` | The Leaderboard reads stock_traded_value_20d, its own liquidity source, not the Overview's size function | `c7c4836c` | branch |
+| Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3) | `feature/mcap-m5-2-m5-3-overview-sector-market-cap` | Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value | `c8a6d1148` | branch |
+| Screener: market cap (EXEC-MCAP M5-4) | `feature/mcap-m5-4-screener-market-cap` | Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview | `e04f5b44b` | branch |
 
-## Menunggu uji ulang: 586 item
+## Menunggu uji ulang: 587 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -192,7 +195,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
 | CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | CI dan halaman Backtest | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -221,7 +224,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 2 | 0 | 0 | 0 |
 | Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
-| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 2 | 0 | 1 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1171,7 +1174,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M678` | idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only | `59820057` | beta | M678 | 0 |
+| `errors/M678` | idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only | `59820057`, `7097d0afe` | branch | M678 | 0 |
 
 ### CI dan kerangka EDGE (dialog dan menu) (1)
 
@@ -1423,17 +1426,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | beta | M704 | 0 |
 
-### Tabel dengan sort (T9, sembilan halaman) (1)
+### Tabel dengan sort (T9, sembilan halaman) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | beta | M707 | 0 |
+| `errors/M715` | CI red on main 42c6034c: a Screener document pointer and the Leaderboard formulas document did not follow the sort change | `f0b3eb0a` | branch | M715 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 586 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 587 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1441,9 +1445,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 66 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **976** |
+| **Total** | | **980** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -26,6 +26,55 @@
   here; the re-check of RECHECK.md covers them).
 - **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
 
+## 2026-12-14 — terminal-publisher uploaded from `980c3d03` (EXEC-MCAP MC12): the Leaderboard's traded value (M5-1), the Sector weight history and the day files' `value_20d` (M5-3), the Screener's `mcap` file (M5-4, skipped until migration 004), the price-break list in the broker-basis Telegram (M668); the live site's pages unchanged
+
+- **The user's words (2026-12-14):** "MC12 upload publisher sekarang, MC13 terbuka untuk semua paket" (to MC12 asked with
+  context: the five changes the upload carries, and that M5-2's migration waits for it).
+- **Before:** terminal-publisher **`858e12f3`** (a redeploy of 2026-12-13 19:46 UTC of the upload **`5e0f77c0`** of 17:21 UTC,
+  with `1dc7d023` at 17:48 between them; none of the three is in this changelog: an upload of the day after `72a6fa0c`
+  (`f662cf50`), its commit not recorded; its first run rebuilt the 33 Sector files at 17:33 UTC). No publisher code on any
+  branch is missing from `980c3d03` (`git log HEAD..<branch> -- apps/terminal-publisher` empty for every branch but one of
+  2026-10-28), so the upload drops nothing it ran. No deployment waiting, building or deploying in the project (17:37
+  UTC); the publisher's last run ended 12:15 UTC (`done`, mode `daily`), none running; `TERMINAL_PUBLISH_MODE=daily`.
+  The new SQL it reads, `stock_traded_value_20d`, is granted to `terminal_market_reader` as `overview_stock_size` is
+  (migration `20261214_003`, applied).
+- **How:** a clean `git archive 980c3d03 apps/terminal-publisher` (its tree `36544dcf`, the same as `e04f5b44`) in the
+  scratchpad, then `railway up apps/terminal-publisher --path-as-root -p <project> -e <dev> -s <service id> --detach`
+  (the CLI with `RAILWAY_TOKEN` unset, ERRORS M589).
+- **Result:** **terminal-publisher `348ff8ba`** SUCCESS 17:39 UTC (rollback `858e12f3`). A cron service: the upload
+  started no run; its schedule `0,30 0,1,12 * * *`, its 12 variable names and `TERMINAL_RUN_TIMES_WIB` unchanged (read
+  back). Its first run is the 07:30 WIB run of 2026-12-15 (00:30 UTC).
+- **What that run changes:** the Sector day files gain `value_20d` (their key holds the traded-value function now, so the
+  20 day files are written again once), `sector-stocks-*` carry the weight history; the Leaderboard reads
+  `stock_traded_value_20d` (the same numbers as before: 889 tickers, 0 differ, migration 003); the broker-basis Telegram
+  lists the open price breaks; the `mcap` file is skipped (`xsection_skipped`) until migration 004 creates
+  `stock_market_cap`.
+- **What the live site sees:** the same pages; its Sector page reads the fields it read before (the new ones are
+  additive). The beta's Market map "Value traded" works from that run.
+- **Not changed:** no migration (004 and 005 wait for the user), no edge-bff, edge-bff-live or worker deploy, no variable,
+  no publisher run started, no Postgres restart.
+- **First run (2026-12-15, read back from its log):** the run that started 06:01 WIB (23:01 UTC; its trigger is not in
+  the log, not the 07:30 schedule) after migrations 004/005 and the Feature 08 recompute (DATABASE_CHANGELOG
+  2026-12-15): `mcap` xsection written (820 rows, 717 with free float, `mcap.572a8824`), Overview built 23 of 23 files
+  (kept 0: its size function changed), Sector 33 of 33 (kept 0: weight function and code changed), Leaderboard 3 files
+  without error, `done` 109 files in 834.6 s, the broker-basis Telegram sent (`price_breaks=0`). The 07:30 WIB run found
+  every family unchanged and wrote nothing.
+
+## 2026-12-14 — The beta on `42c6034c`: rank-sum sort (UD250, ERRORS M707), Session lines switch after the legend's date (UD251, M705), the Main badge without a halo (M706); the live site unchanged
+
+- **The user's words (2026-12-14):** "Ok push", to the push of `main` to `42c6034c` asked with context (edge-bff of the beta
+  only, the live site untouched), after "sync branch ini dengan main, kemudian push".
+- **Before:** `main` `6dad060f` (the beta's edge-bff `a1f45c61` SUCCESS, another session's deploy: smooth scatters, ERRORS
+  M704); nothing waiting or building.
+- **Order:** **`main` `6dad060f` → `42c6034c`** (fast-forward, 18:50 UTC): **`edge-bff` (the beta) `ed16da7e`** SUCCESS
+  18:51 UTC (rollback `a1f45c61`, commit `6dad060f`). No other service watches the files (edge-bff-live deploys from
+  `live` only).
+- **Checks:** the beta `/version` `42c6034c`, `/ready` 200; the live site `/version` `37ef9a05`.
+- **What the beta shows:** on every sortable table (every account of the beta) a second sort column counts by its rank
+  ("Ranked by A + B"); the Terminal (the admin's lab build and the public build) has no Session lines switch on the toolbar,
+  each 5M/15M/1H chart one right after the date in its legend line, none on 4H; the multi-chart's Main badge without a glow.
+- **Rollback:** redeploy edge-bff `a1f45c61` (commit `6dad060f`).
+
 ## 2026-12-14 — The beta on `80f1289a`: the multi-chart batch (UD246-UD249, ERRORS M702, M703), full-height column borders (UD248), ERRORS M701 and M611; the live site unchanged
 
 - **The user's words (2026-12-14):** "Ok push ke main dan deploy ke beta", to the push of eight commits asked with context

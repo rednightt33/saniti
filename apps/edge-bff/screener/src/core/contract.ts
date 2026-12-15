@@ -393,15 +393,17 @@ export interface Cell {
   remark_dates?: string[];
 }
 export type RowStatus = 'match' | 'near';
-/** A result row: matches and near rows only (report 8.5). board and market_cap are always null ("no data", FACT: no
-    source exists). near = !match && need >= 2 && met == need - 1, the one rule for table, preview and CSV (6.9).
+/** A result row: matches and near rows only (report 8.5). board is always null ("no data", FACT: no source exists);
+    market_cap the stock's market cap since EXEC-MCAP M5-4 (null without the mcap file or a value). near = !match && need >= 2 && met == need - 1, the one rule for table, preview and CSV (6.9).
     remarks (EXEC-PRICE-DISTORTION D-1: "badge baris hanya bila ada sel baris itu yang jendelanya melewati patahan, atau
     tanggal patahan sama dengan bar terakhir"): STALE always; a PRICE_BREAK remark only when one of the row's cells
     crossed its date (its remark_dates name it) or the date falls on the row's last bar (the first bar on or after it is
     the last; the 1D change crosses it); the preview's remarks follow the same rule; GET /universe rows keep every remark
     (the chips count them). */
 export interface ResultRow {
-  ticker: string; name: string | null; sector: string | null; industry: string | null; board: null; market_cap: null;
+  ticker: string; name: string | null; sector: string | null; industry: string | null; board: null;
+  /** EXEC-MCAP M5-4: the stock's market cap (Rp) at the evaluation date (the mcap file); null without one */
+  market_cap: number | null;
   last: number | null; chg_1d_pct: number | null; adv20_idr: number | null; last_bar_date: string; stale: boolean;
   remarks: RowRemark[];
   status: RowStatus; met: number; need: number; na_count: number; cells: Cell[];
@@ -715,6 +717,10 @@ export interface StockListsBlock { availability: 'AVAILABLE' | 'REQUIRES_DATA'; 
 export interface UniverseRow {
   ticker: string; name: string | null; sector: string | null; industry: string | null;
   last: number | null; chg_1d_pct: number | null; adv20_idr: number | null;
+  /** EXEC-MCAP M5-4 (additive): market cap (Rp) at the evaluation date from the publication's mcap file, named by its
+      metric id (cap) as every universe attribute is (last, adv20_idr, bars); null without one; absent from a worker
+      before it (read as null) */
+  cap?: number | null;
   first_bar: string; last_bar: string; bars: number; stale: boolean; remarks: RowRemark[];
   indices?: string[]; groups?: string[];
 }

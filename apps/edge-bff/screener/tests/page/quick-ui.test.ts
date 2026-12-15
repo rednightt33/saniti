@@ -27,7 +27,8 @@ describe('quick UI of 2026-11-25', () => {
     expect(rowRemarkLabel([...two, { code: 'STALE', last_bar_date: '2026-08-21' } as never])).toBe('Price anomaly, Stale');
   });
   it('Sector is a column of the picker, not shown until chosen', () => {
-    expect(LOCAL_COLUMNS.map(c => [c.id, c.label])).toEqual([['local:sector', 'Sector']]);
+    // EXEC-MCAP M5-4: Market cap beside it, a column of the picker too (offered while the catalog offers market cap)
+    expect(LOCAL_COLUMNS.map(c => [c.id, c.label])).toEqual([['local:sector', 'Sector'], ['local:cap', 'Market cap']]);
     expect(shownLocal()).toEqual([]);
     expect(chosenColumns()).toEqual([]);
   });

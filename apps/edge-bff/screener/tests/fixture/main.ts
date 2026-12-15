@@ -16,7 +16,8 @@ import { issuerLogoSrc } from '../../../shared/issuer-logos.ts';
 import { fixtureApi } from './api.ts';
 import { LISTINGS } from './data.ts';
 
-const api = fixtureApi(), logos = new URLSearchParams(location.search).get('logos');
+// EXEC-MCAP M5-4: `?mcap=1` serves a publication that carries market caps (the filter, column and order on)
+const qs = new URLSearchParams(location.search), api = fixtureApi({ mcap:qs.get('mcap') === '1' }), logos = qs.get('logos');
 if (logos === '1') {
   api.logos = async () => Object.fromEntries(LISTINGS.filter((_: unknown, i: number) => i % 2 === 0).map((L: { tk: string }) => [L.tk, `${L.tk.toLowerCase()}0001`]));
   api.logoSrc = issuerLogoSrc;

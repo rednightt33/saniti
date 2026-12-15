@@ -22430,7 +22430,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-MCAP",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "key": "errors/M678",
    "status": "waiting",
    "from": "fix",
@@ -22442,10 +22442,11 @@
     "M678"
    ],
    "fix_commits": [
-    "59820057"
+    "59820057",
+    "7097d0afe"
    ],
-   "fix_note": ".github/workflows/backend-tests.yml job idx-price-cron; apps/edge-bff/tests/test_cdb_ci_coverage.py test_every_python_service_with_tests_is_run_by_a_workflow, PYTHON_UNRUN",
-   "author_test": "clean venv: 69 passed in apps/idx-price-cron with PostgreSQL 16; guard 6 passed, and failed naming apps/idx-price-cron with the job's working-directory changed (mutation)",
+   "fix_note": ".github/workflows/backend-tests.yml job idx-price-cron; apps/edge-bff/tests/test_cdb_ci_coverage.py test_every_python_service_with_tests_is_run_by_a_workflow, PYTHON_UNRUN; MC9: nine more jobs in backend-tests.yml, PYTHON_UNRUN down to the deleted services",
+   "author_test": "clean venv: 69 passed in apps/idx-price-cron with PostgreSQL 16; guard 6 passed, and failed naming apps/idx-price-cron with the job's working-directory changed (mutation); MC9: 652 tests of nine services passed in clean Python 3.12 venvs with PostgreSQL 16, none skipped",
    "recheck_action": "Read the backend-tests run of the push: job idx-price-cron green with its database tests not skipped; remove the job in a scratch branch and see the guard fail; add a test_x.py to a new apps folder and see it fail.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M678"
   },
@@ -25455,6 +25456,100 @@
    "author_test": "terminal/tests/data/table_sort.test.ts; the pages' unit tests; look steps: look_check11 broker window, Corporate Actions C1-C4, Leaderboard S1/U4/W3, Broker P&L T1/U2/LU4/IV2/UC1, Sector RB-2 (Radar's steps not run: data outside Git)",
    "recheck_action": "On the beta: on each page with sortable headers (Terminal broker window, Leaderboard, Broker P&L, Sector windows, Watchlist table, Screener results, Radar detail, Backtest results, Corporate Actions) sort by a figure, then add a second column: the rows move, the note says 'Ranked by A + B', the order equals the sum of the two ranks; one key as before; Clear sort gives the default back.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M707; UI_TABLES_LAYOUT.md T9"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "feature/mcap-m5-1-leaderboard-traded-value",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Leaderboard: batas likuiditas (EXEC-MCAP M5-1)",
+   "finding_id": "MCAP-M5-1",
+   "title": "The Leaderboard reads stock_traded_value_20d, its own liquidity source, not the Overview's size function",
+   "finding": "Check that after the publisher upload the Leaderboard's liquidity gate (Rp 500 million / Rp 5 billion a day), card B5's Daily and x daily value, and the sector sums read stock_traded_value_20d; that its values equal the 20-session average traded value (sum close x volume / 20 over the market's sessions); and that switching overview_stock_size to market cap (M5-2) changes none of the Leaderboard's figures.",
+   "errors": [],
+   "fix_commits": [
+    "c7c4836c"
+   ],
+   "fix_note": "database/migrations/20261214_003_stock_traded_value_20d.sql; apps/terminal-publisher/leaderboard.py SIZE_SQL, PROBE_SQL, STAMP_SQL",
+   "author_test": "DRYRUN d5708309 and APPLY 8a7c8d7a on dev: 889 tickers, 0 differ from overview_stock_size; tests/test_leaderboard.py 24 passed incl. the guard test; LEADERBOARD_FORMULAS.md check passed",
+   "recheck_action": "After the upload: compare leaderboard-day stocks.size with stock_traded_value_20d for 20 stocks; after M5-2 compare the Leaderboard's gate counts before and after.",
+   "evidence": "DATABASE_CHANGELOG.md 2026-12-14 EXEC-MCAP M5-1"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md register MC12",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "feature/mcap-m5-2-m5-3-overview-sector-market-cap",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3)",
+   "finding_id": "MCAP-M5-2-3",
+   "title": "Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value",
+   "finding": "After migrations 004/005, the Feature 08 recompute and the publisher upload: check that the Overview's tiles are sized by stock_market_cap (820 stocks; BBCA about Rp 715 T on 2026-12-14) and labelled market cap; that Sector weights, industry index levels, contribution and share of the spread use market cap on every date with no series mixing bases (validator on 10 dates); that the Market map's Value traded sizes tiles by value_20d and is disabled with its reason on an older file; that the Leaderboard's figures did not change.",
+   "errors": [],
+   "fix_commits": [
+    "c8a6d1148"
+   ],
+   "fix_note": "database/migrations/20261214_004, 20261214_005; verification/sector_analysis/db/validate_feature_08.py; apps/terminal-publisher/sector.py (value_20d, day key); apps/edge-bff/sector/src/xv-ov.ts, xv.ts seg, model.ts, types.ts, words.ts",
+   "author_test": "rehearsal bdeb1332 (004+005+refresh on 8 dates, rolled back): validator 0 differences; DRYRUN 40703f55 of 004's first version; publisher tests 27 (test_sector.py), page vitest 161, look windows.mjs 16 steps incl. XW-17",
+   "recheck_action": "Re-run the validator on 10 random dates after the backfill; open the Overview and the Sector Market map on the beta, switch Tile size; compare 20 stocks' sizes with stock_market_cap.",
+   "evidence": "EXEC.md EXEC-MCAP M5; verification/mcap/m53_rehearsal.log"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md register MC12, MC13",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "feature/mcap-m5-4-screener-market-cap",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Screener: market cap (EXEC-MCAP M5-4)",
+   "finding_id": "MCAP-M5-4",
+   "title": "Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview",
+   "finding": "After the publisher upload (MC12), migration 004 and the screener-worker and edge-bff deploys: check that the publication indexes the mcap file and the worker reads it (catalog cap AVAILABLE; without the file REQUIRES_DATA with its reason); that every /universe row carries cap equal to stock_market_cap at the evaluation date (20 stocks; a stock without a share count null and failing a cap filter); that the Market Cap quick filter and the More filters group set one metric filter (buckets Mega >200T, Big 50-200T, Mid 10-50T, Small 1-10T, Micro <1T; Min/Max in Rp T; a Min above the Max refused), its chip, the count and the run agree; that a saved screen and the Magic Formula preset reopen with their range; that the Market cap column sorts and matches the rows, the CSV has Market cap (Rp B), the preview shows the value; that the result order breaks ties by market cap then ADV20; that a new publication adding or dropping the file is a new snapshot (sid) and no cached result from before is served; that a plan without Screener metrics can still filter by cap (MC13) and that free float stays not offered.",
+   "errors": [],
+   "fix_commits": [
+    "e04f5b44b"
+   ],
+   "fix_note": "apps/terminal-publisher/publisher.py (xsection_mcap, MCAP_*); apps/screener-worker/src/snapshot.ts (OPTIONAL_FILES, marketCaps, sid), refresh.ts (filesToRead, sameFiles), thread.ts, catalog.ts; apps/edge-bff/screener/src/core (contract, screen tie-break, screener-metrics cap, universe); page cap-filter.ts, universe-ui.ts, layout/filters.ts, extra-columns.ts, layout/columns.ts, results.ts, state.ts, csv.ts, preview.ts, texts.ts",
+   "author_test": "page vitest tests/page + bundle 1,164 (after npm run build), full core and page 1,640 minus the bundle file that needs a build; screener-worker npm test 181 with 2 heap tests failing locally at HEAD too (CI green); worker availability/snapshot/shown/allow/onboarding_pointers green; publisher test_publisher 375 (10 old failures: bucket packages not installed locally); edge-bff test_decisions_small shown attributes; Chromium smoke tests/smoke/m54_market_cap.mjs ok (in CI Backtest page smoke)",
+   "recheck_action": "Run the smoke m54_market_cap.mjs and the worker availability test; on the beta after the deploys compare 20 stocks' cap in GET /universe with stock_market_cap(E); set the Mid bucket and check the count against SQL; reload a saved screen with a cap filter; add the Market cap column and sort it; export the CSV; open the preview.",
+   "evidence": "EXEC.md EXEC-MCAP M5-4; apps/edge-bff/screener/tests/smoke/m54_market_cap.mjs; apps/screener-worker/tests/availability.test.ts"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-UI-CONSISTENCY",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Tabel dengan sort (T9, sembilan halaman)",
+   "key": "errors/M715",
+   "finding_id": "M715",
+   "title": "CI red on main 42c6034c: a Screener document pointer and the Leaderboard formulas document did not follow the sort change",
+   "finding": "ERRORS M715 symptom: the CI run of 42c6034c: onboarding_pointers.test.ts ('resNote is not on the first cited line of apps/edge-bff/screener/src/results.ts:192 (it is on line 188)') and test_leaderboard_formulas_doc.py (LEADERBOARD_FORMULAS_DRIFT).",
+   "errors": [
+    "M715"
+   ],
+   "fix_commits": [
+    "f0b3eb0a"
+   ],
+   "fix_note": "SCREENER_ONBOARDING.md:675 pointer; LEADERBOARD_FORMULAS.md regenerated, explained-for set, table-order paragraph",
+   "author_test": "apps/screener-worker/tests/onboarding_pointers.test.ts 2/2; scripts/tests/test_leaderboard_formulas_doc.py 6/6",
+   "recheck_action": "CI of the next main push: 'Backtest look-ahead gate' and 'Generated files are current' green; LEADERBOARD_FORMULAS.md section 5 explains the table order as the page sorts it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M715"
   }
  ]
 }

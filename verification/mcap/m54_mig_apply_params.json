@@ -1,0 +1,39 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261214_004_overview_size_market_cap.sql",
+  "20261214_005_sector_weight_market_cap.sql"
+ ],
+ "probes": [
+  [
+   "bodies",
+   null,
+   "SELECT p.proname, md5(p.prosrc) FROM pg_proc p WHERE p.oid IN (to_regprocedure('public.stock_market_cap(date)'), to_regprocedure('public.overview_stock_size(date)'), to_regprocedure('public.feature_08_weight(date)'), to_regprocedure('public.stock_traded_value_20d(date)')) ORDER BY 1"
+  ],
+  [
+   "latest",
+   null,
+   "SELECT (SELECT max(p.date) FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker = (SELECT ticker FROM public.\"Feature_Index_Entity\" WHERE entity_kind = 'MARKET') AND p.timeframe = 'Daily' AND p.is_final) AS market_date"
+  ],
+  [
+   "grants",
+   null,
+   "SELECT r.rolname, has_function_privilege(r.oid, 'public.stock_market_cap(date)', 'EXECUTE') AS mcap, has_function_privilege(r.oid, 'public.overview_stock_size(date)', 'EXECUTE') AS size, has_function_privilege(r.oid, 'public.feature_08_weight(date)', 'EXECUTE') AS weight FROM pg_roles r WHERE r.rolname IN ('terminal_market_reader', 'pgweb_reader') ORDER BY 1"
+  ],
+  [
+   "sizes_1214",
+   null,
+   "SELECT count(*), min(size_basis), max(size_basis), round(sum(size_value)::numeric / 1e12) AS total_trillion FROM public.overview_stock_size(DATE '2026-12-14')"
+  ],
+  [
+   "weights_1214",
+   null,
+   "SELECT count(*), min(weight_basis), round(sum(weight)::numeric / 1e12) AS total_trillion FROM public.feature_08_weight(DATE '2026-12-14')"
+  ],
+  [
+   "catalog",
+   null,
+   "SELECT related_functions FROM public.\"Table_Catalog\" WHERE table_schema = 'public' AND table_name = 'Price_Stock_Indonesia_IDX'"
+  ]
+ ]
+}

@@ -1,5 +1,42 @@
 # Database changelog
 
+## 2026-12-15 — EXEC-MCAP M5-2 and M5-3 on dev: the Overview's size and the Sector weights on market cap (migrations 20261214_004, _005), Feature_08_Group_Daily recomputed from 2021-01-25, its catalog v2 (migration 20261215_001)
+
+The user 2026-12-15 00:49 WIB (MC14): "Dihitung ulang sejak tanggal 2021, tapi onward hanya 300 sesi terbaru yang
+dipakai. Go" (every date since 2021 once; the daily refresh as before, the publisher's 300 newest sessions), after MC12
+(the publisher upload, RAILWAY_CHANGELOG 2026-12-14) and MC2 "2A" (EXEC.md EXEC-MCAP).
+
+- **Migrations 004 and 005** (`verification/mcap/m54_mig_dryrun.log`, `m54_mig_apply.log`): DRYRUN of both in one
+  rolled-back transaction, then APPLY 17:5x UTC. sha256 `03208595…` (004) and `c80652f5…` (005), APPLIED.sha256.
+  Read back: `stock_market_cap` created (body md5 `5ebc48d2…`), `overview_stock_size` = market cap (`c92044bc…`, the
+  explained-for of OVERVIEW_FORMULAS.md), `feature_08_weight` = market cap (`d50d377f…`, SECTOR_FORMULAS.md),
+  `stock_traded_value_20d` unchanged (`8d425737…`); 2026-12-14: 820 stocks, size and weight basis `market_cap`, total
+  Rp 8,535 T, weights equal to the market caps (0 differ of 790 on 2026-12-12); EXECUTE for `terminal_market_reader` and
+  `pgweb_reader`; `Table_Catalog` related_functions name `stock_market_cap(date)`; `feature_08_weight` 31 ms.
+- **Feature 08 backfill** (`verification/sector_analysis/db/backfill/backfill_job.py`, `m54_f08_dryrun.log`,
+  `m54_f08_apply.log`, large write): DRYRUN 5 dates, 0 differences, 0.435 s a date; APPLY every market date from
+  2021-01-25 to 2026-12-14: **1,419 dates x 70 groups = 99,330 rows in 213.7 s**, the independent validator (both bases)
+  0 differences on 10 dates (2021-01-25, 2021-01-26, 2022-03-15, 2023-06-27, 2023-12-18, 2024-09-30, 2025-06-30,
+  2026-10-01, 2026-12-11, 2026-12-14), the MARKET breadth equal to the Overview's on 14 dates, no negative level,
+  `VERDICT APPLY_OK`; the cache drop asked of postgres-memory-cron (`large_write`).
+- **Read back** (`m54_f08_readback.log`, `m54_f08_nulls.log`): `weight_basis` `market_cap` on 96,732 rows, NULL on 2,598
+  (no member with a weight). MARKET 2026-12-14: 832 members, Rp 8,325 T, return −0.557 %, level 91.55; Financials
+  Rp 2,625 T, Banks Rp 2,127 T (−0.666 %). 2021-01-25: 569 members, Rp 6,686 T. Industry rows without a level although
+  members traded: 589, almost all **Consumer Electronics** (465 days since 2025): its one member, DOSS, has no TradingView
+  share count, so no market cap and no weight (it had a level on traded value); Diversified Industrial Trading 20 days in
+  2025. Every stock with a final close on 2026-12-12 has a market cap (0 without).
+- **Catalog** (migration `20261215_001`, sha256 `affbc263…`, DRYRUN refused first by
+  `Feature_Catalog_one_active_definition_idx` and rolled back, the order fixed, then APPLY): `Feature_Catalog` v2 of
+  `weight_basis`, `weight_sum`, `ret_1d_w`, `index_level` (v1 off; 18 active, 4 of them v2), `Column_Catalog` of the
+  first two, `Table_Catalog` definition, update rule and related functions. `scripts/audit_feature_catalog_semantics.py`
+  PASS (751 active, 751 verified, 0 incomplete; `m54_catalog_audit.log`).
+- **Effect:** the publisher's run of 2026-12-15 06:01 WIB built every Overview file (23) and every Sector file (33) and
+  wrote the Screener's `mcap` file (820 stocks); the Overview and Sector pages of the beta and of the live site show
+  market cap since (the files are shared; RAILWAY_CHANGELOG 2026-12-14 upload entry, "First run"). A real contribution
+  example (Financials 1M to 2026-12-14: BBRI −1.254 pp, BBCA +0.979 pp, basket −1.448 %, IDXFINANCE −1.91 %) is in
+  SECTOR_FORMULAS.md 8.8 (`verification/mcap/m54_contrib.log`).
+- **Not done here:** `DATABASE_SCHEMA.md` (the daily `database-schema-docs.yml` refresh writes the new function).
+
 ## 2026-12-14 — EXEC-TERMINAL-MULTICHART 1.5: `edge_bff.terminal_layouts.grid` (migration 20261214_003), applied on dev
 
 - **The user's words (2026-12-14):** "lanjut simpan susunan multi-chart ke layout server" (the go "go fase 0 dan 1 ... goal
@@ -27,6 +64,23 @@
   the line.
 - **Rollback:** a new forward migration that drops the column (the block at the end of the file); it deletes the grid of
   every saved layout, chart 1's settings stay.
+
+## 2026-12-14 — EXEC-MCAP M5-1: `stock_traded_value_20d(date)`, the Leaderboard's own liquidity source (migration 20261214_003, applied on dev)
+
+The user 2026-12-14: MC11 "2A" and "Kerjakan semua berurutan, mulai fungsi Leaderboard" (EXEC.md EXEC-MCAP M5).
+
+- **Why:** the Leaderboard read `overview_stock_size(date)` as each stock's daily traded value (liquidity gate, card B5),
+  and that function is the Overview's tile size, which M5-2 switches to market cap. One function served two measures.
+- **Migration** `20261214_003_stock_traded_value_20d.sql` (sha256 `bb19b185…`): function
+  `public.stock_traded_value_20d(date)` → (ticker, value_20d): the body `overview_stock_size` has today (sum(close x
+  volume) of the final daily rows over the market's 20 newest sessions / 20); EXECUTE to `terminal_market_reader` and
+  `pgweb_reader`; `Table_Catalog.related_functions` of `Price_Stock_Indonesia_IDX`. Its verify block compares it with
+  `overview_stock_size` on the newest market date.
+- **DRYRUN** job `d5708309` and **APPLY** job `8a7c8d7a` (`verification/mcap/m51_{dry,apply}.log`): 889 tickers on
+  2026-12-14, 0 differ from `overview_stock_size`; 28.7 ms (`EXPLAIN ANALYZE`, 4,491 buffers, index scans); the
+  publisher role executes it; prosrc md5 `8d425737…`.
+- **Readers:** `apps/terminal-publisher/leaderboard.py` (SIZE_SQL, PROBE_SQL, STAMP_SQL) on the branch; the publisher's
+  upload waits for the user's confirmation. `overview_stock_size` is unchanged until then (M5-2 waits for that upload).
 
 ## 2026-12-14 — EXEC-MCAP M2: the first daily market cap and free float (idx-price-cron, 17:00 WIB)
 

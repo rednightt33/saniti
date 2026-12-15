@@ -868,11 +868,12 @@ await at('disabled with reason: board, market cap, free float, notation, fundame
   // EXEC-SCREENER-STOCK-LISTS: the fixture publishes the index and group lists, so Index has data (its own steps below)
   for (const sel of ['.qf[disabled]']) expect(await page.locator(sel).count() === 2, 'two quick filters should be disabled');
   expect(await page.locator('[data-qf="index"]:not([disabled])').count() === 1, 'the Index quick filter is disabled although the lists are published');
-  expect(/No data/.test(await page.locator('.qf[disabled]').first().getAttribute('title')), 'disabled quick filter without its reason');
+  // EXEC-MCAP M5-4: the fixture publication carries no market caps, so Market Cap is off with the catalog's reason
+  expect(/does not carry/.test(await page.locator('.qf[disabled]').first().getAttribute('title')), 'disabled quick filter without its reason');
   // v21: Mkt cap is not a column; it is listed with its reason under "Not available yet" (focus moves in, Escape returns it)
   await page.click('.na-btn'); await page.waitForTimeout(100);
   const na = await page.locator('#naPop').innerText();
-  for (const [name, why] of [['Listing board', 'No data: the listing board'], ['Market cap', 'No data: market cap waits'], ['Free float', 'No data: free float'], ['Special notation', 'No data: special notation']])
+  for (const [name, why] of [['Listing board', 'No data: the listing board'], ['Market cap', 'Market cap is published with the daily prices'], ['Free float', 'Not offered yet: free float'], ['Special notation', 'No data: special notation']])
     expect(new RegExp(`${name}\\s*${why}`).test(na), `${name} not listed with its reason under Not available yet`);
   expect(!/Index and group membership/.test(na), 'index and group membership listed as not available although the lists are published');
   expect(await page.evaluate(() => !!document.activeElement?.closest('#naPop')), 'focus did not move into Not available yet');
@@ -883,7 +884,7 @@ await at('disabled with reason: board, market cap, free float, notation, fundame
   expect(await page.locator('.drawer[role="dialog"][aria-modal="true"] .fnav').count() === 1, 'More filters has no group list');
   // v21: the groups without data are not in More filters (they are under Not available yet, checked above)
   expect(!/special notation|market cap/i.test(await page.locator('.drawer .drawer-b').innerText()), 'More filters shows a group without data');
-  expect(await page.locator('.drawer [aria-label="Free float: no data"][disabled]').count() === 1, 'free float not disabled with its reason');
+  expect(await page.locator('.drawer [aria-label="Free float: not offered yet"][disabled]').count() === 1, 'free float not disabled with its reason');
   await page.keyboard.press('Escape');
   expect(await page.locator('.drawer').count() === 0, 'Escape did not close the drawer');
 });
@@ -892,7 +893,8 @@ await at('CSV export: name, metadata, current sort', async () => {
   expect(/^oversold-in-uptrend-2026-10-23\.csv$/.test(dl.suggestedFilename()), 'csv name: ' + dl.suggestedFilename());
   const csv = await readFile(await dl.path(), 'utf8');
   expect(csv.startsWith('# Screen,Oversold in Uptrend\n# evaluation_date,2026-10-23'), 'csv metadata: ' + csv.slice(0, 120));
-  expect(/# market cap,not available/.test(csv) && /Symbol,Name,Sector,Industry,Last,1D %,Avg value 20D \(Rp B\),Status,Met \(m\/n\),Remark/.test(csv), 'csv header');
+  // EXEC-MCAP M5-4: a Market cap column after the average value (empty on the fixture), no "# market cap" line
+  expect(!/# market cap/.test(csv) && /Symbol,Name,Sector,Industry,Last,1D %,Avg value 20D \(Rp B\),Market cap \(Rp B\),Status,Met \(m\/n\),Remark/.test(csv), 'csv header');
   expect(await page.locator('#menu button[disabled]:has-text("Send to Backtest")').count() === 1, 'Send to Backtest is not disabled with its reason');
 });
 await at('CSV of an out-of-date table: the name it was screened under (M2)', async () => {

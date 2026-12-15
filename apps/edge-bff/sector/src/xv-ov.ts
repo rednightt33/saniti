@@ -194,7 +194,11 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
     tm.goTo({ x0: Math.min(...gs.map((g: XGroup) => g.x)), x1: Math.max(...gs.map((g: XGroup) => g.x + g.w)), y0: Math.min(...gs.map((g: XGroup) => g.y)), y1: Math.max(...gs.map((g: XGroup) => g.y + g.h)) }) };
   return () => {
     const ihR = M.ret(D.IH, D.E, D.P(st.h === '1D' ? '1D' : st.h)), key = H[st.h];
-    x.el.rail.innerHTML = seg('h', 'Colour', [['1D', '1D'], ['1W', '5D'], ['1M', '1M'], ['3M', '3M']], st.h) + seg('size', 'Tile size', [['w', 'Weight'], ['val', 'Value traded']], st.size);
+    // EXEC-MCAP M5-3 (SW4): "Value traded" sizes the tiles by the stock's own 20-session average traded value, not the
+    // weight (market cap); a publication without it (older files) offers the choice disabled, with its reason
+    const hasTv = D.members(st.sec).some(r => fin(r.tv) && (r.tv as number) > 0), sizeOn = hasTv ? st.size : 'w';
+    const sz = (r: M.Row): N => (sizeOn === 'val' ? r.tv : r.w);
+    x.el.rail.innerHTML = seg('h', 'Colour', [['1D', '1D'], ['1W', '5D'], ['1M', '1M'], ['3M', '3M']], st.h) + seg('size', 'Tile size', [['w', 'Weight'], ['val', 'Value traded', hasTv ? '' : W.mk.noTv, !hasTv]], sizeOn);
     x.win.setTitle(W.mk.title(D.short(st.sec)), `The sector's stocks grouped by industry · ${M.dateIn(D.dates[D.E], D.ref)}`);
     const ms = D.members(st.sec).filter(r => fin(r.w) && (r.w as number) > 0), tot = ms.reduce((s, r) => s + (r.w as number), 0);
     const share = (r: M.Row) => (tot ? ((r.w as number) / tot) * 100 : null);
@@ -219,26 +223,26 @@ export const mkWin: XDef = { mode: 'chart', open(x) {
         x.draw(); zoomTo(st.inds) } });
     // the map: industries, then their stocks by weight (the layout keeps its shape when the map is resized, so a zoom stays on its industry)
     const box = x.el.cv, Wd = box.clientWidth, Hh = box.clientHeight;
-    const lk = `${st.sec}|${st.size}`;
+    const lk = `${st.sec}|${sizeOn}`;
     if (st.lkey !== lk && Wd && Hh) {
-      const ar = Wd / Hh, g = new Map<string, M.Row[]>(); ms.forEach(r => { const k = r.ind || W.mk.unclassified, a = g.get(k) || []; a.push(r); g.set(k, a) });
-      const groups = M.squarify([...g.entries()].map(([n, s]) => ({ v: s.reduce((p, r) => p + (r.w as number), 0), o: { n, s } })).sort((a, b) => b.v - a.v), 0, 0, ar, 1);
+      const ar = Wd / Hh, g = new Map<string, M.Row[]>(); ms.filter(r => fin(sz(r)) && (sz(r) as number) > 0).forEach(r => { const k = r.ind || W.mk.unclassified, a = g.get(k) || []; a.push(r); g.set(k, a) });
+      const groups = M.squarify([...g.entries()].map(([n, s]) => ({ v: s.reduce((p, r) => p + (sz(r) as number), 0), o: { n, s } })).sort((a, b) => b.v - a.v), 0, 0, ar, 1);
       const tiles: { r: M.Row; x: number; y: number; w: number; h: number; g: string }[] = [], gs: XGroup[] = [];
       // a group's band holds its name on the lines it needs, up to three where the group has room (check 2 MX2-9)
       groups.forEach(b => { const px = (b.w / ar) * Wd - 12, room = Math.max(1, Math.min(3, Math.floor((b.h * Hh * 0.45) / 14))), need = wrapText(b.o.n, px, room).length;
         const top = Math.min((need * 13 + 6) / Hh, b.h * 0.45); gs.push({ n: b.o.n, x: b.x, y: b.y, w: b.w, h: b.h, top });
-        M.squarify(b.o.s.map(r => ({ v: r.w as number, o: r })).sort((p, q) => q.v - p.v), b.x, b.y + top, b.w, b.h - top).forEach(t => tiles.push({ r: t.o, x: t.x, y: t.y, w: t.w, h: t.h, g: b.o.n })) });
+        M.squarify(b.o.s.map(r => ({ v: sz(r) as number, o: r })).sort((p, q) => q.v - p.v), b.x, b.y + top, b.w, b.h - top).forEach(t => tiles.push({ r: t.o, x: t.x, y: t.y, w: t.w, h: t.h, g: b.o.n })) });
       st.lay = { ar, groups: gs, tiles }; st.lkey = lk;
     }
     const f = fileOf(x.stocks(st.sec)), bk = f ? M.basket(f, D.dates, Math.max(0, D.E - D.P(st.h)), D.E, t => D.members(st.sec).find(r => r.t === t)?.w ?? null) : null;
     const vals = ms.map(r => M.minus(r[key] as N, ihR)).filter(fin), cap = Math.max(0, ...vals.map(Math.abs)) || 1;
-    x.el.cht.textContent = 'Market map'; x.el.chs.textContent = `size = ${st.size === 'w' ? 'weight' : 'value traded'} (${D.weightLabel}) · colour = ${hn()} − ${D.market}`;
+    x.el.cht.textContent = 'Market map'; x.el.chs.textContent = `size = ${sizeOn === 'w' ? `weight (${D.weightLabel})` : 'value traded (20-day average)'} · colour = ${hn()} − ${D.market}`;
     legend(x, [{ id: 'u', t: `ahead of ${D.market}`, c: 'var(--up)', nt: true }, { id: 'd', t: `behind ${D.market}`, c: 'var(--down)', nt: true }]);
     if (st.lay) tm = treemap(x, box, { id: 'xv-mk', key: lk, ar: st.lay.ar,
       groups: () => st.lay.groups.map((g: XGroup) => ({ ...g, on: st.inds.includes(g.n), dim: !!st.inds.length && !st.inds.includes(g.n) })),
       tiles: () => st.lay.tiles.map((t: any): XTile => { const v = M.minus(t.r[key] as N, ihR), hs = heat(v, cap, 0, 1), bg = /background:([^;]+)/.exec(hs)?.[1] || 'var(--sx-flat)', fg = /color:([^;]+)/.exec(hs)?.[1] || 'var(--text)';
         return { n: t.r.t, x: t.x, y: t.y, w: t.w, h: t.h, bg, fg, label: t.r.t, sub: fin(v) ? M.pp(v, 1) : '—', group: t.g, dim: !!st.inds.length && !st.inds.includes(t.g), sel: t.r.t === st.pick,
-          tip: `<b>${esc(t.r.t)}</b> ${esc(t.r.n || '')}<br>${esc(t.g)}<br>${hn()} ${esc(M.pct(t.r[key] as N, 1))} · vs ${esc(D.market)} ${esc(M.pp(v, 1))}<br>${esc(W.cap(D.weightLabel))} ${esc(M.weightText(D.weightBasis, t.r.w))}` } }),
+          tip: `<b>${esc(t.r.t)}</b> ${esc(t.r.n || '')}<br>${esc(t.g)}<br>${hn()} ${esc(M.pct(t.r[key] as N, 1))} · vs ${esc(D.market)} ${esc(M.pp(v, 1))}<br>${esc(W.cap(D.weightLabel))} ${esc(M.weightText(D.weightBasis, t.r.w))}${sizeOn === 'val' ? `<br>Value traded ${esc(M.weightText('adv20_value', t.r.tv))}` : ''}` } }),
       click: (t, g, e) => { if (t && !(g)) { st.pick = st.pick === t.n ? null : t.n; x.draw() } else if (g) { if (e.ctrlKey || e.metaKey) { const i = st.inds.indexOf(g.n); i >= 0 ? st.inds.splice(i, 1) : st.inds.push(g.n) } else st.inds = st.inds.length === 1 && st.inds[0] === g.n ? [] : [g.n]; x.draw(); zoomTo(st.inds) } },
       view: z => { st.inView = z; x.draw() } });
     // the stocks in the map's view

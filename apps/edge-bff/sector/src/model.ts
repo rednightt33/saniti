@@ -431,6 +431,8 @@ export const sortValid = (v: unknown): v is SortKey[] => Array.isArray(v) && v.l
 export interface Row {
   i: number; t: string; n: string; sec: string; ind: string | null;
   close: N; vol: N; r1d: N; r5d: N; r1m: N; r3m: N; w: N;
+  /** EXEC-MCAP M5-3: 20-session average traded value (the Market map's "Value traded" size); null in older files */
+  tv: N;
   e50: 0 | 1 | null; e200: 0 | 1 | null; d50: N; d200: N; days50: N; days200: N; since50: string | null; since200: string | null;
 }
 export const SHORT: Record<string, string> = {
@@ -482,7 +484,7 @@ export function makeData(meta: Meta, series: Series, day: Day): Data {
     if (t == null) continue;                    // a position another publication's meta does not hold: no row
     rows.push({ i, t, n: companyName(meta.stocks.name[i]), sec: meta.stocks.sector[i], ind: meta.stocks.industry?.[i] ?? null,
                 close: s.close?.[k] ?? null, vol: s.volume?.[k] ?? null, r1d: s.r1d?.[k] ?? null, r5d: s.r5d?.[k] ?? null,
-                r1m: s.r1m?.[k] ?? null, r3m: s.r3m?.[k] ?? null, w: s.weight?.[k] ?? null,
+                r1m: s.r1m?.[k] ?? null, r3m: s.r3m?.[k] ?? null, w: s.weight?.[k] ?? null, tv: s.value_20d?.[k] ?? null,
                 e50: s.above_ema50?.[k] ?? null, e200: s.above_ema200?.[k] ?? null, d50: s.d_ema50?.[k] ?? null, d200: s.d_ema200?.[k] ?? null,
                 days50: s.days50?.[k] ?? null, days200: s.days200?.[k] ?? null, since50: s.since50?.[k] ?? null, since200: s.since200?.[k] ?? null });
   }

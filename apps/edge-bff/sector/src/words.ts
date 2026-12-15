@@ -153,6 +153,8 @@ export const W = {
     empty: (s: string) => `No stock of ${s} has a weight and a 5D return on this date.`,
     gTip: (n: number, w: string, v: string, m: string) => `${plural(n, 'stock')} · ${w} · 5D vs ${m} (weighted) ${v}`,
     unclassified: 'Unclassified',
+    // EXEC-MCAP M5-3: the reason a disabled "Value traded" choice shows (a publication before the traded value was in it)
+    noTv: 'Value traded is not in this publication yet: the next publisher run adds it',
     dTitle: (s: string) => `${s} · industries`, dSub: (n: number) => `${plural(n, 'stock')} · 5D, weighted`,
     read: (w: string, m: string) => `Tile size = ${w}; colour = 5D return − ${m}. Weight share = the industry's part of the sector's weight; its 5D return is weighted the same way.`,
     ex: (n: string, sh: number | null, r5: number | null, x: number | null, top: string, tr: number | null, m: string) => `${n} takes ${sh == null ? '—' : sh.toFixed(1) + '%'} of the sector's weight; it moved ${pct(r5, 1)} in 5D (${pp(x)} vs ${m}), led by ${top} at ${pct(tr, 1)}`,

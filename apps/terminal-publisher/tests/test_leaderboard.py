@@ -147,7 +147,7 @@ class LbConn(FakeConn):
             LB.WINDOW_SQL: lambda: self._window(params),
             LB.DAY_SQL: lambda: [('BBCA', 5325.0, 2.4, 6.9, -10.5), ('TLKM', 2050.0, 3.5, 4.6, -10.1),
                                  ('ZERO', 100.0, 0.0, 0.0, 0.0)],
-            LB.SIZE_SQL: lambda: [('BBCA', 1.9e12, 'adv20_value'), ('TLKM', 7.0e11, 'adv20_value')],
+            LB.SIZE_SQL: lambda: [('BBCA', 1.9e12), ('TLKM', 7.0e11)],
             LB.NONREG_SQL: lambda: [r for r in self.f05 if r[0] in params[0] and r[4] != 'Regular'],
             LB.CLOSES_SQL: lambda: [(t, d, self.closes[(t, d)]) for t, d in zip(*params) if (t, d) in self.closes],
             pub.BASIS_SINCE_SQL: lambda: [],
@@ -575,3 +575,13 @@ def test_before_its_sources_exist_there_is_no_leaderboard_and_nothing_else_chang
     conn.size_ok = False
     p, _, bucket = publish(conn)
     assert not bucket.get_json('state.json')['leaderboard'] and p.leaderboard_failed is None
+
+
+def test_the_liquidity_gate_reads_traded_value_never_the_overview_size():
+    # EXEC-MCAP M5-1 (MC11 "2A"): the Leaderboard's gate and card B5 need traded value; overview_stock_size is the
+    # Overview's tile size, which turns to market cap (M5-2). No SQL of this module may read the size function.
+    import re
+    sql = [v for k, v in vars(LB).items() if k.endswith('_SQL') and isinstance(v, str)]
+    assert 'stock_traded_value_20d' in LB.SIZE_SQL and 'value_20d' in LB.SIZE_SQL
+    assert not [s for s in sql if re.search(r'overview_stock_size', s)], 'a Leaderboard query reads overview_stock_size'
+    assert 'stock_traded_value_20d' in LB.PROBE_SQL and 'stock_traded_value_20d' in LB.STAMP_SQL

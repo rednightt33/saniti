@@ -1,6 +1,6 @@
 # Rumus Market Overview (dev)
 
-<!-- explained-for: overview.py=28cfa7546645534fc8d6b9bba399d5ac, model.ts=0a9652f146aaa0e5569ce466c0b8b5e6, overview_stock_size=f451fc552b78a6174bc47b4e2a217293 -->
+<!-- explained-for: overview.py=28cfa7546645534fc8d6b9bba399d5ac, model.ts=0a9652f146aaa0e5569ce466c0b8b5e6, overview_stock_size=c92044bc9b3f37ce497a4fa30212a332 -->
 
 Dokumen ini menjelaskan **setiap angka di halaman Market Overview** (tab "Overview" di EDGE) dengan bahasa sederhana
 dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka
@@ -130,16 +130,21 @@ ETF dan kode indeks tidak dihitung.
 ### Ukuran kotak
 
 - Sumber satu-satunya: fungsi `overview_stock_size(tanggal)`. File menyimpan nama dasarnya (`size_basis`) dan halaman
-  menuliskannya ("size: 20-day average value traded").
-- Sekarang (`adv20_value`):
-  - ukuran = jumlah (penutupan × volume) selama **20 sesi pasar terakhir**, dibagi 20;
-  - sesi pasar = tanggal IHSG di tabel harga; hari tanpa transaksi dihitung 0, jadi saham yang lama disuspensi
-    kotaknya kecil;
-  - saham tanpa transaksi sama sekali dalam 20 sesi tidak punya ukuran dan tidak digambar.
-- Contoh 13 Nov (sesi 19 Okt–13 Nov): BBCA **Rp 1.685,2 M per hari**, BMRI Rp 824,8 M per hari.
-- **Nanti, saat data saham beredar ada** (keputusan user 2026-11-15): satu migrasi baru mengganti fungsi menjadi
-  penutupan × saham beredar dengan `size_basis = 'market_cap'`. Halaman otomatis menulis "size: market cap" tanpa
-  perubahan kode halaman.
+  menuliskannya ("size: market cap").
+- Sejak EXEC-MCAP M5-2 (keputusan user 2026-11-15 "bisa di re-direct nanti", MC2 "2A" 2026-12-14; migrasi
+  `20261214_004`, diterapkan di dev 15 Des 2026, berlaku dari run publisher 15 Des 07:30 WIB): `market_cap`, dibaca dari fungsi `stock_market_cap(tanggal)` (satu sumber
+  market cap per tanggal, juga untuk bobot Sector Analysis di M5-3).
+  - ukuran = market cap saham (Rp) dari baris harga final terbaru pada atau sebelum tanggal itu yang punya market cap,
+    paling jauh 20 sesi pasar ke belakang (`Price_Stock_Indonesia_IDX.market_cap`: harian dari TradingView, atau untuk
+    riwayat harga TradingView × jumlah saham kuartal/tahun);
+  - saham yang hari itu tidak bertransaksi tetap punya ukuran (market cap baris terakhirnya);
+  - saham tanpa market cap (TradingView tidak punya jumlah sahamnya) tidak punya ukuran dan tidak digambar.
+- Contoh 14 Des 2026: BBCA **Rp 715,00 T** (5.800 × 123,28 miliar saham), BBRI Rp 439,06 T, AMMN Rp 268,32 T, TLKM
+  Rp 212,98 T; 820 saham punya ukuran. 25 saham yang bertransaksi tidak punya market cap di TradingView (AEGS, BAIK, BATR
+  dan 22 lainnya; nilai transaksinya bersama Rp 30 M per hari) dan tidak digambar.
+- Sebelumnya (`adv20_value`, sampai M5-2): rata-rata nilai transaksi 20 sesi; sekarang ukuran likuiditas itu ada di
+  fungsi `stock_traded_value_20d` (dipakai Leaderboard, bukan Overview).
+- Agregat sektor (warna "Performance" kelompok) ditimbang dengan ukuran ini, jadi ikut market cap.
 
 ### Warna "Performance"
 
@@ -419,6 +424,6 @@ Ditulis oleh `scripts/overview_formulas_doc.py --write` dari kode di repo; janga
 |---|---|---|
 | `overview.py` | `apps/terminal-publisher/overview.py` (= `CODE` publisher) | `28cfa7546645534fc8d6b9bba399d5ac` |
 | `model.ts` | `apps/edge-bff/overview/src/model.ts` | `0a9652f146aaa0e5569ce466c0b8b5e6` |
-| `overview_stock_size` | isi fungsi di `database/migrations/20261115_020_overview_stock_size.sql` | `f451fc552b78a6174bc47b4e2a217293` |
+| `overview_stock_size` | isi fungsi di `database/migrations/20261214_004_overview_size_market_cap.sql` | `c92044bc9b3f37ce497a4fa30212a332` |
 
 <!-- overview-live:end -->

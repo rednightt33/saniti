@@ -3,11 +3,13 @@
    search, columns, sort, pagination, selection and bulk bar, empty states. Changed (report 9.2): real values with cell
    tooltips (evaluation date, event date, bars ago, NA reason, cell remark); a row's remarks (P4) as one badge on the
    ticker's top-right corner, the Sector column only when chosen in "Add column" (EXEC-SCREENER-QUICK-UI, user
-   2026-11-25; the Remark column before it); Mkt cap (no data) is not a column since v21: it is listed with its reason under "Not available yet"; the default tie-break is ADV20; pagination
+   2026-11-25; the Remark column before it); Market cap (EXEC-MCAP M5-4) a column of "Add column" too, after Avg value,
+   from the row's market_cap (offered while the catalog offers the cap entry); the default tie-break is market cap, then
+   ADV20 (the prototype's, as the core's screen.ts); pagination
    returns to page 1 only when the row set or its order changes; rows are keyboard-reachable; aria-sort on sortable
    headers; the watchlist is the server's (P12 a). Sort, page, search, near toggle and CSV never call the server. */
 import type { Cell } from './core/contract.ts';
-import { esc, fmtValue, nf, sectorTag, slug } from './format.ts';
+import { compact, esc, fmtValue, nf, sectorTag, slug } from './format.ts';
 import { cls, pct, price } from '../../shared/fmt.ts';
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, DEFAULT_SORT, entryOf, evalDate, freshUniverse, S, ui, type Row, type SortKey, type TableSort } from './state.ts';
@@ -51,6 +53,7 @@ function rowVal(r: Row, key: string): number | string | null {
     case 'last': return r.last;
     case 'd1': return r.chg_1d_pct;
     case 'adv': return r.adv20_idr;
+    case 'cap': return r.market_cap;
   }
   const id = key.slice(2);
   if (id.startsWith('x:')) return extraSortKey(r.ticker, id.slice(2));    // an extra column (extra-columns.ts)
@@ -58,8 +61,9 @@ function rowVal(r: Row, key: string): number | string | null {
   return cellKey(cellOf(r, id), c ? kindOfCard(c) : undefined);
 }
 /** the shown rows in the table's sort (EXEC-UI-CONSISTENCY 1A: one key or more, in order, shared/table-sort.ts; none =
-    DEFAULT_SORT): matches always above near rows; a missing value last in both directions; ties by ADV20 descending,
-    then ticker (report 6.9; the prototype's market-cap tie-break has no data). The order of the keys and the clicks are
+    DEFAULT_SORT): matches always above near rows; a missing value last in both directions; ties by market cap
+    descending, then ADV20 descending, then ticker (report 6.9, the prototype's tie-break; EXEC-MCAP M5-4: the core's
+    screen.ts orders the result rows the same way; without market caps ADV20 alone). The order of the keys and the clicks are
     the shared rule's; only how a row's value is read (and a missing one placed) is the table's own. */
 export function sortRows(list: Row[], sort: TableSort): Row[] {
   const keys = sort.length ? sort : DEFAULT_SORT;
@@ -70,11 +74,12 @@ export function sortRows(list: Row[], sort: TableSort): Row[] {
     if (x === y) return 0;
     if (x == null) return 1; if (y == null) return -1;
     return (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * dir;
-  }, (a, b) => ((b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity)) || a.ticker.localeCompare(b.ticker));
+  // EXEC-MCAP M5-4: ties by market cap, then ADV20, then ticker (both missing: NaN, falsy, the next key decides)
+  }, (a, b) => ((b.market_cap ?? -Infinity) - (a.market_cap ?? -Infinity)) || ((b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity)) || a.ticker.localeCompare(b.ticker));
 }
 /** a column's name in the "Ranked by" line */
 function sortLabel(k: string): string {
-  const fixed: Record<string, string> = { match:'Met', sym:'Symbol', last:'Last', d1:'1D', adv:'Avg value' };
+  const fixed: Record<string, string> = { match:'Met', sym:'Symbol', last:'Last', d1:'1D', adv:'Avg value', cap:'Mkt cap' };
   if (fixed[k]) return fixed[k];
   if (k.startsWith('c:x:')) { const d = availableColumns().find(x => x.id === k.slice(4)); return d ? d.short || d.label : 'Column' }
   const c = screenedCards().find(x => x.id === k.slice(2));
@@ -177,7 +182,7 @@ export function renderResults() {
   const metaL = !R ? `<strong>…</strong><small class="muted">${ctx.runError ? '' : T.loadingResults}</small>${busy}`
     : `<strong>${screen ? `${nf(m.length)} match${m.length === 1 ? '' : 'es'}` : `${nf(R.eligible)} instruments`}</strong><small class="muted">${screen ? `meet ${logicTxt} of ${conds.length} condition${conds.length > 1 ? 's' : ''} · ${nf(R.eligible)} in universe` : 'in the universe · pick a preset to screen them'}${S.q ? ` · filtered by “${esc(S.q)}”` : ''}</small>
       ${screen ? `<span class="stats"><span>Near misses <b>${nf(near.length)}</b></span></span>` : ''}${out}${warns}${busy}${rows.length ? sortLine() : ''}`;
-  const nx = chosenColumns().length, showSector = shownLocal().includes('local:sector');
+  const nx = chosenColumns().length, showSector = shownLocal().includes('local:sector'), showCap = shownLocal().includes('local:cap');
   const colBtn = `<button type="button" class="btn sm colbtn" data-act="cols" aria-haspopup="dialog" aria-controls="colPop" aria-expanded="${!$('colPop').hidden}"><span class="colbtn-ic" aria-hidden="true">${ico(IC.cols, 's')}<i>+</i></span>Add column${nx ? ` <span class="count">${nx}</span>` : ''}</button>`;
   const nmInfo = `<button type="button" class="nm-info" aria-label="What are near misses?" aria-describedby="nmTip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${IC.info}</svg></button>`;
   const metaR = `${colBtn}${screen ? `<label><span class="sw"><input type="checkbox" id="nearT" ${S.nearMiss ? 'checked' : ''}><span></span></span>Near misses</label>${nmInfo}` : ''}${S.preview ? '' : `<button class="btn sm" data-act="pvopen">${ico(IC.eye, 's')}Show preview</button>`}`;
@@ -190,7 +195,7 @@ export function renderResults() {
   if (ctx.preparing && (!R || !rows.length)) body = `<div class="empty prep">${spin(T.preparing)}<span class="prep-note">${T.preparingNote}</span></div>`;
   else if (ctx.runError && (!R || !rows.length)) body = `<div class="empty" role="alert"><strong>The screen could not run</strong>${esc(ctx.runError)}<div class="acts"><button class="btn sm" data-act="retry">${ico(IC.reset, 's')}${T.retry}</button></div></div>`;
   else if (!R) body = `<div class="empty">${spin(T.loadingResults)}</div>`;
-  else if (rows.length) body = `${resNote ? `<div class="res-body">${resNote}` : ''}<div class="tbl-wrap"><table class="res"><thead><tr><th class="l" style="width:34px"><span><input type="checkbox" id="selAll" ${allSel ? 'checked' : ''} aria-label="Select visible rows"></span></th><th class="l" style="width:54px"><span>Watch</span></th>${th('sym', 'Symbol', 'l')}<th class="l"><span>Company</span></th>${showSector ? '<th class="l"><span>Sector</span></th>' : ''}${th('last', 'Last')}${th('d1', '1D')}${th('adv', 'Avg value', '', 'Average daily traded value over 20 sessions, in billions of rupiah (Rp B)')}${conds.length ? th('match', 'Met', '', 'Conditions met') : ''}${conds.map(c => {
+  else if (rows.length) body = `${resNote ? `<div class="res-body">${resNote}` : ''}<div class="tbl-wrap"><table class="res"><thead><tr><th class="l" style="width:34px"><span><input type="checkbox" id="selAll" ${allSel ? 'checked' : ''} aria-label="Select visible rows"></span></th><th class="l" style="width:54px"><span>Watch</span></th>${th('sym', 'Symbol', 'l')}<th class="l"><span>Company</span></th>${showSector ? '<th class="l"><span>Sector</span></th>' : ''}${th('last', 'Last')}${th('d1', '1D')}${th('adv', 'Avg value', '', 'Average daily traded value over 20 sessions, in billions of rupiah (Rp B)')}${showCap ? th('cap', 'Mkt cap', '', 'Market cap at the evaluation date: close × shares outstanding (T = trillion, B = billion rupiah)') : ''}${conds.length ? th('match', 'Met', '', 'Conditions met') : ''}${conds.map(c => {
       const e = entryOf(c), pv = shortPv(e, c), cus = e && isCustom(e, c) ? 'cus' : '';
       // a card with parameters (not a My metric, whose parameters are its own) gets the editor chip, only when the page
       // has this same condition (pageCardOf: same id, entry and form; a preset reuses ids, QA M1)
@@ -206,7 +211,7 @@ export function renderResults() {
       <tbody>${pr.map(r => {
         const w = ctx.watch?.has(r.ticker) ?? false, nearRow = r.status === 'near';
         return `<tr data-tk="${esc(r.ticker)}" tabindex="0" class="${nearRow ? 'near' : ''} ${S.pick === r.ticker && S.preview ? 'on' : ''}${r.stale ? ' stale' : ''}" aria-selected="${S.pick === r.ticker && S.preview}"><td class="l"><input type="checkbox" data-sel="${esc(r.ticker)}" ${S.sel.has(r.ticker) ? 'checked' : ''} aria-label="Select ${esc(r.ticker)}"></td><td class="l"><button class="watch-dot ${w ? 'on' : ''}" data-watch="${esc(r.ticker)}" ${watchOk ? `title="${w ? `In Watchlist — ${tap('click', 'tap')} to remove` : 'Add to Watchlist'}"` : watchNo} aria-label="${w ? 'Remove ' + esc(r.ticker) + ' from' : 'Add ' + esc(r.ticker) + ' to'} Watchlist" aria-pressed="${w}">${ico(w ? IC.check : IC.plus, 's')}</button></td>
-          ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>
+          ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>${showCap ? `<td title="${r.market_cap == null ? 'No market cap for this stock' : `Market cap Rp ${nf(r.market_cap / 1e12, 2)} trillion`}">${compact(r.market_cap)}</td>` : ''}
           ${conds.length ? `<td><span class="dots">${conds.map(c => `<i class="${cellOf(r, c.id)?.status === 'pass' ? 'y' : ''}" style="--c:${colorOf(c)}"></i>`).join('')}</span> <b style="margin-left:4px">${r.met}/${conds.length}</b></td>` : ''}${conds.map(c => cellHtml(r, c)).join('')}${xdefs.map(d => extraTd(r, d)).join('')}</tr>`;
       }).join('')}</tbody></table></div>${resNote ? '</div>' : ''}
     <div class="tbl-foot"><span>Showing ${nf((S.page - 1) * S.perPage + 1)}–${nf(Math.min(S.page * S.perPage, rows.length))} of ${nf(rows.length)}</span><div class="acts"><label style="display:flex;align-items:center;gap:6px">Rows per page<select class="sel" id="perPage">${[10, 25, 50, 100].map(n => `<option value="${n}" ${n === S.perPage ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="iconbtn sm" data-pg="-1" ${S.page === 1 ? 'disabled' : ''} title="Previous page" aria-label="Previous page">${ico(IC.left, 's')}</button><span>${S.page} / ${pages}</span><button class="iconbtn sm" data-pg="1" ${S.page === pages ? 'disabled' : ''} title="Next page" aria-label="Next page">${ico(IC.right, 's')}</button></div></div>`;

@@ -29,7 +29,8 @@ describe('the files in the contract\'s shapes (CONTRACT section 3; made-up fixtu
     expect(series.dates.length).toBe(300);
     expect(Object.keys(series.breadth.IHSG).sort()).toEqual(['a200', 'a50', 'adv', 'dec', 'members', 'n200', 'n50', 'unch']);
     expect(Object.keys(series.industry[meta.industries[0].name]).sort()).toEqual(['level', 'members']);
-    expect(Object.keys(day.stocks).sort()).toEqual(['above_ema200', 'above_ema50', 'close', 'd_ema200', 'd_ema50', 'days200', 'days50', 'i', 'r1d', 'r1m', 'r3m', 'r5d', 'since200', 'since50', 'volume', 'weight']);
+    // EXEC-MCAP M5-3: value_20d, each stock's 20-day average traded value (the Market map's "Value traded" size)
+    expect(Object.keys(day.stocks).sort()).toEqual(['above_ema200', 'above_ema50', 'close', 'd_ema200', 'd_ema50', 'days200', 'days50', 'i', 'r1d', 'r1m', 'r3m', 'r5d', 'since200', 'since50', 'value_20d', 'volume', 'weight']);
     const st = F.files['sector-stocks-idxfinance'];
     // CONTRACT 3.4 amended (EXEC-SECTOR-WINDOWS SW1 A): each member's weight share per date, its raw weight and the basis
     expect(Object.keys(st).sort()).toEqual(['close', 'dates', 'raw_weight', 'schema', 'sector', 'ticker', 'weight', 'weight_basis', 'weight_fn', 'weight_label']);

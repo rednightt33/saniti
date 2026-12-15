@@ -9113,7 +9113,50 @@ in its staleness check.
 - **Status:** fixed, on the branch, not deployed, tested by its author only.
 - **Lesson for new data:** a cache key is derived once and passed to both the read and the write.
 
-### M714 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the beta since 2026-12-15 (`fb031b65`), tested by its author only; numbered M713 until the merge of `main` `6dad060f` on 2026-12-14; numbered M710 until the merge of `main` `42c6034c` on 2026-12-14)
+### M716 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; OPEN, a process gap; asked, EXEC.md register MC17; numbered M715 until the merge of `main` `973d7efd` on 2026-12-15)
+
+- **Symptom:** `npm run tripwire` (apps/edge-bff/screener) failed after EXEC-MCAP M5-4 on the merged tree: "engine_version
+  fbc5c4564a3b5393 differs from origin/main's dd73122655a9c69e ... record the release again with --record-release",
+  although no Backtest formula, core file or worker file differs from `main` (`git diff origin/main --
+  apps/edge-bff/backtest/src/core apps/backtest-worker` empty).
+- **Root cause (verified in the code):** `apps/backtest-worker/src/version.ts` `SOURCES` hashes the Screener core
+  (`apps/edge-bff/screener/src/core`, EXEC-BACKTEST-REVAMP P1: the Backtest computes kind `test` conditions with it) into
+  `engine_version`; `scripts/screener/check_backtest_untouched.mjs` expects the base's `engine_version` unless a release,
+  core or worker record approves the tree, and none of the three covers the Screener core. So every Screener core change
+  trips it; the commits `d4a5b3b6` and `fb031b65` re-recorded `backtest_release_record.json` (an indicator release of
+  I63-I67) on their merges to pass it, which ties a Screener change to an indicator decision it is not.
+- **General class:** a content hash with a source list (`SOURCES`) and an approval check with its own list of recordable
+  trees; a source added to the first and not the second leaves no honest way to approve a change of it.
+- **Not a numbers problem here:** the Backtest look-ahead gate and the backtest-worker suite were green on the branch with
+  M5-4 (CI `09c7d362`); the tripwire is a local check (no workflow runs it).
+- **Proposed fix (asked, MC17):** a fourth record, `--record-screener` (`scripts/screener/backtest_screener_baseline.json`:
+  the Screener core's tree hash, the EXEC section and the user's words), derived from `version.ts` `SOURCES` so a later
+  source cannot be missed again; or a decision that a Screener core change needs no tripwire approval (the look-ahead
+  gate covers its Backtest effect).
+- **Status:** OPEN. The EXEC-MCAP push of `main` did not touch the record; after it the tripwire compares with the new
+  `main` and passes.
+- **Lesson:** a check derived from a list (here the tripwire's recordable trees) is derived from the same list as what it
+  guards (`SOURCES`), never kept apart.
+
+### M715 — CI red on main 42c6034c: a document pointer and the Leaderboard formulas document did not follow the sort change (found 2026-12-14; fixed in `f0b3eb0a` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the run of `42c6034c` (the beta since 2026-12-14): "Backtest look-ahead gate" red on
+  `apps/screener-worker/tests/onboarding_pointers.test.ts` ("`resNote` is not on the first cited line of
+  apps/edge-bff/screener/src/results.ts:192 (it is on line 188)"); "Generated files are current" red on
+  `scripts/tests/test_leaderboard_formulas_doc.py` (LEADERBOARD_FORMULAS_DRIFT).
+- **Root cause (VERIFIED):** `f042f750` (M707) made `screener/src/results.ts` four lines shorter above the pointer of
+  SCREENER_ONBOARDING.md:675, and changed `leaderboard/src/model.ts`, whose fingerprint LEADERBOARD_FORMULAS.md records
+  (AGENTS.md "Leaderboard formulas": the document is rewritten in the same commit). The author ran each page's tests,
+  not these two repository-wide checks.
+- **Class:** a code change that moves a line a document points to, or changes a file a formulas document fingerprints,
+  without its document.
+- **Solution:** the pointer reads `results.ts:188`; `scripts/leaderboard_formulas_doc.py --write`, the explained-for line
+  set, and a paragraph on the table order (rank sum) in LEADERBOARD_FORMULAS.md section 5.
+- **Checks:** `onboarding_pointers.test.ts` 2/2 and `test_leaderboard_formulas_doc.py` 6/6 locally.
+- **Status:** fixed in `f0b3eb0a` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M715`.
+- **Lesson for new data:** none. For the agent: after a change to a page's source, run
+  `scripts/tests/test_*_formulas_doc.py` and `apps/screener-worker/tests/onboarding_pointers.test.ts` before the push.
+### M714 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the branch, not deployed, tested by its author only; numbered M713 until the merge of `main` `6dad060f` on 2026-12-14; numbered M710 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** run 49346516253, job 151855752088: `tests/core/registry-check.test.mjs` "is current: build-screener-registry.mjs
   --check finds no diff" and "is current when every clock ... jumps at random" both "Test timed out in 1500000ms" (the
@@ -9291,7 +9334,7 @@ in its staleness check.
   window (`look_check11.mjs`: the rows move when Broker is added), Corporate Actions C1-C4 (the rows move), Leaderboard
   S1/U4/W3, Broker P&L T1/U2/LU4/IV2/UC1, Sector RB-2. The Radar's browser steps could not run here (their saved data is
   outside Git); Screener, Watchlist and Backtest have no browser sort step.
-- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`); tested by its author only; RECHECK row `errors/M707`.
+- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`, edge-bff `ed16da7e`); tested by its author only; RECHECK row `errors/M707`.
 - **Lesson for new data:** none.
 
 ### M706 — Multi-chart Terminal: the "Main" badge's white letters glowed (found 2026-12-14 by the user; fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`); tested by its author only)
@@ -9303,7 +9346,7 @@ in its staleness check.
 - **Class:** an inverted mark (light text on a dark box) inside text that carries a halo for the light background.
 - **Solution:** the badge sets `text-shadow:none` (the legend's switch already did).
 - **Checks:** `multichart_check.mjs` (the badge's text shadow is none).
-- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`); tested by its author only; RECHECK row `errors/M706`.
+- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`, edge-bff `ed16da7e`); tested by its author only; RECHECK row `errors/M706`.
 - **Lesson for new data:** none.
 
 ### M705 — Multi-chart Terminal: four Session lines switches, two of them on the toolbar (found 2026-12-14 by the user; fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`); tested by its author only)
@@ -9321,10 +9364,10 @@ in its staleness check.
 - **Checks:** `multichart_check.mjs` (none on the toolbar; chart 1 and 2 after the date; chart 2's switches chart 2 only;
   it stays within 0.5 px while the figures change; none on 4H; one chart: in its legend), `look_check11.mjs` (15M: after
   the date, knob centred, none on D, none on the toolbar), `tests/data/legend_session_switch.test.ts`.
-- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`); tested by its author only; RECHECK row `errors/M705`.
+- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`, edge-bff `ed16da7e`); tested by its author only; RECHECK row `errors/M705`.
 - **Lesson for new data:** none.
 
-### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, on the beta since 2026-12-14 (`6dad060f`), tested by its author only)
+### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, on the beta since 2026-12-14 (`6dad060f`, edge-bff `a1f45c61`; also in `42c6034c`), tested by its author only)
 
 - **Symptom:** the scatters of EXEC-SMOOTH-SCATTER (Sector Analysis cards and windows, Leaderboard f4/p5/b3, Broker P&L
   Depth vs size) glided smoothly on a fast machine but dropped frames on a slower one. Measured with the browser's CPU
@@ -9367,7 +9410,7 @@ in its staleness check.
   `42363508`: the svg is kept only where the picture is a canvas (`onCanvas`, `shared/smooth-scatter.ts`).
 - **Not changed:** the Terminal's Foreign × Domestic map still draws its small svg each frame (3-4 points; its cost is
   negligible).
-- **Status:** fixed (`6d084d4f`, `42363508`), on the beta since 2026-12-14 (`6dad060f`); tested by its author only; RECHECK row `M704`.
+- **Status:** fixed in `6d084d4f` and `42363508`, on the beta since 2026-12-14 (`6dad060f`, edge-bff `a1f45c61`, read from Railway on 2026-12-14; the beta's `42c6034c` holds them too); tested by its author only; RECHECK row `M704`.
 - **Lesson for new data:** none (a rule of the pages: PAGE_PERFORMANCE.md rule 3 covers a glide or a drag as a view change).
 
 ### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)
@@ -9817,7 +9860,7 @@ in its staleness check.
   (ml-full rebuilt from ml.full), `layouts.test.ts`; `tests/test_storage_registry.py`.
 - **Status:** on the beta since 2026-12-14 (`bae39177`, edge-bff `6ed0a8c9`).
 
-### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`), tested by its author only; nine other services OPEN, asked as MC9)
+### M678 — idx-price-cron's tests run in no CI workflow (found 2026-12-14 in EXEC-MCAP M2; idx-price-cron fixed in `59820057` (the CI job and the guard), on `main` and the beta since 2026-12-14 (`f164af81`); the nine other services in CI in `7097d0afe` on the branch (MC9), not on `main` yet; tested by its author only)
 
 - **Symptom:** `apps/idx-price-cron/test_price_update.py`, `test_price_no_trade_db.py`, `test_intraday_*.py` and the
   new `test_price_mcap*.py` are named in no `.github/workflows/*.yml` (`grep -l "idx-price\|test_price_update"
@@ -9840,7 +9883,12 @@ in its staleness check.
   step runs in it, not every file (feature-04-worker runs one file).
 - **Status:** idx-price-cron FIXED in `59820057`, on `main` since 2026-12-14 (`f164af81`) (tested by its author only; Backend tests run 49230916125:
   job idx-price-cron green, 69 + 7 passed, the database tests not skipped); the nine
-  other services OPEN (MC9).
+  other services: MC9 ("MC9 layanan lain sekarang"), backend-tests.yml jobs ai-data-coverage, feature-01-worker,
+  fixed-income-price-cron, market-audit-store, market-sql-governor, market-web-governor, stockbit-broker-backfill,
+  stockbit-updater and telegram-trigger (a Postgres service where a suite has database tests); all 652 tests passed
+  in clean Python 3.12 venvs with PostgreSQL 16, none skipped (2026-12-14); `PYTHON_UNRUN` holds only the three deleted
+  services. On the branch; `main` waits for the user's confirmation (its push rebuilds the beta: the guard is in
+  apps/edge-bff/tests).
 - **Lesson:** a new loader's tests are put in CI in the same commit as the loader.
 
 ### M677 — TradingView's share-count history has wrong periods: a market cap from it would be off up to 45 times (found 2026-12-14 in the EXEC-MCAP M3 dry run; fixed in the job `verification/mcap/m3_history_job.py` before any write; tested by its author only)
@@ -10089,7 +10137,10 @@ in its staleness check.
     the M313 rule (PSSI 2026-11-02, BMAS 2026-11-18); every intraday bar TradingView gives equals the stored one; the
     last multiplied bar of each of 495 sessions closes at that day's daily close (`DATABASE_CHANGELOG.md` 2026-12-11).
 - **Status:** daily part built on the session branch (`1a5f98b7`), not deployed, migration not applied; tested by its
-  author only (`verification/records/recheck_ledger.json` `errors/M668`). Intraday guard not built by decision (UD221 = A).
+  author only (`verification/records/recheck_ledger.json` `errors/M668`). 2026-12-14: idx-price-cron,
+  idx-price-recovery-cron and telegram-monitor run it (RAILWAY_CHANGELOG, the beta on `31e12954`); the publisher's list of
+  the open breaks in the broker-basis Telegram uploaded with terminal-publisher `348ff8ba` (EXEC-MCAP MC12), from its run
+  of 2026-12-15 07:30 WIB. Intraday guard not built by decision (UD221 = A).
   Repair of the four stocks DONE on dev 2026-12-11.
 - **Lesson:** a check for a retroactive revision compares bars the revision would change and the loader would not
   rewrite (older than its window), not only the window it writes.

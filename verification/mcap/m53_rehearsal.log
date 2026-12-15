@@ -1,0 +1,19 @@
+m53.log:OUT {"k": "migration", "name": "20261214_004_overview_size_market_cap.sql", "ok": true}
+m53.log:OUT {"k": "migration", "name": "20261214_005_sector_weight_market_cap.sql", "ok": true}
+m53.log:OUT {"k": "date", "date": "2021-01-26", "rows": 70, "ms": 109, "diffs": 0, "first_diffs": [], "market_weight_basis": "market_cap", "market_weight_sum": 6558916257205698.0, "market_ret_1d_w": -1.716540287135949}
+m53.log:OUT {"k": "date", "date": "2022-03-15", "rows": 70, "ms": 61, "diffs": 0, "first_diffs": [], "market_weight_basis": "market_cap", "market_weight_sum": 8067757383705573.0, "market_ret_1d_w": -0.5387218309609875}
+m53.log:OUT {"k": "date", "date": "2023-06-27", "rows": 70, "ms": 2833, "diffs": 0, "first_diffs": [], "market_weight_basis": "market_cap", "market_weight_sum": 9025873710582008.0, "market_ret_1d_w": -0.0003357191668507823}
+m53.log:OUT {"k": "date", "date": "2024-09-30", "rows": 70, "ms": 1482, "diffs": 0, "first_diffs": [], "market_weight_basis": "market_cap", "market_weight_sum": 1.2069438877150432e+16, "market_ret_1d_w": -2.5952820133659507}
+m53.log:OUT {"k": "date", "date": "2025-06-30", "rows": 70, "ms": 930, "diffs": 0, "first_diffs": [], "market_weight_basis": "market_cap", "market_weight_sum": 1.1655924682032042e+16, "market_ret_1d_w": 0.6182360957803833}
+m53.log:OUT {"k": "date", "date": "2026-10-01", "rows": 70, "ms": 1103, "diffs": 0, "first_diffs": [], "market_weight_basis": "market_cap", "market_weight_sum": 9911040415979174.0, "market_ret_1d_w": -0.9820405102887382}
+m53.log:OUT {"k": "date", "date": "2026-12-11", "rows": 70, "ms": 983, "diffs": 0, "first_diffs": [], "market_weight_basis": "market_cap", "market_weight_sum": 7962018726295182.0, "market_ret_1d_w": -1.9165439516674583}
+m53.log:OUT {"k": "date", "date": "2026-12-14", "rows": 70, "ms": 176, "diffs": 0, "first_diffs": [], "market_weight_basis": "market_cap", "market_weight_sum": 8325290986082564.0, "market_ret_1d_w": -0.5574067615131115}
+m53.log:VERDICT PASS differences=0
+m53.log:OUT {"k": "rolled_back", "ok": true}
+m53.log:JOB_DONE
+m53.log:JOB_EXIT 0
+m53.run:JOB bdeb1332-3ccf-487a-b393-36b925555453
+m53.run:VERDICT PASS differences=0
+m53.run:JOB_DONE
+m53.run:JOB_EXIT 0
+m53.run:VAR_REMOVED

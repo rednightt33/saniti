@@ -154,23 +154,14 @@ def test_ci_runs_orc_conversation_ownership_against_postgres():
 
 # EXEC-MCAP MC8 (the user 2026-12-14: "MC8 tambahkan CI"; ERRORS M678). The package test above reads package.json files
 # only, so a Python service's suites (apps/<folder>/**/test_*.py) could sit in no workflow unseen: idx-price-cron, the
-# daily price job every price Feature depends on, was one of 13. Each folder still unrun is held here with its reason
-# and its owner row; the list may only shrink (a folder that a workflow now runs, or that is gone, must leave it).
+# daily price job every price Feature depends on, was one of 13; the nine other active ones followed (MC9, "MC9 layanan
+# lain sekarang"). Only the deleted services stay unrun; the list may only shrink (a folder that a workflow now runs, or
+# that is gone, must leave it).
 LEGACY = 'service deleted 2026-09-26 (PROJECT_CONTEXT.md, "Deleted on 2026-09-26"); its code is kept for history only'
-OPEN_M678 = 'OPEN: ERRORS M678 part 2, EXEC.md register MC9 (asked 2026-12-14): its suites are not yet in a workflow'
 PYTHON_UNRUN = {
     'apps/market-ai-backend': LEGACY,
     'apps/market-analytics-worker': LEGACY,
     'apps/market-query-sandbox': LEGACY,
-    'apps/ai-data-coverage': OPEN_M678,
-    'apps/feature-01-worker': OPEN_M678,
-    'apps/fixed-income-price-cron': OPEN_M678,
-    'apps/market-audit-store': OPEN_M678,
-    'apps/market-sql-governor': OPEN_M678,
-    'apps/market-web-governor': OPEN_M678,
-    'apps/stockbit-broker-backfill': OPEN_M678,
-    'apps/stockbit-updater': OPEN_M678,
-    'apps/telegram-trigger': OPEN_M678,
 }
 
 

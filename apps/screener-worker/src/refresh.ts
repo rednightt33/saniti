@@ -64,7 +64,7 @@ import { fileOriginOf } from '../../backtest-worker/src/terminal.ts';
 import type { TerminalClient, TickerReference } from '../../backtest-worker/src/terminal.ts';
 import type { Limits } from './config.ts';
 import { errorFields, log } from './log.ts';
-import { PHASE1_FILES, PRICE_FILE, referenceHash } from './snapshot.ts';
+import { PHASE1_FILES, PRICE_FILE, filesToRead, referenceHash } from './snapshot.ts';
 import type { BrokerRef } from '../../edge-bff/screener/src/core/contract.ts';
 import type { IndexEntry, IntradayMeta, PublicationState, ReadFile, SnapshotReference, TickerEntry } from './snapshot.ts';
 import { brokerWindow } from './broker.ts';
@@ -203,6 +203,10 @@ export class TerminalApi {
     return last ? { rows, last, published_at } : null;
   }
 }
+/** EXEC-MCAP M5-4: the same files (names and contents) as the snapshot held: an optional file that appeared or went
+    is a change too. */
+const sameFiles = (a: Record<string, string>, b: Record<string, string>): boolean =>
+  Object.keys(a).length === Object.keys(b).length && Object.keys(b).every(n => a[n] === b[n]);
 /** P4: whether the broker days a refresh would hold are those the snapshot holds (the same names and sha256). */
 function sameDays(loaded: Record<string, string>, held: Held['broker']): boolean {
   const names = Object.keys(loaded);
@@ -347,16 +351,18 @@ export class Refresher {
       const index = st.xsection ?? {};
       for (const name of PHASE1_FILES)
         if (!index[name]) throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} indexes no ${name} cross-sectional file (indexed: ${Object.keys(index).join(', ') || 'none'}).`, name);
-      const files: Record<string, string> = Object.fromEntries(PHASE1_FILES.map(n => [n, index[n].sha256]));
+      // EXEC-MCAP M5-4: the required files and the optional ones the publication indexes (snapshot.ts filesToRead)
+      const reads = filesToRead(index);
+      const files: Record<string, string> = Object.fromEntries(reads.map(n => [n, index[n].sha256]));
       const window = brokerWindow(index);
       // rule 2: the per-file cap, before any grant, on every file this refresh may read (P4: the window's broker days too)
-      for (const name of [...PHASE1_FILES, ...window.map(w => w.name)]) {
+      for (const name of [...reads, ...window.map(w => w.name)]) {
         const e = index[name];
         if (e.bytes > this.limits.max_file_bytes)
           throw new DataError('DATA_INTEGRITY', `The ${name} file has ${e.bytes} bytes; SCREENER_MAX_FILE_BYTES allows ${this.limits.max_file_bytes}.`, name, { limit: 'file_bytes', allowed: this.limits.max_file_bytes, needed: e.bytes });
       }
       const cached: string[] = [], missing: string[] = [];
-      for (const name of PHASE1_FILES) (await this.isCached(index[name]) ? cached : missing).push(name);
+      for (const name of reads) (await this.isCached(index[name]) ? cached : missing).push(name);
       const toDownload = missing.reduce((s, n) => s + index[n].bytes, 0);
       // P4: the broker days, newest first, within what the Phase 1 downloads leave of SCREENER_MAX_REFRESH_BYTES
       const plan = await this.brokerPlan(window, held, held?.files[PRICE_FILE] === files[PRICE_FILE], this.limits.max_refresh_bytes - toDownload);
@@ -367,7 +373,7 @@ export class Refresher {
       // rule 3: the same files (P4: the same broker days too) and the same reference file: keep the snapshot, advance
       // the publication
       let ref: SnapshotReference | null = null;
-      if (held && PHASE1_FILES.every(n => held.files[n] === files[n]) && sameDays(plan.loaded, held.broker)) {
+      if (held && sameFiles(held.files, files) && sameDays(plan.loaded, held.broker)) {
         if (st.finished_at === held.finished_at) {
           // a follow-up of the publication held: none of its missing broker days fits; they wait for the next publication
           this.waitingFor = st.finished_at;
@@ -386,7 +392,7 @@ export class Refresher {
       // rule 2: the refresh cap on the Phase 1 downloads (the broker days were planned within what they leave)
       if (toDownload > this.limits.max_refresh_bytes)
         throw new DataError('DATA_INTEGRITY', `The refresh would download ${toDownload} bytes; SCREENER_MAX_REFRESH_BYTES allows ${this.limits.max_refresh_bytes}.`, 'xsection', { limit: 'refresh_bytes', allowed: this.limits.max_refresh_bytes, needed: toDownload });
-      Object.assign(fields, { files: PHASE1_FILES.length, bytes: PHASE1_FILES.reduce((s, n) => s + index[n].bytes, 0), cached, granted: missing });
+      Object.assign(fields, { files: reads.length, bytes: reads.reduce((s, n) => s + index[n].bytes, 0), cached, granted: missing });
       // rule 4: grant what the caches lack, from the publication /state named, in batches of XSECTION_MAX_NAMES
       const urls: Record<string, string> = {};
       const names = [...missing, ...plan.granted.map(w => w.name)];
@@ -405,7 +411,7 @@ export class Refresher {
       // rule 5: build, check, pre-warm, install, swap
       built = true;
       const broker: BrokerInput = { read: [...plan.cached, ...plan.granted].map(w => ({ name: w.name, date: w.date, file: entry(w.name) })), carry: plan.carried.map(w => w.name), missing: plan.missing.length };
-      const b = await this.host.build({ files: Object.fromEntries(PHASE1_FILES.map(n => [n, entry(n)])) as Record<ReadFile, FileEntry>, broker, ref, state: st });
+      const b = await this.host.build({ files: Object.fromEntries(reads.map(n => [n, entry(n)])) as Record<ReadFile, FileEntry>, broker, ref, state: st });
       const { broker_days: builtDays, ...stats } = b.stats as Record<string, unknown> & { broker_days?: Record<string, unknown> };
       Object.assign(fields, stats); Object.assign(days, builtDays ?? {});
       const tc = performance.now();

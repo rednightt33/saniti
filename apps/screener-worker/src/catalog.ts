@@ -34,8 +34,8 @@ import { BROKER_DAY_SESSIONS } from './broker.ts';
 /* ---- availability (6.12) --------------------------------------------------------------------------------------- */
 
 /** Availability of every metric of the catalog (validate.ts availabilityMap) against the publication's xsection index
-    and `read`, the files the snapshot was built from (the names of its `files`: snapshot.ts PHASE1_FILES, as the
-    refresh downloaded them): a file counts only when it is both indexed and read, so a metric over a file the publisher
+    and `read`, the files the snapshot was built from (the names of its `files`: snapshot.ts PHASE1_FILES and the
+    OPTIONAL_FILES the publication indexed, EXEC-MCAP M5-4, as the refresh downloaded them): a file counts only when it is both indexed and read, so a metric over a file the publisher
     writes before this build reads it shows REQUIRES_DATA ("the Screener does not read it yet"), the reason a run with it
     is refused with, never AVAILABLE and then refused at bind. */
 export const metricAvailability = (m: MetricsCatalog, index: Record<string, IndexEntry> | null, read: Iterable<string>, flow?: FlowBindContext): Map<string, { availability: Availability; reason: string | null }> =>
