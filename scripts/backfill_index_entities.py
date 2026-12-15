@@ -371,10 +371,10 @@ def stage_entity(db, e, window_first, from_date, mode, broker_first, history_fir
     if warm_from is not None:
         b.record_stage(db, ticker, 'hist6', warm_from, from_date)
     elif mode == 'continue':
-        skip = b.stored_broker_differences(db, ticker, window_first, from_date)
+        skip = b.stored_broker_differences(db, ticker, max(window_first, e['rows_from']), from_date)  # nothing is stored before rows_from
         if skip:
             emit('stored_rows_differ_from_raw', ticker=ticker, dates=len(skip), first=skip[0], last=skip[-1])
-        b.record_stage(db, ticker, 'hist6', window_first, from_date, skip)
+        b.record_stage(db, ticker, 'hist6', max(window_first, e['rows_from']), from_date, skip)
     else:
         b.record_stage(db, ticker, 'hist6', from_date, from_date)
     staged = {f: db.execute(sql.SQL('SELECT count(*) AS n FROM {} WHERE {}>=%s').format(
@@ -506,6 +506,17 @@ def plan(db, ents, until=None, since=None):
             'up_to_date': [e['ticker'] for e in ents if e['from_date'] > last]}
 
 
+def plan_warmups(db, ents, full=False):
+    """plan_warm for every entity, also those with nothing new (a changed warmup date or member history gives them
+    work); with INDEX_FULL=1 (full) or without index_stage every entity stays on the raw path, as before UD270."""
+    staging = not full and b.has_stage(db)
+    for e in ents:
+        e.update(warm='raw', reason='INDEX_FULL=1' if full else 'index_stage is not installed', replace=False)
+        if staging:
+            plan_warm(db, e)
+    return ents
+
+
 def open_connection():
     """A worker's own session, with the settings the round gives the main one (work_mem 64 MB each)."""
     c = psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, autocommit=True,
@@ -619,11 +630,7 @@ def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapsho
     for e in ents:
         lock(db, e['ticker'])
     p = plan(db, ents, until, since)
-    staging = b.has_stage(db) and not full
-    for e in ents:  # also the entities with nothing new: a changed warmup date or member history gives them work
-        e.update(warm='raw', reason='INDEX_FULL=1' if full else 'index_stage is not installed', replace=False)
-        if staging:
-            plan_warm(db, e)
+    plan_warmups(db, ents, full)
     todo = [e for e in ents if e['from_date'] <= p['last']]
     emit('plan', broker_first=p['first'], last=p['last'], window_first=p['window_first'], entities=len(todo),
          up_to_date=[e['ticker'] for e in ents if e['from_date'] > p['last']], modes={e['ticker']: [e['mode'], e['from_date']] for e in todo}, apply=apply,
