@@ -8980,6 +8980,26 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M751 — Terminal: the live price label and its countdown split into two boxes when the countdown has hours (found 2026-12-15 by the user; fixed in `3115ae10` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with a picture of "565 AYAM" over a wider "06:04:14": "label live price masih seperti ini,
+  bukannya seharusnya sudah dibenarkan ya?" (C18's one box, `e0c51b1f`, on the beta since 2026-12-14).
+- **Root cause (VERIFIED by measuring the pixels, `countdown_box_check.mjs` on the stand-in, BBRI 4H, left axis):** the
+  box behind the two labels (`app/liveBar.ts` CloseLabel `back`) was as wide as the wider label by an estimate that
+  counted the countdown without the tick's room and both labels 4 px shorter. The library draws a primitive's axis label
+  with the tick's room even when no tick is drawn (`moveTextToInvisibleTick` false for a primitive view) and 2 px more
+  above and below (`SeriesPrimitivePriceAxisViewWrapper` additionalPadding): the countdown "01:29:55" was drawn 69 px
+  wide while the box was 60 px, so the price row looked narrower than the countdown row (two boxes). On 15M
+  ("14:55") the price label was the wider one and the box covered it.
+- **Class:** a page-drawn shape sized by an estimate of what a library draws, the estimate missing the library's own
+  padding for its kind of element.
+- **Solution:** the box counts the tick's room for both labels and the primitive label's height (fs x 21/12, also the
+  countdown's place under the price).
+- **Checks:** `verification/terminal_api/terminal_look/countdown_box_check.mjs` (4H and 15M: the price row and the
+  countdown row start within 1 px); `multichart_check.mjs`, `look_check11.mjs` (public build).
+- **Status:** fixed in `3115ae10` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M751`.
+- **Lesson for new data:** none.
+
 ### M750 — CI red on the session branch `f44609ab` (Backtest look-ahead gate, job screener-worker): the guide pointer to `tflimit.ts` `timeframeCount` after its header gained a line (found 2026-12-15 reading the CI of the push; fixed in `4d919a51`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** job 152282918118: `tests/onboarding_pointers.test.ts` "`timeframeCount` is not on the first cited line of

@@ -17233,6 +17233,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD268 | (numbered UD261 in the chat; renumbered 2026-12-15 at the merge of `main` `00516bf2`, which holds UD260-UD266) (answered 2026-12-15: "Ok siapkan implementation plan" to the recommendation B) (asked 2026-12-15 with context; the list corrected 2026-12-15 from the code: the totals that follow the Investor type row are those of FL03, FL04, FL05, FL13, FL14, FL38, FL09 through FL03/FL05, and FL07, FL11, FL21 when their denominator is set to the filter; FL36, FL41 and FL07/FL11/FL21 by default divide by the whole board, both types) EXEC-FL-UPDATE: the denominator of share-type indicators when the chosen brokers mix investor types: (A) the whole market on the board, both investor types; (B) only the investor types that appear among the chosen brokers; (C) the Investor type row decides it, as now | 2026-12-15 in the chat with context | the figures of those indicators | before EXEC-FL-UPDATE is built |
   | UD269 | (numbered UD262 in the chat; renumbered 2026-12-15 at the merge of `main` `00516bf2`, which holds UD260-UD266) (answered 2026-12-15: "UD262 - A catat dulu") (asked 2026-12-15 with context) EXEC-FL-UPDATE: where the change goes: (A) Terminal, Flow Timeline, Backtest and Screener together (they share one formula and one registry); (B) the Terminal and Flow Timeline first, Backtest and Screener later | 2026-12-15 in the chat with context | the scope of the change | before EXEC-FL-UPDATE is built |
   | UD270 | (numbered UD263 in the chat; renumbered 2026-12-15 at the merge of `main` `00516bf2`, which holds UD260-UD266) (answered 2026-12-15: "Ok siapkan implementation plan" to the recommendation: FL23/FL52 take box A, FL34/FL56 stay, FL57 box A for its list only) (asked 2026-12-15 with context) EXEC-FL-UPDATE: whether Broker Inventory (FL23, FL52: one line per broker) and the class lists (FL34, FL56, FL57: Institutional/Retail) also take an investor type per broker | 2026-12-15 in the chat with context | five more indicators | before EXEC-FL-UPDATE is built |
+  | UD271 | (asked 2026-12-15 with context) EXEC-FL-UPDATE: the Terminal look check "B7 pill text centred (phone)" measures the text in the settings dialog's Top N / Selected pill 9.7 px above and 8.3 px below (limit 1 px apart; the old build 9 / 9). The pill, its size and its font did not change; the dialog's contents below it did, and Inter's ink at 3x lands differently with the pill's place (snapping the dialog to device pixels did not help). (A) take the Price / Return check's tolerance (2 px apart, already used for the same font effect at 2x and 3x) for this pill; (B) keep 1 px and look further before the beta | 2026-12-15 in the chat with context | the look check's last red item; the beta deploy of EXEC-FL-UPDATE | before the beta deploy of EXEC-FL-UPDATE |
+  | UD272 | (asked 2026-12-15 with context) EXEC-FL-UPDATE: screener-worker redeploys only when a watched path changes (`.railway/railway.ts` `watchPatterns`); the new shared module `apps/edge-bff/shared/broker-entries.ts` (the rules of a typed broker list) is not among them. This deploy reaches the worker anyway (calc/flow.ts changes too); a later change of that file alone would leave the worker on the old rules. (A) add the file to the watch paths (a Railway config change: `.railway/railway.ts`, `railway config apply`, which counts as a deploy); (B) leave it and redeploy by hand when the file changes | 2026-12-15 in the chat with context | the worker following the shared module | before a change of the shared module alone |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -22706,7 +22708,7 @@ life global).
 - UD240: chart utama selalu chart 1, atau chart lain bisa dijadikan utama (misalnya klik kanan "Make main").
 - UD241 (pemicu: sebelum fase 2): batas chart per plan di situs live.
 
-## EXEC-FL-UPDATE — broker pilihan per jenis investor di indikator FL dan Flow Timeline, plus label harga live (diminta user 2026-12-15; diperiksa, belum disetujui untuk dikerjakan)
+## EXEC-FL-UPDATE — broker pilihan per jenis investor di indikator FL dan Flow Timeline, plus label harga live (diminta user 2026-12-15; go 2026-12-15, dikerjakan di cabang sesi, belum di beta)
 
 - **Permintaan user (2026-12-15, dengan tiga gambar):** "label live price masih seperti ini, bukannya seharusnya sudah
   dibenarkan ya? - catat untuk di benarkan alongside dengan perubahan besar ini. Kita sebut EXEC-FL-UPDATE"; "ini akan
@@ -22811,4 +22813,18 @@ life global).
     dibaca sampai selesai; situs live hanya atas permintaan user (`LIVE_PROMOTION.md`).
   - Urutan: F0 → F1 → F2 → F3/F4/F5 → F6 → F7 → F8 → F9. Cek ulang oleh agen lain hanya dengan persetujuan user (aturan 8).
 - **Go eksekusi** (user 2026-12-15: "Go eksekusi"), di cabang sesi; deploy beta tetap menunggu konfirmasi user.
-- **Status:** dikerjakan sejak 2026-12-15.
+- **Status:** dikerjakan sejak 2026-12-15. F0-F8 selesai di cabang sesi (`4bba0c30`, `e04a4687`, `43a9bfa8`, `3115ae10` dan
+  commit dokumen sesudahnya), belum di beta; diuji oleh penulisnya saja (RECHECK `feature/exec-fl-update-typed-brokers`
+  `to_check`, `errors/M751` `waiting`).
+  - Kontrak `apps/edge-bff/shared/broker-entries.ts` (satu modul untuk Terminal, Screener, Backtest; tes bundel Screener
+    melarang impor dari `terminal/src/calc`, jadi modul ada di `shared`). Rumus: anggota berjenis dibaca dari sub-grid
+    jenisnya (`memberGrid`), kelompok dari klasifikasi yang sama dengan FL34. Registry: 34 daftar bertanda `typed`.
+  - Uji penulis: `tests/calc/flow_typed.test.ts` (bentuk berjenis dari setiap setelan lama memberi angka sama pada 30
+    indikator x 3 baris Investor type, FL23, FL52, FL57; daftar campuran dan kelompok lawan jumlah langsung), semua tes calc
+    Terminal, tes Screener `flow.test`/`bundle.test`, `tsc`, tripwire Backtest (rekaman baru), `countdown_box_check.mjs`,
+    `multichart_check.mjs`, probe browser box A dan Flow Timeline.
+  - `look_check11.mjs` (build publik): semua lulus kecuali "B7 pill text centred (phone)" {"above":9.7,"below":8.3}
+    (batas 1); build lama 9/9. Tinta huruf Inter di layar 3x jatuh beda menurut letak pil; snap ke piksel perangkat tidak
+    menolong. Ditanyakan ke user (UD271).
+  - Jalur watch screener-worker tidak memuat `apps/edge-bff/shared/broker-entries.ts`: deploy kali ini tetap jalan (calc
+    ikut berubah), tetapi perubahan file itu saja nanti tidak men-deploy worker. Ditanyakan ke user (UD272).

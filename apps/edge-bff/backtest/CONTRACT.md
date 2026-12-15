@@ -174,6 +174,13 @@ not in the path.
   (`UNKNOWN_BROKER`, field `….params.broker`). A request reads the broker files when an enabled flow condition (entry
   or exit signals) or `rank_by = 'fnet'` needs them; it is then held to `FLOW_DATA_THROUGH` (section 2), at validation
   too.
+- Flow indicator broker lists (EXEC-FL-UPDATE, the user 2026-12-15): a registry parameter marked `typed`
+  (`flowRegistry.json`; the Selected brokers of 30 indicators, FL23's and FL52's brokers, FL57's list) takes entries
+  `AK` (legacy, the Investor type row's type), `AK:F`, `AK:D`, `AK:FD` or a group `@inst:F|D|FD`, `@retail:F|D|FD`
+  (`apps/edge-bff/shared/broker-entries.ts`, `listProblem`): brokers or groups, never both, each once, a code from the
+  broker reference list. A typed list ignores the Investor type row; its members read their own types' rows and the
+  market totals the types the list holds (`verification/terminal_api/flow_indicators/FORMULAS.md` section 2). The
+  worker's member stretches (`grammar.ts`) read the entry's broker code.
 - Costs: fractions in [0, 0.1); `ara_gap_fraction` in (0, 1). Sizing: `capital_idr` ≥ 1; in single mode
   `allocation_fraction` (0, 1], in portfolio mode a number (`INVALID_SIZING`).
 - Monte Carlo runs: exactly `limits.monte_carlo_runs` (1000) or 0 (off); `seed` a whole number ≥ 0.

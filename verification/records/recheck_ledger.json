@@ -27688,6 +27688,57 @@
     "4d919a51"
    ],
    "evidence": "ERRORS M750; CI run of f44609ab"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "4bba0c30",
+    "e04a4687",
+    "43a9bfa8",
+    "3115ae10"
+   ],
+   "from": "feature",
+   "status": "to_check",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE)",
+   "key": "feature/exec-fl-update-typed-brokers",
+   "finding_id": "EXEC-FL-UPDATE",
+   "title": "Chosen brokers with their own investor type, groups, box A, the Flow Timeline's By type",
+   "finding": "A checker checks EXEC-FL-UPDATE (the user 2026-12-15; UD267 = A, UD268 = B, UD269 = A, UD270): in the Terminal's settings of the 30 indicators with Brokers = Selected (FL01-FL14, FL17-FL21, FL26, FL33, FL36-FL39, FL41, FL43-FL46), FL23, FL52 and FL57, box A gives each broker F, D or Both and offers the Institutional-heavy and Retail-heavy groups (a group replaces the brokers and a broker the groups); the Investor type row hides while Selected and returns on Top N; a saved list opens at its old meaning and keeps its numbers; the legend names each broker with its type; the numbers of a mixed list (e.g. AK F + BK D) equal a sum of the broker rows, the denominators of FL03, FL04, FL05, FL13, FL14, FL38 take the list's types; the Flow Timeline's By type sets the Broker and Investor filters while it holds anything and Clear gives them back; the Screener and Backtest pages accept and refuse typed lists by the same rule.",
+   "errors": [],
+   "fix_note": "shared/broker-entries.ts; terminal calc/flow.ts, app/brokerTypePicker.ts, app/indicators.ts, app/flowIndicators.ts, app/flow.ts, data/invPick.ts; screener broker-pick.ts, entries.ts, core/flowmetrics.ts; backtest-worker grammar.ts",
+   "author_test": "terminal tests/calc/flow_typed.test.ts (the typed form of every saved list equal on the 30 indicators x 3 investor rows, FL23, FL52, FL57; mixed lists and groups against direct sums); screener tests/core/flow.test.ts; look_check11 B7 (box A), a browser probe of the dialog and the Flow Timeline",
+   "recheck_action": "On the beta as the admin: each part of the finding, on a real stock with foreign and domestic trades; compare a mixed list's FL03 and FL17 with the broker table's own sums for one day.",
+   "evidence": "EXEC.md EXEC-FL-UPDATE"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "3115ae10"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Terminal live candle (EXEC-FL-UPDATE F6)",
+   "key": "errors/M751",
+   "finding_id": "M751",
+   "title": "The live price label and its countdown split into two boxes when the countdown has hours",
+   "finding": "ERRORS M751 symptom: the user, with a picture of \"565 AYAM\" over a wider \"06:04:14\": \"label live price masih seperti ini, bukannya seharusnya sudah dibenarkan ya?\"",
+   "errors": [
+    "M751"
+   ],
+   "fix_note": "app/liveBar.ts CloseLabel back: the tick's room and the primitive label's height",
+   "author_test": "countdown_box_check.mjs (4H, 15M); multichart_check.mjs; look_check11.mjs",
+   "recheck_action": "On the beta in market hours: a 4H and a 1H chart with more than an hour left on the candle, the price label and the countdown one box on the left axis, also in a multi-chart frame and on a phone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M751; CHART_INTERACTIONS.md C18"
   }
  ]
 }

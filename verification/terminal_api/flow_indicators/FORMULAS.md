@@ -28,7 +28,16 @@ Later the Screener and the Backtest use the same module on the same raw data.
   window add the rows of its candles with data.
 - **Ratio**: null when the denominator is 0 or null. A sum that needs `bf`/`sf` is null when a row in it has none.
 - **Cohort** (the broker group an indicator measures):
-  - `Selected brokers`: the chosen broker codes.
+  - `Selected brokers`: the chosen broker codes. **Typed list** (EXEC-FL-UPDATE, the user 2026-12-15, UD267 = A,
+    UD268 = B; `apps/edge-bff/shared/broker-entries.ts`): an entry may carry its investor type (`AK:F`, `AK:D`, `AK:FD`)
+    or name a group (`@inst:F`, `@retail:FD`: the brokers the current classification calls Institutional-heavy or
+    Retail-heavy, as FL34's lists); a list holds brokers or groups, each once. A member counts only the rows of its own
+    investor types (on the chosen boards). In a typed list the Investor type row does not apply: the investors of the
+    market totals (the denominators of FL03, FL04, FL05, FL13, FL14, FL38, and of FL07, FL11, FL21 with the filter's
+    denominator) are the types the list holds (all `F` = the foreign market, a mix = both). A concentration (FL13, FL14,
+    FL38) counts each member as one participant. A legacy list (codes only) reads as before: each code takes the
+    Investor type row, and its typed form (`toTyped`) gives the same numbers (tests/calc/flow_typed.test.ts). The same
+    entries name FL23's and FL52's lines (one line per entry, a group the sum of its brokers) and FL57's chosen list.
   - `All brokers`: every broker (only where the scope offers it).
   - `Top-N cohort` (user decisions B3, B4, "Top 3 for all"): at each candle `t`, the brokers are ranked by their score
     over the indicator's window ending at `t`, with the filter; score = net buy `Σ(bv-sv)` (default), gross buy `Σbv`,
