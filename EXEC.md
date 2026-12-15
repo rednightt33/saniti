@@ -22777,6 +22777,24 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
       datar" belum bisa dipisah dari sampel ini (tidak ada base yang dijawab Ya).
     - Verifikator lawan user (sementara, 28 dari 32 agent): lebih ketat dari user di wedge (20% layak) dan segitiga (41%),
       lebih longgar di base (68% layak).
+  - **Hasil putaran 2 (2026-12-15, Workflow `wf_f4a70be3-3ac`: 32 dari 32 agent kembali, 0 gagal; dilanjutkan sekali
+    sesudah kontainer dimulai ulang; 2,9 juta token pada jalan kedua; juri `judge2.py`).** 740 gambar dinilai dua
+    verifikator. Jebakan: ditolak 111 dari 112 suara; kontrol: diterima 23 dari 24 suara. Dua verifikator sama pada 501
+    dari 672 kandidat, berlawanan pada 25 (kappa 0,57).
+    - Ketepatan bentuk semua pola: 308 layak / 209 sengketa / 155 tidak layak dari 672 = 46% ketat, 61% tengah, 77% longgar.
+    - Per kelompok (ketat / longgar): base 67 / 92%; flag 67 / 88%; double 62 / 85%; pennant 56 / 96%; head and shoulders 50 /
+      81%; flag ketat 40 / 71%; rectangle 40 / 73%; segitiga 39 / 75%; triple 29 / 60%; wedge 25 / 58%; cup 23 / 56%.
+      Terlemah per tipe: inverted cup 17 / 42%, ascending triangle turun 17 / 58%, triple top 21 / 42%, wedge 25%.
+    - Alasan penolakan (suara): susunan pola salah 457, proporsi 416, breakout tidak nyata 269, garis tidak di ayunan 250.
+    - Tanda buku teks: dari yang layak, kedua verifikator menyebut buku teks pada double 11 dari 30, base 5 dari 64, flag 3
+      dari 32, pennant 3 dari 27, lainnya 0-3. Tanda mesin (flag/pennant): bertanda → 16 layak, 5 sengketa, 1 tidak; tak
+      bertanda → 43, 24, 7.
+    - Pengintai: 87 tanda di 160 chart, 48 di antaranya rectangle. Ditemukan mesin (kelompok dan arah sama, rentang
+      tumpang-tindih separuh): profil ketat 8 (3 dengan breakout di dalam tanda), longgar 28 (18). Tanda pengintai sendiri
+      tidak diverifikasi dan berat ke rectangle.
+    - User lawan juri (84 kandidat yang user nilai): juri layak → user 28 Ya, 12 Ragu; sengketa → 19 Ya, 9 Ragu; tidak layak
+      → 9 Ya, 1 Ragu, 6 Bukan. Jadi 9 dari 16 yang ditolak kedua verifikator diterima user (verifikator masih lebih ketat
+      di wedge dan segitiga), dan 12 dari 40 yang diterima verifikator diragukan user (hampir semuanya base).
   - User 2026-12-15, atas pertanyaan aturan base (galeri kecil dulu, atau langsung angka usulan): "A". `base_gallery.ts`:
     24 base set latihan dari profil longgar (4 kelas lama base terhadap kaki × 3 kelas tinggi base terhadap kaki × 2),
     dipotong di bar breakout; jawaban Y / N / S (terlalu pendek) / T (tidak datar) / R, satu salinan (`B1 bNN=…`); kunci di
