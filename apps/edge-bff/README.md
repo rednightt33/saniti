@@ -1264,6 +1264,31 @@ langsung ke admin dan telegram dan ke email pribadi saya"; "hanya yang login ...
   `tests/test_support_browser.py`: the visitor, the account with its images, the reasons, the limit, the layout, the
   phone at 390 and 360 px.
 
+## Notices to the admins (EXEC-SYNC-15DES step 5, 2026-12-15)
+
+The user, 2026-12-15: a registration tells the admins, by Telegram and by email through Resend, at once and as a daily
+summary ("Kirimkan juga ke email saya juga, kita sudah pakai service resend"; "Both - agree alamat admin").
+`app/notices.py`, migration `20261215_050` (not applied yet: DATABASE_CHANGELOG), `tests/test_notices.py`.
+
+- **One mechanism for every account event.** A notice is a row of `edge_bff.admin_notices`: its kind, a unique key per
+  event, the site, the account and a small payload. `notices.KINDS` maps a kind to what it reads and to its email text
+  (`app/email_texts.py`); a later event (a payment, a deleted account) is one more entry there, not a new path.
+- **Kinds now:** `registration` (written in the transaction that verifies the email, `auth_flows.verify_registration`:
+  an account that never verified its address is not reported) and `registration_digest` (the registrations of one
+  calendar day in Jakarta, written once after 08:50 WIB of the next day by the housekeeping instance; a day without a
+  registration writes nothing).
+- **Where it goes** (the support ticket's route): one email per active admin account with an address
+  (`edge_bff.email_outbox`, purpose `notice`, sent by the live site's sender through Resend; never logged in the log
+  mode), queued in the same transaction; after the commit a Telegram summary to telegram-monitor (`TELEGRAM_NOTIFY_URL`,
+  `TELEGRAM_SUPPORT_SECRET`, source `EDGE_Account`; either unset: no summary). Telegram carries the username and the
+  counts only; the name, address and phone number are in the email.
+- **Never in the way:** the write runs in a savepoint; a failure logs `notice_not_recorded` and the registration goes
+  on. No admin address: `notice_no_recipient`, the row and the Telegram summary still go.
+- **Again until answered:** the housekeeping turn (`support_retry_loop`, every 10 minutes) sends a summary not answered
+  200 again, at most 5 times within a day. Rows older than 90 days are deleted (`store.PURGES` `notices`).
+- **Readiness** reads the table when the site has accounts (`EDGE_MULTIUSER`): the migration is applied before the code
+  is deployed.
+
 ## Admin page (EXEC-MU-ACCOUNTS Phase 4, 2026-11-22)
 
 - **After the Phase 4 checker (ERRORS M536):** every admin route and the code step act only as a known, active account

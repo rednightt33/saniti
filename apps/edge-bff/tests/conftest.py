@@ -130,6 +130,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261210_050_edge_bff_timeframe_limits.sql').read_text())
             # EXEC-TERMINAL-MULTICHART step 1.5: a layout's grid (terminal_layouts.grid)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261214_003_edge_bff_terminal_layouts_grid.sql').read_text())
+            # EXEC-SYNC-15DES: the admins' notices of account events (a registration, the day's registrations)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_050_edge_bff_admin_notices.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

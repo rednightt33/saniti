@@ -1,5 +1,28 @@
 # Database changelog
 
+## 2026-12-15 — EDGE: notices to the admins, table `edge_bff.admin_notices` (EXEC-SYNC-15DES step 5) — WRITTEN, NOT APPLIED
+
+The user 2026-12-15: "Kirimkan juga ke email saya juga, kita sudah pakai service resend, utilize itu saja"; "Both - agree
+alamat admin"; "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch".
+
+- **Migration:** `20261215_050_edge_bff_admin_notices.sql`, on the session branch only. **Not applied to the shared
+  database** (2026-12-15): it is applied, with the user's go, before an edge-bff that carries this code is deployed,
+  because that code's readiness check reads the table (`app/store.py`). Expand-only: the live site's older code does not
+  read it.
+- **What it adds:** one table, `edge_bff.admin_notices` (one row per thing the admins are told: its kind, a unique key
+  per event such as `registration:<user id>` or `registration_digest:<date>`, the site, the account when there is one,
+  a small JSON payload of at most 1,024 bytes, how many emails were queued, and the Telegram delivery), two indexes
+  (undelivered rows, rows of one account) and the grants SELECT, INSERT, UPDATE, DELETE to `edge_bff_runtime`. A row of
+  a deleted account goes with it (cascade). No existing table, row or grant changes.
+- **Who reads and writes it:** only edge-bff (`app/notices.py`); not a public data table, so no `Table_Catalog` row
+  (schema `edge_bff`, as the support tables). `scripts/provision_edge_bff_login.py` lists it (`NOTICE_GRANTS`).
+- **Size and plans:** one row per registration and one per day; rows older than 90 days are deleted by the hourly
+  housekeeping. No large index, no plan measured (hundreds of rows).
+- **Verified so far:** on a disposable Postgres 16 only (`apps/edge-bff/tests/conftest.py` applies it;
+  `tests/test_notices.py` 10 tests, `tests/test_edge.py::test_provisioned_login_can_only_access_operational_schema`).
+  `DATABASE_SCHEMA.md` is refreshed when the migration is applied.
+- **Rollback:** the commented block at the end of the file (drop the table), after edge-bff runs code that does not read it.
+
 ## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
 
 The user 2026-12-15: "Setuju untuk MC18-MC20 dan MC22 untuk di benarkan sesuai advice" (MC18: rewrite, after the

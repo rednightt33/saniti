@@ -1036,6 +1036,95 @@ class BrokerBasisReportTests(unittest.TestCase):
         self.assertIn("UPDATE_TABLE.md bagian C", parts[-1])
 
 
+class EdgeAccountTests(unittest.TestCase):
+    """EXEC-SYNC-15DES (the user, 2026-12-15): edge-bff's notices about an account (a registration, the day's
+    registrations), source EDGE_Account, opened by edge-bff's own secret and accepted in one fixed shape."""
+    ID = "account-7"
+
+    def details(self, **overrides):
+        return {"notice_id": 7, "site": "live", "kind": "registration", "username": "ana_putri", "date": "2026-12-15",
+                "count": 1, "total": 12, **overrides}
+
+    def test_a_registration_and_a_days_summary_are_read_and_worded(self):
+        import telegram_monitor as tm
+        notice = tm.parse_edge_account(self.ID, self.details())
+        text = tm.build_account_message(notice)
+        for part in ("Akun baru terdaftar (situs live)", "ana_putri", "2026-12-15", "Total akun aktif: 12"):
+            self.assertIn(part, text)
+        digest = tm.parse_edge_account(self.ID, self.details(kind="registration_digest", username="", count=31,
+                                                             date="2026-12-14"))
+        text = tm.build_account_message(digest)
+        for part in ("Ringkasan pendaftaran 2026-12-14", "Akun baru hari itu: 31", "Total akun aktif: 12"):
+            self.assertIn(part, text)
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        for execution_id, details in (
+            ("account-8", self.details()),                                   # another notice's number
+            ("support-7", self.details()),
+            (self.ID, self.details(notice_id="7")),
+            (self.ID, self.details(notice_id=True)),
+            (self.ID, self.details(site="prod")),
+            (self.ID, self.details(kind="payment")),
+            (self.ID, self.details(username="Ana Putri")),
+            (self.ID, self.details(username="ana@example.com")),             # an address never comes here
+            (self.ID, self.details(kind="registration_digest")),             # a summary names no account
+            (self.ID, self.details(date="15-12-2026")),
+            (self.ID, self.details(date="2026-02-30")),
+            (self.ID, self.details(count=0)),
+            (self.ID, self.details(count=2)),                                # one registration is one account
+            (self.ID, self.details(count=True)),
+            (self.ID, self.details(total=-1)),
+            (self.ID, self.details(total="12")),
+            (self.ID, {**self.details(), "email": "ana@example.com"}),
+            (self.ID, {k: v for k, v in self.details().items() if k != "total"}),
+            (self.ID, None),
+        ):
+            with self.subTest(execution_id=execution_id, details=details):
+                with self.assertRaises(ValueError):
+                    tm.parse_edge_account(execution_id, details)
+
+    def test_the_monitor_sends_it_once_per_notice(self):
+        import telegram_monitor as tm
+        sent, claims = [], {}
+
+        class Conn:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def claim(connection, source, execution_id):
+            if (source, execution_id) in claims:
+                return "duplicate", claims[(source, execution_id)]
+            claims[(source, execution_id)] = len(claims) + 1
+            return "claimed", claims[(source, execution_id)]
+
+        monitor = TelegramMonitor.__new__(TelegramMonitor)
+        monitor.database_url, monitor.token, monitor.chat_id = "postgresql://unused", "t", "c"
+        monitor.send_message = lambda token, chat, text, *a: sent.append(text) or len(sent)
+        saved = tm.psycopg.connect, tm.claim_delivery, tm.mark_sent
+        tm.psycopg.connect = lambda *a, **k: Conn()
+        tm.claim_delivery, tm.mark_sent = claim, lambda c, log_id, ids: None
+        try:
+            self.assertEqual(monitor.notify(tm.ACCOUNT_SOURCE, self.ID, self.details())[0], "sent")
+            self.assertEqual(monitor.notify(tm.ACCOUNT_SOURCE, self.ID, self.details())[0], "duplicate")
+        finally:
+            tm.psycopg.connect, tm.claim_delivery, tm.mark_sent = saved
+        self.assertEqual(len(sent), 1)
+        self.assertIn("Akun baru terdaftar", sent[0])
+
+    def test_edge_bffs_secret_opens_it_and_the_main_secret_does_not(self):
+        import telegram_monitor as tm
+        self.assertIn(tm.ACCOUNT_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertEqual(tm.EDGE_BFF_SOURCES, {tm.SUPPORT_SOURCE, tm.ACCOUNT_SOURCE})
+        own = tm.secret_opens("support-secret", "main-secret", "support-secret")
+        main = tm.secret_opens("main-secret", "main-secret", "support-secret")
+        self.assertTrue(own(tm.ACCOUNT_SOURCE) and own(tm.SUPPORT_SOURCE))
+        self.assertFalse(own(tm.POSTGRES_RESTART_SOURCE))
+        self.assertFalse(main(tm.ACCOUNT_SOURCE) or main(tm.SUPPORT_SOURCE))
+        self.assertTrue(main(tm.POSTGRES_RESTART_SOURCE))
+        self.assertIsNone(tm.secret_opens("support-secret", "main-secret", ""))      # unset: the source is closed
+
+
 class EdgeSupportTests(unittest.TestCase):
     """Phase 4, the contact-support panel (the user, 2026-11-22): edge-bff's summary of each support message, in a fixed
     shape, opened by its own secret only (apps/edge-bff/app/support.py telegram_details)."""

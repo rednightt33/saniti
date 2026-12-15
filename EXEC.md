@@ -22939,9 +22939,15 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    lewat migrasi paket; tahap berikutnya Terminal (data broker BBCA) di balik sakelar yang mati.
 4. Harga live ke live: tahap 2 EXEC-IDX-REDIS-PILOT. Multi-chart ke live: langkah 1.6 EXEC-TERMINAL-MULTICHART.
 5. Notifikasi registrasi: saat pendaftaran terverifikasi, Telegram dan email Resend ke alamat admin, per pendaftaran dan
-   ringkasan harian.
+   ringkasan harian. (user 2026-12-15: "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch"; dibangun di branch,
+   diuji pembuatnya saja: `app/notices.py`, migrasi `20261215_050`, sumber Telegram `EDGE_Account`. Sisa, masing-masing
+   dengan konfirmasi user: (a) migrasi diterapkan di database bersama sebelum edge-bff dengan kode ini di-deploy;
+   (b) telegram-monitor di-deploy sebelum edge-bff, kalau tidak ringkasan Telegram ditolak dan dicoba lagi sampai 5 kali;
+   (c) ikut push `main` langkah 7. Nilai rancangan yang dipakai, boleh diubah user: ringkasan harian sesudah 08:50 WIB
+   untuk hari sebelumnya; hari tanpa pendaftaran tidak mengirim ringkasan; notifikasi dikirim saat email terverifikasi.)
 6. `ACCESS_MATRIX.md`: kolom paket diturunkan dari data paket dan `catalog/releases.json`, dijaga tes; dirujuk dari
-   `AGENTS.md`.
+   `AGENTS.md`. (dibangun di branch 2026-12-15: `scripts/access_matrix_doc.py`, `verification/records/plan_rights.json`;
+   bagian 3-nya memuat selisih yang ditutup langkah 3 dan 4.)
 7. Push `main` (beta) dengan konfirmasi user; promosi `live` menurut `LIVE_PROMOTION.md` dengan konfirmasi user; uji asap.
 8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
 
