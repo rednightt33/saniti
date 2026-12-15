@@ -17241,6 +17241,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD276 | (answered 2026-12-15: "a1-a3 + a5 / ini akan menambah line flow timeline. ada toggle mau tambah edge algo atau tidak, jika toggle on maka ada opsi ke 4 tersebut. ini masih draft, saya perlu liat dulu how it looks like on front end linenya gimana": a fourth form, a toggle that adds the lines of A1, A2, A3 and A5 to the Flow Timeline, Default kept; an HTML mockup sent 2026-12-15 for the user's look) (asked 2026-12-15 with context) FUTURE_PLAN EDGE-ALGO-FLOW: what the EDGE algo mode draws by default. (A, recommended) the follower members' bars and cumulative line, with a dashed line of the flow the price explains (A1 + A3), the two camps (A2) as a legend switch; (B) the two camps (followers and absorbers) by default; (C) the follower line only | 2026-12-15 in the chat with context | the toggle's look | before the HTML mockup of EDGE-ALGO-FLOW |
   | UD277 | (answered 2026-12-15: "We'll go with opsi 3, lihat screenshot. Tapi tanpa yang saya kotakin hitam. Dengan catatan, tulisan di kotak merah, angkanya kita bold dan besarkan juga."; option 3 without the headline row, the Now value bold and larger) (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R1: which layout for the right panel's Institutional vs Retail controls and headline (the blank right of the stacked Rolling days and Display rows at 316 px, and the headline that wraps): one of the ten options sent as HTML (recommended 9, two columns with the labels above; alternative 1, one row with the labels as tooltips) | 2026-12-15 in the chat with context | R1 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | UD278 | (answered 2026-12-15: "B. Halaman di belakang jendela diredupkan sedikit (hanya tampilan; chart di belakang tetap bisa dipakai).") (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R6: how an opened window (Broker inventory, Institutional vs Retail and the other floating windows) stands apart from the chart behind it: A a firmer shadow and darker edge; B the page behind dimmed (look only, still usable); C a grey window head; D a grey window body with white cards; E a black top edge; F A and B together (recommended; A if the dimming feels like a locked page) | 2026-12-15 in the chat with context, images from the real Terminal | R6 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
+  | UD279 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: how an indicator's settings dialog shows "what this number means" (two sentences built from the choices made, with the latest real value): A a fold-open row under the definition, open when the dialog opens; B an (i) icon at the end of the definition with a tooltip | 2026-12-15 in the chat with context, images of the Share · Volume dialog | R7 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -22964,3 +22965,26 @@ Usulan: F; alternatif A. Pilihan user (UD278, 2026-12-15): **B**, "Halaman di be
 - Slop untuk R2, ditemukan user 2026-12-15 pada mockup EDGE algo: tombol "EDGE algo" diberi garis tepi biru oleh CSS mockup
   sendiri, padahal design system (rule 8, 11, 13) tidak punya warna biru untuk keadaan terpilih atau terbuka; kelasnya:
   warna keadaan yang tidak ada di design system.
+
+**R7. Definisi indikator yang ramah pemula dan "Arti angka ini".** Kata-kata user 2026-12-15: "banyak indikator-indikator
+yang kalau kita klik settings, misalkan share volume seperti screenshot terlampir. Bisa nggak kamu refine definisi dari
+indikator tersebut agar user beginner friendly? Misalkan hindari kata kelompok broker. tapi replace dengan broker group.
+Hindari kata papan, tapi hindari dengan market board. Hindari kata jenis investor, ganti dengan investor type. Buat
+maksimal 3 kalimat. Kemudian maybe semacam ada toolip/ drop down yang dan kalau bisa di akhirnya dikasih contoh. Misalkan
+\"Angka 3% top N broker artinya...\" Yang intinya adalah menjelaskan secara brief arti dari value setiap indikator berdasarkan
+yang dipilih. Misalkan user klik top N 3, rank top by N, dan lain sebagainya. Maka bisa dijelaskan saja angka 3% kalau
+seleksinya ini, artinya adalah ini. Maksimal 2 kalimat. Coba boleh kasih saya contoh HTML, menu settingsnya akan seperti
+apa?"
+- Sumber teks (dibaca 2026-12-15): definisi tiap indikator Flow (`tip`) ditulis di `scripts/build_flow_registry.py`
+  (tabel per FL, baris 187 dan seterusnya), dibangun ke `apps/edge-bff/terminal/src/data/flowRegistry.json` dan
+  `apps/edge-bff/screener/src/core/screener-registry.json` (berkas hasil generator), jadi dipakai Terminal, Screener dan
+  Backtest; kalimat "Kelompok bawaan: ..." dan catatan indeks ditambahkan oleh `app/flowIndicators.ts` (baris 506-511).
+- Contoh dikirim 2026-12-15 pada Share · Volume (FL03), dialog dengan stylesheet Terminal asli: definisi 3 kalimat dengan
+  broker group, market board, investor type; "Arti angka ini" 2 kalimat yang disusun dari pilihan aktif (Top N atau
+  Selected, Rank, Side, Investor type, Rolling days) dengan angka nyata BBRI (mis. "35.9% artinya 35.9% dari semua lot yang
+  dibeli pada 11 Dec 2026 di market board Regular (investor type Foreign dan Domestic) dibeli oleh 3 broker dengan net buy
+  terbesar hari itu (CC, XL dan SQ). ..."). Dua cara menampilkan: A tombol buka-tutup di bawah definisi, B ikon (i) dengan
+  tooltip. Pilihan user: UD279.
+- Untuk eksekusi: kalimat arti disusun dari parameter registry (scope, top, rank, brokers, boards, investors, side,
+  window) dengan satu templat nilai per indikator, bukan teks per kombinasi; cakupan 57 indikator Flow (Terminal, Screener,
+  Backtest berbagi teks yang sama); indikator teknikal lain ditanyakan saat rencana eksekusi.
