@@ -1,5 +1,29 @@
 # Database changelog
 
+## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
+
+The user 2026-12-15: "Setuju untuk MC18-MC20 dan MC22 untuk di benarkan sesuai advice" (MC18: rewrite, after the
+re-check of the rule). The re-check `agents_20261215-mcap-r1` (R5) found the first fix of the rule partly right (SGER's
+runs left, a right quarter emptied); the rule was fixed again (it walks back from today's basis and rejects a run that
+comes back) and tested on the stored series of 17 stocks before the write.
+
+- **Dry runs (read only):** `verification/mcap/recheck_20261215/main/a01_fulldry2.log`, `a01_fulldry3.log` (the final
+  rule, 862 stocks, 807 accepted): 51 stocks, **4,533 values to empty** (0.34 % of 1,322,687), 372 other values differ
+  (TradingView's bars moved since 2026-12-14 for those stocks).
+- **Write:** job `9fbae1e7` (`verification/mcap/m3_history_job.py`, `"dry_run": false`, the 51 stocks, `large_write`;
+  11 s): 4,533 market caps emptied, 7,002 price rows updated (never a `TV_DAILY` row), 0 share rows; the page cache drop
+  asked of postgres-memory-cron. The run's log could not be fetched at its end (Railway API "connection closed"); fetched
+  again from the deployment (`mc18_write.log`).
+- **Read back** (`mc18_check.log`): ALDO 2024-09-30 to 2024-10-02 NULL (was Rp 0.62 T, half its value); SGER 2022-06-30 and
+  2023-03-31 NULL, 2022-09-30 Rp 2.76 T and 2022-12-30 Rp 2.42 T (the right 14.13 billion shares); LPCK 2026-01-02 NULL (the
+  wrong 2025-12-31 period), 2026-03-31 Rp 3.21 T.
+- **Feature 08** (`verification/sector_analysis/db/backfill/backfill_job.py`, `mc18_f08_apply.log`, large write): 1,419
+  dates x 70 groups = 99,330 rows in 152.4 s; the validator 0 differences on 10 dates (among them 2022-06-30, 2022-12-30,
+  2024-09-30, 2026-03-31, 2026-09-30), the MARKET breadth equal to the Overview's on 14 dates, no negative level, NULL
+  levels 2,661 (2,598 before: groups whose only members now have no market cap on a date); `VERDICT APPLY_OK`.
+- **The pages:** the publisher reads the newest dates by content; older dates reach the files with the next publisher
+  upload (it rebuilds every file once, ERRORS M717) or its manual modes.
+
 ## 2026-12-15 — EXEC-MCAP check round: catalog wording of Feature_08_Group_Daily (migration 20261215_002) and a read-only dry run of the market-cap history rule (ERRORS M722, M724)
 
 The user's order of the check round (2026-12-15, EXEC.md EXEC-MCAP "Check round"): "Fix only CONFIRMED findings ...

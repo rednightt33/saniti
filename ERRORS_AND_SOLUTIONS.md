@@ -9081,9 +9081,14 @@ in its staleness check.
   68 stocks would change; 5,574 values would be emptied (0.42 % of 1,321,274), most on HOPE 662, SLIS 365, JAST 307, REAL
   302, ARGO 271, HATM 239 (2025-06 to 2026-03), SMGA 217; 294 other values differ from the stored ones for reasons not of
   this rule (TradingView's bars of a few stocks moved since 2026-12-14, PRDL 110, XSPI 86, SMMA 73).
-- **Status:** the job FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK row `agents_20261215-mcap/A-01`). The
-  stored values are unchanged: rewriting them (the job for the 47 stocks with emptied values, then Feature 08 recomputed
-  and the publisher's files rebuilt) waits for the user (MC18, EXEC-MCAP register).
+- **Re-check** `agents_20261215-mcap-r1` (R5): partly: SGER's later run (2022-12-31, 2023-03-31 at 0.53) escaped, and in
+  its alternating series the right 2022-09-30 quarter was flagged. Fixed again (`1681dc33`, `e0ef1023`): the series is
+  walked back from today's basis; a count off the level starts a run of counts at its own level, wrong when the next
+  older count comes back to within a third of the run's distance; otherwise a real change (BUKA's treasury-share basis
+  stays). Tested on the stored series of 17 stocks (`verification/mcap/recheck_20261215/main/series.log`).
+- **Status:** the job FIXED in `69c5df5b`, `1681dc33`, `e0ef1023` on the branch; tested by its author only after the
+  re-check (RECHECK row `agents_20261215-mcap/A-01`). The stored history rewritten on 2026-12-15 (MC18, the user's go):
+  51 stocks, 4,533 values emptied, Feature 08 recomputed (DATABASE_CHANGELOG 2026-12-15).
 - **Lesson:** a spike rule tuned on one example (BNII, ×0.06) misses the common case (a split, ×0.5); tune it on the
   mechanism (a run that comes back), not on the size of the first example.
 
