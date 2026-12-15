@@ -145,6 +145,29 @@ causes of ERRORS M544 (verified findings left unsolved between phases, workflow 
    the headings that say "not deployed", "on the branch" or "on the beta" with those commits; an entry with such a
    heading cites its fix's commit.
 
+## Known slop
+
+User decision 2026-12-15 (EXEC-TERMINAL-REFINE R2; defaults UD284, given with "Go gelombang 1"): "Arahnya adalah ketika
+lets say AI done sudah buat sesuatu, (if user requests) main agents can refer to this document first untuk checking KNOWN
+SLOP dan berdawarkan KNOWN SLOP ini maka main agent akan benchmark apakah slop2 ini ada di sesuatu yang baru di build tadi.
+Sebelum masuk ke main checking oleh subagents. ... Agents MD harus mention dokumen ini dan MEWAJIBKAN untuk dibaca untuk
+slop dihindari (if user requests ask for a check) dan WAJIB agar dokumen ini diupdate terus ketika ada slop2 baru." and
+"kalo bisa SS dll juga buat referensi, kode juga dll".
+
+`docs/known-slop/` holds every defect a checker or the user found and confirmed, by class (`KNOWN_SLOP.md`: what it looks
+like, why it happens, how to measure it, its ERRORS ids and ledger keys, code and pictures), the checklist derived from it
+(`CHECKLIST.md`) and a browser probe that measures the UI classes on any page (`probe/slop_probe.mjs`).
+- **Mandatory before a check the user asks for** (a check round of sub-agents, a re-check, "cek"): the main agent reads
+  `KNOWN_SLOP.md`, runs `CHECKLIST.md` on what was just built (the probe at the design system's widths first), fixes what it
+  finds, and only then starts the sub-agents' check, giving them the checklist. Its report says, per checklist line, pass,
+  fail (fixed in which commit) or not applicable, with the evidence.
+- **Mandatory update for every new slop**, found by a checker or by the user, in the same task as its ERRORS entry: its
+  class (a new class adds its `### KS-nn` section, its checklist line and, where it can be measured without knowing the
+  page, a probe kind with its fixture pair), its row in the index (the ERRORS id with its classes, or the ledger key of a
+  checker's finding without an ERRORS entry), and a picture where it helps (crops of the fixture only: no market data).
+  `docs/known-slop/README.md` says how. `scripts/tests/test_known_slop.py` (`.github/workflows/records-status.yml`) fails
+  when an ERRORS entry found or confirmed by a checker, or a checker's ledger row, is not catalogued.
+
 ## Questions to the user
 
 User decision 2026-11-05: "Tolong update memori. Untuk setiap pertanyaan, harus dikasih konteksnya dulu." Every

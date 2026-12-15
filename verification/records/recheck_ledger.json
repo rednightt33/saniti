@@ -29071,6 +29071,29 @@
    "from": "fix",
    "recheck_action": "Run the Terminal's tests/data suite; in a 2-chart grid switch the ticker of chart 1 and read --mc-w on <html> after the switch (set again, the cell's width).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "key": "feature/known-slop-r2",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Dokumentasi KNOWN SLOP (R2)",
+   "run": "",
+   "finding_id": "R2",
+   "title": "docs/known-slop: classes, checklist, probe, guard test, AGENTS.md mandate",
+   "finding": "A checker checks EXEC-TERMINAL-REFINE R2 (the user 2026-12-15; UD284): (1) for a sample of the 149 checker-found ERRORS entries and 219 ledger keys indexed in docs/known-slop/KNOWN_SLOP.md, the class matches the entry's verified root cause, and each class section's facts (numbers, ids, file:line at the cited commit) hold; (2) scripts/tests/test_known_slop.py fails for a new ERRORS heading found by a check round or a new ledger row with a run and no ERRORS entry until it is catalogued, and leaves a user-found entry alone; (3) node docs/known-slop/probe/selftest.mjs passes, and the probe on two EDGE pages at 1440/1152/390/360 (one with --click on a pop, one --dark) gives FAIL rows that are true, and misses no UI slop of KS-01..KS-08; (4) AGENTS.md 'Known slop' says what the user asked (mandatory read before a check the user asks for, mandatory update for every new slop); (5) the screenshots hold no market data and stay under 80 KB.",
+   "errors": [],
+   "fix_commits": [
+    "743402dc"
+   ],
+   "fix_note": "S5 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "not_code",
+   "author_test": "test_known_slop.py 5 passed with mutations caught; probe selftest passes with a disabled check caught; records tests 28 passed",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "recheck_action": "As in finding.",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R2"
   }
  ]
 }

@@ -22932,6 +22932,12 @@ WAJIBagar dokumen ini diupdate terus ketika ada slop2 baru."
   di tesnya (ERRORS M769).
 - Detail terbuka (ditanyakan saat rencana eksekusi disiapkan): nama dan letak folder; cakupan (semua temuan checker sejak
   ledger ada, atau mulai sekarang); apakah sebuah tes menolak entri ERRORS temuan checker yang belum dicatat di KNOWN SLOP.
+- Dikerjakan 2026-12-15 oleh subagent S5 (gelombang 1), `743402dc`, di branch sesi: `docs/known-slop/` (KNOWN_SLOP.md 32
+  kelas KS-01 sampai KS-32 dengan indeks 149 entri ERRORS temuan checker dan 219 baris ledger; CHECKLIST.md 33 baris;
+  README.md; probe browser `probe/slop_probe.mjs` dengan uji dirinya; 6 screenshot contoh tanpa data pasar), tes penjaga
+  `scripts/tests/test_known_slop.py` di workflow records-status, dan bagian "Known slop" di AGENTS.md. Diuji oleh
+  pembuatnya saja; baris ledger `feature/known-slop-r2` (to_check). Belum: uji diri probe belum di CI (butuh Playwright
+  di job CI).
 - Tambahan user 2026-12-15 untuk R2: "kalo bisa SS dll juga buat referensi, kode juga dll": folder itu juga memuat
   screenshot dan potongan kode sebagai rujukan tiap slop. Contoh slop pengiriman yang terjadi hari ini: HTML interaktif
   yang tidak bisa diklik di penampil user (dua kali); sejak itu gambar statis (PNG dan satu halaman HTML berisi gambar,
@@ -23121,6 +23127,15 @@ backtest indicator search ya."
   garis keluaran seperti ADX, +DI, −DI, sinonim), huruf depan nama (ADI untuk Average Directional Index, RSI, MACD),
   awal kata, dan kemiripan kata (salah ketik satu huruf pada kata panjang); urutan hasil: cocok persis, singkatan, awal
   kata, mirip.
+
+**R19-R21 (ditemukan probe KNOWN SLOP S5, 2026-12-15, versi uji lokal dengan data BBRI; belum dikonfirmasi di beta):**
+- R19. Terminal di ponsel: baris legenda chart utama (`#flowTip` di `.chart-legend`, `white-space:nowrap`) keluar layar:
+  perubahan candle `b.lg-chg` 92 px di luar tepi kanan pada 390 px dan 122 px pada 360 px ("−Rp 8T" ikut terpotong pada
+  360). Kelas KS-04/KS-01 (mekanisme M767 di ponsel).
+- R20. Terminal 360 × 740: legenda Flow Timeline ("Net buy", "Net sell", "Cumulative") mulai di y 732 dan terpotong oleh
+  `.shell` di 740 (panel di bawah lipatan tanpa penggulung). Perlu dikonfirmasi apa yang dimaksud tata letak ponsel.
+- R21. Showcase design system (`.claude/skills/edge-design-system/assets/showcase.html`): kepala kolom signal-matrix
+  bertumpuk pada 390 dan 360 px.
 
 ## EXEC-FL-SD-REF — garis referensi "Standard deviation" di indikator FL (dibuka user 2026-12-15; tahap mengumpulkan, belum dijalankan)
 
