@@ -8980,6 +8980,16 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M769 — CI red on `main` at `9938ff02`: a state the multi-chart grid puts on <html> (`--mc-w`) was not decided in the Terminal's page-life test (found 2026-12-15 by CI, Backend tests run 49538814223, job edge-bff-pages)
+
+- **Symptom:** `apps/edge-bff/terminal/tests/data/life.test.ts` "decides every state the page puts on <html>: rebuilt by the new life, or carried" failed: the states found in the code held `--mc-w`, the test's list did not (1 failed, 1,556 passed).
+- **Root cause (VERIFIED):** the M767 fix (`e5ddf77f`) sets `--mc-w` on <html> (`app/grid/coordinator.ts` `place`) without its entry in the test, which makes every new <html> state say whether a new page life rebuilds or carries it. The test did not run to its end on `main` before: the Backend tests of `f134ed34` and `3fae4d05` were cancelled when the next push superseded them, and the local runs before the push did not catch it.
+- **Class:** a new state on <html> added without its life decision; the test is the guard and worked.
+- **Solution:** the entry `--mc-w` in REBUILT, with why: `restorePage` puts <html> back as shipped, and the grid's `life()` clears its key (`coordinator.ts` `S.key = ''`), so the next frame's `place()` sets it again. No change of the page: nothing a user sees was wrong.
+- **Checks:** `npx vitest run tests/data/life.test.ts` 5 passed.
+- **Status:** fixed in `83496c21` on the branch; `main` stays red until it is pushed there (with the user's go, a deploy: edge-bff watches the folder); tested by its author only; RECHECK row `errors/M769`.
+- **Lesson for new data:** none. Lesson for the work: after a push to `main` whose CI the next push cancels, run the Terminal's full `tests/data` suite locally before the push.
+
 ### M768 — box A, the By type control and the Screener picker: look, words and keys apart from the Terminal and the design system (found 2026-12-15 by check round agents_20261215-flupdate-r1, A10-02..10, A6-01, A6-03..05, A5-03, A5-04, A9-05, A9-06, A3-02, A8-02; fixed in `e5ddf77f` (and `5f95a6bb`), on the beta since 2026-12-15 (`3fae4d05`); tested by its author only)
 
 - **Symptom:** A10-02 (box A search squashed to 17 px, black text, a double focus ring), A10-03 (the Screener search squashed), A10-04 (the F/D segment unlike the dialog's pill), A10-05 ("Both" in the pickers, "F+D" elsewhere), A10-06 (By type on as an ink fill and "N chosen"), A10-07 (the greyed filters' reason never shown), A10-08 (row 34 px, a text x, radius 10, the placeholder), A10-09 and A10-10 (the Screener segment hand-rolled, the note's colours fixed, names cut, the domicile tag beside the type), A6-01 (Enter added a different broker for 29 of 108 codes), A6-03 (22-24 px touch targets), A6-04 (Select all reset chosen types), A6-05 (focus lost, Enter added nothing), A5-03, A9-05 (the group words cut), A5-04 (a ticked row grew), A9-06 (the Screener button past a 360 px screen), A3-02 (FL23/FL52 lines named "AK:F"), A8-02 (the countdown never showed 00:00).

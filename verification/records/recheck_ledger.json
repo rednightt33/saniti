@@ -29046,6 +29046,31 @@
     "5f95a6bb"
    ],
    "evidence": "ERRORS M767; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "errors/M769",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Terminal: tes keadaan halaman (page life)",
+   "run": "",
+   "finding_id": "M769",
+   "title": "the page-life test did not decide --mc-w, the grid's new <html> state",
+   "finding": "CI Backend tests run 49538814223 (main, 9938ff02), job edge-bff-pages: tests/data/life.test.ts 'decides every state the page puts on <html>: rebuilt by the new life, or carried' failed: the code puts --mc-w on <html> (app/grid/coordinator.ts place, the M767 fix) and the test's list did not hold it.",
+   "errors": [
+    "M769"
+   ],
+   "fix_commits": [
+    "83496c21"
+   ],
+   "fix_note": "--mc-w entered in the test's REBUILT list with why: the grid's life() clears S.key, so place() sets it again on the next frame",
+   "runs_on": "branch",
+   "author_test": "npx vitest run tests/data/life.test.ts: 5 passed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "fix",
+   "recheck_action": "Run the Terminal's tests/data suite; in a 2-chart grid switch the ticker of chart 1 and read --mc-w on <html> after the switch (set again, the cell's width).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
   }
  ]
 }
