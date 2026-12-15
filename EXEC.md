@@ -17242,6 +17242,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD277 | (answered 2026-12-15: "We'll go with opsi 3, lihat screenshot. Tapi tanpa yang saya kotakin hitam. Dengan catatan, tulisan di kotak merah, angkanya kita bold dan besarkan juga."; option 3 without the headline row, the Now value bold and larger) (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R1: which layout for the right panel's Institutional vs Retail controls and headline (the blank right of the stacked Rolling days and Display rows at 316 px, and the headline that wraps): one of the ten options sent as HTML (recommended 9, two columns with the labels above; alternative 1, one row with the labels as tooltips) | 2026-12-15 in the chat with context | R1 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | UD278 | (answered 2026-12-15: "B. Halaman di belakang jendela diredupkan sedikit (hanya tampilan; chart di belakang tetap bisa dipakai).") (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R6: how an opened window (Broker inventory, Institutional vs Retail and the other floating windows) stands apart from the chart behind it: A a firmer shadow and darker edge; B the page behind dimmed (look only, still usable); C a grey window head; D a grey window body with white cards; E a black top edge; F A and B together (recommended; A if the dimming feels like a locked page) | 2026-12-15 in the chat with context, images from the real Terminal | R6 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | UD279 | (answered 2026-12-15: "Sudah OK pakai A") (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: how an indicator's settings dialog shows "what this number means" (two sentences built from the choices made, with the latest real value): A a fold-open row under the definition, open when the dialog opens; B an (i) icon at the end of the definition with a tooltip | 2026-12-15 in the chat with context, images of the Share · Volume dialog | R7 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
+  | UD280 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R10: how a rupiah value below Rp 1 billion is written in the Flow indicators' legend and axis (today "Rp 200,000,000" by spec v1.2's "never M", while the Flow Timeline and the Institutional vs Retail window write "Rp 774.3M"): (A, recommended) the Terminal's short form everywhere, Rp 200M, Rp 13.3B, Rp 8T (a change of spec v1.2's rule); (B) keep "never M" and write Rp 200jt (and the same in the Flow Timeline); (C) keep the spec, the axis in B with decimals (Rp 0.2B; FL02's Rp 5,400,000 per transaction would read Rp 0.0054B) | 2026-12-15 in the chat with context, measured axis widths | R10 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -23011,3 +23012,35 @@ jangan sampai sangat lambat karna load gambar ini."
 - Arah: entri Terminal memakai logo itu di kotak ikon yang ukurannya tetap (tanpa geser tata letak), `loading="lazy"` dan
   `decoding="async"`, paling banyak sejumlah chip yang tampil; tanpa daftar versi atau bila gambar gagal: ikon/monogram
   sekarang. Diukur saat eksekusi dengan aturan `PAGE_PERFORMANCE.md`.
+
+**R9. Tampilan nama broker di menu tambah broker, satu gaya.** Kata-kata user 2026-12-15: "Saat ini yang sifatnya drop down,
+yang menunjukkan daftar broker. Tidak konsisten. Ada another version seperti screenshot nomor 1. Ada another version seperti
+screenshot nomor 2. Ada lagi another version seperti screenshot nomor 3. Di bagian broker P&L dan seterusnya. Kita akan
+gunakan opsi 1 ya, dalam hal bagaimana nama broker di-show ini skopnya hanyalah untuk menu-menu kalau kita menambahkan broker
+saja. Jadi cek juga module2 lain."
+- Opsi 1 (gaya yang dipakai): filter broker Terminal (`terminal/src/app/flow.ts` `makeFilter` dengan `grid:true, mono:true`):
+  kotak centang, titik warna kelas broker, kode tebal, nama abu-abu terpotong "...", dua kolom. Dipakai juga oleh filter
+  Broker inventory (`app/broker.ts:603`), aset (`app/assets.ts:506`), daftar broker di dialog indikator
+  (`app/indicators.ts:704`, `:1744`) dan jendela panel (`app/popout.ts:220`).
+- Versi lain yang ditemukan (dibaca 2026-12-15): (2) daftar "+ Add broker" di box A Terminal (`app/brokerTypePicker.ts`
+  baris 62-63: judul BROKERS, kode dan nama penuh, tanpa titik kelas); (3) jendela "Brokers" bersama
+  (`shared/broker-picker.ts`, dipakai Broker P&L dan Leaderboard: chip Class, Domestic/Foreign per baris, panel Selection);
+  (4) pemilih Screener (`screener/src/broker-pick.ts`, baris kode dan nama); (5) Backtest: daftar kode saja untuk
+  parameter broker (`backtest/src/condwin.ts:136`). Inventaris lengkap semua modul dibuat saat eksekusi.
+- Lingkup: hanya cara baris broker ditampilkan (titik kelas, kode, nama) di menu tambah broker; fungsi tiap menu (F/D per
+  baris, chip Class, Selection) tetap.
+
+**R10. Sumbu kanan yang terlalu lebar karena label rupiah panjang.** Kata-kata user 2026-12-15: "kalau kamu lihat screenshot
+terlampir yang saya kotakin warna merah, ini ada gap yang lumayan besar. Dimana salah satunya disebabkan oleh transaction size
+di kotak warna biru. Yang desimalnya cukup sampai ke belakang. Which actually bisa kita refine lagi agar tidak sepanjang
+itu. Saya mau untuk identify FL-FL yang ketika ditambahkan maka akan memakan space seperti kotak biru terlampir. Ini harus
+diefisiensikan dan kalau bisa dibuat lebih pendek untuk mempertipis jarak kotak merah tersebut. Feel free to confirm."
+- Mekanisme (dibaca 2026-12-15): lebar sumbu kanan semua panel disamakan dengan yang terlebar (`--ax-r`, `app/flow.ts`
+  `syncAxisWidths`), jadi satu label panjang melebarkan kolom kanan chart utama juga (kotak merah). Label indikator Flow
+  bersatuan rupiah memakai `data/specFormat.ts` `idr`: di bawah Rp 1 miliar ditulis semua digit ("Rp 200,000,000"), sesuai
+  aturan spec v1.2 "never M" (dikunci `tests/data/spec_format.test.ts`); sementara `app/context.ts:41` `rupiah` di Flow
+  Timeline dan jendela Institutional vs Retail menulis "Rp 774.3M". Jadi rupiah ditulis dua cara di Terminal.
+- Diukur 2026-12-15 di Terminal (versi uji lokal, tiap FL ditambahkan sendiri, pengaturan bawaan, `--ax-r`): BBRI bawaan
+  90 px, hanya FL02 116 px; EMAS bawaan 82 px, FL02 116 px, FL25 90 px; FL lain tidak melebarkan. Yang memakai `idr` dan
+  bisa melebar di saham kecil atau nilai kecil: FL02, FL25, FL28, FL31, FL55, FL56, dan FL23/FL52 dengan Unit Value.
+- Pilihan format: UD280. Sesudah diperbaiki, kolom kanan kembali ke lebar bawaan (82-90 px).
