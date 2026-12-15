@@ -23136,6 +23136,8 @@ backtest indicator search ya."
   `.shell` di 740 (panel di bawah lipatan tanpa penggulung). Perlu dikonfirmasi apa yang dimaksud tata letak ponsel.
 - R21. Showcase design system (`.claude/skills/edge-design-system/assets/showcase.html`): kepala kolom signal-matrix
   bertumpuk pada 390 dan 360 px.
+- User 2026-12-15: "masukkan R19-R21 ke exec refine juga": ketiganya masuk eksekusi gelombang 1; R19 dan R20 diberikan ke
+  S1 (Terminal), R21 ke S3, hari yang sama.
 
 ## EXEC-FL-SD-REF — garis referensi "Standard deviation" di indikator FL (dibuka user 2026-12-15; tahap mengumpulkan, belum dijalankan)
 
