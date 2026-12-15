@@ -23099,3 +23099,35 @@ pelanggaran yang sengaja ditanam. Halaman tinjauan statis dikirim ke user 2026-1
   (tafsiran, bukan rumus);
 - komentar kode yang usang: `calc/flow.ts` `autoInventoryBrokers` masih menulis "4 penggerak + 3 penjual", kodenya 3 + 2
   (`calc/invPick.ts` `MOVERS = 3, SELLERS = 2`); mengubah file itu ikut memicu pembangunan ulang registry Screener.
+
+## EXEC-FL-SD-REF — garis referensi "Standard deviation" di indikator FL (dibuka user 2026-12-15; tahap mengumpulkan, belum dijalankan)
+
+**Kata-kata user 2026-12-15:** "Lalu ini masukkan ke exec indikator standard deviation, which is baru ya. Arahnya begini,
+saat ini indikator-indikator FL misalkan share of volume. Reference line itu ada average dan percentile. Tapi kita juga mau
+menambahkan reference line-nya semacam standard deviation. User bisa mengatur standard deviation yang mau berapa dan look
+back period untuk standard deviation-nya mau berapa. Dan juga bisa di contrast color if current series di luar standard
+deviation line tersebut. Coba cek aja dulu kira-kira mana-mana FL yang bisa kita tambahkan ini. Seharusnya apabila
+indikator FL ada reference line options, ini bisa ditambahkan." Status: dikumpulkan; tidak ada kode yang dibangun (aturan
+user 2026-12-15 untuk eksekusi yang sedang dikumpulkan: "EXEC jangan di jalankan dulu").
+
+**Yang ada sekarang (dibaca 2026-12-15).**
+- Pilihan Reference line (UD186, user 2026-12-10) ada di 28 indikator Flow: FL01, FL02, FL03, FL04, FL06, FL07, FL08,
+  FL10, FL11, FL13, FL14, FL15, FL16, FL21, FL22, FL24, FL25, FL28, FL32, FL33, FL34, FL37, FL38, FL40, FL41, FL46, FL47,
+  FL48 (`apps/edge-bff/terminal/src/data/flowRegistry.json`, parameter `ref`, dari `scripts/build_flow_registry.py`).
+  Pilihannya Off, Average (`ref_avg` sesi, bawaan 20) dan Percentile (`ref_pct`, bawaan 90, atas `ref_window`, bawaan 40
+  sesi), plus "Contrast colour above the line" (`ref_color`). Semuanya `terminal_only`: Screener dan Backtest tidak
+  membacanya (`data/refLine.ts` header).
+- Average dan Percentile memakai n nilai sampai candle itu, candle itu ikut (`data/refLine.ts` `refOf`, `refLine`).
+- Pita standar deviasi sudah ada untuk FL34 dan panel Institutional vs Retail: `calc/flow.ts` `pastBand` (baris 469-490),
+  rata-rata ± 1 SD (populasi) dari n nilai SEBELUM candle (candle itu tidak ikut), dengan warna batang penuh di luar pita
+  dan pudar di dalam pita (UD185, user 2026-12-10).
+
+**Arah.** Pilihan ketiga di Reference line, "Standard deviation": dua garis rata-rata ± k SD, dengan k (berapa SD) dan
+look-back yang diatur user, dan warna kontras untuk nilai di luar kedua garis. Berlaku untuk ke-28 indikator di atas
+(semua yang punya pilihan Reference line), dari satu tempat (registry dan `data/refLine.ts`), jadi indikator baru yang
+mendapat Reference line otomatis mendapatkannya juga.
+
+**Detail terbuka (ditanyakan saat rencana eksekusi):** nilai bawaan k dan look-back (pita FL34 memakai 1 SD dan 120 sesi);
+apakah candle itu sendiri ikut dihitung (Average dan Percentile ikut, `pastBand` tidak); warna kontras untuk dua sisi
+(atas dan bawah) atau satu sisi; FL34 yang sudah punya pita sendiri; apakah Screener dan Backtest juga perlu syarat "di
+luar pita SD" (sekarang Reference line hanya di Terminal).
