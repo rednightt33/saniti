@@ -55,6 +55,24 @@ def pytest_collection_modifyitems(config, items):
         item.add_marker(pytest.mark.flaky(reruns=reruns))
     config._edge_browser_reruns=(len(marked),reruns)
 
+# ERRORS M774: a test that leaves itself out at run time (pytest.skip in its body or in a fixture: a page that is not
+# built, no node, no Chromium, no database) was not run, and "skipped" reads like "nothing wrong". Where the environment
+# says it holds everything (EDGE_TEST_REQUIRE_NODE=1: CI's edge-bff job, and an author checking the tests of a change),
+# such a test fails with its own reason. A skip set by a mark (skip, skipif: a measurement run by hand) stays a skip.
+def unmet_skip(required, skipped, marked):
+    return bool(required and skipped and not marked)
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome=yield
+    report=outcome.get_result()
+    skipped=report.skipped and call.excinfo is not None and call.excinfo.errisinstance(pytest.skip.Exception)
+    marked=any(item.iter_markers('skip')) or any(item.iter_markers('skipif'))
+    if unmet_skip(os.environ.get('EDGE_TEST_REQUIRE_NODE')=='1', skipped, marked):
+        report.outcome='failed'
+        report.longrepr=(f'{call.excinfo.value} (EDGE_TEST_REQUIRE_NODE=1: a test that leaves itself out was not run; '
+                         'build or install what it names, then run it)')
+
 def pytest_report_collectionfinish(config, start_path, items):
     if getattr(config,'_edge_browser_reruns',None):
         n,reruns=config._edge_browser_reruns
