@@ -26,27 +26,7 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## WORKSPACE-TABS — dipindah ke `EXEC.md` EXEC-WORKSPACE-TABS (go user 2026-12-10: "ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch")
 
-## STOCKBIT-DAILY-SPEED — round Stockbit harian lebih cepat, langkah 2-5 (disetujui 2026-12-14; belum ada rencana eksekusi, belum "go")
-
-**Kata user, 2026-12-14:** "Kita akan jalankan step 2 sampai step 5. Step 1 kita drop dulu." Langkah yang dimaksud
-(usulan di chat 2026-12-14, angka ukurannya di `FUTURE_PLAN.md` STOCKBIT-DAILY-SPEED, "Measured 2026-12-14"):
-- **2. JIT dimatikan untuk panggilan kecil yang berulang** (Feature 02 per saham: 2,14 → 1,85 detik rata-rata; langkah
-  lain belum diukur). Rumus tidak berubah.
-- **3. Langkah event dan daftar saham berjalan bersamaan dengan langkah hitung** (event 787 detik, 694 di antaranya
-  menunggu Stockbit). Radar tetap menunggu event (catatan outlier membaca event round itu, `apps/stockbit-updater/updater.py:329-336`).
-- **4. Pencarian tanggal pindah ke BOUNDED** setelah beberapa round SHADOW lagi dengan hasil sama.
-- **5. Postgres 2 vCPU** (sekarang 1 vCPU, `.railway/railway.ts:20`): satu-satunya cara agar langkah hitung paralel
-  benar-benar menolong.
-
-**Di-drop untuk sekarang (kata user):** langkah 1, Feature 02 hanya menghitung baris yang disimpan (prototipe identik
-untuk 30 saham satu tanggal; banyak tanggal belum terbukti).
-
-**Pertanyaan terbuka:** berapa round SHADOW yang sama sebelum BOUNDED (langkah 4); rencana eksekusi dan "go" sebelum
-membangun. Jalur perubahan batas Postgres menolak dari sesi agent (ERRORS M674); untuk uji ini user mengubah CPU sendiri di
-dashboard (UD233 opsi A, 2026-12-15: "Sudah saya ubah, coba cek."), menjadi 4 vCPU. **Langkah 5 diputuskan:** "Biarkan 4
-vCPU" (user 2026-12-15); Feature 02 empat saham sekaligus 0,63 detik per saham, satu per satu 2,21 (RAILWAY_CHANGELOG
-2026-12-15). Yang tersisa dari langkah 5: membangun langkah paralel (poin B dan loop per saham) supaya CPU itu terpakai;
-perbaikan jalur perubahan batas (M674) tetap terbuka.
+## STOCKBIT-DAILY-SPEED — dipindah ke `EXEC.md` EXEC-STOCKBIT-DAILY-SPEED (rencana 2026-12-15, user: "Buat rencana eksekusi"; belum "go")
 
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 

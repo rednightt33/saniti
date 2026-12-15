@@ -16930,6 +16930,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD231 | (renumbered 2026-12-13 at the merge of `main` `4b3f1fa7`: was UD222) ERRORS M671, the class it leaves: every manual mode of a cron job service that reads its mode from a variable (terminal-publisher's `overview`, `radar`, `watchlist`, `broker-range`, `broker-days`, `intraday`, `backfill`) runs only after a new deployment, and its route lives in prose (AGENTS.md, OVERVIEW_FORMULAS.md, UPDATE_TABLE.md C2), which left out the upload once. Proposal: one script that runs a manual mode end to end (the mode variable, a CLI upload of the commit the service already runs, Run Now, the variable back, a second upload, every step read back, refusing a mode the publisher does not list), as `scripts/set_postgres_restart_times.py` does for the restart times; every upload still waits for the user's deploy confirmation | 2026-12-11 in the report | a manual publisher run that cannot run the wrong mode silently | before the next manual publisher run after this one |
   | UD232 | (answered 2026-12-14: "Opsi A.": this session finds and fixes M673 after the live deploy of that morning) (asked 2026-12-13; the user the same night: "Ya, cara halaman sudah dibuat berbeda. Kau bisa refer ke page interaction bagian smooth"; C15 read and the check's timing ruled out, M673: the double-click keeps the dragged scale, so the question stays) ERRORS M673: on `main` `4b3f1fa7` the Terminal's Broker inventory Y axis no longer changes its scale both ways when dragged, and a double-click does not give it back (look_check11 UD188 item, d1440 and d1152; the rest of the check passes). Not this session's change: the suspects are main's smooth-axis commits (`b5dd2bfc`, `8404d989`, `2fccf0c7`). Asked: find the commit by running the check before and after each, then fix, in this session or by the session that owns EXEC-SMOOTH-ALL | 2026-12-13 in the report | the inventory panel's axis as UD188 approved it | before the next push of `main` that touches the Terminal |
   | UD233 | (answered 2026-12-15: option A, the user changed the CPU in the dashboard, "Sudah saya ubah, coba cek.", then "Biarkan 4 vCPU"; M674 itself stays open: the next limit change still has no path from an agent session) ERRORS M674: the user asked for a temporary 2 vCPU test of Postgres (2026-12-14: "Oke, jalankan uji 2 vCPU sementara sekarang"; STOCKBIT-DAILY-SPEED step 5). The only limit script (`set_postgres_memory.py`) refuses from an agent session: the 30-minute eviction cron is always in its 45-minute margin, and pgweb cannot see other sessions (M443 guard). Asked: (a) the user changes the CPU in the Railway dashboard after the agent reads what it can see, then back to 1 after the test; or (b) first build a limit change that runs in postgres-memory-cron (it waits for jobs, as the Restart button) and skips its own cron | 2026-12-14 in the report | the 2 vCPU measurement (STOCKBIT-DAILY-SPEED step 5) and any later Postgres limit change | before the next Postgres limit change |
+  | UD234 | EXEC-STOCKBIT-DAILY-SPEED P4: the changed-date search runs both ways (SHADOW) every round and takes the full one (about 6 min); BOUNDED takes 0.1 s. One comparison so far (2026-11-09, equal). Asked: how many SHADOW rounds in a row with equal results before `PLAN_MODE=BOUNDED` (proposed 5) | 2026-12-15 in the report | P4 | before P4 |
+  | UD235 | EXEC-STOCKBIT-DAILY-SPEED P3: Postgres has 4 vCPU and 2 GB; four Feature 02 calls at once ran at 0.63 s a ticker against 2.21 one at a time, memory peak 0.47 GB. Asked: how many heavy lanes the round may run at once (proposed 3, leaving one vCPU for the users and the publisher) | 2026-12-15 in the report | P3 | before P3 is built |
+  | UD236 | EXEC-STOCKBIT-DAILY-SPEED: P1 (JIT) and P2 (events beside the broker fetch) change little; P3 (parallel steps) changes the round's order. Asked: two uploads of stockbit-updater (P1+P2 first, then P3, each measured on a daily round) or one (all together) | 2026-12-15 in the report | the upload order | before the first upload |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
   | UD205 | (answered in part 2026-12-12: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK", recorded in PLAN.md UI-CONSISTENCY; still open: 2, 6, 9, the faint ⇅ of 1, where "Open in Terminal" goes under 3A, the Terminal's scope, and the selected state per chart type the user asked for the same day: "coba group by chart type dulu. kita execut ealongside diatas nanti biar barengan"; asked 2026-12-12 with context after the maps of selected state per chart type, search fields and every clickable (PLAN.md UI-CONSISTENCY): A1/A2 the selected look per chart type, R1/R2 the Sector Rotation map's dimming, P1/P2/P3 where a selection is kept, S1/S2 the search-field standard) FUTURE_PLAN.md UI-CONSISTENCY (asked 2026-12-11 with context; the user: "Mungkin kamu boleh mapping terlebih dahulu, and then I'll decide mana yang bisa dijadikan patokan"): the benchmark per dimension of the EDGE modules' look and interaction, mapped from the code and the beta (10 modules, 13 tabs). Proposed: (1) sort = T9 (▼/▲ after the label with the rank, multiple; Corporate Actions keeps single by UD92), and whether an unsorted sortable header shows a faint ⇅; (2) ticker = "full" (logo 20 px, bold ticker, grey name under it) where there is room, "compact" (ticker only, name in the tooltip) in bar lists, treemaps, chips and chart labels; (3) a click on a stock or sector point = select and mark with its table row linked (C6), and whether a small popover with "Open in Terminal" goes with it; (4) one window (modal, draggable, resizable, ×/Esc/backdrop, `#i-expand`), the Terminal an exception or not; (5) one tooltip (C1 chips + `.ctip`); (6) segments per rule 3 (white raised), the Radar and black filter bars an exception or not; (7) one shared number formatter, the Backtest's id-ID exception ended or not; (8) rows per rule 6 (36 px, `tr.on`); (9) one loading (skeleton) and empty (sentence + one action) state; (10) clickable legends above multi-series charts | 2026-12-11 with context | the shared components, the guard test and the module-by-module migration | the user's choice |
   | SW1 | (answered 2026-12-13: "SW1 A --> siapkan port nanti utk updoate ke MCAP": the traded-value basket with weight history in the publisher, built so a market-cap basis plugs in later) Sector windows: basis of "Contribution" / "Share of the spread" (A traded-value basket with weight history added to the publisher; B day-file weights, approximate; C drop the columns; D wait for market cap) | 2026-12-13 with context | the stock tables of Cumulative return, Market map, Relative return, Pair matrix | before the Sector windows build |
@@ -21638,3 +21641,83 @@ windows page, contract 3.4) that `main` holds; asked with context, the user: "ok
 The user, then: "monitor terus, ensure data yang di storage yang dibawa oleh publisher sudah sesuai dengan backend. That's
 the end goal." and "ok" to the publisher's verify mode (`TERMINAL_PUBLISH_MODE=verify`, Run Now, back to `daily`) after
 the new publisher's run.
+
+## EXEC-STOCKBIT-DAILY-SPEED — round Stockbit harian lebih cepat: JIT, event bersamaan, BOUNDED, hitung paralel di 4 vCPU (rencana 2026-12-15; belum "go")
+
+**Kata user:** 2026-12-14 "Kita akan jalankan step 2 sampai step 5. Step 1 kita drop dulu."; 2026-12-15 "Biarkan 4 vCPU"
+lalu "Buat rencana eksekusi". Tafsiran: rencana ini ditulis sekarang; membangun menunggu "go", dan setiap deploy
+(upload stockbit-updater, perubahan variabel) menunggu konfirmasi tersendiri. Dipindah dari `PLAN.md`
+STOCKBIT-DAILY-SPEED. Angka ukur: `FUTURE_PLAN.md` STOCKBIT-DAILY-SPEED ("Measured 2026-12-14", "On 4 vCPU").
+
+**Fakta yang dipakai (terverifikasi 2026-12-14/15):**
+- Round berjalan satu langkah sesudah langkah lain (`apps/stockbit-updater/updater.py:306-340`); publisher dipicu sekali
+  di akhir (`:353`).
+- Postgres kini 4 vCPU (`.railway/railway.ts:22`). Feature 02, 16 saham: satu per satu 2,21 detik per saham, empat
+  sekaligus 0,63 (JIT menyala); di 1 vCPU bersamaan tidak menolong (1,74 / 1,57 / 1,65).
+- JIT (kompilasi kueri) menyala bawaan server; Feature 02 rata-rata 2,14 → 1,85 detik tanpa JIT (30 saham). Langkah lain
+  belum diukur. JIT bisa menolong kueri besar (pencarian tanggal penuh), jadi tidak dimatikan membabi buta.
+- Langkah event 787 detik, 694 di antaranya menunggu Stockbit; daftar saham 42 detik. Keduanya tidak membaca data broker;
+  Radar membaca event round itu (`updater.py:329-336`), indeks membaca anggota daftar yang berlaku mulai besok
+  (`scripts/backfill_index_entities.py:11-13`).
+- Ketergantungan data: F05 ← data broker; F02 ← F05; F03 ← F02; F06 ← F05; Radar ← F03, F05, F06, event; IHSG dan 76
+  entitas ← data broker mentah, harga, anggota (tidak membaca fitur saham, tidak saling membaca).
+- BOUNDED: satu perbandingan SHADOW sama (9 Nov, 0,1 vs 364,5 detik); kandidat 13 Des memuat 24 dari 24 tanggal berubah.
+
+**Lingkup (empat bagian; langkah 1 "Feature 02 hanya menghitung baris yang disimpan" di luar lingkup):**
+
+**P0. Ukur dulu (hanya membaca, sebelum membangun).**
+- JIT nyala dan mati untuk kueri tiap langkah: F03 per tanggal, F06 per saham, Radar per saham dan per tanggal, IHSG dan
+  entitas, pencarian tanggal penuh. Hasilnya menentukan langkah mana yang JIT-nya dimatikan.
+- Batas Stockbit saat event dan tarik broker berjalan bersamaan dengan token yang sama: tarik broker satu tanggal (mode
+  VERIFY, tidak menulis) bersamaan dengan event mode DRYRUN, dari kontainer sesi, dengan token yang user berikan.
+  Lulus bila tidak ada jawaban kosong atau penolakan yang tidak ada saat berjalan sendiri.
+
+**P1. JIT (langkah 2).**
+- Akar masalah (terverifikasi untuk F02): setiap panggilan kecil membayar kompilasi JIT ulang.
+- Pola umum: semua panggilan berulang per saham atau per tanggal di runner, juga yang akan datang (makro, lintas aset).
+- Perbaikan dan lapisannya: koneksi panggilan berulang runner (`refresh.run_in` dan koneksi langkah indeks) memasang
+  `SET LOCAL jit = off`, hanya untuk kelas kueri yang P0 buktikan lebih cepat tanpa JIT; kueri besar tetap memakai JIT.
+  Tidak ada perubahan fungsi atau skema, rumus tidak berubah. Permanen.
+- Tidak tercakup: pemanggil lain fungsi yang sama (publisher, backfill); dicatat bila P0 menunjukkan mereka ikut kena.
+- Verifikasi: waktu per langkah dari log round sebelum dan sesudah; jumlah baris dan rekonsiliasi tiap langkah tetap
+  lulus.
+
+**P2. Event dan daftar saham bersamaan (langkah 3).**
+- Perbaikan: di awal round, event (subproses yang sudah ada) dan daftar saham (koneksi sendiri, bukan koneksi `pg` round)
+  jalan di samping tarik broker dan langkah hitung; Radar menunggu keduanya selesai. Gagalnya event tetap membuat round
+  FAILED seperti sekarang; gagalnya daftar saham tetap peringatan (keputusan D2). SIGTERM menghentikan subproses dan
+  thread sebelum akhir round ditulis.
+- Tidak tercakup: menaikkan jumlah permintaan Stockbit sekaligus (A4, A5) dan memecah langkah di dalam event (A3); di
+  luar persetujuan.
+- Risiko: batas Stockbit gabungan (diuji di P0); urutan catatan `Monitoring_Stockbit_Update` (ditulis oleh thread utama
+  saja).
+- Verifikasi: tes runner dengan Stockbit palsu (urutan, gagal, SIGTERM); round sungguhan: event selesai sebelum Radar,
+  jumlah corporate action dan insider sama dengan cara lama.
+
+**P3. Hitung paralel di 4 vCPU (sisa langkah 5).**
+- Perbaikan: runner menjalankan langkah menurut ketergantungannya (daftar kebutuhan tiap langkah, bukan urutan tetap):
+  sesudah F05, jalur {F02 → F03} dan {F06} serta {IHSG} dan {entitas} jalan bersamaan; Radar sesudah F03, F06 dan event.
+  Di dalam langkah, F02, F06 dan Radar per saham serta F03 dan F05 per tanggal dibagi ke beberapa koneksi. Radar per
+  tanggal tetap berurutan. Jumlah jalur dibatasi (UD235) supaya pengguna dan publisher tetap kebagian CPU dan memori 2 GB
+  aman. Rumus, pengecekan baris dan rekonsiliasi tiap langkah tidak berubah. Permanen.
+- Tidak tercakup: publikasi lebih awal (C1, belum disetujui).
+- Risiko: memori (indeks memakai `work_mem` 64 MB dan tabel sementara), kunci `ANALYZE` pada tabel yang sama, satu
+  jalur gagal saat jalur lain menulis.
+- Verifikasi: tes dengan PostgreSQL lokal bahwa hasil paralel sama baris per baris dengan berurutan; round harian
+  sungguhan: waktu tiap langkah, puncak memori dan CPU Postgres, rekonsiliasi lulus.
+
+**P4. BOUNDED (langkah 4).**
+- Pemicu: N round SHADOW berturut-turut dengan `plan_shadow_equal` benar (UD234), dibaca dari
+  `Monitoring_Stockbit_Update` oleh satu skrip cek. Sesudah itu `PLAN_MODE=BOUNDED` di stockbit-updater (perubahan
+  variabel = konfirmasi deploy). Rencana penuh mingguan dan perubahan daftar saham bursa tetap memaksa cara penuh.
+
+**Urutan dan deploy:** P0 → bangun P1+P2 → upload stockbit-updater (konfirmasi) → round harian, ukur → bangun P3 →
+upload (konfirmasi) → round harian, ukur → P4 saat pemicunya terpenuhi (UD236 menanyakan apakah P1-P3 diupload sekaligus).
+Setiap perbaikan masuk ledger re-check (`to_check`) saat dibangun; catatan: `ERRORS_AND_SOLUTIONS.md` untuk temuan,
+`RAILWAY_CHANGELOG.md` untuk upload, `FUTURE_PLAN.md` STOCKBIT-DAILY-SPEED untuk ukuran.
+
+**Perkiraan (belum diukur sebagai round utuh):** round harian sekitar 60-80 menit sebelum publisher sekarang; dengan
+P1-P4 sekitar 25-35 menit. Angka sungguhannya dari round harian sesudah tiap upload.
+
+**Pertanyaan ke user (register):** UD234 (berapa round SHADOW sama), UD235 (berapa jalur paralel), UD236 (upload
+bertahap atau sekaligus).
