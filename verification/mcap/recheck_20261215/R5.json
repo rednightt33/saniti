@@ -1,0 +1,141 @@
+{
+ "agent": "R5",
+ "run": "agents_20261215-mcap-r1",
+ "items": [
+  {
+   "key": "agents_20261215-mcap/A-01",
+   "verdict": "partly",
+   "reproduction": "share_spikes run on the original series: ALDO (2.70,1.35,2.70 bn), ASDM (exactly 0.500), SONA, and a constructed SGER shape (14.13,14.13,7.436,7.436,14.13 with FY on the second end) are all flagged now (R5/a01_probe.out). A rights-issue step (100,130,130,130), drift (100..104), a 5-end run, a 108 % blip, a real halving with today's count 50 are kept; the newest period wrong is caught only when today's count is passed. Real stored series read read-only from IDX_Shares_History (R5/db_sh.log): ALDO 2024-09-30, ASDM 2023-12-31 (+FY), SONA 2024-03-31 are flagged. SGER, the original case with ratio 0.526, is NOT fully fixed: its real series is 14127 (22-03), 7435 (22-06), 14130 (22-09), 7435 (22-12), 7435 (23-03), 15587 (23-06..). The rule flags FQ2022-06-30 (right) and FQ2022-09-30 (apparently the RIGHT count, 14.13 bn, between two 7.4 bn quarters, flagged as an up-spike) and leaves FQ/FY 2022-12-31 and FQ 2023-03-31 at 7.435 bn: neighbours 14130 and 15587 are 9.4 % apart so only the looser rule (10 %/50 %) applies, and 7435/14130 = 0.526 deviates 47.4 % < 50 %, so the run is not off. After the dry-run plan SGER market cap is still halved from 2022-12-31 to 2023-06-29 (about 120 trading days) and the good 2022-09-30 quarter is emptied (dry-run: SGER bad_periods FQ2022-06-30, FQ2022-09-30; emptied 65 days). A scan of all 862 stocks for FQ runs of 1-4 periods between neighbours within 15-20 % that deviate >20-25 % found SGER 2022-12..2023-03 as the only still-unflagged run (AGRS 2020-06..2021-03 +37..58 % looks like real growth; AGRS and BSWD single periods differ with neighbours 13-18 % apart).",
+   "same_mechanism_elsewhere": "Rule 2 has a hard gap of 50 % and an agree band of 10 %: any run whose count is 0.5-0.6 of neighbours that agree only within 5-10 % escapes (SGER). The two rules are also applied per period independently, so in an alternating series (SGER 7.4,14.1,7.4) both the wrong and the right period are flagged (HOPE: 13 quarters, 662 days emptied, both bases 1277 and 2129 alternate so which is right cannot be told from the series). Consequence is conservative (NULL, not a wrong value) except where a wrong run stays. FY and FQ on the same end are handled (FY-only mismatch flags only the FY; FQ wins the tie). Zero counts cannot reach the rule (pu._amount keeps only positive finite values, price_update.py:919). The daily path (daily_market_values) has no spike rule, as designed (it uses today's count only).",
+   "collateral": {
+    "tests": "python3 -m pytest -q verification/mcap/test_m3_history_job.py (PYTHONPATH apps/idx-price-cron); apps/idx-price-cron suite",
+    "results": "9 passed; idx-price-cron 59 passed 11 skipped (no DB), 68 passed 2 skipped with a throwaway PostgreSQL 16 on 55435 (stopped, directory removed)"
+   },
+   "evidence": [
+    "verification/mcap/m3_history_job.py:84-125 (SPIKE_RULES, share_spikes)",
+    "verification/mcap/recheck_20261215/R5/a01_probe.py and a01_probe.out",
+    "verification/mcap/recheck_20261215/R5/db_sh.log (stored series of 25 stocks, SELECT only)",
+    "verification/mcap/recheck_20261215/R5/db_runs.log and db_cand.log (scan of run shapes)",
+    "verification/mcap/check_20261215/main/a01_fulldry.log: SGER bad_periods FQ2022-06-30, FQ2022-09-30, emptied 65",
+    "verification/mcap/check_20261215/A/p6.log (SGER series, bonus 10:9 ex 2022-06-30)"
+   ],
+   "notes": "Could not verify the new flags against TradingView daily closes x share counts: no read-only source of historical share counts is available to me (the stored counts are the very data in question; the TV MCP gives current data only), so the judgement of what the dry run would empty is by series consistency only. By that test the 47 stocks emptied look right (ALDO, ASDM, SONA, SLIS, PTMP, TBMS, DEWI and others are one-sided runs between agreeing neighbours), with the SGER 2022-09-30 case and HOPE as the doubtful ones. The recheck_action 'SGER 2022-06-30 empty, not halved' is literally met; the halved window of 2022-12-31..2023-06-29 remains. Ask before the MC18 write."
+  },
+  {
+   "key": "agents_20261215-mcap/A-02",
+   "verdict": "fixed",
+   "reproduction": "R5/a02_probe.py feeds 29 malformed quotes (NaN string and float, inf, -1e300, nested list, dict, string, None everywhere, bad close time, NaN/list regular_close, nested/dict/str/NaN/inf histories, 10**400 ints, 10**30 period end, 1e25 shares) plus five non-mapping answers through attach_market_values with a good second stock. On base 51ae001cb 9 raise (OverflowError x3, InvalidOperation, AttributeError x5, R5/a02_probe_base.out); on HEAD none raises, the other stock always keeps 612676982968750, the bad stock gets NULL (bad_value) or loses its period rows (bad_history), answers that are not mappings give no_quote.",
+   "same_mechanism_elsewhere": "Daily run path read: attach is the only parsing between fetch and bulk_upsert_prices that was outside a guard; store_market_step is in a savepoint (price_update.py:1131-1147); check_scale_breaks runs after commit and its scale_break filters with _positive. Found a residual: fetch_quotes does got.setdefault(name,{}).update(params[1].get('v') or {}) with no per-symbol guard, so one symbol whose v is a non-mapping (list, str, int) raises inside fetch and attach turns the whole day's quote step into quote_failed for every stock (prices still written). See R5-N4.",
+   "collateral": {
+    "tests": "cd apps/idx-price-cron && python3 -m pytest -q . (without and with a throwaway PostgreSQL 16, PRICE_TEST_POSTGRES_URL)",
+    "results": "59 passed 11 skipped; 68 passed 2 skipped (test_price_mcap_db included); test_a_value_the_parsing_cannot_take_leaves_that_stock_empty passes"
+   },
+   "evidence": [
+    "apps/idx-price-cron/price_update.py:1055-1095",
+    "apps/idx-price-cron/test_price_mcap.py:138-165",
+    "verification/mcap/recheck_20261215/R5/a02_probe.py, a02_probe_head.out, a02_probe_base.out, a02_fetch_probe.py"
+   ],
+   "notes": "The reasons dict double counts: a stock that is bad_history is also counted under market_cap (R5-N5, nit)."
+  },
+  {
+   "key": "agents_20261215-mcap/A-04",
+   "verdict": "partly",
+   "reproduction": "Guard: committed it passes (7 passed). In a git copy of HEAD the market-python-sandbox job step was replaced one at a time: `-m \"not slow\"`, `-k sandbox`, a one-file list, `--ignore tests/..`, `--ignore=tests/..`, `--deselect`, `--lf` all make test_every_python_service_with_tests_is_run_by_a_workflow fail naming the files left out (the 60 files for -m/-k). Bypasses that still pass: `-mnot_slow` and `-kfoo` (attached forms), `--collect-only`/`--co` (runs nothing), `--ignore-glob=...`, `|| true`, and `echo \"pytest tests\"` (any line that contains the word pytest in a step with a working-directory selects the whole directory). Every Python test file under apps/ other than the three deleted services is selected by some step (guard's `missing` is empty). BUT the new CI job is red: run 49456959012 (commit cafb42f76), job market-python-sandbox: `583 passed, 264 skipped, 82 errors`, every error `PermissionError: [Errno 13] Permission denied: '/srv/sandbox-tests'`. I reproduced it as a non-root user in a venv (requirements-dev.txt): 3 failed (siblings missing in my copy) 578 passed 266 skipped 82 errors. With PY_SANDBOX_TEST_ROOT pointing to a writable directory the same non-root run gives 664 passed, 265 skipped, exit 0.",
+   "same_mechanism_elsewhere": "The guard accepts a mention of pytest in any line of a step with a working-directory (echo, comment inside run:), -m/-k only in the detached-argument form, and does not look at pytest.ini/pyproject (none sets -m; market-python-sandbox/pytest.ini has only -p no:cacheprovider) or at CI results. Test files outside apps/ (verification/mcap/test_m3_history_job.py is run by the idx-price-cron job line 268; scripts/tests by their own workflows) are outside the guard.",
+   "collateral": {
+    "tests": "cd apps/edge-bff && python3 -m pytest -q --noconftest tests/test_cdb_ci_coverage.py; sandbox suite as non-root",
+    "results": "7 passed; sandbox 664 passed 265 skipped with PY_SANDBOX_TEST_ROOT set, 82 errors without it (CI's state). The 265 skips are mostly the requires_root isolation tests (tests/conftest.py:30-31), which a GitHub runner (not root) never runs; ERRORS M726 'passes whole (929)' holds only as root."
+   },
+   "evidence": [
+    "apps/edge-bff/tests/test_cdb_ci_coverage.py:168-234",
+    "apps/market-python-sandbox/tests/conftest.py:28,257-259 (TEST_ROOT default /srv/sandbox-tests, mkdir + chmod, no fallback for non-root)",
+    ".github/workflows/backend-tests.yml:330-345 (job sets no PY_SANDBOX_TEST_ROOT)",
+    "verification/mcap/recheck_20261215/R5/ci_run_49456959012_sandbox_failed.txt",
+    "verification/mcap/recheck_20261215/R5/sandbox_suite_nonroot_default_root.log and sandbox_suite_nonroot_with_test_root.log"
+   ],
+   "notes": "Guard part: fixed for the forms the finding named. CI part: the job exists and is selected, but it is red on its first run (commit cafb42f76; the earlier runs of the fix commits were cancelled by newer pushes). Since Wait for CI is off, nothing is blocked, but the sandbox suite is still not a passing gate."
+  },
+  {
+   "key": "errors/M716",
+   "verdict": "fixed",
+   "reproduction": "In a scratch git copy of HEAD (origin/main set to it, removed afterwards): baseline passes; one line appended to apps/edge-bff/screener/src/core/catalog.ts fails naming `scripts/screener/backtest_screener_baseline.json is missing ... records it with --record-screener`; `--record-screener --exec EXEC-MCAP ...` writes the record (screener_tree, engine_version) and the check passes ('the versions as approved by the Screener record'); a second change fails naming 'a Screener core change needs its own approval, recorded with --record-screener' (the tree hashes differ); a new entry ['apps/edge-bff/shared', /\\.ts$/] in apps/backtest-worker/src/version.ts SOURCES fails by name: 'SOURCES names apps/edge-bff/shared, which engine_version hashes and no tripwire record approves: give it its record kind in APPROVED_BY' (plus the worker baseline message). Combined Screener + worker change: record-screener then --record passes; a later Screener change fails on the Screener tree and on engine_version (worker record stale), as designed. `node --test scripts/screener/check_backtest_untouched.test.mjs`: 11 pass, 0 fail (64 s).",
+   "same_mechanism_elsewhere": "APPROVED_BY now covers every SOURCES entry (core, worker src, calc, lab, flowRegistry, screener core) and a source the base lacks no longer crashes it. Not run: the full indicator release of INDICATOR_BETA_TO_LIVE.md Part A (record-release for a real indicator) end to end; only the screener/core/worker steps and the test file were exercised. INDICATOR_BETA_TO_LIVE.md Part A step 2 was updated to name --record-screener (fd9e8f05).",
+   "collateral": {
+    "tests": "node --experimental-strip-types --import ./apps/backtest-worker/loader/register.mjs --test scripts/screener/check_backtest_untouched.test.mjs",
+    "results": "11 passed"
+   },
+   "evidence": [
+    "scripts/screener/check_backtest_untouched.mjs (header, --record-screener)",
+    "scripts/screener/check_backtest_untouched.test.mjs",
+    "apps/backtest-worker/src/version.ts:23-32 (SOURCES)",
+    "scratch run outputs quoted above (copy removed)"
+   ],
+   "notes": "The tripwire is the only checker of this; fix confirmed by an agent other than the author."
+  }
+ ],
+ "new_findings": [
+  {
+   "id": "R5-N1",
+   "title": "The new CI job market-python-sandbox fails on its first run: 82 errors, PermissionError on /srv/sandbox-tests",
+   "severity": "major",
+   "status": "VERIFIED",
+   "what_is_wrong": "tests/conftest.py:257-259 creates TEST_ROOT (default /srv/sandbox-tests) and chmods it in the sandbox_root fixture. As root (where the author ran the suite, 929) this works; on a GitHub runner (not root, /srv owned by root) every test using the fixture errors. The job in backend-tests.yml sets no PY_SANDBOX_TEST_ROOT. CI run 49456959012: 583 passed, 264 skipped, 82 errors. Fix is a one-liner either way: env PY_SANDBOX_TEST_ROOT: ${{ runner.temp }}/sandbox-tests in the job, or a tmp fallback in conftest when not root; verified locally 664 passed, 265 skipped, exit 0 as non-root with the variable set. M726's 'passes whole' needs 'as root, not as CI runs it'.",
+   "evidence": [
+    "gh run 49456959012 job market-python-sandbox (R5/ci_run_49456959012_sandbox_failed.txt)",
+    "R5/sandbox_suite_nonroot_default_root.log",
+    "R5/sandbox_suite_nonroot_with_test_root.log",
+    "apps/market-python-sandbox/tests/conftest.py:28,257-259"
+   ]
+  },
+  {
+   "id": "R5-N2",
+   "title": "History spike rule leaves SGER's 2022-12-31 and 2023-03-31 quarters (7.4 bn, half the true count) in force and empties the right 2022-09-30 quarter",
+   "severity": "major",
+   "status": "VERIFIED",
+   "what_is_wrong": "Mechanical: m3_history_job.py share_spikes has a 50 % gap in its looser rule, so a run at 0.526 of neighbours that disagree by 5-10 % is kept, and every period is judged independently so the correct 2022-09-30 count (14.13 bn between two 7.4 bn quarters) is flagged as an up-spike. Result for SGER: market cap stays halved 2022-12-31 to 2023-06-29. Which side is wrong is by series consistency (7.4 bn between 14.13 bn and 15.59 bn quarters), not by an external source. Also fixed-gap at exactly such shapes: any 0.5-0.6 run next to neighbours 5-10 % apart.",
+   "evidence": [
+    "R5/db_sh.log SGER series",
+    "R5/a01_probe.py SGER shape",
+    "verification/mcap/check_20261215/main/a01_fulldry.log SGER row",
+    "R5/db_runs.log (SGER 2022-12-31..2023-03-31 run, pv 14130160416 nx 15586925522 lo 7435662047)"
+   ]
+  },
+  {
+   "id": "R5-N3",
+   "title": "The coverage guard still passes some commands that do not run the suite",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "pytest_selections treats -mfoo / -kfoo (attached), --collect-only/--co, --ignore-glob, `|| true` and a line like echo \"pytest tests\" as a full selection of the step's directory; only -m, -k, --deselect, --lf, --last-failed (detached) and --ignore= are read. Reproduced in a copy of the workflow.",
+   "evidence": [
+    "apps/edge-bff/tests/test_cdb_ci_coverage.py:183-203",
+    "scratch runs described in item A-04"
+   ]
+  },
+  {
+   "id": "R5-N4",
+   "title": "One non-mapping quote value for one symbol discards the whole day's market step",
+   "severity": "minor",
+   "status": "VERIFIED",
+   "what_is_wrong": "fetch_quotes (price_update.py:~905) does got.setdefault(name, {}).update(params[1].get('v') or {}) unguarded; a list/str/int v raises inside fetch, which attach_market_values catches as quote_failed for every stock: all market caps NULL that day (prices written, the recovery run reads the same quote). R5/a02_fetch_probe.py. The A-02 guard only covers parsing after the fetch.",
+   "evidence": [
+    "verification/mcap/recheck_20261215/R5/a02_fetch_probe.py",
+    "apps/idx-price-cron/price_update.py fetch_quotes"
+   ]
+  },
+  {
+   "id": "R5-N5",
+   "title": "attach_market_values reasons double count stocks with bad history",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "count('bad_history') is followed by count(reason or 'market_cap') for the same stock, so reasons sum to more than the number of stocks (bad_history 1 + market_cap 2 for 2 stocks).",
+   "evidence": [
+    "R5/a02_probe_head.out line hist_end_big_int",
+    "apps/idx-price-cron/price_update.py:1089-1093"
+   ]
+  }
+ ],
+ "cannot_tell": [
+  "Whether the stocks the new rule would empty (5,574 values, 47 stocks in the full dry run) are right against TradingView daily closes x share counts: no independent historical share count source was readable; judged by series consistency only. HOPE (alternating 1277.5/2129.2 m for four years) and SGER 2022-09-30 are the doubtful ones.",
+  "The indicator release steps of INDICATOR_BETA_TO_LIVE.md Part A end to end (needs a real indicator release); only the Screener/core/worker record steps and the tripwire test file were run."
+ ]
+}

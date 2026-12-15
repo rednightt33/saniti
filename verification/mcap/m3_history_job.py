@@ -81,45 +81,59 @@ def period_checks(quote, bars):
     return checks
 
 
-# (neighbours agree within, every count of the run differs from both by more than): a wide gap between closely agreeing
-# neighbours (check A-01, ERRORS M724: a quarter left at half the count after a 2:1 split, ALDO, ASDM, SONA; two periods
-# after a 10:9 bonus, SGER), and the first rule (BNII 2021-12-31: 4.28 billion between 76.22 billion quarters)
-SPIKE_RULES = ((Decimal("0.05"), Decimal("0.10")), (Decimal("0.10"), Decimal("0.50")))
-SPIKE_RUN = 4          # period ends a wrong run may span (a year of quarters)
+# EXEC-MCAP check A-01 (ERRORS M724) and its re-check (agents_20261215-mcap-r1 R5-N2): TradingView leaves some quarters after
+# a split or bonus on the old share basis (ALDO, ASDM, SONA half the count for one quarter; SGER two runs at 0.53 of it)
+# while the periods around are re-based. A count that departs from the level by more than SPIKE_GAP is wrong when, within
+# SPIKE_RUN period ends, the series comes back to that level; a departure that does not come back is a real change.
+SPIKE_GAP = Decimal("0.10")      # within it a count is the same level (drift, small issues)
+SPIKE_RUN = 4                    # period ends a wrong run may span (a year of quarters)
+
+
+def _off(value, level):
+    """how far a count is from the level, as |ln(value / level)| (a halving and a doubling are as far)"""
+    return abs((value / level).ln())
 
 
 def share_spikes(history, current=None):
-    """{(period_type, period_end)} of share counts in a run of up to SPIKE_RUN consecutive period ends that all differ,
-    the same way, from both the count before the run and the count after it while those two agree (SPIKE_RULES).
-    TradingView's own market cap of such a period used the same wrong count, so its per-period check passes. `current`
-    (today's count, the daily quote) closes the series, so a wrong newest period is caught too. A real change (a rights
-    issue, a split TradingView re-based) is a step: the count after it does not come back to the count before."""
+    """{(period_type, period_end)} of the share counts in a wrong run. The series is walked from the newest period back,
+    from today's count (`current`, the daily quote) when given, else from the newest period: the level is the count last
+    accepted. A count within SPIKE_GAP of the level is accepted and becomes the level. A count off the level starts a
+    run of at most SPIKE_RUN ends, all at that count's own level; when the next older count comes back (within SPIKE_GAP
+    of the level, or at most a third as far from it as the run), the run is wrong; otherwise the first count of the run
+    is a real change and becomes the level. The walk starts from the newest basis, which TradingView re-bases its
+    history to, so in an alternating series (SGER 14.13, 7.44, 14.13, 7.44, 7.44, 15.59 billion) the counts off that
+    basis are rejected, not the right ones between them. At an accepted end, a quarter or year count off the accepted
+    one by more than SPIKE_GAP is rejected too (a wrong year beside a right quarter)."""
     by_end = {}
     for r in history:
         if r["shares_outstanding"] is not None:
-            by_end.setdefault(r["period_end"], []).append((r["period_type"], r["shares_outstanding"]))
-    ends = sorted(by_end)
-    rep = [next((c for k, c in by_end[e] if k == "FQ"), by_end[e][0][1]) for e in ends]   # a quarter wins a tie
-    if current is not None:
-        rep.append(current)
-    spikes = set()
-    for i in range(1, len(ends)):
-        prev = rep[i - 1]
-        for j in range(i, min(i + SPIKE_RUN, len(ends))):
-            if j + 1 >= len(rep):
-                break
-            nxt = rep[j + 1]
-            for agree, gap in SPIKE_RULES:
-                if abs(prev / nxt - 1) > agree:
-                    continue
-                run = [(k, e, c) for e in ends[i:j + 1] for k, c in by_end[e]]
-                off = [(k, e, c) for k, e, c in run if abs(c / prev - 1) > gap and abs(c / nxt - 1) > gap]
-                sides = {c > prev for _, _, c in off}
-                if len(sides) == 1 and {e for _, e, _ in off} == set(ends[i:j + 1]):
-                    spikes |= {(k, e) for k, e, _ in off}
-                    break
-            if abs(prev / nxt - 1) <= SPIKE_RULES[-1][0]:
-                break          # the run ends at the first end whose next count agrees with the count before it
+            by_end.setdefault(r["period_end"], []).append((r["period_type"], Decimal(r["shares_outstanding"])))
+    order = sorted(by_end, reverse=True)                                    # newest first
+    rep = {e: next((c for k, c in by_end[e] if k == "FQ"), by_end[e][0][1]) for e in order}   # a quarter wins a tie
+    if not order:
+        return set()
+    gap = (1 + SPIKE_GAP).ln()
+    level = Decimal(current) if current is not None else rep[order[0]]
+    spikes, i = set(), 0
+
+    def accept(e):
+        spikes.update((k, e) for k, c in by_end[e] if _off(c, rep[e]) > gap)
+
+    while i < len(order):
+        c = rep[order[i]]
+        if _off(c, level) <= gap:
+            accept(order[i]); level = c; i += 1
+            continue
+        far, j = _off(c, level), i
+        while j < len(order) and j - i < SPIKE_RUN and _off(rep[order[j]], c) <= gap:   # the run: counts at c's level
+            j += 1
+        back = j < len(order) and _off(rep[order[j]], level) <= max(gap, far / 3)
+        if back:
+            for e in order[i:j]:
+                spikes.update((k, e) for k, v in by_end[e] if _off(v, level) > gap)
+            i = j                                                            # order[j] is back at the level
+        else:
+            accept(order[i]); level = c; i += 1                              # a real change
     return spikes
 
 

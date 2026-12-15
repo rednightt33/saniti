@@ -15,7 +15,7 @@ try {
   const open = async () => { if (!await page.locator('#colPop:not([hidden])').count()) { await page.click('#resTools [data-act="cols"]'); await page.waitForSelector('#colPop:not([hidden])') } };
   await open();
   const ids = await page.locator('#colPop input[data-col]').evaluateAll(a => a.map(x => ({ id:x.dataset.col, dis:x.disabled, label:(x.closest('label')||x.parentElement).textContent.replace(/\s+/g,' ').trim() })));
-  const heads0 = async () => page.locator('#resPane thead th').evaluateAll(t => t.map(x => x.textContent.trim().replace(/\s+/g,' ')));
+  const heads0 = async () => page.locator('#resPane thead th').evaluateAll(t => t.map(x => x.textContent.trim().replace(/\s+/g,' ').replace(/×$/,'').trim()));
   await page.keyboard.press('Escape'); const base0 = await heads0();
   for (const c of ids) {
     if (c.dis) continue;

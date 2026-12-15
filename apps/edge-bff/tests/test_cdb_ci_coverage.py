@@ -177,7 +177,19 @@ def python_test_folders():
     return sorted({'/'.join(f.split('/')[:2]) for f in python_test_files()})
 
 
-SUBSET = {'-m', '-k', '--deselect', '--lf', '--last-failed'}     # pytest's options that pick a part of the suite
+SUBSET = {'-m', '-k', '--deselect', '--lf', '--last-failed', '--ignore-glob', '--collect-only', '--co'}   # pick a part, or run none
+
+
+def picks_a_part(word):
+    """a pytest option that leaves tests out or runs none: those of SUBSET, with its value after `=` or attached (`-mfoo`,
+    `-kfoo`; re-check agents_20261215-mcap-r1 R5-N3)"""
+    return word.split('=', 1)[0] in SUBSET or (word[:2] in ('-m', '-k') and len(word) > 2 and not word.startswith('--'))
+
+
+def runs_for_real(line):
+    """the line runs pytest as a command whose failure fails the step: not an echo of it, not `|| true` after it"""
+    cmd = re.sub(r'^\s*-?\s*run:\s*', '', line).strip()
+    return not re.match(r'(echo|printf)\b', cmd) and not re.search(r'\|\|\s*(true|:)\b', cmd)
 
 
 def pytest_selections(steps):
@@ -188,10 +200,10 @@ def pytest_selections(steps):
     chosen = set()
     for _, _, d, text in steps:
         for line in text.splitlines():
-            if 'pytest' not in line or 'pip install' in line or not d:
+            if 'pytest' not in line or 'pip install' in line or not d or not runs_for_real(line):
                 continue
             words = line.split()[line.split().index(next(w for w in line.split() if 'pytest' in w)) + 1:]
-            if any(w.split('=', 1)[0] in SUBSET for w in words):
+            if any(picks_a_part(w) for w in words):
                 continue
             ignored = {str((ROOT / d / w.split('=', 1)[1]).resolve().relative_to(ROOT)) for w in words
                        if w.startswith('--ignore=')}
@@ -218,6 +230,11 @@ def test_a_marker_subset_or_one_file_does_not_count_as_the_suite():
     assert pytest_selections([('x', 'j', folder, 'python -m pytest -m generated_file -q -rs')]) == set()
     assert pytest_selections([('x', 'j', folder, f'python -m pytest -q {mine[0].split("/", 2)[2]}')]) == {mine[0]}
     assert pytest_selections([('x', 'j', folder, 'python -m pytest -q -p no:cacheprovider')]) >= set(mine)
+    # R5-N3: attached and other partial forms, a step that cannot fail, an echo
+    for line in ('python -m pytest -mgenerated_file', 'python -m pytest -kfoo', 'python -m pytest --collect-only',
+                 'python -m pytest --co', 'python -m pytest --ignore-glob=tests/x*', 'python -m pytest -q || true',
+                 'echo "python -m pytest tests"', '      - run: echo pytest'):
+        assert pytest_selections([('x', 'j', folder, line)]) == set(), line
     assert 'apps/market-python-sandbox/app/backtest_validation.py' not in python_test_files()
 
 

@@ -904,7 +904,11 @@ def fetch_quotes(tv_symbols: list[str], disable_proxy: bool, *, group: int = QUO
                     params = obj.get("p") or []
                     if obj.get("m") == "qsd" and len(params) >= 2 and isinstance(params[1], dict):
                         name = str(params[1].get("n", "")).upper()
-                        got.setdefault(name, {}).update(params[1].get("v") or {})
+                        values = params[1].get("v")
+                        # re-check agents_20261215-mcap-r1 R5-N4: one symbol's values that are not a mapping are
+                        # skipped (that symbol has no quote), not a failure of every symbol's quote
+                        if isinstance(values, dict):
+                            got.setdefault(name, {}).update(values)
                     elif obj.get("m") == "quote_completed" and len(params) >= 2:
                         done.add(str(params[1]).upper())
             ws.send(frame("quote_delete_session", [quote_session]))
@@ -1067,8 +1071,9 @@ def attach_market_values(rows: list[dict], target_date: date, disable_proxy: boo
     reasons: dict[str, int] = {}
     examples: dict[str, list] = {}
 
-    def count(reason, ticker):
-        reasons[reason] = reasons.get(reason, 0) + 1
+    def count(reason, ticker, tally=True):
+        if tally:                     # one reason per stock: `reasons` adds up to the stocks (R5-N5)
+            reasons[reason] = reasons.get(reason, 0) + 1
         if reason != "market_cap" and len(examples.setdefault(reason, [])) < 30:
             examples[reason].append(ticker)
 
@@ -1090,7 +1095,7 @@ def attach_market_values(rows: list[dict], target_date: date, disable_proxy: boo
         try:
             shares_rows.extend(history_rows(row["ticker"], quote))
         except Exception:  # noqa: BLE001
-            count("bad_history", row["ticker"])
+            count("bad_history", row["ticker"], tally=False)     # named in examples; its day's reason is counted below
         count(reason or "market_cap", row["ticker"])
     return MarketStep(shares_rows, reasons, examples=examples)
 

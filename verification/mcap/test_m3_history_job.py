@@ -91,6 +91,17 @@ def test_a_wrong_run_between_agreeing_neighbours_is_rejected_check_a01():
     assert m.share_spikes(periods(100, 130, 130, 130)[1]) == set()                   # a rights issue: a step
     assert m.share_spikes(periods(100, 101, 102, 103, 104)[1]) == set()             # small issues add up
     assert m.share_spikes(periods(100, 108, 100)[1]) == set()                        # under 10 %: kept
+    # re-check agents_20261215-mcap-r1 R5-N2: SGER's stored quarters (millions), 2022-03 .. 2023-06, the year 2022 on its
+    # quarter's end, today's count 15,587: the two 7,435 runs are wrong, the 14,130 between them is right
+    ends, rows = periods(14127, 7435, 14130, 7435, 7435, 15587, fy=((3, 7435),))
+    assert m.share_spikes(rows, Decimal(15587)) == {("FQ", ends[1]), ("FQ", ends[3]), ("FY", ends[3]), ("FQ", ends[4])}
+    # an alternating series is judged from today's basis: the counts off it, not the ones that match it (the oldest has
+    # no older count to come back to, so it cannot be told from a real change and is kept)
+    ends, rows = periods(1277, 2129, 1277, 2129, 1277, 2129)
+    assert m.share_spikes(rows, Decimal(2129)) == {("FQ", ends[2]), ("FQ", ends[4])}
+    # a wrong year beside a right quarter of the same end is rejected alone
+    ends, rows = periods(100, 100, 100, fy=((1, 60),))
+    assert m.share_spikes(rows, Decimal(100)) == {("FY", ends[1])}
     ends, rows = periods(100, 100, 50)                                               # the newest period: today's count
     assert m.share_spikes(rows) == set() and m.share_spikes(rows, Decimal(100)) == {("FQ", ends[2])}
     assert m.share_spikes(rows, Decimal(50)) == set()                                # a real halving stays

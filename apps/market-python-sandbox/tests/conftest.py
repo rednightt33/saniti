@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import uuid
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
@@ -25,8 +26,12 @@ from app.service import AnalysisService  # noqa: E402
 API_KEY = "test-sandbox-api-key-" + "k" * 24
 ACCESS_KEY = "test-governor-access-key-" + "a" * 24
 PYTHON = os.environ.get("PY_SANDBOX_TEST_PYTHON", sys.executable)
-TEST_ROOT = Path(os.environ.get("PY_SANDBOX_TEST_ROOT", "/srv/sandbox-tests"))
 IS_ROOT = os.geteuid() == 0
+# the folders analyses run in: /srv/sandbox-tests as root (the slot users traverse it), else a folder of this user under
+# the temp directory (re-check agents_20261215-mcap-r1 R5-N1: GitHub's non-root runner could not create /srv/sandbox-tests,
+# 82 errors in the first CI run of the job; the root-only tests are skipped there either way)
+TEST_ROOT = Path(os.environ.get("PY_SANDBOX_TEST_ROOT")
+                 or ("/srv/sandbox-tests" if IS_ROOT else os.path.join(tempfile.gettempdir(), f"sandbox-tests-{os.geteuid()}")))
 requires_root = pytest.mark.skipif(not IS_ROOT, reason="isolation tests need root to start analyses as a slot user")
 
 
