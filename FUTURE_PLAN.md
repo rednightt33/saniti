@@ -1590,4 +1590,9 @@ inventory (tab Followers, Absorbers, Style switch; tabel anggota tanpa tombol x 
 Yang terlihat di mockup: kecocokan 120 sesi terakhir followers lawan Foreign BUMI 0,50 lawan 0,29, ANTM 0,50 lawan 0,49,
 BBRI 0,52 lawan 0,50; A5 hanya satu episode sejak 2024 (BBRI, Feb 2025, ZP sisi Foreign, 3 sesi). Masih menunggu:
 tanggapan user atas tampilan, UD274 dan UD275. Arahan tampilan user 2026-12-15: "EDGE algo boxnya taro di sebelah kiri Board All" (mockup kedua: tombol EDGE algo
-tepat di kiri filter Board).
+tepat di kiri filter Board). Keputusan user 2026-12-15: UD275 "agree" (A); UD274 menurut aturan user ("Kalau
+prosesnya lebih cepat, perhitungan dilakukan di SQL ... publisher langsung memindahkan data all at once bersama dengan yang
+lain") dan hasil ukur hari yang sama (hanya baca): pemilihan anggota di SQL membaca sekitar 6,5 juta baris papan Regular
+untuk 250 sesi semua saham, sekitar 1-2 menit sebulan sekali dan beberapa detik di hari lain, di dalam putaran publisher
+yang sudah ada (27 menit sesudah putaran broker 2026-12-13): A, SQL di putaran publisher. User 2026-12-15: HTML interaktif
+tidak bisa diklik di penampilnya; gambar statis setiap keadaan (pop, garis, jendela Members) dikirim.
