@@ -25610,7 +25610,8 @@
     "2eac9518",
     "1a78012d",
     "18febbfe",
-    "8e20ef53"
+    "8e20ef53",
+    "dff32cf4"
    ],
    "fix_note": "apps/edge-bff/chartpatterns/src/tightflag.ts, pole.ts, flag.ts, core.ts, features.ts, config.ts, types.ts, engine.ts, index.ts; tests/tightflag.test.ts, engine.test.ts",
    "runs_on": "branch",
