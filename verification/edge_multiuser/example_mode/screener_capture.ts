@@ -13,6 +13,8 @@
 import fs from 'node:fs';
 import { cutPublication, readPublication, screenOn } from '../../../apps/screener-worker/tests/example-capture.ts';
 import { setLogSink } from '../../../apps/screener-worker/src/log.ts';
+import { METRICS_CATALOG } from '../../../apps/edge-bff/screener/src/core/catalog.ts';
+import { MCAP_FILE } from '../../../apps/screener-worker/src/snapshot.ts';
 
 declare const process: { argv: string[]; env: Record<string, string | undefined>; stdout: { write(s: string): boolean } };
 const out = (o: Record<string, unknown>) => process.stdout.write('OUT ' + JSON.stringify(o) + '\n');
@@ -50,3 +52,12 @@ out({ step: 'screener_run', evaluation_date: example.run?.data?.evaluation_date,
       presets: example.catalog?.presets?.length, universe: example.universe?.rows?.length,
       // every preset's own counts on the date (the worker's catalog): ids and counts only
       preset_counts: (example.catalog?.presets ?? []).map((x: { id: string; match_count?: number | null; near_count?: number | null }) => [x.id, x.match_count ?? null, x.near_count ?? null]) });
+// EXEC-MCAP: whether the example shows market cap: the availability of each metric read from the mcap file and how many
+// universe and result rows carry a value (counts only, no value)
+{
+  const capIds = new Set(METRICS_CATALOG.metrics.filter(m => m.requires?.file === MCAP_FILE).map(m => m.id));
+  const served = [...(example.catalog?.metrics ?? []), ...(example.catalog?.fundamentals ?? [])].filter((m: { id: string }) => capIds.has(m.id));
+  out({ step: 'screener_cap', metrics: served.map((m: { id: string; availability?: string }) => [m.id, m.availability ?? null]),
+        universe_with_cap: (example.universe?.rows ?? []).filter((r: Record<string, unknown>) => [...capIds].some(id => r[id] != null)).length,
+        run_rows_with_cap: (example.run?.rows ?? []).filter((r: { market_cap?: unknown }) => r.market_cap != null).length });
+}
