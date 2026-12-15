@@ -18,12 +18,12 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Modul | Tidak login | Login Free | Paid | Admin |
 |---|---|---|---|---|
 | Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
-| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga live, intraday, multi-chart: SY1 | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live, multi-chart: SY2 | semua yang rilis |
+| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Data diperbarui per jam ("Data update per jam saja for now"; artinya ditanyakan: SY1b) | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker (jumlah chart: 4 seperti layar beta, bacaan agen, SY2b) | semua yang rilis |
 | Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
 | Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
 | Radar, Screener | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh (Screener 50 screen tersimpan) | penuh |
-| Backtest | tidak ada | tidak ada | tidak ada | penuh |
+| Backtest | hilang sepenuhnya (tidak di menu, tidak ada kartu) | hilang sepenuhnya | hilang sepenuhnya | penuh |
 | Corporate Actions | kartu Sign in | kotak upgrade | penuh | penuh |
 | Broker P&L | kartu Sign in | kotak upgrade | terkunci (belum ada paket) | terbuka |
 | Leaderboard | kartu Sign in | kotak upgrade | tersembunyi | tersembunyi |
@@ -33,7 +33,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
 (Free); keadaan hover tetap aktif. Terminal "tahap berikutnya" dibangun tetapi mati sampai user memberi go ("Sampai saya
-kasih go nanti"). Pertanyaan yang masih terbuka pada tabel ini: SY1, SY2 dan SY4 (`EXEC.md`, EXEC-SYNC-15DES).
+kasih go nanti"). Pertanyaan yang masih terbuka pada tabel ini: SY1b dan SY2b (`EXEC.md`, EXEC-SYNC-15DES).
 
 ## 2. Hak sekarang, menurut kode di commit ini
 
@@ -125,13 +125,13 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Modul | Sekarang | Dituju | Ditutup oleh |
 |---|---|---|---|
 | Terminal, Free | harga penutupan BBCA, satu chart, D/W/M | ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | EXEC-SYNC-15DES langkah 3 dan 4 (harga live tahap 2, multi-chart langkah 1.6) |
-| Terminal, tidak login | sama dengan Free sekarang | menunggu jawaban SY1 | SY1 |
-| Terminal, Paid | tanpa harga live dan multi-chart (keduanya tahap lab) | menunggu jawaban SY2 | SY2 |
+| Terminal, tidak login | harga penutupan BBCA, diperbarui sesudah penutupan | data diperbarui per jam (artinya: SY1b) | SY1b, langkah 3 dan 4 |
+| Terminal, Paid | tanpa harga live dan multi-chart (keduanya tahap lab) | harga live dan multi-chart di semua ticker (user: "Y") | langkah 3 dan 4, SY2b |
 | Terminal, klik di luar hak | tidak ada satu aturan bersama; perilaku per kontrol belum diukur di browser | setiap klik di luar hak membuka halaman login atau paywall | langkah 3 (diukur dulu, lalu satu penjaga klik bersama) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | langkah 3 (sakelar mati) |
 | Overview, Sector Analysis | contoh: filter dan tab berjalan | hanya tampilan depan, setiap klik membuka login atau paywall | langkah 3 |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
-| Backtest | contoh untuk tidak login dan Free, penuh untuk Paid | hanya admin | langkah 3, SY4 |
+| Backtest | contoh untuk tidak login dan Free, penuh untuk Paid | hanya admin; hilang sepenuhnya untuk yang lain (user: "Fully gone") | langkah 3 |
 | Leaderboard | tersembunyi untuk semua (hanya beta) | kartu Sign in dan kotak upgrade untuk tidak login dan Free; tersembunyi untuk Paid dan admin | langkah 3 |
 
 Baris yang tidak ada di tabel ini sudah sama.

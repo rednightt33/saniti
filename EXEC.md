@@ -22900,18 +22900,22 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   live BBCA dinyalakan pada sync ini; sync menunggu rilis fitur harga live": "yang ini."
 - Free: "untuk free boleh pilih timeframe dan layout", diluruskan: "bukan layout, tapi multi window seperti SS"
   (multi-chart, sampai 4 chart), "INtraday juga."
+- Jawaban 2026-12-15 atas SY1-SY4: SY1 (pengunjung tanpa login) "Data update per jam saja for now."; SY2 (Paid mendapat
+  harga live dan multi-chart di semua ticker) "Y"; SY3 (putaran cek sebelum promosi) "Langsung promote dulu saja"; SY4
+  (Backtest untuk Paid, Free, pengunjung) "Fully gone". SY3 bukan konfirmasi deploy: push `main` dan pemindahan `live`
+  tetap ditanyakan masing-masing (AGENTS.md "Deploys").
 
 **Hak akses yang dituju di live** (menggantikan keadaan sekarang; dokumen hidupnya `ACCESS_MATRIX.md`, langkah 6).
 
 | Modul | Tidak login | Login Free | Paid | Admin |
 |---|---|---|---|---|
 | Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
-| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga live, intraday, multi-chart: SY1 | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live, multi-chart: SY2 | semua yang rilis |
+| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Data diperbarui per jam ("Data update per jam saja for now"; artinya ditanyakan: SY1b) | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker (jumlah chart: 4 seperti layar beta, bacaan agen, SY2b) | semua yang rilis |
 | Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
 | Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
 | Radar, Screener | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh (Screener 50 screen tersimpan) | penuh |
-| Backtest | tidak ada | tidak ada | tidak ada | penuh |
+| Backtest | hilang sepenuhnya (tidak di menu, tidak ada kartu) | hilang sepenuhnya | hilang sepenuhnya | penuh |
 | Corporate Actions | kartu Sign in | kotak upgrade | penuh | penuh |
 | Broker P&L | kartu Sign in | kotak upgrade | terkunci (belum ada paket) | terbuka |
 | Leaderboard | kartu Sign in | kotak upgrade | tersembunyi | tersembunyi |
@@ -22955,7 +22959,8 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 
 | Id | Pertanyaan | Menahan | Dibutuhkan |
 |---|---|---|---|
-| SY1 | Pengunjung tanpa login ikut mendapat harga live, intraday dan multi-chart BBCA seperti Free, atau tetap harga penutupan D/W/M satu chart? Rencana pilot mencatat aturan BEI: data berjeda sampai 10 menit dihitung real-time dan hanya untuk pengguna login (D-3) | langkah 3 dan 4 | sebelum langkah 3 |
-| SY2 | Paid ikut mendapat harga live dan multi-chart di semua ticker pada sync ini? Berapa chart paling banyak per paket (layar beta: sampai 4)? | langkah 3 dan 4 | sebelum langkah 3 |
-| SY3 | Putaran cek agen lain untuk 60 fitur baru dan perbaikan yang diuji pembuatnya saja (RECHECK.md) sebelum promosi, dengan model dan tingkat berpikir pilihan user, atau promosi dulu? | langkah 7 | sebelum langkah 7 |
-| SY4 | Backtest untuk Paid, Free dan pengunjung: hilang dari menu, atau tampil dengan kartu terkunci? (bacaan sekarang: hilang dari menu) | langkah 3 | sebelum langkah 3 |
+| SY1b | "Data update per jam" untuk pengunjung tanpa login: apa yang diperbarui per jam (harga BBCA hari ini di chart harian, atau juga timeframe intraday dan multi-chart)? Hari ini data intraday di database hanya diperbarui sekali sehari sesudah penutupan (idx-intraday-cron 17:30 WIB) dan harga live datang dari aliran pilot; pembaruan per jam adalah mekanisme baru. Aturan BEI (D-3): data berjeda sampai 10 menit dihitung real-time dan hanya untuk pengguna login, jadi angka per jam untuk pengunjung harus berjeda lebih dari 10 menit | langkah 3 dan 4 untuk pengunjung | sebelum langkah 3 |
+| SY2b | Chart paling banyak per paket: dibaca 4 untuk Free dan Paid (layar beta "Up to 4 charts"); user belum menyebut angkanya | nilai `terminal.charts_max` | sebelum migrasi paket langkah 3 |
+
+Terjawab 2026-12-15: SY1 (sebagian, lihat SY1b), SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap
+berstatus diuji pembuatnya saja), SY4 (hilang sepenuhnya).
