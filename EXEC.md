@@ -23066,3 +23066,15 @@ refine"; kata-kata di bawah adalah tulisan user pada screenshotnya).**
 - **R15. Broker P&L, tabel Stocks: garis atas kepala tabel seperti Radar.** "top border grid di stocks table module broker
   PNL agar sama seperti table radar" dan "2 mengikuti 1 in terms of column top border" (1 = tabel Candidates Radar dengan
   garis di atas kepala kolom; 2 = tabel Stocks Broker P&L tanpa garis itu).
+
+**R16. Broker P&L, jendela saham: perbesar kedua tabel.** Tulisan user pada screenshot 2026-12-15 (jendela "ASII · PT Astra
+International Tbk", kotak merah di dua tabel kanan "Broker P&L in ASII" dan "Brokers × last 10 sessions"): "tambahkan fitur
+untuk enlarge table on both of these table", dan pesannya: "Enlarge table feature nanti refer saja ke sub panel di sector
+analysis. Overview -> market map > sub panel."
+- Rujukan (dibaca 2026-12-15): jendela sub panel Sector Analysis, `apps/edge-bff/sector/src/xv.ts` (baris 5: "Enlarge
+  table" memberi tabel seluruh panel kanan) dan `words.ts:457` (`enlarge: 'Enlarge table', showChart: 'Show chart'`);
+  checklist user 2026-12-13 untuk jendela itu (butir 4: tombol "Enlarge table" membuat seluruh panel kanan menjadi tabel,
+  lalu terbaca "Show chart"; jendela tanpa grafik tidak punya tombol itu).
+- Jendela Broker P&L: `apps/edge-bff/broker_pnl/src/windows.ts`, teks di `words.ts` baris 189-190. Detail untuk eksekusi:
+  di jendela ini dua tabel bertumpuk di kanan, jadi tiap tabel punya tombolnya sendiri; perilaku persisnya (tabel itu
+  mengisi panel kanan, atau seluruh jendela termasuk grafik kiri) direproduksi dari jendela market map sebelum dibangun.
