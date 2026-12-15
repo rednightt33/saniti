@@ -1,6 +1,6 @@
 # Rumus Sector Analysis (dev)
 
-<!-- explained-for: sector.py=89c9647bbb4c4a93ed1e4514042c3a3d, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=d50d377f4793bc09e0715d8899709ebe -->
+<!-- explained-for: sector.py=e08d6fe6548256f2f8864bf1af4b208d, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=d50d377f4793bc09e0715d8899709ebe -->
 
 Dokumen ini menjelaskan **setiap angka halaman Sector Analysis** (tab "Sector Analysis" di EDGE) dengan bahasa
 sederhana dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah
@@ -111,7 +111,7 @@ Satu baris per tanggal pasar per kelompok:
   M), jadi level industri itu mulai lagi pada refresh 15 Des 2026 (MC15 A: aturannya tetap "tanpa market cap, tanpa
   bobot"). 30 saham mendapat market cap pertamanya dari data harian 14 Des 2026 (ERRORS M722).
 - **EXEC-MCAP M5-3 (diterapkan di dev 15 Des 2026; MC2 "2A", MC14):** migrasi `20261214_005` membuat
-  `feature_08_weight` = `stock_market_cap(tanggal)`, basis `market_cap` (label "market capitalisation"): market cap baris
+  `feature_08_weight` = `stock_market_cap(tanggal)`, basis `market_cap` (label "market cap", MC22 b): market cap baris
   harga final terbaru pada atau sebelum tanggal itu yang punya market cap, paling jauh 20 sesi pasar ke belakang. Sesudah
   migrasi, job backfill (`verification/sector_analysis/db/backfill/backfill_job.py`) menghitung ulang setiap tanggal
   `Feature_08_Group_Daily` supaya tidak ada deret yang mencampur dua basis; validator independen kini menghitung kedua
@@ -431,13 +431,13 @@ Ditulis oleh `scripts/sector_formulas_doc.py --write` dari kode di repo; jangan 
 | `RETURNS` | r1d = 1, r5d = 5, r1m = 20, r3m = 60 | return saham di file sector-day (nama, sesi pasar) |
 | `BENCHMARK` | LQ45 | indeks pembanding kedua (Beta & Correlation) |
 | `OTHER` | Other | nama sektor untuk "Undefined" |
-| `BASIS_LABELS` | adv20_value = 20-day average traded value, market_cap = market capitalisation | label basis bobot yang ditulis di sector-meta |
+| `BASIS_LABELS` | adv20_value = 20-day average traded value, market_cap = market cap | label basis bobot yang ditulis di sector-meta |
 | `SHORT` | Basic Materials = Basic Mat., Consumer Cyclicals = Cons. Cyc, Consumer Non-Cyclicals = Non-Cyc, Infrastructures = Infra, Properties & Real Estate = Property, Transportation & Logistic = Transport, Healthcare = Health, Technology = Tech | nama pendek sektor (sama dengan halaman Overview) |
 | `BACKFILL_LOCK` | feature_08_group_backfill | kunci advisory pengisian riwayat Feature 08 |
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `89c9647bbb4c4a93ed1e4514042c3a3d` |
+| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `e08d6fe6548256f2f8864bf1af4b208d` |
 | `refresh_feature_08_day` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `04c532e911d08570d5a4e49a4ce26510` |
 | `feature_08_weight` | isi fungsi di `database/migrations/20261214_005_sector_weight_market_cap.sql` | `d50d377f4793bc09e0715d8899709ebe` |
 

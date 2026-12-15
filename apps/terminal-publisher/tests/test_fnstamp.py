@@ -82,7 +82,7 @@ def test_a_change_in_a_called_function_changes_the_stamp(db):
                'RETURN depth_one (d) * 10; END $$')
     define(db, 'CREATE FUNCTION public.unrelated(d date) RETURNS int LANGUAGE sql AS $$ SELECT 7 $$')
     define(db, 'CREATE FUNCTION public.depth_one_more(d date) RETURNS int LANGUAGE sql AS $$ SELECT 9 $$')
-    assert members(db, ['top_level']) == ['depth_one(date)', 'depth_two(date)', 'top_level(date)']
+    assert members(db, ['top_level']) == ['public.depth_one(d date)', 'public.depth_two(d date)', 'public.top_level(d date)']
     before = stamp(db, ['top_level'])
     define(db, 'CREATE OR REPLACE FUNCTION public.unrelated(d date) RETURNS int LANGUAGE sql AS $$ SELECT 8 $$')
     define(db, 'CREATE OR REPLACE FUNCTION public.depth_one_more(d date) RETURNS int LANGUAGE sql AS $$ SELECT 10 $$')
@@ -91,11 +91,23 @@ def test_a_change_in_a_called_function_changes_the_stamp(db):
     assert stamp(db, ['top_level']) != before            # two calls down
     # a function that calls itself ends, and a name nobody defines gives the empty stamp, not an error
     define(db, 'CREATE FUNCTION public.again(n int) RETURNS int LANGUAGE sql AS $$ SELECT CASE WHEN n > 0 THEN public.again(n - 1) ELSE 0 END $$')
-    assert members(db, ['again']) == ['again(integer)']
+    assert members(db, ['again']) == ['public.again(n integer)']
     assert stamp(db, ['nobody_defines_this']) == db.execute("SELECT md5('')").fetchone()[0]
-    # the publisher's login reads with search_path pg_catalog: the closure is found the same way there
+    # the publisher's login reads with search_path pg_catalog: the same closure and the same stamp (R3-N1)
+    same = stamp(db, ['top_level'])
     db.execute('SET search_path = pg_catalog')
     try:
-        assert members(db, ['top_level']) == ['public.depth_one(date)', 'public.depth_two(date)', 'public.top_level(date)']
+        assert members(db, ['top_level']) == ['public.depth_one(d date)', 'public.depth_two(d date)', 'public.top_level(d date)']
+        assert stamp(db, ['top_level']) == same
     finally:
         db.execute('RESET search_path')
+    # a quoted call and a BEGIN ATOMIC body (its calls in pg_depend, its text not in prosrc) are followed too (R3-N2)
+    define(db, 'CREATE FUNCTION public.inner_q(d date) RETURNS int LANGUAGE sql AS $$ SELECT 4 $$')
+    define(db, 'CREATE FUNCTION public.outer_q(d date) RETURNS int LANGUAGE sql AS $$ SELECT public."inner_q"(d) $$')
+    define(db, 'CREATE FUNCTION public.inner_a(d date) RETURNS int LANGUAGE sql RETURN 5')
+    define(db, 'CREATE FUNCTION public.outer_a(d date) RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT public.inner_a(d) + 1; END')
+    assert members(db, ['outer_q']) == ['public.inner_q(d date)', 'public.outer_q(d date)']
+    assert members(db, ['outer_a']) == ['public.inner_a(d date)', 'public.outer_a(d date)']
+    before = stamp(db, ['outer_a'])
+    define(db, 'CREATE OR REPLACE FUNCTION public.inner_a(d date) RETURNS int LANGUAGE sql RETURN 6')
+    assert stamp(db, ['outer_a']) != before

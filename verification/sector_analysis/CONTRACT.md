@@ -65,7 +65,7 @@ carried from the previous publication (as `overview-stocks` and the Overview bre
 ### 3.1 `sector-meta` (schema 1)
 ```
 { "schema": 1, "market": "IHSG", "benchmarks": ["IHSG", "LQ45"],
-  "weight_basis": "market_cap", "weight_label": "market capitalisation",
+  "weight_basis": "market_cap", "weight_label": "market cap",
   "periods": {"1D":1,"3D":3,"1W":5,"2W":10,"1M":20,"3M":60,"6M":120,"1Y":252},
   "sectors": [{"name": "Financials", "short": "Financials", "index": "IDXFINANCE"}, ...11, ordered by name],
   "industries": [{"name": "Banks", "sector": "Financials"}, ...],
@@ -101,7 +101,7 @@ publisher's key rule is the same): lowercase, at most 32 characters (amended 202
 Read by the page only when that sector's stock lines or stock β/correlation are opened.
 ```
 { "schema": 1, "sector": "Financials", "dates": [...300, as sector-series], "ticker": [...], "close": [[300 closes], ...],
-  "weight_basis": "market_cap", "weight_label": "market capitalisation", "weight_fn": "<md5 of the weight functions and what they call>",
+  "weight_basis": "market_cap", "weight_label": "market cap", "weight_fn": "<md5 of the weight functions and what they call>",
   "raw_weight": [[300 weights, feature_08_weight of each date], ...], "weight": [[300 shares %, 3 decimals], ...] }
 ```
 Amended 2026-12-13 (EXEC-SECTOR-WINDOWS, the user "SW1 A --> siapkan port nanti utk updoate ke MCAP"): `weight` is each

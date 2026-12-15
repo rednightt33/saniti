@@ -76,7 +76,7 @@ SHORT = {'Basic Materials': 'Basic Mat.', 'Consumer Cyclicals': 'Cons. Cyc', 'Co
          'Infrastructures': 'Infra', 'Properties & Real Estate': 'Property', 'Transportation & Logistic': 'Transport',
          'Healthcare': 'Health', 'Technology': 'Tech'}
 # decision D1: the page names the weight by this label; a new basis without a label shows its own name
-BASIS_LABELS = {'adv20_value': '20-day average traded value', 'market_cap': 'market capitalisation'}
+BASIS_LABELS = {'adv20_value': '20-day average traded value', 'market_cap': 'market cap'}   # MC22 b (the user 2026-12-15): one name on every page
 NAME = re.compile(r'sector-(?:meta|series|day-\d{4}-\d{2}-\d{2}|stocks-[a-z0-9]{1,18})')
 STOCKS_PREFIX = 'sector-stocks-'
 
