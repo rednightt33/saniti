@@ -23102,6 +23102,22 @@ pelanggaran yang sengaja ditanam. Halaman tinjauan statis dikirim ke user 2026-1
 - komentar kode yang usang: `calc/flow.ts` `autoInventoryBrokers` masih menulis "4 penggerak + 3 penjual", kodenya 3 + 2
   (`calc/invPick.ts` `MOVERS = 3, SELLERS = 2`); mengubah file itu ikut memicu pembangunan ulang registry Screener.
 
+**R18. Pencarian indikator: singkatan dan kemiripan kata, di Terminal, Screener dan Backtest.** Kata-kata user 2026-12-15:
+"saat ini search indicator tidak bisa menggunakan search by keyword atau berdasarkan singkatan. Misalkan average
+directional index. Ini kan singkatannya ADX. Kalau saya klik ADX, maka indikatornya tidak appear. Boleh buat search bar
+untuk bisa identify keyword berdasarkan huruf depannya saja atau kesamaan kata. Ini berlaku di screener, terminal, dan
+backtest indicator search ya."
+- Akar (dibaca 2026-12-15): tiga pencarian berbeda. Terminal `terminal/src/app/indMenu.ts` `visibleAll` (baris 90-97)
+  mencocokkan awal kata dari nama, kode, nama pendek, grup; "Average Directional Index" (I07) bernama pendek "DMI", dan
+  "ADX" hanya nama garis keluarannya (`indRegistry.json` baris 413-423), jadi tidak ketemu. Screener
+  `screener/src/entries.ts` `matches` (baris 437-442) mencari potongan teks label, nama pendek, deskripsi, kunci, grup,
+  dan sinonim dari awal. Backtest `backtest/src/condwin.ts` (baris 189-194) mencari potongan teks nama, kode, deskripsi,
+  pilihan, sinonim.
+- Arah: satu pencocok bersama untuk ketiganya, dengan bahan yang diturunkan dari registry (nama, nama pendek, kode, nama
+  garis keluaran seperti ADX, +DI, −DI, sinonim), huruf depan nama (ADI untuk Average Directional Index, RSI, MACD),
+  awal kata, dan kemiripan kata (salah ketik satu huruf pada kata panjang); urutan hasil: cocok persis, singkatan, awal
+  kata, mirip.
+
 ## EXEC-FL-SD-REF — garis referensi "Standard deviation" di indikator FL (dibuka user 2026-12-15; tahap mengumpulkan, belum dijalankan)
 
 **Kata-kata user 2026-12-15:** "Lalu ini masukkan ke exec indikator standard deviation, which is baru ya. Arahnya begini,
