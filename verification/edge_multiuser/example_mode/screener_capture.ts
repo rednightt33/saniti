@@ -32,10 +32,12 @@ const full = await readPublication(process.env.TERMINAL_URL!, process.env.TERMIN
 out({ step: 'screener_read', price_through: full.price_through, broker_through: full.broker_through,
       tickers: Object.keys(full.prices).length, rows: Object.values(full.prices).reduce((n, r) => n + r.length, 0),
       actions: full.actions.length, broker_days: Object.keys(full.broker ?? {}).length, ref: full.ref.length, ref_columns: full.refColumns });
-const cut = cutPublication(full, spec.as_of);
+// EXEC-MCAP: the market caps at the example's date (capture_job.py screener_extra), served as the publication's `mcap` file
+const cut = { ...cutPublication(full, spec.as_of), ...(Array.isArray(spec.mcap) && spec.mcap.length ? { mcap: spec.mcap } : {}) };
 const after = full.actions.filter(r => (r[1] as string) > spec.as_of);
 out({ step: 'screener_cut', tickers: Object.keys(cut.prices).length, rows: Object.values(cut.prices).reduce((n, r) => n + r.length, 0),
       actions: cut.actions.length, broker_days: Object.keys(cut.broker ?? {}).length, broker_through: cut.broker_through, ref: cut.ref.length,
+      mcap: (cut as { mcap?: unknown[] }).mcap?.length ?? 0,
       // the share-basis question: actions dated after the example's date, by type (their tickers' earlier prices are the
       // publication's, as the Backtest's chart: ERRORS M527)
       actions_after: Object.entries(after.reduce((m: Record<string, number>, r) => { m[r[2] as string] = (m[r[2] as string] ?? 0) + 1; return m }, {})),

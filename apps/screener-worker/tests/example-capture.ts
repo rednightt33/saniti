@@ -28,6 +28,8 @@ export interface Publication {
   finished_at: string; price_through?: string | null; broker_through?: string | null;
   prices: Record<string, unknown[][]>; ref: unknown[][]; refColumns?: string[]; actions: unknown[][];
   broker?: Record<string, unknown[][]>; brokers?: unknown[][];
+  /** EXEC-MCAP: the market caps at the publication's date, [ticker, market_cap, free_float_pct] (the fake terminal's `mcap`) */
+  mcap?: unknown[][];
 }
 export interface Example { catalog: any; universe: any; screen: { preset: string; name: string; definition: unknown }; run: any }
 

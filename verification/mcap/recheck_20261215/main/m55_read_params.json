@@ -1,0 +1,10 @@
+{"mode":"APPLY","migrations":[],"probes":[
+ ["ai_table",null,"SELECT table_name, is_active, ai_access_level, freshness_sla, left(description, 300) FROM public.\"AI_table_catalog\" WHERE table_name ILIKE 'Price_Stock_Indonesia_IDX%' OR table_name ILIKE 'IDX_Shares_History%'"],
+ ["ai_cols",null,"SELECT column_name, ai_allowed, is_sensitive, unit, left(description, 120) FROM public.\"AI_column_catalog\" WHERE table_name = 'Price_Stock_Indonesia_IDX' ORDER BY column_name"],
+ ["ai_cols_def",null,"SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='AI_column_catalog' ORDER BY ordinal_position"],
+ ["phys_cols",null,"SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='Price_Stock_Indonesia_IDX' ORDER BY ordinal_position"],
+ ["grants",null,"SELECT grantee, privilege_type FROM information_schema.role_table_grants WHERE table_schema='public' AND table_name='Price_Stock_Indonesia_IDX' AND grantee IN ('market_ai_sql_reader','market_ai_preview_owner','pgweb_reader')"],
+ ["coverage",null,"SELECT table_name, left(coverage_key::text,80), min_date::text, max_date::text FROM public.\"AI_data_coverage\" WHERE table_name ILIKE 'Price_Stock%' LIMIT 5"],
+ ["colcat",null,"SELECT column_name, left(definition, 160) FROM public.\"Column_Catalog\" WHERE table_schema='public' AND table_name='Price_Stock_Indonesia_IDX' AND column_name IN ('market_cap','market_cap_source','free_float_pct','free_float_source')"],
+ ["metric",null,"SELECT count(*) FROM public.\"AI_metric_catalog\" WHERE source_table ILIKE 'Price_Stock%'"]
+]}

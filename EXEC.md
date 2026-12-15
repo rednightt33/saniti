@@ -8384,6 +8384,11 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
   keputusan market cap penuh, bukan cacat), A-05 (anomali harga sumber BPFI 2022-01-31, bukan rumus market cap; tidak
   ada aksi tanpa koreksi harga UPDATE_TABLE.md part C). Semua perbaikan diuji oleh penulisnya saja (RECHECK.md, run
   `agents_20261215-mcap`).
+- **M5-5 dan contoh Screener (user 2026-12-15: "jalankan both", sesudah pertanyaan "Mau lanjut onboarding AI (M5-5) atau
+  perbarui contoh Screener dulu?"):** (a) onboarding AI kolom `market_cap`, `free_float_pct` (dan sumbernya) di
+  `Price_Stock_Indonesia_IDX` menurut NEW_TABLE_ONBOARDING_PLAN.md: langkah 1 dibaca dulu, keputusan langkah 2 ditanyakan
+  dengan konteks; (b) contoh Screener akun gratis/tamu ditangkap ulang dengan market cap pada tanggal contohnya
+  (`as_of` contoh, tanpa melihat ke depan).
 - **Uji ulang check round 2026-12-15** (user 2026-12-15, mengutip usulan 3 kelompok: "Yang saya kutip assign 5 agenst
   sonnet 5.5 medium to check, you validate its result and fix"; "Baru setelah itu, jika tidak ada yang perlu di confirm,
   deploy ke main."): run `agents_20261215-mcap-r1`, 5 agen Sonnet 5.5 effort medium (R1 worker Screener D-01 D-02, R2

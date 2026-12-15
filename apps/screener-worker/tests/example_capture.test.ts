@@ -12,6 +12,8 @@ import { brokerRowsOf, universe } from './fake-terminal.mjs';
 import { envFor, EDGE_CONTEXT } from './helpers.ts';
 import { cutPublication, screenOn, type Publication } from './example-capture.ts';
 import { drawExampleStocks } from './example-market.ts';
+import { METRICS_CATALOG } from '../../edge-bff/screener/src/core/catalog.ts';
+import { MCAP_FILE } from '../src/snapshot.ts';
 
 /** the example's preset, as the capture job takes it (examples.py SCREENER_PRESET) */
 const PRESET = /^SCREENER_PRESET = '([a-z0-9]+)'/m.exec(
@@ -99,4 +101,21 @@ test('red without the cut: the full publication gives other rows', async () => {
   const full = await screenOn({ ...p0, finished_at: AS_OF }, ENV, PRESET!, EDGE_CONTEXT);
   const cut = await onCut(PRESET!);
   assert.notDeepEqual(without(full.run).rows, without(cut.run).rows);
+});
+
+test('EXEC-MCAP: the market caps the capture reads at the date (capture_job.py, MCAP_XSECTION_SQL at as_of) make the example\'s market cap AVAILABLE and every row carry its own', async () => {
+  const cut0 = cutPublication(p0, AS_OF);
+  const caps = Object.keys(cut0.prices).filter(t => t !== 'IHSG').map((t, k) => [t, 1e12 * (k + 1), k % 2 ? 40 + k : null]);
+  const one = await screenOn({ ...cut0, mcap: caps }, ENV, PRESET!, EDGE_CONTEXT);
+  const id = METRICS_CATALOG.metrics.find(m => m.requires?.file === MCAP_FILE)?.id;
+  assert.ok(id, 'no metric reads the mcap file');
+  const metric = ([...one.catalog.metrics, ...one.catalog.fundamentals] as any[]).find(m => m.id === id);
+  assert.equal(metric?.availability, 'AVAILABLE');
+  const want = new Map(caps.map(r => [r[0] as string, r[1]]));
+  assert.ok(one.run.rows.length > 0);
+  for (const r of one.run.rows) assert.equal(r.market_cap, want.get(r.ticker) ?? null, `${r.ticker} market_cap`);
+  for (const r of one.universe.rows as any[]) assert.equal(r[metric.id], want.get(r.ticker) ?? null, `${r.ticker} universe cap`);
+  // without them (the snapshot of 2026-11-21) the metric needs data
+  const c0 = (await onCut(PRESET!)).catalog, none = [...c0.metrics, ...c0.fundamentals].find((m: any) => m.id === id);
+  assert.notEqual(none.availability, 'AVAILABLE');
 });

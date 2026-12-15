@@ -22,10 +22,13 @@ The reads are the publication's own statements (radar.build, its as-of variants)
 is a second transaction. Prints OUT lines with names, row counts, byte sizes and the first 16 hex of each sha256, never a
 value of the data (real market data stays out of Git and the logs), then VERDICT and JOB_DONE.
 
-Run from the repository root (the publisher's modules go along as extras; publisher.py imports the other three):
+Run from the repository root (the publisher's modules go along as extras):
   scripts/onboarding/run_job.sh verification/edge_multiuser/example_mode/capture_job.py <params.json> <log> \
     apps/terminal-publisher/publisher.py apps/terminal-publisher/radar.py apps/terminal-publisher/watchlist.py \
-    apps/terminal-publisher/overview.py apps/terminal-publisher/examples.py
+    apps/terminal-publisher/overview.py apps/terminal-publisher/examples.py apps/terminal-publisher/sector.py \
+    apps/terminal-publisher/corp_actions.py apps/terminal-publisher/broker_pnl.py apps/terminal-publisher/leaderboard.py \
+    apps/terminal-publisher/fnstamp.py
+(every local module publisher.py and examples.py import, and theirs.)
 """
 import datetime
 import gzip
@@ -123,8 +126,15 @@ def screener_extra(spec, as_of):
     input cut at as_of, for the context of the released items and no right, made before the build's READ ONLY
     transaction (no transaction waits on it); its OUT lines relayed."""
     releases = json.load(open(spec.get('releases', 'releases.json')))
+    # EXEC-MCAP (the user 2026-12-15: "jalankan both"): the market caps at the example's own date, by the publisher's own
+    # statement (publisher.MCAP_XSECTION_SQL: the newest value at or before the date, never a later one), so the example
+    # shows market cap as the page does without looking ahead; the publication's `mcap` file is today's and is not read
+    with psycopg.connect(os.environ['DATABASE_URL'], autocommit=False) as conn, conn.transaction():
+        conn.execute('SET TRANSACTION READ ONLY')
+        mcap = [[t, float(c), None if f is None else float(f)] for t, c, f in conn.execute(publisher.MCAP_XSECTION_SQL, {'d': as_of}).fetchall()]
+    out(step='screener_mcap', as_of=as_of, stocks=len(mcap), with_free_float=sum(1 for r in mcap if r[2] is not None))
     with open('screener_spec.json', 'w') as f:
-        json.dump({'as_of': as_of, 'preset': examples.SCREENER_PRESET,
+        json.dump({'as_of': as_of, 'preset': examples.SCREENER_PRESET, 'mcap': mcap,
                    'context': {'allow': examples.released_allow(releases), 'rights': []}}, f)
     proc = subprocess.run([*SCREENER_NODE, 'screener_spec.json', 'screener_out.json'], capture_output=True, text=True,
                           timeout=3600)
