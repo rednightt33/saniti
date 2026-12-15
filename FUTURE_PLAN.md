@@ -1487,3 +1487,91 @@ dan design system; satu komponen bersama per dimensi di `apps/edge-bff/shared/` 
 jendela, tooltip, format angka, state kosong/memuat); tes penjaga yang gagal bila sebuah modul menulis versinya sendiri
 (seperti `tests/test_storage_registry.py`); migrasi per modul dengan cek tampilan terukur dan batas PAGE_PERFORMANCE.md.
 Usulan acuan per dimensi dan pertanyaannya: register EXEC.md UD205.
+
+## EDGE-ALGO-FLOW — mode "EDGE algo" di Flow Timeline (usulan 2026-12-15, menunggu keputusan UD274-UD276)
+
+Permintaan user 2026-12-15: "Sekarang kamu lihat how broker inventory works. Secara spesifik, apa yang menentukan sebuah
+line broker inventory harus ada di sana. Arahnya adalah flow timeline akan dibuatkan satu toggle, di mana default seperti
+sekarang, dan apabila menggunakan edge algo, yang mana flow timeline akan diusahakan sedemikian rupa mengikuti harga
+saham. Arahnya ada dua. Kita mau tahu apakah ada divergence, which is ketika harga turun, tapi flow timeline yang
+sebelumnya berkorelasi positif dengan harga saham, dia berkorelasi negatif, artinya dia sudah mulai membeli. Sebelumnya
+ini tidak mungkin karena kita cuma bisa menggrup berdasarkan investor type dan broker level. Tapi karena sekarang kita
+sudah bisa turun ke broker level, di breakdown each of the investor type, this should be possible. Coba kamu assess dan
+minta advice stronger model bagaimana kita bisa membuat algo ini sedemikian rupa. This one part of algo, coba kamu
+propose minimum 5 algo untuk kita apply di flow timeline. 6 stronger model for advice. You are feel free to read the
+database, not write." Tambahan user hari yang sama: "By the way, setiap flow timeline pasti akan memiliki kombinasi
+broker inventory dan investor type yang berbeda untuk setiap brokernya. Algo ini sifatnya prosedur, atau kalau bisa
+dibuatkan perhitungan terlebih dahulu di database, it's okay untuk diupdate secara berkala untuk setiap ticker
+sahamnya." dan "Ini adalah pekerjaan terpisah."
+
+**Cara kerja sekarang (dibaca dari kode 2026-12-15).** Flow Timeline (`apps/edge-bff/terminal/src/app/flow.ts`
+`recomputeFlow`) menjumlahkan net value kombinasi broker x tipe investor x papan yang dipilih filter (bawaan: semua broker,
+semua papan, Foreign), batang per sesi dan garis kumulatif dari candle pertama yang terlihat. Broker Inventory
+(`calc/invPick.ts`, dipakai panel kanan, FL23, FL52 dan FL23 point-in-time Backtest) memilih atas sesi yang terlihat di
+chart: kolam 20 broker dengan gross terbesar, Corr. Broker P&L tiap broker (Pearson return close terhadap net broker /
+nilai transaksi, minimal 20 sesi), 3 penggerak (Corr. positif tertinggi yang net beli), 2 penjual (net jual terbesar),
+pengisi dari net pembeli berikutnya, paling banyak 5; daftar tumbuh sampai 7 (panel, FL23) atau 10 (FL52) saat chart
+digeser (`data/invPick.ts` `growList`). Aturan itu sudah memakai "ikut harga", tetapi per broker (sisi Foreign dan
+Domestic dijumlah) dan atas periode yang terlihat.
+
+**Kajian 2026-12-15 (hanya baca database; angka dihasilkan para penasihat, diuji oleh pembuatnya saja).** Data:
+`Feature_05_Foreign_Domestic_Broker_Detail` papan Regular, 20 saham likuid 2022-01 sampai 2026-12-11 (126-174 anggota
+broker x tipe per saham), ditambah 7 saham tipis yang dibaca dua penasihat. Enam penasihat (Opus), masing-masing satu
+sudut pandang: ekonometrika, mikrostruktur BEI, statistical learning, metodologi uji, produk Terminal, skeptis. Skrip dan
+data di scratchpad sesi (data pasar nyata, tidak masuk Git).
+- Identitas data: net semua anggota setiap sesi berjumlah 0 (diperiksa: sisa terbesar 1,7e-16 dari nilai transaksi). Jadi
+  kelompok yang "ikut harga" selalu punya cermin persis pada anggota lainnya; "mereka membeli saat harga turun" sama
+  artinya dengan "sisanya menjual lebih keras".
+- Garis "ikut harga" bisa dibuat dan bertahan di luar sampel bila anggotanya dipilih hanya dari data sebelum tanggalnya
+  (point-in-time, anggota disambung per tanggal): korelasi harian dengan return sekitar +0,40 sampai +0,46, anggota acak
+  sekitar 0, All Foreign +0,31 sampai +0,41. Menang terhadap All Foreign di 18 dari 20 saham pada aturan terbaik (15-20
+  anggota teratas Corr. dari kolam 40 anggota teraktif, jendela 120-250 sesi, dengan histeresis); paling berguna di saham
+  yang asingnya lemah. Selisih "pengikut minus penyerap" mengikuti harga paling baik (+0,42 sampai +0,53).
+- Itu adalah dampak harga di hari yang sama, bukan ramalan: korelasi dengan return hari berikutnya sekitar +0,02, dan
+  kelompok yang dipilih karena "meramal" 5 sesi ke depan memberi -0,006 di luar sampel (sama dengan acak).
+- Peran anggota jelas: sisi Foreign broker Institutional-heavy searah harga (+0,25, positif di 20 dari 20 saham); sisi
+  Domestic broker Retail-heavy berlawanan (-0,32, negatif di 20 dari 20).
+- Memecah broker per tipe investor tidak menambah kemiripan dengan harga (rata-rata +0,40 per anggota dan +0,40 per
+  broker, 20 saham); nilainya ada pada peran dan pada perubahan perilaku per anggota.
+- Memilih anggota atas periode yang terlihat (cara Broker Inventory) membuat garis mirip harga karena pilihannya sendiri:
+  pada harga yang diacak pun korelasinya +0,15 sampai +0,41. Divergensi yang terlihat dengan cara itu adalah hindsight dan
+  berubah bila chart di-zoom.
+- "Korelasi berbalik negatif" dalam 20 sesi terjadi kira-kira sesering kebetulan (5,6-6% sesi, sedangkan kebisingan
+  sampel saja memberi 5-7,5%).
+- Divergensi sebagai sinyal beli belum terbukti. Versi sederhana (kelompok pengikut net beli saat harga turun) justru
+  diikuti return 20 sesi yang lebih buruk dari harga turun biasa (sekitar -1% sampai -2%, beberapa penasihat), terpusat di
+  minggu crash atau hari batas bawah. Satu aturan per anggota (A5 di bawah) mengalahkan placebo (+5,25%, n=23, t 1,9)
+  tetapi rapuh. Daya uji 20 saham hanya cukup untuk melihat efek di atas 2-3% per 20 sesi.
+- Syarat data: return harus dari harga yang disesuaikan aksi korporasi (diperiksa: ADRO 3.670 lalu 2.760 lalu 2.080 pada
+  2024-11-26 sampai 2024-11-29, periode dividen khusus, terbaca sebagai "akumulasi" palsu); hari ARA/ARB dikeluarkan atau
+  ditandai; minimal 120 sesi; saham dengan banyak hari tanpa perubahan harga (GOTO, DEWA, SIDO 23-30%) diberi gerbang.
+
+**Algoritma yang diusulkan** (semua point-in-time: nilai sesi t hanya membaca data sampai t; papan Regular):
+
+| No | Nama | Apa yang ditampilkan | Bukti sejauh ini |
+|---|---|---|---|
+| A1 | Garis Pengikut Harga | 15-20 anggota broker x tipe dengan Corr. tertinggi (kolam 40 teraktif, jendela 120-250 sesi, dipilih ulang berkala dengan histeresis, disambung per tanggal); batang dan garis kumulatif seperti Default; popover "siapa dan kenapa" | kuat untuk mengikuti harga |
+| A2 | Dua Kubu | garis pengikut dan garis penyerap (Corr. terendah, kebanyakan Domestic retail-heavy), atau selisihnya | paling mirip harga; menjawab "siapa menjual ke siapa" |
+| A3 | Aliran di Luar Harga | garis "yang dijelaskan harga" (a + b x return, dari jendela pemilihan) di samping aliran nyata; celahnya dihitung z 10 sesi; penanda saat harga turun dan celah besar | netral sampai negatif; hanya deskripsi |
+| A4 | Pemutusan Korelasi | uji Fisher-z: korelasi 20 sesi terakhir dibanding 60 sesi sebelumnya, anggota dipilih di luar kedua jendela; bentuk teruji dari permintaan literal | jarang (8-42 kejadian), sedikit positif, tidak signifikan |
+| A5 | Pengubah Gaya per Anggota | anggota yang biasanya searah harga (Corr. panjang >= 0,15) kini membeli saat harga turun (Corr. 20 sesi <= -0,10, net beli, satu arah >= 10%); penanda saat harga turun 1 sigma dan net mereka >= 2% nilai transaksi | satu-satunya yang mengalahkan placebo, rapuh |
+| A6 | Pembeli di Bawah Modal | anggota yang tetap membeli di bawah harga rata-rata belinya sendiri saat harga turun; modal mereka di chart harga | lemah, arah yang diharapkan |
+| A7 | Divergensi Lembah | harga membuat lembah lebih rendah, kelompok pengikut net beli di antara dua lembah (cara chartist) | +1,2%, tidak signifikan |
+
+Ditolak oleh uji: kelompok "peramal" (lead-lag), konsentrasi pembeli atau penyerapan banyak penjual (arah terbalik), basket
+optimasi (lasso, greedy, PCA: kalah di luar sampel), versi sederhana sebagai sinyal beli.
+
+**Tabel per saham (masukan user).** Semua kecuali pilihan atas periode yang terlihat cocok: simpan "siapa" (anggota per
+saham dengan `valid_from`, Corr., peringkat, a, b, simpangan sisa, versi aturan; sekitar 0,5-1,3 juta baris untuk 950
+saham sejak 2016), opsional nilai harian (sekitar 2,5 juta baris). Diperbarui setiap hari sesudah data broker masuk,
+hanya menambah baris; koreksi data lama menghitung ulang saham itu dengan versi baru. Browser hanya menjumlahkan
+kombinasi yang sudah ia muat. Uji look-ahead: hitung ulang pada data yang dipotong di t dan bandingkan baris t.
+
+**Uji besar sebelum penanda menjadi sinyal** (protokol penasihat 4): definisi dan kriteria ditulis dulu; anggota hanya
+dari data lalu; masuk di t+1, disesuaikan pasar; kejadian tidak tumpang tindih; dibanding harga-turun saja; 200 placebo
+anggota acak setara aktivitas; CI per bulan; per saham dan per paruh waktu; koreksi Holm; konfirmasi sekali pada saham
+yang tidak dipakai menyusun aturan. Uji ini membaca seluruh `Feature_05` (sekitar 47 juta baris, 10 GB): pekerjaan besar
+menurut AGENTS.md (job yang dideklarasikan, cache Postgres dibuang sesudahnya).
+
+**Pertanyaan ke user:** UD274 (di mana perhitungannya), UD275 (bangun dulu atau uji dulu), UD276 (apa yang digambar);
+register EXEC.md.
