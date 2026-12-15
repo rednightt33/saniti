@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "1d895b55a4f36a9323bc132ce1bf250d675be856",
-  "recorded_on": "1920c1a4308ef2822509902295777ae577097253",
+  "base_commit": "9938ff025355ab5ab6edc2ed38824d0030e60552",
+  "recorded_on": "546ef4ad80d4394efb3050e6d0ed84afb94c13c2",
   "recorded_at": "2026-12-15",
-  "engine_version": "66718cf389a72494",
-  "base_engine_version": "a55d627c37da6bdd",
+  "engine_version": "993ed6ad233971a9",
+  "base_engine_version": "66718cf389a72494",
   "registry_version": "1ad987acb792159a",
   "base_registry_version": "1ad987acb792159a",
-  "screener_tree": "626c872e84bad5c0a98ea0e56108c98d051fdfd9115c9f2660f88408706a55a1",
+  "screener_tree": "568fe68e33bedac5b5ab726119dde5bd2696a4b3f7fff6b4b6b56e94ec56b338",
   "screener_files": 25,
   "exec": {
-    "section": "EXEC-FL-UPDATE",
-    "decision": "Setiap temuan kamu validasi ulang dan kamu akan memperbaikinya",
+    "section": "EXEC-TERMINAL-REFINE",
+    "decision": "R9: \"Kita akan gunakan opsi 1 ya ... Jadi cek juga module2 lain\"; UD279: \"Sudah OK pakai A\"; UD281: \"Setuju A hapus\"; UD286: the draft of the Flow indicators texts as it stands, reviewed by the user on the beta (wave 1 go: \"Go gelombang 1\")",
     "date": "2026-12-15"
   },
-  "note": "check round agents_20261215-flupdate-r1: A2-02 a broker outside the published list refused when the binding has the list (FlowBindContext.brokers, unknownBroker), A2-03 a typed list given as a string gets the list rule (ERRORS M757)"
+  "note": "Wave 1 merged: R9 core/contract.ts BrokerRef.cls (additive: each broker class in the catalog, for the add-broker rows); R7 the Flow indicators beginner-friendly definitions (flowRegistry.json tip, the Screener registry flows rebuilt), calc/flow.ts flowFacts, the autoInventoryBrokers comment, listOf from shared/broker-entries.ts (ERRORS M764)"
 }

@@ -16,7 +16,7 @@
 import REG from '../data/flowRegistry.json' with { type: 'json' };
 import { fdQuadrant, fdShown } from './fd';
 import { InvPick, LIST_MAX, closeReturn } from './invPick';
-import { GROUPS, TYPE_INVESTORS, parseEntry, parseList, typedInvestors, type PickEntry } from '../../../shared/broker-entries';
+import { GROUPS, TYPE_INVESTORS, listOfParams, parseEntry, parseList, typedInvestors, type PickEntry } from '../../../shared/broker-entries';
 
 export type Num = number | null;
 export type Series = Num[];
@@ -266,9 +266,8 @@ function selectedMembers(g: Grid, R: FlowRows, list: unknown): number[] {
   return out.sort((x, y) => x - y);
 }
 /** the broker list an indicator's grid follows: the chosen brokers of a Selected scope, a list with no scope (FL23,
-    FL52), FL57's chosen list */
-const listOf = (p: FlowParams): unknown =>
-  p.scope === 'selected' ? p.brokers : p.scope === undefined && Array.isArray(p.brokers) ? p.brokers : p.group === 'list' ? p.list : undefined;
+    FL52), FL57's chosen list (shared/broker-entries.ts, one rule with the Terminal's title, ERRORS M764) */
+const listOf = listOfParams;
 /** sum of measure m over the cohort and window */
 const cw = (g: Grid, C: number[] | null, m: Measure, a: number, t: number) => C ? C.reduce((s, b) => s + bw(g, m, b, a, t), 0) : aw(g, m, a, t);
 /** the cohort's rows in the window lack transaction counts */
@@ -499,8 +498,9 @@ export function defaultInventoryBrokers(R: FlowRows): string[] {
 }
 /** FL23's default brokers (the token `auto_c`): EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah"; was
     EXEC-BROKER-INV-PANEL's two largest net buyers and the largest net seller, user 2026-11-06 "3B"): the rule of
-    calc/invPick.ts, "4 penggerak + 3 penjual" (the 20 most active brokers' 4 net buyers with the highest positive Corr.
-    of Broker P&L, then the 3 largest net sellers, net buyers filling the places left; at most 7), over the candles from
+    calc/invPick.ts, "3 penggerak + 2 penjual" (4 + 3 until the user 2026-12-07, "1A OK", UD150: the 20 most active
+    brokers' 3 net buyers with the highest positive Corr. of Broker P&L, then the 2 largest net sellers, net buyers filling
+    the places left; at most 5 in one choice, the list the Terminal draws growing to 7 as the view moves), over the candles from
     the first candle on or after `p.start` to the last candle with data, on the chosen boards and investors; the Corr.
     reads the candles' closes (a daily chart: the sessions). The Backtest's point-in-time FL23 chooses the same way each
     day from its start to that day (apps/backtest-worker/src/pit/compute.ts), so on the last candle both agree. */
@@ -996,4 +996,60 @@ export function computeFlow(id: string, ctx: FlowContext, params: FlowParams): F
   if (!fn) return {};
   const given = Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== undefined));
   return fn(ctx, { ...flowDefaults(id), ...given });
+}
+
+/* ---- EXEC-TERMINAL-REFINE R7 (UD279 A, the user 2026-12-15: "Misalkan user klik top N 3, rank top by N ... Maka bisa
+   dijelaskan saja angka 3% kalau seleksinya ini, artinya adalah ini"): what a value at candle t reads, for the sentences
+   of the Terminal's settings dialog ("Arti angka ini"), by the same ranking as the formulas above (cohort, topBrokers,
+   topOf, frozen), so the brokers named are the brokers counted. Read once when the dialog paints, never per candle. ---- */
+export interface FlowFacts {
+  /** the Top-N cohort the value reads (a sided indicator: the line's side; FL18-FL20, FL44, FL45: frozen at the anchor) */
+  codes?: string[];
+  /** the N largest net buyers and net sellers of the window (FL24, FL25, FL48); FL14 its top buyers and top sellers */
+  buy?: string[]; sell?: string[];
+  /** FL15 the brokers that bought in the window, FL16 its net buyers (the even share divides by it) */
+  k?: number;
+  /** FL35 the window's largest net buyer */
+  top?: string;
+  /** FL46 the numerator's and the denominator's Top-N cohorts */
+  num?: string[]; den?: string[];
+}
+/** How an indicator's brokers are named (the Terminal's src/data/flowTexts.json `facts`, written by
+    scripts/build_flow_registry.py READING, so no shipped code names an indicator id): 'cohort' the Top-N cohort of the
+    window ending at t (the default); 'sided' the line's own side's (sideParams: FL01-FL05, FL08, FL13); 'sided_day' the
+    side's Top-N of the day t alone (FL33); 'both_sides' the top buyers and the top sellers (FL14); 'frozen' ranked once
+    from the anchor to the last candle with data (FL18-FL20, FL44, FL45); 'bandar' the N largest net buyers and net
+    sellers (FL24, FL25, FL48); 'gross_top' and 'net_top' FL15's and FL16's N and their count k; 'top_buyer' FL35's;
+    'ratio_sides' FL46's two cohorts; 'none' no brokers. tests/calc/flow_facts.test.ts holds each to its formula. */
+export type FactsRule = 'cohort' | 'sided' | 'sided_day' | 'both_sides' | 'frozen' | 'bandar' | 'gross_top' | 'net_top' | 'top_buyer' | 'ratio_sides' | 'none';
+export function flowFacts(id: string, rule: FactsRule | string, ctx: FlowContext, params: FlowParams, t: number, side: 'buy' | 'sell' = 'buy'): FlowFacts {
+  const given = Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== undefined));
+  const p: FlowParams = { ...flowDefaults(id), ...given }, R = ctx.rows;
+  ctxRows = R; ctxClass = ctx.classification || {};
+  if (rule === 'none' || !R.n || t < 0 || t >= R.N || !R.has[t]) return {};
+  const names = (C: number[] | null | undefined) => C ? C.filter(b => b < R.brokers.length).map(b => R.brokers[b]) : undefined;
+  const a = rule === 'sided_day' ? t : win(R, t, W(p));
+  if (a === null) return {};
+  if (rule === 'ratio_sides') {
+    const one = (pre: string) => { const q = ratioSide(ctx, p, pre).q; return q.scope === 'topn' ? names(cohort(grid0(q), R, q, a, t)) : undefined };
+    return { num:one('num_'), den:one('den_') };
+  }
+  const g = grid0(p), N = int(p.top, 3);
+  if (rule === 'bandar') {
+    const nets = new Float64Array(g.B); for (let b = 0; b < g.B; b++) nets[b] = bw(g, 'bv', b, a, t) - bw(g, 'sv', b, a, t);
+    return { buy:names(topOf(R, N, b => nets[b])), sell:names(topOf(R, N, b => -nets[b])) };
+  }
+  if (rule === 'gross_top') {
+    const m: Measure = p.unit === 'value' ? 'bv' : 'bl'; let k = 0; for (let b = 0; b < g.B; b++) if (bw(g, m, b, a, t) > 0) k++;
+    return { codes:names(topBrokers(g, R, a, t, N, p.unit === 'value' ? 'gross_buy' : 'gross_buy_lots')), k };
+  }
+  if (rule === 'net_top') {
+    let k = 0; for (let b = 0; b < g.B; b++) if (netOf(g, p, b, a, t) > 0) k++;
+    return { codes:names(topOf(R, N, b => netOf(g, p, b, a, t))), k };
+  }
+  if (rule === 'top_buyer') { const [b] = topBrokers(g, R, a, t, 1, 'net_buy'); return b === undefined ? {} : { top:R.brokers[b] } }
+  if (p.scope !== 'topn') return {};
+  if (rule === 'both_sides') return { buy:names(cohort(g, R, sideParams(p, 'buy'), a, t)), sell:names(cohort(g, R, sideParams(p, 'sell'), a, t)) };
+  if (rule === 'frozen') return { codes:names(frozen(ctx, p, g, anchorAt(ctx, p.anchor))) };
+  return { codes:names(cohort(g, R, rule === 'sided' || rule === 'sided_day' ? sideParams(p, side) : p, a, t)) };
 }

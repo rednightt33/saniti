@@ -184,7 +184,7 @@ names what to measure.
 - **Detect (measured).** `apps/edge-bff/tests/test_ui_consistency.py` (a page's own number formats, sort rule or window
   frame refused), `apps/edge-bff/tests/test_touch_words.py`; for a new control, compare its computed size, radius, font and
   states with the shared one's on the same page (M768's checkers measured row 34 px against 32, radius 10 against 8).
-- **Examples.** M772 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
+- **Examples.** M780 (the Terminal's `idr` wrote rupiah in full beside the compact `rupiah`, widening the shared right axis), M772 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
   code), M699 (B-11, H-09: one thing named two ways; H-07 an ASCII hyphen for a minus), M576, M578 (mouse words on a touch
   screen, UD81), M568 (a repeated badge name); ledger `check/C1207/C1207-D09`, `C1207-E02`, `agents_20261215-mcap/E-05`.
   Also found by the user: M657 (the pages showed the same thing in different ways: sort marks, selected states, windows,
@@ -302,7 +302,7 @@ names what to measure.
   0; a locked or refused file read as an empty one; a guard around the fetch but not the parsing.
 - **Detect (measured).** A poison probe (a field of some bars set to missing: the Screener generator's), an empty view, a
   view past the last data date, a refused file, in the unit tests and the page check.
-- **Examples.** M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
+- **Examples.** M779 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
   `C1207-C03`, `C1207-F02`, `C1207-F03`, `C1207-F04`, `C1207-I03`, `3f/SERVE-4`, `3f/SERVE-8`,
   `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`.
 
@@ -400,7 +400,7 @@ names what to measure.
 - **Why.** The rule (a broker list's form, a day count, a figure) was copied per validator or per window instead of read
   from one module.
 - **Detect (measured).** Name the rule's one home; grep for a second implementation; feed both paths the same input.
-- **Examples.** M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
+- **Examples.** M780 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
   source), M699 (each window wrote its own), M558, M477; ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
 
 ### KS-24 A change or gate on one path, the sibling paths left out
@@ -480,7 +480,7 @@ names what to measure.
 - **Why.** The record was updated where the change was written, not where the same fact is told.
 - **Detect (measured).** `scripts/tests/test_record_status.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`,
   the `*_formulas_doc.py --check` generators; grep the old fact across the repository.
-- **Examples.** M503, M508, M722, M723, M737, M748, M711, M729, M549, M586 (B-2), M638; ledger `check/C1207/C1207-A02`,
+- **Examples.** M781 (a token label and a comment kept "4 + 3" after the pick became 3 + 2), M503, M508, M722, M723, M737, M748, M711, M729, M549, M586 (B-2), M638; ledger `check/C1207/C1207-A02`,
   `C1207-B03`, `C1207-F08`.
 
 ### KS-31 A finding closed with parts open, or work outside the user's decision
@@ -672,6 +672,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M776 | Terminal on a phone: the chart's legend line ran past the screen | KS-01, KS-04 |
 | M777 | Terminal at 360 × 740: the Flow Timeline's legend cut by the page's frame | KS-04 |
 | M778 | Terminal: blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | KS-06 |
+| M779 | FL19 and FL20: the legend's "Top 3 hold no net position" note never showed | KS-14 |
+| M780 | Terminal: the right axis widened by rupiah written in full below Rp 1B (two rupiah formatters) | KS-07, KS-23 |
+| M781 | Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 | KS-21, KS-30 |
 
 ### Checker findings with no ERRORS entry
 

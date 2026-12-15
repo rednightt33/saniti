@@ -8980,6 +8980,36 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M781 — Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 (found 2026-12-15 by the wave-1 sub-agent S2 while reading `calc/flow.ts` for EXEC-TERMINAL-REFINE R7; fixed in `37cbb3620` on the branch; tested by its author only)
+
+- **Symptom:** the token label of a growing list read "Auto: 4 movers + 3 net sellers of the period", and `calc/flow.ts` `autoInventoryBrokers`'s comment said "4 penggerak + 3 penjual".
+- **Root cause (VERIFIED):** UD150 changed the pick to `calc/invPick.ts` `MOVERS = 3, SELLERS = 2` (at most 5 per choice, the list growing to 7); the label and the comment kept the old numbers. FL23's and FL52's lists are typed (box A), so the label is not shown there today.
+- **Class:** a label or record that contradicts the code (KS-21, KS-30).
+- **Solution:** "3 movers + 2 net sellers" in the label and the comment.
+- **Checks:** Terminal suite (94 files, 1,673) on the merged tree.
+- **Status:** fixed in `37cbb3620` on the branch; tested by its author only; RECHECK row `errors/M781`.
+- **Lesson for new data:** none. Lesson for the work: a label that states a count reads it from the constant, not from a sentence.
+
+### M780 — Terminal: the right axis widened by rupiah written in full below Rp 1B (two rupiah formatters) (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R10; fixed in `7f7f55fdb` on the branch; tested by its author only)
+
+- **Symptom:** the user 2026-12-15: a large gap at the chart's right (the transaction size pane). Measured: one Flow indicator widened the shared right axis (`--ax-r`): FL02 to 116 px (base 90 BBRI, 82 EMAS), FL25 to 90 on EMAS.
+- **Root cause (VERIFIED):** two rupiah formatters: `data/specFormat.ts` `idr` wrote a value below Rp 1B in full (spec v1.2's "never M" in that file's header and its test), `app/context.ts` `rupiah` wrote the compact form; the pane axes that used `idr` printed "Rp 200,000,000"-long labels, and the right axis width is shared across panes.
+- **Class:** a format of its own beside the shared one, one rule written in two places (KS-07, KS-23).
+- **Solution:** one short form (UD280 A): `idr` writes Rp with T, B, M or K and at most one decimal ("Rp 8T", "Rp 13.3B", "Rp 200M", "Rp 540K"), the unit after rounding; `rupiah` is `idr`. The design system's rule 7 already wrote "Rp 4.2M"; only `specFormat.ts` and its test held "never M". Event prices (per share) and the Foreign × Domestic table's fixed unit stay as they are. Measured after: BBRI + FL02 90 px (its base), EMAS + FL02 86 px against 82 (its "Rp 100M"/"Rp 200M" ticks; asked, register UD294); K below Rp 1 million asked too (UD295).
+- **Checks:** `tests/data/spec_format.test.ts` (the form, the unit boundaries, a length bound over 16 orders of magnitude); the axis measured on EMAS and BBRI with each rupiah Flow indicator alone.
+- **Status:** fixed in `7f7f55fdb` on the branch; tested by its author only; RECHECK row `feature/r10-rupiah-short`.
+- **Lesson for new data:** none. Lesson for the work: a page has one formatter per unit; a second one is a defect even when both are right.
+
+### M779 — FL19 and FL20: the legend's "Top 3 hold no net position" note never showed (found 2026-12-15 by the wave-1 sub-agent S2 while checking EXEC-TERMINAL-REFINE R7; fixed in `37cbb3620` on the branch; tested by its author only)
+
+- **Symptom:** Implied Cost · Anchored (FL19) and Implied Cost · Distance % (FL20) never showed the legend note "Top 3 hold no net position since …: they sold at least what they bought, so there is no cost" (EXEC-IC-NOPOS, `c098efb4`), nor "Loading broker data" or "No broker data for this ticker": their empty legend was blank.
+- **Root cause (VERIFIED):** `app/flowIndicators.ts` `isBrokerFree` probes an indicator on no broker rows and calls it broker-free when any output array has a non-null value; FL19's and FL20's internal `_noPos` array (all 0 on the probe) counted, so `note()` took the broker-free branch and returned before the no-position check.
+- **Class:** an internal field read as a value (KS-14: a missing input made into a number).
+- **Solution:** outputs whose key starts with "_" are not values in the probe.
+- **Checks:** in the browser, FL19 and FL20 with Rank = Top net sellers on BBRI read "Top 3 hold no net position since 04 Dec 2025: …"; the dialog's head reads "data broker sampai" (it read the broker-free "data sampai").
+- **Status:** fixed in `37cbb3620` on the branch; tested by its author only; RECHECK row `errors/M779`.
+- **Lesson for new data:** none. Lesson for the work: a probe that tells a kind of indicator by its outputs reads only the outputs the registry names.
+
 ### M778 — Terminal: blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks (found 2026-12-15 by the wave-1 sub-agent S1 with the KNOWN SLOP probe's focus walk; fixed in `a7dcbaa8e` on the branch; the Terminal's other blue focus outlines open, UD292; tested by its author only)
 
 - **Symptom:** reached with Tab, the chart's "Reset zoom" (`.zrs`) and the Auto-pick "A" marks (`.rp-am`, `.ldb-am`, `.ind-am`) drew a blue outline (the probe's `blue-focus-mark` rows).
@@ -9127,7 +9157,7 @@ in its staleness check.
 - **Class:** one rule (which list carries the types) written in two places.
 - **Solution:** TEMPORARY: the page copies the engine's listOf (calc/flow.ts is a source the Screener registry pins: changing it rebuilds the registry and the Backtest worker's engine); tests/calc/flow_typed.test.ts holds the two expressions equal. The rule moves to shared/broker-entries.ts with the next change of calc/flow.ts (EXEC-FL-UPDATE open item).
 - **Checks:** flow_typed.test.ts (109).
-- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the beta since 2026-12-15 (`3fae4d05`); tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`.
+- **Status:** fixed in `e5ddf77f` (and `5f95a6bb`) on the beta since 2026-12-15 (`3fae4d05`); tested by its author only; RECHECK rows `agents_20261215-flupdate-r1/<finding id>`. The TEMPORARY copy is gone since `37cbb3620` (EXEC-TERMINAL-REFINE R7, the next change of `calc/flow.ts`, the trigger): the rule is `apps/edge-bff/shared/broker-entries.ts` `listOfParams`, read by `calc/flow.ts` and `app/flowIndicators.ts`; `tests/calc/flow_typed.test.ts` tests the shared rule and that neither file writes it again; on the branch, tested by its author only.
 - **Lesson for new data:** none.
 
 ### M763 — Terminal settings dialog: changes after FL23's or FL52's first pick were lost (found 2026-12-15 by check round agents_20261215-flupdate-r1, A3-01; fixed in `e5ddf77f` (and `5f95a6bb`), on the beta since 2026-12-15 (`3fae4d05`); tested by its author only)

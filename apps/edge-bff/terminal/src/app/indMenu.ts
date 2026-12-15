@@ -15,6 +15,7 @@ import { FLOW_REG, SINGLE_SECURITY } from './flowIndicators';
 import { ALL_INPUTS, fits, inputsOf, needsOf, type Input } from '../data/inputs';
 import { askLocked, lockMark } from './locked';
 import { rankSearch, searchCache } from '../../../shared/indicator-search';
+import { FLOW_TEXTS } from '../data/flowMeaning';
 
 /** collections: the extra groups that also list the item (the registries' `collections`, e.g. ["Alpha"]; EXEC-ALPHA-GROUP) */
 /** key, outs: the registry's key and the names of a technical indicator's lines ("adx"; "ADX", "+DI", "−DI"), searched
@@ -244,11 +245,14 @@ export function initIndMenu(ctx: Ctx) {
   };
   const rowHtml = (i: MenuItem, wide: boolean) => {
       /* EXEC-IND-PRESETS (user 2026-11-06: "C bisa di-replace dengan indikator definition, bagian D remove entirely"): the
-         grey line is the indicator's definition; the Place · Unit column is gone */
-      const n = onChart(i), fav = favs.has(i.id), d = i.tip || '', lock = locked(i);
+         grey line is the indicator's definition; the Place · Unit column is gone. EXEC-TERMINAL-REFINE R7 (the user
+         2026-12-15, the red boxes: the line cut with "..."): a Flow indicator's line is its own sentence, the definition's
+         first (at most 95 characters), shown whole (class whole: on a narrow window it wraps, never cut); the tooltip
+         keeps the full definition */
+      const n = onChart(i), fav = favs.has(i.id), line = i.kind === 'Flow' ? FLOW_TEXTS[i.id]?.list || '' : '', d = line || i.tip || '', lock = locked(i);
       return `<div class="im-row${lock ? ' locked' : ''}" role="listitem" tabindex="0" data-id="${esc(i.id)}"><button type="button" class="im-star${fav ? ' on' : ''}" data-star="${esc(i.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${STAR}</button>`
         + `<div><div class="nm"><span class="nmt">${esc(i.name)}</span>${i.kind === 'Base' ? '' : `<small>${esc(i.id)}</small>`}${lock ? lockMark('im-lock') : ''}${n ? `<em>${i.kind === 'Base' ? 'On chart' : `${n} on chart`}</em>` : ''}</div>`
-        + `<div class="pa" title="${esc(d)}">${esc(d || (i.kind === 'Base' ? 'Volume bars under the price chart' : ''))}</div></div>`
+        + `<div class="pa${line ? ' whole' : ''}" title="${esc(i.tip || d)}">${esc(d || (i.kind === 'Base' ? 'Volume bars under the price chart' : ''))}</div></div>`
         + `<button type="button" class="im-add" data-add="${esc(i.id)}" aria-label="Add ${esc(i.name)}">Add</button></div>`;
   };
   const P = () => ctx.presets || null;

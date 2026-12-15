@@ -28,7 +28,7 @@
     "buy",
     "sell"
    ],
-   "tip": "Rata-rata lot per transaksi beli (atau jual) dari broker atau kelompok broker yang dipilih.",
+   "tip": "Rata-rata lot per transaksi beli (atau jual) dari broker pilihan Anda. Angkanya adalah total lot dibagi jumlah transaksi, jadi makin besar angkanya, makin besar ukuran tiap order. Pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari; perhatikan naik-turunnya antar hari, bukan angkanya saja.",
    "params": [
     {
      "key": "scope",
@@ -260,7 +260,7 @@
     "buy",
     "sell"
    ],
-   "tip": "Rata-rata nilai Rupiah per transaksi beli (atau jual) dari broker atau kelompok broker yang dipilih.",
+   "tip": "Rata-rata nilai Rupiah per transaksi beli (atau jual) dari broker pilihan Anda. Angkanya adalah total nilai dibagi jumlah transaksi, jadi makin besar angkanya, makin besar uang di tiap order. Pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari; perhatikan naik-turunnya antar hari, bukan angkanya saja.",
    "params": [
     {
      "key": "scope",
@@ -492,7 +492,7 @@
     "buy",
     "sell"
    ],
-   "tip": "Porsi lot beli (atau jual) yang berasal dari broker atau kelompok broker yang dipilih, dibanding semua broker pada papan dan jenis investor yang sama.",
+   "tip": "Persentase lot beli (atau jual) yang berasal dari broker pilihan Anda. Pembandingnya adalah semua broker di market board dan investor type yang sama. Pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari, jadi angkanya cenderung tinggi; perhatikan naik-turunnya antar hari.",
    "params": [
     {
      "key": "scope",
@@ -724,7 +724,7 @@
     "buy",
     "sell"
    ],
-   "tip": "Porsi jumlah transaksi beli (atau jual) yang berasal dari broker atau kelompok broker yang dipilih.",
+   "tip": "Persentase jumlah transaksi beli (atau jual) yang berasal dari broker pilihan Anda. Pembandingnya adalah semua transaksi di market board dan investor type yang sama. Pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari, jadi angkanya cenderung tinggi; perhatikan naik-turunnya antar hari.",
    "params": [
     {
      "key": "scope",
@@ -956,7 +956,7 @@
     "buy",
     "sell"
    ],
-   "tip": "Porsi lot dibagi porsi jumlah transaksi: di atas 1 berarti ukuran transaksinya lebih besar dari rata-rata semua broker pada papan dan jenis investor yang sama.",
+   "tip": "Ukuran transaksi broker pilihan Anda dibanding rata-rata semua broker (1 = sama besar). Angkanya adalah porsi lot dibagi porsi jumlah transaksi, di market board dan investor type yang sama. Di atas 1 berarti mereka bertransaksi lebih besar dari rata-rata pasar; pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari.",
    "params": [
     {
      "key": "scope",
@@ -1094,7 +1094,7 @@
    "outputs": [
     "ratio"
    ],
-   "tip": "Ukuran rata-rata transaksi beli dibanding ukuran rata-rata transaksi jual dari kelompok yang sama.",
+   "tip": "Ukuran rata-rata transaksi beli dibanding transaksi jual dari broker pilihan Anda. Ukuran diukur dalam lot per transaksi; di atas 1 berarti order beli mereka lebih besar dari order jualnya, di bawah 1 sebaliknya. Pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari, jadi angkanya condong ke sisi beli; bandingkan besar-kecilnya antar hari.",
    "params": [
     {
      "key": "scope",
@@ -1315,7 +1315,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Porsi pembelian broker atau kelompok broker terhadap seluruh volume saham.",
+   "tip": "Persentase seluruh lot saham ini yang dibeli oleh broker pilihan Anda. Bedanya dengan Share · Volume: pembandingnya semua lot di market board itu dari kedua investor type (bisa diubah di Denominator). Pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari, jadi angkanya cenderung tinggi; perhatikan naik-turunnya antar hari.",
    "params": [
     {
      "key": "scope",
@@ -1546,7 +1546,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Posisi ukuran transaksi hari ini dibanding riwayat saham itu sendiri (0-100).",
+   "tip": "Seberapa besar ukuran transaksi hari ini dibanding riwayat saham ini sendiri, skala 0-100. Ukurannya adalah lot per transaksi broker pilihan Anda, dibandingkan dengan hari-hari sebelumnya (bawaan 250 hari). Angka 90 berarti lebih besar dari 90% hari sebelumnya; pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari.",
    "params": [
     {
      "key": "scope",
@@ -1797,7 +1797,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Tanda saat pembelian berukuran besar, berporsi berarti dan berarus bersih positif terjadi bersamaan.",
+   "tip": "Tanda di candle saat broker pilihan Anda membeli dalam ukuran besar dan beli bersih. Tanda muncul bila semua syarat terpenuhi bersamaan: ukuran transaksi beli lebih besar dari 90% hari sebelumnya, minimal 2 kali rata-rata pasar, porsi beli minimal 5% dan net buy di atas 0. Semua ambang bisa diubah; pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari.",
    "params": [
     {
      "key": "scope",
@@ -1968,7 +1968,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Selisih jumlah transaksi beli dan jual dibagi totalnya (-1 sampai 1) untuk broker atau kelompok yang dipilih.",
+   "tip": "Selisih jumlah transaksi beli dan jual broker pilihan Anda, dari -1 sampai 1. Angkanya adalah (transaksi beli − transaksi jual) ÷ total transaksi: 1 berarti hanya membeli, -1 hanya menjual, 0 seimbang. Yang dihitung jumlah transaksi, bukan lot; pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari, jadi angkanya condong positif.",
    "params": [
     {
      "key": "scope",
@@ -2188,7 +2188,7 @@
     "value",
     "change"
    ],
-   "tip": "Pembelian bersih broker atau kelompok broker dibanding seluruh nilai transaksi saham.",
+   "tip": "Net buy broker pilihan Anda sebagai persentase dari seluruh nilai transaksi saham ini. Net buy adalah nilai beli dikurangi nilai jual: positif berarti mereka lebih banyak membeli, negatif lebih banyak menjual. Pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari sehingga angkanya selalu positif, jadi bandingkan besar-kecilnya antar hari; garis Change menunjukkan perubahannya.",
    "params": [
     {
      "key": "scope",
@@ -2429,7 +2429,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Persentase hari dalam jendela ketika broker atau kelompok broker menjadi pembeli bersih.",
+   "tip": "Persentase hari dalam periode ketika broker pilihan Anda menjadi pembeli bersih. Contohnya, 80% dengan periode 5 hari berarti pada 4 dari 5 hari mereka membeli lebih banyak daripada menjual. Pilihan bawaan memakai 3 broker dengan net buy terbesar selama periode itu, jadi angkanya cenderung tinggi.",
    "params": [
     {
      "key": "scope",
@@ -2548,7 +2548,7 @@
     "buy",
     "sell"
    ],
-   "tip": "Seberapa terpusat pembelian (atau penjualan) pada sedikit broker (0-1).",
+   "tip": "Seberapa terpusat pembelian (atau penjualan) di sedikit broker, dari 0 sampai 1 (HHI). HHI dihitung dari porsi tiap broker yang dikuadratkan lalu dijumlah: mendekati 1 berarti hampir semuanya oleh satu broker, mendekati 0 berarti tersebar ke banyak broker. Sebagai patokan, 0.25 sama dengan 4 broker yang porsinya sama besar, dan 0.10 sama dengan 10 broker.",
    "params": [
     {
      "key": "scope",
@@ -2800,7 +2800,7 @@
    "outputs": [
     "asym"
    ],
-   "tip": "Keterpusatan sisi beli dikurangi keterpusatan sisi jual.",
+   "tip": "Keterpusatan pembelian dikurangi keterpusatan penjualan (HHI beli − HHI jual). Positif berarti pembelian lebih terpusat di sedikit broker daripada penjualan, bisa jadi tanda pembeli besar sedang aktif; negatif berarti penjualan yang lebih terpusat. HHI mengukur keterpusatan dari 0 sampai 1: porsi tiap broker dikuadratkan lalu dijumlah.",
    "params": [
     {
      "key": "scope",
@@ -3040,7 +3040,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Persentase pembelian yang dikuasai N broker pembeli terbesar.",
+   "tip": "Persentase pembelian yang dikuasai N broker dengan pembelian (gross buy) terbesar. Pembelian dihitung kotor, tanpa dikurangi penjualan broker yang sama, dalam lot atau Rupiah. Opsi Minus the even share mengurangi porsi wajar bila semua broker pembeli membeli sama banyak, sehingga angkanya menunjukkan kelebihan porsi dalam poin.",
    "params": [
     {
      "key": "boards",
@@ -3224,7 +3224,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Persentase pembelian bersih positif yang berasal dari N pembeli bersih terbesar.",
+   "tip": "Persentase net buy yang berasal dari N broker dengan net buy terbesar. Pembandingnya adalah jumlah net buy semua broker yang membeli bersih; broker yang menjual bersih tidak dihitung. Opsi Minus the even share mengurangi porsi wajar bila semua pembeli bersih membeli sama banyak, sehingga angkanya menunjukkan kelebihan porsi dalam poin.",
    "params": [
     {
      "key": "boards",
@@ -3408,7 +3408,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Harga rata-rata pembelian kelompok broker selama N hari terakhir.",
+   "tip": "Harga rata-rata pembelian broker pilihan Anda selama beberapa hari terakhir (VWAP). VWAP adalah harga rata-rata yang dibayar, ditimbang dengan jumlah lot yang dibeli di tiap harga. Bila harga sekarang di atas garis ini, pembelian mereka dalam periode itu rata-rata sedang untung; pilihan bawaan memakai 3 broker dengan net buy terbesar selama periode itu (bawaan 20 hari).",
    "params": [
     {
      "key": "scope",
@@ -3522,7 +3522,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Harga rata-rata pembelian kelompok broker tetap sejak tanggal awal.",
+   "tip": "Harga rata-rata pembelian broker pilihan Anda sejak tanggal awal yang dipilih (VWAP). Dengan Top N, broker diurutkan sekali untuk seluruh periode dari tanggal awal sampai hari terakhir, lalu dipakai tetap. Karena urutan itu memakai data sampai hari terakhir, nilai di hari-hari awal ikut dipengaruhi data sesudahnya.",
    "params": [
     {
      "key": "scope",
@@ -3634,7 +3634,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Perkiraan harga pokok rata-rata posisi yang masih dipegang kelompok broker sejak tanggal awal.",
+   "tip": "Perkiraan harga modal rata-rata dari posisi yang masih dipegang broker pilihan Anda. Dihitung sejak tanggal awal dengan posisi awal dianggap 0: beli bersih menambah posisi di harga beli hari itu, jual bersih mengurangi posisi tanpa mengubah harga modal rata-ratanya. Garis terputus saat posisi bersih mereka 0 atau negatif; ini perkiraan, bukan kepemilikan sebenarnya.",
    "params": [
     {
      "key": "scope",
@@ -3762,7 +3762,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Jarak harga penutupan dari perkiraan harga pokok rata-rata, dalam persen.",
+   "tip": "Jarak harga penutupan dari perkiraan harga modal broker pilihan Anda, dalam persen. Harga modal diambil dari Implied Cost · Anchored: harga rata-rata posisi yang masih mereka pegang sejak tanggal awal. Positif berarti posisi itu diperkirakan untung, negatif rugi; kosong saat posisi bersih mereka 0 atau negatif.",
    "params": [
     {
      "key": "scope",
@@ -3897,7 +3897,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Posisi arus bersih dibanding nilai transaksi hari ini terhadap riwayat saham itu sendiri (0-100).",
+   "tip": "Seberapa tinggi net buy broker pilihan Anda dibanding riwayat saham ini sendiri (0-100). Yang dibandingkan adalah net buy (atau gross buy atau gross sell, di Measure) sebagai persen dari nilai transaksi, terhadap 250 hari sebelumnya. Angka 95 berarti lebih tinggi dari 95% hari sebelumnya; pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari.",
    "params": [
     {
      "key": "scope",
@@ -4133,7 +4133,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Persentase broker aktif yang menjadi pembeli bersih.",
+   "tip": "Persentase broker aktif yang menjadi pembeli bersih. Broker aktif adalah broker yang membeli atau menjual dalam periode itu; pembeli bersih membeli lebih banyak daripada menjual. Di atas 50% berarti lebih banyak broker yang membeli bersih daripada yang menjual bersih; pilihan Number of brokers menampilkan jumlahnya.",
    "params": [
     {
      "key": "boards",
@@ -4283,7 +4283,7 @@
     "lines",
     "total"
    ],
-   "tip": "Perkiraan posisi bersih (lot atau Rupiah) sampai 7 broker sejak tanggal awal; bukan kepemilikan sebenarnya. Broker bawaan: dari 20 broker teraktif periode itu, 3 pembeli bersih yang pembeliannya paling searah dengan harga (Corr., seperti di halaman Broker P&L), ditambah 2 penjual bersih terbesar; pembeli bersih terbesar berikutnya dari 20 broker itu mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan ini ditambahkan (bertanda A) saat chart digeser selama Auto-pick menyala, sampai 7; di Backtest broker dipilih ulang setiap hari dari tanggal awal sampai hari itu.",
+   "tip": "Perkiraan posisi bersih (lot atau Rupiah) tiap broker sejak candle pertama yang terlihat. Posisi bersih adalah total beli dikurangi total jual sejak awal periode; ini perkiraan dari data broker, bukan kepemilikan sebenarnya. Broker bawaan dipilih otomatis dari 20 broker teraktif: 3 pembeli bersih yang pembeliannya paling searah dengan harga dan 2 penjual bersih terbesar, sampai 7 garis.",
    "params": [
     {
      "key": "brokers",
@@ -4384,7 +4384,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Apakah broker besar di sisi beli lebih kuat dari broker besar di sisi jual: (net beli N pembeli terbesar − net jual N penjual terbesar) ÷ nilai beli semua broker pada papan dan jenis investor yang dipilih (dengan satu jenis investor, penyebutnya hanya jenis itu).",
+   "tip": "Kekuatan N pembeli bersih terbesar dibanding N penjual bersih terbesar, dalam persen. Angkanya adalah (net buy N pembeli terbesar − net sell N penjual terbesar) ÷ nilai beli semua broker di market board dan investor type yang dipilih. Positif berarti pembeli besar lebih kuat, negatif penjual besar lebih kuat; garis bantu bawaan ada di ±6% dan ±10%.",
    "params": [
     {
      "key": "top",
@@ -4551,7 +4551,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Sama dengan Top Brokers · %, tetapi dalam Rupiah, tidak dibagi nilai transaksi.",
+   "tip": "Selisih Rupiah antara net buy N pembeli terbesar dan net sell N penjual terbesar. Sama dengan Top Brokers · %, tetapi dalam Rupiah dan tidak dibagi nilai transaksi. Positif berarti pembeli besar lebih kuat, negatif penjual besar lebih kuat.",
    "params": [
     {
      "key": "top",
@@ -4709,7 +4709,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Berapa hari berturut-turut kelompok (misalnya asing) membeli bersih atau menjual bersih; hitungan dibatasi sampai batas hari yang dipilih.",
+   "tip": "Berapa hari berturut-turut broker pilihan Anda membeli bersih atau menjual bersih. Angka positif menghitung hari beli bersih berturut-turut, angka negatif hari jual bersih berturut-turut; hitungan berhenti di batas hari yang dipilih (bawaan 60). Pilihan bawaan memakai semua broker dengan investor type Foreign, jadi angkanya adalah rentetan beli atau jual bersih investor asing.",
    "params": [
     {
      "key": "scope",
@@ -4853,7 +4853,7 @@
     "net",
     "gross"
    ],
-   "tip": "Tanda saat volume (papan Regular) naik tetapi harga hampir diam; bisa akumulasi atau distribusi, tanda ini tidak membaca broker. Pilihan dua tanda lain saat pembeli terbesar jauh lebih besar dari penjual terbesar (net atau kotor).",
+   "tip": "Tanda saat volume naik tetapi harga hampir tidak bergerak. Tanda muncul bila rata-rata volume (market board Regular) 5 hari terakhir minimal 1.5 kali rata-rata 20 hari sebelumnya, sementara harga bergerak paling banyak 3%; tanda ini tidak membaca broker, jadi bisa berarti akumulasi atau distribusi. Dua tanda tambahan (nyalakan di tab Style) muncul saat N pembeli terbesar jauh lebih besar dari N penjual terbesar, dihitung dari net atau gross.",
    "params": [
     {
      "key": "recent",
@@ -4939,7 +4939,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Rata-rata nilai Rupiah yang diperdagangkan per hari di papan Regular (harga penutupan × volume).",
+   "tip": "Rata-rata nilai Rupiah yang diperdagangkan per hari (harga penutupan × volume). Angka ini menunjukkan seberapa likuid saham ini: makin besar, makin mudah membeli atau menjual dalam jumlah besar tanpa banyak menggeser harga. Bawaannya rata-rata 20 hari, dihitung dari market board Regular.",
    "params": [
     {
      "key": "window",
@@ -5044,7 +5044,7 @@
     "value",
     "balance"
    ],
-   "tip": "Seberapa sering akumulasi bandar terjadi dalam periode (persen hari), dan seberapa besar akumulasinya terhadap nilai beli pada papan dan jenis investor yang dipilih (persen).",
+   "tip": "Persentase hari dalam periode ketika pembeli besar lebih kuat dari penjual besar. Satu hari dihitung bila net buy N pembeli terbesar hari itu melebihi net sell N penjual terbesar, dengan selisih di atas ambang (bawaan 0% dari nilai beli). Garis Balance % menunjukkan besar selisih itu selama periode, sebagai persen dari nilai beli di market board dan investor type yang dipilih.",
    "params": [
     {
      "key": "top",
@@ -5113,7 +5113,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Berapa bagian transaksi yang terjadi di luar pasar reguler.",
+   "tip": "Persentase nilai transaksi yang terjadi di market board Nego dan Cash, bukan Regular. Transaksi di market board Nego adalah kesepakatan langsung antar pihak dan sering dalam jumlah besar. Angka tinggi berarti banyak perpindahan saham terjadi lewat kesepakatan langsung, bukan lewat antrean harga biasa.",
    "params": [
     {
      "key": "investors",
@@ -5150,7 +5150,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Arah transaksi orang dalam (hanya aksi BUY dan SELL). Banyak transaksi memakai harga perkiraan Stockbit (sebagian besar baris KSEI), jadi nilainya perkiraan.",
+   "tip": "Nilai pembelian dikurangi penjualan oleh orang dalam (insider) selama periode. Orang dalam adalah pihak yang wajib melaporkan transaksi sahamnya, seperti direksi, komisaris atau pemegang saham 5% ke atas; hanya aksi BUY dan SELL yang dihitung. Banyak transaksi memakai harga perkiraan Stockbit, jadi nilainya perkiraan.",
    "params": [
     {
      "key": "window",
@@ -5191,7 +5191,7 @@
     "buy",
     "sell"
    ],
-   "tip": "Lonjakan aktivitas hari ini (jumlah transaksi, nilai atau lot) dibanding rata-rata hari-hari sebelumnya, sisi beli, jual atau keduanya. Dengan kedua jenis investor, sisi beli dan jual adalah transaksi yang sama (garisnya sama); pilih Asing atau Domestik untuk membandingkan sisi.",
+   "tip": "Aktivitas hari ini dibanding rata-rata hari-hari sebelumnya (1 = biasa saja). Aktivitas bisa diukur dari jumlah transaksi, nilai Rupiah atau lot, untuk sisi beli, jual atau keduanya; garis bantu bawaan 2.5 menandai lonjakan. Dengan kedua investor type, sisi beli dan jual adalah transaksi yang sama, jadi pilih Foreign atau Domestic saja untuk membandingkan kedua sisi.",
    "params": [
     {
      "key": "boards",
@@ -5392,7 +5392,7 @@
     "buy",
     "sell"
    ],
-   "tip": "Perubahan nilai rata-rata per transaksi (beli atau jual) beberapa hari terakhir dibanding periode sebelumnya, untuk semua broker atau kelompok broker.",
+   "tip": "Perubahan nilai Rupiah per transaksi beberapa hari terakhir dibanding periode sebelumnya. Bawaannya membandingkan 5 hari terakhir dengan 20 hari sebelumnya, untuk semua broker. Positif berarti order yang masuk makin besar, negatif makin kecil.",
    "params": [
     {
      "key": "scope",
@@ -5628,7 +5628,7 @@
     "lower",
     "band"
    ],
-   "tip": "Siapa yang dominan: broker institusi atau broker ritel. Daftar institusi dan ritel memakai klasifikasi broker terkini untuk semua tanggal.",
+   "tip": "Siapa yang lebih dominan membeli bersih: broker institusi atau broker ritel. Angkanya adalah (net buy broker institusi − net buy broker ritel) ÷ nilai transaksi, dalam persen; positif berarti institusi lebih dominan, negatif ritel. Daftar institusi dan ritel memakai klasifikasi broker terkini untuk semua tanggal dan bisa diubah.",
    "params": [
     {
      "key": "boards",
@@ -5851,7 +5851,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Apakah pembeli terbesar membeli terus, atau hanya sekali besar.",
+   "tip": "Apakah pembeli bersih terbesar membeli terus setiap hari, atau hanya sekali besar. Angkanya adalah persentase hari dalam periode ketika broker dengan net buy terbesar periode itu juga membeli bersih. Angka tinggi berarti pembeliannya dicicil hampir setiap hari; angka rendah berarti dibeli dalam satu atau dua hari besar.",
    "params": [
     {
      "key": "boards",
@@ -5902,7 +5902,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Seberapa besar kelompok (misalnya asing) ikut dalam semua transaksi, dari dua sisi.",
+   "tip": "Seberapa besar broker pilihan Anda ikut dalam semua transaksi, dari sisi beli dan jual. Angkanya adalah (nilai beli + nilai jual mereka) ÷ (2 × seluruh nilai transaksi), jadi 50% berarti mereka ada di separuh dari semua sisi transaksi. Pilihan bawaan memakai 3 broker dengan net buy terbesar selama 20 hari, dan hanya transaksi investor type Foreign.",
    "params": [
     {
      "key": "scope",
@@ -6019,7 +6019,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Apakah arus bersih saat ini luar biasa dibanding kebiasaan saham itu sendiri.",
+   "tip": "Seberapa luar biasa net buy saat ini dibanding kebiasaan saham ini sendiri (0-100). Net buy Rupiah selama periode (bawaan 20 hari) dibandingkan dengan nilai yang sama di 250 hari sebelumnya; 90 berarti lebih tinggi dari 90% riwayatnya. Pilihan Z-score menunjukkan seberapa jauh dari rata-ratanya, diukur dengan besar naik-turun yang biasa (simpangan baku); di atas 2 tergolong sangat tinggi.",
    "params": [
     {
      "key": "scope",
@@ -6269,7 +6269,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Apakah pembelian bersih dikuasai sedikit broker.",
+   "tip": "Seberapa terpusat net buy di sedikit broker, dari 0 sampai 1 (HHI). Hanya broker yang membeli bersih yang dihitung: porsi net buy tiap broker dikuadratkan lalu dijumlah. Mendekati 1 berarti beli bersih dikuasai satu broker; sebagai patokan, 0.25 sama dengan 4 broker yang porsinya sama besar.",
    "params": [
     {
      "key": "scope",
@@ -6500,7 +6500,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Seberapa jauh harga sekarang dari harga rata-rata beli bandar baru-baru ini.",
+   "tip": "Jarak harga penutupan dari harga rata-rata beli broker pilihan Anda, dalam persen. Harga rata-rata beli diambil dari Buy VWAP · Rolling: harga rata-rata pembelian mereka selama periode (bawaan 20 hari). Positif berarti harga sekarang di atas harga beli mereka (pembelian itu rata-rata untung), negatif di bawahnya; pilihan bawaan memakai 3 broker dengan net buy terbesar.",
    "params": [
     {
      "key": "scope",
@@ -6621,7 +6621,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Lonjakan sisi beli dibagi lonjakan sisi jual hari ini: di atas 1 sisi beli lebih menonjol dari biasanya, di bawah 1 sisi jual. Bermakna dengan filter investor (bawaan asing).",
+   "tip": "Lonjakan sisi beli dibagi lonjakan sisi jual hari ini (1 = seimbang). Lonjakan adalah aktivitas hari ini dibanding rata-rata hari-hari sebelumnya, seperti di Activity Spike; di atas 1 berarti sisi beli lebih menonjol dari biasanya dibanding sisi jual. Hanya bermakna dengan satu investor type (bawaan Foreign), karena dengan keduanya angkanya selalu 1.",
    "params": [
     {
      "key": "boards",
@@ -6799,7 +6799,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Pembelian bersih broker atau kelompok broker dibanding nilai transaksi rata-rata (bukan hari itu saja), sehingga hari ramai tidak mengencerkan nilainya.",
+   "tip": "Net buy broker pilihan Anda dibanding nilai transaksi rata-rata harian, dalam persen. Pembandingnya adalah rata-rata nilai transaksi hari-hari sebelumnya (bawaan 20 hari), bukan hari itu saja, sehingga hari yang sangat ramai tidak mengecilkan angkanya. Pilihan bawaan memakai 3 broker dengan net buy terbesar tiap hari sehingga angkanya selalu positif; bandingkan besar-kecilnya antar hari.",
    "params": [
     {
      "key": "scope",
@@ -7020,7 +7020,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Harga rata-rata pembelian para pembeli bersih terbesar setiap hari selama N hari terakhir (pembelinya boleh berganti tiap hari).",
+   "tip": "Harga rata-rata beli para pembeli bersih terbesar tiap hari, selama beberapa hari terakhir. Pembeli terbesarnya diurutkan ulang setiap hari dan boleh berganti, berbeda dengan Buy VWAP · Rolling yang memakai broker yang sama untuk seluruh periode. Garis kosong bila ada hari dalam periode dengan pembeli bersih kurang dari N.",
    "params": [
     {
      "key": "top",
@@ -7080,7 +7080,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Harga rata-rata penjualan kelompok broker selama N hari terakhir.",
+   "tip": "Harga rata-rata penjualan broker pilihan Anda selama beberapa hari terakhir (VWAP). VWAP di sini adalah harga jual rata-rata, ditimbang dengan jumlah lot yang dijual di tiap harga. Pilihan bawaan memakai 3 broker dengan net buy terbesar selama periode itu; pilih Top net sellers di Rank untuk melihat harga jual para penjual besar.",
    "params": [
     {
      "key": "scope",
@@ -7194,7 +7194,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Harga rata-rata penjualan kelompok broker tetap sejak tanggal awal.",
+   "tip": "Harga rata-rata penjualan broker pilihan Anda sejak tanggal awal yang dipilih (VWAP). Dengan Top N, broker diurutkan sekali untuk seluruh periode dari tanggal awal sampai hari terakhir, lalu dipakai tetap. Karena urutan itu memakai data sampai hari terakhir, nilai di hari-hari awal ikut dipengaruhi data sesudahnya.",
    "params": [
     {
      "key": "scope",
@@ -7306,7 +7306,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Jarak harga penutupan dari harga rata-rata pembelian kelompok broker sejak tanggal awal, dalam persen.",
+   "tip": "Jarak harga penutupan dari harga rata-rata beli broker pilihan Anda sejak tanggal awal. Harga rata-rata beli diambil dari Buy VWAP · Anchored, dengan tanggal awal dan broker yang sama. Positif berarti harga sekarang di atas harga beli mereka (rata-rata untung), negatif di bawahnya (rata-rata rugi).",
    "params": [
     {
      "key": "scope",
@@ -7425,7 +7425,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Rasio bebas: pembilang dan penyebut dipilih sendiri (beli atau jual, kotor atau net, oleh siapa, papan dan jenis investor).",
+   "tip": "Rasio bebas: pembilang dan penyebutnya Anda pilih sendiri, hasilnya dalam persen. Tiap sisi punya ukurannya sendiri (gross buy, gross sell, net buy atau net sell), brokernya (semua, pilihan Anda atau Top N), market board dan investor type. Bawaannya: gross buy 3 broker dengan net buy terbesar lewat investor type Foreign, dibagi gross buy semua broker.",
    "params": [
     {
      "key": "num_measure",
@@ -7816,7 +7816,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Dari setiap Rp100 yang dibeli, berapa yang bersih (tidak dibatalkan penjualan broker yang sama); atau posisinya dibanding riwayat saham itu sendiri.",
+   "tip": "Dari setiap Rp100 yang dibeli, berapa yang benar-benar menjadi beli bersih. Angkanya adalah jumlah net buy semua broker yang membeli bersih ÷ total nilai beli; sisanya tertutup oleh penjualan broker yang sama (beli lalu jual lagi). Pilihan Percentile menampilkan posisinya dibanding 252 hari sebelumnya, skala 0-100.",
    "params": [
     {
      "key": "boards",
@@ -7993,7 +7993,7 @@
    "outputs": [
     "value"
    ],
-   "tip": "Pembeli bersih terbesar dibanding penjual bersih terbesar selama jendela: (B − S) ÷ (B + S) dari -1 sampai 1, atau B ÷ S.",
+   "tip": "Net buy N pembeli terbesar dibanding net sell N penjual terbesar, dari -1 sampai 1. Angkanya adalah (B − S) ÷ (B + S), dengan B net buy pembeli terbesar dan S net sell penjual terbesar: 1 berarti hanya pembeli besar yang aktif, -1 hanya penjual besar. Pilihan Ratio B ÷ S menampilkan perbandingannya langsung: 2 berarti net buy pembeli besar dua kali net sell penjual besar.",
    "params": [
     {
      "key": "top",
@@ -8178,7 +8178,7 @@
     "value"
    ],
    "terminal_only": true,
-   "tip": "Kuadran peta Foreign × Domestic setiap sesi: Top N pembeli dan penjual bersih, net mereka dipecah menjadi transaksi asing dan domestik, dibagi total nilai beli. Satu sel per sesi; warnanya kuadran hari itu (hijau keduanya akumulasi, oranye domestik menyerap, biru asing menyerap, merah keduanya distribusi, abu-abu datar).",
+   "tip": "Warna tiap hari menunjukkan arah net investor asing dan domestik di broker-broker terbesar. Net N pembeli dan N penjual bersih terbesar dipecah menjadi transaksi Foreign dan Domestic lalu dibagi total nilai beli; tinggi batang adalah jumlah keduanya tanpa tanda. Hijau: keduanya beli bersih; oranye: domestik menyerap jualan asing; biru: asing menyerap jualan domestik; merah: keduanya jual bersih; abu-abu: salah satunya datar.",
    "params": [
     {
      "key": "top",
@@ -8227,7 +8227,7 @@
     "verdict"
    ],
    "terminal_only": true,
-   "tip": "Porsi asing dan porsi domestik dari net Top N pembeli dan penjual bersih, dalam persen total nilai beli semua broker (periode bergulir). Asing + domestik = verdict Top brokers. Domestik di atas nol dan asing di bawah nol: domestik menyerap barang yang dilepas asing.",
+   "tip": "Porsi asing dan porsi domestik dari net broker-broker terbesar, dalam persen. Net N pembeli dan N penjual bersih terbesar selama periode dipecah menjadi transaksi Foreign dan Domestic, lalu dibagi total nilai beli semua broker; jumlah keduanya sama dengan Top Brokers · %. Domestik di atas 0 dan asing di bawah 0 berarti investor domestik menyerap saham yang dilepas investor asing.",
    "params": [
     {
      "key": "top",
@@ -8282,7 +8282,7 @@
     "lines"
    ],
    "terminal_only": true,
-   "tip": "Kotak di chart: tiga broker yang paling banyak menambah posisi bersih (lot) dan dua penjual bersih terbesar dalam periode, dengan harga pokok, jarak harga sekarang dari harga pokok dan jumlah hari beli bersih. Periode: candle yang terlihat di chart, atau rentang yang dipilih di chart. Harga pokok: harga rata-rata beli, atau perkiraan modal posisi yang masih dipegang. Bukan kepemilikan nasabah sebenarnya.",
+   "tip": "Kotak di chart: broker yang paling banyak menambah dan mengurangi posisi dalam periode. Untuk tiap broker ditampilkan net lot, harga pokok (harga rata-rata beli atau perkiraan modal posisi yang masih dipegang), jarak harga sekarang dari harga pokok, dan jumlah hari beli bersih. Bawaannya 3 penambah dan 3 pengurang terbesar dari candle yang terlihat di chart; ini perkiraan dari data broker, bukan kepemilikan nasabah sebenarnya.",
    "params": [
     {
      "key": "boards",
@@ -8412,7 +8412,7 @@
     "lines"
    ],
    "terminal_only": true,
-   "tip": "Posisi bersih kumulatif sampai 10 broker, digambar di chart harga dengan sumbu kanan sendiri (lot atau Rupiah), sejak candle pertama yang terlihat atau sejak tanggal yang dipilih di chart; bukan kepemilikan sebenarnya. Broker yang dipilih pengguna (atau yang tersimpan di layout) selalu tetap. Setiap chart berhenti digeser atau periode baru dipilih, selama Auto-pick menyala, aturan 3 + 2 berjalan untuk periode itu (dari 20 broker teraktif: 3 pembeli bersih yang pembeliannya paling searah dengan harga, Corr. seperti di halaman Broker P&L, ditambah 2 penjual bersih terbesar) dan broker pilihannya yang belum ada ditambahkan dengan tanda A, menumpuk sampai 10 garis; bila penuh, broker A yang paling lama (dan tidak dipilih lagi) diganti broker baru, broker tersimpan tidak pernah diganti. Klik tanda A untuk menyimpannya; broker yang dihapus tidak ditambahkan lagi.",
+   "tip": "Posisi bersih kumulatif tiap broker, digambar langsung di chart harga (sumbu kanan). Dihitung sejak candle pertama yang terlihat atau tanggal yang dipilih di chart, dalam lot atau Rupiah; ini perkiraan, bukan kepemilikan sebenarnya. Selama Auto-pick menyala, broker pilihan aturan 3 + 2 (3 pembeli yang paling searah dengan harga dan 2 penjual terbesar) ditambahkan dengan tanda A sampai 10 garis; broker yang Anda pilih tidak pernah diganti.",
    "params": [
     {
      "key": "brokers",
@@ -8502,7 +8502,7 @@
     "above_avg",
     "above_pctl"
    ],
-   "tip": "Frequency Analyzer: volume dibagi jumlah transaksi pangkat tiga, per sesi, dari data broker (setiap transaksi dihitung sekali). Tinggi berarti volume besar dengan sedikit transaksi. Garis rata-rata dan garis persentil bergulir bisa diatur; tanda saat FA di atas masing-masing garis. \"Colour bars above\" mewarnai setiap batang FA yang berada di atas garis yang dipilih (Average atau Percentile line) dengan warna kedua di tab Style; hanya tampilan, nilainya tidak berubah. Tidak menunjukkan arah beli atau jual.",
+   "tip": "Frequency Analyzer: tinggi berarti volume besar masuk lewat sedikit transaksi. Angkanya adalah volume (lembar) dibagi jumlah transaksi pangkat tiga, dikali pengali tampilan (bawaan 100 juta), dari semua broker per sesi; tidak menunjukkan arah beli atau jual. Garis rata-rata (bawaan 20 sesi) dan garis persentil (bawaan: angka yang hanya dilampaui 10% dari 40 sesi terakhir) membantu melihat kapan FA di atas kebiasaannya.",
    "params": [
     {
      "key": "boards",
@@ -8641,7 +8641,7 @@
     "vol_z",
     "fa_ratio"
    ],
-   "tip": "Alpha Block Money Anomaly dengan jumlah transaksi sebenarnya dari data broker (bukan harga close): FA, garis rata-rata, dan bar oranye saat lonjakan menurut metode terpilih (FA di atas kelipatan rata-ratanya, z-score volume, atau keduanya). Untuk dibandingkan dengan Alpha Block Money Anomaly.",
+   "tip": "FA dari data broker, dengan batang oranye saat terjadi lonjakan (block money). FA adalah volume dibagi jumlah transaksi pangkat tiga, seperti di Alpha Frequency Analyzer; batang oranye muncul menurut Spike Method: FA lebih dari 3 kali rata-ratanya, volume jauh di atas biasanya (z-score di atas 2), atau keduanya. Gunanya untuk dibandingkan dengan Alpha Block Money Anomaly, yang memakai harga penutupan sebagai pengganti jumlah transaksi.",
    "params": [
     {
      "key": "boards",
@@ -8785,7 +8785,7 @@
    "terminal_only_outputs": [
     "zero"
    ],
-   "tip": "Jumlah rupiah net buy asing (beli dikurangi jual oleh investor asing, semua broker) selama periode bergulir. Di atas 0 (hijau) asing akumulasi bersih dalam periode itu, di bawah 0 (merah) distribusi bersih.",
+   "tip": "Jumlah Rupiah net buy investor asing (Foreign) selama periode bergulir. Net buy asing adalah nilai beli dikurangi nilai jual oleh investor type Foreign, di semua broker. Di atas 0 (hijau) berarti asing membeli bersih dalam periode itu, di bawah 0 (merah) menjual bersih.",
    "params": [
     {
      "key": "boards",
@@ -8854,7 +8854,7 @@
    "terminal_only_outputs": [
     "zero"
    ],
-   "tip": "Jumlah rupiah net buy satu kelompok broker (institusi atau ritel) selama periode bergulir. Daftar institusi dan ritel memakai klasifikasi broker terkini untuk semua tanggal dan bisa diubah; tombolnya mengembalikan ke klasifikasi bawaan.",
+   "tip": "Jumlah Rupiah net buy satu broker group (institusi atau ritel) selama periode bergulir. Daftar broker institusi dan ritel memakai klasifikasi broker terkini untuk semua tanggal; daftar itu bisa diubah dan saklar Default mengembalikannya ke klasifikasi bawaan. Di atas 0 (hijau) berarti broker group itu membeli bersih dalam periode itu, di bawah 0 (merah) menjual bersih.",
    "params": [
     {
      "key": "boards",
@@ -8971,7 +8971,7 @@
     "net",
     "shown"
    ],
-   "tip": "Gelembung di candle saat kelompok yang dipilih (jenis investor, broker institusi atau ritel, atau broker pilihan) membeli atau menjual bersih dalam lot: beli bersih di bawah candle (hijau), jual bersih di atasnya (merah), makin besar net lot makin besar gelembungnya. Muncul menurut aturan yang dipilih: relatif (net lot hari itu termasuk X% terbesar dari N candle sebelumnya yang punya data; di chart mingguan atau bulanan N dihitung dalam minggu atau bulan, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. Gaya Column mewarnai kolom candle itu sebagai ganti gelembung.",
+   "tip": "Gelembung di candle saat group pilihan Anda membeli atau menjual bersih dalam jumlah besar. Group bisa berupa investor type, broker institusi, broker ritel atau broker pilihan Anda; gelembung hijau di bawah candle berarti beli bersih, merah di atas candle jual bersih, dan makin besar net lot makin besar gelembungnya. Gelembung muncul menurut Show when: net lot termasuk X% terbesar dari N candle sebelumnya (bawaan 20% dari 120), minimal sejumlah lot, atau setiap hari tanpa ambang.",
    "params": [
     {
      "key": "boards",

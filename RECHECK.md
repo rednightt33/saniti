@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 79 item
+## Fitur baru menunggu cek pertama: 83 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -104,8 +104,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: halaman di belakang jendela diredupkan (R6) | `feature/r6-window-dim` | one dim layer under every open window, the chart behind still usable | `a7dcbaa8e` | branch |
 | Terminal: garis legenda di ponsel (R19) | `feature/r19-legend-wrap` | legend lines wrap between their units inside narrow charts, with a steady height | `6d1ed6e05` | branch |
 | Terminal: Flow Timeline di ponsel (R20) | `feature/r20-flow-phone` | the Flow Timeline scrolls inside itself on a phone | `6d1ed6e05` | branch |
+| Terminal: format rupiah pendek (R10) | `feature/r10-rupiah-short` | one rupiah short form: Rp 200M, Rp 13.3B, Rp 8T | `7f7f55fdb` | branch |
+| Terminal: definisi indikator FL ramah pemula (R7) | `feature/r7-texts` | beginner-friendly definitions of the 57 Flow indicators | `37cbb3620` | branch |
+| Terminal: kotak "Arti angka ini" di setelan FL (R7) | `feature/r7-arti-angka` | the 'Arti angka ini' box in a Flow indicator's settings | `37cbb3620` | branch |
+| Terminal: baris daftar indikator FL utuh (R7) | `feature/r7-indicator-list` | each Flow row's grey line in the Indicators window is one whole sentence | `37cbb3620` | branch |
 
-## Menunggu uji ulang: 675 item
+## Menunggu uji ulang: 677 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -253,11 +257,13 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
-| Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 47 | 0 | 0 | 0 |
+| Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 46 | 1 | 0 | 0 |
 | Terminal: tes keadaan halaman (page life) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
 | Jendela Brokers bersama: cincin fokus di kolom cari | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: kotak FL51/FL52 di atas jendela | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick) | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: catatan FL19/FL20 tanpa posisi bersih | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: label daftar tumbuh 4 + 3 | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1612,7 +1618,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261215-flupdate-r1/A2-03` | When a typed list is given as a string instead of a list, the refusal in the Screener and the Backtest describes the legacy form (right ["YP","AK"]) and its wro | `e5ddf77f`, `5f95a6bb` | beta | M757 | 0 |
 | `agents_20261215-flupdate-r1/A3-01` | FL23 / FL52 box A: after the first pick that turns the Auto token into a saved list, every later change in the open dialog is lost (chart keeps the old list, pi | `e5ddf77f`, `5f95a6bb` | beta | M763 | 0 |
 | `agents_20261215-flupdate-r1/A3-02` | FL23 / FL52 name each line with the raw entry text ('AK:F', 'CC:FD', '@inst:F', '@retail:D') in the legend row and the axis chips, while the pane's list button | `e5ddf77f`, `5f95a6bb` | beta | M768 | 0 |
-| `agents_20261215-flupdate-r1/A3-03` | FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the lis | `e5ddf77f`, `5f95a6bb` | beta | M764 | 0 |
+| `agents_20261215-flupdate-r1/A3-03` | FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the lis | `e5ddf77f`, `5f95a6bb`, `37cbb3620` | branch | M764 | 0 |
 | `agents_20261215-flupdate-r1/A3-04` | FL23 / FL52: a saved group still draws beside the rule's auto-added brokers, and the picker lists the group plus those brokers with no F / D / Both pressed | `e5ddf77f`, `5f95a6bb` | beta | M765 | 0 |
 | `agents_20261215-flupdate-r1/A4-01` | By type pop is covered by an added asset's Flow Timeline header: Clear and Done unreachable | `e5ddf77f`, `5f95a6bb` | beta | M760 | 0 |
 | `agents_20261215-flupdate-r1/A4-02` | By type pop does not fit the screen height: Done/Clear fall below the viewport, the Add list runs 300-370px off screen | `e5ddf77f`, `5f95a6bb` | beta | M760 | 0 |
@@ -1669,11 +1675,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M778` | blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | `a7dcbaa8e` | branch | M778 | 0 |
 
+### Terminal: catatan FL19/FL20 tanpa posisi bersih (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M779` | FL19 and FL20: the legend's no-net-position note never showed | `37cbb3620` | branch | M779 | 0 |
+
+### Terminal: label daftar tumbuh 4 + 3 (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M781` | a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2 | `37cbb3620` | branch | M781 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 675 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 677 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1681,9 +1699,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 79 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 83 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1128** |
+| **Total** | | **1134** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

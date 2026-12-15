@@ -17256,6 +17256,11 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD291 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R20: on a 360 × 740 phone the Flow Timeline's legend was cut; built: the Flow panel keeps its share of the screen and scrolls inside itself (the price chart keeps its height). Keep it, or A: a taller Flow panel (the price chart shrinks, to 260 px at 390 × 664), or B: a compact Flow head on phones (about 125 px instead of 200, the chart shows without scrolling) | 2026-12-15 in the chat with context | nothing (the scroller is built) | before the live site gets R20 |
   | UD292 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R25: about ten keyboard focus outlines in the Terminal are still blue (menus, the legend fold, the Loaders box buttons, the layout button); design-system rule 11 keeps the Terminal's look, KNOWN SLOP KS-06 counts blue as slop; make them grey like the rest of EDGE or leave | 2026-12-15 in the chat with context | R25 | when convenient |
   | UD293 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R26: at the 280 px right panel a Broker inventory chip's value is cut 2 px, the Auto-pick switch sits 2 px past the panel and two header hints end in "…" (before wave 1 too); fixing it changes the three-column chip grid the user chose earlier; change the grid or leave | 2026-12-15 in the chat with context | R26 | when convenient |
+  | UD294 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R10: after the short rupiah form the chart's right column is back to its base on BBRI (90 px) but on a small stock (EMAS) with FL02 it is 86 px against 82, because its axis ticks read "Rp 100M"/"Rp 200M". Accept 86 px, or write axis ticks without the space ("Rp200M") while legends keep "Rp 200M" | 2026-12-15 in the chat with context | nothing (built) | when convenient |
+  | UD295 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R10: below Rp 1 million the short form writes K ("Rp 540K", a small stock's FL02), as the Flow Timeline already did; the user's examples named M, B, T only. Keep K, or write such values whole ("Rp 540,000") | 2026-12-15 in the chat with context | nothing (built with K) | when convenient |
+  | UD296 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: with Side = Both the "Arti angka ini" box writes two paragraphs (Buy, then Sell: four sentences), as the draft says; the user's limit was two sentences. Keep, or one combined paragraph of two sentences | 2026-12-15 in the chat with context | nothing (built with two paragraphs) | before the live site gets R7 |
+  | UD297 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: on a phone the open "Arti angka ini" box leaves room for about three settings rows (the dialog body scrolls). Keep it open everywhere (UD279 A), or closed by default on a phone | 2026-12-15 in the chat with context | nothing (built open) | before the live site gets R7 |
+  | UD298 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: the Screener's and the Backtest's indicator pickers show the new full definition (their description line, cut to its lines), not the one-sentence list line the Terminal's list now shows. Show the list line there too (a Screener catalog change), or keep the definition | 2026-12-15 in the chat with context | nothing | when convenient |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -22884,7 +22889,7 @@ life global).
     hijau), `main` → `f134ed34` (edge-bff `f59f5a70`, screener-worker `d8e885ac`), lalu `main` → `3fae4d05` (edge-bff `1ea91705`:
     dua aturan picker Screener yang di beta masih terukur salah, A9-06 dan A5-04). Diperiksa di beta: Backtest dan Screener
     (A2-01, A2-02), picker Screener (A6-04, A6-05, A9-06, A5-04). RAILWAY_CHANGELOG.
-  - **Butir terbuka (aturan 1):** M764 SEMENTARA: aturan "daftar mana yang membawa jenis" disalin di
+  - **Butir terbuka (aturan 1), selesai 2026-12-15 di branch (`37cbb3620`, EXEC-TERMINAL-REFINE R7 adalah pemicunya):** M764 SEMENTARA: aturan "daftar mana yang membawa jenis" disalin di
     `app/flowIndicators.ts`; pemilik: sesi EXEC-FL-UPDATE; pemicu: perubahan `calc/flow.ts` berikutnya (yang membangun ulang
     registry Screener): aturannya pindah ke `shared/broker-entries.ts` dan dibaca keduanya, salinannya dihapus bersama tesnya.
   - `look_check11.mjs` (build publik): semua lulus kecuali "B7 pill text centred (phone)" {"above":9.7,"below":8.3}
@@ -23042,6 +23047,20 @@ apa?"
 - Slop untuk R2 (permintaan user 2026-12-15: "masukan soal temuan warna ini ke slop MD nanti"): garis tepi biru pada tombol
   EDGE algo (warna keadaan yang tidak ada di design system); kotak centang biru bawaan browser di mockup R7 (ditemukan
   sendiri sebelum dikirim).
+- Dikerjakan 2026-12-15 oleh subagent S2 (gelombang 1), `37cbb3620`, di branch sesi: 57 teks di `TEXTS`
+  (`scripts/build_flow_registry.py`, dengan `check_texts()` yang menolak teks yang melanggar aturan user); definisi ke
+  `flowRegistry.json` `tip`, baris daftar dan templat "Arti angka ini" ke `flowTexts.json` baru (Terminal saja; indikator
+  lab disaring dari build publik). Dialog setelan: definisi, catatan frekuensi/indeks kecil abu-abu, lalu kotak "Arti angka
+  ini" yang terbuka saat dialog dibuka dan mengikuti setiap pilihan; broker yang disebut berasal dari `calc/flow.ts`
+  `flowFacts` (peringkat rumus itu sendiri; tes: broker yang disebut = broker yang dihitung). Kalimat "Kelompok bawaan ..."
+  dihapus (UD281 A). Baris abu-abu tiap baris Flow di daftar indikator adalah kalimat daftarnya, utuh. Koreksi teks: FL27
+  (volume papan Regular), FL31 (orang dalam termasuk pemegang 5% KSEI), FL51 (bawaan 3 penambah dan 3 pengurang), FL56
+  (saklar Default); FL14, FL28, FL30, FL53, FL54 dicek ke rumus dan dipertahankan. Registry Screener dibangun ulang dan
+  catatan tripwire Screener dibuat ulang (sesudah penggabungan, untuk R9 dan R7 bersama). Sambil lalu: catatan FL19/FL20
+  "Top 3 hold no net position" tidak pernah tampil (ERRORS M779) dan label "4 movers + 3 net sellers" (ERRORS M781).
+  Diuji oleh pembuatnya saja; `feature/r7-texts`, `feature/r7-arti-angka`, `feature/r7-indicator-list`. Terbuka (register):
+  UD296 (Side Both dua paragraf), UD297 (kotak terbuka di ponsel), UD298 (pemilih Screener dan Backtest menampilkan baris
+  daftar atau definisi).
 
 **R8. Logo emiten di "Recently opened" (halaman tab baru).** Kata-kata user 2026-12-15: "ini adalah kondisi di homepage.
 Kalau kamu lihat ada emas, ada Viva. Mungkin bisa ditambahin logo dari emiten tersebut. Perhatikan proses efisiensi agar
@@ -23112,6 +23131,13 @@ diefisiensikan dan kalau bisa dibuat lebih pendek untuk mempertipis jarak kotak 
   90 px, hanya FL02 116 px; EMAS bawaan 82 px, FL02 116 px, FL25 90 px; FL lain tidak melebarkan. Yang memakai `idr` dan
   bisa melebar di saham kecil atau nilai kecil: FL02, FL25, FL28, FL31, FL55, FL56, dan FL23/FL52 dengan Unit Value.
 - Pilihan format: UD280. Sesudah diperbaiki, kolom kanan kembali ke lebar bawaan (82-90 px).
+- Dikerjakan 2026-12-15 oleh subagent S2 (gelombang 1), `7f7f55fdb`, di branch sesi: satu bentuk pendek, `idr` menulis Rp
+  dengan T, B, M atau K dan paling banyak satu desimal ("Rp 8T", "Rp 13.3B", "Rp 200M", "Rp 540K"); `rupiah` sekarang
+  fungsi yang sama (ERRORS M780). Aturan "never M" hanya ada di `specFormat.ts` dan tesnya (design system rule 7 sudah
+  menulis "Rp 4.2M"), jadi design system tidak berubah. Diukur sesudahnya: BBRI + FL02 90 px (bawaannya), EMAS + FL02 86 px
+  (bawaan 82; label sumbu "Rp 100M"/"Rp 200M" 4 px lebih lebar). Harga per saham pada detail event dan satuan tetap tabel
+  Foreign × Domestic tidak diubah. Diuji oleh pembuatnya saja; `feature/r10-rupiah-short`. Terbuka: UD294 (86 px pada
+  EMAS), UD295 (K untuk ribuan).
 
 **R11-R15 (user 2026-12-15: "Sembari kamu menjalankan itu, catat juga item-item terlampir. Untuk ditambahkan ke exect
 refine"; kata-kata di bawah adalah tulisan user pada screenshotnya).**

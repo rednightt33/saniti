@@ -28221,7 +28221,7 @@
     "M764"
    ],
    "finding": "agents_20261215-flupdate-r1 A3-03 (low): FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the list. Steps: add FL57 with params {group:'list', list:['AK:D','XL:FD'], investors:X} for X = Foreign, Domestic, both. Expected: title without the investor word (like FL01 'AK F, BK D, Regular') and ideally the list words. Actual: title says Foreign / Domestic / nothing while net and shown sums are identical in all three runs (net 13818522, shown 94); the dialog hides the Investor row, so the user cannot change the word either",
-   "fix_note": "ERRORS M764",
+   "fix_note": "ERRORS M764 (TEMPORARY copy in e5ddf77f; the shared rule shared/broker-entries.ts listOfParams in 37cbb3620, EXEC-TERMINAL-REFINE R7)",
    "author_test": "see ERRORS M764 Checks",
    "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M764 Class).",
    "run": "agents_20261215-flupdate-r1",
@@ -28230,12 +28230,13 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
     "e5ddf77f",
-    "5f95a6bb"
+    "5f95a6bb",
+    "37cbb3620"
    ],
    "evidence": "ERRORS M764; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A3.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
   },
@@ -29601,6 +29602,150 @@
    "recheck_action": "Tab to Reset zoom and to each A mark: one grey ring. The Terminal's other blue outlines are open (UD292).",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M778",
+   "from": "fix"
+  },
+  {
+   "key": "feature/r10-rupiah-short",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: format rupiah pendek (R10)",
+   "run": "",
+   "finding_id": "R10",
+   "title": "one rupiah short form: Rp 200M, Rp 13.3B, Rp 8T",
+   "finding": "In the Terminal (beta), add FL02 alone on EMAS and on BBRI: the right column of the chart is no wider than without it (EMAS 82-86 px, BBRI 90 px); every rupiah value in the Flow indicators' legends, pane axes and settings sentences, the Flow Timeline and the Institutional vs Retail window reads Rp + T/B/M/K with at most one decimal; no value below Rp 1B is written in full; event prices per share stay whole (ERRORS M780).",
+   "errors": [
+    "M780"
+   ],
+   "fix_commits": [
+    "7f7f55fdb"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "spec_format.test.ts; the axis measured on EMAS and BBRI with FL02, FL25, FL28, FL23, FL52, FL55, FL56, FL31 alone",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-texts",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: definisi indikator FL ramah pemula (R7)",
+   "run": "",
+   "finding_id": "R7",
+   "title": "beginner-friendly definitions of the 57 Flow indicators",
+   "finding": "On the beta every Flow indicator's definition (settings dialog, indicator list tooltip, the Screener's and the Backtest's pickers) is at most three sentences in plain Indonesian with 'broker group', 'market board', 'investor type', no 'kelompok broker', 'papan', 'jenis investor', 'Kelompok bawaan'; FL27 (Regular board volume), FL31 (insiders incl. KSEI 5% holders), FL51 (3 loaders and 3 sellers by default), FL56 (a Default switch) as corrected; the frequency and index notes in small grey under the definition.",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "build_flow_registry.py --check (check_texts refuses a rule-breaking text); test_registries_current; Terminal suite 1,661",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-arti-angka",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: kotak \"Arti angka ini\" di setelan FL (R7)",
+   "run": "",
+   "finding_id": "R7b",
+   "title": "the 'Arti angka ini' box in a Flow indicator's settings",
+   "finding": "In the Terminal the box under the definition is open when a Flow indicator's settings open; its sentences follow every choice (Top N / Selected / All, Rank, Side incl. Both, Investor type, Market board, Rolling days, the variants: z-score, percentile, ratio, minus the even share, number of brokers, Display STD band, Show when) with the latest value as the legend writes it and the Top N brokers the value counts (FL03 on BBRI at the defaults: '35.9% ... (CC, XL dan SQ)'); it folds and opens; on a phone the fields stay reachable.",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "flow_meaning.test.ts, flow_facts.test.ts (22 indicators: the named brokers are the counted ones); look_check11 dialog section at 1440, 1152, phone; 29 dialogs opened in Chromium",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-indicator-list",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: baris daftar indikator FL utuh (R7)",
+   "run": "",
+   "finding_id": "R7c",
+   "title": "each Flow row's grey line in the Indicators window is one whole sentence",
+   "finding": "In the Terminal's Indicators window each Flow row's grey line is its own list sentence (at most 95 characters), whole, one line on desktop, never cut; the tooltip keeps the full definition; search still finds by abbreviation (R18).",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 Indicators list: 49 Flow rows whole, one line on desktop",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M779",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: catatan FL19/FL20 tanpa posisi bersih",
+   "run": "",
+   "finding_id": "M779",
+   "title": "FL19 and FL20: the legend's no-net-position note never showed",
+   "finding": "FL19 and FL20 never showed 'Top 3 hold no net position since ...' nor 'Loading broker data' / 'No broker data for this ticker': isBrokerFree counted their internal _noPos array as a value.",
+   "errors": [
+    "M779"
+   ],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "outputs whose key starts with '_' are not values in the broker-free probe",
+   "runs_on": "branch",
+   "author_test": "Chromium on BBRI, Rank = Top net sellers: the note shows; the dialog head reads 'data broker sampai'",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "FL19 and FL20 with Rank = Top net sellers where the top 3 sold at least what they bought: the note shows; on a ticker with no broker rows: 'No broker data for this ticker'. Look for other probes that read internal fields as outputs.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M779",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M781",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: label daftar tumbuh 4 + 3",
+   "run": "",
+   "finding_id": "M781",
+   "title": "a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2",
+   "finding": "The token label of a growing list read 'Auto: 4 movers + 3 net sellers of the period' and calc/flow.ts autoInventoryBrokers' comment '4 penggerak + 3 penjual', while calc/invPick.ts picks MOVERS = 3, SELLERS = 2.",
+   "errors": [
+    "M781"
+   ],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "label and comment say 3 + 2",
+   "runs_on": "branch",
+   "author_test": "Terminal suite on the merged tree",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the token label of a growing list (a broker list left on Auto) and the pick: 3 movers + 2 net sellers. Look for other labels that state a count in words.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M781",
    "from": "fix"
   }
  ]
