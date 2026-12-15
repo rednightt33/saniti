@@ -30,6 +30,23 @@ IS_ROOT = os.geteuid() == 0
 requires_root = pytest.mark.skipif(not IS_ROOT, reason="isolation tests need root to start analyses as a slot user")
 
 
+@pytest.fixture(autouse=True)
+def _service_log_reaches_caplog() -> Iterator[None]:
+    """The service's logger writes JSON lines to stdout and does not propagate (app/main.py _configure_logging), so
+    pytest's caplog, which listens on the root logger, saw none of them: the tests that read a log event through caplog
+    (test_derived_frequency_session, test_session_worker_state) failed whenever they ran, that is as root (EXEC-MCAP
+    check A-04, ERRORS M726: the suite ran in no workflow). During a test the records also reach the root logger."""
+    import logging
+
+    from app.main import _configure_logging
+    _configure_logging()        # first, so the app's own call (handlers already set) does not turn propagation off
+    logger = logging.getLogger("market_python_sandbox")
+    before = logger.propagate
+    logger.propagate = True
+    yield
+    logger.propagate = before
+
+
 def base_env(root: Path, **overrides: str) -> dict[str, str]:
     return {
         "PY_SANDBOX_API_KEY": API_KEY, "SQL_GOVERNOR_URL": "http://governor.test",
