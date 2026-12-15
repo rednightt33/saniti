@@ -399,10 +399,10 @@ and the borrowed backtest-worker files.
 
 1. **Poll.** `GET /state` every 60 s (`POLL_MS`, `:77`); act only on a new `finished_at`, one refresh at a time
    (`tick`, `:308`).
-2. **Phase 1 files.** The index must name `price` and `actions` (`PHASE1_FILES`, `src/snapshot.ts:85`;
+2. **Phase 1 files.** The index must name `price` and `actions` (`PHASE1_FILES`, `src/snapshot.ts:86`;
    `refresh.ts:333-334`, else `DATA_UNAVAILABLE`). Other indexed names are ignored by the refresh.
 3. **Skip unchanged.** The same sha256 for both files and the same reference contents (`referenceHash`,
-   `snapshot.ts:165`): nothing is downloaded, recomputed or swapped; only `published_at` and the state fields advance
+   `snapshot.ts:166`): nothing is downloaded, recomputed or swapped; only `published_at` and the state fields advance
    (`refresh.ts:338-354`, server `advance`, `server.ts:393-413`: the snapshot's cached answers and counts are dropped
    and the presets computed again, so no answer names the older publication). Test: `tests/refresh.test.ts` "the same
    files on a new publication: no download, no recompute, no swap; only published_at advances (6d.2)".
@@ -431,13 +431,13 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
 
 ### 1.7.3 The snapshot: what is computed once per publication
 
-`src/snapshot.ts` `buildSnapshot` (`:207-323`) and `ThreadSnapshot` (`:545-645`):
+`src/snapshot.ts` `buildSnapshot` (`:207-323`) and `ThreadSnapshot` (`:548-648`):
 
 - **Bars once per replica** in `SharedArrayBuffer` columns (O, H, L, C, V as `Float64Array`, a null volume as NaN, T as
   an index into one date table). Each ticker's slice goes through the backtest core's `priceSeries` (`datafile.ts:140`),
   so the Terminal's and the Backtest's row rules apply; every ticker must be in the reference file and IHSG present
   (`snapshot.ts:212-216`). F never runs on a typed view: bars are materialized back into plain arrays equal to
-  `priceSeries`' (`materialize`, `snapshot.ts:439`; test `tests/typed_views.test.ts`, F bit-identical).
+  `priceSeries`' (`materialize`, `snapshot.ts:442`; test `tests/typed_views.test.ts`, F bit-identical).
 - **No look-ahead.** E = `state.json` `price_through` (`snapshot.ts:223`); a price file holding a bar after E is refused
   with `DATA_INTEGRITY` and the previous snapshot keeps serving (`snapshot.ts:270-274`; semantic review S3; test
   `tests/snapshot.test.ts` "no look-ahead (6.5 as-of policy) ...").
@@ -455,18 +455,18 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   bands, the rising lags and vs-MA averages); every series the presets read. 113 series on the real publication when the registry held 53
   indicators (LOCAL, 2026-10-29); the `refresh` log line gives today's `pinned_series`.
   Each is a tail of `SCREENER_WITHIN_MAX` + 1 bars per ticker (`metrics.ts:313` `tailLength`) in one shared
-  `Float64Array`, written by the pre-warm through the one `series()` path (`prewarmChunk`, `snapshot.ts:510-527`),
+  `Float64Array`, written by the pre-warm through the one `series()` path (`prewarmChunk`, `snapshot.ts:513-530`),
   installed in each thread's `SeriesCache` as pinned entries (`:472`). Test: `tests/snapshot.test.ts` "the pre-warm: ...
   each tail equal to the dynamic series() on the same bars".
 - **Identity**: `price_data` = `dataVersion` over (ticker, `price`, pack sha256) of every ticker (`snapshot.ts:283`);
   `sid` = price_data + the actions contents + the reference hash + flow_data (P4) (`:292`), the key of every cache; `snapshot_digest` =
   sha256 over the series keys, tickers and every tail with its header (`:425-431`): two replicas at one publication log
   the same digest. Test: `tests/snapshot.test.ts` "version stability".
-- **Per thread** (`ThreadSnapshot`, `TickerView` `snapshot.ts:463-488`): each ticker's dates kept for the snapshot's
+- **Per thread** (`ThreadSnapshot`, `TickerView` `snapshot.ts:466-491`): each ticker's dates kept for the snapshot's
   life (about 10.6 MB per thread), price columns and the backtest core's `Calc` made on first use, `missingInput`
   answered from a per-ticker mask (`:389-394`), so a screen of pinned series reads no bar column (test
   `tests/views.test.ts`); `return_rank` cross-sections once per thread and snapshot, at most 16 windows (`crossSection`,
-  `snapshot.ts:633-643`).
+  `snapshot.ts:636-646`).
 
 Custom parameters are computed per request through the same `series()` call (`metrics.ts:259`), keyed by
 (`price_data`, `screener_engine`, the resolved reference) (`seriesKey`, `metrics.ts:339`), on the ticker's **full**
@@ -674,7 +674,7 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
   already over the cap is kept and never grows. A `503 SCREENER_NOT_READY` (a frame loading) is a neutral "The Screener
   is being prepared" state and the run is sent again after `Retry-After` by itself (the user 2026-12-09;
   `apps/edge-bff/screener/src/run.ts:219`); a note above the rows shares a box with the table (`resNote`,
-  `apps/edge-bff/screener/src/results.ts:196`, ERRORS M629). The preview chart reads an intraday key as a time
+  `apps/edge-bff/screener/src/results.ts:198`, ERRORS M629). The preview chart reads an intraday key as a time
   (`chartTime`, `apps/edge-bff/shared/bar-time.ts:10`); its performance lines stay daily. Tests:
   `apps/edge-bff/screener/tests/page/timeframes.test.ts`, the Chromium smoke `tests/smoke/f4_timeframes.mjs` (CI
   `backtest-page-smoke.yml`).
@@ -1304,8 +1304,8 @@ Tick every line or record why it does not apply. "Evidence" is what you cite in 
 
 | Check | Evidence |
 |---|---|
-| The file in the worker's file list (today `PHASE1_FILES`, `snapshot.ts:85`): the refresh requires it in the index (`refresh.ts:317-319`), caps it before any grant, grants it only when neither cache holds it, downloads it on the builder with sha256 and size checks and decodes it with the shared decoders (`decodeColumnar`/`inflateVerified`); its sha256 joins the skip-unchanged rule (`refresh.ts:339`) and the snapshot identity `sid` (`snapshot.ts:114`). A file that is optional needs its own rule, as the broker day files have (P4, `broker.ts`): the Phase 1 list makes a missing file fail the refresh. A per-stock file that is optional goes in `OPTIONAL_FILES` instead (EXEC-MCAP M5-4: `mcap`, `snapshot.ts` `filesToRead`): read when the index names it, its metrics REQUIRES_DATA otherwise, a file that appears or goes is a new snapshot (`refresh.ts` `sameFiles`), and its content joins the `sid` (only when it gives values, so a snapshot without it keeps its id) | `tests/refresh.test.ts`; `tests/availability.test.ts` (the optional file), `tests/snapshot.test.ts` |
-| The metric bound: a new kind or a new source in `condition.ts` (a Flow indicator binds by its registry id, `flowmetrics.ts` `FLOW_BY_ID`), costed in `apps/screener-worker/src/run.ts:487-542` `costUnits` or pinned in the snapshot | condition and estimate tests |
+| The file in the worker's file list (today `PHASE1_FILES`, `snapshot.ts:86`): the refresh requires it in the index (`refresh.ts:317-319`), caps it before any grant, grants it only when neither cache holds it, downloads it on the builder with sha256 and size checks and decodes it with the shared decoders (`decodeColumnar`/`inflateVerified`); its sha256 joins the skip-unchanged rule (`refresh.ts:339`) and the snapshot identity `sid` (`snapshot.ts:115`). A file that is optional needs its own rule, as the broker day files have (P4, `broker.ts`): the Phase 1 list makes a missing file fail the refresh. A per-stock file that is optional goes in `OPTIONAL_FILES` instead (EXEC-MCAP M5-4: `mcap`, `snapshot.ts` `filesToRead`): read when the index names it, its metrics REQUIRES_DATA otherwise, a file that appears or goes is a new snapshot (`refresh.ts` `sameFiles`), and its content joins the `sid` (only when it gives values, so a snapshot without it keeps its id) | `tests/refresh.test.ts`; `tests/availability.test.ts` (the optional file), `tests/snapshot.test.ts` |
+| The metric bound: a new kind or a new source in `condition.ts` (a Flow indicator binds by its registry id, `flowmetrics.ts` `FLOW_BY_ID`), costed in `apps/screener-worker/src/run.ts:499-554` `costUnits` or pinned in the snapshot | condition and estimate tests |
 | Plan gate (EXEC-MU-ACCOUNTS Phase 3b): a new indicator, flow entry, candlestick pattern, pattern, cross-sectional metric or universe attribute is gated by its id with no worker change: the worker's `checkAllow` walks every reference of the normalized definition and refuses an id outside the body's `context.allow` (`403 CAPABILITY_REQUIRED`, capability `screener.indicator:`, `screener.flow_indicator:`, `screener.candle_pattern:` or `screener.metric:` plus the id; `apps/screener-worker/CONTRACT.md` section 4a). The id needs its entry in `apps/edge-bff/catalog/releases.json`. A new reference kind, or an id carried in another field, is added to `definitionItems` with its test | `apps/edge-bff/tests/test_releases.py`; `apps/screener-worker/tests/allow.test.ts` |
 | Cross-checks on load (counts, dates, a self-check against a stored oracle where one exists); a failure keeps the previous snapshot and logs `REFRESH_FAILED` | a fixture with a corrupted sha256 |
 | Units converted once, at the decoder, from the document's `units`; raw units on the wire | a unit test |
@@ -1506,7 +1506,7 @@ filters `indices_in` / `indices_out` and `groups_in` / `groups_out` of the unive
 `LQ45` or `SALIM`; `apps/edge-bff/screener/src/core/contract.ts:234`). Within one kind several codes mean any of them; Index and Group combine with
 AND, and with sector and industry as before. The page offers them as the Index and Group (konglomerasi) pickers of
 More filters, beside Sector and Industry (`universe-ui.ts:71` `listSec`). The core refuses an unknown code, a code
-listed twice or both included and excluded, and a list filter while the file is not available (`apps/edge-bff/screener/src/core/validate.ts:491`
+listed twice or both included and excluded, and a list filter while the file is not available (`apps/edge-bff/screener/src/core/validate.ts:492`
 `listCodes`: where, how to pass, a right and a wrong example). Listing board, special notation and listing date have no
 source (APPENDIX C.8). Market cap and free float come from EXEC-MCAP (`EXEC.md`): market cap is the universe attribute
 `cap` (the publisher's `mcap` xsection file, read by the worker when the publication indexes it, `snapshot.ts`
@@ -1515,7 +1515,7 @@ not offered (the user 2026-12-14: "free float tidak usah aktif dulu di screener"
 
 | Rule | Detail |
 |---|---|
-| Do not add columns to `ref/tickers.json.gz` casually | FACT: every column after `type` becomes a Backtest portfolio grouping (`publish_refs`, `apps/terminal-publisher/publisher.py:2578`; CONTRACT decision PF6) and a catalog grouping of the Screener (`apps/screener-worker/src/snapshot.ts:149` `groupingsOf`); a numeric column would appear as a grouping with every stock unclassified. A categorical attribute the Backtest should also group by may go there by decision; a numeric one goes into its own xsection file |
+| Do not add columns to `ref/tickers.json.gz` casually | FACT: every column after `type` becomes a Backtest portfolio grouping (`publish_refs`, `apps/terminal-publisher/publisher.py:2578`; CONTRACT decision PF6) and a catalog grouping of the Screener (`apps/screener-worker/src/snapshot.ts:150` `groupingsOf`); a numeric column would appear as a grouping with every stock unclassified. A categorical attribute the Backtest should also group by may go there by decision; a numeric one goes into its own xsection file |
 | Where the value lives | a field of the worker's universe row (`contract.ts` `UniverseRow`, additive), filled at snapshot build (`snapshot.ts:263-267`) and sent in `GET universe`; a condition reads `row[attr]` (`condition.ts:162-176`); a universe metric filter on a numeric row field runs in S0 on the page and in the worker alike (`universe.ts` `rowAttr`); a categorical filter needs a `UniverseDef` field in `contract.ts` and its rule in `universe.ts`, the one function the page and the worker share. The entries `index_constituents`, `listing_board` and `special_notation` exist (`REQUIRES_DATA`) |
 | Category values are real values | no placeholder; a controlled list in a `CHECK`; instrument kind as a type column, never a list of names in code (A1.4, D30) |
 | Point in time | membership, board and notation change: keep effective-dated, bitemporal history (A2.8, migration `20260927_006`); never backdate the first capture; a screen at E uses the value valid and recorded at E |

@@ -8980,6 +8980,31 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M715 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; OPEN, a process gap; asked, EXEC.md register MC17)
+
+- **Symptom:** `npm run tripwire` (apps/edge-bff/screener) failed after EXEC-MCAP M5-4 on the merged tree: "engine_version
+  fbc5c4564a3b5393 differs from origin/main's dd73122655a9c69e ... record the release again with --record-release",
+  although no Backtest formula, core file or worker file differs from `main` (`git diff origin/main --
+  apps/edge-bff/backtest/src/core apps/backtest-worker` empty).
+- **Root cause (verified in the code):** `apps/backtest-worker/src/version.ts` `SOURCES` hashes the Screener core
+  (`apps/edge-bff/screener/src/core`, EXEC-BACKTEST-REVAMP P1: the Backtest computes kind `test` conditions with it) into
+  `engine_version`; `scripts/screener/check_backtest_untouched.mjs` expects the base's `engine_version` unless a release,
+  core or worker record approves the tree, and none of the three covers the Screener core. So every Screener core change
+  trips it; the commits `d4a5b3b6` and `fb031b65` re-recorded `backtest_release_record.json` (an indicator release of
+  I63-I67) on their merges to pass it, which ties a Screener change to an indicator decision it is not.
+- **General class:** a content hash with a source list (`SOURCES`) and an approval check with its own list of recordable
+  trees; a source added to the first and not the second leaves no honest way to approve a change of it.
+- **Not a numbers problem here:** the Backtest look-ahead gate and the backtest-worker suite were green on the branch with
+  M5-4 (CI `09c7d362`); the tripwire is a local check (no workflow runs it).
+- **Proposed fix (asked, MC17):** a fourth record, `--record-screener` (`scripts/screener/backtest_screener_baseline.json`:
+  the Screener core's tree hash, the EXEC section and the user's words), derived from `version.ts` `SOURCES` so a later
+  source cannot be missed again; or a decision that a Screener core change needs no tripwire approval (the look-ahead
+  gate covers its Backtest effect).
+- **Status:** OPEN. The EXEC-MCAP push of `main` did not touch the record; after it the tripwire compares with the new
+  `main` and passes.
+- **Lesson:** a check derived from a list (here the tripwire's recordable trees) is derived from the same list as what it
+  guards (`SOURCES`), never kept apart.
+
 ### M714 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the branch, not deployed, tested by its author only; numbered M713 until the merge of `main` `6dad060f` on 2026-12-14; numbered M710 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** run 49346516253, job 151855752088: `tests/core/registry-check.test.mjs` "is current: build-screener-registry.mjs
