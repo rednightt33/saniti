@@ -11,7 +11,9 @@ The user replaces the Railway variable STOCKBIT_TOKEN and deploys (decision K2 A
 4. reloads the Stockbit corporate actions, insider movements and idx_event_annotation (K4,
    apps/stockbit-event-annotation/job.py, its own full pull and reconciliation),
 4b. reloads the stock groups and indices the user chose (stock_lists.py, EXEC-STOCK-CATALOG); a failure of this step is
-   a warning in the stock_lists column, the round stays SUCCESS (decision D2),
+   a warning in the stock_lists column, the round stays SUCCESS (decision D2);
+   4 and 4b ask other Stockbit endpoints and read no broker row, so they run beside 2 and 3 from the round's start
+   (SideSteps, EXEC-STOCKBIT-DAILY-SPEED P2) and the round waits for them before 4c,
 4c. recalculates the Radar tables (Feature 07, refresh.refresh_radar, EXEC-RADAR) of the tickers and dates the data
    says are stale; a failure of this step is a warning in features.radar, the round stays SUCCESS (as 4b),
 5. refreshes Database_Table_Status and records the round in Monitoring_Stockbit_Update, then asks telegram-monitor
@@ -50,6 +52,7 @@ import stock_lists  # noqa: E402
 
 MONITOR = 'public."Monitoring_Stockbit_Update"'
 EVENTS_JOB = Path('/app/events/job.py')
+EVENTS_TIMEOUT = 3 * 3600
 # ERRORS M413: a RUNNING row is a claim that a round is working; terminal-publisher waits while one is fresh. The round
 # stamps updated_at every HEARTBEAT_SECONDS from a connection of its own (the steps run up to an hour between their own
 # records), so a round whose process died stops stamping and its row goes stale within minutes. The end of a round is
@@ -202,15 +205,24 @@ def check(state: Path, token: str, open_conn) -> dict:
     return out
 
 
-def run_events(token: str) -> dict:
-    """The event loader's own job (full pull + reconcile + refresh_idx_event_annotation, one transaction)."""
+def run_events(token: str, started=None) -> dict:
+    """The event loader's own job (full pull + reconcile + refresh_idx_event_annotation, one transaction). started(proc)
+    receives the subprocess at once, so a stopped round can terminate it (SideSteps.stop; its transaction rolls back)."""
     with tempfile.TemporaryDirectory() as work:
         Path(work, 'params.json').write_text(json.dumps({'mode': 'APPLY'}))
         env = {**os.environ, 'STOCKBIT_TOKEN': token, 'PYTHONPATH': '/app/events'}
-        proc = subprocess.run([sys.executable, '-u', str(EVENTS_JOB)], cwd=work, env=env, capture_output=True,
-                              text=True, timeout=3 * 3600)
+        proc = subprocess.Popen([sys.executable, '-u', str(EVENTS_JOB)], cwd=work, env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True)
+        if started is not None:
+            started(proc)
+        try:
+            stdout, stderr = proc.communicate(timeout=EVENTS_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            raise RuntimeError(f'Event load took longer than {EVENTS_TIMEOUT // 3600} hours') from None
     keep = {}
-    for line in proc.stdout.splitlines():
+    for line in (stdout or '').splitlines():
         if line.startswith(('OUT ', 'ERR ')):
             print(line, flush=True)
             item = json.loads(line[4:])
@@ -219,9 +231,78 @@ def run_events(token: str) -> dict:
             if line.startswith('ERR '):
                 keep.setdefault('errors', []).append(item)
     if proc.returncode != 0 or 'committed' not in keep:
-        tail = (proc.stderr or '')[-1500:]
+        tail = (stderr or '')[-1500:]
         raise RuntimeError(f'Event load failed (exit {proc.returncode}): {keep.get("errors") or tail}')
     return keep
+
+
+class SideSteps:
+    """EXEC-STOCKBIT-DAILY-SPEED P2 (the user 2026-12-15: "Langkah event dan daftar saham jalan bersamaan dengan langkah
+    hitung"): the event load (4) and the stock lists (4b) ask other Stockbit endpoints than the broker fetch and read no
+    broker row, so they run in one thread beside the broker fetch and the Feature and INDEX steps from the round's start.
+    Measured 2026-12-15 with one token: the broker fetch and the event pulls together gave no empty answer and no
+    slowdown. The Radar (4c) reads the round's events, so the round waits for them (join) before it; only the main
+    thread writes the monitoring row. The stock lists use a connection of their own. A failed or stopped round stops
+    them (stop): the event load's subprocess is terminated, so its one transaction rolls back, as when it never ran."""
+
+    def __init__(self, token: str, execution_id: str, open_conn=None):
+        self.token, self.execution_id = token, execution_id
+        self.open_conn = open_conn or (lambda: connect('stockbit-updater-lists'))
+        self.events = self.events_error = self.lists = self.proc = None
+        self.seconds: dict = {}
+        self.stopped = self.joined = False
+        self.thread = threading.Thread(target=self._run, name='stockbit-side-steps', daemon=True)
+
+    def start(self) -> 'SideSteps':
+        emit('side_steps_started')
+        self.thread.start()
+        return self
+
+    def _started(self, proc) -> None:
+        self.proc = proc
+        if self.stopped:
+            proc.terminate()
+
+    def _run(self) -> None:
+        t0 = time.monotonic()
+        try:
+            self.events = run_events(self.token, started=self._started)
+        except BaseException as exc:  # noqa: BLE001 - raised again by join() in the main thread
+            self.events_error = exc
+        self.seconds['events'] = round(time.monotonic() - t0, 1)
+        if self.stopped:
+            return
+        t1, conn = time.monotonic(), None
+        try:
+            conn = self.open_conn()
+            self.lists = stock_lists.run(conn, self.token, self.execution_id, emit)
+        except Exception as exc:  # noqa: BLE001 - a warning of the round (decision D2), as stock_lists.run's own
+            self.lists = {'failed': f'{type(exc).__name__}: {exc}'[:400]}
+            emit('stock_lists_failed', error=self.lists['failed'])
+        finally:
+            if conn is not None:
+                _close(conn)
+        self.seconds['stock_lists'] = round(time.monotonic() - t1, 1)
+
+    def join(self) -> tuple[dict, dict]:
+        """(events, stock lists) once both ended; the event load's failure is raised here, failing the round as before."""
+        self.thread.join()
+        self.joined = True
+        emit('side_steps_joined', seconds=self.seconds)
+        if self.events_error is not None:
+            raise self.events_error
+        return self.events, self.lists
+
+    def stop(self) -> None:
+        self.stopped = True
+        proc = self.proc
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        emit('side_steps_stopped')
 
 
 def refresh_table_status() -> int:
@@ -287,7 +368,7 @@ def main() -> int:
     emit('round_started', execution_id=execution_id, mode=mode)
     signal.signal(signal.SIGTERM, _on_sigterm)
     beat = Heartbeat(execution_id, lambda: connect('stockbit-updater-heartbeat', 30000)).start()
-    status, error, steps = 'SUCCESS', None, {}
+    status, error, steps, side = 'SUCCESS', None, {}, None
     try:
         expires = token_expiry(token)
         record(pg, execution_id, token_expires_at=expires)
@@ -304,6 +385,7 @@ def main() -> int:
                 error = 'VERIFY: data Stockbit berbeda dengan tabel'
             record(pg, execution_id, broker=steps['broker'])
         else:
+            side = SideSteps(token, execution_id).start()
             steps['broker'] = loader.run()
             record(pg, execution_id, broker=steps['broker'], broker_dates=steps['broker']['dates'],
                    broker_rows=steps['broker']['rows'])
@@ -322,9 +404,8 @@ def main() -> int:
             else:
                 steps['index'] = {'skipped': 'no changed broker date and no newer IHSG price'}
             record(pg, execution_id, index_result=steps['index'])
-            steps['events'] = run_events(token)
+            steps['events'], steps['stock_lists'] = side.join()     # ran beside the steps above (SideSteps)
             record(pg, execution_id, events=steps['events'])
-            steps['stock_lists'] = stock_lists.run(pg, token, execution_id, emit)
             record(pg, execution_id, stock_lists=steps['stock_lists'])
             # EXEC-RADAR R2: last of the data steps, so the round's events are in its outlier notes; kept in `features`.
             # A failure is a warning of the round, as the stock lists' (decision D2; QA 2026-11-14): the round stays
@@ -343,6 +424,8 @@ def main() -> int:
         emit('round_failed', error=error, trace=traceback.format_exc()[-3000:])
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)     # the end is written and sent before Railway's SIGKILL
+        if side is not None and not side.joined:
+            side.stop()                                     # a failed or stopped round: the event load rolls back
         beat.stop()
     try:
         recorded = finish(pg, execution_id, lambda: connect('stockbit-updater', 30000), status=status,
