@@ -25682,7 +25682,9 @@
    "title": "Cup Breakout beside Cup and Handle; each wall read against its own lip; one signal per bottom and name (cup.ts)",
    "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, changes from galleries C1 and T1): (1) look-ahead: the name is decided on the breakout bar from bars up to it; the duplicate of a group never changes a pattern confirmed earlier (knownBy on real bars); (2) the two drafts: exactly one of handle_long_enough / handle_is_short passes on a breakout bar; a draft refused on one breakout bar may confirm on a later one and is then the group's first or a duplicate as cup.ts states; (3) inside_below_lips: left wall against the left lip, right wall against the right lip, the bottom bar in both; a cup whose right lip is lower is found, a high after the bottom above the right lip refuses it; (4) grouping by bottom and name: a larger later cup over the same bottom is hidden as a duplicate - is that acceptable, and is it stated.",
    "errors": [],
-   "fix_commits": [],
+   "fix_commits": [
+    "36e5402a"
+   ],
    "fix_note": "apps/edge-bff/chartpatterns/src/cup.ts, config.ts, types.ts; tests/cup.test.ts",
    "runs_on": "branch",
    "author_test": "By its author only: npm test 60 of 60 (2 new in cup.test.ts); replay --probe 60 on idx_1d_300 (v0): 5,088 cuts pass; the first readings of the two pictures the user drew over (c19, c23) now match the user's drawing",
@@ -25703,7 +25705,9 @@
    "title": "The touch route of the continuation base (base.ts baseTouches, limits; config base.touch)",
    "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, changes from galleries C1 and T1): (1) look-ahead: baseTouches at bar u reads the bars before u only, with the two-bar window clipped at u - 1; the limits at u never read later bars; a base that expires under the ordinary limits before its second touch stays expired; (2) the limits are never tighter than the ordinary ones; only continuation bases (kind 0) take the route; (3) the over() failure by depth now waits for the larger depth limit: no base confirms deeper than its applicable limit (the gate base_depth); (4) the count agrees with what the user's gallery counted (gallery3.ts --kind touch).",
    "errors": [],
-   "fix_commits": [],
+   "fix_commits": [
+    "36e5402a"
+   ],
    "fix_note": "apps/edge-bff/chartpatterns/src/base.ts, config.ts; tests/base.test.ts",
    "runs_on": "branch",
    "author_test": "By its author only: npm test 60 of 60 (1 new in base.test.ts, with its causality cuts); replay --probe 60 on idx_1d_300 (v0): 5,088 cuts pass; of the gallery's pictures 20 of 22 accepted are found and 2 of 2 refused are not (in sample)",

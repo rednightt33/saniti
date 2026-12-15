@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 67 item
+## Fitur baru menunggu cek pertama: 69 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -92,6 +92,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Mesin chart pattern: flag ketat, modul tiang bersama, sidik jari kecuraman dan ADX 7 | `feature/chart-patterns-tight-flag` | The tight flag (tightflag.ts), the shared pole (pole.ts) and the pole figures | `667de939`, `2eac9518`, `1a78012d`, `18febbfe`, `8e20ef53`, `dff32cf4`, `0497791b` | branch |
 | Mesin chart pattern: keluarga base (RBR, DBD, DBR, RBD) | `feature/chart-patterns-base` | The base family (base.ts) | `621c7034`, `c27398cf`, `02119bb3` | branch |
 | Mesin chart pattern: gelombang lanjutan (tiang, koreksi apa pun, lanjut) | `feature/chart-patterns-wave` | The continuation wave (wave.ts) and flags.inside (engine.ts) | `5569c0b2` | branch |
+| Mesin chart pattern: cup (dua nama, dinding per bibir, satu sinyal per dasar) | `feature/chart-patterns-cup-names` | Cup Breakout beside Cup and Handle; each wall read against its own lip; one signal per bottom and name (cup.ts) | `36e5402a` | branch |
+| Mesin chart pattern: base lanjutan yang menyentuh satu level dua atau tiga kali | `feature/chart-patterns-base-touch` | The touch route of the continuation base (base.ts baseTouches, limits; config base.touch) | `36e5402a` | branch |
 
 ## Menunggu uji ulang: 593 item
 
@@ -1431,9 +1433,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 67 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
-| **Total** | | **985** |
+| **Total** | | **987** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
