@@ -1312,7 +1312,7 @@ Tick every line or record why it does not apply. "Evidence" is what you cite in 
 | Alignment: the as-of rule for each cell (own bars, market sessions, or backward as-of on availability) and the `eval_date` each cell reports | a fixture across a holiday |
 | Its data version (as `flow_data`) enters `versions` and the cache keys | a version test |
 | Memory and start time measured with the new file (the `refresh` line's `rss`, `defaults_ms`, `pinned_series`); the caps (`SCREENER_MAX_FILE_BYTES`, `SCREENER_MAX_INFLATED_BYTES`, `SCREENER_MAX_REFRESH_BYTES`) and the Railway memory limit raised with it | `verification/screener/BENCHMARK_LOCAL.md` locally, `verification/screener/BENCHMARK.md` on dev; the worker README "Configuration" |
-| Tripwire green: no Backtest formula or core file changed, the Backtest worker as its recorded baseline approves | `npm run tripwire` (`check_backtest_untouched.mjs`) |
+| Tripwire green: no Backtest formula or core file changed, the Backtest worker as its recorded baseline approves; a Screener core change (a source of the Backtest's engine version) as `--record-screener` records it (`scripts/screener/backtest_screener_baseline.json`, ERRORS M716) | `npm run tripwire` (`check_backtest_untouched.mjs`) |
 
 **L6 — edge-bff:** nothing for a new metric (the catalog is relayed). A new route or setting only with its tests in
 `apps/edge-bff/tests/test_screener.py`.

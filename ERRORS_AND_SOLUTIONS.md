@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M716 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; OPEN, a process gap; asked, EXEC.md register MC17; numbered M715 until the merge of `main` `973d7efd` on 2026-12-15)
+### M716 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; fixed in FIXCOMMIT on the branch, not deployed (a local check: nothing deploys it); tested by its author only; MC17 A; numbered M715 until the merge of `main` `973d7efd` on 2026-12-15)
 
 - **Symptom:** `npm run tripwire` (apps/edge-bff/screener) failed after EXEC-MCAP M5-4 on the merged tree: "engine_version
   fbc5c4564a3b5393 differs from origin/main's dd73122655a9c69e ... record the release again with --record-release",
@@ -9000,8 +9000,17 @@ in its staleness check.
   the Screener core's tree hash, the EXEC section and the user's words), derived from `version.ts` `SOURCES` so a later
   source cannot be missed again; or a decision that a Screener core change needs no tripwire approval (the look-ahead
   gate covers its Backtest effect).
-- **Status:** OPEN. The EXEC-MCAP push of `main` did not touch the record; after it the tripwire compares with the new
-  `main` and passes.
+- **Status:** FIXED in FIXCOMMIT (the user 2026-12-15, MC17: "Bangun record Screener"), on the branch; tested by its author
+  only (RECHECK row `errors/M716`). `scripts/screener/check_backtest_untouched.mjs`: the Screener record
+  (`--record-screener`, `backtest_screener_baseline.json`: `screener_tree`, the versions, the EXEC section with the user's
+  words and date; recorded after the release record and before the core and worker records, the versions held by it
+  while the Backtest core and worker are the base's); `APPROVED_BY`, the record kind of every `version.ts` SOURCES entry,
+  so a source added there fails the check by name; a source the base does not hold yet is archived without it (the
+  check crashed on `git archive` before). The tests (`check_backtest_untouched.test.mjs`, 11 pass): a Screener core
+  change refused without its record, recorded, refused again on a further change, the order, a record of other sources;
+  a new SOURCES entry named. Two tests failed before on `main` too (`I61`, fixed in the fixture: the release's id is the
+  next free id of the registry, no longer a fixed one). INDICATOR_BETA_TO_LIVE.md Part A and SCREENER_ONBOARDING L5 name
+  the new step. The EXEC-MCAP push of `main` did not touch the records.
 - **Lesson:** a check derived from a list (here the tripwire's recordable trees) is derived from the same list as what it
   guards (`SOURCES`), never kept apart.
 
