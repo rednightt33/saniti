@@ -29239,6 +29239,29 @@
    "author_test": "apps/terminal-api/tests/test_phase3c.py 46 (suite 214), apps/edge-bff/tests/test_terminal_access.py and tests/test_tab_states.py green. Not tested: a real intraday file of the bucket (size, build time), the Terminal page in a browser on an intraday timeframe as a Free account, the migration on the shared database.",
    "recheck_action": "",
    "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-drawing-lock",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3f",
+   "title": "Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings",
+   "finding": "A checker checks EXEC-SYNC-15DES SY5 (the user 2026-12-15: \"Tombol alat gambar membuka kotak sign in atau upgrade.\"). As a visitor, a Free account, a Paid account and the admin, on the live site's configuration and on the beta: (1) for a principal without terminal.drawings every way of arming a drawing tool opens the box (sign in for a visitor, upgrade for an account) and no tool is armed and nothing is drawn: each toolbar tool button, each item of a tool menu if one can still be opened, the shortcuts Alt+T, Alt+H, Alt+J, Alt+V and Alt+Shift+R, the same on the Flow Timeline and on an indicator pane, on an intraday timeframe, in full screen, at a phone width and with the keyboard alone (Tab, Enter, Space); look for a path that does not go through the manager's setTool (a stored armed tool, a paste, an undo or redo of a drawing, a saved layout that holds drawings, the multi-chart cells of the lab build); (2) the cursor button and its menu, Magnet and Remove drawings still work and say nothing wrong; (3) a Paid account and the admin draw, save and reload drawings as before, tool menus and shortcuts included; an account whose plan changes from Paid to Free while the page is open, and one that held drawings before, sees no error and loses no stored drawing; (4) the locked buttons' look: dimmed, the tooltip names the lock, the icon in the middle, no menu corner mark, readable in the dark theme, a screen reader hears the tool and that it is locked; (5) the box names \"Chart drawings\", closes with Escape and gives the focus back to the button.",
+   "fix_commits": [
+    "e5e8ec09"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/drawings.ts, terminal/src/styles/terminal.css, static/edge-labels.js, tests/test_tab_states_browser.py, verification/terminal_api/terminal_look/look_check11.mjs",
+   "runs_on": "branch",
+   "author_test": "tests/test_tab_states_browser.py::test_a_drawing_tool_opens_the_box_for_whoever_does_not_hold_the_drawings (visitor, Free, Paid; every tool button and Alt+H) green; look_check11.mjs: the new locked-drawing item passes at 1440, 1280 and phone and fails on the build of 6eaa1c13; its two Broker inventory items fail on this export before and after the change (ERRORS M773, open); Terminal vitest 1,557 green. Not tested: the Flow Timeline and indicator panes, the dark theme, a screen reader, a plan change while the page is open, the lab build's multi-chart cells.",
+   "recheck_action": "",
+   "evidence": ""
   }
  ]
 }

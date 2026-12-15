@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 65 item
+## Fitur baru menunggu cek pertama: 66 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -90,6 +90,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Hak akses: keadaan tab per jenis pengguna (EXEC-SYNC-15DES) | `feature/exec-sync-15des-tab-states` | Tab states: Backtest for the admin only, the Leaderboard's card, Overview and Sector as covers | `1afda0bf` | branch |
 | Hak akses: tahap berikutnya Terminal, ditahan (EXEC-SYNC-15DES) | `feature/exec-sync-15des-terminal-next-stage` | The Terminal's next stage as a held rights change: broker data for the visitor and the default plan | `8ad699e1` | branch |
 | Hak akses: intraday untuk paket berbatas riwayat (EXEC-SYNC-15DES) | `feature/exec-sync-15des-intraday-cut` | Intraday bars cut to a plan's history window; the default plan gains intraday | `08d58a68` | branch |
+| Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES) | `feature/exec-sync-15des-drawing-lock` | Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings | `e5e8ec09` | branch |
 
 ## Menunggu uji ulang: 674 item
 
@@ -1648,9 +1649,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 65 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 66 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1113** |
+| **Total** | | **1114** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
