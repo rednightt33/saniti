@@ -190,6 +190,8 @@ export const W = {
     mx: 'Brokers × last 10 sessions', mxS: (a: string, b: string, h: number) => `Net lots traded per session (bought green, sold red) · ${a} – ${b} · ${h} brokers`,
     split: 'Resize tables', splitTip: 'Drag to resize · double-click to reset', vsplit: 'Resize chart and tables',
     collapse: 'Collapse table', expandT: 'Expand table',
+    // EXEC-TERMINAL-REFINE R16: a table of the stock window takes the whole right panel (the Sector windows' "Enlarge table")
+    enlarge: 'Enlarge table', both: 'Show both',
     loading: 'Reading this stock\'s prices and brokers…', failed: 'This stock\'s data could not be read.', retry: 'Try again',
     noPos: 'No broker-side holds this stock in the period with these filters.', short: 'This stock has too few sessions in the window for the period.',
     window: (a: string) => `History from ${a}`,

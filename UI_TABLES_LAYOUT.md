@@ -207,7 +207,7 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Terminal · Foreign × Domestic window, session table | yes | yes | yes | look_check11 FD steps (UD188) |
 | Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
 | Terminal · box A (settings dialog, Flow Timeline By type) and its "+ Add broker" list (EXEC-FL-UPDATE; L7) | yes (32 px rows, 44 px on touch) | yes (the list whole in the window, its rows scroll) | yes (placed again on a change) | `flupdate_check.mjs`, look_check11 B7 (ERRORS M760, M761, M768) |
-| Broker P&L · page table and window tables | not measured | not measured | not measured | — |
+| Broker P&L · page table and window tables (the Stocks table's 1 px rule across the card over its column heads, as the Radar's Candidates: R15, `check.mjs` R15) | not measured | not measured | not measured | — |
 | Leaderboard · panel and window tables | not measured | not measured | not measured | —; T9 multiple |
 | Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple |
 | Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
@@ -220,7 +220,12 @@ it closes; a window without a chart above its table has none (the user 2026-12-1
 EXEC-TERMINAL-REFINE R17, the user 2026-12-15). Where: every Sector expand window with a chart (`sector/src/xv.ts`); the
 Leaderboard's seven rank windows, f1, f2, f3, f5, f6, p4, b2, whose right panel holds "Whole universe in rank order" above
 the table (`leaderboard/src/windows.ts` `rankWin`; the other Leaderboard windows put their chart beside the table; check
-`leaderboard/tests/look/check.mjs` R17 at 1440, 1152, 390).
+`leaderboard/tests/look/check.mjs` R17 at 1440, 1152, 390). Broker P&L's stock window, whose right panel holds two tables
+under each other beside the chart (EXEC-TERMINAL-REFINE R16, the user 2026-12-15: "enlarge table on both of these table"):
+each table has its own "Enlarge table"; pressed, that table takes the right panel and the other folds to its title (the
+tables' own fold), the chart stays, and the button reads "Show both" (both words in the button: it keeps one width); "Show
+both" or unfolding the other gives both their places back (`broker_pnl/src/windows.ts` `splitters`; check
+`broker_pnl/tests/look/check.mjs` R16).
 
 **Resizable columns (T12), approved by the user table by table:** Corporate Actions · the events table (UI-ENHANCE-BATCH
 item 9, 2026-12-12; whole-height borders UD248, 2026-12-14). No other EDGE table has resizable columns (read 2026-12-14:
