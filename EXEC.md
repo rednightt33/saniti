@@ -22828,6 +22828,14 @@ life global).
     yang gagal hanya tes batas heap thread (`server.test.ts` M463, `heap.test.ts`), dan keduanya gagal juga pada `main`
     `00516bf2` di mesin ini (dicoba di checkout terpisah): ERRORS M594 (Node di mesin ini mengabaikan batas heap thread;
     CI yang menilainya).
+  - **Dua temuan user sebelum deploy (2026-12-15):** (1) "lihat kondisi intial A --> klik timeframe 1 jam, kondisi
+    langsung berubah jadi tidak full screen. Nanti dijalankan pengecekan setelah F9 dan perbaiki before deploy." Kondisi A
+    adalah pane harga yang di-maximise dengan klik ganda (EXEC-CHART-MAX), bukan tombol layar penuh: ERRORS M754,
+    diperbaiki (pane yang di-maximise disimpan, `ml.chart.max`). (2) "crosshair actual yang kalau pada panel sebelahnya
+    tidak sesuai di actual main chart cross hair hover (in this case B = actual hover mouse, tapi A = dimana cross hair
+    berada, seperti stick tertempel pada candle instead of free)": ERRORS M755, diperbaiki (chart lain memakai nilai di
+    posisi mouse). Keduanya diuji penulisnya saja (`multichart_check.mjs` lulus 31 butir, `look_check11.mjs` hanya butir
+    pil ponsel UD271).
   - `look_check11.mjs` (build publik): semua lulus kecuali "B7 pill text centred (phone)" {"above":9.7,"below":8.3}
     (batas 1); build lama 9/9. Tinta huruf Inter di layar 3x jatuh beda menurut letak pil; snap ke piksel perangkat tidak
     menolong. Ditanyakan ke user (UD271).

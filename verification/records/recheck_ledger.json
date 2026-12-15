@@ -27739,6 +27739,56 @@
    "author_test": "countdown_box_check.mjs (4H, 15M); multichart_check.mjs; look_check11.mjs",
    "recheck_action": "On the beta in market hours: a 4H and a 1H chart with more than an hour left on the candle, the price label and the countdown one box on the left axis, also in a multi-chart frame and on a phone.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M751; CHART_INTERACTIONS.md C18"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "d5ecdf5d"
+   ],
+   "execution": "EXEC-FL-UPDATE",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy)",
+   "key": "errors/M754",
+   "finding_id": "M754",
+   "title": "A pane maximised by a double click ended at every timeframe switch",
+   "finding": "ERRORS M754 symptom: the user, with two pictures (INDY 4H with the price pane maximised in a two-chart layout, then 1H with the indicator panes, the Flow Timeline and the side panels back): \"lihat kondisi intial A --> klik timeframe 1 jam, kondisi langsung berubah jadi tidak full screen.\"",
+   "errors": [
+    "M754"
+   ],
+   "fix_note": "terminal/src/app/indicators.ts setMax and the restore at start (ml.chart.max); shared/edge-session.ts STORAGE; app/layouts.ts NOT_LAYOUT",
+   "author_test": "multichart_check.mjs (maximised pane kept after 1H and a reload, Escape); probes on the price pane and an indicator pane; Terminal data tests 490; tests/test_storage_registry.py",
+   "recheck_action": "On the beta as the admin, single chart and a two-chart layout: double-click the price pane, then an indicator pane; switch 4H, 1H, D; reload; Esc; a ticker change.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M754"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "d5ecdf5d"
+   ],
+   "execution": "EXEC-FL-UPDATE",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy)",
+   "key": "errors/M755",
+   "finding_id": "M755",
+   "title": "Sync Crosshair put the other charts' horizontal line at the bar's close",
+   "finding": "ERRORS M755 symptom: the user, two INDY 1H charts with Sync Crosshair: \"crosshair actual yang kalau pada panel sebelahnya tidak sesuai di actual main chart cross hair hover (in this case B = actual hover mouse, tapi A = dimana cross hair berada, seperti stick tertempel pada candle instead of free)\"",
+   "errors": [
+    "M755"
+   ],
+   "fix_note": "terminal/src/app/grid/coordinator.ts crosshair(): the value under the pointer; the vertical line only for another unit or an indicator pane; the line given back as the cursor set it",
+   "author_test": "multichart_check.mjs Sync Crosshair step (the value received equals the pointer's at two heights); a probe at six heights, an indicator pane, chart 2 hovered",
+   "recheck_action": "On the beta in a two-chart layout with Sync Crosshair: move along the price pane of each chart (same and different tickers, Price and Return), over an indicator pane, and with the dot and arrow cursors.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M755"
   }
  ]
 }

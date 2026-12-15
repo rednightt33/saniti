@@ -8980,6 +8980,54 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M755 — Terminal multi-chart: Sync Crosshair put the other charts' horizontal line at the bar's close, not at the pointer (found 2026-12-15 by the user; fixed in `d5ecdf5d` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with a picture of two INDY 1H charts (Sync Crosshair on): "saat ini masalah ada crosshair actual
+  yang kalau pada panel sebelahnya tidak sesuai di actual main chart cross hair hover (in this case B = actual hover
+  mouse, tapi A = dimana cross hair berada, seperti stick tertempel pada candle instead of free)". The pointer stood at
+  2,092 on chart 1; chart 2's line stood at 1,700, the candle of that hour.
+- **Root cause (VERIFIED in the code and the browser):** `app/grid/coordinator.ts` `crosshair()` gave every other chart
+  `setCrosshairPosition(d[i].close ?? d[i].value, …)`: the close of the bar holding that time, never the value under the
+  pointer. Shown in the lab build on the stand-in by recording what chart 2 receives.
+- **Class:** a crosshair one chart puts on another from code, with a value the code picks instead of the pointer's. The
+  other places that set a crosshair from code: the Flow Timeline and the main chart (`flow.ts`), the asset Flow Timelines
+  (`assets.ts`) and Range select (`rangeSelect.ts`) set it between charts of different units (price against net value),
+  where no pointer value exists in the other unit; they are left as they are.
+- **Solution:** the other charts take the value under the pointer, read from the chart led in the unit it shows (the
+  candles' price, or the main line in Return mode). A chart showing the other unit (Price against Return), or a pointer
+  over an indicator pane, gives the others the vertical line only; their own line comes back as their cursor set it when
+  they lead (the cross, dot or arrow cursor of `drawings.ts` is kept).
+- **Checks:** `multichart_check.mjs` step "Sync Crosshair: the other charts take the value under chart 1's pointer, at
+  two heights" (3,051.71 and 2,926.23 received exactly); a probe: the price pane at six heights sends six values
+  (3,205 to 2,344), an indicator pane hides the line on chart 2, chart 2 hovered draws its own again.
+- **Status:** fixed in `d5ecdf5d` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M755`.
+- **Lesson for new data:** none.
+
+### M754 — Terminal: a pane maximised by a double click ended at every timeframe switch (found 2026-12-15 by the user; fixed in `d5ecdf5d` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with two pictures (INDY 4H with the price pane maximised in a two-chart layout, then 1H with the
+  indicator panes, the Flow Timeline and the side panels back): "lihat kondisi intial A --> klik timeframe 1 jam,
+  kondisi langsung berubah jadi tidak full screen. Nanti dijalankan pengecekan setelah F9 dan perbaiki before deploy."
+- **Root cause (VERIFIED):** the first picture was not full screen (its footer "Charts by TradingView" shows, full screen
+  hides it) but EXEC-CHART-MAX: a double click gives one pane the whole chart (`app/indicators.ts` `setMax`), and that
+  pane lived only in memory (`maxPane`). A timeframe switch builds the page again (`main.ts` `switchTimeframe`,
+  `restorePage`), as a live candle's rebuild and a reload do, so the new page started with every pane. Reproduced on the
+  stand-in (lab build, the user's layout "Untitled 4" read from the beta without changing it): double click, then 1H:
+  `chart-max` gone. Full screen itself stays (beta probe with the owner's account: 4H, full screen, 1H: kept).
+- **Class:** a page-level view mode kept only in memory that a new life of the page or a reload resets, as full screen
+  was (ERRORS M679). Checked the page's other view classes set by a click: full screen (`ml.full`), the side panels
+  (`ml.stats.collapsed`, `ml.broker.collapsed`), the Flow Timeline (`ml.flow.collapsed`), the indicator filters and the
+  grid's Maximise (`ml.grid`) are kept; the phone's Broker drawer (`rp-drawer`) is an overlay and closes, as a menu does.
+- **Solution:** the maximised pane is kept (`ml.chart.max`: the price pane, or the indicator that owns the pane by its
+  place in the list) and the page gives it the whole chart again when it starts; a pane this page no longer has is
+  forgotten; a double click or Esc ends it and forgets it. A browser key (`shared/edge-session.ts` STORAGE), not a layout
+  setting (`app/layouts.ts` NOT_LAYOUT), per chart in a grid (the store's chart prefix).
+- **Checks:** `multichart_check.mjs` step "a pane maximised by a double click stays after a timeframe switch and a reload;
+  Escape gives the panes back"; probes: the price pane and an indicator pane (pane 2) kept after 1H, D and a reload;
+  Terminal data tests 490, `tests/test_storage_registry.py`; `look_check11.mjs` as before (only the phone pill, UD271).
+- **Status:** fixed in `d5ecdf5d` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M754`.
+- **Lesson for new data:** none.
+
 ### M751 — Terminal: the live price label and its countdown split into two boxes when the countdown has hours (found 2026-12-15 by the user; fixed in `3115ae10` on the session branch, not deployed; tested by its author only)
 
 - **Symptom:** the user, with a picture of "565 AYAM" over a wider "06:04:14": "label live price masih seperti ini,
