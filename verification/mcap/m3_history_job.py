@@ -98,12 +98,14 @@ def share_spikes(history, current=None):
     """{(period_type, period_end)} of the share counts in a wrong run. The series is walked from the newest period back,
     from today's count (`current`, the daily quote) when given, else from the newest period: the level is the count last
     accepted. A count within SPIKE_GAP of the level is accepted and becomes the level. A count off the level starts a
-    run of at most SPIKE_RUN ends, all at that count's own level; when the next older count comes back (within SPIKE_GAP
-    of the level, or at most a third as far from it as the run), the run is wrong; otherwise the first count of the run
+    run of at most SPIKE_RUN ends, all at that count's own level; when the next older count comes back (at most a third
+    as far from the level as the run: SGER's 14.13 billion beside today's 15.59, its runs at 7.44), the run is wrong; otherwise the first count of the run
     is a real change and becomes the level. The walk starts from the newest basis, which TradingView re-bases its
     history to, so in an alternating series (SGER 14.13, 7.44, 14.13, 7.44, 7.44, 15.59 billion) the counts off that
     basis are rejected, not the right ones between them. At an accepted end, a quarter or year count off the accepted
-    one by more than SPIKE_GAP is rejected too (a wrong year beside a right quarter)."""
+    one by more than SPIKE_GAP is rejected too (a wrong year beside a right quarter). A count that differs from today's
+    by a definition (BUKA: today's count with treasury shares, 103.2 billion, its quarters without them, 91.8 to 94.5)
+    does not come back that close, so it is a real change, not a wrong run."""
     by_end = {}
     for r in history:
         if r["shares_outstanding"] is not None:
@@ -127,7 +129,7 @@ def share_spikes(history, current=None):
         far, j = _off(c, level), i
         while j < len(order) and j - i < SPIKE_RUN and _off(rep[order[j]], c) <= gap:   # the run: counts at c's level
             j += 1
-        back = j < len(order) and _off(rep[order[j]], level) <= max(gap, far / 3)
+        back = j < len(order) and _off(rep[order[j]], level) <= far / 3
         if back:
             for e in order[i:j]:
                 spikes.update((k, e) for k, v in by_end[e] if _off(v, level) > gap)

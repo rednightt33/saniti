@@ -99,6 +99,12 @@ def test_a_wrong_run_between_agreeing_neighbours_is_rejected_check_a01():
     # no older count to come back to, so it cannot be told from a real change and is kept)
     ends, rows = periods(1277, 2129, 1277, 2129, 1277, 2129)
     assert m.share_spikes(rows, Decimal(2129)) == {("FQ", ends[2]), ("FQ", ends[4])}
+    # today's count on another definition (BUKA: with treasury shares) is not a wrong run of the quarters
+    ends, rows = periods(103122, 102431, 97563, 94508, 92971, 92160, 92971, 91834)
+    assert m.share_spikes(rows, Decimal(103167)) == set()
+    # LPCK: a rights issue (2,708 to 5,135 million) with one wrong quarter and year back on the old count: that one only
+    ends, rows = periods(2708, 2708, 5135, 5135, 2680, 5135, 5135, 5135, fy=((4, 2680),))
+    assert m.share_spikes(rows, Decimal(5135)) == {("FQ", ends[4]), ("FY", ends[4])}
     # a wrong year beside a right quarter of the same end is rejected alone
     ends, rows = periods(100, 100, 100, fy=((1, 60),))
     assert m.share_spikes(rows, Decimal(100)) == {("FY", ends[1])}
