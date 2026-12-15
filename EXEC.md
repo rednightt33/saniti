@@ -22950,3 +22950,16 @@ konfirmasi user. Setiap migration di dev dan upload stockbit-updater tetap menun
    RAILWAY_CHANGELOG 2026-12-15).
 3. Menunggu user: `STOCKBIT_TOKEN` baru (yang tersimpan kedaluwarsa 2026-12-14), lalu Run Now di luar B6. Hasil dibaca dari
    `Monitoring_Stockbit_Update.features.batch_shadow` dan waktu langkah.
+
+**Hasil round bayangan pertama (2026-12-15, execution `5440ef95`, deployment `e5c24034`, 15:27-17:03 UTC, SUCCESS, 1 jam 36 menit;
+round sebelumnya `cea87231` gagal di pemeriksaan token karena Run Now ditekan 7 detik sebelum deployment dengan token baru
+siap; tidak ada yang ditulis):** tanggal 14 dan 15 Desember, 875 saham.
+- Gerbang langkah 4: `features.batch_shadow.equal = true`. Feature 02 42.235 baris, Feature 06 1.937 baris, 0 / 0 beda (semua
+  kolom kecuali `calculated_at`, dua arah, jumlah baris sama).
+- Waktu: Feature 02 cara lama 1.321,6 detik, cara baru 70 detik; Feature 06 cara lama 211,3 detik (dengan rekonsiliasi), cara
+  baru 46,5 detik; pencocokan bayangan 202 detik (hanya di mode SHADOW). Cara baru jalan sesudah cara lama membaca halaman yang
+  sama (memori hangat), jadi di mode ON perkiraannya 1-2 menit untuk Feature 02.
+- Langkah lain: tarik broker 2 tanggal sekitar 6,5 menit (0 throttled); pencarian tanggal 398,9 detik; event (887 detik) dan
+  daftar saham selesai di samping, sebelum Feature 02 selesai (P2 bekerja); indeks IHSG 441,4 detik; entitas 2.466,5 detik;
+  Radar 137,2 detik.
+- Menunggu: round bayangan berikutnya (gerbang: satu atau beberapa round 0 beda) lalu keputusan user untuk mode ON; B3.
