@@ -126,7 +126,7 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal, tidak login | harga penutupan BBCA, diperbarui sesudah penutupan | candle hari ini diperbarui per jam, berjeda di atas 10 menit (user: "Ok A saja.") | langkah 4 (mekanisme per jam, baru) |
 | Terminal, Paid | tanpa harga live dan multi-chart (keduanya tahap lab) | harga live dan multi-chart di semua ticker (user: "Y") | langkah 3 dan 4, SY2b |
 | Terminal, klik di luar hak | diukur di browser 2026-12-15 untuk tidak login dan Free (hasil sama): Add asset, Corporate actions, Saved layouts, Broker data, ticker selain BBCA dan indikator membuka kotak Sign in atau kotak upgrade; Statistics, D/W/M, Candle/Line, Price/Return, layar penuh dan alat gambar berjalan tanpa kotak (gambar tidak disimpan) | setiap klik di luar hak membuka halaman login atau paywall | pertanyaan SY5 (alat gambar); sisanya sudah sama |
-| Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | langkah 3 (sakelar mati) |
+| Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 
 Baris yang tidak ada di tabel ini sudah sama.

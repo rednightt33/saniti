@@ -24,6 +24,11 @@ the admin); "Mulai bangun."
     changed. With the older terminal-api the bars stay locked for a plan with a history limit, so nothing breaks;
     with the terminal-api of this commit they open, cut to the plan's window. Applied **with the live promotion**, after
     terminal-api runs this commit. Written, not applied.
+  - `20261215_054_edge_bff_terminal_next_stage_broker.sql`, **held, a rights change**: the visitor's plan and the default
+    plan gain the data set `broker` (Flow Timeline and Broker activity on the tickers and inside the window they already
+    hold; corporate actions stay locked). **Not applied with the promotion**: only on the user's own go for the
+    Terminal's next stage ("Sampai saya kasih go nanti"). Written, not applied; the tests keep it out of the plan
+    snapshot (`tests/conftest.py` `HELD_CHANGES`).
 - **What reads them:** `apps/edge-bff/app/principal.py` (`tab_state`, `beta_only`, `live_view`) and the shell
   (`static/edge-client.js` `Edge.tabState`): view opens, example shows the example, teaser keeps the rail entry and the
   lock page, none: the tab is absent. Not public data tables: no `Table_Catalog` row (schema `edge_bff`).

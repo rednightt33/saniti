@@ -6,6 +6,7 @@ tab_state, static/edge-client.js Edge.tabState; migrations 20261215_051 and 2026
 The plans are read from the database, never listed here: the expectations are derived from each plan's own rows, so a
 later plan or tab is covered without a change. Two decided cases are named, because they are the decisions themselves:
 the Backtest after 20261215_052 and the Leaderboard's card."""
+import contextlib
 import dataclasses
 import re
 from pathlib import Path
@@ -17,7 +18,7 @@ from fastapi.testclient import TestClient
 from app import principal as principal_module, releases
 from app.main import create_app
 from app.principal import ABSENT, EXAMPLE, LOCKED, OPEN, tab_state
-from conftest import FakeOrc, RIGHTS_CHANGES
+from conftest import FakeOrc, HELD_CHANGES, RIGHTS_CHANGES
 from test_principal import db, make_user
 
 MIGRATIONS = Path(__file__).resolve().parents[3] / 'database/migrations'
@@ -85,19 +86,20 @@ def state_of(found, tab):
     return tab_state(found, tab)
 
 
-@pytest.fixture
-def backtest_removed(database):
-    """The rights changes the shared test database leaves out, applied for one test and taken back by each file's own
-    rollback block (so the block is run as written)."""
+@contextlib.contextmanager
+def applied(database, names):
+    """The migrations `names`, applied for one test and taken back by each file's own rollback block (so the block is
+    run as written)."""
     def block(text):
         lines = text.splitlines()
         tail = lines[max(i for i, line in enumerate(lines) if line.strip() == 'COMMIT;') + 1:]
         start = next(i for i, line in enumerate(tail) if line.strip() == '-- BEGIN;')
         end = next(i for i, line in enumerate(tail) if line.strip() == '-- COMMIT;')
         return '\n'.join(line[3:] for line in tail[start + 1:end])
-    texts = [(MIGRATIONS / name).read_text() for name in RIGHTS_CHANGES]
+    texts = [(MIGRATIONS / name).read_text() for name in names]
+    rows = 'SELECT plan_key, capability_key, value::text FROM edge_bff.plan_capabilities ORDER BY 1, 2'
     with psycopg.connect(database, autocommit=True) as c:
-        before = c.execute('SELECT plan_key, capability_key, value::text FROM edge_bff.plan_capabilities ORDER BY 1, 2').fetchall()
+        before = c.execute(rows).fetchall()
         for text in texts:
             c.execute(text)
     try:
@@ -106,8 +108,22 @@ def backtest_removed(database):
         with psycopg.connect(database, autocommit=True) as c:
             for text in reversed(texts):
                 c.execute(block(text))
-            after = c.execute('SELECT plan_key, capability_key, value::text FROM edge_bff.plan_capabilities ORDER BY 1, 2').fetchall()
+            after = c.execute(rows).fetchall()
         assert after == before, 'the rollback blocks do not give the plan rows back as they were'
+
+
+@pytest.fixture
+def backtest_removed(database):
+    """The rights changes the shared test database leaves out (conftest RIGHTS_CHANGES)."""
+    with applied(database, RIGHTS_CHANGES):
+        yield
+
+
+@pytest.fixture
+def next_stage(database):
+    """The promotion's rights changes and then the held one (conftest HELD_CHANGES), as the order of the plan is."""
+    with applied(database, RIGHTS_CHANGES + HELD_CHANGES):
+        yield
 
 
 def test_every_tab_with_a_view_has_a_teaser_and_a_teaser_is_held_only_where_nothing_else_is(store):
@@ -204,9 +220,38 @@ def test_after_the_rights_change_the_default_plan_reads_intraday_bars_and_the_vi
                 assert b'"timeframe":"5m"' in body
 
 
-def test_the_rights_change_refuses_a_second_run(database, backtest_removed):
+def test_the_held_next_stage_opens_broker_data_for_the_visitor_and_the_default_plan_and_nothing_else(settings, store, next_stage):
+    """The user, 2026-12-15: "Tampil dengan data broker BBCA"; "Sampai saya kasih go nanti" (20261215_054, held). The
+    plans are found by their flags; the tickers and the history window stay the plan's own, corporate actions stay
+    locked, and what terminal-api is sent is what the rows say."""
+    from app import terminal_access
+    rows = db(store, """SELECT p.plan_key, p.is_default, p.for_guests, c.value FROM edge_bff.plans p
+        JOIN edge_bff.plan_capabilities c USING (plan_key) WHERE c.capability_key = 'terminal.dataset'""")
+    opened = [r for r in rows if r['is_default'] or r['for_guests']]
+    assert len(opened) >= 2
+    assert all('broker' in r['value']['ids'] and 'events' not in r['value']['ids'] for r in opened), opened
+    app = create_app(live(settings), store, FakeOrc())
+    with TestClient(app) as c:
+        for key, (plan, found) in principals(app, store, c).items():
+            if isinstance(found, set) or not plan['is_default']:
+                continue
+            sent = terminal_access.capabilities(found)
+            assert 'broker' in sent['datasets'] and 'events' not in sent['datasets'] and sent['history_days'] is not None
+            ticker = found.limit('terminal.tickers')[0]
+            terminal_access.check(found, 'GET', f'cut/{ticker}/broker', {}, None)        # no longer refused first
+            with pytest.raises(Exception):
+                terminal_access.check(found, 'GET', f'cut/{ticker}/events', {}, None)
+
+
+def test_without_the_held_stage_broker_data_stays_locked(store, backtest_removed):
+    rows = db(store, """SELECT c.value FROM edge_bff.plans p JOIN edge_bff.plan_capabilities c USING (plan_key)
+        WHERE c.capability_key = 'terminal.dataset' AND (p.is_default OR p.for_guests)""")
+    assert rows and all('broker' not in r['value']['ids'] for r in rows)
+
+
+def test_the_rights_change_refuses_a_second_run(database, next_stage):
     with psycopg.connect(database, autocommit=True) as c:
-        for name in RIGHTS_CHANGES:
+        for name in RIGHTS_CHANGES + HELD_CHANGES:
             with pytest.raises(psycopg.errors.RaiseException, match='ran already'):
                 c.execute((MIGRATIONS / name).read_text())
             c.execute('ROLLBACK')                                    # the file's own BEGIN, left open by the refusal

@@ -274,6 +274,9 @@ def built_pages(request, monkeypatch):
 # database; a test of such a migration, and the plan snapshot of ACCESS_MATRIX.md, apply them with `rights_changed` in a
 # transaction that is rolled back.
 RIGHTS_CHANGES = ('20261215_052_edge_bff_backtest_admin_only.sql', '20261215_053_edge_bff_default_plan_intraday.sql')
+# A rights change that waits for a go of its own (the Terminal's next stage, the user 2026-12-15: "Sampai saya kasih go
+# nanti"): not in the shared test database and not in the plan snapshot of ACCESS_MATRIX.md until it is applied.
+HELD_CHANGES = ('20261215_054_edge_bff_terminal_next_stage_broker.sql',)
 
 
 class rights_changed:
