@@ -196,7 +196,11 @@ read the session again and downloaded its broker files beside its price. Now:
 - The four reference lists of the frame are still asked (from the browser's cache; not on the frame's path to its first
   draw, as measured).
 - Checked on the stand-in: the frame starts 90 ms after chart 1's page, before chart 1 is drawn (192 ms), and reads no
-  session (`multichart_check.mjs`). The beta's figures after the deploy go in section 6.
+  session (`multichart_check.mjs`). On the beta after the deploy (`80f1289a`, the same probe, three reloads and a first
+  visit): chart 2 starts 130-149 ms after the page (before 585-889 ms) and is drawn at 1.07-1.38 s (before 1.31-1.83 s),
+  3.89 s on a first visit (before 4.27 s). It still lags chart 1 (0.58-0.73 s) by 0.4-0.65 s: a same-origin frame shares
+  the page's one browser thread, so its code waits while chart 1 builds, and its four reference lists, read beside chart
+  1's, answer in 350-500 ms. Taking those lists from chart 1 too (the part of item B not built) is the next step if wanted.
 
 ## 8. What is still open
 

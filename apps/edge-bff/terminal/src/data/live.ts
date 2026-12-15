@@ -268,6 +268,29 @@ async function load(ticker: string, datasets: Dataset[], csrf: string, tf: Timef
   return checked(first || await again(), again, tf, onto);
 }
 
+/* EXEC-ALPHA-SMI-MTF F1 (UD252): one timeframe's bars of a ticker for an indicator that reads timeframes besides the
+   chart's (Alpha SMI Multitimeframe): the daily rows of its price files, or an intraday timeframe's bars, read by the same
+   checked job as the chart's (the browser's file cache holds the bytes: a second ask downloads nothing). null when the
+   ticker has none of that timeframe or the plan does not hold it (the indicator's line is then empty and says why). The
+   last FRAME_CAP asked are kept for the page's life. */
+export interface FrameRows { T: string[]; O: number[]; H: number[]; L: number[]; C: number[] }
+const FRAMES = new Map<string, Promise<FrameRows | null>>(), FRAME_CAP = 12;
+const frameOfRows = (rows: PriceRow[]): FrameRows => ({ T:rows.map(r => r.d), O:rows.map(r => r.o), H:rows.map(r => r.h), L:rows.map(r => r.l), C:rows.map(r => r.c) });
+export function frameRows(ticker: string, tf: string): Promise<FrameRows | null> {
+  const k = `${ticker}|${tf}`, had = FRAMES.get(k);
+  if (had) return had;
+  const p = (async () => {
+    const csrf = await session();
+    if (tf === 'daily') return frameOfRows(await (await load(ticker, ['price'], csrf, 'D')).price);
+    const bars = await (await load(ticker, ['price'], csrf, tf as Timeframe, undefined, undefined, tf)).bars;
+    return bars?.length ? frameOfRows(bars) : null;
+  })();
+  p.catch(() => FRAMES.delete(k));
+  FRAMES.set(k, p);
+  while (FRAMES.size > FRAME_CAP) FRAMES.delete(FRAMES.keys().next().value as string);
+  return p;
+}
+
 /* a published file outside a job (the reference files), read on the page: a failed check asks its announcement once
    more (`attempt` asks terminal-api again), then shows INTEGRITY_MESSAGE */
 async function once<T>(attempt: () => Promise<T>): Promise<T> {

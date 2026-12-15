@@ -6,7 +6,7 @@
 import type { Breadth, Day, Meta, N, SectorInfo, Series, StocksFile } from './types.ts';
 import { companyName } from '../../shared/company-name.ts';   // UD71: a name "Pt …" shows as "PT …"
 import { MINUS, cls as signCls, num, pct, price, rp, sign } from '../../shared/fmt.ts';
-import { sortClick, type SortKey } from '../../shared/table-sort.ts';
+import { orderRows, sortClick, type SortKey } from '../../shared/table-sort.ts';
 export type { N };
 
 /* ===================== numbers and dates (en-US digits, U+2212 minus; the design system's formats) =====================
@@ -410,20 +410,18 @@ export const sortKeys = (keys: SortKey[], def: SortKey | null): SortKey[] => (ke
 /** a header click. The first click on the column of the default order turns that order round (it is already shown) */
 export const sortTap = (keys: SortKey[], k: string, text: boolean, def: SortKey | null): SortKey[] =>
   sortClick(!keys.length && def && def.k === k ? [def] : keys, k, text);
-function cmp(p: any, q: any, L: SortKey[]): number {
-  for (const { k, dir } of L) {
-    const a = p[k], b = q[k];
-    if (a == null && b == null) continue;
-    if (a == null) return 1;
-    if (b == null) return -1;
-    const c = typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b;
-    if (c) return c * dir;
-  }
-  return 0;
+function cmpKey(p: any, q: any, { k, dir }: SortKey): number {
+  const a = p[k], b = q[k];
+  if (a == null && b == null) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  return (typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b) * dir;
 }
-/** the rows in the table's order (in place): the keys, then the default order */
-export const sortBy = <T>(rows: T[], keys: SortKey[], def: SortKey | null = null): T[] =>
-  rows.sort((p, q) => cmp(p, q, sortKeys(keys, def)) || (keys.length && def ? cmp(p, q, [def]) : 0));
+/** the rows in the table's order (in place): the keys (orderRows: two keys or more add their ranks), then the default order */
+export const sortBy = <T>(rows: T[], keys: SortKey[], def: SortKey | null = null): T[] => {
+  const out = orderRows(rows, sortKeys(keys, def), cmpKey, (p, q) => (keys.length && def ? cmpKey(p, q, def) : 0));
+  rows.splice(0, rows.length, ...out); return rows;
+};
 /** the keys still shown by the table (a column gone with another period, benchmark or view drops out) */
 export const sortKeep = (keys: SortKey[], ok: (k: string) => boolean) => keys.filter(x => ok(x.k));
 /** a stored order read from the address: keys of the shared shape only (an address of the old [key, dir] levels drops) */

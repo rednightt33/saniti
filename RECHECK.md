@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 64 item
+## Fitur baru menunggu cek pertama: 69 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -88,9 +88,14 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Leaderboard: batas likuiditas (EXEC-MCAP M5-1) | `feature/mcap-m5-1-leaderboard-traded-value` | The Leaderboard reads stock_traded_value_20d, its own liquidity source, not the Overview's size function | `c7c4836c` | branch |
 | Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3) | `feature/mcap-m5-2-m5-3-overview-sector-market-cap` | Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value | `c8a6d1148` | branch |
 | Screener: market cap (EXEC-MCAP M5-4) | `feature/mcap-m5-4-screener-market-cap` | Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview | `e04f5b44b` | branch |
-| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | branch |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-stochastic-I63` | Lab technical indicator I63 Alpha Stochastic (WaveTrend) | `79210947` | branch |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-price-structure-v2-I64` | Lab technical indicator I64 Alpha Price Structure V2 | `79210947` | branch |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-sma-band-I65` | Lab technical indicator I65 Alpha SMA Band | `79210947`, `22d6290e` | branch |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | branch |
+| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | `feature/alpha-smi-mtf-I67` | Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes) | `810eb22e`, `0d5b8578`, `4e810c0c`, `0e58f727` | branch |
 
-## Menunggu uji ulang: 580 item
+## Menunggu uji ulang: 586 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -214,9 +219,12 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 2 | 0 | 0 | 2 | 0 | 0 |
+| CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 2 | 2 | 0 | 0 |
 | Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 0 | 1 | 0 | 0 |
+| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 1 | 0 | 0 | 1 | 0 | 0 |
+| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 0 | 2 | 0 | 0 |
+| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1388,14 +1396,16 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M611` | The shell lock box did not close on Escape typed while the focus was still in the Terminal frame (flaky visitor test) | `88a76591` | branch | M611 | 0 |
+| `errors/M611` | The shell lock box did not close on Escape typed while the focus was still in the Terminal frame (flaky visitor test) | `88a76591` | beta | M611 | 0 |
 
-### Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) (2)
+### Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M702` | Multi-chart Terminal: no Session lines switch for chart 2-4 | `7f41db98` | branch | M702 | 0 |
-| `errors/M703` | Multi-chart Terminal: charts 2-4 drawn well after chart 1 | `7f41db98` | branch | M703 | 0 |
+| `errors/M702` | Multi-chart Terminal: no Session lines switch for chart 2-4 | `7f41db98` | beta | M702 | 0 |
+| `errors/M703` | Multi-chart Terminal: charts 2-4 drawn well after chart 1 | `7f41db98` | beta | M703 | 0 |
+| `errors/M705` | Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken | `f042f750` | branch | M705 | 0 |
+| `errors/M706` | Multi-chart Terminal: the Main badge's white letters glowed | `f042f750` | branch | M706 | 0 |
 
 ### Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) (1)
 
@@ -1403,11 +1413,30 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | branch | M704 | 0 |
 
+### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M714` | Screener registry check over its 25 minutes in CI after I67 (stand-in frames built and aligned per call) | `6a32f17b`, `4228f535` | branch | M714 | 0 |
+
+### Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M709` | Screener unit probe: a price level times a constant (percent band) is a price level (UD254 A) | `22d6290e` | branch | M709 | 0 |
+| `errors/M711` | SCREENER_ONBOARDING.md line pointer to basisReads after UD254 A | `810eb22e`, `77301e41` | branch | M711 | 0 |
+
+### Tabel dengan sort (T9, sembilan halaman) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | branch | M707 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 580 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 586 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1415,9 +1444,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **968** |
+| **Total** | | **979** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

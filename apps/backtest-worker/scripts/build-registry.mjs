@@ -39,6 +39,7 @@ export async function build() {
       const q = { key: p.k, type: p.type, default: defaults[p.k] };
       if (defaults[p.k] !== p.def) q.workbook_default = p.def;
       for (const [from, to] of [['min', 'min'], ['max', 'max'], ['step', 'step'], ['opts', 'options']]) if (p[from] !== undefined) q[to] = p[from];
+      if (p.reads_timeframe === true) q.reads_timeframe = true;   // EXEC-ALPHA-SMI-MTF: the parameter names a timeframe the formula reads
       params.push(q);
     }
     const unknown = Object.keys(defaults).filter(k => !r.params.some(p => p.k === k));

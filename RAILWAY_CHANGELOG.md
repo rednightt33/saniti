@@ -34,6 +34,26 @@
   without error, `done` 109 files in 834.6 s, the broker-basis Telegram sent (`price_breaks=0`). The 07:30 WIB run found
   every family unchanged and wrote nothing.
 
+## 2026-12-14 — The beta on `80f1289a`: the multi-chart batch (UD246-UD249, ERRORS M702, M703), full-height column borders (UD248), ERRORS M701 and M611; the live site unchanged
+
+- **The user's words (2026-12-14):** "Ok push ke main dan deploy ke beta", to the push of eight commits asked with context
+  (edge-bff of the beta only, the live site untouched, rollback `e99d6c80`); the build's go "Ok masukkan ke daftar, go
+  kerjakan semuanya".
+- **Before:** `main` `01c011ad` (the beta's edge-bff `e99d6c80` SUCCESS); no deployment waiting or building (edge-bff,
+  screener-worker). CI of `01c011ad`: "Backend tests" red on one browser test of the M510 family (ERRORS M510).
+- **Order:** **`main` `01c011ad` → `80f1289a`** (fast-forward, 15:20 UTC): **`edge-bff` (the beta) `5706a151`** SUCCESS
+  15:21 UTC (rollback `e99d6c80`, commit `01c011ad`). No other service watches the files (edge-bff-live deploys from
+  `live` only).
+- **Checks:** the beta `/version` `80f1289a`, `/ready` 200; the live site `/version` `37ef9a05`. Load timings on the beta
+  (read-only, the owner, ABMM, chart 1 D, chart 2 15M), before → after: chart 2 starts 585-889 → 130-149 ms after the page
+  on a reload; chart 2 drawn 1.31-1.83 → 1.07-1.38 s on a reload (chart 1 0.58-0.89 → 0.58-0.73 s) and 4.27 → 3.89 s on a
+  first visit; chart 2 reads no session of its own (PAGE_LOAD_ARCHITECTURE.md 7a).
+- **What the beta shows (the admin, the lab build):** the borders between charts dragged, "Main" a badge, the candle change
+  and the Session lines switch in each chart's legend line, the arrangement menu without a scroll bar; on Corporate
+  Actions (every account of the beta) the column borders over the table's height; the shell's dialogs and menus hear Escape
+  and clicks in the page frames (M611).
+- **Rollback:** redeploy edge-bff `e99d6c80` (commit `01c011ad`).
+
 ## 2026-12-14 — The beta on `01c011ad`: ERRORS M701 (the Backtest page's module order) and the EXEC-MULTI-TIMEFRAME F5 records; the live site unchanged
 
 - **The user's words (2026-12-14):** "Ok", to the push of two commits to `main` asked with context (the fix of M701 in

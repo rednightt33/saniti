@@ -107,8 +107,10 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    `style` "label" draws Pine's `label.new` box with a pointer and `textColor` text, at `on`'s value or over / under the
    candle (`aboveBar`, `belowBar`, Pine's `yloc.abovebar`), `size` as Pine's size.tiny/small/normal/large: every Pine
    `label.new` is ported this way, ERRORS M558 V2-3); per row
-   `guideStyle` {color, width, style}, `fills` [{a, b, color, color2?, opacity}] (areas between two outputs, two colours
-   with `color2`) and `layers` [{k, label, on}] with a drawing in `calc/indicators.ts` `DRAWINGS` (registered by the lab
+   `guideStyle` {color, width, style}, `guideParams` [parameter keys] (the Pine's `hline(input)`: a guide at each
+   parameter's value, never an output; ERRORS M712), `fills` [{a, b, color, color2?, opacity}] (areas between two
+   outputs, two colours with `color2`; `level`, a parameter's key, in place of `b` for the area between an output and
+   that parameter's level) and `layers` [{k, label, on}] with a drawing in `calc/indicators.ts` `DRAWINGS` (registered by the lab
    module: labels on earlier candles, segments, a level ray, background ranges; never an output of F, so the Screener,
    the Backtest and the look-ahead gate never read a mark placed in hindsight). A recursive indicator whose first bars
    depend on where the data starts may carry a settle rule in `calc/settle.ts` `SETTLE` (registered by the lab module:

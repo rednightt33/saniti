@@ -178,7 +178,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
    `tests/core/pricecheck.test.ts`, `tests/core/lookback.test.ts` "PRICE_BREAK_IN_LOOKBACK at the edge of each lookback".
    - **Flow cells (D-5; the user 2026-11-24: "berikut juga untuk cell flownya?", yes).** A flow cell is marked only when
      its output reads what is distorted, a fact the registry generator derives per output by its basis probe
-     (`apps/edge-bff/screener/scripts/build-screener-registry.mjs:1267` `basisReads`, section 1.10): `reads` the broker
+     (`apps/edge-bff/screener/scripts/build-screener-registry.mjs:1282` `basisReads`, section 1.10): `reads` the broker
      lots, the close, the volume. Over the sessions it reads (`apps/edge-bff/screener/src/core/condition.ts:558`
      `flowStart`: its `flowDepth` plus the test's `within`, ending at the evaluated candle, or from the loaded window's
      start when `reads_from` is `window_start`; a window test adds its own sessions), it carries
@@ -252,7 +252,7 @@ Live facts every onboarding meets (FACT unless marked):
   (ERRORS M238, OPEN): a cell's `bars_ago` counts the ticker's own bars and `market_sessions_ago` the IHSG calendar, so
   the two differ there.
 - Prices are stored as received: back-adjusted for splits before 2026-09-12, raw after it (`ADJUSTED_HISTORY_BOUNDARY`,
-  `apps/edge-bff/backtest/src/core/engine.ts:270`; ERRORS D22, OPEN). Eight tickers had a price-affecting action between
+  `apps/edge-bff/backtest/src/core/engine.ts:276`; ERRORS D22, OPEN). Eight tickers had a price-affecting action between
   that date and 2026-10-27 (live L6, report 6.12; the local end-to-end found the same 8 price-break rows).
 - Broker data trails prices until a new Stockbit token starts a round (ERRORS M243).
 - The DIRE funds XCID, XCIS and XSPI are typed `stock/common` with sector `Undefined` (ERRORS D30, OPEN; Part A A1.4).
@@ -545,8 +545,8 @@ unevaluated conditions is pruned iff m + r < θ. It never hides a match or a nea
 oracle on random whole screens).
 
 **Cost and budget.** Before any compute the worker prices the worst case on the S0 survivors
-(`apps/screener-worker/src/run.ts:566-604` `estimateCost`: each condition's stage; for S3 the predicted ms of its series
-that are not pinned, from `costUnits` `:487-546` over the core's `costTracker`, `plan.ts:151`, which learns ms per unit
+(`apps/screener-worker/src/run.ts:578-616` `estimateCost`: each condition's stage; for S3 the predicted ms of its series
+that are not pinned, from `costUnits` `:499-558` over the core's `costTracker`, `plan.ts:151`, which learns ms per unit
 per replica with an exponential mean, alpha 0.2, `run.ts:361`, seeded by the registry's provisional 5.96 ns per bar per
 length unit; a flow kernel by its stock's broker rows and brokers x sessions grid and a measured prior per way it is
 computed, the broker-data series and window context once per stock, every cold series observed with its time shared
@@ -648,10 +648,10 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
   `apps/screener-worker/src/server.ts:310`). A request waits at most 8 s for room and a load, then `503
   SCREENER_NOT_READY` with `Retry-After: 5`. `BuilderLock` (`apps/screener-worker/src/frames.ts:258`) runs the frame
   builds and the refresh's build one at a time.
-- **A request.** `definitionTimeframes` (`apps/screener-worker/src/run.ts:423`) names the frames a definition reads;
+- **A request.** `definitionTimeframes` (`apps/screener-worker/src/run.ts:431`) names the frames a definition reads;
   `compute` (`apps/screener-worker/src/server.ts:501`) keys the result cache with their ids, holds them from the cost
   estimate to the answer and puts `versions.timeframe_data` in the answer. `screenEnv`
-  (`apps/screener-worker/src/run.ts:635`) gives the core `env.frame(tf)`: a frame's series go into the thread's series
+  (`apps/screener-worker/src/run.ts:647`) gives the core `env.frame(tf)`: a frame's series go into the thread's series
   LRU under the file's sha256, never pinned. `runPreview` (`apps/screener-worker/src/preview.ts:59`) draws the chart on
   the base timeframe; `perf` stays daily.
 - **Memory.** About 75 MB per frame held and up to 120 MB more while a whole-market request reads one; three fit the
@@ -840,7 +840,9 @@ available; it never runs with a leg removed.
   closes times 0.5 (volumes times 2) do, from the window's start when it still differs at the last candle; an output
   that never moves on the probe (a flag that never fires, FL27) cannot be told and reads everything from the window's
   start (it may mark too many cells, never too few; `tests/core/flow-basis.test.ts` holds the real entries and a
-  planted self-test); unit and `level_comparable` by scaling and shift probes; `price_compare_lag` by a lag probe; `inputs` per
+  planted self-test); unit and `level_comparable` by scaling and shift probes (a price level moves with a shift of the prices by the shift
+  itself or, since UD254 A of 2026-12-14, by one constant factor inside `PROBE.level_shift`, 0.5 to 2: a percent band, a
+  stop at SMA x 0.95; ERRORS M709); `price_compare_lag` by a lag probe; `inputs` per
   enum option by a poison probe; narrowing (an exclusive minimum where the output degenerates; integer-only where `F`
   floors; `not_accepted` parameters hidden); `cost_class` by counting the work F does at two lengths with V8 block
   coverage, never by timing, so the file is the same bytes at any machine load (the count does not see work inside a
@@ -851,6 +853,13 @@ available; it never runs with a leg removed.
   mapping from `scripts/terminal_indicator_spec.py --json`. `screener_registry_version` is the first 16 hex of the
   sha256 of the generated document without that field (read it from the file: it moved with each generator change on
   2026-10-29, while the cost probe was made reproducible), so any input or derived change moves it.
+- **A formula that reads other timeframes (EXEC-ALPHA-SMI-MTF, 2026-12-14).** A registry parameter with
+  `reads_timeframe: true` names a timeframe whose bars the formula reads (I67). The generator probes such a formula with
+  stand-in frames derived from each probe's own bars (`terminal/src/calc/mtf.ts` `probeMtf`, in `build-screener-registry.mjs`
+  and its cost child), so every derived field measures its intraday outputs; the worker loads those timeframes for a
+  screen (`run.ts` `definitionTimeframes`, `timeframeRefs`), computes the series on a Calc that holds them (`withFrames`)
+  under a key with every frame's data version, never pins it (`snapshot.ts`), and validation checks them against the
+  served timeframes and counts them in `max_timeframes` (`validate.ts`; UD257 A). Contract: `apps/edge-bff/backtest/CONTRACT.md` 14.9.
 - **Narrow-only.** The overlay and the derived narrowing may only narrow the base registry
   (`registry.ts:206` `registryProblems` fails on a wider range), so every transferable screener condition is also valid
   for the Backtest.
@@ -894,7 +903,7 @@ column name (`market_board`, `asOf`). `formula` and `evidence` are not shown and
 `apps/edge-bff/screener/tests/page/plain-words.test.ts` walks every user-visible string of the catalog with the
 pattern of `tests/page/plain-words.ts` and fails naming the field.
 
-**Availability is derived at run time** (`apps/edge-bff/screener/src/core/validate.ts:74-95` `availabilityOf`): `REQUIRES_DECISION` when `decision` is
+**Availability is derived at run time** (`apps/edge-bff/screener/src/core/validate.ts:75-96` `availabilityOf`): `REQUIRES_DECISION` when `decision` is
 set; `REQUIRES_DATA` when `requires.file` is not in the publication's `state.json` xsection index, or is indexed but is
 not a file the worker reads (below); else `AVAILABLE`. Columns are checked only against an index entry that lists them,
 and the entries terminal-api serves carry no column list, so today only the file name is checked. `NOT_APPLICABLE` is
@@ -906,7 +915,7 @@ metrics need none, a decision wins" and "counts a published file only when the r
 in the page or in validation code.
 
 **Availability is capability** (ERRORS M299, fixed on the branch). A file counts only when it is indexed and in the
-worker's file list `PHASE1_FILES` (`snapshot.ts:85`), the one list the refresh downloads and the builder decodes. A file
+worker's file list `PHASE1_FILES` (`snapshot.ts:86`), the one list the refresh downloads and the builder decodes. A file
 the publisher indexes before the worker reads it (a Phase 2 `broker_window`) shows its metrics `REQUIRES_DATA` with
 their reason followed by "It needs data that the Screener does not read yet.", and a run with one is refused before
 compute with that same reason (`validate.ts` `checkRef`), never let through to the refusal at bind
@@ -922,7 +931,7 @@ code (its name in the file list, a decoder, its data version, its binding)** (se
 
 **Presets** (`presets.json`, 26 presets of APPENDIX A.2; `apps/edge-bff/screener/src/core/catalog.ts:173` `PRESETS`):
 each `{id, category, name, why, definition}` and for eight of them the prototype's default sort (`view.sort`). A preset
-is `AVAILABLE` only when every enabled leg and metric filter is (`apps/edge-bff/screener/src/core/validate.ts:675-704` `presetAvailability`; it never
+is `AVAILABLE` only when every enabled leg and metric filter is (`apps/edge-bff/screener/src/core/validate.ts:681-710` `presetAvailability`; it never
 runs with a leg removed); the available ones are computed at each swap and kept pinned in the result cache, so a preset
 click is a cache hit. Phase 1 publications make the technical presets available. Test: `tests/core/catalog.test.ts`
 "holds the 26 presets of APPENDIX A.2; the technical ones are available on a Phase 1 publication, the others name their
@@ -971,7 +980,7 @@ Other parity and oracle checks every change must keep green (FACT):
 | `registry` | `registry_version` of `backtest-registry.json`, passed through | `indRegistry.json` or `indicators.ts` changes (a registry release) | every answer; saved items |
 | `screener_registry` | sha256 of the generated `screener-registry.json` without the field (`apps/edge-bff/screener/src/core/registry.ts:79`) | the overlay, the base, the generator or a probe result changes | every answer; saved items |
 | `screener_engine` | the first 16 hex of the sha256 over `<path> \t <sha256>` of the screener core (`.ts`, `.json`), the worker's `src`, the backtest core, the Terminal's calc module and `apps/backtest-worker/src/terminal.ts`, plus the Node major (`apps/screener-worker/src/version.ts:28-52`) | any of that code changes | every answer; cache keys |
-| `definition_hash` | sha256 of the canonical JSON of the normalized definition, parameters resolved, labels removed (`apps/edge-bff/screener/src/core/validate.ts:666` `definitionHash`) | the screen changes | run and counts; result cache; saved items |
+| `definition_hash` | sha256 of the canonical JSON of the normalized definition, parameters resolved, labels removed (`apps/edge-bff/screener/src/core/validate.ts:672` `definitionHash`) | the screen changes | run and counts; result cache; saved items |
 | `sid` (internal) | price_data + the actions contents + the reference hash + flow_data (P4, FACT; `snapshot.ts:292`) | any of the four changes | every cache key |
 | `snapshot_digest` (log only) | the pinned series keys, tickers and tails (`snapshot.ts:425-431`) | any pinned value changes | the `refresh` line; equal across replicas |
 | Backtest `engine_version` | every file of `backtest/src/core` and `apps/backtest-worker/src` | **must not change during the Screener build** except as `backtest_core_baseline.json` and `backtest_worker_baseline.json` record (tripwire) | Backtest results |
@@ -1181,7 +1190,7 @@ the first time" means the first macro series needs one new reference kind in `co
 `apps/edge-bff/screener/src/core/catalog.ts:258` `KINDS` (worked example 2.13); a fundamental or a universe attribute is `kind: 'universe'`, read from a
 field of the worker's universe row (`condition.ts:162-176`; `apps/edge-bff/screener/src/core/contract.ts:486-488`), so
 it needs no new kind (2.14). "File list" means the worker's list of files it reads (today `PHASE1_FILES`,
-`apps/screener-worker/src/snapshot.ts:85`): a file outside it is never downloaded, never enters the skip-unchanged rule
+`apps/screener-worker/src/snapshot.ts:86`): a file outside it is never downloaded, never enters the skip-unchanged rule
 or `sid`, and its metrics show `REQUIRES_DATA` whatever the index names (section 1.11). The one exception is the
 optional broker day files `broker-YYYY-MM-DD` (P4, `apps/screener-worker/src/broker.ts`,
 `verification/screener/P4_BROKER_DAYS.md`): loaded beside the list, their names and sha256 join the skip-unchanged rule
@@ -1521,7 +1530,7 @@ not offered (the user 2026-12-14: "free float tidak usah aktif dulu di screener"
 The user (2026-10-27): "nanti indikator di backtesting bisa kita tambahkan apabila ternyata indikator di screener ini
 lebih banyak". FACT: the Backtest accepts three condition kinds (`apps/edge-bff/backtest/src/core/contract.ts:52`,
 `Condition = IndicatorCondition | PriceActionCondition | FlowCondition`), flow types `fnet`, `broker`, `top5`
-(`FLOW`, `conditions.ts:274-278`), and within-N windows of 1 to 20 bars (`WINDOW_BARS`, `conditions.ts:394`).
+(`FLOW`, `conditions.ts:291-295`), and within-N windows of 1 to 20 bars (`WINDOW_BARS`, `conditions.ts:411`).
 
 To make a screener-only metric transferable:
 

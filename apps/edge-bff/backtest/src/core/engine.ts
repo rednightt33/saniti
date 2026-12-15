@@ -182,7 +182,13 @@ export function tickerCalc(data: MarketData, ticker: string, d: TickerData, fiel
   if (tf === DAILY) {
     // conditions.ts Calc takes the ticker's flow data as its second argument (flow conditions, kind 'flow'), and the
     // ticker, its bar dates and IHSG's bars for the grammar (kind test: vs_index)
-    calc = new Calc(b, d.flow, { ticker, dates: d.prices.dates, index: { dates: data.ihsg.dates, bars: data.ihsg.bars }, ...broker() });
+    // EXEC-ALPHA-SMI-MTF: the intraday bars a formula's timeframe parameters asked for (validate.ts timeframesOf), read
+    // by those formulas only (Calc withFrames), as of each daily bar's close
+    const read = d.frames && Object.keys(d.frames).length ? frameSet(DAILY, d.prices.dates, data.ihsg.dates, f => {
+      const s = d.frames?.[f];
+      return s ? { keys: s.dates, calc: new Calc(s.bars, undefined, { ticker, dates: s.dates }) } : null;
+    }) : undefined;
+    calc = new Calc(b, d.flow, { ticker, dates: d.prices.dates, index: { dates: data.ihsg.dates, bars: data.ihsg.bars }, ...broker(), ...(read ? { readFrames: read } : {}) });
   } else {
     // EXEC-MULTI-TIMEFRAME: the run's bars carry the conditions of its timeframe; a condition of the daily or a higher
     // timeframe (and every one that reads the broker data, on the daily bars) is computed on that frame and read as of

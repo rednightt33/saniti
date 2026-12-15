@@ -1698,7 +1698,7 @@ await step('CK10 C1207-G04: a stock whose broker basis is open in the period is 
 
 /* ---------- UC: EXEC-UI-CONSISTENCY (the user's decisions of 2026-12-12) ---------- */
 const lefts = sel => page.$$eval(sel, t => t.map(x => Math.round(x.getBoundingClientRect().left)).join(','));
-await step('UC1 1A sort (T9, multiple): ranked marks, aria-sort, the columns never move, "Sorted by … · Clear sort", the third click takes a key out', async () => {
+await step('UC1 1A sort (T9, multiple): ranked marks, aria-sort, the columns never move, "Ranked by … · Clear sort", the third click takes a key out', async () => {
   await open();
   must(await text('#mt th[data-k="unr"] .sar') === '▲' && !(await page.locator('#stk .snote').count()), 'the default order shows no mark, or a note');
   const l0 = await lefts('#mt thead th');
@@ -1706,7 +1706,7 @@ await step('UC1 1A sort (T9, multiple): ranked marks, aria-sort, the columns nev
   must(await text('#mt th[data-k="chg"] .sar') === '▼1' && await text('#mt th[data-k="netL"] .sar') === '▼2' && await text('#mt th[data-k="t"] .sar') === '▲3', 'the marks are not ranked');
   must(await page.getAttribute('#mt th[data-k="t"]', 'aria-sort') === 'ascending' && await page.getAttribute('#mt th[data-k="unr"]', 'aria-sort') === 'none' && !(await text('#mt th[data-k="unr"] .sar')), 'aria-sort, or an unsorted header shows a mark');
   must(await lefts('#mt thead th') === l0, 'a sort moved the columns');
-  must(/^Sorted by .+ ↓, then .+ ↓, then Ticker · name ↑ · Clear sort$/.test(await text('#stk .snote')), 'the note: ' + await text('#stk .snote'));
+  must(/^Ranked by .+ ↓ \+ .+ ↓ \+ Ticker · name ↑ · Clear sort$/.test(await text('#stk .snote')), 'the note: ' + await text('#stk .snote'));
   await page.click('#mt th[data-k="netL"]'); await settle(150); await page.click('#mt th[data-k="netL"]'); await settle(150);
   must(!(await text('#mt th[data-k="netL"] .sar')) && await text('#mt th[data-k="t"] .sar') === '▲2', 'the third click did not take the key out');
   await shot('uc1-sort');

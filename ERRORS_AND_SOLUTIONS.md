@@ -8980,6 +8980,216 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M714 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the branch, not deployed, tested by its author only; numbered M713 until the merge of `main` `6dad060f` on 2026-12-14; numbered M710 until the merge of `main` `42c6034c` on 2026-12-14)
+
+- **Symptom:** run 49346516253, job 151855752088: `tests/core/registry-check.test.mjs` "is current: build-screener-registry.mjs
+  --check finds no diff" and "is current when every clock ... jumps at random" both "Test timed out in 1500000ms" (the
+  two run the generator at once). On the run before I67 (`3142fc51`) each took 596 s; the "Generated files are current"
+  job, which runs it alone, took 1,487 s on `dfb0d589`.
+- **Verified cause:** a timed copy of the generator (`--check` on `dfb0d589`, each formula call timed, 2026-12-14): 1,886 s
+  in all, of which `alpha_smi_mtf` 826 s in 40,804 calls, about 20 ms each against 1-3 ms for most formulas, and besides
+  that the stand-in frames (`calc/mtf.ts` `probeMtf`) built on every call: all four intraday frames (20 bars a day with
+  their time strings) whatever the call read, and `frameIndex` aligning them again each time (25 ms of a 82 ms call at
+  4,000 bars). The cost probe's child took 81 s of the total.
+- **Class:** a formula that reads more than the chart's bars (another timeframe's frames, built and aligned per call)
+  multiplies the cost of every probe the generator runs for it (its outputs times its options: 27 outputs, three
+  timeframe choices of five), and the generator's time is a budget shared by every formula in CI. The next
+  multi-timeframe indicator meets the same mechanism.
+- **Solution (`6a32f17b`):** `calc/mtf.ts` builds each stand-in frame only when the formula reads it, keeps the stand-in's times per
+  dates array (the probes scale, shift and poison prices and keep the dates; a cut is a new array), and keeps
+  `frameIndex`'s alignment per its arrays (frame times, close keys, session ends, by identity and length). No value
+  changes (`terminal/tests/calc/mtf_cache.test.ts`: the frames equal a direct construction on every probe and a cut;
+  the alignment equals one computed directly, also after an array grows). One call of the probe's kind: 65 ms -> 11 ms
+  (50 calls on 4,000 bars). The SMI's window loop stays O(N·K) (`k_length` keeps the cost class O(N·n) and its cap): a
+  monotonic deque would lower the class, which needs a reviewed reason (`cost_reviews`), and the cost child is 81 s.
+- **Not enough on its own (CI run 49364724047, push `324a9415`):** the two registry checks passed in 1,456 s of their
+  1,500 (the single run of "Generated files are current" 1,487 s -> 909 s): a margin of 3 %. Second step (`4228f535`): `PROBE_SPLIT` 5, 4, 3 and 2 bars a day for 5m, 15m, 1h and 4h (was 8, 6, 4, 2). The probes'
+  chart is daily, so every intraday bar of a day is known by its close; a timeframe needs a first and a last bar (UD255 A)
+  and a count of its own (two each was tried: the 1h and 4h stand-ins were then the same bars, SMI +1 never crossed
+  SMI +2, and the generator read the cross flags as price changes). One call over mixed options 12.0 ms -> 10.0 ms; local
+  registry build 1,187 s -> 1,023 s; in CI (run 49378582367, push `8a8eaedf`) the two checks took 735 s and 706 s of 1,500; the
+  look-ahead gate, the conditions and intraday tests and the cache tests pass. The registry is rebuilt: only I67's
+  `effective_window` details move (the stand-in's bars), its classes and units stay.
+- **Open part (rule 7):** the registry check keeps about half of its 1,500 s (735 s measured), and the generator grows
+  with every indicator. A further cut needs a decision: the SMI window as a monotonic deque (O(N) per bar, measured about a third of
+  an I67 call) lowers `k_length`'s cost class, which `cost_reviews` admits only with a reviewed reason; asked in EXEC.md
+  (pending decisions, UD259).
+- **Status:** fixed on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** a probe input derived from the bars (frames, a calendar) is built when read and kept per the
+  arrays it depends on; time a new kind of formula in the generator (its calls times its cost) before the CI run does.
+
+### M713 — Alpha SMI Multitimeframe: the SMI stayed 0 on bars that lost their high, low or close (found 2026-12-14 by the Screener generator's poison probe before the registry row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only; numbered M712 until the merge of `main` `6dad060f` on 2026-12-14; numbered M709 until the merge of `main` `42c6034c` on 2026-12-14)
+
+- **Symptom:** `npm run registry` in `apps/edge-bff/screener` refused I67: the poison probe (a field of some bars set to
+  no value) found SMI values on bars without a high, low or close.
+- **Verified cause:** `smiOfBars` (`apps/edge-bff/terminal/src/lab/index.ts`) follows the Pine V4 form
+  `denominator != 0 ? ... : 0.0`; a bar without a high, low or close gave a 0 range and so an SMI of 0, a value made
+  from no data.
+- **Class:** a formula whose "no movement" branch gives a number (the Pine's `: 0.0`) where the input is missing rather
+  than flat; the generator's poison probe checks every registry formula for it.
+- **Solution (`0e58f727`):** `smiOfBars` gives no SMI on a bar whose high, low or close is not a finite number, and the SMI's EMA is
+  taken over those values; a flat bar (a real 0 range) keeps the Pine's 0.
+- **Status:** fixed on the branch before the row was committed, not deployed, tested by its author only (the generator's
+  poison probe, `alpha_smi_mtf.test.ts`).
+- **Lesson for new data:** a missing field is not a 0 range: a ported "else 0" applies to a flat bar only.
+
+### M712 — Alpha SMI Multitimeframe: the Overbought and Oversold lines were outputs whose presence followed the SMI's whole history (found 2026-12-14 by the Screener's history-class test on real prices before the row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the branch, not deployed, tested by its author only; numbered M711 until the merge of `main` `6dad060f` on 2026-12-14; numbered M708 until the merge of `main` `42c6034c` on 2026-12-14)
+
+- **Symptom:** `apps/edge-bff/screener/tests/core/reach.test.mjs` ("every output the registry classes window reads no bar
+  before its window"): "I67.ob (Alpha SMI Multitimeframe, lab) is classed window, but on KOCI cut at bar 326 its value
+  still differs 49 bar(s) before its window" (and I67.os). Before that the look-ahead gate's coverage check had found the
+  two outputs never changing after its first cut (`apps/backtest-worker/tests/lookahead.test.ts`).
+- **Verified cause:** I67 put the OB and OS parameters on every bar where an SMI had a value. KOCI is flat at 50 from
+  before bar 326 to bar 374; the SMI's numerator EMA (the Pine V4 conditional form) is seeded only on bars that move, so
+  on the history cut at 326 the first SMI after the flat run (bar 374) has no value while the full history has one. The
+  generator's synthetic shapes hold no long flat run, so it classed the lines window.
+- **Class:** a parameter's level emitted as a data series (the Pine's `hline(input)`): its value says nothing a value
+  condition does not, it has no change for the look-ahead gate to cut at, and where it is drawn inherits another
+  output's history. I63's OB, OS and middle lines are emitted the same way; they pass both checks on these fixtures
+  (classed window from bar 97, present wherever WT1 is), and stay as they are.
+- **Solution (`0e58f727`):** the lines are guide levels of the Terminal, not outputs: the registry field `guideParams`
+  (`["ob_level", "os_level"]`) draws a guide at each named parameter's value beside the row's own guides, and a fill may
+  name `level` (a parameter) instead of `b` (`apps/edge-bff/terminal/src/app/indicators.ts`, `INDICATOR_BETA_TO_LIVE.md`
+  Part A). I67 has 27 outputs; the Screener and the Backtest compare an SMI with a value. The look-ahead gate's stand-in
+  intraday frames now start at day 200 (the intraday history is shorter than the daily one), so an intraday series'
+  start is cut too.
+- **Status:** fixed on the branch before the row was committed, not deployed, tested by its author only (the
+  history-class test, the look-ahead gate, the browser check).
+- **Lesson for new data:** a ported `hline(input)` is a guide of its parameter (`guideParams`), never an output.
+
+### M711 — CI red on the session branch `8f716711` (screener-worker job): a line pointer of SCREENER_ONBOARDING.md after UD254 A added lines to the Screener generator (found 2026-12-14; fixed in `810eb22e`, on the branch, not deployed, tested by its author only; numbered M709 until the merge of `main` `80f1289a` on 2026-12-14; numbered M710 until the merge of `main` `6dad060f` on 2026-12-14; numbered M707 until the merge of `main` `42c6034c` on 2026-12-14)
+
+- **Symptom:** run 49282705268, job 151629363484 (`apps/screener-worker/tests/onboarding_pointers.test.ts`):
+  "SCREENER_ONBOARDING.md:180 `build-screener-registry.mjs:1267`: `basisReads` is not on the first cited line (it is
+  on line ... 1279)".
+- **Verified cause:** UD254 A (`22d6290e`) added 12 lines above `basisReads` in `build-screener-registry.mjs` (the
+  `PROBE.level_shift` comment and `levelShift`); the guide cites that function by line. The suites run before the push
+  were the Screener page's, the backtest-worker's and the record tests, not the screener-worker's, which holds the
+  pointer test.
+- **Class:** any edit of a file the Screener guide cites by line (`apps/screener-worker/tests/onboarding_pointers.test.ts`
+  checks all of them); the fourth recurrence of the M674 lesson (a check that runs before a push is UD227).
+- **Solution (`810eb22e`):** the pointer now names line 1279; the pointer test passes (2 of 2).
+- **Recurred the same day (CI run 49289604041, job 151653267194, push `4e810c0c`):** EXEC-ALPHA-SMI-MTF F2 added lines to
+  `backtest/src/core/engine.ts` and `conditions.ts`, and three pointers moved (`engine.ts:270` ADJUSTED_HISTORY_BOUNDARY,
+  `conditions.ts:274-278` FLOW, `conditions.ts:394` WINDOW_BARS); again only the backtest-worker suite had been run.
+  Fixed in `77301e41` (276, 291-295, 411); the whole screener-worker suite run (177 of 179: the two heap-limit
+  tests that fail in this container, as on main). Lesson kept for this session: after any edit of a file the guide
+  cites (the Backtest core, the Screener core and generator), the screener-worker suite runs before the push.
+- **Caught before the push on 2026-12-14 (EXEC-ALPHA-SMI-MTF F3):** F3's lines in `apps/screener-worker/src/run.ts`,
+  `snapshot.ts`, `apps/edge-bff/screener/src/core/validate.ts` and the generator moved 21 pointers; the screener-worker
+  suite run before the push named them, and each was moved to its symbol's new line in `0e58f727` (the lesson held:
+  no red CI run).
+- **Status:** fixed on the branch, not deployed, tested by its author only.
+
+### M710 — Alpha Stochastic: a flat price read as WT1 about -68 ("Currently Oversold") from rounding (found 2026-12-14 before the first commit; fixed in `79210947`, on the branch, not deployed, tested by its author only; numbered M677 until the merge of `main` `f31f9da9`, M701 until the merge of `main` `01c011ad` and M703 until the merge of `main` `80f1289a`, all on 2026-12-14; numbered M709 until the merge of `main` `6dad060f` on 2026-12-14; numbered M706 until the merge of `main` `42c6034c` on 2026-12-14)
+
+- **Symptom:** the flat-price test of the new formula (`terminal/tests/calc/alpha_stochastic.test.ts`): 300 sessions at
+  1500 gave WT1 -68.09 from bar 97, `in_os` 1, colour red, instead of no value.
+- **Verified cause:** the EMA helper updates as a x x + (1 - a) x prev (Pine's own form); for a constant 1500 that is
+  not exactly 1500 (rounding, about 2e-13), so close - EMA and the EMA of its size were both rounding noise and WT1 their
+  ratio. TradingView's arithmetic is the same form, so the user's Pine on TradingView shows the same noise on such a
+  stock.
+- **Class:** a ratio of two quantities that are both 0 in exact arithmetic (x - EMA(x) over an EMA of its size, a
+  z-score of a constant). A scan of every registry formula on a flat series (2026-12-14) found no other output that
+  reads rounding noise.
+- **Solution (`79210947`):** the three EMAs of Alpha Stochastic update as prev + a x (x - prev) (`emaExact`,
+  `apps/edge-bff/terminal/src/lab/index.ts`): the same number up to rounding, exact on a flat series, so d = 0 and WT1
+  has no value there (the user's accepted assumption "nilai kosong bila d = 0"). The TradingView comparison on ANTM is
+  unchanged (WT1 within 2.4e-7, every flag and colour exact).
+- **Status:** fixed on the branch, not deployed, tested by its author only (the flat-price test, the TradingView
+  fixture).
+- **Lesson for new data:** a ported formula is also run on a flat series and on a series flat from its start; an EMA
+  of a constant must stay that constant before a difference from it is divided.
+### M709 — Screener: a percent level (I65's band, SMA x (1 +- %)) is not a "price level" for the close-vs-level forms (found 2026-12-14; I65 used 0/1 flags in `79210947`; the rule loosened by UD254 A in `22d6290e`, on the branch, not deployed, tested by its author only; numbered M678 and UD237 until the merge of `main` `f31f9da9`, M702 and UD248 until the merge of `main` `80f1289a`, both on 2026-12-14; numbered M704 until the merge of `main` `6dad060f` on 2026-12-14; numbered M705 until the merge of `main` `42c6034c` on 2026-12-14)
+
+- **Symptom:** `npm run registry` in `apps/edge-bff/screener` stopped on the new overlay: "overlay I65.upper: state_level
+  needs a level comparable with a bar field (the scaling probe finds price_change)".
+- **Verified cause:** `build-screener-registry.mjs` `unitProbe` (lines 647-664) takes an output as a price level
+  comparable with the close only when it scales with the prices (x k) and moves with a shift of the prices (+ s) by
+  exactly s. A band SMA x (1 + w) moves by (1 + w) x s, so it is classed `price_change`, and every form that compares
+  the close with it (`state_level`, `event_level`, `value_pct_distance`, the compare lag) is refused.
+- **Class:** every output that is a price level times a constant: percent envelopes and bands, a stop at SMA x 0.95, a
+  target at a high x 1.1; for planned cross-asset and macro data the same rule decides whether a level is comparable
+  with its series.
+- **Solution so far (`79210947`, in the lab commit of EXEC-ALPHA-STOCHASTIC):** I65 keeps its bands as lines and
+  gives the Pine's alerts as 0/1 outputs computed with its own parameters (`above_upper`, `below_lower`, `outside`,
+  leaving and back inside), the pattern of Alpha Volatile (I54). The generator is unchanged.
+- **Solution of the class (`22d6290e`, the user 2026-12-14: "longgarkan", UD254 A, asked as UD237):** `unitProbe`
+  also takes as a price level comparable with the close an output that scales with the prices and moves with a shift by
+  one constant factor inside `PROBE.level_shift` (0.5 to 2), the factor the median of (shifted - base) / shift and every
+  compared bar agreeing with it (`levelShift`). A dry run of the new rule over every registry indicator before the build
+  reclassified two outputs only, I65 `upper` (factor 1.01) and `lower` (0.99); none of I01-I64 or I66 changed. I65's
+  bands now take the close-vs-level forms (above / below, crossing, % distance) beside its 0/1 flags, and the Backtest
+  offers them as stop lines (LEVEL_LINES). Tests: `screener/tests/core/registry.test.ts` (the bands are levels;
+  `levelShift` on a band, a stop, a price change, a factor out of range and a factor that is not constant),
+  `engine.test.ts` LEVEL_LINES.
+- **Status:** fixed on the branch, not deployed, tested by its author only.
+
+### M708 — The Terminal look check stops at the Indicators window on the lab build (found 2026-12-14 while checking UD251; open, not caused by `f042f750`)
+
+- **Symptom:** `look_check11.mjs` with `TERMINAL_BUILD` set to `static/terminal-app-lab` times out at its first step,
+  waiting for `#indMenu`; on the public build it passes.
+- **Root cause (SUSPECTED, not verified):** on the lab build a click on Indicators opens no `#indMenu` on serve.mjs's
+  stand-in (a probe: the button is there and takes the click, no element `#indMenu` after it). VERIFIED that it is older
+  than `f042f750`: the lab build of `9bb54164` (before the change) does the same in the same probe.
+- **Class:** a look check written for the public build that the lab build no longer meets, so the lab's Terminal look is
+  measured only by `multichart_check.mjs`.
+- **Solution:** none yet. To find: what the lab build opens for Indicators (the multi-chart's window of the selected chart,
+  or a lab menu), then make the check follow it.
+- **Status:** open; the next change of the Terminal's look on the lab reads it (EXEC-TERMINAL-MULTICHART, register).
+- **Lesson for new data:** none.
+
+### M707 — Tables: a second sort column did not move the table (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user: "Misalkan saya ada sort satu kolom. Kemudian saya sort lagi another kolom. Tidak bergerak
+  tabelnya", on every page with sortable headers.
+- **Root cause (VERIFIED in the code):** the shared rule (`shared/table-sort.ts`, T9 "multiple") appended the second column
+  as a tie-break: rows were compared by the first key and the second was read only when the first was exactly equal.
+  Columns of rupiah amounts and percentages almost never tie, so the second key never decided anything; only its mark
+  ("▼2") and the note changed. The same in the pages with their own comparison (Leaderboard, Sector, Radar, Screener,
+  Corporate Actions).
+- **Class:** a multi-key order whose later keys act only on ties, used on columns of continuous figures.
+- **Solution (UD250 "Coba opsi A dulu"):** with two keys or more the rows go by the sum of their ranks in each key's column
+  (`orderRows`, `cmpValue`, `sortRows`); every sortable table of the nine pages uses it; the note says "Ranked by A ↓ + B ↓".
+  One key: as before.
+- **Checks:** `terminal/tests/data/table_sort.test.ts` (the user's case: a first column without ties, the second moves the
+  rows; equal values share a rank; a missing value ranks last); the pages' unit tests; browser steps: Terminal broker
+  window (`look_check11.mjs`: the rows move when Broker is added), Corporate Actions C1-C4 (the rows move), Leaderboard
+  S1/U4/W3, Broker P&L T1/U2/LU4/IV2/UC1, Sector RB-2. The Radar's browser steps could not run here (their saved data is
+  outside Git); Screener, Watchlist and Backtest have no browser sort step.
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M707`.
+- **Lesson for new data:** none.
+
+### M706 — Multi-chart Terminal: the "Main" badge's white letters glowed (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with a screenshot: "warna teks putihnya terang malah aneh. Harusnya just white right?"
+- **Root cause (VERIFIED in the code):** the legend line has a white halo so its words read over the candles
+  (`terminal.css` `.flow-tip` `text-shadow`); the badge (`coordinator.ts` `labels`) inherited it, white around white
+  letters on black.
+- **Class:** an inverted mark (light text on a dark box) inside text that carries a halo for the light background.
+- **Solution:** the badge sets `text-shadow:none` (the legend's switch already did).
+- **Checks:** `multichart_check.mjs` (the badge's text shadow is none).
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M706`.
+- **Lesson for new data:** none.
+
+### M705 — Multi-chart Terminal: four Session lines switches, two of them on the toolbar (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, with chart 1 on 4H and chart 2 on 15M: "Session line toggle bar ada 4 sekarang", two on the
+  toolbar (one off, one on) and one in each legend line; and the switch of the 4H chart "doesn't seem to work".
+- **Root cause (VERIFIED in the code):** (1) with chart 2 selected the grid hid chart 1's toolbar switch with the `hidden`
+  attribute, but `.pill-toggle{display:inline-flex}` (`terminal.css`) beats `hidden`, so both showed (M702's fix,
+  `7f41db98`). (2) On 4H a trading day is about two candles, and session lines closer than 24 px are not drawn
+  (`chart.ts` `SESSION_GAP_PX`) so they do not hide the candles: unzoomed, the switch changed nothing visible.
+- **Class:** an element hidden by an attribute its own class overrides; a control shown where its effect cannot be seen.
+- **Solution (UD251, the user's decisions "benar" and "Opsi A — saklar tidak ditampilkan di 4H"):** no switch on the
+  toolbar at all; each chart on 5M, 15M or 1H has its own in its legend line right after the date, with one chart or
+  several; none on 4H, D, W, M.
+- **Checks:** `multichart_check.mjs` (none on the toolbar; chart 1 and 2 after the date; chart 2's switches chart 2 only;
+  it stays within 0.5 px while the figures change; none on 4H; one chart: in its legend), `look_check11.mjs` (15M: after
+  the date, knob centred, none on D, none on the toolbar), `tests/data/legend_session_switch.test.ts`.
+- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M705`.
+- **Lesson for new data:** none.
+
 ### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, not deployed, tested by its author only)
 
 - **Symptom:** the scatters of EXEC-SMOOTH-SCATTER (Sector Analysis cards and windows, Leaderboard f4/p5/b3, Broker P&L
@@ -9026,7 +9236,7 @@ in its staleness check.
 - **Status:** fixed on the session branch (`6d084d4f`, `42363508`), not deployed; tested by its author only; RECHECK row `M704`.
 - **Lesson for new data:** none (a rule of the pages: PAGE_PERFORMANCE.md rule 3 covers a glide or a drag as a view change).
 
-### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)
 
 - **Symptom:** the user: "meload setiap chart sedikit lebih lambat dibanding sebelumnya ... Kadangkala bagian terminal yang
   sebelah kiri terload terlebih dahulu dibanding bagian sebelah kanan". Measured on the beta (read-only, the owner, ABMM,
@@ -9048,10 +9258,10 @@ in its staleness check.
 - **Checks:** `multichart_check.mjs` (the frame starts 90 ms after the page, before chart 1 is drawn at 192 ms, and reads
   no session), `tests/data/worker_price_first.test.ts`, `tests/data/edge_session_adopt.test.ts`. The beta's timings after
   the deploy are measured again.
-- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M703`.
+- **Status:** fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`, edge-bff `5706a151`); measured there: chart 2 drawn 1.07-1.38 s after a reload (before 1.31-1.83 s), 3.89 s on a first visit (before 4.27 s); it still lags chart 1 by 0.4-0.65 s, the two pages sharing one browser thread and the frame's four reference lists answering slower beside chart 1's (not shared, item B covered the session only); tested by its author only; RECHECK row `errors/M703`.
 - **Lesson for new data:** none.
 
-### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98` on the session branch, not deployed; tested by its author only)
+### M702 — Multi-chart Terminal: no Session lines switch for chart 2-4 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)
 
 - **Symptom:** the user, with chart 1 on D and chart 2 on 15M: "Bagaimana sih bisa menghilangkan session break? Di panel
   chart sebelah kanan." The toolbar showed no Session lines switch.
@@ -9064,7 +9274,7 @@ in its staleness check.
   own; with one chart, the toolbar only, as before.
 - **Checks:** `multichart_check.mjs` (chart 2 selected: the toolbar switch switches chart 2, its legend switch follows; chart
   1 selected: its own; one chart: the toolbar only).
-- **Status:** fixed in `7f41db98` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M702`.
+- **Status:** fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only; RECHECK row `errors/M702`.
 - **Lesson for new data:** none.
 
 ### M701 — CI edge-bff red on `main` (the first complete run since UD245): the Backtest page imports the table module before the storage module (found 2026-12-14; fixed in `f7810405`, on the beta since 2026-12-14 (`01c011ad`); tested by its author only)
@@ -11421,7 +11631,7 @@ in its staleness check.
 - **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
   is drawn again when the theme changes.
 
-### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591` on the session branch, not deployed; tested by its author only)
+### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; root cause found 2026-12-14 (UD208 "Selidiki"), fixed in `88a76591`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)
 
 - **Symptom:** CI on `main` at `a1cc0a69`, job edge-bff: `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
   failed with `Locator.wait_for: Timeout 10000ms exceeded` after two automatic reruns (1 failed, 1,342 passed); the same
@@ -11429,7 +11639,7 @@ in its staleness check.
 - **Root cause (suspected, not verified):** a timing-dependent browser test. The commit range `d12e35db..a1cc0a69` changed
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
-- **Status:** fixed in `88a76591` on the session branch, not deployed (2026-12-14); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
+- **Status:** fixed in `88a76591`, on the beta since 2026-12-14 (`80f1289a`, edge-bff `5706a151`); tested by its author only; RECHECK row `errors/M611`. Was: OPEN (flaky), owner the next session touching the Terminal visitor tests.
 - **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
   tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
   timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's

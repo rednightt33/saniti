@@ -109,7 +109,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const b = $('#sortDir'), asc = first.dir === 1;
     b.setAttribute('aria-label', `${W.bar.reverse} (${asc ? 'ascending' : 'descending'})`); b.title = `${W.bar.reverse}: now ${asc ? 'ascending' : 'descending'}`;
     b.innerHTML = `<span aria-hidden="true">${asc ? '▲' : '▼'}</span>`;
-    // T9 as the Leaderboard's tables: "Sorted by Value ↓, then Ex ↓ · Clear sort" with two keys or more, "Clear sort" alone
+    // T9 as the Leaderboard's tables: "Ranked by Value ↓ + Ex ↓ · Clear sort" with two keys or more, "Clear sort" alone
     // with one (its header mark names it); nothing under the default order
     const n = $('#snote');
     n.hidden = M.isDefaultSort(S.sort);

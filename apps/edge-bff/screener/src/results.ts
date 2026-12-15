@@ -13,7 +13,7 @@ import { compact, esc, fmtValue, nf, sectorTag, slug } from './format.ts';
 import { cls, pct, price } from '../../shared/fmt.ts';
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, DEFAULT_SORT, entryOf, evalDate, freshUniverse, S, ui, type Row, type SortKey, type TableSort } from './state.ts';
-import { sortClick, sortMark, sortNote } from '../../shared/table-sort.ts';
+import { orderRows, sortClick, sortMark, sortNote } from '../../shared/table-sort.ts';
 import { condText, isCustom, optOf, paramSummary, shortName, shortParts, shortPv, type Card } from './forms.ts';
 import { onBuilderClick } from './builder.ts';
 import { cellTitle, chg1dBreakText, extraCellView, extraColumnTitle, flowDateShown, rowRemarkLabel, rowRemarkTitle, sideOf, staleValueText, T } from './texts.ts';
@@ -67,20 +67,17 @@ function rowVal(r: Row, key: string): number | string | null {
     the shared rule's; only how a row's value is read (and a missing one placed) is the table's own. */
 export function sortRows(list: Row[], sort: TableSort): Row[] {
   const keys = sort.length ? sort : DEFAULT_SORT;
-  return [...list].sort((a, b) => {
+  // two keys or more add their ranks (orderRows, UD250); matches stay above near rows in every key's ranks, so in the sum
+  return orderRows(list, keys, (a, b, { k, dir }) => {
     if ((a.status === 'match') !== (b.status === 'match')) return a.status === 'match' ? -1 : 1;
-    for (const { k, dir } of keys) {
-      const x = rowVal(a, k), y = rowVal(b, k);
-      if (x === y) continue;
-      if (x == null) return 1; if (y == null) return -1;
-      const c = (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * dir;
-      if (c) return c;
-    }
-    const cv = (b.market_cap ?? -Infinity) - (a.market_cap ?? -Infinity), av = (b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity);
-    return cv || av || a.ticker.localeCompare(b.ticker);   // both missing: NaN, falsy, the next key decides
-  });
+    const x = rowVal(a, k), y = rowVal(b, k);
+    if (x === y) return 0;
+    if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * dir;
+  // EXEC-MCAP M5-4: ties by market cap, then ADV20, then ticker (both missing: NaN, falsy, the next key decides)
+  }, (a, b) => ((b.market_cap ?? -Infinity) - (a.market_cap ?? -Infinity)) || ((b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity)) || a.ticker.localeCompare(b.ticker));
 }
-/** a column's name in the "Sorted by" line */
+/** a column's name in the "Ranked by" line */
 function sortLabel(k: string): string {
   const fixed: Record<string, string> = { match:'Met', sym:'Symbol', last:'Last', d1:'1D', adv:'Avg value', cap:'Mkt cap' };
   if (fixed[k]) return fixed[k];
@@ -88,7 +85,7 @@ function sortLabel(k: string): string {
   const c = screenedCards().find(x => x.id === k.slice(2));
   return c ? shortParts(entryOf(c), c).base : 'Column';
 }
-/** T9 as the Leaderboard's tables: "Sorted by Last ↓, then 1D ↓ · Clear sort" with two keys or more, "Clear sort" alone
+/** T9 as the Leaderboard's tables: "Ranked by Last ↓ + 1D ↓ · Clear sort" with two keys or more, "Clear sort" alone
     with one (its header mark names it) */
 function sortLine(): string {
   if (!S.sort.length) return '';
