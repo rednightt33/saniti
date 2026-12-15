@@ -23425,6 +23425,13 @@ selesai"; database hanya dibaca ("You are feel free to read the database, not wr
 (3) deploy terminal-api; (4) deploy terminal-publisher; (5) bangun penuh pertama sebagai job yang dideklarasikan, lalu cache
 Postgres dibuang (boleh 3 saham dulu); (6) deploy beta (edge-bff); (7) uji besar (UD275, sekitar 47 juta baris).
 
+**Urutan deploy yang wajib (dibaca dari kode 2026-12-15 saat penggabungan):** build lab Terminal selalu mengirim
+`"algo": true` ke `/bundle` (`data/live.ts:408`, `labHooks.algo` dipasang oleh `app/algo/index.ts`), sedangkan terminal-api
+yang berjalan menolak kolom yang tidak dikenalnya (`extra='forbid'`, `BundleRequest`). Jadi push `main` yang membawa
+`73003cef8` sebelum terminal-api di-upload membuat Terminal lab di beta (admin) gagal memuat saham. terminal-api di-upload
+lebih dulu (perubahannya hanya tambahan; build publik dan situs live tidak mengirim kolom itu), baru push `main`. Kelas
+KS-27 (dua layanan dinilai dari satu sisi).
+
 **Pertanyaan terbuka (register UD300-UD305).** Butir lain yang ditemukan S7 untuk lingkup lain: R23 (probe) dan R28
 (`shared/table-fit.ts`).
 
