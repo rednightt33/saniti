@@ -22977,6 +22977,7 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 | Id | Pertanyaan | Menahan | Dibutuhkan |
 |---|---|---|---|
 | SY2b | Chart paling banyak per paket: dibaca 4 untuk Free dan Paid (layar beta "Up to 4 charts"); user belum menyebut angkanya | nilai `terminal.charts_max` | sebelum migrasi paket langkah 3 |
+| SY5 | Alat gambar Terminal (garis tren, Fib, teks, dan lainnya) untuk tidak login dan Free. Diukur di browser 2026-12-15 (`apps/edge-bff/tests/test_measure_terminal_clicks.py`): tombolnya berjalan tanpa kotak Sign in atau upgrade, tetapi gambarnya tidak disimpan karena paket tidak memegang `terminal.drawings` (`terminal/src/data/drawingsApi.ts`). Tabel user: "klik lain membuka halaman login" | apakah tombol alat gambar membuka kotak (A) atau tetap bisa dipakai tanpa disimpan (B, keadaan sekarang) | sebelum promosi `live` langkah 7; tanpa jawaban, keadaan sekarang (B) yang ikut |
 
 Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
 aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap
