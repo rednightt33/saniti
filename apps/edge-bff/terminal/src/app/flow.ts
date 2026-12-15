@@ -542,7 +542,7 @@ export function initFlow(ctx: Ctx) {
       (btn.querySelector('.fl-v') as HTMLElement).textContent = on ? typedSummary(byType, null, 2) : 'Off';
       btn.title = on ? byType.map(entryLabel).join(', ') : 'Brokers by investor type';
     };
-    const fill = () => { host.innerHTML = ''; host.appendChild(typedPicker({ value:byType, brokers:allBrokers, nameOf:c => brokerInfo[c]?.name || '', label:'By type',
+    const fill = () => { host.innerHTML = ''; host.appendChild(typedPicker({ value:byType, brokers:allBrokers, nameOf:c => brokerInfo[c]?.name || '', classOf:c => brokerInfo[c]?.cls, label:'By type',
       onChange:l => { byType = l; paintBy(); onFilter(); requestAnimationFrame(() => (api as any).place()) } })) };
     btn.onclick = e => { e.stopPropagation(); if(!pop.hidden) { api.close(); return } closeAll(); fill(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); openPops.add(api); (api as any).place(); (pop.querySelector('.btp-add') as HTMLElement | null)?.focus({ preventScroll:true }) };
     pop.addEventListener('click', e => { e.stopPropagation(); const a = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null; if(!a) return;

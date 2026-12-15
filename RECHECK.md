@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 61 item
+## Fitur baru menunggu cek pertama: 64 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -86,8 +86,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
 | Dokumentasi KNOWN SLOP (R2) | `feature/known-slop-r2` | docs/known-slop: classes, checklist, probe, guard test, AGENTS.md mandate | `743402dc` | bukan kode |
+| Pencarian indikator (Terminal, Screener, Backtest; R18) | `feature/r18-indicator-search` | one indicator search: abbreviations, initials, word starts, one typing slip | `05f4c9f98`, `8603bd064` | branch |
+| Tab baru: logo emiten di Recently opened (R8) | `feature/r8-recent-logos` | issuer logos on the new tab's Recently opened chips | `e968e9b4d` | branch |
+| Menu tambah broker: satu tampilan baris (R9) | `feature/r9-broker-rows` | one look for broker rows in every add-broker menu (option 1) | `8603bd064`, `8c641dc57` | branch |
 
-## Menunggu uji ulang: 672 item
+## Menunggu uji ulang: 673 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -237,6 +240,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 47 | 0 | 0 | 0 |
 | Terminal: tes keadaan halaman (page life) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Jendela Brokers bersama: cincin fokus di kolom cari | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1630,11 +1634,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M769` | the page-life test did not decide --mc-w, the grid's new <html> state | `83496c21` | branch | M769 | 0 |
 
+### Jendela Brokers bersama: cincin fokus di kolom cari (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M770` | the shared Brokers window's search field showed the grey keyboard focus ring | `8603bd064` | branch | M770 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 672 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 673 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1642,9 +1652,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 61 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1107** |
+| **Total** | | **1111** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -1773,23 +1773,25 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 .bpk{display:inline-flex;min-width:0;max-width:100%}
 .bpk-btn{min-width:min(140px,100%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
 .bpk-btn.ph{color:var(--text-3)}
-.bpk-pop{position:fixed;z-index:120;width:300px;max-width:calc(100vw - 16px);max-height:min(420px,calc(100vh - 16px));display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);font-size:13px}
+.bpk-pop{position:fixed;z-index:120;width:340px;max-width:calc(100vw - 16px);max-height:min(420px,calc(100vh - 16px));display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);font-size:13px}
 .bpk-q{height:32px;flex:none}   /* A10-03: the search keeps its height in the list's column */
 .bpk-q input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--text);outline:none}
 .bpk-a{display:flex;align-items:center;gap:12px;font-size:12px}
 .bpk-n{margin-left:auto;color:var(--text-3)}
 .bpk-l{flex:1;min-height:60px;overflow:auto;margin:0 -10px;padding:0 4px}
-.bpk-o{display:grid;grid-template-columns:auto 34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer}
+/* EXEC-TERMINAL-REFINE R9 (option 1, the user 2026-12-15): a broker row is the shared one (shared/broker-row.css .brow:
+   class dot, code, grey name cut with "…"), two columns (.brow-grid) where it has no control of its own; the popover as
+   wide as the Terminal's broker filter (340 px) */
+.bpk-o{border-radius:6px;cursor:pointer}
 .bpk-o:hover{background:var(--hover)}
-.bpk-o b{font-weight:600}
-.bpk-o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}
-.bpk-o i{font-style:normal;font-size:11px;color:var(--text-3)}
 /* EXEC-FL-UPDATE F5 (UD267 = A): a typed list's rows hold the tick and, once chosen, the F / D / Both choice; the groups
-   first; a line says what a group or a broker replaced */
-div.bpk-o{display:flex;align-items:center;gap:8px}
-div.bpk-o > label{display:grid;grid-template-columns:auto 34px minmax(0,1fr) auto;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer}
-div.bpk-o.bpk-g > label{grid-template-columns:auto auto minmax(0,1fr)}
-div.bpk-o.bpk-g span{font-style:italic}
+   first; a line says what a group or a broker replaced. One column (the choice needs the row's width) */
+div.bpk-o{display:flex;align-items:center;gap:8px;padding:5px 6px}
+div.bpk-o > label{flex:1;min-width:0;cursor:pointer}
+div.bpk-o > label.brow{padding:0}
+div.bpk-o.bpk-g > label{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px}
+div.bpk-o.bpk-g b{font-weight:600}
+div.bpk-o.bpk-g span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2);font-style:italic}
 .bpk-h{font-size:10.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;padding:8px 6px 2px}
 .seg.bpk-t{flex:none;flex-wrap:nowrap}   /* A10-09: the page's .seg.sm; the touch area is the design system's (.seg buttons) */
 /* A5-04: every row as high as a chosen one, so ticking a broker does not move the list */

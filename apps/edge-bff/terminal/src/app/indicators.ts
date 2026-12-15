@@ -42,7 +42,7 @@ const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden]
 export function initIndicators(ctx: Ctx) {
   const { L, chart, ohlc, volume, N, closes, BOARDS, INVESTORS, allBrokers, makeFilter, IND_REG, Ind, volCtl, Hist, displayHooks, tipHooks } = ctx;
   /* EXEC-FL-UPDATE: the brokers' names for box A (they arrive with the broker data; codes alone before) */
-  let brokerNames: Record<string, { name: string }> = {};
+  let brokerNames: Record<string, { name: string; cls?: string | null }> = {};
   ctx.M.brokerInfo?.then((v: any) => { brokerNames = v || {} }, () => {});
   const NF = numberFormat('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
   const PALETTE = ['#171717', '#f5a623', '#7928ca', '#12a594', '#d6409f', '#0070f3', '#f23645', '#8f8f8f', '#089981'];
@@ -1767,7 +1767,7 @@ export function initIndicators(ctx: Ctx) {
     function typedHost(f, store_, recomputes) {
       const inv = () => store_[f.invKey], drawn = f.grow ? f.resolve(store_[f.key], store_) : store_[f.key];
       const legacy = new Set<string>(Array.isArray(drawn) ? drawn.filter((x: string) => !isTyped([x])) : []);
-      return typedPicker({ value:drawn, investors:inv(), brokers:allBrokers, nameOf:c => brokerNames[c]?.name || '', max:f.max, label:f.label,
+      return typedPicker({ value:drawn, investors:inv(), brokers:allBrokers, nameOf:c => brokerNames[c]?.name || '', classOf:c => brokerNames[c]?.cls, max:f.max, label:f.label,
         onChange:list => {
           if(f.grow) {
             const t = typeOfInvestors(inv()), back = list.map(x => { const e = parseEntry(x); return e?.code !== undefined && legacy.has(e.code) && e.type === t ? e.code : x });

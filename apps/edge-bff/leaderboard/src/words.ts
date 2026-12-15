@@ -272,7 +272,7 @@ export const W = {
   pick: {
     brokersTitle: 'Brokers', search: 'Search code or name', selectAll: 'Select all', added: (n: number) => `Added brokers · ${n}`, clear: 'Clear',
     cancel: 'Cancel', apply: (n: number) => (n ? `Apply · ${n}` : 'Apply · all'), count: (n: number) => `${n} brokers`,
-    domicile: 'Code colour = the broker\'s domicile (foreign or domestic house)', none: 'No broker matches.', max: (n: number) => `At most ${n} brokers`,
+    none: 'No broker matches.', max: (n: number) => `At most ${n} brokers`,
     uniTitle: 'Universe', sector: 'Sector', industry: 'Industry', index: 'Index', rule: 'Picks in one group: any of them. Picks in two groups: both.',
     match: (n: number, of: number) => `${n} of ${of} stocks match`, zero: 'No stock matches these picks: remove one to apply',
     noIndustry: 'Industries are not in the published files yet.', noIndex: 'Index member lists are not in the published files yet.',

@@ -14,9 +14,12 @@ import { draggable, fitInView, shiftOf } from './draggable';
 import { FLOW_REG, SINGLE_SECURITY } from './flowIndicators';
 import { ALL_INPUTS, fits, inputsOf, needsOf, type Input } from '../data/inputs';
 import { askLocked, lockMark } from './locked';
+import { rankSearch, searchCache } from '../../../shared/indicator-search';
 
 /** collections: the extra groups that also list the item (the registries' `collections`, e.g. ["Alpha"]; EXEC-ALPHA-GROUP) */
-export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string; collections?: string[] }
+/** key, outs: the registry's key and the names of a technical indicator's lines ("adx"; "ADX", "+DI", "−DI"), searched
+    (EXEC-TERMINAL-REFINE R18) */
+export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string; collections?: string[]; key?: string; outs?: string[] }
 /** a registry entry's collections (indRegistry.json and flowRegistry.json `collections`: the groups that list it besides
     its own category or family; EXEC-ALPHA-GROUP, the user 2026-12-06: "kita buat satu grouping indikator, isinya adalah
     indikator alpha", answered "Muncul di keduanya") */
@@ -43,7 +46,8 @@ export const MENU_HIDDEN: ReadonlySet<string> = new Set(['I37', 'I41', 'FL07', '
 export function menuItems(indReg: any[], flowReg: { families: string[]; indicators: any[] }, have: ReadonlySet<Input> = ALL_INPUTS): MenuItem[] {
   const group = (cat: string) => cat === 'PriceVolume' ? 'Price & Volume' : cat.replace(/([a-z])([A-Z])/g, '$1 & $2');
   const out: MenuItem[] = indReg.filter(r => !MENU_HIDDEN.has(r.id) && fits(needsOf({ reg:r }), have)).map(r => ({ id:r.id, name:r.name, group:group(r.cat), kind:'Technical', place:r.zone === 'overlay' ? 'Overlay' : 'Panel',
-    unit:r.unit || '', tip:r.tip || '', short:r.short || '', ...(r.release ? { release:r.release } : {}), ...collectionsOf(r) }));
+    unit:r.unit || '', tip:r.tip || '', short:r.short || '', ...(r.release ? { release:r.release } : {}), ...collectionsOf(r),
+    key:r.key || '', outs:(r.outs || []).map((o: any) => o.label).filter(Boolean) }));
   const vol = out.findIndex(i => i.group === 'Volume');
   if (have.has('V')) out.splice(vol < 0 ? out.length : vol, 0, { id:'VOL', name:'Volume', group:'Volume', kind:'Base', place:'Panel', unit:'shares',
     tip:'Batang volume transaksi harian di bagian bawah chart harga.' });
@@ -87,14 +91,14 @@ export function unitText(u: string): string {
   if (u === 'index_cumulative') return 'cumulative';
   return u.replace('|', ' / ').replace(/_/g, ' ');
 }
+/* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15: "ADX" found nothing): the search shared with the Screener and the Backtest
+   (shared/indicator-search.ts): the name, short name, code, key and lines first (exact, initials, the start of a word),
+   then the group, then a word one typing slip away; words are matched from their start ("rsi" does not find
+   "Persistence", QA round 3 agent 5 L7), and an exact short name or code comes first (QA M9) */
+export const menuSearch = searchCache((i: MenuItem) => ({ name:i.name, short:i.short, id:i.id, key:i.key, outputs:i.outs,
+  groups:[i.group, i.kind, ...(i.collections || [])] }));
 function visibleAll(items: MenuItem[], group: string, query: string, favs: Set<string>): MenuItem[] {
-  const q = query.trim().toLowerCase();
-  // QA M9 (2026-11-06): the short name too ("RSI", "SMA", "ATR"), as the search box's own example reads; an exact short
-  // name or code comes first
-  /* QA round 3 (agent 5 L7): the words are matched from their start ("rsi" no longer finds "Persistence") */
-  const at = new RegExp('(^|[^a-z0-9])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  if (q) return items.filter(i => at.test(`${i.name} ${i.id} ${i.short || ''} ${i.group} ${i.kind}`.toLowerCase()))
-    .sort((a, b) => Number((b.short || '').toLowerCase() === q || b.id.toLowerCase() === q) - Number((a.short || '').toLowerCase() === q || a.id.toLowerCase() === q));
+  if (query.trim()) return rankSearch(items, query, menuSearch);
   if (group === 'fav') return items.filter(i => favs.has(i.id));
   if (group === 'all') return items;
   const [k, g] = [group.slice(0, 1), group.slice(2)];

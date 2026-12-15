@@ -322,11 +322,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:1px solid 
 .fl-actions button:hover{background:var(--hover);color:var(--text)}
 .fl-count{margin-left:auto;font:10.5px var(--mono);color:var(--text-3)}
 .fl-list{max-height:216px;overflow-y:auto;overscroll-behavior:contain;margin:0 -2px}
-.fl-list.grid{display:grid;grid-template-columns:1fr 1fr}
+/* EXEC-TERMINAL-REFINE R9: box A's broker list (brokerTypePicker.ts) in the same two columns */
+.fl-list.grid,.btp-grid{display:grid;grid-template-columns:1fr 1fr}
 .fl-opt{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:5px;font-size:12px;cursor:pointer;user-select:none}
 .fl-opt:hover{background:var(--hover)}
 .fl-opt input{accent-color:#171717;margin:0;width:14px;height:14px}
-.fl-opt.mono span{font-family:var(--mono);font-weight:500}
+.fl-opt.mono span,.btp-o.btp-b .btp-c{font-family:var(--mono);font-weight:500}
 .fl-empty{padding:10px 6px;font-size:12px;color:var(--text-3)}
 .fl-reset{height:28px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-2)}
 .fl-reset:hover{background:var(--hover);color:var(--text)}
@@ -1892,7 +1893,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .btp-add{align-self:flex-start;border:1px dashed var(--border-2);background:var(--surface);border-radius:8px;height:30px;padding:0 10px;font:inherit;font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text);cursor:pointer}
 .btp-add:disabled{opacity:.5;cursor:not-allowed}
 /* ERRORS M760 (A5-01, A9-04): fixed over the page, placed by ui/floatPlace.ts; the filters' pop look (A10-08: radius 8) */
-.btp-pop{position:fixed;left:0;top:0;z-index:150;width:min(320px,calc(100vw - 16px));box-sizing:border-box;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 0 0 1px rgba(0,0,0,.03),0 8px 16px -4px rgba(0,0,0,.08),0 24px 40px -12px rgba(0,0,0,.1);padding:8px;max-height:360px;display:flex;flex-direction:column;gap:6px}
+.btp-pop{position:fixed;left:0;top:0;z-index:150;width:min(340px,calc(100vw - 16px));box-sizing:border-box;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 0 0 1px rgba(0,0,0,.03),0 8px 16px -4px rgba(0,0,0,.08),0 24px 40px -12px rgba(0,0,0,.1);padding:8px;max-height:360px;display:flex;flex-direction:column;gap:6px}
 /* A10-02: a field at its height (no flex shrink), the page's text colour, the Terminal's focus (the shadow, no ring) */
 .btp-q{flex:none;height:30px;box-sizing:border-box;border:1px solid var(--border);border-radius:6px;padding:0 8px;font:inherit;font-size:var(--fs-12);font-weight:var(--fw-regular);color:var(--text);background:var(--surface);outline:none}
 .btp .btp-q:focus,.btp .btp-q:focus-visible{outline:none;border-color:transparent;box-shadow:var(--sel-shadow)}
@@ -1902,6 +1903,10 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .btp-o:hover,.btp-o:focus-visible{background:var(--hover)}
 .btp-o b{font-weight:var(--fw-semibold);min-width:28px}.btp-o span{flex:1;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btp-o.grp span{text-align:right;font-size:var(--fs-xs)}
+/* EXEC-TERMINAL-REFINE R9 (the user 2026-12-15, option 1): a broker of box A's list as the broker filter's row (.fl-opt in
+   .fl-pop.fl-br: 5 px 6 px, 6 px apart, 12 px; its .fl-dot, code and .fl-nm share the filter's rules above), two columns */
+.btp-o.btp-b{height:auto;min-height:26px;gap:6px;padding:5px 6px;border-radius:5px;font-size:12px;min-width:0}
+.btp-o.btp-b .btp-c{flex:none;color:var(--text)}
 .btp-none{padding:8px 6px;color:var(--text-3);font-size:var(--fs-12)}
 .btp-msg{font-size:var(--fs-sm);color:#9a4b00;background:#fdf6ec;border-radius:6px;padding:5px 8px;font-weight:var(--fw-regular)}
 .btp-hint{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-regular)}
@@ -1918,7 +1923,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .fl-bytype-pop .fl-bt-h,.fl-bytype-pop .fl-bt-p,.fl-bytype-pop .fl-bt-foot{flex:none}
 .fl-bytype-pop .fl-bt-host{flex:1 1 auto;min-height:0;overflow:auto}
 /* A6-03: a finger's size on a touch screen, as the Terminal's other small controls (.ind-fold, .cpk) grow there */
-@media (pointer:coarse){.btp-pop{max-height:min(480px,calc(100dvh - 16px))}.btp-row{height:44px}.seg-pill.btp-seg{height:40px}.seg-pill.btp-seg button{height:36px;min-width:40px}.btp-x{width:40px;height:40px}.btp-add{height:40px}.btp-o{height:40px}.fl-bt-foot button{height:40px}}
+@media (pointer:coarse){.btp-pop{max-height:min(480px,calc(100dvh - 16px))}.btp-row{height:44px}.seg-pill.btp-seg{height:40px}.seg-pill.btp-seg button{height:36px;min-width:40px}.btp-x{width:40px;height:40px}.btp-add{height:40px}.btp-o{height:40px}.btp-o.btp-b{min-height:40px}.fl-bt-foot button{height:40px}}
 .fl-bt-h{display:block;font-size:var(--fs-base);font-weight:var(--fw-semibold);margin:2px 2px 4px}
 .fl-bt-p{margin:0 2px 10px;font-size:var(--fs-12);color:var(--text-2);line-height:1.45}
 .fl-bt-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
@@ -1970,7 +1975,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
    other lists so a name shows beside its code; kept inside the window */
 .fl-pop.fl-br{width:min(340px,calc(100vw - 24px))}
 .fl-pop.fl-br .fl-opt{min-width:0;gap:6px}
-.fl-opt .fl-nm{font-style:normal;color:var(--text-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fl-opt .fl-nm,.btp-o.btp-b .fl-nm{font-style:normal;color:var(--text-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fl-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#c8c8c8}
 .fl-dot.k-inst{background:#3861e8}.fl-dot.k-ret{background:#df8a1e}.fl-dot.k-mixed{background:#7c5cd6}.fl-dot.k-niche{background:#3498ba}
 

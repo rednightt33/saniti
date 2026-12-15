@@ -20,7 +20,8 @@ import type { ConditionDef, ParamValue, SavedItem } from './core/contract.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
 import { ctx, entryOf, S, ui } from './state.ts';
-import { defaultParams, depthHint, flowBudget, flowSessions, GHEAD, GORD, isFlowType, matches, optionText, paramError, rangeText, type Entry, type EntryParam, type Opt } from './entries.ts';
+import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, type Entry, type EntryParam, type Opt } from './entries.ts';
+import { searchIndex, searchRank } from '../../shared/indicator-search.ts';
 import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
 import { defaultOp, fieldHint, fieldMax, isSignal, measureOf, measuresFor, offersOperators, OP_WORDS, opFieldUnit, operatorTitle, opsFor, opText, plainOffered, secondOptions, seriesList, signalText, testOf, testsFor, withCmp, withMeasure, withTest, type OpState } from './operators.ts';
@@ -161,15 +162,19 @@ export function groupsOf(): { g: string; label: string; n: number }[] {
 export function listItems(q: string, g: string, sort: Sort): AddItem[] {
   const n = q.trim().toLowerCase(), on = screenSigs();
   // a collection's copies only while the list is browsed by group: a search, On the screen and a sort by name list an entry once
-  let items = itemsAll().filter(it => !it.copy || (!n && g !== ON_SCREEN && sort === 'group'))
-    .filter(it => !n || (it.entry && it.kind === 'ind' ? matches(it.entry, n) : it.label.toLowerCase().includes(n)));
+  let items = itemsAll().filter(it => !it.copy || (!n && g !== ON_SCREEN && sort === 'group'));
+  /* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15): the search shared with the Terminal and the Backtest
+     (shared/indicator-search.ts, entries.ts entryFields); a saved metric by its name. The best matches first (exact,
+     initials, the start of a word, the group, one typing slip, the description), then the order chosen */
+  const rank = n ? new Map(items.map(it => [it, searchRank(it.entry && it.kind === 'ind' ? entrySearch(it.entry) : searchIndex({ name:it.label }), n)])) : null;
+  if (rank) items = items.filter(it => rank.get(it)! > 0);
   if (g === ON_SCREEN) items = items.filter(it => it.ok && on.has(itemSig(it)));
   else if (g === MY) items = items.filter(it => it.kind === 'metric');
   else items = items.filter(it => it.kind === 'ind');
   const gi = new Map(groupsOf().map((x, i) => [x.g, i])), okFirst = (a: AddItem, b: AddItem) => Number(b.ok) - Number(a.ok);
   // a stable sort: inside a group the catalog's own order stays
-  items.sort((a, b) => sort === 'group' ? ((gi.get(a.group) ?? 99) - (gi.get(b.group) ?? 99)) || okFirst(a, b)
-    : okFirst(a, b) || (sort === 'za' ? b.label.localeCompare(a.label) : a.label.localeCompare(b.label)));
+  items.sort((a, b) => (rank ? rank.get(a)! - rank.get(b)! : 0) || (sort === 'group' ? ((gi.get(a.group) ?? 99) - (gi.get(b.group) ?? 99)) || okFirst(a, b)
+    : okFirst(a, b) || (sort === 'za' ? b.label.localeCompare(a.label) : a.label.localeCompare(b.label))));
   return items;
 }
 
@@ -418,7 +423,8 @@ export function resetRule(e: Entry) {
 const firstSentence = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
 /** a group's heading before its first row when the list is sorted by group (the Terminal's "TREND 12") */
 function bandHtml(i: number): string {
-  const it = W.items[i]; if (!it || W.sort !== 'group' || W.g === ON_SCREEN || W.g === MY) return '';
+  // a search lists the best matches first (R18): no group headings, as in the Terminal's Indicators window
+  const it = W.items[i]; if (!it || W.sort !== 'group' || W.g === ON_SCREEN || W.g === MY || W.q.trim()) return '';
   if (i > 0 && W.items[i - 1].group === it.group) return '';
   const n = W.items.filter(x => x.group === it.group).length;
   return `<div class="qsec" data-sec="${esc(it.group)}" aria-hidden="true">${esc(GHEAD(it.group))}<span>${n}</span></div>`;

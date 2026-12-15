@@ -11,7 +11,8 @@
    (ml.my: the row and its settings), a convenience of the viewer. */
 import { $, esc, ico, toast } from './format.ts';
 import { num } from '../../shared/fmt.ts';
-import { BROKER_CODES, CAT, DATA } from './env.ts';
+import { CAT, DATA } from './env.ts';
+import { brokerFieldHtml } from './brokerfield.ts';
 import { S, mkCond } from './state.ts';
 import { cwMap } from './cwmap.ts';
 import { CATALOG, REG_BY, catOf, condReady, mkReg, regMedian, switchedOn, withinLimit } from './reg.ts';
@@ -19,6 +20,7 @@ import type { Card, TestCard } from './api/types.ts';
 import type { LegacyCard, RegCard } from './core/catalog.ts';
 import { OP_CHOICE, SC, entryOf, mkTest, opWords, refusalOf, type Entry } from './grammar.ts';
 import { listOf, LIST_SEP } from '../../screener/src/entries.ts';
+import { rowSearch, searchIds } from './cwsearch.ts';
 import { listProblem } from '../../shared/broker-entries.ts';
 import { markStale, renderBuilder } from './builder.ts';
 import { condName, inRange, refreshSignals, signalsFor } from './signals.ts';
@@ -30,7 +32,7 @@ import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an in
 type Side = 'entry' | 'exit';
 type Opt = [value: string, label: string, ok: boolean];
 interface Row { kind: 'pre' | 'reg' | 'test' | 'na'; n: string; c: string; ds: string; g: string; type?: string; e?: Entry; na?: string; opts: Opt[]; cs?: string }
-interface Field { k: string; l: string; t: 'enum' | 'bool' | 'num' | 'text' | 'date'; v: unknown; def: unknown; opt?: [string, string][]; min?: number; max?: number; step?: number; th?: boolean; wide?: boolean; err?: string | null }
+interface Field { k: string; l: string; t: 'enum' | 'bool' | 'num' | 'text' | 'date' | 'broker'; v: unknown; def: unknown; opt?: [string, string][]; min?: number; max?: number; step?: number; th?: boolean; wide?: boolean; err?: string | null }
 
 /** the categories in the design's order, with their rail titles (cwORD, cwG) */
 const ORD = ['Backtest', 'Trend', 'Momentum', 'Volatility', 'Volume', 'PriceVolume', 'Technical', 'Candlestick', 'Flow', 'Fundamental'];
@@ -132,8 +134,8 @@ function fields(c: Card): Field[] {
     return out;
   }
   if (c.type !== 'reg') {
-    const e = CATALOG[c.type], lc = c as LegacyCard, f: Field[] = e.params.map(([k, l, d]) => ({ k, l, t: k === 'broker' ? 'enum' : 'num', v: lc[k], def: d,
-      opt: k === 'broker' ? (Object.keys(BROKERS())).map(x => [x, x] as [string, string]) : undefined }));
+    // EXEC-TERMINAL-REFINE R9: a preset's broker is chosen from the list every add-broker menu shows (brokerfield.ts)
+    const e = CATALOG[c.type], lc = c as LegacyCard, f: Field[] = e.params.map(([k, l, d]) => ({ k, l, t: k === 'broker' ? 'broker' as const : 'num' as const, v: lc[k], def: d }));
     if (!e.noVal) f.push({ k: 'val', l: 'Value' + (e.unit ? ` (${e.unit})` : ''), t: 'num', v: lc.val, def: e.val, th: true });
     return f;
   }
@@ -142,7 +144,6 @@ function fields(c: Card): Field[] {
   if (c.rhs.t === 'val') f.push({ k: 'rhs', l: 'Value', t: 'num', v: c.rhs.v, def: null, th: true });
   return f;
 }
-const BROKERS = (): Record<string, true> => Object.fromEntries(BROKER_CODES().map(b => [b, true]));
 function setField(c: Card, k: string, v: string) {
   const n = (x: string) => x === '' || isNaN(+x) ? x : +x;
   if (c.type === 'test') {
@@ -178,23 +179,25 @@ const replaceIn = (c: Card, next: Card) => { for (const L of [S.conds, S.exitCon
 /* ---- markup ---- */
 const fieldHTML = (f: Field, cls: string, tag: string) => {
   const chg = f.def != null && String(f.v) !== String(f.def) ? 'chg' : '', at = `data-cwk="${esc(f.k)}" data-cwt="${tag}" aria-label="${esc(f.l)}"`;
-  const inp = f.t === 'enum' ? `<select class="sel ${chg}" ${at}>${(f.opt || []).map(([a, b]) => `<option value="${esc(a)}" ${String(a) === String(f.v) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`
+  const inp = f.t === 'broker' ? brokerFieldHtml(String(f.v ?? ''), at, f.l, chg)
+    : f.t === 'enum' ? `<select class="sel ${chg}" ${at}>${(f.opt || []).map(([a, b]) => `<option value="${esc(a)}" ${String(a) === String(f.v) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`
     : f.t === 'bool' ? `<select class="sel ${chg}" ${at}><option value="true" ${f.v ? 'selected' : ''}>Yes</option><option value="false" ${f.v ? '' : 'selected'}>No</option></select>`
     : f.t === 'text' || f.t === 'date' ? `<input class="inp ${chg}" type="${f.t === 'date' ? 'date' : 'text'}" value="${esc(f.v)}" ${at}>`
     : `<input class="inp ${chg}" type="number" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step || 'any'}" value="${esc(f.v)}" style="--n:${String(f.v ?? '').length}" ${at}>`;
   return `<label class="${cls}${f.wide ? ' wide' : ''}"><span class="lab">${esc(f.l)}</span>${inp}${cls.startsWith('qpl') ? `<span class="def">${f.def != null && f.def !== '' ? 'default ' + esc(f.def) : ''}</span>` : ''}${f.err ? `<span class="cw-err" role="alert">${esc(f.err)}</span>` : ''}</label>`;
 };
 const optsOf = (c: Card): Opt[] => { const r = rows()[rowOf(c)]; return r ? r.opts : [] };
+/* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15: "ADX" found nothing): the search shared with the Terminal and the
+   Screener (src/cwsearch.ts, shared/indicator-search.ts): the best matches first, then the order chosen */
+const cwSearch = rowSearch(g => G[g]?.[1] ?? g);
 function visible(): number[] {
-  const R = rows(), q = CW.q.trim().toLowerCase(), my = myList();
+  const R = rows(), my = myList();
   let ids = R.map((_, i) => i);
   if (CW.view === 'on') ids = ids.filter(i => added(i).length);
   else if (CW.view === 'my') ids = [...new Set(my.map(x => R.findIndex(r => (r.e?.key ?? r.type) === x.row)).filter(i => i >= 0))];
   else if (CW.view !== 'all') ids = ids.filter(i => inView(R[i], CW.view));
-  if (q) ids = ids.filter(i => { const r = R[i]; return [r.n, r.c, r.ds, ...r.opts.map(x => x[1]), ...(r.e?.synonyms ?? [])].join(' ').toLowerCase().includes(q) });
-  if (CW.sort !== 'group') ids.sort((a, b) => R[a].n.localeCompare(R[b].n) * (CW.sort === 'az' ? 1 : -1));
-  else ids.sort((a, b) => ORD.indexOf(R[a].g) - ORD.indexOf(R[b].g) || a - b);
-  return ids;
+  return searchIds(R, ids, CW.q, cwSearch, CW.sort !== 'group' ? (a, b) => R[a].n.localeCompare(R[b].n) * (CW.sort === 'az' ? 1 : -1)
+    : (a, b) => ORD.indexOf(R[a].g) - ORD.indexOf(R[b].g) || a - b);
 }
 function rowHTML(i: number, k: number): string {
   const r = rows()[i], act = k === CW.act ? 'act' : '';
@@ -261,7 +264,8 @@ export function render(keep = true) {
   let h = '', last: string | null = null;
   ids.forEach((i, k) => {
     const g = R[i].g;
-    if (CW.sort === 'group' && CW.view !== 'on' && g !== last) { h += `<div class="qsec">${G[g][1]}<span>${ids.filter(j => R[j].g === g).length}</span></div>`; last = g }
+    // a search lists the best matches first (R18): no group headings, as in the Terminal's Indicators window
+    if (CW.sort === 'group' && CW.view !== 'on' && !CW.q.trim() && g !== last) { h += `<div class="qsec">${G[g][1]}<span>${ids.filter(j => R[j].g === g).length}</span></div>`; last = g }
     h += rowHTML(i, k);
   });
   L.innerHTML = h || `<div class="qwin-empty">${SC.state === 'failed' ? esc('The catalog could not be read: ' + SC.reason) : CW.view === 'on' ? 'Nothing from the catalog on this side yet.' : CW.view === 'my' ? 'No saved metrics yet. Open Customize on a row and choose “Save as My metric”.' : 'No indicator matches “' + esc(CW.q) + '”.'}</div>`;

@@ -17249,6 +17249,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD284 | (answered 2026-12-15 with the wave 1 go ("Go gelombang 1" to the question that named the defaults UD284-UD286): the defaults) (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R2: KNOWN SLOP defaults: folder `docs/known-slop/` (KNOWN_SLOP.md by class, CHECKLIST.md, screenshots and code references), content every checker-confirmed finding recorded so far, and a test that fails when a new ERRORS entry found by a checker is not cited | 2026-12-15 in the chat with context | S5 | before S5 starts |
   | UD285 | (defaults named with the wave 1 go (2026-12-15); wave 2 and its database writes still wait for their own go) (asked 2026-12-15 with context) EDGE-ALGO-FLOW: writes on the dev database (a members table and its SQL function, a forward migration), a publisher step, the large test as a declared job reading about 47 million rows, and the gates (at least 120 sessions of broker history and 3 qualifying members, else "not available") | 2026-12-15 in the chat with context | S7 | before wave 2 |
   | UD286 | (answered 2026-12-15 with the wave 1 go: S2 uses the draft as it stands; the user reviews it on the beta) (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: S2 uses the sub-agent's text draft as it stands (the user reviews it on the beta) or waits for the user's review first | 2026-12-15 in the chat with context | S2 | before S2 starts |
+  | UD287 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R9: the Broker P&L stock window's broker menu (`broker_pnl/src/controls.ts` `openPicker`: "Brokers", "Add to the layers") lists broker-sides ("BK-D", coloured by side) with "Domestic · 1.2K lots held"; should it also take option 1 (class dot, code with the side letter, grey name; lots held in the hover or a second grey line) or keep its broker-side rows because a layer is a broker-side | 2026-12-15 in the chat with context | that menu (R9's last part) | before wave 2 is merged |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -23024,6 +23025,12 @@ jangan sampai sangat lambat karna load gambar ini."
 - Arah: entri Terminal memakai logo itu di kotak ikon yang ukurannya tetap (tanpa geser tata letak), `loading="lazy"` dan
   `decoding="async"`, paling banyak sejumlah chip yang tampil; tanpa daftar versi atau bila gambar gagal: ikon/monogram
   sekarang. Diukur saat eksekusi dengan aturan `PAGE_PERFORMANCE.md`.
+- Dikerjakan 2026-12-15 oleh subagent S4 (gelombang 1), `e968e9b4d`, di branch sesi: entri Terminal dengan kode saham di
+  "Recently opened" memakai logo emiten di kotak ikon 16 px yang tetap (`shared/workspace-tabs.ts` `recentIcon`,
+  `recentHtml`; `static/index.html`; `static/edge-workspace.js` dibangun ulang); hanya daftar logo yang sudah ada di
+  browser (`cachedIssuerLogos`, tanpa permintaan baru), hanya URL berversi (`?v=`), paling banyak 8 gambar, `lazy` dan
+  `async`; gambar gagal diganti ikon Terminal dan tidak diminta lagi. Diukur di Chromium 1440 dan 1152: tata letak tidak
+  bergeser (0 px). Diuji oleh pembuatnya saja; baris ledger `feature/r8-recent-logos` (to_check).
 
 **R9. Tampilan nama broker di menu tambah broker, satu gaya.** Kata-kata user 2026-12-15: "Saat ini yang sifatnya drop down,
 yang menunjukkan daftar broker. Tidak konsisten. Ada another version seperti screenshot nomor 1. Ada another version seperti
@@ -23041,6 +23048,25 @@ saja. Jadi cek juga module2 lain."
   parameter broker (`backtest/src/condwin.ts:136`). Inventaris lengkap semua modul dibuat saat eksekusi.
 - Lingkup: hanya cara baris broker ditampilkan (titik kelas, kode, nama) di menu tambah broker; fungsi tiap menu (F/D per
   baris, chip Class, Selection) tetap.
+- Dikerjakan 2026-12-15 oleh subagent S4 (gelombang 1), `8603bd064` dan `8c641dc57`, di branch sesi: satu baris bersama
+  (`shared/broker-row.css`, `shared/broker-picker.ts` `brokerRow`; titik kelas, kode, nama abu-abu terpotong) di box A
+  "+ Add broker" Terminal (dua kolom), jendela Brokers bersama Broker P&L dan Leaderboard (satu kolom), pemilih broker
+  Screener (dua kolom; daftar bertipe F/D/F+D satu kolom), field Broker Backtest "Broker net buy" (sekarang daftar dengan
+  pencarian, dua kolom; `backtest/src/brokerfield.ts`) dan pemilih Brokers Nego Leaderboard (dua kolom; catatan "Code
+  colour = the broker's domicile" dihapus karena tidak benar lagi). screener-worker menaruh kelas broker (`cls`) di katalog
+  (`apps/screener-worker/src/refresh.ts`, tambahan saja); tanpa deploy screener-worker titik kelas di Screener dan Backtest
+  belum tampil. Penjaga: `tests/test_broker_row_look.py`, cek look_check11 "R9 box A list rows",
+  `verification/terminal_refine/broker_rows_check.mjs` (`UI_TABLES_LAYOUT.md` bagian 5). Sambil lalu: cincin fokus di
+  kolom cari jendela Brokers dihapus (ERRORS M770). Diuji oleh pembuatnya saja; baris ledger `feature/r9-broker-rows`
+  (to_check) dan `errors/M770`.
+- Terbuka (register UD287): menu broker di jendela saham Broker P&L (`broker_pnl/src/controls.ts` `openPicker`: "Brokers",
+  "Add to the layers") barisnya sisi broker ("BK-D", berwarna menurut sisi) dengan "Domestic · 1.2K lots held", bukan
+  broker; belum diubah sampai user memilih.
+- Diberitahukan ke user: jendela Brokers bersama dan daftar bertipe Screener tetap satu kolom karena tiap baris punya
+  tombol sendiri (Domestic/Foreign, F/D/F+D); dua kolom menyisakan nama sekitar 25 px.
+- Akibat deploy: push ke `main` ikut men-deploy ulang broker-pnl-worker (berkas `shared/broker-picker.ts` disalin ke
+  image-nya; hanya tambahan) dan screener-worker (versi `screener_engine` berubah karena `refresh.ts` dan
+  `core/contract.ts`); keduanya dengan konfirmasi user.
 
 **R10. Sumbu kanan yang terlalu lebar karena label rupiah panjang.** Kata-kata user 2026-12-15: "kalau kamu lihat screenshot
 terlampir yang saya kotakin warna merah, ini ada gap yang lumayan besar. Dimana salah satunya disebabkan oleh transaction size
@@ -23127,6 +23153,13 @@ backtest indicator search ya."
   garis keluaran seperti ADX, +DI, −DI, sinonim), huruf depan nama (ADI untuk Average Directional Index, RSI, MACD),
   awal kata, dan kemiripan kata (salah ketik satu huruf pada kata panjang); urutan hasil: cocok persis, singkatan, awal
   kata, mirip.
+- Dikerjakan 2026-12-15 oleh subagent S4 (gelombang 1), `05f4c9f98` (dan `8603bd064` untuk urutan tes candles), di
+  branch sesi: satu pencocok bersama `apps/edge-bff/shared/indicator-search.ts` (urutan: cocok persis termasuk nama garis
+  seperti ADX dan sinonim, lalu huruf depan, lalu awal kata, lalu kata grup, lalu satu salah ketik pada kata 5+ huruf,
+  lalu teks deskripsi), dipakai Terminal `indMenu.ts`, Screener `entries.ts` dan `add-condition.ts`, Backtest
+  `cwsearch.ts` dan `condwin.ts`; saat mencari tidak ada judul grup. Diukur di Chromium 1440, 1152, 390: ADX, adi, DMI
+  memberi Average Directional Index di urutan pertama (Backtest: preset ADX miliknya lalu I07); "xyzzy" kosong. Diuji
+  oleh pembuatnya saja; baris ledger `feature/r18-indicator-search` (to_check).
 
 **R19-R21 (ditemukan probe KNOWN SLOP S5, 2026-12-15, versi uji lokal dengan data BBRI; belum dikonfirmasi di beta):**
 - R19. Terminal di ponsel: baris legenda chart utama (`#flowTip` di `.chart-legend`, `white-space:nowrap`) keluar layar:
@@ -23138,6 +23171,12 @@ backtest indicator search ya."
   bertumpuk pada 390 dan 360 px.
 - User 2026-12-15: "masukkan R19-R21 ke exec refine juga": ketiganya masuk eksekusi gelombang 1; R19 dan R20 diberikan ke
   S1 (Terminal), R21 ke S3, hari yang sama.
+
+**R22 (ditemukan subagent S4, 2026-12-15, dibaca di kode):** pilihan ganda parameter Flow di Screener (papan, tipe
+investor) memakai kotak centang biru bawaan browser: `apps/edge-bff/screener/src/styles/screener.css:1640`
+`.msel .mopt input{accent-color:var(--blue)}`. Kelas KS-06 (kotak centang design system berwarna tinta,
+`spec-v1.2.css:140`); jenis yang sama dengan temuan user 2026-12-15 pada mockup R7. Belum dikerjakan: bukan menu tambah
+broker (di luar lingkup S4); diusulkan masuk gelombang 2 bersama S6 (Screener), menunggu kata user.
 
 ## EXEC-FL-SD-REF — garis referensi "Standard deviation" di indikator FL (dibuka user 2026-12-15; tahap mengumpulkan, belum dijalankan)
 

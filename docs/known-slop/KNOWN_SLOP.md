@@ -162,7 +162,7 @@ names what to measure.
   `check/C1207/C1207-D06` (dark theme dots), `C1207-J05` (the Terminal has no dark theme). Also found by the user: the blue
   border of the "EDGE algo" button and the native blue checkbox in the R7 mockup (EXEC-TERMINAL-REFINE, 2026-12-15: "masukan
   soal temuan warna ini ke slop MD nanti"), M570 (the Backtest and Screener drew a field with their own blue or grey line),
-  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed).
+  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M770 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
 - **Code.** M768, `apps/edge-bff/terminal/src/styles/terminal.css:1898` (fix `e5ddf77f`):
   ```css
   /* before */ .btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}   /* plus the page's outline */
@@ -663,6 +663,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M766 | Backtest: a typed broker list in a 96 px text field, its problem not shown | KS-01, KS-22 |
 | M767 | Terminal multi-chart cells: the legend cut hard at a cell's edge and the fold chevron over a narrow axis's top… | KS-01, KS-08 |
 | M768 | box A, the By type control and the Screener picker: look, words and keys apart from the Terminal and the desig… | KS-01, KS-06, KS-07, KS-10 |
+| M770 | the shared Brokers window's search field showed the grey keyboard focus ring (Broker P&L, Leaderboard) | KS-06 |
 
 ### Checker findings with no ERRORS entry
 

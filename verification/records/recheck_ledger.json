@@ -29094,6 +29094,102 @@
    "from": "feature",
    "recheck_action": "As in finding.",
    "evidence": "EXEC.md EXEC-TERMINAL-REFINE R2"
+  },
+  {
+   "key": "feature/r18-indicator-search",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Pencarian indikator (Terminal, Screener, Backtest; R18)",
+   "run": "",
+   "finding_id": "R18",
+   "title": "one indicator search: abbreviations, initials, word starts, one typing slip",
+   "finding": "In the Terminal's Indicators window, the Screener's Add a condition and the Backtest's condition window, typing ADX, adx, DMI, ADI or 'average directional' lists Average Directional Index first (in the Backtest after its own preset named ADX); RSI, MACD, OBV, VWAP, ATR, CCI put their indicator first; a typo of one letter on a word of 5+ letters (stochastik, bolinger, momentun) still finds it after the exact/prefix matches; 'rsi' does not list Net Buy Persistence; 'dmx' and gibberish list nothing; a search shows no group headings; the A-Z sort still applies inside a rank. Check at 1440, 1152, 390.",
+   "errors": [],
+   "fix_commits": [
+    "05f4c9f98",
+    "8603bd064"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/indicator-search.ts, used by terminal indMenu.ts, screener entries.ts/add-condition.ts, backtest cwsearch.ts/condwin.ts; merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "indicator-search.test.ts 13, ind_menu.test.ts 20, cwsearch.test.ts 5, Backtest suite 139; Chromium at 1440/1152/390 on the Terminal, Screener and Backtest builds: PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R18; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r8-recent-logos",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Tab baru: logo emiten di Recently opened (R8)",
+   "run": "",
+   "finding_id": "R8",
+   "title": "issuer logos on the new tab's Recently opened chips",
+   "finding": "On a new tab's page, a Recently opened Terminal entry with a ticker shows the issuer's logo (as its tab does) when this browser holds the logo list; an entry without a logo or whose image fails keeps the Terminal icon; chips do not move when logos load; no logo image is asked without a version (?v=) and the logo list is not read for it; at most 8 images. Check at 1440 and 1152 (no tabs on a phone, decision 7).",
+   "errors": [],
+   "fix_commits": [
+    "e968e9b4d"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/workspace-tabs.ts recentIcon/recentHtml, static/index.html, static/edge-workspace.js rebuilt; merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_workspace_tabs_browser.py with the R8 guard 2 passed (disposable local Postgres); Chromium harness 1440/1152: 0 px shift, 3 versioned images, a 404 replaced by the icon",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R8; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r9-broker-rows",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Menu tambah broker: satu tampilan baris (R9)",
+   "run": "",
+   "finding_id": "R9",
+   "title": "one look for broker rows in every add-broker menu (option 1)",
+   "finding": "Every menu that adds brokers shows a broker as the Terminal's broker filter does (option 1): class dot, code, grey name cut with '…': Terminal box A '+ Add broker' (two columns), the shared Brokers window of Broker P&L and Leaderboard (one column, Domestic/Foreign per row kept), the Screener broker picker (two columns; the typed list one column with F/D/F+D kept), the Backtest 'Broker net buy' Broker field (now a list with search, two columns, a press chooses), the Leaderboard Nego Brokers picker (two columns). Check at 1440, 1152, 390, light and dark: names cut not wrapped, nothing outside its box, no blue, functions unchanged (Select all, Clear, Class chips, Selection, max, Enter picks the best match). The Screener/Backtest dots need screener-worker deployed with this commit.",
+   "errors": [],
+   "fix_commits": [
+    "8603bd064",
+    "8c641dc57"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/broker-row.css, shared/broker-picker.ts brokerRow, brokerTypePicker.ts, screener broker-pick.ts, backtest brokerfield.ts, leaderboard dialogs.ts, screener-worker refresh.ts (cls in data.brokers); merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_broker_row_look.py 4; screener-worker flow.test.ts 7; vitest terminal 1561, broker_pnl 166, leaderboard 93, backtest 139; look_check11 'R9 box A list rows' at d1440/s1280/phone; broker_rows_check.mjs PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R9; UI_TABLES_LAYOUT.md section 5; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M770",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Jendela Brokers bersama: cincin fokus di kolom cari",
+   "run": "",
+   "finding_id": "M770",
+   "title": "the shared Brokers window's search field showed the grey keyboard focus ring",
+   "finding": "In the shared Brokers window (Broker P&L, Leaderboard), the search field drew a 2 px grey outline when it took the focus, beside the field's soft shadow (S4's harness at 390 px): shared/broker-picker.css '.bpk :focus-visible' reached the input; rule 8 says a field takes no ring.",
+   "errors": [
+    "M770"
+   ],
+   "fix_commits": [
+    "8603bd064"
+   ],
+   "fix_note": ".bpk .bpk-q input:focus-visible{outline:none}; the window's buttons keep the keyboard ring",
+   "runs_on": "branch",
+   "author_test": "S4's harness screenshots r9_window_* (1440, 1152, 390, light and dark); broker_rows_check.mjs PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Brokers window in Broker P&L and in the Leaderboard; click the search field and reach it with Tab: no outline, the soft shadow only; Tab to a button: one grey ring. Look for other window-wide ':focus-visible' rules that reach fields.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M770",
+   "from": "fix"
   }
  ]
 }

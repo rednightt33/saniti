@@ -67,6 +67,8 @@ test('the catalog: the Terminal\'s flow indicators with their Terminal setup and
   assert.deepEqual(app.state().current!.desc.data.broker_window, { first: FIRST, last: LAST, sessions: 60, complete: true });
   assert.equal(Object.keys(app.state().current!.desc.brokerClasses).length, CLASSES.length, 'the classification of the reference file brokers');
   const cat = (await call(port, 'GET', '/v1/catalog', undefined, auth())).body;
+  // EXEC-TERMINAL-REFINE R9: the page's broker list carries each broker's class, the dot of its row in the picker
+  assert.deepEqual((cat.data.brokers as { code: string; cls?: string }[]).map(b => [b.code, b.cls]), CLASSES.map(r => [r[0], r[3]]));
   const flows = (cat.metrics as any[]).filter(m => m.kind === 'flow' && m.flow);
   // derived (step 3 of 2026-11-23, the lab Flow dry run): every generated flow entry (screener-registry.json `flows`: 48
   // of the Terminal's indicators and the Screener's fnet and ksei_net today), so a new or lab Flow indicator changes no
