@@ -25765,6 +25765,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (Galeri mangkuk dijawab); apps/edge-bff/chartpatterns/tests/cup.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-cup-three-names",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: tiga nama cup menurut panjang pegangan",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-CUP-THREE-NAMES",
+   "title": "Three cup names by the handle (cup.ts gates; config cup.longHandleBars; types cup_short_handle)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP26): (1) the three gates exclude each other at every bar and cover every handle length (no cup confirms under two names at one bar, none under no name); (2) the name is fixed at the breakout bar and does not change with later bars (causality), in the mirror view too; (3) one signal per bottom and name: a later right lip over the same bottom under the same name is a duplicate; whether a Cup Breakout after a Cup and Handle of the same bottom should be reported (gallery C2, k20 and k21: open); (4) every consumer of PATTERN_TYPES handles the two new types (signals, replay, galleries, measure scripts).",
+   "errors": [],
+   "fix_commits": [
+    "df72ad17"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/cup.ts, types.ts, config.ts; tests/cup.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 63 of 63 (1 new in cup.test.ts: three names, mirror, signals, causality cuts); replay --probe 60 on idx_1d_300 (v0): 5,040 cuts pass",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP26 dijawab); apps/edge-bff/chartpatterns/tests/cup.test.ts",
+   "from": "feature"
   }
  ]
 }
