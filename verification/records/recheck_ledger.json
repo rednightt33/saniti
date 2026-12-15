@@ -27873,7 +27873,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "from": "errors",
+   "from": "fix",
    "runs_on": "branch",
    "execution": "EXEC-STOCKBIT-DAILY-SPEED",
    "area": "Update broker Stockbit",
