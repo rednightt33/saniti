@@ -33,21 +33,25 @@ export const flag: Detector = {
     ];
     const bad = staticChecks.find(x => !x.pass);
     if(bad) return [{ refused: bad.rule, anchors }];
-    const name = (i: number) => key(i) ?? String(i), type = v.d === 1 ? 'bullish_flag' as const : 'bearish_flag' as const;
-    const draft: Draft = {
-      id: `${type}:${name(h1.index)}:${name(l2.index)}:${name(h3.index)}`, type, anchorsKey: `${h1.index}|${l2.index}|${h3.index}`,
+    /* the same four points read two ways: a flag (a channel) and a pennant (the lines converge: the upper falls, the
+       lower rises). Which one it is depends on the last low, which still moves, so each is a candidate of its own and
+       the rules let at most one of them pass at the breakout */
+    const name = (i: number) => key(i) ?? String(i);
+    const draftOf = (shape: number): Draft => { const type = (['bullish_flag', 'bearish_flag', 'bullish_pennant', 'bearish_pennant'] as const)[shape * 2 + (v.d === 1 ? 0 : 1)]; return {
+      id: `${type}:${name(h1.index)}:${name(l2.index)}:${name(h3.index)}`, type, anchorsKey: `${shape}|${h1.index}|${l2.index}|${h3.index}`,
       pts: [{ role: 'pole_start', x: l0.index, p: l0.price, kind: 'L', knownAt: l0.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt },
         { role: 'channel_low_1', x: l2.index, p: l2.price, kind: 'L', knownAt: l2.knownAt }, { role: 'channel_high_2', x: h3.index, p: h3.price, kind: 'H', knownAt: h3.knownAt }],
-      runRole: 'channel_low_2', data: { P, poleBars, atrRef: a, eff, skips }, staticChecks,
-    };
+      runRole: 'channel_low_2', data: { P, poleBars, atrRef: a, eff, skips, shape }, staticChecks,
+    } };
     void t;
-    return [draft];
+    return [draftOf(0), draftOf(1)];
   },
   line: (c, x) => geom(c).lineU(x),
   gates(env, c, v, u) {
     const { config } = env, { l0, h1, l2, h3, mU, mD, P, lineU, lineD } = geom(c);
     const wRef = lineU(l2.x) - l2.p, wEnd = lineU(u) - lineD(u), span = c.x4 - h1.x;
     const upperDrift = mU * span / P, lowerDrift = mD * span / P;
+    const pennant = wRef > 0 && mU < 0 && mD > 0 && (mD - mU) * span / wRef >= config.pennantMinConverge && u - c.x4 >= c.scale;
     let below = 0, above = 0, still = 0;
     for(let x = l0.x; x <= u; x++) if(v.hi[x] === v.lo[x]) still++;
     const tol = config.containTol * wRef;
@@ -58,9 +62,17 @@ export const flag: Detector = {
       check('channel_open_at_last_bar', wEnd / P, '>', 0),
       check('rollback', (h1.p - Math.min(l2.p, c.p4)) / P, '<=', config.maxRollback),
       check('width_to_pole', wRef / P, '<=', config.maxWidthRatio),
-      check('lower_drift', lowerDrift, '<=', config.flatTol),
-      ...(config.requireDrift ? [check('drift_against_pole', Math.min(upperDrift, lowerDrift), '<', 0)] : []),
-      check('parallel', wRef > 0 ? Math.abs(mU - mD) * span / wRef : Infinity, '<=', config.parallelTol),
+      ...(c.data.shape === 1 ? [
+        check('pennant_shape', pennant ? 1 : 0, '>=', 1),
+        /* the last low carries the rising line: it counts once it has stood for the scale's bars (round 1: a low of
+           one to three bars makes converging lines out of anything) */
+        check('last_low_stood', u - c.x4, '>=', c.scale),
+      ] : [
+        check('not_a_pennant', pennant ? 1 : 0, '<=', 0),
+        check('lower_drift', lowerDrift, '<=', config.flatTol),
+        ...(config.requireDrift ? [check('drift_against_pole', Math.min(upperDrift, lowerDrift), '<', 0)] : []),
+        check('parallel', wRef > 0 ? Math.abs(mU - mD) * span / wRef : Infinity, '<=', config.parallelTol),
+      ]),
       check('last_leg', wRef > 0 ? (h3.p - c.p4) / wRef : 0, '>=', config.minLastLeg),
       check('closes_below_lower_line', below, '<=', 0),
       check('closes_above_upper_line', above, '<=', 0),
@@ -91,6 +103,14 @@ export const flag: Detector = {
       upper_anchor_span_share: ref > h1.x ? (h3.x - h1.x) / (ref - h1.x) : null,
       lower_anchor_span_share: ref > h1.x && c.x4 >= 0 ? (c.x4 - l2.x) / (ref - h1.x) : null,
     };
+  },
+  marks(env, c, v, ref) {
+    const k = env.config.textbook, { h1, l2, mU, mD, P, lineU } = geom(c), wRef = lineU(l2.x) - l2.p, span = Math.max(1, c.x4 - h1.x);
+    const a = env.atr[ref], consol = ref - h1.x, isPennant = c.data.shape === 1;
+    return { textbook: (h1.p - Math.min(l2.p, c.p4)) / P <= k.maxRollback && wRef / P <= k.maxWidthRatio && consol <= k.maxConsolBars
+      && consol / c.data.poleBars <= k.maxDurationRatio && P / c.data.atrRef >= k.minPoleAtr
+      && typeof a === 'number' && a > 0 && (v.cl[ref] - c.B) / a >= k.minBreakoutAtr
+      && (isPennant || (mD * span / P <= k.flatTol && wRef > 0 && Math.abs(mU - mD) * span / wRef <= k.parallelTol)) };
   },
   group: c => String(c.pts[1].x),
   order: c => [c.firstSeen, c.pts[3].x],

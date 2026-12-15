@@ -3,7 +3,7 @@
    caller gives one. Nothing here is a page or a worker contract yet. */
 export type Dir = 1 | -1;
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired' | 'ambiguous';
-export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'bullish_tight_flag', 'bearish_tight_flag', 'double_bottom', 'double_top', 'triple_bottom', 'triple_top',
+export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'bullish_pennant', 'bearish_pennant', 'bullish_tight_flag', 'bearish_tight_flag', 'double_bottom', 'double_top', 'triple_bottom', 'triple_top',
   'inverse_head_and_shoulders', 'head_and_shoulders',
   /* the consolidation family: a type has one direction, so a shape that breaks either way has two types */
   'ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
@@ -41,7 +41,9 @@ export interface Pattern {
   checks: Check[];
   /** the id of the pattern on the same pole that was reported first (this one is hidden from an inventory) */
   duplicateOf: string | null;
-  flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string };
+  /** `textbook`: a confirmed flag or pennant that also meets the strict standard (config `textbook`; the user
+      2026-12-15, CP18 A and C: every flag is shown, the strict ones carry this mark) */
+  flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string; textbook?: boolean };
 }
 export type EventType = 'seen' | 'stage' | 'confirmed' | 'outcome' | 'dead';
 export interface PatternEvent { t: number; id: string; type: EventType; stage: Stage | 'pending' | 'dead'; detail?: string }

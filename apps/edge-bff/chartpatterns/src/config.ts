@@ -85,6 +85,12 @@ export interface FlagConfig {
   flatTol: number; requireDrift: boolean;
   /** the two lines' slopes differ, over the channel's span, by at most this share of its width */
   parallelTol: number;
+  /** a pennant: the upper line falls, the lower rises, and the width shrinks over the channel by at least this share */
+  pennantMinConverge: number;
+  /** the strict standard behind the `textbook` mark of a confirmed flag or pennant (the first round's verifiers';
+      the user 2026-12-15, CP18: a mark on the page, not a rule of detection). minBreakoutAtr: the breakout close
+      stands this many ATR beyond the line. A pennant is not held to parallelTol and flatTol */
+  textbook: { maxRollback: number; parallelTol: number; maxWidthRatio: number; flatTol: number; maxConsolBars: number; maxDurationRatio: number; minPoleAtr: number; minBreakoutAtr: number };
   /** a close may pass the lower line by this share of the width; the last leg spans at least this share of the width */
   containTol: number; minLastLeg: number;
   /** the correction lasts at most this many bars and this multiple of the pole's bars */
@@ -115,14 +121,15 @@ export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback
 export const FLAG_V0: FlagConfig = {
   profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, scales: [2, 3, 5, 8], atrLength: 14,
   minPoleAtr: 4, maxPoleBars: 25, minPoleEff: 0.55, maxPoleSkips: 2, maxPolePause: 0.25,
-  maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5,
+  maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5, pennantMinConverge: 0.3,
+  textbook: { maxRollback: 0.45, parallelTol: 0.4, maxWidthRatio: 0.4, flatTol: 0.05, maxConsolBars: 25, maxDurationRatio: 2.5, minPoleAtr: 3.5, minBreakoutAtr: 0.2 },
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
   breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
   ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE,
   minPoleAtr: 3, maxPoleBars: 35, minPoleEff: 0.4, maxPolePause: 0.35,
-  maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9,
+  maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9, pennantMinConverge: 0.25,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
 };
 /** The candidate of tuning round 1 (verification/chart_patterns/reports/round1_calibration_analysis.md, section 5.1):
@@ -139,7 +146,7 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['atrLength', 2, 200, true], ['minPoleAtr', 0, 100, false], ['maxPoleBars', 1, 500, true], ['minPoleEff', 0, 1, false],
   ['maxPoleSkips', 0, 10, true], ['maxPolePause', 0, 1, false], ['maxRollback', 0, 1, false], ['maxWidthRatio', 0, 5, false],
   ['flatTol', 0, 5, false], ['parallelTol', 0, 10, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 1, false],
-  ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
+  ['pennantMinConverge', 0, 5, false], ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
   ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
 ];
 export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup'];
@@ -175,6 +182,10 @@ export function configProblems(c: FlagConfig): string[] {
   for(const [k, lo, hi, int] of REVERSAL_RULES){
     const v = c?.reversal?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`reversal.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
+  for(const k of ['maxRollback', 'parallelTol', 'maxWidthRatio', 'flatTol', 'maxConsolBars', 'maxDurationRatio', 'minPoleAtr', 'minBreakoutAtr'] as const){
+    const v = c?.textbook?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < 0) out.push(`textbook.${k}: a number from 0`);
   }
   for(const [k, lo, hi, int] of TIGHT_RULES){
     const v = c?.tight?.[k] as unknown;
