@@ -62,11 +62,13 @@ export function closeDialog(restore = true) {
 }
 export const dialogOpen = () => !$('overlay').hidden;
 
-/** A menu under `anchor`; null items are separators; an item with a reason is shown disabled with it as its title. */
+/** A menu under `anchor`; null items are separators; an item with a reason is shown disabled with the reason as visible
+    text under its name (EXEC-MCAP MC22 a, the user 2026-12-15: "Teks terlihat": a tip is not read on a phone or with a
+    keyboard). */
 export type MenuItem = [string, string, () => void, string?] | null;
 export function openMenu(anchor: HTMLElement, items: MenuItem[]) {
   const m = $('menu'), r = anchor.getBoundingClientRect();
-  m.innerHTML = items.map((it, i) => it ? `<button data-mi="${i}" role="menuitem" ${it[3] ? `disabled title="${esc(it[3])}"` : ''}>${ico(it[1], 's')}${esc(it[0])}</button>` : '<hr>').join('');
+  m.innerHTML = items.map((it, i) => it ? `<button data-mi="${i}" role="menuitem" ${it[3] ? `disabled aria-describedby="miwhy${i}"` : ''}>${ico(it[1], 's')}${it[3] ? `<span class="mi-l"><span>${esc(it[0])}</span><small id="miwhy${i}">${esc(it[3])}</small></span>` : esc(it[0])}</button>` : '<hr>').join('');
   m.setAttribute('role', 'menu');
   m.hidden = false;
   m.style.top = r.bottom + 6 + 'px';

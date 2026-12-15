@@ -9,7 +9,7 @@
    returns to page 1 only when the row set or its order changes; rows are keyboard-reachable; aria-sort on sortable
    headers; the watchlist is the server's (P12 a). Sort, page, search, near toggle and CSV never call the server. */
 import type { Cell } from './core/contract.ts';
-import { compact, esc, fmtValue, nf, sectorTag, slug } from './format.ts';
+import { capText, compact, esc, fmtValue, nf, sectorTag, slug } from './format.ts';
 import { cls, pct, price } from '../../shared/fmt.ts';
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, DEFAULT_SORT, entryOf, evalDate, freshUniverse, S, ui, type Row, type SortKey, type TableSort } from './state.ts';
@@ -174,8 +174,11 @@ export function renderResults() {
   const logicTxt = lg === 'all' ? 'all' : lg === 'any' ? 'any' : 'at least ' + (R?.run?.need ?? S.atLeast);
   const watchOk = ctx.watch != null;
   // a disabled star or bulk button says why: the watchlist is loading, or it could not be loaded (and how to fix)
-  const watchNo = watchOk ? '' : `disabled title="${esc(ctx.watchError ? `Watchlist unavailable: ${ctx.watchError}` : 'Loading your watchlist…')}"`;
-  $('bulk').innerHTML = S.sel.size ? `<div class="bulk"><strong>${S.sel.size} selected</strong><span class="sp"></span><button class="btn sm" data-act="watchsel" ${watchNo}>${ico(IC.plus, 's')}Add to Watchlist</button><button class="btn sm" data-act="send" disabled title="${esc(T.sendPhase)}">${ico(IC.send, 's')}Send to Backtest</button><button class="btn sm" data-act="csvsel">${ico(IC.dl, 's')}Export CSV</button><button class="btn sm" data-act="clearsel">Clear selection</button></div>` : '';
+  // MC22 a (the user 2026-12-15: "Teks terlihat"): the reasons of the disabled bulk buttons as visible text after them
+  const watchWhy = watchOk ? '' : ctx.watchError ? `Watchlist unavailable: ${ctx.watchError}` : 'Loading your watchlist…';
+  const watchNo = watchOk ? '' : 'disabled aria-describedby="bulkWhy"';
+  const bulkWhy = `<span class="note bulk-why" id="bulkWhy">${esc([watchWhy, T.sendPhase].filter(Boolean).join(' · '))}</span>`;
+  $('bulk').innerHTML = S.sel.size ? `<div class="bulk"><strong>${S.sel.size} selected</strong><span class="sp"></span><button class="btn sm" data-act="watchsel" ${watchNo}>${ico(IC.plus, 's')}Add to Watchlist</button><button class="btn sm" data-act="send" disabled aria-describedby="bulkWhy">${ico(IC.send, 's')}Send to Backtest</button><button class="btn sm" data-act="csvsel">${ico(IC.dl, 's')}Export CSV</button><button class="btn sm" data-act="clearsel">Clear selection</button>${bulkWhy}</div>` : '';
   const busy = ctx.running ? `<span class="sbox">${spin(ctx.preparing ? T.preparingShort : T.running)}</span>` : '';
   const out = ctx.stale && R ? `<span class="pill t-warning" title="The screen changed since this result. Press Screen now to update the table.">${T.outOfDate}</span>` : '';
   const warns = (R?.run?.warnings || []).filter(w => w.code !== 'NO_PRUNING_FOR_ANY').map(w => `<span class="pill t-warning" title="${esc(w.message)}">${esc(w.code === 'PRICE_BREAKS_IN_RESULT' ? 'Price breaks shown' : w.code === 'FLOW_LAGGED' ? 'Flow lags price' : w.code)}</span>`).join('');
@@ -211,7 +214,7 @@ export function renderResults() {
       <tbody>${pr.map(r => {
         const w = ctx.watch?.has(r.ticker) ?? false, nearRow = r.status === 'near';
         return `<tr data-tk="${esc(r.ticker)}" tabindex="0" class="${nearRow ? 'near' : ''} ${S.pick === r.ticker && S.preview ? 'on' : ''}${r.stale ? ' stale' : ''}" aria-selected="${S.pick === r.ticker && S.preview}"><td class="l"><input type="checkbox" data-sel="${esc(r.ticker)}" ${S.sel.has(r.ticker) ? 'checked' : ''} aria-label="Select ${esc(r.ticker)}"></td><td class="l"><button class="watch-dot ${w ? 'on' : ''}" data-watch="${esc(r.ticker)}" ${watchOk ? `title="${w ? `In Watchlist — ${tap('click', 'tap')} to remove` : 'Add to Watchlist'}"` : watchNo} aria-label="${w ? 'Remove ' + esc(r.ticker) + ' from' : 'Add ' + esc(r.ticker) + ' to'} Watchlist" aria-pressed="${w}">${ico(w ? IC.check : IC.plus, 's')}</button></td>
-          ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>${showCap ? `<td title="${r.market_cap == null ? 'No market cap for this stock' : `Market cap Rp ${nf(r.market_cap / 1e12, 2)} trillion`}">${compact(r.market_cap)}</td>` : ''}
+          ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>${showCap ? `<td title="${r.market_cap == null ? 'No market cap for this stock' : `Market cap ${capText(r.market_cap)}`}">${capText(r.market_cap)}</td>` : ''}
           ${conds.length ? `<td><span class="dots">${conds.map(c => `<i class="${cellOf(r, c.id)?.status === 'pass' ? 'y' : ''}" style="--c:${colorOf(c)}"></i>`).join('')}</span> <b style="margin-left:4px">${r.met}/${conds.length}</b></td>` : ''}${conds.map(c => cellHtml(r, c)).join('')}${xdefs.map(d => extraTd(r, d)).join('')}</tr>`;
       }).join('')}</tbody></table></div>${resNote ? '</div>' : ''}
     <div class="tbl-foot"><span>Showing ${nf((S.page - 1) * S.perPage + 1)}–${nf(Math.min(S.page * S.perPage, rows.length))} of ${nf(rows.length)}</span><div class="acts"><label style="display:flex;align-items:center;gap:6px">Rows per page<select class="sel" id="perPage">${[10, 25, 50, 100].map(n => `<option value="${n}" ${n === S.perPage ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="iconbtn sm" data-pg="-1" ${S.page === 1 ? 'disabled' : ''} title="Previous page" aria-label="Previous page">${ico(IC.left, 's')}</button><span>${S.page} / ${pages}</span><button class="iconbtn sm" data-pg="1" ${S.page === pages ? 'disabled' : ''} title="Next page" aria-label="Next page">${ico(IC.right, 's')}</button></div></div>`;

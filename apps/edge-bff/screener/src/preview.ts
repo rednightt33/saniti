@@ -10,7 +10,7 @@ import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSer
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
 import { PERF_PERIODS } from './core/contract.ts';
-import { compact, esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
+import { capText, compact, esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
 import { cls, int, pct, price } from '../../shared/fmt.ts';
 import { headLogo, logo } from './logos.ts';   // the issuer logo of the head and the lookup (the user 2026-12-06)
 import { IC, ico } from './icons.ts';
@@ -222,7 +222,7 @@ export function renderDetails() {
   // source of its own joins here with its row field)
   const factOf = (f: typeof fundamentals[number]) => {
     const e = ctx.byKey.get(f.id), mine = f.id === CAP_ENTRY, v = mine ? row?.market_cap ?? urow?.cap ?? null : null;
-    if (v != null && Number.isFinite(v)) return `<div title="${esc(e?.desc || '')}"><span>${esc(e?.label || f.id)}</span><b>Rp ${esc(compact(v))}</b></div>`;
+    if (v != null && Number.isFinite(v)) return `<div title="${esc(e?.desc || '')}"><span>${esc(e?.label || f.id)}</span><b>${esc(capText(v))}</b></div>`;
     return `<div title="${esc(mine ? T.noFundamentalHere : T.noFundamentalValue)}"><span>${esc(e?.label || f.id)}</span><b>—</b></div>`;
   };
   const facts = fundamentals.length ? `<div class="sec-title">Fundamentals</div><div class="facts">${fundamentals.map(factOf).join('')}</div>` : '';

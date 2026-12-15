@@ -36,9 +36,15 @@ export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '
 /** the prototype's format for values in price, volume or raw index units (xfmt) */
 export const xfmt = (v: number) => {
   const a = Math.abs(v);
-  return a > 0 && a < 0.01 ? v.toPrecision(3) : a >= 1e12 ? nf(v / 1e12, 2) + 'T' : a >= 1e9 ? nf(v / 1e9, 2) + 'B' : a >= 1e6 ? nf(v / 1e6, 2) + 'M'
-    : a >= 1e4 ? nf(v / 1e3, 1) + 'K' : a >= 100 ? nf(v, 0) : a >= 1 ? nf(v, 2) : nf(v, 4);
+  if (a > 0 && a < 0.01) return v.toPrecision(3);
+  // the unit after rounding (re-check R2-N2: 999,999,000 read "1,000.00M"): the largest whose rounded value is at least 1
+  for (const [div, suf, d] of [[1e12, 'T', 2], [1e9, 'B', 2], [1e6, 'M', 2]] as const)
+    if (Number((a / div).toFixed(d)) >= 1) return nf(Number((v / div).toFixed(d)), d) + suf;
+  return a >= 1e4 ? nf(v / 1e3, 1) + 'K' : a >= 100 ? nf(v, 0) : a >= 1 ? nf(v, 2) : nf(v, 4);
 };
+/** EXEC-MCAP MC22 c (the user 2026-12-15: "Ikuti panduan desain"): a market cap is written as every EDGE page writes
+    rupiah (shared/fmt.ts rp, design system rule 7: "Rp 317.00T", "Rp 999.6B"), the Sector and Overview pages too */
+export const capText = (v: number | null | undefined) => rp(v);
 /** IDR in Rp B, as the prototype's Avg value column and its liquidity input */
 export const rpB = (idrValue: number | null | undefined, d = 1) => idrValue == null || !isFinite(idrValue) ? '—' : nf(idrValue / 1e9, d) + 'B';
 
@@ -130,8 +136,8 @@ export function compact(v: number | null | undefined): string {
   if (k < 0) { const d = a >= 100 ? 0 : keepDecimals(a, 2); return sign + nf(a, d) }
   let [div, suf] = COMPACT_UNITS[k], x = a / div, d = dec(x), r = Number(x.toFixed(d));
   if (r >= 1000 && k > 0) { [div, suf] = COMPACT_UNITS[k - 1]; x = a / div; d = dec(x); r = Number(x.toFixed(d)) }
-  if (dec(r) < d) d = dec(r);
-  return sign + nf(x, d) + suf;
+  if (dec(r) < d) { d = dec(r); r = Number(x.toFixed(d)) }
+  return sign + nf(r, d) + suf;   // the value rounded once, by toFixed: a tie such as 9.995 is not "10.00" (re-check R2-N2)
 }
 /** A value in its format; '—' when missing (the caller shows n/a with its reason for an NA cell, never this). */
 export function fmtValue(v: number | null | undefined, f: ValueFormat): string {

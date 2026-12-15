@@ -172,3 +172,18 @@ describe('EXEC-MCAP check D-06: the numbers the filter and the column write', ()
     expect(bucketOf(capRangeOf(withCapRange([], { min:1, max:10 })))).toBe('Small');
   });
 });
+
+describe('re-check agents_20261215-mcap-r1 R2-N2 and MC22 c', () => {
+  it('compact() prints the value it rounded; xfmt() picks its unit after rounding', async () => {
+    const { compact, xfmt } = await import('../../src/format.ts');
+    // 9.995 is stored as 9.99499…: the value rounded once reads 9.99, never the "10.00" a second rounding wrote
+    expect([compact(9.995e12), compact(9.9951e12), compact(99.95e9), compact(-9.9951e12)]).toEqual(['9.99T', '10.0T', '100B', '−10.0T']);
+    expect([xfmt(999_999_000), xfmt(999_994_000), xfmt(999_995_000_000), xfmt(994_000_000), xfmt(1_234_567)]).toEqual(['1.00B', '1.00B', '1.00T', '994.00M', '1.23M']);
+  });
+  it('a market cap is written as the design system writes rupiah (shared rp), as the Sector and Overview pages do', async () => {
+    const { capText } = await import('../../src/format.ts');
+    const { rp } = await import('../../../shared/fmt.ts');
+    for (const v of [714.995e12, 63.6e12, 4.6e12, 999.6e9, 3.2e9, null]) expect(capText(v)).toBe(rp(v));
+    expect([capText(714.995e12), capText(999.6e9), capText(63.6e9)]).toEqual(['Rp 715.00T', 'Rp 1.00T', 'Rp 63.6B']);
+  });
+});

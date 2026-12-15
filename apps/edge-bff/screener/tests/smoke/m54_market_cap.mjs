@@ -80,6 +80,12 @@ try {
   await typed(maxF, '400');
   expect(await minF.inputValue() === '300' && await minF.evaluate(el => el.validity.valid), `2: after a refused Min and a new Max the Min field reads ${await minF.inputValue()}`);
   expect(/300–400T/.test(await capsum()), `2: the heading names ${await capsum()}, not the pair typed (300-400T)`);
+  // R2-N1: a Min refused when the user tabs on keeps the focus on the next field, so what is typed next lands there
+  await typed(minF, '1'); await typed(maxF, '10');
+  await minF.fill('300'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
+  expect(await maxF.evaluate(el => el === document.activeElement), '2: the refused Min took the focus back from the Max');
+  await page.keyboard.press('Control+A'); await page.keyboard.type('400'); await page.keyboard.press('Tab'); await page.waitForTimeout(400);
+  expect(await maxF.inputValue() === '400' && await minF.inputValue() === '300' && /300–400T/.test(await capsum()), `2: typed after Tab: Min ${await minF.inputValue()}, Max ${await maxF.inputValue()}, ${await capsum()}`);
   // the other direction: a Max below the Min is refused, then a smaller Min makes the pair valid
   await typed(maxF, '0.5');
   expect(await maxF.evaluate(el => !el.validity.valid) && /300–400T/.test(await capsum()), '2: a Max of 0.5 below the Min of 300 is not refused');
@@ -111,8 +117,8 @@ try {
   expect(ci > 0 && ci === ai + 1, `3: the Mkt cap column is not after Avg value (${JSON.stringify(heads)})`);
   const cells = () => page.locator(`#resPane tbody tr td:nth-child(${ci + 1})`).evaluateAll(t => t.map(x => x.textContent.trim()));
   const vals = await cells();
-  expect(vals.length > 0 && vals.every(v => /^[0-9.,]+[TB]$/.test(v)), `3: the cells are ${JSON.stringify(vals.slice(0, 6))}`);
-  const toNum = v => parseFloat(v.replace(/,/g, '')) * (v.endsWith('T') ? 1e12 : 1e9);
+  expect(vals.length > 0 && vals.every(v => /^Rp [0-9.,]+[TBM]$/.test(v)), `3: the cells are ${JSON.stringify(vals.slice(0, 6))} (MC22 c: Rp 317.00T)`);
+  const toNum = v => parseFloat(v.replace(/^Rp /, '').replace(/,/g, '')) * (v.endsWith('T') ? 1e12 : v.endsWith('B') ? 1e9 : 1e6);
   await page.locator('#resPane thead th', { hasText:'Mkt cap' }).locator('button, span').first().click(); await page.waitForTimeout(200);
   const s1 = (await cells()).map(toNum);
   const desc = s1.every((v, i) => !i || s1[i - 1] >= v), asc = s1.every((v, i) => !i || s1[i - 1] <= v);
@@ -123,7 +129,7 @@ try {
   const want = (await first.locator(`td:nth-child(${ci + 1})`).innerText()).trim();
   await first.locator('td.co').click(); await page.waitForTimeout(300);
   const facts = await page.locator('#preview .facts').last().innerText().catch(() => '');
-  expect(new RegExp(`Market cap\\s*Rp ${want.replace('.', '\\.')}`).test(facts), `3: the preview's Market cap is not the row's ${want} (${facts.replace(/\s+/g, ' ')})`);
+  expect(new RegExp(`Market cap\\s*${want.replace('.', '\\.')}`).test(facts), `3: the preview's Market cap is not the row's ${want} (${facts.replace(/\s+/g, ' ')})`);
 
   // 4. the CSV
   const [dl] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('[data-hd="export"]'); await page.click('#menu button:has-text("Export results (CSV)")') })()]);

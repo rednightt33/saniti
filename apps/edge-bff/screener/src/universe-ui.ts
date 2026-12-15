@@ -28,6 +28,7 @@ import { afterPress } from './press.ts';
 import { keepField } from './keep-field.ts';
 import { baseTfHtml } from './timeframes.ts';
 import { bucketOf, bucketTitle, CAP_BUCKETS, CAP_ENTRY, CAP_NOTE, capIndex, capOn, capRangeOf, capRangeText, capReason, capVal, isCapCard, toggleBucket, withCapRange } from './cap-filter.ts';
+import { refuse } from './refuse.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 const FRESH = freshUniverse();
@@ -165,7 +166,7 @@ const QF: QFDef[] = [
   ['sector', 'Sector', sectorVal, u => !!(u.sectors_in?.length || u.sectors_out?.length || u.industries_in?.length || u.industries_out?.length)],
   // EXEC-MCAP M5-4: with data once the catalog offers the cap entry; disabled with its reason while it does not, unless a
   // market-cap filter is set (it must stay reachable to be removed)
-  ['cap', 'Market Cap', u => capOn() || capIndex(u.filters) >= 0 ? capVal(u.filters) : 'No data', u => capIndex(u.filters) >= 0, () => !ctx.catalog || capOn() || capIndex(S.universe.filters) >= 0 ? null : capReason()],
+  ['cap', 'Market cap', u => capOn() || capIndex(u.filters) >= 0 ? capVal(u.filters) : 'No data', u => capIndex(u.filters) >= 0, () => !ctx.catalog || capOn() || capIndex(S.universe.filters) >= 0 ? null : capReason()],
   ['liq', 'Liquidity', u => `ADV ≥ Rp ${nf(advB(u) ?? 0, (advB(u) ?? 0) % 1 ? 1 : 0)}B`, u => !isDefaultLiq(u)],
   ['board', 'Board', () => 'No data', () => false, T.noBoard],
 ];
@@ -472,7 +473,7 @@ export function onUniverseField(el: HTMLInputElement | HTMLSelectElement): boole
   if (d.u) {
     if (el.type === 'checkbox') { (U as any)[d.u] = (el as HTMLInputElement).checked; edit(); return true }
     const raw = el.value.trim(), v = raw === '' ? null : Number(raw);
-    if (v != null && (!Number.isFinite(v) || v < 0)) { el.setCustomValidity('Enter a number ≥ 0, or leave empty for any.'); el.reportValidity(); return true }
+    if (v != null && (!Number.isFinite(v) || v < 0)) { refuse(el, 'Enter a number ≥ 0, or leave empty for any.'); return true }
     el.setCustomValidity('');
     if (d.u === 'adv') { const idr = v == null ? null : Math.round(v * 1e9); if (U.adv20_min_idr === idr) return true; U.adv20_min_idr = idr }
     else if (d.u === 'price') { if (U.price_min === v) return true; U.price_min = v }
@@ -484,7 +485,7 @@ export function onUniverseField(el: HTMLInputElement | HTMLSelectElement): boole
       const oraw = other?.value.trim() ?? '', on = oraw === '' ? null : Number(oraw);
       const ob = other == null || (on != null && (!Number.isFinite(on) || on < 0)) ? (d.u === 'capmin' ? r.max : r.min) : on;
       const next = d.u === 'capmin' ? { min:v, max:ob } : { min:ob, max:v };
-      if (next.min != null && next.max != null && next.min > next.max) { el.setCustomValidity('The Min is above the Max.'); el.reportValidity(); return true }
+      if (next.min != null && next.max != null && next.min > next.max) { refuse(el, 'The Min is above the Max.'); return true }
       other?.setCustomValidity('');
       if (next.min === r.min && next.max === r.max) return true;
       U.filters = withCapRange(U.filters, next);
@@ -509,7 +510,7 @@ export function onUniverseField(el: HTMLInputElement | HTMLSelectElement): boole
     }
     if (k === 'op') { f.opt = el.value; edit(); return true }
     const v = el.value === '' ? '' : Number(el.value);
-    if (v === '' || !Number.isFinite(v)) { el.setCustomValidity('Enter a number.'); el.reportValidity(); return true }
+    if (v === '' || !Number.isFinite(v)) { refuse(el, 'Enter a number.'); return true }
     el.setCustomValidity('');
     if ((f as any)[k] === v) return true;
     (f as any)[k] = v; edit('universe-light'); return true;
