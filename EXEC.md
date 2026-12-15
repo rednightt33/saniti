@@ -22242,6 +22242,16 @@ mengunggah `backtest-worker` dari commit yang sama). `backtest-worker` `27db6183
 2026-12-15). Yang tersisa: cek ulang item RECHECK.md (fitur I63-I67, ERRORS M709, M711, M714; model dan effort dipilih
 user, aturan 8) dan UD259 (waktu CI cek registry). Rilis ke situs live hanya atas permintaan user.
 
+**Putaran cek `rc1215` (persetujuan user 2026-12-15, aturan 8, verbatim awalnya):** "Persetujuan user (aturan 8 AGENTS.md,
+cek pertama dan cek ulang): jalankan 5 sub-agen, model Sonnet 5.5, effort high, untuk mengecek fitur dan perbaikan
+EXEC-ALPHA-STOCHASTIC dan EXEC-ALPHA-SMI-MTF yang sekarang ada di beta (`fb031b65`, edge-bff-dev.up.railway.app). Ada empat
+aspek yang dicek: tampilan visual, integritas data backend, integritas data yang ditampilkan frontend, dan akurasi
+kalkulasi. Hasil setiap agen divalidasi ulang oleh agen utama. Hanya agen utama yang memperbaiki." Item: fitur I63-I67,
+ERRORS M709, M711, M714 (M710, M712, M713 lewat baris fitur). A1 visual, A2 akurasi (Pine di TradingView, 2 saham selain
+ANTM), A3 data backend, A4 data frontend dan gating lab, A5 cek ulang perbaikan. Hanya baca; deploy dan cek ulang atas
+perbaikan baru hanya dengan persetujuan user lagi (paling banyak 2 putaran). Laporan agen: scratchpad sesi
+`recheck_2026-12-15/A1..A5/report.md`; hasilnya masuk ledger (`recheck`, run `rc1215`).
+
 **Pertanyaan ke user (register UD255-UD258), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
 semua done / Boleh push". Artinya: timeframe lebih rendah dari chart memberi nilai bar terakhirnya di dalam bar chart
 (seperti Pine); bar timeframe lebih tinggi dibaca pada jam tutup nominalnya (UD183) di Terminal, Screener dan Backtest;
