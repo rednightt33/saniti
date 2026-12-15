@@ -59,3 +59,13 @@ def test_another_service_s_limit_is_never_taken():
     """the pattern is anchored on Postgres.deploy: another service's memoryBytes is not the database's limit"""
     other = '  edgeBff.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } };'
     assert not spm.LINE.search(other)
+
+
+def test_every_declared_resource_is_in_the_resources_list():
+    """ERRORS M752: `railway config plan` read a service or volume declared in the file but left out of `resources` as one
+    to destroy (broker-pnl-worker and its cache volume on 2026-12-15), so `railway config apply` would have deleted it."""
+    import re
+    declared = re.findall(r'const (\w+) = (?:service|volume|database|bucket)\(', TEXT)
+    listed = {x.strip() for x in re.search(r'resources: \[([^\]]*)\]', TEXT).group(1).split(',')}
+    missing = [d for d in declared if d not in listed]
+    assert not missing, f'declared in .railway/railway.ts but not in its resources list (a config apply deletes them): {missing}'
