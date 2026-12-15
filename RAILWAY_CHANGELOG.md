@@ -1,5 +1,30 @@
 # Railway changelog
 
+## 2026-12-15 — The beta on `1d895b55`: EXEC-FL-UPDATE (a broker per investor type in the FL indicators and the Flow Timeline, ERRORS M751 live label), ERRORS M754 and M755; backtest-worker uploaded, screener-worker
+
+- **The user's go (2026-12-15):** "Deploy ke beta" (to the question naming the push of `main` to `1d895b55` for edge-bff and
+  screener-worker and the backtest-worker's upload from the same commit; the live site untouched).
+- **Before:** `main` `fa79c378`; edge-bff (the beta) `cb45cd2c` SUCCESS 06:33 UTC on `00516bf2` (another session's deploy, not
+  in this changelog: it carried ERRORS M730-M750, whose headings are brought up to date with this entry), screener-worker `244c5664` (SLEEPING),
+  backtest-worker `52fe5a2c` (SLEEPING, start line `engine_version="5703dc5801925271"`, the value `main` `00516bf2`
+  computes: no worker code outside `main`); no deployment waiting or building.
+- **Order (the backtest-worker README, Stage C2: the worker first, it accepts the old requests):**
+  1. **backtest-worker `800c437d`** SUCCESS: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 1d895b55` of its Dockerfile's COPY paths with the Dockerfile at its path and at the root (84 files:
+     `apps/edge-bff/shared/broker-entries.ts` is new); the Backtest look-ahead gate green on exactly that commit (run
+     `49507802745`); start line `engine_version="a55d627c37da6bdd"`, `registry_version="1ad987acb792159a"`, the values the
+     commit computes (tripwire). Rollback: `52fe5a2c`.
+  2. **`main` `fa79c378` → `1d895b55`** (fast-forward, 09:45:31 UTC): **`edge-bff` (the beta) `46c4bcb8`** SUCCESS (rollback
+     `cb45cd2c`) and **screener-worker `e0ea634e`** SUCCESS (rollback `244c5664`). edge-bff-live deploys from `live`
+     (unchanged).
+- **Checks (after):** the beta `/version` `1d895b55`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200. On the
+  beta as the owner (no layout opened, nothing saved): INDY 4H, the price pane maximised by a double click, then 1H and a
+  reload: still maximised (`ml.chart.max` "price"), Esc gives the panes back (ERRORS M754); the served Terminal bundle
+  holds box A. The Sync Crosshair fix (M755) and the typed lists need the admin's grid and settings (RECHECK rows).
+- **CI of `1d895b55` on `main`:** read to its end after the push (reported to the user).
+- **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration; the screener-worker watch
+  paths (UD272 open).
+
 ## 2026-12-15 — `main` `b65aada9` → `d90446ac` with no deployment: the SCREENER_ONBOARDING.md pointers (ERRORS M729) and records
 
 - **The user's go (2026-12-15):** the permission for `git push origin HEAD:main` (one run), after the report that the

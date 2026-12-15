@@ -85,7 +85,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
-| Indikator FL: broker per jenis investor (EXEC-FL-UPDATE) | `feature/exec-fl-update-typed-brokers` | Chosen brokers with their own investor type, groups, box A, the Flow Timeline's By type | `4bba0c30`, `e04a4687`, `43a9bfa8`, `3115ae10` | branch |
+| Indikator FL: broker per jenis investor (EXEC-FL-UPDATE) | `feature/exec-fl-update-typed-brokers` | Chosen brokers with their own investor type, groups, box A, the Flow Timeline's By type | `4bba0c30`, `e04a4687`, `43a9bfa8`, `3115ae10` | beta |
 
 ## Menunggu uji ulang: 623 item
 
@@ -230,10 +230,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Harga harian: satu nilai kutipan bukan mapping menggagalkan semua market cap hari itu (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Harga harian: alasan dihitung dua kali untuk riwayat rusak (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: penunjuk baris SCREENER_ONBOARDING.md (ERRORS M729) | EXEC-MCAP | 1 | 0 | 0 | 0 | 1 | 0 |
-| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 21 | 0 | 0 | 17 | 4 | 0 |
-| Terminal live candle (EXEC-FL-UPDATE F6) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 21 | 0 | 17 | 0 | 4 | 0 |
+| Terminal live candle (EXEC-FL-UPDATE F6) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1523,45 +1523,45 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-alpha/A1-01` | Terminal: guides vanished when the first line was hidden or empty | `3c8584b3`, `ad1b5dcf` | branch | M732 | 1 |
-| `agents_20261215-alpha/A5-02` | Records: the CI time of the registry check | `3c8584b3`, `ad1b5dcf` | branch | M714 | 1 |
-| `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099`, `ad1b5dcf` | branch | M737, M711 | 1 |
-| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3`, `ad1b5dcf` | branch | M749, M730 | 1 |
-| `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181`, `ad1b5dcf` | branch | M737 | 1 |
-| `errors/M738` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c`, `ad1b5dcf` | branch | M738 | 1 |
-| `agents_20261215-beta/B1-01` | Built-in ta.crossover is exact on TradingView | `ad1b5dcf` | branch | M746 | 0 |
-| `agents_20261215-beta/B2-01` | Alpha Volatile decile starts 10 bars late | `ad1b5dcf` | branch | M745 | 0 |
-| `agents_20261215-beta/B2-02` | Alpha KAMA ta.sma restarts at a hole | `ad1b5dcf` | branch | M744 | 0 |
+| `agents_20261215-alpha/A1-01` | Terminal: guides vanished when the first line was hidden or empty | `3c8584b3`, `ad1b5dcf` | beta | M732 | 1 |
+| `agents_20261215-alpha/A5-02` | Records: the CI time of the registry check | `3c8584b3`, `ad1b5dcf` | beta | M714 | 1 |
+| `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099`, `ad1b5dcf` | beta | M737, M711 | 1 |
+| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3`, `ad1b5dcf` | beta | M749, M730 | 1 |
+| `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181`, `ad1b5dcf` | beta | M737 | 1 |
+| `errors/M738` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c`, `ad1b5dcf` | beta | M738 | 1 |
+| `agents_20261215-beta/B1-01` | Built-in ta.crossover is exact on TradingView | `ad1b5dcf` | beta | M746 | 0 |
+| `agents_20261215-beta/B2-01` | Alpha Volatile decile starts 10 bars late | `ad1b5dcf` | beta | M745 | 0 |
+| `agents_20261215-beta/B2-02` | Alpha KAMA ta.sma restarts at a hole | `ad1b5dcf` | beta | M744 | 0 |
 | `agents_20261215-beta/B2-03` | M741 says to the bit; parity floor | - | bukan kode | M741 | 0 |
-| `agents_20261215-beta/B3-03` | tflimit.ts header says metric filters are not counted | `ad1b5dcf` | branch | M730 | 0 |
-| `agents_20261215-beta/B4-01` | Guides vanish with the only line hidden | `ad1b5dcf` | branch | M747 | 0 |
-| `agents_20261215-beta/B4-02` | Market calendar asked once per page | `ad1b5dcf` | branch | M747 | 0 |
-| `agents_20261215-beta/B5-01` | Pointers citing prose or a comment | `ad1b5dcf` | branch | M748 | 0 |
-| `agents_20261215-beta/B5-02` | Prose "line N" references stale | `ad1b5dcf` | branch | M748 | 0 |
-| `agents_20261215-beta/B5-03` | A symbol-less pointer passes the test | `ad1b5dcf` | branch | M748 | 0 |
+| `agents_20261215-beta/B3-03` | tflimit.ts header says metric filters are not counted | `ad1b5dcf` | beta | M730 | 0 |
+| `agents_20261215-beta/B4-01` | Guides vanish with the only line hidden | `ad1b5dcf` | beta | M747 | 0 |
+| `agents_20261215-beta/B4-02` | Market calendar asked once per page | `ad1b5dcf` | beta | M747 | 0 |
+| `agents_20261215-beta/B5-01` | Pointers citing prose or a comment | `ad1b5dcf` | beta | M748 | 0 |
+| `agents_20261215-beta/B5-02` | Prose "line N" references stale | `ad1b5dcf` | beta | M748 | 0 |
+| `agents_20261215-beta/B5-03` | A symbol-less pointer passes the test | `ad1b5dcf` | beta | M748 | 0 |
 | `agents_20261215-beta/B5-04` | CI durations missing from the records | - | bukan kode | M714 | 0 |
 | `agents_20261215-beta/B5-06` | M714 open part not updated | - | bukan kode | M714 | 0 |
-| `agents_20261215-beta/B5-07` | Generator comment still the shift-only rule | `ad1b5dcf` | branch | M709 | 0 |
+| `agents_20261215-beta/B5-07` | Generator comment still the shift-only rule | `ad1b5dcf` | beta | M709 | 0 |
 | `agents_20261215-beta/B5-08` | Register and ledger wording | - | bukan kode | - | 0 |
-| `errors/M750` | CI red on the session branch f44609ab: the tflimit.ts pointer | `4d919a51` | branch | M750 | 0 |
+| `errors/M750` | CI red on the session branch f44609ab: the tflimit.ts pointer | `4d919a51` | beta | M750 | 0 |
 
 ### Terminal live candle (EXEC-FL-UPDATE F6) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M751` | The live price label and its countdown split into two boxes when the countdown has hours | `3115ae10` | branch | M751 | 0 |
+| `errors/M751` | The live price label and its countdown split into two boxes when the countdown has hours | `3115ae10` | beta | M751 | 0 |
 
 ### Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M754` | A pane maximised by a double click ended at every timeframe switch | `d5ecdf5d` | branch | M754 | 0 |
+| `errors/M754` | A pane maximised by a double click ended at every timeframe switch | `d5ecdf5d` | beta | M754 | 0 |
 
 ### Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M755` | Sync Crosshair put the other charts' horizontal line at the bar's close | `d5ecdf5d` | branch | M755 | 0 |
+| `errors/M755` | Sync Crosshair put the other charts' horizontal line at the bar's close | `d5ecdf5d` | beta | M755 | 0 |
 
 ## Hitungan per status
 
