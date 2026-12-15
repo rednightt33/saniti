@@ -9611,7 +9611,7 @@ in its staleness check.
   confirmation); tested by its author only (RECHECK row `agents_20261215-mcap/D-01`).
 - **Lesson:** an identity used to release resources covers every input of what it names.
 
-### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b`, `7949ba2b`, `2edc3278`, in `main` since 2026-12-15 (`b65aada9`) but not uploaded (terminal-publisher is a CLI upload, MC21 part 2); re-check fixed; R3-N1, R3-N2 tested by their author only)
+### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b`, `7949ba2b`, `2edc3278`, uploaded to terminal-publisher 2026-12-15 (`10e2031b` from `00516bf2`, MC21 part 2); re-check fixed; R3-N1, R3-N2 tested by their author only)
 
 - **Symptom (latent, no wrong file today):** `overview_stock_size` and `feature_08_weight` became one-line wrappers of
   `stock_market_cap` (migrations `20261214_004/005`); the Overview stamp and the Sector `weight_fn` hashed only the

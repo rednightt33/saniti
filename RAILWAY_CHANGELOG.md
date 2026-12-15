@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-15 — terminal-publisher uploaded from `00516bf2` (EXEC-MCAP MC21 part 2): the stamps follow called functions (ERRORS M717), the weight label "market cap" (MC22 b)
+
+- **The user's words (2026-12-15):** "upload publisher sekarang".
+- **Before:** the publisher on `348ff8ba` (from `980c3d03`); `main` `00516bf2` holds `980c3d03`'s publisher plus only this
+  session's changes (`69c5df5b`, `7949ba2b`, `2edc3278`: `fnstamp.py`, the four stamps, `FP_PRICE_SQL` with
+  `market_cap`, the Dockerfile, the label); no other branch holds publisher code `main` lacks (two old branches only).
+- **How:** a clean `git archive 00516bf2 apps/terminal-publisher` in the scratchpad, then `railway up
+  apps/terminal-publisher --path-as-root` (`RAILWAY_TOKEN` unset) → deployment **`10e2031b`** SUCCESS 07:01 UTC
+  (rollback `348ff8ba`). No run started by the upload.
+- **Next run:** the loader's signal (about 17:00 WIB) or 19:00 WIB rebuilds every Overview, Sector, Leaderboard and
+  Broker P&L file once (new code and stamps; Broker P&L `refresh_feature_09`, 1-2 minutes); with it the older dates of
+  MC18's rewritten market caps and Feature 08 reach the pages, and the Sector page names the weight "market cap".
+
 ## 2026-12-15 — `main` `b65aada9` → `d90446ac` with no deployment: the SCREENER_ONBOARDING.md pointers (ERRORS M729) and records
 
 - **The user's go (2026-12-15):** the permission for `git push origin HEAD:main` (one run), after the report that the
