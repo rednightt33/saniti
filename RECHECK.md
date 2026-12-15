@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 83 item
+## Fitur baru menunggu cek pertama: 87 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -108,6 +108,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: definisi indikator FL ramah pemula (R7) | `feature/r7-texts` | beginner-friendly definitions of the 57 Flow indicators | `37cbb3620` | branch |
 | Terminal: kotak "Arti angka ini" di setelan FL (R7) | `feature/r7-arti-angka` | the 'Arti angka ini' box in a Flow indicator's settings | `37cbb3620` | branch |
 | Terminal: baris daftar indikator FL utuh (R7) | `feature/r7-indicator-list` | each Flow row's grey line in the Indicators window is one whole sentence | `37cbb3620` | branch |
+| EDGE algo: pemilihan anggota di SQL | `feature/edge-algo-sql` | the EDGE algo member pick and day rows in SQL (migration 20261215_100, not applied) | `7094c6e1f`, `73003cef8` | branch |
+| EDGE algo: langkah publisher | `feature/edge-algo-publisher` | the publisher's EDGE algo step and its two file parts | `7094c6e1f` | branch |
+| EDGE algo: terminal-api /bundle | `feature/edge-algo-terminal-api` | /bundle answers the EDGE algo parts with algo: true | `c7205188c` | branch |
+| EDGE algo: tombol dan garis di Terminal (lab) | `feature/edge-algo-terminal` | the lab Terminal's EDGE algo button, pop, lines and Members window | `73003cef8` | branch |
 
 ## Menunggu uji ulang: 677 item
 
@@ -1699,9 +1703,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 83 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 87 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1134** |
+| **Total** | | **1138** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

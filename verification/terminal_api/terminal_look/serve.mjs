@@ -48,6 +48,7 @@ export async function serve(DATA, TICKER) {
   /* 3e (the Terminal's lock prompts): LOCK.on answers the session with a principal that holds only the served ticker
      (terminal.tickers), and /bundle with broker and events locked, as the guest plan's are on the live site */
   const LOCK = { on:false };
+  const ALGO = { as:null, locked:false, none:false };       // FUTURE_PLAN EDGE-ALGO-FLOW (the /bundle algo answer)
   /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, live_check.mjs): LIVE.on answers the session as the beta's owner (`*`: the live
      prices are a lab item, UD215) and serves a stand-in of edge-bff's live stream GET /api/v1/live/bars
      (apps/edge-bff/app/live_prices.py): a snapshot of LIVE.bars of the asked timeframe and tickers from `since`, then what
@@ -149,7 +150,18 @@ export async function serve(DATA, TICKER) {
     if (ref && REFS[ref[1]]) { const key = `/bucket/ref/${ref[1]}`; files.set(key, REFS[ref[1]]); return json({ url:origin + key, sha256:sha(REFS[ref[1]]), bytes:REFS[ref[1]].length, rows:1 }) }
     if (path === '/api/terminal/v1/bundle' && req.method === 'POST') {
       let body = ''; for await (const c of req) body += c;
-      const { ticker, datasets, timeframe } = JSON.parse(body), out = {};
+      const { ticker, datasets, timeframe, algo } = JSON.parse(body), out = {};
+      /* FUTURE_PLAN EDGE-ALGO-FLOW: with "algo": true, the ticker's EDGE algo parts from algo_<TICKER>_recent.json and
+         _older.json in DATA (the publisher's documents: edge_algo.py parts), as terminal-api answers them (datasets.algo).
+         ALGO.as serves another ticker's parts (a stock whose pick is not ok), ALGO.locked the lab lock, ALGO.none no file */
+      if (algo) {
+        const t = ALGO.as || ticker, doc = n => existsSync(join(DATA, `algo_${t}_${n}.json`)) ? JSON.parse(readFileSync(join(DATA, `algo_${t}_${n}.json`), 'utf8')) : null;
+        const recent = ALGO.none ? null : doc('recent'), older = recent && doc('older');
+        if (ALGO.locked) out.algo = { locked:true, capability:'terminal.edge_algo', reason:"EDGE algo is a lab feature: the administrator's beta only, until it is released" };
+        else if (!recent) out.algo = { rule:null, through:null, from:null, status:null, files:[] };
+        else out.algo = { rule:recent.rule, through:recent.through, from:recent.part.from, status:recent.status, files:[['recent', recent], ['older', older]].filter(([, d]) => d)
+          .map(([part, d]) => { const b = gz(d), key = `/bucket/algo/${t}/${part}`; files.set(key, b); return { part, url:origin + key, sha256:sha(b), bytes:b.length, rows:d.days.d.length } }) };
+      }
       /* EXEC-TERMINAL-SESSION-TOGGLE: intraday bars from ix_<TICKER>_<tf>.json (rows [t UTC seconds, o, h, l, c, v]),
          as terminal-api answers them (datasets.intraday and the ticker's timeframes), so the look check and the
          timeframe timing run on an intraday chart */
@@ -199,5 +211,5 @@ export async function serve(DATA, TICKER) {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   origin = `http://127.0.0.1:${server.address().port}`;
 
-  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE };
+  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE, algo:ALGO };
 }

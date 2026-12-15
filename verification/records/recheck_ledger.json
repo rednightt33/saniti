@@ -29747,6 +29747,99 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M781",
    "from": "fix"
+  },
+  {
+   "key": "feature/edge-algo-sql",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: pemilihan anggota di SQL",
+   "run": "",
+   "finding_id": "EA-SQL",
+   "title": "the EDGE algo member pick and day rows in SQL (migration 20261215_100, not applied)",
+   "finding": "Check database/migrations/20261215_100_edge_algo.sql on PostgreSQL (apps/terminal-publisher/tests/test_edge_algo_sql.py) and, once applied, on dev for 3 stocks: the member pick (pool 40, 15 followers and absorbers, hysteresis), the gates (120 sessions, 3 followers), the adjusted return (a dividend, an uncertain basis gives no return, the limit-like proxy), the point-in-time rule (a rebuild on data cut at t equals the rows up to t), the daily path equal to a full build, the basis-tag check, the grants and the catalog rows.",
+   "errors": [],
+   "fix_commits": [
+    "7094c6e1f",
+    "73003cef8"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "test_edge_algo_sql.py 10 on a local PostgreSQL 16; a 6-stock real extract: look-ahead identical at 3 cut dates, daily = full; the migration rehearsed on a local copy of dev's objects",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-publisher",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: langkah publisher",
+   "run": "",
+   "finding_id": "EA-PUB",
+   "title": "the publisher's EDGE algo step and its two file parts",
+   "finding": "Check apps/terminal-publisher/edge_algo.py: the modes (daily, broker-range, backfill, manual edge_algo full build in batches of 40), the two parts per stock and the older part's digest, the manifest entry and its keys, nothing before the migration (edge_algo_unavailable logged), a failure published as partial (exit 3); telegram-monitor accepts the step name edge_algo.",
+   "errors": [],
+   "fix_commits": [
+    "7094c6e1f"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "publisher tests 423 with a local Postgres; telegram-monitor 59",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-terminal-api",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: terminal-api /bundle",
+   "run": "",
+   "finding_id": "EA-API",
+   "title": "/bundle answers the EDGE algo parts with algo: true",
+   "finding": "Check terminal-api /bundle: \"algo\": true (a strict boolean) adds datasets.algo {rule, through, from, status, files} counted with the bundle, only for a caller whose plan is not limited (lab); a limited plan and a caller without the field see nothing new.",
+   "errors": [],
+   "fix_commits": [
+    "c7205188c"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "terminal-api tests 213 (test_phase3c.py)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-terminal",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: tombol dan garis di Terminal (lab)",
+   "run": "",
+   "finding_id": "EA-UI",
+   "title": "the lab Terminal's EDGE algo button, pop, lines and Members window",
+   "finding": "Lab Terminal (beta, admin only) at 1440, 1152, 390, 360, light and dark: the EDGE algo button directly left of Board (grey border, never blue; open: soft shadow; On in ink), its pop (switch and A1, A2, A3, A5), the lines on their own scale summed from the first candle in view, the Default cumulative line thin grey, legend values at the pointer, A3 bands and A5 triangles, the Members window (Followers, Absorbers, Style switch; equal gaps, whole rows, no x or +), 'Not available' with its reason (short history, few members, not built); the public build carries none of it.",
+   "errors": [],
+   "fix_commits": [
+    "73003cef8"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS on public and lab builds at 1440/1152/390; Terminal vitest 1682; KNOWN SLOP probe 0 fail except the probe's scroll-clip gap (R23)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
   }
  ]
 }

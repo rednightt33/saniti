@@ -1490,6 +1490,9 @@ Usulan acuan per dimensi dan pertanyaannya: register EXEC.md UD205.
 
 ## EDGE-ALGO-FLOW — mode "EDGE algo" di Flow Timeline (usulan 2026-12-15, menunggu keputusan UD274-UD276)
 
+Diputuskan dan dibangun 2026-12-15: eksekusinya di `EXEC.md` EXEC-EDGE-ALGO-FLOW (penerapan migrasi, deploy dan uji besar
+menunggu go user); bagian ini tetap sebagai catatan usulan dan kajiannya.
+
 Permintaan user 2026-12-15: "Sekarang kamu lihat how broker inventory works. Secara spesifik, apa yang menentukan sebuah
 line broker inventory harus ada di sana. Arahnya adalah flow timeline akan dibuatkan satu toggle, di mana default seperti
 sekarang, dan apabila menggunakan edge algo, yang mana flow timeline akan diusahakan sedemikian rupa mengikuti harga

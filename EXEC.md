@@ -17262,6 +17262,12 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD297 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: on a phone the open "Arti angka ini" box leaves room for about three settings rows (the dialog body scrolls). Keep it open everywhere (UD279 A), or closed by default on a phone | 2026-12-15 in the chat with context | nothing (built open) | before the live site gets R7 |
   | UD298 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: the Screener's and the Backtest's indicator pickers show the new full definition (their description line, cut to its lines), not the one-sentence list line the Terminal's list now shows. Show the list line there too (a Screener catalog change), or keep the definition | 2026-12-15 in the chat with context | nothing | when convenient |
   | UD299 | (asked 2026-12-15 with context) EXEC-FL-SD-REF: FL34 keeps its own STD band (UD282). The new Reference line choice "Standard deviation" reaches every Flow indicator with a Reference line, derived from the registry, FL34 included (it has one); S6 builds it so with one registry flag that can leave FL34 out. Keep FL34 with both (its own band and the new choice), or leave the new choice out of FL34 | 2026-12-15 in the chat with context | one registry flag in S6's work | before wave 2 is merged |
+  | UD300 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: the release stage. Built as lab (the beta, the admin only, like the multi-chart). Keep lab until the user has seen it on the beta; then A1-A3 to preview or released is the user's call; A5 stays lab until the large test (UD275) | 2026-12-15 in the chat with context | the beta deploy of EDGE algo | before EDGE algo leaves lab |
+  | UD301 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: the EDGE algo switch and its four choices are kept while the page is open, not across a reload (a reload starts Off). Keep, or remember them in the browser (a new storage key) | 2026-12-15 in the chat with context | nothing | when convenient |
+  | UD302 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: the tables take about 0.5-0.7 GB on dev (day rows about 1.8 million, members 1.5-2.6 million). Accept, or store only picks and members and compute the day rows when publishing (less storage, a longer publisher step) | 2026-12-15 in the chat with context | the migration apply | before the migration is applied |
+  | UD303 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: no table of auto-reject limits (ARA/ARB) exists, so a limit-like day is a stand-in rule (a move of 6.5 % or more closing at its high or low) left out of the correlations. Keep the stand-in, or source a limit table first | 2026-12-15 in the chat with context | nothing (built with the stand-in) | before EDGE algo leaves lab |
+  | UD304 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: when a broker round rewrites older dates, the daily step does not recompute EDGE algo for them (as the broker files work today); a recompute runs in the broker-range or manual mode. Keep, or have the daily step read each round's changed dates | 2026-12-15 in the chat with context | nothing | before EDGE algo leaves lab |
+  | UD305 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: the three tables are catalogued as Derived and not exposed to the AI (no Feature_Catalog onboarding); the Style switch window's foot calls it a description, not a signal (UD275's neutral wording). Keep both, or onboard the tables for the AI later and other words | 2026-12-15 in the chat with context | nothing | when convenient |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -23300,6 +23306,12 @@ kali pada commit sebelum gelombang 1 dan 1 dari 7 pada hasil gabungan; penyebabn
 Pemilik: sesi ini; pemicu: perubahan Screener berikutnya atau kata user. Sampai itu, merahnya diulang (re-run), tidak
 dilewati.
 
+**R28 (ditemukan subagent S7, 2026-12-15):** `apps/edge-bff/shared/table-fit.ts` `listMetrics`/`fillList`: baris badan
+pertama tabel `border-collapse` 0,5 px lebih tinggi (separuh garis kepala), sehingga hitungan baris yang muat bisa kurang
+satu, dan baris yang dibulatkan ke 1/64 px menyisakan irisan baris berikutnya (KS-03). S7 mengatasinya di jendela Members
+saja (`edgeAlgo.ts` `fitRows`); jendela lain yang memakai helper itu (`popout.ts`) mungkin memperlihatkannya. Belum diukur
+atau diperbaiki; menunggu kata user (bersama R24).
+
 **R24 (ditemukan subagent S3, 2026-12-15, sudah ada sebelum gelombang 1):** tabel di jendela Leaderboard dan dua tabel di
 jendela saham Broker P&L memotong baris terakhirnya di kaki jendela (`UI_TABLES_LAYOUT.md` bagian 5 mencatat tabel-tabel
 ini "not measured"; aturan T2 baris utuh). Kelas KS-03. Belum dikerjakan; diusulkan masuk audit halaman EXEC-UD188-PANELS
@@ -23349,6 +23361,48 @@ luar pita SD" (sekarang Reference line hanya di Terminal).
   "Pertahankan pita FL34"): pita STD band miliknya sendiri (pilihan Display, `calc/flow.ts` `pastBand`) tetap seperti
   sekarang. Untuk eksekusi: apakah FL34 juga mendapat pilihan Reference line "Standard deviation" atau dikecualikan
   ditanyakan saat rencana eksekusi.
+
+## EXEC-EDGE-ALGO-FLOW — mode "EDGE algo" di Flow Timeline (dibangun 2026-12-15 oleh subagent S7, gelombang 2; belum diterapkan atau di-deploy)
+
+**Asal dan keputusan.** Usulan, kajian dan kata-kata user ada di `FUTURE_PLAN.md` EDGE-ALGO-FLOW; keputusan: algoritma A1,
+A2, A3, A5 (user 2026-12-15: "a1-a3 + a5"), UD274 A (pemilihan anggota di SQL, satu langkah di putaran publisher), UD275
+(agree), UD276 (satu tombol yang menambah garis), UD285 (bawaan: tabel anggota dan fungsinya sebagai migrasi maju, langkah
+publisher; gerbang 120 sesi dan 3 anggota). Gelombang 2 dimulai atas kata user "gelombang 2 juga siapkan setelah gelombang 1
+selesai"; database hanya dibaca ("You are feel free to read the database, not write").
+
+**Yang dibangun (di branch sesi, digabung 2026-12-15; diuji oleh pembuatnya saja):**
+- `7094c6e1f`: migrasi `database/migrations/20261215_100_edge_algo.sql` (TIDAK diterapkan): tabel `edge_algo_pick`,
+  `edge_algo_member`, `edge_algo_day`; fungsi `edge_algo_tag`, `edge_algo_return_basis`, `edge_algo_ticker`,
+  `refresh_edge_algo` (SECURITY DEFINER lewat peran NOLOGIN `edge_algo_refresher`, pola Feature 09); baris Table_Catalog dan
+  Column_Catalog (44 kolom). Return dari harga yang disesuaikan aksi korporasi (`corporate_action_price_basis()` dan
+  dividen tunai; ADRO 2024-11-28 terbaca +12,2 %, bukan −24,8 %); basis yang tidak pasti tidak memberi return; hari mirip
+  batas (|r| ≥ 6,5 % dan tutup di ujung) dikeluarkan dari korelasi dan fit. Langkah publisher `apps/terminal-publisher/
+  edge_algo.py` (harian, rentang broker, backfill, dan mode manual `edge_algo` untuk bangun penuh per 40 saham), dua bagian
+  berkas per saham; nama langkah `edge_algo` di telegram-monitor.
+- `c7205188c`: terminal-api `/bundle` menjawab `"algo": true` dengan bagian EDGE algo, hanya untuk pemanggil tanpa paket
+  terbatas (lab).
+- `73003cef8`: Terminal, build lab saja: tombol EDGE algo di kiri Board (tidak biru), pop dengan saklar dan A1, A2, A3, A5,
+  garis pada skala sendiri, nilai di legenda, pita A3 dan segitiga A5, jendela Members (Followers, Absorbers, Style switch),
+  alasan "Not available"; langkah look_check11; baris di `CHART_INTERACTIONS.md`, `UI_TABLES_LAYOUT.md`,
+  `PAGE_LOAD_ARCHITECTURE.md`.
+- Nilai yang dipilih S7 dengan sumbernya: jendela 250 sesi (gerbang 120), kolam 40 (aktif ≥ 50 % jendela), 15 pengikut dan
+  15 penyerap, histeresis masuk ≥ 0,10 dan bertahan ≥ 0,05 dalam peringkat 22, dipilih ulang tiap sesi pertama bulan
+  kalender, A3 z 10 sesi ≥ 1,5 dan turun ≥ 5 %, A5 sesuai baris A5 FUTURE_PLAN (rincian:
+  scratchpad sesi `wave2/S7_records.md` bagian 7).
+- Pemeriksaan: tes SQL di PostgreSQL 16 lokal sekali pakai 10 lulus (termasuk uji look-ahead: dibangun ulang pada data
+  yang dipotong di t sama dengan baris sampai t); potongan data nyata 6 saham (hanya dibaca): look-ahead identik di 3
+  tanggal, jalur harian sama dengan bangun penuh, BUMI 11 pengikut seperti mockup, episode A5 BBRI Feb 2025; publisher 423,
+  terminal-api 213, telegram-monitor 59, Terminal 1.682; look_check11 lulus pada build publik dan lab; migrasi dicoba utuh
+  pada salinan lokal objek dev.
+- Perkiraan di dev: harian sekitar 30 detik; sesi pertama tiap bulan 2-3 menit; bangun penuh pertama 1-1,5 jam, membaca
+  sekitar 35 juta baris Feature 05, menyimpan 0,5-0,7 GB.
+
+**Menunggu go user, berurutan, masing-masing go sendiri:** (1) terapkan migrasi di dev; (2) deploy telegram-monitor;
+(3) deploy terminal-api; (4) deploy terminal-publisher; (5) bangun penuh pertama sebagai job yang dideklarasikan, lalu cache
+Postgres dibuang (boleh 3 saham dulu); (6) deploy beta (edge-bff); (7) uji besar (UD275, sekitar 47 juta baris).
+
+**Pertanyaan terbuka (register UD300-UD305).** Butir lain yang ditemukan S7 untuk lingkup lain: R23 (probe) dan R28
+(`shared/table-fit.ts`).
 
 ## Rekap dan rencana eksekusi oleh subagent (diminta user 2026-12-15; menunggu go)
 
