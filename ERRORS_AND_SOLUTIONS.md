@@ -8980,6 +8980,29 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M753 — The OpenRouter key of market-ai-orc has expired: every model call of the EDGE AI is refused (found 2026-12-15 running the router benchmark of EXEC-MCAP M5-5; open: the user renews the key)
+
+- **Symptom:** `scripts/benchmark_first_router.py --ask-back` failed all 140 calls in 0.0-0.1 s, from the agent's
+  container and from orc-test-runner alike (`verification/mcap/recheck_20261215/main/m55_router_benchmark.log`). One
+  `GET https://openrouter.ai/api/v1/key` with the orc's `OPENROUTER_API_KEY` (a Railway reference for the run only,
+  `or_probe.log`): HTTP 401 "API key expired." (`WWW-Authenticate: Bearer error="invalid_token"`), with the value as
+  stored and stripped alike.
+- **Verified cause:** the key itself expired at OpenRouter (the reply says so). The running orc logs
+  `ai_provider_credit_unknown` every 15 minutes (`openrouter_client.py:502`, its credit check gets no key record)
+  from at least 2026-12-08 09:13 UTC, the oldest line `railway logs` returned; no `AI_conversation_turn` row in the
+  14 days to 2026-12-15 (`or_turns.log`), so no user run was seen failing.
+- **Class:** a provider credential that ends (expiry, revocation, credit) is seen only as an INFO line of the credit
+  monitor; nothing tells the user or turns a check red. The same holds for every service that calls OpenRouter with
+  its own reference to the key (the web governor, the router and follow-up calls in orc) and for any later provider
+  key.
+- **Solution (open):** (1) the user creates a new key at OpenRouter and sets it where the orc's `OPENROUTER_API_KEY`
+  comes from; then `python3 scripts/railway_reference_consumers.py market-ai-orc.OPENROUTER_API_KEY` lists the services
+  to redeploy (each a deploy: the user's confirmation). (2) Proposed, not built: the credit monitor reports a 401 from
+  the key endpoint as its own state (`ai_provider_key_rejected`, WARN) and an alert reaches the user (for example a
+  Telegram message, as the other services send) once a day while it lasts; asked as MC25.
+- **Status:** open (MC25 in the pending-decisions register). Blocks the router benchmark and L3 of EXEC-MCAP M5-5.
+- **Lesson for new data:** a credential check counts its answer: "unknown" for a rejected key hides an outage.
+
 ### M750 — CI red on the session branch `f44609ab` (Backtest look-ahead gate, job screener-worker): the guide pointer to `tflimit.ts` `timeframeCount` after its header gained a line (found 2026-12-15 reading the CI of the push; fixed in `4d919a51`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** job 152282918118: `tests/onboarding_pointers.test.ts` "`timeframeCount` is not on the first cited line of

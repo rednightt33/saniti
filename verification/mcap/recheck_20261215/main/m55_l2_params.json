@@ -1,0 +1,6 @@
+{"coverage": false,
+ "calls": [["discover_mcap", "discover_catalog", {"query": "market cap"}],
+           ["discover_kapitalisasi", "discover_catalog", {"query": "kapitalisasi pasar saham"}],
+           ["discover_freefloat", "discover_catalog", {"query": "free float"}],
+           ["details", "get_catalog_details", {"table_names": ["Price_Stock_Indonesia_IDX"], "sections": ["COLUMNS", "COVERAGE"], "column_names": ["market_cap", "market_cap_source", "free_float_pct", "free_float_source"], "entity_ids": ["BBCA"]}],
+           ["preview", "preview_table_rows", {"table_name": "Price_Stock_Indonesia_IDX"}]]}

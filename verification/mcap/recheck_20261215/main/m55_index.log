@@ -1,0 +1,11 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"table": "Price_Stock_Indonesia_IDX", "rows": 1491586, "rows_source": "count", "reltuples": 1486522, "newest": "2026-12-14", "entity": "BBCA", "index_leading_columns": ["date", "ticker"], "time_index_available": true, "filters": {"timeframe": "Daily"}}
+VERDICT {"pattern": "P1_one_entity_365d", "governor_scan_estimate": 405, "planner_result_rows": 405, "plan_cost": 1187, "execution_ms": 4.4, "access": ["Index Scan (Price_Stock_Indonesia_IDX_pkey)"], "shared_hit": 40, "shared_read": 36, "seq_scan": [], "counted_rows": 239, "count_ms": 11, "verdict": "PASS", "fail": [], "warn": []}
+VERDICT {"pattern": "P2_cross_section_newest", "governor_scan_estimate": 666, "planner_result_rows": 666, "plan_cost": 2496, "execution_ms": 0.8, "access": ["Bitmap Heap Scan", "Bitmap Index Scan (Price_Stock_Indonesia_IDX_date_idx)"], "shared_hit": 205, "shared_read": 0, "seq_scan": [], "counted_rows": 900, "count_ms": 11, "verdict": "PASS", "fail": [], "warn": []}
+VERDICT {"pattern": "P3_all_entities_7d", "governor_scan_estimate": 4315, "planner_result_rows": 4315, "plan_cost": 13715, "execution_ms": 9.8, "access": ["Bitmap Heap Scan", "Bitmap Index Scan (Price_Stock_Indonesia_IDX_date_idx)"], "shared_hit": 587, "shared_read": 194, "seq_scan": [], "counted_rows": 4510, "count_ms": 13, "verdict": "PASS", "fail": [], "warn": []}
+VERDICT {"pattern": "P4_all_entities_365d", "governor_scan_estimate": 216314, "planner_result_rows": 216314, "plan_cost": 103158, "counted_rows": 216263, "count_ms": 64, "verdict": "PASS", "fail": [], "warn": []}
+VERDICT {"pattern": "P5_calendar_20_dates", "seq_scan": false, "plan_cost": 18, "execution_ms": 0.2, "shared_hit": 83, "verdict": "PASS", "fail": [], "warn": []}
+VERDICT_TABLE {"table": "Price_Stock_Indonesia_IDX", "verdict": "PASS", "time_index_required": false, "time_index_present": true, "reasons": []}
+JOB_DONE MEASURE
+JOB_EXIT 0

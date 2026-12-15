@@ -1,0 +1,12 @@
+{
+ "version": 22,
+ "date": "2026-12-15",
+ "name": "mcap-in-catalog",
+ "decision": "user 2026-12-15, EXEC-MCAP MC24 (3): \"Tambah kalimat\" (router dan prompt menyebut market cap dan free float)",
+ "change": "DATA SOURCES and the Analysis Spec research rules say each stock's market capitalisation and free float per date are in the catalog (IN_CATALOG_SENTENCE); migration 20261215_003 shows the columns to the AI",
+ "prompt_chars": 42494,
+ "prompt_sha256": "c06e09fd57c69aae51371ebcd052dbe3e66b03bfa03352ee902768ef5481a43c",
+ "schema_sha256": "ef9b0ecbca7d7a3b0c5e08e3062a04dddce274ebff1b74d121fbe791a3787883",
+ "fast_prompt_chars": 30137,
+ "fast_prompt_sha256": "fc2d156655d0c2f11feb26f88934cd1af5d5896b7bbb10c3f013c878babd1234"
+}

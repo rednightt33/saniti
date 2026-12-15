@@ -1,5 +1,20 @@
 # Database changelog
 
+## 2026-12-15 — EXEC-MCAP M5-5: market cap and free float shown to the AI (migration 20261215_003, applied on dev)
+
+- What: four `AI_column_catalog` rows for `Price_Stock_Indonesia_IDX` (`market_cap` IDR, `market_cap_source`,
+  `free_float_pct` percent, `free_float_source`), all `ai_allowed`; summary rules: `market_cap` resample LAST and sum
+  across stocks, `free_float_pct` LAST and no sum; descriptions state that history before 2026-12-14 uses a share count
+  from its period end, published 1-3 months later. The `AI_table_catalog` description gains "market cap, kapitalisasi
+  pasar, free float". The user's step-2 answers of 2026-12-15 (EXEC.md register MC24).
+- Applied: DRYRUN then APPLY, sha256 `10556c2b…`; read back as the migration's probes (`m55_dryrun.log`,
+  `m55_apply.log` in `verification/mcap/recheck_20261215/main/`).
+- Checks: index acceptance (`measure_indexes.py`) P1-P5 PASS, table PASS (`m55_index.log`); L2 tools (`l2_tools.py`):
+  discovery by "market cap", "kapitalisasi pasar saham" and "free float" returns the table first, COLUMNS shows the four
+  columns with their units (`m55_l2.log`); Governor (`governor_check.py`) one, all and long cases PASS (`m55_governor.log`).
+- Not yet: the router benchmark and L3 (the OpenRouter key expired, ERRORS M753); the orc code with the prompt sentence
+  is not deployed.
+
 ## 2026-12-15 — EXEC-MCAP: the Screener example (free and guest accounts) captured again with market cap at its own date
 
 - What: the 4 rows of `edge_bff.example_files` tab `screener` (catalog, universe, screen, run), as_of 2026-10-30, replaced

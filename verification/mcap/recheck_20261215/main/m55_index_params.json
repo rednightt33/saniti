@@ -1,0 +1,1 @@
+{"table": "Price_Stock_Indonesia_IDX", "entity_column": "ticker", "time_column": "date", "entity": "BBCA", "filters": {"timeframe": "Daily"}}

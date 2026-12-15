@@ -1,0 +1,1 @@
+{"table": "Price_Stock_Indonesia_IDX", "columns": ["date", "ticker", "market_cap", "market_cap_source", "free_float_pct", "free_float_source"], "entity": "BBCA", "one_days": 365, "all_days": 400, "too_long_days": 2000, "filters": {"timeframe": "Daily"}, "env": {"SQL_ESTIMATE_COUNT_ENABLED": "true", "SQL_ESTIMATE_COUNT_TIMEOUT_MS": "7000"}}

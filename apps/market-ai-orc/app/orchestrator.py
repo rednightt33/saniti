@@ -1278,11 +1278,16 @@ STORED_FEATURE_SENTENCE = ("\nA value a Feature column already stores (an indica
                            "dua\npuluh hari terakhir\" reads the stored twenty-session foreign net column\nand gives "
                            "its first and last date. Wrong: adding the one-day foreign net\nover twenty exchange dates "
                            "for that question.")
+# EXEC-MCAP M5-5 (the user 2026-12-15, MC24 (3) "Tambah kalimat"): market capitalisation and free float are columns of
+# the stock price table (migration 20261215_003), not data outside the catalog like fundamentals; each rule below says so
+IN_CATALOG_SENTENCE = ("\nEach stock's market capitalisation (market cap) and free float per date are\nin the catalog, "
+                       "with the stock prices: read them there.")
 OUTSIDE_DATA_RULE = ("Data the catalog does not contain (for example macro data, fundamentals,\nor news) is "
-                     "unavailable: say so and never substitute\nanother dataset." + STORED_FEATURE_SENTENCE)
+                     "unavailable: say so and never substitute\nanother dataset." + IN_CATALOG_SENTENCE + STORED_FEATURE_SENTENCE)
 OUTSIDE_DATA_WEB_RULE = (
     "Data the catalog does not contain (for example macro data, fundamentals,\nor news) is not in the "
-    "database: say so and never substitute\nanother dataset." + STORED_FEATURE_SENTENCE + " One public fact about a company (its status, "
+    "database: say so and never substitute\nanother dataset." + IN_CATALOG_SENTENCE + STORED_FEATURE_SENTENCE
+    + " One public fact about a company (its status, "
     "ownership,\ngroup or index membership) can be looked up with find_web_fact and is\nshown as a web fact; a web "
     "fact describes and never becomes a series, a\ndataset or an input of a calculation.")
 # Item 12 (plan 2026-10-05, user decision): with research_web, information outside the database is looked up for
@@ -1291,7 +1296,8 @@ OUTSIDE_DATA_WEB_RULE = (
 OUTSIDE_DATA_RESEARCH_RULE = (
     "Information the catalog does not contain (for example macro data, news\nor group membership) "
     "is looked up with research_web, for\ncontext or when the database lacks it, and is shown as a web fact; for\n"
-    "market data the database wins. Cite web values by their references; an\nevent date may set an analysis "
+    "market data the database wins." + IN_CATALOG_SENTENCE
+    + " Cite web values by their references; an\nevent date may set an analysis "
     "period or the dates of an event study, but a\nweb number is never an input of a calculation." + STORED_FEATURE_SENTENCE)
 OUTSIDE_DATA_REFERENCE_RULE = ("\nAn attribute the reference tables hold (a sector, an industry, a company\n"
                                "profile) is read with lookup_reference, never from the web.")

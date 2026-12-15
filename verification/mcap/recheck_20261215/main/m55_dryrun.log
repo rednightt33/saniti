@@ -1,0 +1,8 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261215_003_ai_onboard_market_cap.sql sha256=10556c2b3f44ac07d1d7602a00bd8d1cad4e50f3bdf233ac3992d10c8ccd0061
+MIG DRYRUN_BODY_OK 20261215_003_ai_onboard_market_cap.sql
+OUT {"q": "cols", "ms": 2, "part": 0, "rows": [["free_float_pct", "percent", "MEASURE", "LAST", null, true], ["free_float_source", null, "DIMENSION", null, null, true], ["market_cap", "IDR", "MEASURE", "LAST", "SUM", true], ["market_cap_source", null, "DIMENSION", null, null, true]]}
+OUT {"q": "reader_top", "ms": 8, "part": 0, "rows": [["BBCA", "TV_DAILY"], ["BBRI", "TV_DAILY"], ["BREN", "TV_DAILY"]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0

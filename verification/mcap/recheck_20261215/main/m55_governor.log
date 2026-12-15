@@ -1,0 +1,11 @@
+Starting Container
+JOB_DECLARED db_long_job
+VERDICT {"case": "one", "verdict": "PASS", "fail": []}
+VERDICT {"case": "all", "verdict": "PASS", "fail": []}
+VERDICT {"case": "long", "verdict": "PASS", "fail": [], "note": "APPROVED_WITH_PARTITIONING"}
+VERDICT_TABLE {"table": "Price_Stock_Indonesia_IDX", "verdict": "PASS"}
+JOB_DONE GOVERNOR_CHECK
+OUT {"case": "one", "window": {"from": "2025-12-14", "to": "2026-12-14"}, "entity": "BBCA", "estimate": {"status": "WITHIN_LIMITS", "estimates": {"scan_rows": 405, "result_rows": 239, "plan_cost": 1188.2, "row_basis": "COUNTED", "planner_rows": 405}, "warnings": []}, "parts_planned": 1, "parts_extracted": 1, "resplits": 0, "seconds_in_resplit_parts": 0.0, "governor_rows": 239, "part_refusals": [], "sql_count": 239, "seconds": 0.5}
+OUT {"case": "all", "window": {"from": "2025-11-09", "to": "2026-12-14"}, "entity": null, "estimate": {"status": "WITHIN_LIMITS", "estimates": {"scan_rows": 237994, "result_rows": 238691, "plan_cost": 96818.78, "row_basis": "COUNTED", "planner_rows": 237994}, "warnings": []}, "parts_planned": 1, "parts_extracted": 1, "resplits": 0, "seconds_in_resplit_parts": 0.0, "governor_rows": 238691, "part_refusals": [], "sql_count": 238691, "seconds": 6.2}
+OUT {"case": "long", "window": {"from": "2021-06-23", "to": "2026-12-14"}, "entity": null, "estimate": {"status": "APPROVED_WITH_PARTITIONING", "code": "ROWS_LIMIT", "message": "Split this extraction into 3 date partitions and submit each.", "next_action": "PARTITION_AND_RESUBMIT", "partitioning": {"kind": "DATE", "parts": 3}, "estimates": {"scan_rows": 1056905, "result_rows": 500001, "plan_cost": 227058.61, "row_basis": "AT_LEAST", "planner_rows": 1056905}, "warnings": []}, "refused": false}
+JOB_EXIT 0

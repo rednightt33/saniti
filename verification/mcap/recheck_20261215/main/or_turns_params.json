@@ -1,0 +1,4 @@
+{"mode":"APPLY","migrations":[],"probes":[
+["turns", null, "SELECT created_at::date::text, status, count(*) FROM public.\"AI_conversation_turn\" WHERE created_at > now() - interval '14 days' GROUP BY 1,2 ORDER BY 1,2"],
+["cols", null, "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='AI_conversation_turn' ORDER BY ordinal_position"]
+]}

@@ -42,6 +42,7 @@ whenever the rendered prompt or schema changes (AGENTS.md, Mandatory workflow).
 | v019 | 2026-10-25 | [onboard-idx-event-annotation](history/v019-2026-10-25-onboard-idx-event-annotation/system_prompt.md) | 41,818 | `4a8c4462abb8` | `ef9b0ecbca7d` | User 2026-10-25: 'go for this as well Service stockbit-updater dan onboarding hanya table idx_event_annotation' (EXEC-GO-1025) |
 | v020 | 2026-10-25 | [v020-2026-10-25-window-basis](history/v020-2026-10-25-window-basis/system_prompt.md) | 42,329 | `b0852ffac87c` | `ef9b0ecbca7d` | User 2026-10-23 (EXEC-M209): Feature 1-6 'bisa sebisa mungkin digunakan, tapi tidak wajib, hanya sifatnya adalah supplementary' and the data 'harus di-disclose ... hari di mana saham tersebut bertransaksi'; go 2026-10-25 EXEC-GO-1025: 'Okay, yang menunggu GO silahkan di jalankan' (item 6, EXEC-M209 steps 1, 2 and 5) |
 | v021 | 2026-11-02 | [web-list](history/v021-2026-11-02-web-list/system_prompt.md) | 42,360 | `c3c246278723` | `ef9b0ecbca7d` | user 2026-11-02: "Oke, siapkan untuk A dan B dulu ... Go." (EXEC-WEB-LIST) |
+| v022 | 2026-12-15 | [mcap-in-catalog](history/v022-2026-12-15-mcap-in-catalog/system_prompt.md) | 42,494 | `c06e09fd57c6` | `ef9b0ecbca7d` | user 2026-12-15, EXEC-MCAP MC24 (3): "Tambah kalimat" (router dan prompt menyebut market cap dan free float) |
 
 ## Changes
 
@@ -128,3 +129,7 @@ Stored-value rule covers windowed sums, counts, z-scores and percentiles read wh
 ### v021 web-list (2026-11-02)
 
 OUTSIDE_DATA_RESEARCH_RULE: an event date from the web may set the dates of an event study Fast lane prefix: [30,003 chars](history/v021-2026-11-02-web-list/fast_prompt.md), sha256 `4d0aff61e96e`.
+
+### v022 mcap-in-catalog (2026-12-15)
+
+DATA SOURCES and the Analysis Spec research rules say each stock's market capitalisation and free float per date are in the catalog (IN_CATALOG_SENTENCE); migration 20261215_003 shows the columns to the AI Fast lane prefix: [30,137 chars](history/v022-2026-12-15-mcap-in-catalog/fast_prompt.md), sha256 `fc2d156655d0`.

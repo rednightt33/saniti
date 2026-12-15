@@ -1,0 +1,8 @@
+{"mode":"APPLY","migrations":[],"probes":[
+["aicol_close",null,"SELECT to_jsonb(c) - 'created_at' - 'updated_at' FROM public.\"AI_column_catalog\" c WHERE table_name='Price_Stock_Indonesia_IDX' AND column_name IN ('close','volume','source','date') ORDER BY column_name"],
+["colcat_full",null,"SELECT column_name, definition, unit, null_rule, source_column_or_expression FROM public.\"Column_Catalog\" WHERE table_schema='public' AND table_name='Price_Stock_Indonesia_IDX' AND column_name IN ('market_cap','market_cap_source','free_float_pct','free_float_source') ORDER BY 1"],
+["aitable",null,"SELECT to_jsonb(t) - 'created_at' - 'updated_at' FROM public.\"AI_table_catalog\" t WHERE table_name='Price_Stock_Indonesia_IDX'"],
+["tablecat",null,"SELECT observation_date_column, data_available_at_column, availability_rule, point_in_time_status, historical_metadata_method, source_code_paths FROM public.\"Table_Catalog\" WHERE table_schema='public' AND table_name='Price_Stock_Indonesia_IDX'"],
+["src_counts",null,"SELECT market_cap_source, free_float_source, count(*), min(date)::text, max(date)::text FROM public.\"Price_Stock_Indonesia_IDX\" WHERE timeframe='Daily' AND (market_cap IS NOT NULL OR free_float_pct IS NOT NULL) GROUP BY 1,2 ORDER BY 1,2"],
+["preview_cols",null,"SELECT pg_get_functiondef('public.ai_preview_table_rows'::regproc) ~ 'Price_Stock_Indonesia_IDX'"]
+]}

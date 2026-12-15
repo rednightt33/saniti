@@ -270,13 +270,17 @@ ADDED |= {"A value a Feature column already stores (an indicator, a candle patte
           'Right: "net asing dua puluh hari terakhir" reads the stored twenty-session foreign net column and gives its '
           "first and last date.",
           "Wrong: adding the one-day foreign net over twenty exchange dates for that question."}
+# EXEC-MCAP M5-5 (the user 2026-12-15, MC24 (3) "Tambah kalimat"): market cap and free float are in the catalog
+ADDED |= {"Each stock's market capitalisation (market cap) and free float per date are in the catalog, with the stock "
+          "prices: read them there."}
 # the reader section added about six percent (the budget was two percent over the pass-2 fixture); EXEC-Y Fase 3's
 # four sentences about half a percent more; EXEC-STYLE about half a percent more; EXEC-M143 about one percent more;
 # EXEC-DAYS about a third of a percent more; O1 early (EXEC-IMPL-1016) about one percent more; EXEC-1018B E9(c) about
 # a fifth of a percent more; EXEC-ONBOARD-1's stored-column sentence about a third of a percent more; EXEC-RULES-1021's
 # in_period mask and emit_json units about a third of a percent more; EXEC-M209 step 2's stored-value rule with its
-# right and wrong example about one and a third percent more
-SIZE_BUDGET = 1.158
+# right and wrong example about one and a third percent more; EXEC-MCAP M5-5's market cap sentence about two fifths of
+# a percent more
+SIZE_BUDGET = 1.162
 
 SECTIONS = ["GENERAL RULES", "TOOL USE", "TOOL RESULTS", "FINAL RESPONSE", "WRITING FOR THE READER", "DATA DISCOVERY", "DATA SOURCES",
             "DATA NEED", "MODES", "TIME BASIS", "NAMED-PERIOD RETURNS", "WEEKLY AND MONTHLY", "CONVERSATION REUSE",
