@@ -1753,12 +1753,19 @@ await step('UC3 10 legends and S fields: the inventory legend above its chart to
    which stays above them while the table scrolls */
 for (const theme of ['light', 'dark']) for (const w of [1440, 1152, 390]) await step(`R15 the Stocks table: a 1 px rule across the card over its column heads, kept while it scrolls (${w} ${theme})`, async () => {
   await open(w, theme);
-  const m = () => page.evaluate(() => { const tw = document.querySelector('#stk .tbl-wrap'), card = document.querySelector('#stk'), th = document.querySelector('#mt thead th'), s = getComputedStyle(tw), a = tw.getBoundingClientRect(), c = card.getBoundingClientRect(), h = th.getBoundingClientRect();
-    return { w: s.borderTopWidth, style: s.borderTopStyle, seen: s.borderTopColor !== s.backgroundColor && !/rgba\(0, 0, 0, 0\)/.test(s.borderTopColor), radius: [s.borderTopLeftRadius, s.borderTopRightRadius], edges: [Math.round(a.left - c.left), Math.round(c.right - a.right)], head: Math.round(h.top - a.top - parseFloat(s.borderTopWidth)) } });
+  // the rule is an inset 1 px line along the top of every cell of the heads' first row (it takes no height: a border on the
+  // scroll box cut the last row of the card's fixed height by 1 px at 390 and 360, the KNOWN SLOP probe's KS-03)
+  const m = () => page.evaluate(() => { const tw = document.querySelector('#stk .tbl-wrap'), card = document.querySelector('#stk'), ths = [...document.querySelectorAll('#mt thead tr:first-child th')], a = tw.getBoundingClientRect(), c = card.getBoundingClientRect();
+    const line = th => { const s = getComputedStyle(th).boxShadow; return /inset/.test(s) && / 0px 1px 0px 0px inset|0px 1px 0px 0px inset/.test(s) && !/rgba\(0, 0, 0, 0\)/.test(s) };
+    const l = ths[0].getBoundingClientRect(), r = ths[ths.length - 1].getBoundingClientRect();
+    return { all: ths.every(line), shadow: getComputedStyle(ths[0]).boxShadow, wrapBorder: getComputedStyle(tw).borderTopWidth, edges: [Math.round(l.left - a.left), Math.round(Math.max(0, a.right - r.right - (tw.offsetWidth - tw.clientWidth)))], cardEdges: [Math.round(a.left - c.left), Math.round(c.right - a.right)], head: Math.round(l.top - a.top) } });
   const a = await m();
-  must(a.w === '1px' && a.style === 'solid' && a.seen && a.radius.every(r => r === '0px') && a.edges.every(e => e >= 0 && e <= 1) && Math.abs(a.head) <= 1, `the rule: ${JSON.stringify(a)}`);
+  must(a.all && a.wrapBorder === '0px' && a.edges.every(e => e <= 1) && a.cardEdges.every(e => e >= 0 && e <= 1) && Math.abs(a.head) <= 1, `the rule: ${JSON.stringify(a)}`);
   await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollTop = 300 }); await settle(150);
   const b = await m(); must(Math.abs(b.head) <= 1, `scrolled, the heads left the rule: ${JSON.stringify(b)}`);
+  // scrolled sideways (a narrow screen), the sticky first column keeps its line too
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollLeft = 240; document.querySelector('#stk .tbl-wrap').dispatchEvent(new Event('scroll')) }); await settle(150);
+  const c = await m(); must(c.all, `scrolled sideways, a head lost the rule: ${JSON.stringify(c)}`);
 });
 /* EXEC-TERMINAL-REFINE R16 (the user 2026-12-15: "tambahkan fitur untuk enlarge table on both of these table", "refer saja ke
    sub panel di sector analysis"): each table of the stock window has "Enlarge table" at the right of its tools; pressed, the
