@@ -19,6 +19,7 @@ import type { Card, TestCard } from './api/types.ts';
 import type { LegacyCard, RegCard } from './core/catalog.ts';
 import { OP_CHOICE, SC, entryOf, mkTest, opWords, refusalOf, type Entry } from './grammar.ts';
 import { listOf, LIST_SEP } from '../../screener/src/entries.ts';
+import { rowSearch, searchIds } from './cwsearch.ts';
 import { listProblem } from '../../shared/broker-entries.ts';
 import { markStale, renderBuilder } from './builder.ts';
 import { condName, inRange, refreshSignals, signalsFor } from './signals.ts';
@@ -185,16 +186,17 @@ const fieldHTML = (f: Field, cls: string, tag: string) => {
   return `<label class="${cls}${f.wide ? ' wide' : ''}"><span class="lab">${esc(f.l)}</span>${inp}${cls.startsWith('qpl') ? `<span class="def">${f.def != null && f.def !== '' ? 'default ' + esc(f.def) : ''}</span>` : ''}${f.err ? `<span class="cw-err" role="alert">${esc(f.err)}</span>` : ''}</label>`;
 };
 const optsOf = (c: Card): Opt[] => { const r = rows()[rowOf(c)]; return r ? r.opts : [] };
+/* EXEC-TERMINAL-REFINE R18 (the user 2026-12-15: "ADX" found nothing): the search shared with the Terminal and the
+   Screener (src/cwsearch.ts, shared/indicator-search.ts): the best matches first, then the order chosen */
+const cwSearch = rowSearch(g => G[g]?.[1] ?? g);
 function visible(): number[] {
-  const R = rows(), q = CW.q.trim().toLowerCase(), my = myList();
+  const R = rows(), my = myList();
   let ids = R.map((_, i) => i);
   if (CW.view === 'on') ids = ids.filter(i => added(i).length);
   else if (CW.view === 'my') ids = [...new Set(my.map(x => R.findIndex(r => (r.e?.key ?? r.type) === x.row)).filter(i => i >= 0))];
   else if (CW.view !== 'all') ids = ids.filter(i => inView(R[i], CW.view));
-  if (q) ids = ids.filter(i => { const r = R[i]; return [r.n, r.c, r.ds, ...r.opts.map(x => x[1]), ...(r.e?.synonyms ?? [])].join(' ').toLowerCase().includes(q) });
-  if (CW.sort !== 'group') ids.sort((a, b) => R[a].n.localeCompare(R[b].n) * (CW.sort === 'az' ? 1 : -1));
-  else ids.sort((a, b) => ORD.indexOf(R[a].g) - ORD.indexOf(R[b].g) || a - b);
-  return ids;
+  return searchIds(R, ids, CW.q, cwSearch, CW.sort !== 'group' ? (a, b) => R[a].n.localeCompare(R[b].n) * (CW.sort === 'az' ? 1 : -1)
+    : (a, b) => ORD.indexOf(R[a].g) - ORD.indexOf(R[b].g) || a - b);
 }
 function rowHTML(i: number, k: number): string {
   const r = rows()[i], act = k === CW.act ? 'act' : '';
@@ -261,7 +263,8 @@ export function render(keep = true) {
   let h = '', last: string | null = null;
   ids.forEach((i, k) => {
     const g = R[i].g;
-    if (CW.sort === 'group' && CW.view !== 'on' && g !== last) { h += `<div class="qsec">${G[g][1]}<span>${ids.filter(j => R[j].g === g).length}</span></div>`; last = g }
+    // a search lists the best matches first (R18): no group headings, as in the Terminal's Indicators window
+    if (CW.sort === 'group' && CW.view !== 'on' && !CW.q.trim() && g !== last) { h += `<div class="qsec">${G[g][1]}<span>${ids.filter(j => R[j].g === g).length}</span></div>`; last = g }
     h += rowHTML(i, k);
   });
   L.innerHTML = h || `<div class="qwin-empty">${SC.state === 'failed' ? esc('The catalog could not be read: ' + SC.reason) : CW.view === 'on' ? 'Nothing from the catalog on this side yet.' : CW.view === 'my' ? 'No saved metrics yet. Open Customize on a row and choose “Save as My metric”.' : 'No indicator matches “' + esc(CW.q) + '”.'}</div>`;

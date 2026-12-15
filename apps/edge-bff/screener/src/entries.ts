@@ -3,6 +3,7 @@
    each with its parameters and the choices of its operator select. Everything comes from the catalog answer; the page
    holds no indicator list, no synonym table and no default of its own (report 6.9, 9.2 P6). Pure: no DOM. */
 import { entryLabel, listProblem } from '../../shared/broker-entries.ts';
+import { searchCache, searchRank, type SearchFields } from '../../shared/indicator-search.ts';
 import type {
   Availability, BrokerWindow, CatalogFlow, CatalogIndicator, CatalogOperators, CatalogMetric, CatalogOutput, CatalogParam, CatalogResponse,
   MetricKind, ParamMap, ParamValue, PatternSide, TestForm, TestFormSpec, TestKind, TestOp,
@@ -430,15 +431,25 @@ export function entriesOf(cat: CatalogResponse): Entry[] {
 }
 export const byGroup = <T extends { group: string }>(list: T[]) => [...list].sort((x, y) => GORD.indexOf(x.group) - GORD.indexOf(y.group));
 
-/** The adder's and browser's search (prototype drawSuggest): label, short name, description, key, the heading of the
-    entry's group as the page shows it (GHEAD: "candlestick" or "pattern" finds the candlestick patterns, "flow" or
-    "bandarmology" the flow entries, "momentum" the momentum indicators; QA of unit C item 3), a pattern's side
-    ("bullish", "bearish") and the catalog's synonyms (a synonym matches when it starts with the query). */
+/** The adder's and browser's search words of an entry (prototype drawSuggest; EXEC-TERMINAL-REFINE R18, the user
+    2026-12-15: one search for the Screener, the Terminal and the Backtest, shared/indicator-search.ts): its label, short
+    name, code, the registry key and the names of an indicator's lines ("ADX", "+DI", "−DI"), the catalog's synonyms, the
+    heading of its group as the page shows it (GHEAD: "candlestick" or "pattern" finds the candlestick patterns, "flow" or
+    "bandarmology" the flow entries, "momentum" the momentum indicators; QA of unit C item 3), its collections and a
+    pattern's side ("bullish", "bearish"), and last its description. The Backtest's condition window reads the same
+    words (backtest/src/condwin.ts). */
+export const entryFields = (e: Entry): SearchFields => ({
+  name:e.label, short:e.short, id:e.key, key:e.indicator?.key ?? null,
+  outputs:e.indicator ? e.indicator.outputs.map(o => o.label) : [],
+  synonyms:e.synonyms,
+  groups:[GHEAD(e.group), ...(e.collections || []), e.side ?? ''],
+  text:[e.desc],
+});
+/** an entry's search words, prepared once per entry */
+export const entrySearch = searchCache(entryFields);
+/** whether an entry matches the typed text (every entry for none); the rank orders the list (add-condition.ts listItems) */
 export function matches(e: Entry, q: string): boolean {
-  const n = q.trim().toLowerCase();
-  if (!n) return true;
-  if ([e.label, e.short, e.desc, e.key, GHEAD(e.group), e.side ?? ''].join(' ').toLowerCase().includes(n)) return true;
-  return e.synonyms.some(s => s.toLowerCase().startsWith(n));
+  return !q.trim() || searchRank(entrySearch(e), q) > 0;
 }
 
 /** Default parameters of an entry, as a full map. */

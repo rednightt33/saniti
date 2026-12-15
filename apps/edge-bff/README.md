@@ -208,6 +208,12 @@ Since EXEC-SCREENER-ADD (2026-11-06) a condition is added in one window only, "A
 (`screener/src/add-condition.ts`): the page action Add indicator, Alt+A, "/", the builder's search box, "+", the quick chips
 and My metrics' Add all open it; the detailed Indicators window is gone. The preview chart draws only the overlays whose
 `unit` (on each overlay of the preview answer) is `price`.
+Its search, the Terminal's Indicators window and the Backtest's condition window use one matcher since
+EXEC-TERMINAL-REFINE R18 (2026-12-15, "ADX" found nothing in the Terminal): `shared/indicator-search.ts`, fed with each
+page's registry or catalog words (`terminal/src/app/indMenu.ts` `menuSearch`, `screener/src/entries.ts` `entryFields`,
+`backtest/src/cwsearch.ts`). Best first: exact (short name, code, key, a line's name such as ADX, a synonym), the
+initials of the name (ADI, RSI), the start of a word, the group, one typing slip on a word of five letters or more, the
+description; a search lists no group headings.
 
 | Method/path (session cookie; PUT, POST and DELETE with Origin + `X-CSRF-Token`) | Result |
 | --- | --- |
