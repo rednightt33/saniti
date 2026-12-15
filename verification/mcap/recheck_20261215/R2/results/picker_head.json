@@ -21,7 +21,7 @@
    "id": "ret_1w",
    "label": "Return, 5 sessions (1W)Length 5 · Source close",
    "added": [
-    "Return 1W×"
+    "Return 1W"
    ]
   },
   {
@@ -29,7 +29,7 @@
    "id": "ret_1m",
    "label": "Return, 21 sessions (1M)Length 21 · Source close",
    "added": [
-    "Return 1M×"
+    "Return 1M"
    ]
   },
   {
@@ -37,7 +37,7 @@
    "id": "ret_3m",
    "label": "Return, 63 sessions (3M)Length 63 · Source close",
    "added": [
-    "Return 3M×"
+    "Return 3M"
    ]
   },
   {
@@ -45,7 +45,7 @@
    "id": "ret_6m",
    "label": "Return, 126 sessions (6M)Length 126 · Source close",
    "added": [
-    "Return 6M×"
+    "Return 6M"
    ]
   },
   {
@@ -53,7 +53,7 @@
    "id": "ret_1y",
    "label": "Return, 252 sessions (1Y)Length 252 · Source close",
    "added": [
-    "Return 1Y×"
+    "Return 1Y"
    ]
   },
   {
@@ -61,7 +61,7 @@
    "id": "hi52_pct",
    "label": "Distance from the 252-session high (52W)%",
    "added": [
-    "vs 52W high×"
+    "vs 52W high"
    ]
   },
   {
@@ -69,7 +69,7 @@
    "id": "lo52_pct",
    "label": "Distance from the 252-session low (52W)%",
    "added": [
-    "vs 52W low×"
+    "vs 52W low"
    ]
   },
   {
@@ -77,7 +77,7 @@
    "id": "vol_1d",
    "label": "Volume on the evaluation day (shares)Length 1",
    "added": [
-    "Volume×"
+    "Volume"
    ]
   },
   {
@@ -85,7 +85,7 @@
    "id": "vol_20",
    "label": "Average volume, 20 sessions (shares)Length 20",
    "added": [
-    "Avg vol 20D×"
+    "Avg vol 20D"
    ]
   },
   {
@@ -93,7 +93,7 @@
    "id": "rvol",
    "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
    "added": [
-    "Rel volume×"
+    "Rel volume"
    ]
   },
   {
@@ -101,7 +101,7 @@
    "id": "natr",
    "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
    "added": [
-    "ATR %×"
+    "ATR %"
    ]
   },
   {
@@ -109,7 +109,7 @@
    "id": "hv",
    "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
    "added": [
-    "Hist vol×"
+    "Hist vol"
    ]
   },
   {
@@ -117,7 +117,7 @@
    "id": "ind_I06",
    "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
    "added": [
-    "MACD (Rp)×"
+    "MACD (Rp)"
    ]
   },
   {
@@ -125,7 +125,7 @@
    "id": "ind_I07",
    "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
    "added": [
-    "DMI×"
+    "DMI"
    ]
   },
   {
@@ -133,7 +133,7 @@
    "id": "ind_I08",
    "label": "Aroon IndicatorLength 14",
    "added": [
-    "Aroon×"
+    "Aroon"
    ]
   },
   {
@@ -141,7 +141,7 @@
    "id": "ind_I13",
    "label": "Relative Strength IndexLength 14 · Source close",
    "added": [
-    "RSI×"
+    "RSI"
    ]
   },
   {
@@ -149,7 +149,7 @@
    "id": "ind_I14",
    "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
    "added": [
-    "Stoch RSI×"
+    "Stoch RSI"
    ]
   },
   {
@@ -157,7 +157,7 @@
    "id": "ind_I15",
    "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
    "added": [
-    "Stoch×"
+    "Stoch"
    ]
   },
   {
@@ -165,7 +165,7 @@
    "id": "ind_I16",
    "label": "Williams %RLength 14 · Source close",
    "added": [
-    "%R×"
+    "%R"
    ]
   },
   {
@@ -173,7 +173,7 @@
    "id": "ind_I17",
    "label": "Rate of ChangeLength 9 · Source close",
    "added": [
-    "ROC×"
+    "ROC"
    ]
   },
   {
@@ -181,7 +181,7 @@
    "id": "ind_I18",
    "label": "Momentum (Rp)Length 10 · Source close",
    "added": [
-    "Mom (Rp)×"
+    "Mom (Rp)"
    ]
   },
   {
@@ -189,7 +189,7 @@
    "id": "ind_I19",
    "label": "Commodity Channel IndexLength 20 · Constant 0.015",
    "added": [
-    "CCI×"
+    "CCI"
    ]
   },
   {
@@ -197,7 +197,7 @@
    "id": "ind_I20",
    "label": "Chande Momentum OscillatorLength 14 · Source close",
    "added": [
-    "CMO×"
+    "CMO"
    ]
   },
   {
@@ -205,7 +205,7 @@
    "id": "ind_I21",
    "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
    "added": [
-    "TSI×"
+    "TSI"
    ]
   },
   {
@@ -213,7 +213,7 @@
    "id": "ind_I22",
    "label": "TRIXLength 15 · Source close",
    "added": [
-    "TRIX×"
+    "TRIX"
    ]
   },
   {
@@ -221,7 +221,7 @@
    "id": "ind_I23",
    "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
    "added": [
-    "UO×"
+    "UO"
    ]
   },
   {
@@ -229,7 +229,7 @@
    "id": "ind_I24",
    "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
    "added": [
-    "AO (Rp)×"
+    "AO (Rp)"
    ]
   },
   {
@@ -237,7 +237,7 @@
    "id": "ind_I25",
    "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
    "added": [
-    "PPO×"
+    "PPO"
    ]
   },
   {
@@ -245,7 +245,7 @@
    "id": "ind_I26",
    "label": "Balance of Power",
    "added": [
-    "BOP×"
+    "BOP"
    ]
   },
   {
@@ -253,7 +253,7 @@
    "id": "ind_I28",
    "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
    "added": [
-    "%B×"
+    "%B"
    ]
   },
   {
@@ -261,7 +261,7 @@
    "id": "ind_I29",
    "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
    "added": [
-    "BBW×"
+    "BBW"
    ]
   },
   {
@@ -269,7 +269,7 @@
    "id": "ind_I30",
    "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
    "added": [
-    "ATR (Rp)×"
+    "ATR (Rp)"
    ]
   },
   {
@@ -277,7 +277,7 @@
    "id": "ind_I31",
    "label": "Normalized ATRLength 14 · Smoothing Type RMA",
    "added": [
-    "NATR×"
+    "NATR"
    ]
   },
   {
@@ -285,7 +285,7 @@
    "id": "ind_I32",
    "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
    "added": [
-    "StdDev (Rp)×"
+    "StdDev (Rp)"
    ]
   },
   {
@@ -293,7 +293,7 @@
    "id": "ind_I33",
    "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
    "added": [
-    "HV×"
+    "HV"
    ]
   },
   {
@@ -301,7 +301,7 @@
    "id": "ind_I34",
    "label": "Average Daily Range (Rp)Length 14",
    "added": [
-    "ADR (Rp)×"
+    "ADR (Rp)"
    ]
   },
   {
@@ -309,7 +309,7 @@
    "id": "ind_I35",
    "label": "Volume SMA (shares)Length 20",
    "added": [
-    "Vol SMA (shares)×"
+    "Vol SMA (shares)"
    ]
   },
   {
@@ -317,7 +317,7 @@
    "id": "ind_I36",
    "label": "Volume EMA (shares)Length 20",
    "added": [
-    "Vol EMA (shares)×"
+    "Vol EMA (shares)"
    ]
   },
   {
@@ -325,7 +325,7 @@
    "id": "ind_I37",
    "label": "Relative VolumeLength 20",
    "added": [
-    "RVOL×"
+    "RVOL"
    ]
   },
   {
@@ -333,7 +333,7 @@
    "id": "ind_I38",
    "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
    "added": [
-    "PVO×"
+    "PVO"
    ]
   },
   {
@@ -341,7 +341,7 @@
    "id": "ind_I39",
    "label": "Volume Rate of ChangeLength 10",
    "added": [
-    "VROC×"
+    "VROC"
    ]
   },
   {
@@ -349,7 +349,7 @@
    "id": "ind_I45",
    "label": "Chaikin Money FlowLength 20",
    "added": [
-    "CMF×"
+    "CMF"
    ]
   },
   {
@@ -357,7 +357,7 @@
    "id": "ind_I46",
    "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
    "added": [
-    "Chaikin Osc (shares)×"
+    "Chaikin Osc (shares)"
    ]
   },
   {
@@ -365,7 +365,7 @@
    "id": "ind_I47",
    "label": "Money Flow IndexLength 14",
    "added": [
-    "MFI×"
+    "MFI"
    ]
   },
   {
@@ -373,7 +373,7 @@
    "id": "ind_I48",
    "label": "Elder's Force Index (Rp)Length 13",
    "added": [
-    "EFI (Rp)×"
+    "EFI (Rp)"
    ]
   },
   {
@@ -381,7 +381,7 @@
    "id": "ind_I52",
    "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
    "added": [
-    "KVO (shares)×"
+    "KVO (shares)"
    ]
   },
   {
@@ -389,7 +389,7 @@
    "id": "ind_I54",
    "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
    "added": [
-    "Alpha Volatile (Rp)×"
+    "Alpha Volatile (Rp)"
    ]
   },
   {
@@ -413,7 +413,7 @@
    "id": "ret_1w",
    "label": "Return, 5 sessions (1W)Length 5 · Source close",
    "added": [
-    "Return 1W×"
+    "Return 1W"
    ]
   },
   {
@@ -421,7 +421,7 @@
    "id": "ret_1m",
    "label": "Return, 21 sessions (1M)Length 21 · Source close",
    "added": [
-    "Return 1M×"
+    "Return 1M"
    ]
   },
   {
@@ -429,7 +429,7 @@
    "id": "ret_3m",
    "label": "Return, 63 sessions (3M)Length 63 · Source close",
    "added": [
-    "Return 3M×"
+    "Return 3M"
    ]
   },
   {
@@ -437,7 +437,7 @@
    "id": "ret_6m",
    "label": "Return, 126 sessions (6M)Length 126 · Source close",
    "added": [
-    "Return 6M×"
+    "Return 6M"
    ]
   },
   {
@@ -445,7 +445,7 @@
    "id": "ret_1y",
    "label": "Return, 252 sessions (1Y)Length 252 · Source close",
    "added": [
-    "Return 1Y×"
+    "Return 1Y"
    ]
   },
   {
@@ -453,7 +453,7 @@
    "id": "hi52_pct",
    "label": "Distance from the 252-session high (52W)%",
    "added": [
-    "vs 52W high×"
+    "vs 52W high"
    ]
   },
   {
@@ -461,7 +461,7 @@
    "id": "lo52_pct",
    "label": "Distance from the 252-session low (52W)%",
    "added": [
-    "vs 52W low×"
+    "vs 52W low"
    ]
   },
   {
@@ -469,7 +469,7 @@
    "id": "vol_1d",
    "label": "Volume on the evaluation day (shares)Length 1",
    "added": [
-    "Volume×"
+    "Volume"
    ]
   },
   {
@@ -477,7 +477,7 @@
    "id": "vol_20",
    "label": "Average volume, 20 sessions (shares)Length 20",
    "added": [
-    "Avg vol 20D×"
+    "Avg vol 20D"
    ]
   },
   {
@@ -485,7 +485,7 @@
    "id": "rvol",
    "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
    "added": [
-    "Rel volume×"
+    "Rel volume"
    ]
   },
   {
@@ -493,7 +493,7 @@
    "id": "natr",
    "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
    "added": [
-    "ATR %×"
+    "ATR %"
    ]
   },
   {
@@ -501,7 +501,7 @@
    "id": "hv",
    "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
    "added": [
-    "Hist vol×"
+    "Hist vol"
    ]
   },
   {
@@ -509,7 +509,7 @@
    "id": "ind_I06",
    "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
    "added": [
-    "MACD (Rp)×"
+    "MACD (Rp)"
    ]
   },
   {
@@ -517,7 +517,7 @@
    "id": "ind_I07",
    "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
    "added": [
-    "DMI×"
+    "DMI"
    ]
   },
   {
@@ -525,7 +525,7 @@
    "id": "ind_I08",
    "label": "Aroon IndicatorLength 14",
    "added": [
-    "Aroon×"
+    "Aroon"
    ]
   },
   {
@@ -533,7 +533,7 @@
    "id": "ind_I13",
    "label": "Relative Strength IndexLength 14 · Source close",
    "added": [
-    "RSI×"
+    "RSI"
    ]
   },
   {
@@ -541,7 +541,7 @@
    "id": "ind_I14",
    "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
    "added": [
-    "Stoch RSI×"
+    "Stoch RSI"
    ]
   },
   {
@@ -549,7 +549,7 @@
    "id": "ind_I15",
    "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
    "added": [
-    "Stoch×"
+    "Stoch"
    ]
   },
   {
@@ -557,7 +557,7 @@
    "id": "ind_I16",
    "label": "Williams %RLength 14 · Source close",
    "added": [
-    "%R×"
+    "%R"
    ]
   },
   {
@@ -565,7 +565,7 @@
    "id": "ind_I17",
    "label": "Rate of ChangeLength 9 · Source close",
    "added": [
-    "ROC×"
+    "ROC"
    ]
   },
   {
@@ -573,7 +573,7 @@
    "id": "ind_I18",
    "label": "Momentum (Rp)Length 10 · Source close",
    "added": [
-    "Mom (Rp)×"
+    "Mom (Rp)"
    ]
   },
   {
@@ -581,7 +581,7 @@
    "id": "ind_I19",
    "label": "Commodity Channel IndexLength 20 · Constant 0.015",
    "added": [
-    "CCI×"
+    "CCI"
    ]
   },
   {
@@ -589,7 +589,7 @@
    "id": "ind_I20",
    "label": "Chande Momentum OscillatorLength 14 · Source close",
    "added": [
-    "CMO×"
+    "CMO"
    ]
   },
   {
@@ -597,7 +597,7 @@
    "id": "ind_I21",
    "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
    "added": [
-    "TSI×"
+    "TSI"
    ]
   },
   {
@@ -605,7 +605,7 @@
    "id": "ind_I22",
    "label": "TRIXLength 15 · Source close",
    "added": [
-    "TRIX×"
+    "TRIX"
    ]
   },
   {
@@ -613,7 +613,7 @@
    "id": "ind_I23",
    "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
    "added": [
-    "UO×"
+    "UO"
    ]
   },
   {
@@ -621,7 +621,7 @@
    "id": "ind_I24",
    "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
    "added": [
-    "AO (Rp)×"
+    "AO (Rp)"
    ]
   },
   {
@@ -629,7 +629,7 @@
    "id": "ind_I25",
    "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
    "added": [
-    "PPO×"
+    "PPO"
    ]
   },
   {
@@ -637,7 +637,7 @@
    "id": "ind_I26",
    "label": "Balance of Power",
    "added": [
-    "BOP×"
+    "BOP"
    ]
   },
   {
@@ -645,7 +645,7 @@
    "id": "ind_I28",
    "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
    "added": [
-    "%B×"
+    "%B"
    ]
   },
   {
@@ -653,7 +653,7 @@
    "id": "ind_I29",
    "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
    "added": [
-    "BBW×"
+    "BBW"
    ]
   },
   {
@@ -661,7 +661,7 @@
    "id": "ind_I30",
    "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
    "added": [
-    "ATR (Rp)×"
+    "ATR (Rp)"
    ]
   },
   {
@@ -669,7 +669,7 @@
    "id": "ind_I31",
    "label": "Normalized ATRLength 14 · Smoothing Type RMA",
    "added": [
-    "NATR×"
+    "NATR"
    ]
   },
   {
@@ -677,7 +677,7 @@
    "id": "ind_I32",
    "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
    "added": [
-    "StdDev (Rp)×"
+    "StdDev (Rp)"
    ]
   },
   {
@@ -685,7 +685,7 @@
    "id": "ind_I33",
    "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
    "added": [
-    "HV×"
+    "HV"
    ]
   },
   {
@@ -693,7 +693,7 @@
    "id": "ind_I34",
    "label": "Average Daily Range (Rp)Length 14",
    "added": [
-    "ADR (Rp)×"
+    "ADR (Rp)"
    ]
   },
   {
@@ -701,7 +701,7 @@
    "id": "ind_I35",
    "label": "Volume SMA (shares)Length 20",
    "added": [
-    "Vol SMA (shares)×"
+    "Vol SMA (shares)"
    ]
   },
   {
@@ -709,7 +709,7 @@
    "id": "ind_I36",
    "label": "Volume EMA (shares)Length 20",
    "added": [
-    "Vol EMA (shares)×"
+    "Vol EMA (shares)"
    ]
   },
   {
@@ -717,7 +717,7 @@
    "id": "ind_I37",
    "label": "Relative VolumeLength 20",
    "added": [
-    "RVOL×"
+    "RVOL"
    ]
   },
   {
@@ -725,7 +725,7 @@
    "id": "ind_I38",
    "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
    "added": [
-    "PVO×"
+    "PVO"
    ]
   },
   {
@@ -733,7 +733,7 @@
    "id": "ind_I39",
    "label": "Volume Rate of ChangeLength 10",
    "added": [
-    "VROC×"
+    "VROC"
    ]
   },
   {
@@ -741,7 +741,7 @@
    "id": "ind_I45",
    "label": "Chaikin Money FlowLength 20",
    "added": [
-    "CMF×"
+    "CMF"
    ]
   },
   {
@@ -749,7 +749,7 @@
    "id": "ind_I46",
    "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
    "added": [
-    "Chaikin Osc (shares)×"
+    "Chaikin Osc (shares)"
    ]
   },
   {
@@ -757,7 +757,7 @@
    "id": "ind_I47",
    "label": "Money Flow IndexLength 14",
    "added": [
-    "MFI×"
+    "MFI"
    ]
   },
   {
@@ -765,7 +765,7 @@
    "id": "ind_I48",
    "label": "Elder's Force Index (Rp)Length 13",
    "added": [
-    "EFI (Rp)×"
+    "EFI (Rp)"
    ]
   },
   {
@@ -773,7 +773,7 @@
    "id": "ind_I52",
    "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
    "added": [
-    "KVO (shares)×"
+    "KVO (shares)"
    ]
   },
   {
@@ -781,7 +781,7 @@
    "id": "ind_I54",
    "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
    "added": [
-    "Alpha Volatile (Rp)×"
+    "Alpha Volatile (Rp)"
    ]
   },
   {
@@ -805,7 +805,7 @@
    "id": "ret_1w",
    "label": "Return, 5 sessions (1W)Length 5 · Source close",
    "added": [
-    "Return 1W×"
+    "Return 1W"
    ]
   },
   {
@@ -813,7 +813,7 @@
    "id": "ret_1m",
    "label": "Return, 21 sessions (1M)Length 21 · Source close",
    "added": [
-    "Return 1M×"
+    "Return 1M"
    ]
   },
   {
@@ -821,7 +821,7 @@
    "id": "ret_3m",
    "label": "Return, 63 sessions (3M)Length 63 · Source close",
    "added": [
-    "Return 3M×"
+    "Return 3M"
    ]
   },
   {
@@ -829,7 +829,7 @@
    "id": "ret_6m",
    "label": "Return, 126 sessions (6M)Length 126 · Source close",
    "added": [
-    "Return 6M×"
+    "Return 6M"
    ]
   },
   {
@@ -837,7 +837,7 @@
    "id": "ret_1y",
    "label": "Return, 252 sessions (1Y)Length 252 · Source close",
    "added": [
-    "Return 1Y×"
+    "Return 1Y"
    ]
   },
   {
@@ -845,7 +845,7 @@
    "id": "hi52_pct",
    "label": "Distance from the 252-session high (52W)%",
    "added": [
-    "vs 52W high×"
+    "vs 52W high"
    ]
   },
   {
@@ -853,7 +853,7 @@
    "id": "lo52_pct",
    "label": "Distance from the 252-session low (52W)%",
    "added": [
-    "vs 52W low×"
+    "vs 52W low"
    ]
   },
   {
@@ -861,7 +861,7 @@
    "id": "vol_1d",
    "label": "Volume on the evaluation day (shares)Length 1",
    "added": [
-    "Volume×"
+    "Volume"
    ]
   },
   {
@@ -869,7 +869,7 @@
    "id": "vol_20",
    "label": "Average volume, 20 sessions (shares)Length 20",
    "added": [
-    "Avg vol 20D×"
+    "Avg vol 20D"
    ]
   },
   {
@@ -877,7 +877,7 @@
    "id": "rvol",
    "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
    "added": [
-    "Rel volume×"
+    "Rel volume"
    ]
   },
   {
@@ -885,7 +885,7 @@
    "id": "natr",
    "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
    "added": [
-    "ATR %×"
+    "ATR %"
    ]
   },
   {
@@ -893,7 +893,7 @@
    "id": "hv",
    "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
    "added": [
-    "Hist vol×"
+    "Hist vol"
    ]
   },
   {
@@ -901,7 +901,7 @@
    "id": "ind_I06",
    "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
    "added": [
-    "MACD (Rp)×"
+    "MACD (Rp)"
    ]
   },
   {
@@ -909,7 +909,7 @@
    "id": "ind_I07",
    "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
    "added": [
-    "DMI×"
+    "DMI"
    ]
   },
   {
@@ -917,7 +917,7 @@
    "id": "ind_I08",
    "label": "Aroon IndicatorLength 14",
    "added": [
-    "Aroon×"
+    "Aroon"
    ]
   },
   {
@@ -925,7 +925,7 @@
    "id": "ind_I13",
    "label": "Relative Strength IndexLength 14 · Source close",
    "added": [
-    "RSI×"
+    "RSI"
    ]
   },
   {
@@ -933,7 +933,7 @@
    "id": "ind_I14",
    "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
    "added": [
-    "Stoch RSI×"
+    "Stoch RSI"
    ]
   },
   {
@@ -941,7 +941,7 @@
    "id": "ind_I15",
    "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
    "added": [
-    "Stoch×"
+    "Stoch"
    ]
   },
   {
@@ -949,7 +949,7 @@
    "id": "ind_I16",
    "label": "Williams %RLength 14 · Source close",
    "added": [
-    "%R×"
+    "%R"
    ]
   },
   {
@@ -957,7 +957,7 @@
    "id": "ind_I17",
    "label": "Rate of ChangeLength 9 · Source close",
    "added": [
-    "ROC×"
+    "ROC"
    ]
   },
   {
@@ -965,7 +965,7 @@
    "id": "ind_I18",
    "label": "Momentum (Rp)Length 10 · Source close",
    "added": [
-    "Mom (Rp)×"
+    "Mom (Rp)"
    ]
   },
   {
@@ -973,7 +973,7 @@
    "id": "ind_I19",
    "label": "Commodity Channel IndexLength 20 · Constant 0.015",
    "added": [
-    "CCI×"
+    "CCI"
    ]
   },
   {
@@ -981,7 +981,7 @@
    "id": "ind_I20",
    "label": "Chande Momentum OscillatorLength 14 · Source close",
    "added": [
-    "CMO×"
+    "CMO"
    ]
   },
   {
@@ -989,7 +989,7 @@
    "id": "ind_I21",
    "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
    "added": [
-    "TSI×"
+    "TSI"
    ]
   },
   {
@@ -997,7 +997,7 @@
    "id": "ind_I22",
    "label": "TRIXLength 15 · Source close",
    "added": [
-    "TRIX×"
+    "TRIX"
    ]
   },
   {
@@ -1005,7 +1005,7 @@
    "id": "ind_I23",
    "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
    "added": [
-    "UO×"
+    "UO"
    ]
   },
   {
@@ -1013,7 +1013,7 @@
    "id": "ind_I24",
    "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
    "added": [
-    "AO (Rp)×"
+    "AO (Rp)"
    ]
   },
   {
@@ -1021,7 +1021,7 @@
    "id": "ind_I25",
    "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
    "added": [
-    "PPO×"
+    "PPO"
    ]
   },
   {
@@ -1029,7 +1029,7 @@
    "id": "ind_I26",
    "label": "Balance of Power",
    "added": [
-    "BOP×"
+    "BOP"
    ]
   },
   {
@@ -1037,7 +1037,7 @@
    "id": "ind_I28",
    "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
    "added": [
-    "%B×"
+    "%B"
    ]
   },
   {
@@ -1045,7 +1045,7 @@
    "id": "ind_I29",
    "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
    "added": [
-    "BBW×"
+    "BBW"
    ]
   },
   {
@@ -1053,7 +1053,7 @@
    "id": "ind_I30",
    "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
    "added": [
-    "ATR (Rp)×"
+    "ATR (Rp)"
    ]
   },
   {
@@ -1061,7 +1061,7 @@
    "id": "ind_I31",
    "label": "Normalized ATRLength 14 · Smoothing Type RMA",
    "added": [
-    "NATR×"
+    "NATR"
    ]
   },
   {
@@ -1069,7 +1069,7 @@
    "id": "ind_I32",
    "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
    "added": [
-    "StdDev (Rp)×"
+    "StdDev (Rp)"
    ]
   },
   {
@@ -1077,7 +1077,7 @@
    "id": "ind_I33",
    "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
    "added": [
-    "HV×"
+    "HV"
    ]
   },
   {
@@ -1085,7 +1085,7 @@
    "id": "ind_I34",
    "label": "Average Daily Range (Rp)Length 14",
    "added": [
-    "ADR (Rp)×"
+    "ADR (Rp)"
    ]
   },
   {
@@ -1093,7 +1093,7 @@
    "id": "ind_I35",
    "label": "Volume SMA (shares)Length 20",
    "added": [
-    "Vol SMA (shares)×"
+    "Vol SMA (shares)"
    ]
   },
   {
@@ -1101,7 +1101,7 @@
    "id": "ind_I36",
    "label": "Volume EMA (shares)Length 20",
    "added": [
-    "Vol EMA (shares)×"
+    "Vol EMA (shares)"
    ]
   },
   {
@@ -1109,7 +1109,7 @@
    "id": "ind_I37",
    "label": "Relative VolumeLength 20",
    "added": [
-    "RVOL×"
+    "RVOL"
    ]
   },
   {
@@ -1117,7 +1117,7 @@
    "id": "ind_I38",
    "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
    "added": [
-    "PVO×"
+    "PVO"
    ]
   },
   {
@@ -1125,7 +1125,7 @@
    "id": "ind_I39",
    "label": "Volume Rate of ChangeLength 10",
    "added": [
-    "VROC×"
+    "VROC"
    ]
   },
   {
@@ -1133,7 +1133,7 @@
    "id": "ind_I45",
    "label": "Chaikin Money FlowLength 20",
    "added": [
-    "CMF×"
+    "CMF"
    ]
   },
   {
@@ -1141,7 +1141,7 @@
    "id": "ind_I46",
    "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
    "added": [
-    "Chaikin Osc (shares)×"
+    "Chaikin Osc (shares)"
    ]
   },
   {
@@ -1149,7 +1149,7 @@
    "id": "ind_I47",
    "label": "Money Flow IndexLength 14",
    "added": [
-    "MFI×"
+    "MFI"
    ]
   },
   {
@@ -1157,7 +1157,7 @@
    "id": "ind_I48",
    "label": "Elder's Force Index (Rp)Length 13",
    "added": [
-    "EFI (Rp)×"
+    "EFI (Rp)"
    ]
   },
   {
@@ -1165,7 +1165,7 @@
    "id": "ind_I52",
    "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
    "added": [
-    "KVO (shares)×"
+    "KVO (shares)"
    ]
   },
   {
@@ -1173,1986 +1173,11 @@
    "id": "ind_I54",
    "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
    "added": [
-    "Alpha Volatile (Rp)×"
+    "Alpha Volatile (Rp)"
    ]
   }
  ],
- "miss": [
-  {
-   "vp": "1440x950",
-   "id": "ret_1w",
-   "label": "Return, 5 sessions (1W)Length 5 · Source close",
-   "header": "Return 1W×",
-   "term": "Return 1W×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_1w",
-   "label": "Return, 5 sessions (1W)Length 5 · Source close",
-   "header": "Return 1W×",
-   "term": "1W×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_1m",
-   "label": "Return, 21 sessions (1M)Length 21 · Source close",
-   "header": "Return 1M×",
-   "term": "Return 1M×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_1m",
-   "label": "Return, 21 sessions (1M)Length 21 · Source close",
-   "header": "Return 1M×",
-   "term": "1M×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_3m",
-   "label": "Return, 63 sessions (3M)Length 63 · Source close",
-   "header": "Return 3M×",
-   "term": "Return 3M×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_3m",
-   "label": "Return, 63 sessions (3M)Length 63 · Source close",
-   "header": "Return 3M×",
-   "term": "3M×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_6m",
-   "label": "Return, 126 sessions (6M)Length 126 · Source close",
-   "header": "Return 6M×",
-   "term": "Return 6M×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_6m",
-   "label": "Return, 126 sessions (6M)Length 126 · Source close",
-   "header": "Return 6M×",
-   "term": "6M×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_1y",
-   "label": "Return, 252 sessions (1Y)Length 252 · Source close",
-   "header": "Return 1Y×",
-   "term": "Return 1Y×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ret_1y",
-   "label": "Return, 252 sessions (1Y)Length 252 · Source close",
-   "header": "Return 1Y×",
-   "term": "1Y×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "hi52_pct",
-   "label": "Distance from the 252-session high (52W)%",
-   "header": "vs 52W high×",
-   "term": "vs 52W high×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "hi52_pct",
-   "label": "Distance from the 252-session high (52W)%",
-   "header": "vs 52W high×",
-   "term": "high×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "lo52_pct",
-   "label": "Distance from the 252-session low (52W)%",
-   "header": "vs 52W low×",
-   "term": "vs 52W low×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "lo52_pct",
-   "label": "Distance from the 252-session low (52W)%",
-   "header": "vs 52W low×",
-   "term": "low×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "vol_1d",
-   "label": "Volume on the evaluation day (shares)Length 1",
-   "header": "Volume×",
-   "term": "Volume×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "vol_1d",
-   "label": "Volume on the evaluation day (shares)Length 1",
-   "header": "Volume×",
-   "term": "Volume×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "vol_20",
-   "label": "Average volume, 20 sessions (shares)Length 20",
-   "header": "Avg vol 20D×",
-   "term": "Avg vol 20D×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "vol_20",
-   "label": "Average volume, 20 sessions (shares)Length 20",
-   "header": "Avg vol 20D×",
-   "term": "20D×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "rvol",
-   "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
-   "header": "Rel volume×",
-   "term": "Rel volume×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "rvol",
-   "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
-   "header": "Rel volume×",
-   "term": "volume×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "natr",
-   "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
-   "header": "ATR %×",
-   "term": "ATR %×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "natr",
-   "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
-   "header": "ATR %×",
-   "term": "%×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "hv",
-   "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "Hist vol×",
-   "term": "Hist vol×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "hv",
-   "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "Hist vol×",
-   "term": "vol×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I06",
-   "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "MACD (Rp)×",
-   "term": "MACD (Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I06",
-   "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "MACD (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I07",
-   "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
-   "header": "DMI×",
-   "term": "DMI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I07",
-   "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
-   "header": "DMI×",
-   "term": "DMI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I08",
-   "label": "Aroon IndicatorLength 14",
-   "header": "Aroon×",
-   "term": "Aroon×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I08",
-   "label": "Aroon IndicatorLength 14",
-   "header": "Aroon×",
-   "term": "Aroon×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I13",
-   "label": "Relative Strength IndexLength 14 · Source close",
-   "header": "RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I13",
-   "label": "Relative Strength IndexLength 14 · Source close",
-   "header": "RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I14",
-   "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
-   "header": "Stoch RSI×",
-   "term": "Stoch RSI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I14",
-   "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
-   "header": "Stoch RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I15",
-   "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
-   "header": "Stoch×",
-   "term": "Stoch×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I15",
-   "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
-   "header": "Stoch×",
-   "term": "Stoch×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I16",
-   "label": "Williams %RLength 14 · Source close",
-   "header": "%R×",
-   "term": "%R×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I16",
-   "label": "Williams %RLength 14 · Source close",
-   "header": "%R×",
-   "term": "%R×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I17",
-   "label": "Rate of ChangeLength 9 · Source close",
-   "header": "ROC×",
-   "term": "ROC×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I17",
-   "label": "Rate of ChangeLength 9 · Source close",
-   "header": "ROC×",
-   "term": "ROC×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I18",
-   "label": "Momentum (Rp)Length 10 · Source close",
-   "header": "Mom (Rp)×",
-   "term": "Mom (Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I18",
-   "label": "Momentum (Rp)Length 10 · Source close",
-   "header": "Mom (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I19",
-   "label": "Commodity Channel IndexLength 20 · Constant 0.015",
-   "header": "CCI×",
-   "term": "CCI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I19",
-   "label": "Commodity Channel IndexLength 20 · Constant 0.015",
-   "header": "CCI×",
-   "term": "CCI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I20",
-   "label": "Chande Momentum OscillatorLength 14 · Source close",
-   "header": "CMO×",
-   "term": "CMO×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I20",
-   "label": "Chande Momentum OscillatorLength 14 · Source close",
-   "header": "CMO×",
-   "term": "CMO×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I21",
-   "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
-   "header": "TSI×",
-   "term": "TSI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I21",
-   "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
-   "header": "TSI×",
-   "term": "TSI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I22",
-   "label": "TRIXLength 15 · Source close",
-   "header": "TRIX×",
-   "term": "TRIX×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I22",
-   "label": "TRIXLength 15 · Source close",
-   "header": "TRIX×",
-   "term": "TRIX×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I23",
-   "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
-   "header": "UO×",
-   "term": "UO×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I23",
-   "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
-   "header": "UO×",
-   "term": "UO×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I24",
-   "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
-   "header": "AO (Rp)×",
-   "term": "AO (Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I24",
-   "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
-   "header": "AO (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I25",
-   "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "PPO×",
-   "term": "PPO×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I25",
-   "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "PPO×",
-   "term": "PPO×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I26",
-   "label": "Balance of Power",
-   "header": "BOP×",
-   "term": "BOP×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I26",
-   "label": "Balance of Power",
-   "header": "BOP×",
-   "term": "BOP×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I28",
-   "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "%B×",
-   "term": "%B×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I28",
-   "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "%B×",
-   "term": "%B×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I29",
-   "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "BBW×",
-   "term": "BBW×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I29",
-   "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "BBW×",
-   "term": "BBW×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I30",
-   "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
-   "header": "ATR (Rp)×",
-   "term": "ATR (Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I30",
-   "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
-   "header": "ATR (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I31",
-   "label": "Normalized ATRLength 14 · Smoothing Type RMA",
-   "header": "NATR×",
-   "term": "NATR×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I31",
-   "label": "Normalized ATRLength 14 · Smoothing Type RMA",
-   "header": "NATR×",
-   "term": "NATR×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I32",
-   "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
-   "header": "StdDev (Rp)×",
-   "term": "StdDev (Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I32",
-   "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
-   "header": "StdDev (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I33",
-   "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "HV×",
-   "term": "HV×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I33",
-   "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "HV×",
-   "term": "HV×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I34",
-   "label": "Average Daily Range (Rp)Length 14",
-   "header": "ADR (Rp)×",
-   "term": "ADR (Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I34",
-   "label": "Average Daily Range (Rp)Length 14",
-   "header": "ADR (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I35",
-   "label": "Volume SMA (shares)Length 20",
-   "header": "Vol SMA (shares)×",
-   "term": "Vol SMA (shares)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I35",
-   "label": "Volume SMA (shares)Length 20",
-   "header": "Vol SMA (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I36",
-   "label": "Volume EMA (shares)Length 20",
-   "header": "Vol EMA (shares)×",
-   "term": "Vol EMA (shares)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I36",
-   "label": "Volume EMA (shares)Length 20",
-   "header": "Vol EMA (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I37",
-   "label": "Relative VolumeLength 20",
-   "header": "RVOL×",
-   "term": "RVOL×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I37",
-   "label": "Relative VolumeLength 20",
-   "header": "RVOL×",
-   "term": "RVOL×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I38",
-   "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
-   "header": "PVO×",
-   "term": "PVO×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I38",
-   "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
-   "header": "PVO×",
-   "term": "PVO×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I39",
-   "label": "Volume Rate of ChangeLength 10",
-   "header": "VROC×",
-   "term": "VROC×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I39",
-   "label": "Volume Rate of ChangeLength 10",
-   "header": "VROC×",
-   "term": "VROC×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I45",
-   "label": "Chaikin Money FlowLength 20",
-   "header": "CMF×",
-   "term": "CMF×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I45",
-   "label": "Chaikin Money FlowLength 20",
-   "header": "CMF×",
-   "term": "CMF×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I46",
-   "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
-   "header": "Chaikin Osc (shares)×",
-   "term": "Chaikin Osc (shares)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I46",
-   "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
-   "header": "Chaikin Osc (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I47",
-   "label": "Money Flow IndexLength 14",
-   "header": "MFI×",
-   "term": "MFI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I47",
-   "label": "Money Flow IndexLength 14",
-   "header": "MFI×",
-   "term": "MFI×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I48",
-   "label": "Elder's Force Index (Rp)Length 13",
-   "header": "EFI (Rp)×",
-   "term": "EFI (Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I48",
-   "label": "Elder's Force Index (Rp)Length 13",
-   "header": "EFI (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I52",
-   "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
-   "header": "KVO (shares)×",
-   "term": "KVO (shares)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I52",
-   "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
-   "header": "KVO (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I54",
-   "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
-   "header": "Alpha Volatile (Rp)×",
-   "term": "Alpha Volatile (Rp)×"
-  },
-  {
-   "vp": "1440x950",
-   "id": "ind_I54",
-   "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
-   "header": "Alpha Volatile (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_1w",
-   "label": "Return, 5 sessions (1W)Length 5 · Source close",
-   "header": "Return 1W×",
-   "term": "Return 1W×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_1w",
-   "label": "Return, 5 sessions (1W)Length 5 · Source close",
-   "header": "Return 1W×",
-   "term": "1W×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_1m",
-   "label": "Return, 21 sessions (1M)Length 21 · Source close",
-   "header": "Return 1M×",
-   "term": "Return 1M×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_1m",
-   "label": "Return, 21 sessions (1M)Length 21 · Source close",
-   "header": "Return 1M×",
-   "term": "1M×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_3m",
-   "label": "Return, 63 sessions (3M)Length 63 · Source close",
-   "header": "Return 3M×",
-   "term": "Return 3M×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_3m",
-   "label": "Return, 63 sessions (3M)Length 63 · Source close",
-   "header": "Return 3M×",
-   "term": "3M×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_6m",
-   "label": "Return, 126 sessions (6M)Length 126 · Source close",
-   "header": "Return 6M×",
-   "term": "Return 6M×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_6m",
-   "label": "Return, 126 sessions (6M)Length 126 · Source close",
-   "header": "Return 6M×",
-   "term": "6M×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_1y",
-   "label": "Return, 252 sessions (1Y)Length 252 · Source close",
-   "header": "Return 1Y×",
-   "term": "Return 1Y×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ret_1y",
-   "label": "Return, 252 sessions (1Y)Length 252 · Source close",
-   "header": "Return 1Y×",
-   "term": "1Y×"
-  },
-  {
-   "vp": "900x900",
-   "id": "hi52_pct",
-   "label": "Distance from the 252-session high (52W)%",
-   "header": "vs 52W high×",
-   "term": "vs 52W high×"
-  },
-  {
-   "vp": "900x900",
-   "id": "hi52_pct",
-   "label": "Distance from the 252-session high (52W)%",
-   "header": "vs 52W high×",
-   "term": "high×"
-  },
-  {
-   "vp": "900x900",
-   "id": "lo52_pct",
-   "label": "Distance from the 252-session low (52W)%",
-   "header": "vs 52W low×",
-   "term": "vs 52W low×"
-  },
-  {
-   "vp": "900x900",
-   "id": "lo52_pct",
-   "label": "Distance from the 252-session low (52W)%",
-   "header": "vs 52W low×",
-   "term": "low×"
-  },
-  {
-   "vp": "900x900",
-   "id": "vol_1d",
-   "label": "Volume on the evaluation day (shares)Length 1",
-   "header": "Volume×",
-   "term": "Volume×"
-  },
-  {
-   "vp": "900x900",
-   "id": "vol_1d",
-   "label": "Volume on the evaluation day (shares)Length 1",
-   "header": "Volume×",
-   "term": "Volume×"
-  },
-  {
-   "vp": "900x900",
-   "id": "vol_20",
-   "label": "Average volume, 20 sessions (shares)Length 20",
-   "header": "Avg vol 20D×",
-   "term": "Avg vol 20D×"
-  },
-  {
-   "vp": "900x900",
-   "id": "vol_20",
-   "label": "Average volume, 20 sessions (shares)Length 20",
-   "header": "Avg vol 20D×",
-   "term": "20D×"
-  },
-  {
-   "vp": "900x900",
-   "id": "rvol",
-   "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
-   "header": "Rel volume×",
-   "term": "Rel volume×"
-  },
-  {
-   "vp": "900x900",
-   "id": "rvol",
-   "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
-   "header": "Rel volume×",
-   "term": "volume×"
-  },
-  {
-   "vp": "900x900",
-   "id": "natr",
-   "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
-   "header": "ATR %×",
-   "term": "ATR %×"
-  },
-  {
-   "vp": "900x900",
-   "id": "natr",
-   "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
-   "header": "ATR %×",
-   "term": "%×"
-  },
-  {
-   "vp": "900x900",
-   "id": "hv",
-   "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "Hist vol×",
-   "term": "Hist vol×"
-  },
-  {
-   "vp": "900x900",
-   "id": "hv",
-   "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "Hist vol×",
-   "term": "vol×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I06",
-   "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "MACD (Rp)×",
-   "term": "MACD (Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I06",
-   "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "MACD (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I07",
-   "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
-   "header": "DMI×",
-   "term": "DMI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I07",
-   "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
-   "header": "DMI×",
-   "term": "DMI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I08",
-   "label": "Aroon IndicatorLength 14",
-   "header": "Aroon×",
-   "term": "Aroon×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I08",
-   "label": "Aroon IndicatorLength 14",
-   "header": "Aroon×",
-   "term": "Aroon×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I13",
-   "label": "Relative Strength IndexLength 14 · Source close",
-   "header": "RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I13",
-   "label": "Relative Strength IndexLength 14 · Source close",
-   "header": "RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I14",
-   "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
-   "header": "Stoch RSI×",
-   "term": "Stoch RSI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I14",
-   "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
-   "header": "Stoch RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I15",
-   "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
-   "header": "Stoch×",
-   "term": "Stoch×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I15",
-   "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
-   "header": "Stoch×",
-   "term": "Stoch×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I16",
-   "label": "Williams %RLength 14 · Source close",
-   "header": "%R×",
-   "term": "%R×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I16",
-   "label": "Williams %RLength 14 · Source close",
-   "header": "%R×",
-   "term": "%R×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I17",
-   "label": "Rate of ChangeLength 9 · Source close",
-   "header": "ROC×",
-   "term": "ROC×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I17",
-   "label": "Rate of ChangeLength 9 · Source close",
-   "header": "ROC×",
-   "term": "ROC×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I18",
-   "label": "Momentum (Rp)Length 10 · Source close",
-   "header": "Mom (Rp)×",
-   "term": "Mom (Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I18",
-   "label": "Momentum (Rp)Length 10 · Source close",
-   "header": "Mom (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I19",
-   "label": "Commodity Channel IndexLength 20 · Constant 0.015",
-   "header": "CCI×",
-   "term": "CCI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I19",
-   "label": "Commodity Channel IndexLength 20 · Constant 0.015",
-   "header": "CCI×",
-   "term": "CCI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I20",
-   "label": "Chande Momentum OscillatorLength 14 · Source close",
-   "header": "CMO×",
-   "term": "CMO×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I20",
-   "label": "Chande Momentum OscillatorLength 14 · Source close",
-   "header": "CMO×",
-   "term": "CMO×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I21",
-   "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
-   "header": "TSI×",
-   "term": "TSI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I21",
-   "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
-   "header": "TSI×",
-   "term": "TSI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I22",
-   "label": "TRIXLength 15 · Source close",
-   "header": "TRIX×",
-   "term": "TRIX×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I22",
-   "label": "TRIXLength 15 · Source close",
-   "header": "TRIX×",
-   "term": "TRIX×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I23",
-   "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
-   "header": "UO×",
-   "term": "UO×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I23",
-   "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
-   "header": "UO×",
-   "term": "UO×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I24",
-   "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
-   "header": "AO (Rp)×",
-   "term": "AO (Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I24",
-   "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
-   "header": "AO (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I25",
-   "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "PPO×",
-   "term": "PPO×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I25",
-   "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "PPO×",
-   "term": "PPO×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I26",
-   "label": "Balance of Power",
-   "header": "BOP×",
-   "term": "BOP×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I26",
-   "label": "Balance of Power",
-   "header": "BOP×",
-   "term": "BOP×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I28",
-   "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "%B×",
-   "term": "%B×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I28",
-   "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "%B×",
-   "term": "%B×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I29",
-   "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "BBW×",
-   "term": "BBW×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I29",
-   "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "BBW×",
-   "term": "BBW×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I30",
-   "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
-   "header": "ATR (Rp)×",
-   "term": "ATR (Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I30",
-   "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
-   "header": "ATR (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I31",
-   "label": "Normalized ATRLength 14 · Smoothing Type RMA",
-   "header": "NATR×",
-   "term": "NATR×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I31",
-   "label": "Normalized ATRLength 14 · Smoothing Type RMA",
-   "header": "NATR×",
-   "term": "NATR×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I32",
-   "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
-   "header": "StdDev (Rp)×",
-   "term": "StdDev (Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I32",
-   "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
-   "header": "StdDev (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I33",
-   "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "HV×",
-   "term": "HV×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I33",
-   "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "HV×",
-   "term": "HV×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I34",
-   "label": "Average Daily Range (Rp)Length 14",
-   "header": "ADR (Rp)×",
-   "term": "ADR (Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I34",
-   "label": "Average Daily Range (Rp)Length 14",
-   "header": "ADR (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I35",
-   "label": "Volume SMA (shares)Length 20",
-   "header": "Vol SMA (shares)×",
-   "term": "Vol SMA (shares)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I35",
-   "label": "Volume SMA (shares)Length 20",
-   "header": "Vol SMA (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I36",
-   "label": "Volume EMA (shares)Length 20",
-   "header": "Vol EMA (shares)×",
-   "term": "Vol EMA (shares)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I36",
-   "label": "Volume EMA (shares)Length 20",
-   "header": "Vol EMA (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I37",
-   "label": "Relative VolumeLength 20",
-   "header": "RVOL×",
-   "term": "RVOL×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I37",
-   "label": "Relative VolumeLength 20",
-   "header": "RVOL×",
-   "term": "RVOL×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I38",
-   "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
-   "header": "PVO×",
-   "term": "PVO×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I38",
-   "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
-   "header": "PVO×",
-   "term": "PVO×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I39",
-   "label": "Volume Rate of ChangeLength 10",
-   "header": "VROC×",
-   "term": "VROC×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I39",
-   "label": "Volume Rate of ChangeLength 10",
-   "header": "VROC×",
-   "term": "VROC×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I45",
-   "label": "Chaikin Money FlowLength 20",
-   "header": "CMF×",
-   "term": "CMF×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I45",
-   "label": "Chaikin Money FlowLength 20",
-   "header": "CMF×",
-   "term": "CMF×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I46",
-   "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
-   "header": "Chaikin Osc (shares)×",
-   "term": "Chaikin Osc (shares)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I46",
-   "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
-   "header": "Chaikin Osc (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I47",
-   "label": "Money Flow IndexLength 14",
-   "header": "MFI×",
-   "term": "MFI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I47",
-   "label": "Money Flow IndexLength 14",
-   "header": "MFI×",
-   "term": "MFI×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I48",
-   "label": "Elder's Force Index (Rp)Length 13",
-   "header": "EFI (Rp)×",
-   "term": "EFI (Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I48",
-   "label": "Elder's Force Index (Rp)Length 13",
-   "header": "EFI (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I52",
-   "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
-   "header": "KVO (shares)×",
-   "term": "KVO (shares)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I52",
-   "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
-   "header": "KVO (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I54",
-   "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
-   "header": "Alpha Volatile (Rp)×",
-   "term": "Alpha Volatile (Rp)×"
-  },
-  {
-   "vp": "900x900",
-   "id": "ind_I54",
-   "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
-   "header": "Alpha Volatile (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_1w",
-   "label": "Return, 5 sessions (1W)Length 5 · Source close",
-   "header": "Return 1W×",
-   "term": "Return 1W×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_1w",
-   "label": "Return, 5 sessions (1W)Length 5 · Source close",
-   "header": "Return 1W×",
-   "term": "1W×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_1m",
-   "label": "Return, 21 sessions (1M)Length 21 · Source close",
-   "header": "Return 1M×",
-   "term": "Return 1M×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_1m",
-   "label": "Return, 21 sessions (1M)Length 21 · Source close",
-   "header": "Return 1M×",
-   "term": "1M×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_3m",
-   "label": "Return, 63 sessions (3M)Length 63 · Source close",
-   "header": "Return 3M×",
-   "term": "Return 3M×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_3m",
-   "label": "Return, 63 sessions (3M)Length 63 · Source close",
-   "header": "Return 3M×",
-   "term": "3M×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_6m",
-   "label": "Return, 126 sessions (6M)Length 126 · Source close",
-   "header": "Return 6M×",
-   "term": "Return 6M×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_6m",
-   "label": "Return, 126 sessions (6M)Length 126 · Source close",
-   "header": "Return 6M×",
-   "term": "6M×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_1y",
-   "label": "Return, 252 sessions (1Y)Length 252 · Source close",
-   "header": "Return 1Y×",
-   "term": "Return 1Y×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ret_1y",
-   "label": "Return, 252 sessions (1Y)Length 252 · Source close",
-   "header": "Return 1Y×",
-   "term": "1Y×"
-  },
-  {
-   "vp": "390x844",
-   "id": "hi52_pct",
-   "label": "Distance from the 252-session high (52W)%",
-   "header": "vs 52W high×",
-   "term": "vs 52W high×"
-  },
-  {
-   "vp": "390x844",
-   "id": "hi52_pct",
-   "label": "Distance from the 252-session high (52W)%",
-   "header": "vs 52W high×",
-   "term": "high×"
-  },
-  {
-   "vp": "390x844",
-   "id": "lo52_pct",
-   "label": "Distance from the 252-session low (52W)%",
-   "header": "vs 52W low×",
-   "term": "vs 52W low×"
-  },
-  {
-   "vp": "390x844",
-   "id": "lo52_pct",
-   "label": "Distance from the 252-session low (52W)%",
-   "header": "vs 52W low×",
-   "term": "low×"
-  },
-  {
-   "vp": "390x844",
-   "id": "vol_1d",
-   "label": "Volume on the evaluation day (shares)Length 1",
-   "header": "Volume×",
-   "term": "Volume×"
-  },
-  {
-   "vp": "390x844",
-   "id": "vol_1d",
-   "label": "Volume on the evaluation day (shares)Length 1",
-   "header": "Volume×",
-   "term": "Volume×"
-  },
-  {
-   "vp": "390x844",
-   "id": "vol_20",
-   "label": "Average volume, 20 sessions (shares)Length 20",
-   "header": "Avg vol 20D×",
-   "term": "Avg vol 20D×"
-  },
-  {
-   "vp": "390x844",
-   "id": "vol_20",
-   "label": "Average volume, 20 sessions (shares)Length 20",
-   "header": "Avg vol 20D×",
-   "term": "20D×"
-  },
-  {
-   "vp": "390x844",
-   "id": "rvol",
-   "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
-   "header": "Rel volume×",
-   "term": "Rel volume×"
-  },
-  {
-   "vp": "390x844",
-   "id": "rvol",
-   "label": "Relative volume (today ÷ 20-session average, today included)Length 20",
-   "header": "Rel volume×",
-   "term": "volume×"
-  },
-  {
-   "vp": "390x844",
-   "id": "natr",
-   "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
-   "header": "ATR %×",
-   "term": "ATR %×"
-  },
-  {
-   "vp": "390x844",
-   "id": "natr",
-   "label": "ATR, % of close (14 sessions)Length 14 · Smoothing Type RMA",
-   "header": "ATR %×",
-   "term": "%×"
-  },
-  {
-   "vp": "390x844",
-   "id": "hv",
-   "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "Hist vol×",
-   "term": "Hist vol×"
-  },
-  {
-   "vp": "390x844",
-   "id": "hv",
-   "label": "Historical volatility, 20 sessions, annualisedLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "Hist vol×",
-   "term": "vol×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I06",
-   "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "MACD (Rp)×",
-   "term": "MACD (Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I06",
-   "label": "MACD · MACD (Rp)Fast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "MACD (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I07",
-   "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
-   "header": "DMI×",
-   "term": "DMI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I07",
-   "label": "Average Directional IndexDi Length 14 · Adx Smoothing 14",
-   "header": "DMI×",
-   "term": "DMI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I08",
-   "label": "Aroon IndicatorLength 14",
-   "header": "Aroon×",
-   "term": "Aroon×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I08",
-   "label": "Aroon IndicatorLength 14",
-   "header": "Aroon×",
-   "term": "Aroon×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I13",
-   "label": "Relative Strength IndexLength 14 · Source close",
-   "header": "RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I13",
-   "label": "Relative Strength IndexLength 14 · Source close",
-   "header": "RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I14",
-   "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
-   "header": "Stoch RSI×",
-   "term": "Stoch RSI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I14",
-   "label": "Stochastic RSIRsi Length 14 · Stoch Length 14 · Smooth K 3 · Smooth D 3 · Source close",
-   "header": "Stoch RSI×",
-   "term": "RSI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I15",
-   "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
-   "header": "Stoch×",
-   "term": "Stoch×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I15",
-   "label": "Stochastic OscillatorK Length 14 · Smooth K 3 · D Length 3",
-   "header": "Stoch×",
-   "term": "Stoch×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I16",
-   "label": "Williams %RLength 14 · Source close",
-   "header": "%R×",
-   "term": "%R×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I16",
-   "label": "Williams %RLength 14 · Source close",
-   "header": "%R×",
-   "term": "%R×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I17",
-   "label": "Rate of ChangeLength 9 · Source close",
-   "header": "ROC×",
-   "term": "ROC×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I17",
-   "label": "Rate of ChangeLength 9 · Source close",
-   "header": "ROC×",
-   "term": "ROC×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I18",
-   "label": "Momentum (Rp)Length 10 · Source close",
-   "header": "Mom (Rp)×",
-   "term": "Mom (Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I18",
-   "label": "Momentum (Rp)Length 10 · Source close",
-   "header": "Mom (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I19",
-   "label": "Commodity Channel IndexLength 20 · Constant 0.015",
-   "header": "CCI×",
-   "term": "CCI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I19",
-   "label": "Commodity Channel IndexLength 20 · Constant 0.015",
-   "header": "CCI×",
-   "term": "CCI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I20",
-   "label": "Chande Momentum OscillatorLength 14 · Source close",
-   "header": "CMO×",
-   "term": "CMO×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I20",
-   "label": "Chande Momentum OscillatorLength 14 · Source close",
-   "header": "CMO×",
-   "term": "CMO×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I21",
-   "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
-   "header": "TSI×",
-   "term": "TSI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I21",
-   "label": "True Strength IndexLong Length 25 · Short Length 13 · Signal Length 7 · Source close",
-   "header": "TSI×",
-   "term": "TSI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I22",
-   "label": "TRIXLength 15 · Source close",
-   "header": "TRIX×",
-   "term": "TRIX×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I22",
-   "label": "TRIXLength 15 · Source close",
-   "header": "TRIX×",
-   "term": "TRIX×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I23",
-   "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
-   "header": "UO×",
-   "term": "UO×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I23",
-   "label": "Ultimate OscillatorFast Length 7 · Middle Length 14 · Slow Length 28 · Weight Fast 4 · Weight Middle 2 · Weight Slow 1",
-   "header": "UO×",
-   "term": "UO×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I24",
-   "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
-   "header": "AO (Rp)×",
-   "term": "AO (Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I24",
-   "label": "Awesome Oscillator (Rp)Fast Length 5 · Slow Length 34",
-   "header": "AO (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I25",
-   "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "PPO×",
-   "term": "PPO×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I25",
-   "label": "Percentage Price OscillatorFast Length 12 · Slow Length 26 · Signal Length 9 · Source close",
-   "header": "PPO×",
-   "term": "PPO×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I26",
-   "label": "Balance of Power",
-   "header": "BOP×",
-   "term": "BOP×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I26",
-   "label": "Balance of Power",
-   "header": "BOP×",
-   "term": "BOP×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I28",
-   "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "%B×",
-   "term": "%B×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I28",
-   "label": "Bollinger %BLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "%B×",
-   "term": "%B×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I29",
-   "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "BBW×",
-   "term": "BBW×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I29",
-   "label": "Bollinger BandwidthLength 20 · Source close · Std Dev 2 · Basis Ma Type SMA",
-   "header": "BBW×",
-   "term": "BBW×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I30",
-   "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
-   "header": "ATR (Rp)×",
-   "term": "ATR (Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I30",
-   "label": "Average True Range (Rp)Length 14 · Smoothing Type RMA",
-   "header": "ATR (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I31",
-   "label": "Normalized ATRLength 14 · Smoothing Type RMA",
-   "header": "NATR×",
-   "term": "NATR×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I31",
-   "label": "Normalized ATRLength 14 · Smoothing Type RMA",
-   "header": "NATR×",
-   "term": "NATR×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I32",
-   "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
-   "header": "StdDev (Rp)×",
-   "term": "StdDev (Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I32",
-   "label": "Standard Deviation (Rp)Length 20 · Source close · Stdev Method population",
-   "header": "StdDev (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I33",
-   "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "HV×",
-   "term": "HV×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I33",
-   "label": "Historical VolatilityLength 20 · Source close · Return Type log · Annualization Periods 252",
-   "header": "HV×",
-   "term": "HV×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I34",
-   "label": "Average Daily Range (Rp)Length 14",
-   "header": "ADR (Rp)×",
-   "term": "ADR (Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I34",
-   "label": "Average Daily Range (Rp)Length 14",
-   "header": "ADR (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I35",
-   "label": "Volume SMA (shares)Length 20",
-   "header": "Vol SMA (shares)×",
-   "term": "Vol SMA (shares)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I35",
-   "label": "Volume SMA (shares)Length 20",
-   "header": "Vol SMA (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I36",
-   "label": "Volume EMA (shares)Length 20",
-   "header": "Vol EMA (shares)×",
-   "term": "Vol EMA (shares)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I36",
-   "label": "Volume EMA (shares)Length 20",
-   "header": "Vol EMA (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I37",
-   "label": "Relative VolumeLength 20",
-   "header": "RVOL×",
-   "term": "RVOL×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I37",
-   "label": "Relative VolumeLength 20",
-   "header": "RVOL×",
-   "term": "RVOL×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I38",
-   "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
-   "header": "PVO×",
-   "term": "PVO×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I38",
-   "label": "Percentage Volume OscillatorFast Length 12 · Slow Length 26 · Signal Length 9",
-   "header": "PVO×",
-   "term": "PVO×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I39",
-   "label": "Volume Rate of ChangeLength 10",
-   "header": "VROC×",
-   "term": "VROC×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I39",
-   "label": "Volume Rate of ChangeLength 10",
-   "header": "VROC×",
-   "term": "VROC×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I45",
-   "label": "Chaikin Money FlowLength 20",
-   "header": "CMF×",
-   "term": "CMF×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I45",
-   "label": "Chaikin Money FlowLength 20",
-   "header": "CMF×",
-   "term": "CMF×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I46",
-   "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
-   "header": "Chaikin Osc (shares)×",
-   "term": "Chaikin Osc (shares)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I46",
-   "label": "Chaikin Oscillator (shares)Fast Length 3 · Slow Length 10",
-   "header": "Chaikin Osc (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I47",
-   "label": "Money Flow IndexLength 14",
-   "header": "MFI×",
-   "term": "MFI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I47",
-   "label": "Money Flow IndexLength 14",
-   "header": "MFI×",
-   "term": "MFI×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I48",
-   "label": "Elder's Force Index (Rp)Length 13",
-   "header": "EFI (Rp)×",
-   "term": "EFI (Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I48",
-   "label": "Elder's Force Index (Rp)Length 13",
-   "header": "EFI (Rp)×",
-   "term": "(Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I52",
-   "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
-   "header": "KVO (shares)×",
-   "term": "KVO (shares)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I52",
-   "label": "Klinger Volume Oscillator (shares)Fast Length 34 · Slow Length 55 · Signal Length 13",
-   "header": "KVO (shares)×",
-   "term": "(shares)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I54",
-   "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
-   "header": "Alpha Volatile (Rp)×",
-   "term": "Alpha Volatile (Rp)×"
-  },
-  {
-   "vp": "390x844",
-   "id": "ind_I54",
-   "label": "Alpha Volatile · Distance (Rp)MA Type EMA · MA Period 26 · Rolling Lookback 100 · Decile (1-10) 9 · Z-Score Multiplier 2",
-   "header": "Alpha Volatile (Rp)×",
-   "term": "(Rp)×"
-  }
- ],
+ "miss": [],
  "base": [
   "",
   "Watch",
