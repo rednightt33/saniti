@@ -22359,6 +22359,16 @@ ANTM), A3 data backend, A4 data frontend dan gating lab, A5 cek ulang perbaikan.
 perbaikan baru hanya dengan persetujuan user lagi (paling banyak 2 putaran). Laporan agen: scratchpad sesi
 `recheck_2026-12-15/A1..A5/report.md`; hasilnya masuk ledger (`recheck`, run `rc1215`).
 
+**Hasil putaran `rc1215` (2026-12-15; ledger run `agents_20261215-alpha`, laporan A1-A5 di scratchpad sesi):** semua
+temuan direproduksi agen utama. Confirmed dan diperbaiki di cabang (`3c8584b3`, `515f6099`; menunggu cek ulang atas
+persetujuan user, aturan 8): ERRORS M717 (cache seri Screener basi sesudah frame terbit ulang), M718 (filter metrik I67
+intraday), M719 (jam tutup sesi tanpa kalender pasar di Screener dan Terminal), M720 (garis panduan hilang saat garis
+pertama kosong atau disembunyikan), M721 (WT1 I63 +-66.67 pada harga flat berdesimal), M722 (perbandingan float Pine
+1e-10 di SMI I64/I67 dan ATR Score I66, terbukti dengan digest TradingView), M723 (SMI 0 sesudah bar tanpa high/low),
+M724 (cache probeMtf saat array tumbuh), M725 (penunjuk SCREENER_ONBOARDING tanpa simbol); catatan M714/UD259 dikoreksi
+(A5-02), komentar priceLevels.ts (A5-05). Cek ulang M709, M711, M714: fixed. Bukan cacat: A1-02 (0 saat pemanasan = Pine),
+A1-03, A1-04 (kosmetik), A1-05, A1-06, A2-05, A4-03, A5-03 (catatan). Ditanyakan: UD260, UD261, UD262 (dan UD259).
+
 **Pertanyaan ke user (register UD255-UD258), dijawab 2026-12-14 (verbatim):** "249 A / 250 A / 251 A / 252 B once
 semua done / Boleh push". Artinya: timeframe lebih rendah dari chart memberi nilai bar terakhirnya di dalam bar chart
 (seperti Pine); bar timeframe lebih tinggi dibaca pada jam tutup nominalnya (UD183) di Terminal, Screener dan Backtest;
