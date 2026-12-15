@@ -1595,4 +1595,16 @@ prosesnya lebih cepat, perhitungan dilakukan di SQL ... publisher langsung memin
 lain") dan hasil ukur hari yang sama (hanya baca): pemilihan anggota di SQL membaca sekitar 6,5 juta baris papan Regular
 untuk 250 sesi semua saham, sekitar 1-2 menit sebulan sekali dan beberapa detik di hari lain, di dalam putaran publisher
 yang sudah ada (27 menit sesudah putaran broker 2026-12-13): A, SQL di putaran publisher. User 2026-12-15: HTML interaktif
-tidak bisa diklik di penampilnya; gambar statis setiap keadaan (pop, garis, jendela Members) dikirim.
+tidak bisa diklik di penampilnya; gambar statis setiap keadaan (pop, garis, jendela Members) dikirim. User 2026-12-15 (screenshot baris filter): "ini seharusnya tidak boleh berwarna biru. Seharusnya
+warnanya apa kalau kamu refer ke Agents MD?" Jawaban dari design system yang diwajibkan AGENTS.md
+(`.claude/skills/edge-design-system/`): keadaan terpilih atau terbuka di Terminal = latar putih, garis tepi hilang,
+bayangan lembut `--sel-shadow` (rule 8, 11; `terminal.css` 436-442), cincin fokus abu-abu, tidak pernah biru (rule 13);
+saklar yang menyala (Cumulative, Auto-pick) berwarna tinta `--text`. Jadi tombol EDGE algo: garis tepi abu-abu biasa,
+"On" bertinta `--text` tebal, dan bayangan lembut saat terbuka (mockup diperbaiki 2026-12-15). Satu aturan biru yang ada:
+nilai parameter yang berubah dari bawaan bertinta biru (spec v1.2 `.custom-val`, `terminal.css:315` `.fl.mod .fl-v`, mis.
+Board "Regular"); EDGE algo adalah saklar mode, bukan parameter, jadi tidak memakainya.
+User 2026-12-15: "ketika nanti kita jalankan, maka Edge Algo ini tidak hanya appear untuk 3 ticker saja kan di beta, tapi
+untuk seluruh ticker?" Ya: mockup memakai 3 saham dari data sampel; eksekusinya menghitung semua saham yang punya data
+broker (861 saham pada 2026-12-11) di putaran publisher. Saham dengan riwayat broker kurang dari sekitar 120 sesi (baru
+tercatat) atau anggota yang lolos syarat kurang dari 3 (saham sepi) menampilkan alasan "belum tersedia" di tombolnya,
+bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
