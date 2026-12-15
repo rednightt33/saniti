@@ -17185,6 +17185,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD257 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD255) (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD253) (answered 2026-12-14: "251 A": option A) EXEC-ALPHA-SMI-MTF: the plan limit on timeframes per screen or backtest (`max_timeframes`, tflimit.ts). (A) the indicator's timeframes count like conditions' (they load the same data); (B) they do not count | 2026-12-14 with context | F2, F3 | before F2 |
   | UD258 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD256) (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD254) (answered 2026-12-14: "252 B once semua done": option B) EXEC-ALPHA-SMI-MTF: beta deploys. (A) one per phase (Terminal first, then Backtest, then Screener), each with its own confirmation; (B) one deploy when all phases are built | 2026-12-14 with context | the first beta deploy | before F1 ends |
   | UD259 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD257) (open) ERRORS M714, EXEC-ALPHA-SMI-MTF: the CI time of the Screener registry check (two generator runs at once, each limited to 1,500 s). After the fixes of M714 the two took 735 s and 706 s in CI (run 49378582367; 596 s before I67, 1,456 s after it before the fixes), and it grows with every indicator. (A) leave it and watch each CI run; (B) compute the SMI window of Alpha SMI Multitimeframe with a monotonic deque (same values, about a third of an I67 call less): its `k_length` drops from cost class O(N·n) to O(N), which removes the Screener's cap on that parameter and needs a reviewed reason in `screener-overlay.json` `cost_reviews` (the user approved the last one, 2026-11-02); (C) raise the check's time limit | 2026-12-14 with context | a margin for the registry check in CI | before the next indicator joins the registry |
+  | UD260 | (asked 2026-12-15 with context) EXEC-FL-UPDATE: how a chosen broker carries its investor type in the settings: (A) each broker in the list gets Foreign, Domestic or Both, the Investor type row stays for Top N; (B) the broker list is chosen twice, once per investor type (a Foreign list and a Domestic list) | 2026-12-15 in the chat with context | the broker picker of 30 FL indicators and the Flow Timeline | before EXEC-FL-UPDATE is built |
+  | UD261 | (asked 2026-12-15 with context) EXEC-FL-UPDATE: the denominator of share-type indicators (FL03, FL04, FL05, FL07, FL11, FL21, FL36, FL37, FL41) when the chosen brokers mix investor types: (A) the whole market on the board, both investor types; (B) only the investor types that appear among the chosen brokers; (C) the Investor type row decides it, as now | 2026-12-15 in the chat with context | the figures of those indicators | before EXEC-FL-UPDATE is built |
+  | UD262 | (asked 2026-12-15 with context) EXEC-FL-UPDATE: where the change goes: (A) Terminal, Flow Timeline, Backtest and Screener together (they share one formula and one registry); (B) the Terminal and Flow Timeline first, Backtest and Screener later | 2026-12-15 in the chat with context | the scope of the change | before EXEC-FL-UPDATE is built |
+  | UD263 | (asked 2026-12-15 with context) EXEC-FL-UPDATE: whether Broker Inventory (FL23, FL52: one line per broker) and the class lists (FL34, FL56, FL57: Institutional/Retail) also take an investor type per broker | 2026-12-15 in the chat with context | five more indicators | before EXEC-FL-UPDATE is built |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -22606,3 +22610,37 @@ life global).
 - UD239: go untuk membangun fase 0 dan fase 1 di cabang (deploy beta tiap fase dengan konfirmasi terpisah).
 - UD240: chart utama selalu chart 1, atau chart lain bisa dijadikan utama (misalnya klik kanan "Make main").
 - UD241 (pemicu: sebelum fase 2): batas chart per plan di situs live.
+
+## EXEC-FL-UPDATE — broker pilihan per jenis investor di indikator FL dan Flow Timeline, plus label harga live (diminta user 2026-12-15; diperiksa, belum disetujui untuk dikerjakan)
+
+- **Permintaan user (2026-12-15, dengan tiga gambar):** "label live price masih seperti ini, bukannya seharusnya sudah
+  dibenarkan ya? - catat untuk di benarkan alongside dengan perubahan besar ini. Kita sebut EXEC-FL-UPDATE"; "ini akan
+  kita rubah, karena saat ini kalau kita menambahkan broker, kita tidak bisa menambahkan broker from 2 distinct investor
+  type ... misal mau nambah AK - foreign type dan BK - domestic type. ini terjadi hampir diseluruh indikator FL di
+  terminal, termasuk flow timeline. boleh cek dulu FL apa saja yang terimpact, lalu seberapa sulit jika opsi broker
+  selected juga bisa di group by investor type each?"
+- **Yang terdampak (dibaca dari `terminal/src/data/flowRegistry.json`, 57 indikator FL):**
+  - 30 indikator dengan pilihan Brokers = Selected: FL01-FL14, FL17-FL21, FL26, FL33, FL36-FL39, FL41, FL43-FL46 (FL46
+    dua kali: pembilang dan penyebut).
+  - 5 indikator dengan daftar broker lain: FL23 dan FL52 (Broker Inventory, broker per garis), FL34, FL56 dan FL57 (daftar
+    kelas Institutional/Retail).
+  - Flow Timeline (`app/flow.ts`): saringan broker dan jenis investor terpisah, masalah yang sama.
+- **Penyebab (dibaca di kode):** pilihan broker (`brokers`) dan jenis investor (`investors`) adalah dua daftar terpisah,
+  dan hitungan memakai semua pasangannya (`calc/flow.ts` `grid` menyaring baris menurut jenis investor untuk seluruh
+  indikator, lalu `cohort` memilih broker). Jadi "AK asing + BK domestik" tidak bisa dinyatakan; yang bisa hanya {AK, BK}
+  × {asing, domestik}.
+- **Bagian yang ikut berubah:** rumus bersama `calc/flow.ts` (dipakai juga oleh Backtest worker lewat `pit/` dan oleh
+  Screener lewat `screener/src/core/flowmetrics.ts`); registry dan generatornya (`scripts/build_flow_registry.py`, dari
+  spesifikasi xlsx); jendela setting Terminal (`app/indicators.ts`), baris legend, Flow Timeline; validasi Backtest
+  (`backtest-worker/src/grammar.ts`, jenis `brokers`) dan halaman Backtest/Screener yang memilih broker; gerbang look-ahead
+  (semua opsi FL); setting tersimpan (layout, preset, definisi Backtest/Screener tersimpan).
+- **Usulan bentuk (belum diputuskan):** satu broker pilihan bisa diberi jenis investor sendiri ("AK · Foreign",
+  "BK · Domestic", atau keduanya). Kode tanpa jenis tetap berarti seperti sekarang (mengikuti baris Investor type), jadi
+  setting lama terbaca sama dan angkanya tidak berubah. Di hitungan: tiap pasangan dijumlah dari grid jenis investornya
+  sendiri (grid per jenis investor sudah ada dan disimpan di cache).
+- **Label harga live (bagian kedua EXEC ini):** user menunjukkan label "565 AYAM" dengan hitung mundur 06:04:14 di kotak
+  terpisah yang lebih lebar. Perbaikan satu kotak (C18, `e0c51b1f`) sudah di beta sejak 2026-12-14 (`cba2de41`). Dugaan,
+  belum terverifikasi: chart di gambar memakai sumbu harga di kiri (tag "AYAM" di kanan label), dan kotak penyatu
+  (`app/liveBar.ts` CloseLabel `back`) tidak tergambar atau salah letak di sumbu kiri. Cek: buat ulang dengan sumbu kiri dan
+  ukur pikselnya.
+- **Status:** diperiksa 2026-12-15; menunggu jawaban UD260-UD263 dan go eksekusi.
