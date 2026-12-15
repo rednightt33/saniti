@@ -22965,6 +22965,30 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
       kecocokan lengkung (R² parabola pada close di antara dua bibir) × 3 kelas ayunan terbesar di dalam mangkuk
       terhadap kedalaman × 2. Jawaban `M1 m01=Y …` (Y mangkuk, N bukan, R ragu). Aturan mangkuk belum diubah: menunggu
       jawaban user; cup yang sekarang terdeteksi tetap harus terdeteksi (CP22).
+  - Galeri mangkuk dijawab (user 2026-12-15): "M1 m01=Y m02=Y m03=Y m04=Y m05=N m06=Y m07=Y m08=Y m09=Y m10=Y m11=Y
+    m12=Y m13=R m14=N m15=Y m16=Y m17=N m18=Y m19=N m20=Y m21=Y m22=R m23=N m24=Y" dan untuk m12 (dengan gambar): "Liat
+    ss saya, neckline mangkuk mulai dari tanda panah hitam" (panah di titik dinding kiri memotong garis bibir kanan).
+    17 Y, 5 N, 2 R (`out/gallery3/answers-bowl.json`). Bacaan:
+    - Kelengkungan (R² parabola) memisahkan: kelima N 0,13-0,39; Y 0,33-0,84, 16 dari 17 di atas 0,4 (m20 0,33); R
+      0,42 dan 0,69. Isi mangkuk tidak memisahkan (Y 0,50-0,67; N 0,57-0,66): lantai isi v0 0,6 menolak 14 dari 17
+      mangkuk yang diterima mata. Posisi dasar tidak menambah apa pun di luar R² (3 N di 0,77-0,78, Y sampai 0,71).
+    - Dibangun (`cup.ts`, `config.ts`): (1) gerbang `bowl_round` = R² parabola pada close dari tepi mangkuk sampai
+      bibir kanan, parabola membuka ke atas; `minBowlR2` v0 0,4, loose 0,3; (2) tepi mangkuk (`rim`): bila bibir kiri
+      lebih tinggi, bar terakhir dinding kiri yang masih mencapai level bibir kanan; panjang, isi, posisi dasar,
+      kelengkungan, perbandingan pegangan dan awal garis neckline diukur dari situ (m12: tepi 15 bar sesudah bibir
+      kiri, sesuai panah user); (3) `minFill` v0 0,6 → 0,5, loose 0,5 → 0,45; `minBottomPos` loose 0,2 → 0,15 (m16,
+      yang diterima user, kini 0,16 dari tepi). Sidik jari baru: `bowl_round`, `rim_after_left_lip`.
+    - Dampak, harian 300 saham, set latihan, v0 (breakout terkonfirmasi, tanpa duplikat): cup_and_handle 44 → 126,
+      cup_breakout 75 → 175, inverted C&H 2 → 85, inverted breakout 8 → 60 (129 → 446). Kenaikan berasal dari lantai
+      isi 0,6 → 0,5; cup tambahan itu belum dinilai mata. Loose: 1.146 → 1.846 sebelum gerbang lengkung berlaku di
+      loose (257 di bawah 0,4).
+    - Uji: `npm test` 62 dari 62 (2 baru di `cup.test.ts`: W ditolak oleh aturannya, cermin; tepi mangkuk dengan
+      potongan kausal); `replay --probe 60` lolos (5.028 potongan). Diuji penulisnya saja (RECHECK
+      `feature/chart-patterns-cup-bowl`).
+    - Batas: ambang 0,4 berasal dari 24 gambar (5 N), in-sample; huruf V lolos kelengkungan dan hanya ditahan lantai
+      isi 0,5 (V tidak ada di galeri); di v0 9 dari 17 mangkuk Y belum ditemukan karena gerbang lain yang tidak
+      ditanyakan galeri ini (kedalaman dalam ATR < 5, beda bibir > 0,15, kedalaman pegangan > 0,5, kenaikan sebelum
+      bibir kiri < 0,5); satu dasar yang dinilai N (m23) masih ditemukan v0 lewat pembacaan bibir yang lain (R² 0,62).
   - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
     1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
     wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang

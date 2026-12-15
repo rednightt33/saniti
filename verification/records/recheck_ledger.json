@@ -25741,6 +25741,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP24 dijawab); apps/edge-bff/chartpatterns/tests/consolidation.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-cup-bowl",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: mangkuk cup (kelengkungan dan tepi mangkuk)",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-CUP-BOWL",
+   "title": "The cup's bowl: roundness gate and the rim (cup.ts bowlR2, rim; config cup.minBowlR2, minFill)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, gallery M1): (1) look-ahead: rim and bowl_round read bars up to the right lip only and are known when the right lip is a pivot; (2) the rim: with a higher left lip it is the last bar of the left wall whose high reaches the right lip's level, in the mirror view too; cup_bars, fill, bottom position, handle ratios and the neckline start use it everywhere (no place still measures from the left lip where the rim is meant); (3) bowlR2: the least-squares parabola and its R2 are right (degenerate input, a parabola opening downwards = 0), and a V passes it (only minFill holds a V: is that enough); (4) against the gallery: of the 17 accepted bowls how many are found, of the 5 refused how many are not (gallery3 key-bowl.json, answers-bowl.json), counting readings with other lips over the same bottom (m23); (5) the v0 floor of the fill went from 0.6 to 0.5 and tripled the cups (129 to 446): look at a sample of the added ones.",
+   "errors": [],
+   "fix_commits": [
+    "9d737bfd"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/cup.ts, config.ts; tests/cup.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 62 of 62 (2 new in cup.test.ts, mirror and causality cuts); replay --probe 60 on idx_1d_300 (v0): 5,028 cuts pass; R2 at least 0.4 keeps 16 of 17 accepted and refuses 5 of 5 refused bowls of gallery M1 (in sample, measured from the left lip)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (Galeri mangkuk dijawab); apps/edge-bff/chartpatterns/tests/cup.test.ts",
+   "from": "feature"
   }
  ]
 }
