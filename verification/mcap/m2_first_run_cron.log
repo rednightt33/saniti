@@ -1,0 +1,6 @@
+2026-12-14T10:01:25.753018086Z [INFO]  event="run_started" mode="daily" trigger_source="SCHEDULED" execution_id="41fb2880-3d77-45ec-a2b9-836ad52ca32a" target_date="2026-12-14" market_close_at="2026-12-14T09:00:00+00:00" universe_symbols=951 scheduled_time_zone="Asia/Jakarta"
+2026-12-14T10:03:23.343106219Z [INFO]  event="market_step" reasons={"market_cap":808,"no_shares":24} shares_rows=32570 error=null examples={"no_shares":["AEGS","BAIK","BATR","BRRC","EMMI","GRPH","HBAT","JELI","KAQI","KKES","KLIN","LMAX","LOPI","MSIE","NINE","PIPA","PJHB","PPRI","SICO","SPRE","TGUK","TOOL","WBSA","XCIS"]}
+2026-12-14T10:03:23.343111309Z [INFO]  event="market_stored" shares_rows_written=32570 market_cap_symbols=808 lost=[]
+2026-12-14T10:03:23.343114327Z [INFO]  event="telegram_notify_accepted" execution_id="41fb2880-3d77-45ec-a2b9-836ad52ca32a" attempt=1
+2026-12-14T10:03:29.222731346Z [INFO]  event="scale_check" checked=906 breaks=[] breaks_total=0 new=[] resolved=[] revised=3 written=true
+2026-12-14T10:03:29.222734586Z [INFO]  event="run_completed" mode="daily" trigger_source="SCHEDULED" execution_id="41fb2880-3d77-45ec-a2b9-836ad52ca32a" target_date="2026-12-14" expected_symbols=951 queried_symbols=951 updated_symbols=900 missing_symbols=51 market_cap_symbols=808 free_float_symbols=705 statuses=["PARTIAL","SUCCESS"]

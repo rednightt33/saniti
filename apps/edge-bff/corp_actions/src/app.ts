@@ -6,6 +6,7 @@
    (ml.symbol, as every page) and the shared issuer logo list (shared/issuer-logos.ts). */
 import { CorpError, readEvents } from './api.ts';
 import { sortMark, sortNote } from '../../shared/table-sort.ts';   // T9 multiple (UI-ENHANCE-BATCH 8; was single, UD92)
+import { colBorders, type ColBorders } from '../../shared/col-borders.ts';   // UD248: the column borders over the table's height
 import * as M from './model.ts';
 import type { CorpApi, CorpDoc } from './types.ts';
 import { W } from './words.ts';
@@ -108,7 +109,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const b = $('#sortDir'), asc = first.dir === 1;
     b.setAttribute('aria-label', `${W.bar.reverse} (${asc ? 'ascending' : 'descending'})`); b.title = `${W.bar.reverse}: now ${asc ? 'ascending' : 'descending'}`;
     b.innerHTML = `<span aria-hidden="true">${asc ? '▲' : '▼'}</span>`;
-    // T9 as the Leaderboard's tables: "Sorted by Value ↓, then Ex ↓ · Clear sort" with two keys or more, "Clear sort" alone
+    // T9 as the Leaderboard's tables: "Ranked by Value ↓ + Ex ↓ · Clear sort" with two keys or more, "Clear sort" alone
     // with one (its header mark names it); nothing under the default order
     const n = $('#snote');
     n.hidden = M.isDefaultSort(S.sort);
@@ -127,39 +128,26 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     $('#cols').innerHTML = COLS.map(([k]) => `<col class="c-${k}"${S.colw[k] ? ` style="width:${S.colw[k]}px"` : ''}>`).join('');
     $('#thr').innerHTML = COLS.map(([k, a]) => {
       const ks = M.shownSort(S.sort), mk = sortMark(ks, k), dir = mk ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none';
-      return `<th scope="col" class="sort ${a}" data-sort="${k}" tabindex="0" aria-sort="${dir}" title="${esc((W.colTip[k] ? W.colTip[k] + ' ' : '') + W.sortTip)}"><span class="hl"><span>${esc(W.cols[k])}</span>${mk ? `<span class="arr" aria-hidden="true">${mk}</span>` : ''}</span>`
-        + `<span class="crz" data-k="${k}" aria-hidden="true" title="${esc(W.colResize)}"></span></th>`;
+      return `<th scope="col" class="sort ${a}" data-sort="${k}" tabindex="0" aria-sort="${dir}" title="${esc((W.colTip[k] ? W.colTip[k] + ' ' : '') + W.sortTip)}"><span class="hl"><span>${esc(W.cols[k])}</span>${mk ? `<span class="arr" aria-hidden="true">${mk}</span>` : ''}</span></th>`;
     }).join('');
-    fitTableWidth();
+    fitTableWidth(); borders?.place();
   }
   /* the columns' widths (UI-ENHANCE-BATCH item 9, the user 2026-12-12: "ketika kita klik kiri dan hold, maka lebar kolomnya
-     juga bisa disesuaikan", as the type panel's divider): a drag on a header's right edge sets that column's width (at least
-     48 px), a double-click gives its default back; the table grows sideways (it scrolls) and never shrinks under its
-     default. Kept for the visit (S.colw). A drag never sorts. */
+     juga bisa disesuaikan"; UD248, the user 2026-12-14: "dengan cara meng-hold seluruh kolom dari atas sampai bawah instead
+     of kolom header saja"): a drag on a column's border, anywhere over the table's visible height (shared/col-borders.ts),
+     sets that column's width (at least 48 px), a double-click gives its default back; the table grows sideways (it
+     scrolls) and never shrinks under its default. Kept for the visit (S.colw). A drag never sorts (it is not a header). */
+  let borders: ColBorders | null = null;
   function fitTableWidth() {
     const tb = $('#tb') as HTMLElement, cols = [...tb.querySelectorAll('col')] as HTMLElement[];
     const sum = cols.reduce((n, c) => n + c.getBoundingClientRect().width, 0);
     tb.style.minWidth = Object.keys(S.colw).length ? `${Math.max(TABLE_DEFAULT_MIN, Math.round(sum))}px` : '';
   }
   function wireColResize() {
-    const thr = $('#thr');
-    let k = '', x0 = 0, w0 = 0, col: HTMLElement | null = null;
-    thr.addEventListener('pointerdown', e => {
-      const h = (e.target as HTMLElement).closest('.crz') as HTMLElement | null; if (!h || e.button !== 0) return;
-      e.preventDefault(); e.stopPropagation();
-      k = h.dataset.k as string; col = $(`#cols col.c-${k}`) as HTMLElement; x0 = e.clientX; w0 = col.getBoundingClientRect().width;
-      try { h.setPointerCapture(e.pointerId) } catch { /* synthetic */ }
-      thr.classList.add('rz');
-      const mv = (ev: PointerEvent) => { const w = Math.max(48, Math.round(w0 + ev.clientX - x0)); S.colw[k] = w; col!.style.width = w + 'px'; fitTableWidth() };
-      const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); thr.classList.remove('rz'); setTimeout(() => (k = ''), 0) };
-      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
-    }, true);
-    // a click that ends a drag, or on the handle, never sorts
-    thr.addEventListener('click', e => { if ((e.target as HTMLElement).closest('.crz') || k) { e.stopPropagation(); e.preventDefault() } }, true);
-    thr.addEventListener('dblclick', e => {
-      const h = (e.target as HTMLElement).closest('.crz') as HTMLElement | null; if (!h) return;
-      e.stopPropagation(); delete S.colw[h.dataset.k as string]; renderHead();
-    }, true);
+    borders = colBorders({ box:$('#wrap') as HTMLElement, table:$('#tb') as HTMLTableElement, head:() => $('#thr') as HTMLTableRowElement,
+      keys:() => COLS.map(([k]) => k), colOf:k => $(`#cols col.c-${k}`) as HTMLElement | null, min:48, title:W.colResize,
+      onWidth:(k, w) => { S.colw[k] = w; const col = $(`#cols col.c-${k}`) as HTMLElement | null; if (col) col.style.width = w + 'px'; fitTableWidth() },
+      onReset:k => { delete S.colw[k]; renderHead() } });
   }
 
   /* ---------- the rows ---------- */

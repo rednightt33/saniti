@@ -101,7 +101,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   /* the live check (verification/terminal_api/terminal_look/live_check.mjs) reads the newest candles, the view and the
      cost of each change in place from here; nothing on the page reads it */
   const probe = (window as any).__terminalLive = { draws:0, ms:0, n:() => ctx.N, range:() => ctx.chart.timeScale().getVisibleLogicalRange(),
-    glide:{ started:0, ended:0, frames:0, maxMs:0 }, close:{ ticks:0, maxMs:0, text:() => closeText, y:() => closeLabels.map(l => l.view.visible() ? l.y() : null) }, shown:() => ctx.candle.dataByIndex(ctx.N - 1), label:(v: number) => ctx.candle.priceFormatter().format(v),
+    glide:{ started:0, ended:0, frames:0, maxMs:0 }, close:{ ticks:0, maxMs:0, text:() => closeText, y:() => closeLabels.map(l => l.view.visible() ? l.y() : null), py:() => closeLabels.map(l => l.priceView.visible() ? l.price() : null) }, shown:() => ctx.candle.dataByIndex(ctx.N - 1), label:(v: number) => ctx.candle.priceFormatter().format(v),
     candles:(k = 3) => ohlc.slice(-k).map((b, j) => ({ ...b, v:volume[ohlc.length - Math.min(k, ohlc.length) + j].value })) };
   /** the candles of these bars of the chart's ticker, drawn; the first candle drawn again (Infinity: none) */
   const keyOf = (b: LiveBar) => liveKey(b, live.offset);
@@ -173,45 +173,98 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     const j = join(), lastJoined = j.joined[j.joined.length - 1];
     const text = badgeText(liveFeed.state, SYMBOL, j.refusal, live.storedLast, lastJoined ? keyOf(lastJoined) : '');
     if (note) {                                                            // an intraday chart: its note's head, then the badge
+      /* ERRORS M675: the badge on a line of its own under the head (one line ran left into the chart's legend); the
+         text reads "head · badge" as before (the separator is kept, drawn at no width) */
       const t = text ? `${note.head} · ${text}` : baseText;
-      if (note.el.textContent !== t) note.el.textContent = t;
+      if (note.el.textContent !== t) {
+        if (!text) note.el.textContent = t;
+        else {
+          const line = (cls: string, ...parts: (string | Node)[]) => { const s = document.createElement('span'); s.className = cls; s.append(...parts); return s };
+          note.el.replaceChildren(line('ln', note.head), line('ln', line('sep', ' · '), text));
+        }
+      }
       note.el.classList.toggle('live-note', !!text);
+      placeNote(text ? note.el : null);
       return;
     }
     if (!text) { own?.remove(); own = null; return }
     if (!own) { own = document.createElement('div'); own.className = 'tf-note live-note'; host?.appendChild(own) }
     if (own.textContent !== text) own.textContent = text;
+    placeNote(own);
   }
+  /* ERRORS M675: the note with the badge stays clear of the chart's legend at every width and legend length: when their
+     drawn text would meet, it moves under the legend (a phone keeps its place at the bottom of the plot) */
+  const legendEl = host?.querySelector('.chart-legend') as HTMLElement | null;
+  const textBoxes = (el: Element) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter(b => b.width > 0 && b.height > 0) };
+  function placeNote(el: HTMLElement | null) {
+    if (!el || !host || !legendEl) return;
+    el.style.top = '';
+    if (getComputedStyle(el).top === 'auto') return;                   // placed from the bottom (a phone)
+    const n = textBoxes(el), l = textBoxes(legendEl);
+    if (!n.some(a => l.some(b => a.left < b.right + 8 && b.left < a.right + 8 && a.top < b.bottom && b.top < a.bottom))) return;
+    const bottom = Math.max(...l.map(b => b.bottom)) - host.getBoundingClientRect().top;
+    el.style.top = `${Math.ceil(bottom + 4)}px`;
+  }
+  const placeAll = () => placeNote(own || (note && note.el.classList.contains('live-note') ? note.el : null));
+  if (host && typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(placeAll); ro.observe(host); onDispose(() => ro.disconnect()) }
 
   /* ---- the countdown to the newest candle's close, a second label under its price on the axis ---- */
-  const LABEL_K = 1.5;                                                     // an axis label's height in font sizes (lightweight-charts)
+  /* the user 2026-12-14 (two pictures, TradingView's and ours: "size wise dan ukuran, bisa samakan seperti trading view
+     punya? retain existing colour"): the countdown is the second line of one box with the price label, as on
+     TradingView: directly under it at the height lightweight-charts gives an axis label (its font size and 2.5/12 of it
+     above and below), and the box as wide as the wider of the two labels, at the plot's side of the axis (it filled the
+     whole axis before) */
+  const font = () => { const l = ctx.chart.options().layout; return { fs:l.fontSize || 12, family:l.fontFamily || 'sans-serif' } };
+  const labelH = (fs: number) => fs * (1 + 5 / 12);
+  /** an axis label's width as lightweight-charts draws it: border 1, padding fs/12 x 5 on both sides, the text, the tick */
+  const labelW = (c: CanvasRenderingContext2D, text: string, fs: number, tick: boolean) => 1 + 2 * (fs / 12) * 5 + Math.ceil(c.measureText(text).width) + (tick ? 5 : 0);
   class CloseLabel {
     text = ''; req: (() => void) | null = null;
-    constructor(private series: any, private last: () => { value: number; color: string } | null) {}
-    y() { const s = this.last(), y = s ? this.series.priceToCoordinate(s.value) : null;
-      return y == null ? null : y + LABEL_K * (ctx.chart.options().layout.fontSize || 12) }
+    constructor(private series: any, private last: () => { value: number; color: string } | null, private title: () => string) {}
+    price() { const s = this.last(); return s ? this.series.priceToCoordinate(s.value) as number | null : null }
+    y() { const y = this.price(); return y == null ? null : y + labelH(font().fs) }
+    shown() { return this.series.options().visible !== false && this.price() != null }
+    /* ERRORS M681 (UD235-5, the user: "ya"): the price label itself, at the NEWEST candle's price in its colour, wherever
+       the chart is dragged (the library's own label read the last visible bar); the countdown under it while live */
+    priceView = { coordinate:() => this.price() ?? 0, text:() => { const s = this.last(); return s ? this.series.priceFormatter().format(s.value) : '' },
+      textColor:() => '#ffffff', backColor:() => this.last()?.color || '#089981', visible:() => this.shown(), tickVisible:() => true };
     view = { coordinate:() => this.y() ?? 0, text:() => this.text, textColor:() => '#ffffff', backColor:() => this.last()?.color || '#089981',
-      visible:() => !!this.text && this.series.options().visible !== false && this.y() != null, tickVisible:() => false };
-    /* one block: the price label and the countdown are two labels of their own widths; the axis is filled in the label's
-       colour behind both, across its width, so they read as one box */
-    back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const y = this.y(); if (!this.view.visible() || y == null) return;
-      const fs = ctx.chart.options().layout.fontSize || 12, h = LABEL_K * fs, top = y - 1.5 * h, bottom = y + h / 2 + fs / 6;
+      visible:() => !!this.text && this.shown(), tickVisible:() => false };
+    /* one box: the price label and the countdown are lightweight-charts' two labels of their own widths; behind them the
+       box in the label's colour, as wide as the wider one, so they read as one */
+    back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), s = this.last(); if (!this.view.visible() || yp == null || !s) return;
+      const { fs, family } = font(), h = labelH(fs), top = yp - h / 2, bottom = yp + 1.5 * h;
+      const left = (this.series.options().priceScaleId || 'right') === 'left';
       t.useBitmapCoordinateSpace(({ context:c, bitmapSize, verticalPixelRatio:vy, horizontalPixelRatio:hx }: any) => {
+        c.save(); c.font = `${fs}px ${family}`;
+        const w = Math.max(labelW(c, this.series.priceFormatter().format(s.value), fs, true), labelW(c, this.text, fs, false)) * hx;
+        c.restore();
         c.fillStyle = this.view.backColor(); c.beginPath();
-        c.roundRect(0, Math.round(top * vy), bitmapSize.width, Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
+        c.roundRect(left ? bitmapSize.width - w : 0, Math.round(top * vy), Math.min(w, bitmapSize.width), Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
+    /* the series' title tag beside the label in the plot (the library's tag followed its own label: ERRORS M681) */
+    tag = { zOrder:() => 'top' as const, renderer:() => ({ draw:(t: any) => { const yp = this.price(), name = this.title(); if (!name || !this.shown() || yp == null) return;
+      const { fs, family } = font(), h = labelH(fs), pad = fs / 12 * 5, left = (this.series.options().priceScaleId || 'right') === 'left';
+      t.useMediaCoordinateSpace(({ context:c, mediaSize }: any) => {
+        c.save(); c.font = `${fs}px ${family}`;
+        const w = Math.ceil(c.measureText(name).width) + 2 * pad + 1, x = left ? 0 : mediaSize.width - w;
+        c.fillStyle = this.priceView.backColor(); c.fillRect(x, Math.round(yp - h / 2), w, Math.round(h));
+        c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.fillText(name, x + pad + .5, Math.round(yp) + .5);
+        c.restore() }) } }) };
     attached(p: any) { this.req = p.requestUpdate }
     detached() { this.req = null }
     updateAllViews() {}
-    priceAxisViews() { return [this.view] }
+    priceAxisViews() { return [this.priceView, this.view] }
     priceAxisPaneViews() { return [this.back] }
+    paneViews() { return [this.tag] }
   }
   const newest = (s: any) => ctx.N ? s.dataByIndex(ctx.N - 1) : null;
   const closeLabels = [
     new CloseLabel(ctx.candle, () => { const d = newest(ctx.candle), o = ctx.candle.options();
-      return d ? { value:d.close, color:d.close >= d.open ? o.upColor : o.downColor } : null }),
-    new CloseLabel(ctx.mainLine, () => { const d = newest(ctx.mainLine); return d ? { value:d.value, color:ctx.mainLine.options().color } : null }),
+      return d ? { value:d.close, color:d.close >= d.open ? o.upColor : o.downColor } : null }, () => ctx.mainTitle?.candle || ''),
+    new CloseLabel(ctx.mainLine, () => { const d = newest(ctx.mainLine); return d ? { value:d.value, color:ctx.mainLine.options().color } : null }, () => ctx.mainTitle?.line || ''),
   ];
   ctx.candle.attachPrimitive(closeLabels[0]); ctx.mainLine.attachPrimitive(closeLabels[1]);
+  if (!ctx.pageLabels) { ctx.pageLabels = true; ctx.applyMainLabels?.() }   // ERRORS M681: set at the series' creation (chart.ts); else now
   let closeText = '', closeTimer: ReturnType<typeof setTimeout> | null = null;
   /** the countdown's text now: only for the chart's own newest candle while it is live (a weekly or monthly candle ends
       with its last session, which the feed's daily bar does not tell) */

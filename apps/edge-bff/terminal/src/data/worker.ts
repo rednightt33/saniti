@@ -15,7 +15,9 @@ export type { FileRef } from './rack';
     (an added asset's Flow Timeline) are put on those sessions, and its price is not read */
 export interface WorkerJob { id: number; price: FileRef[]; broker: FileRef[]; events: FileRef[]; tf?: Timeframe; dates?: string[];
   /** EXEC-INTRADAY-FEATURES C3: the intraday files of the chart's timeframe and the exchange's offset from UTC (seconds) */
-  intraday?: FileRef[]; offset?: number }
+  intraday?: FileRef[]; offset?: number;
+  /** ERRORS M703: the broker and events files start after the price is read (chart 2-4 of a multi-chart Terminal) */
+  priceFirst?: boolean }
 /** EXEC-TERMINAL-SPEED step 1: what each download cost, for ?perf=1 */
 export interface FileStat { name: string; ms: number; bytes: number; cached: boolean }
 export interface PriceRow { d: string; o: number; h: number; l: number; c: number; v: number | null }
@@ -142,12 +144,10 @@ export const rowsOf = (doc: Columnar) => {
   return Array.from({ length:n }, (_, i) => Object.fromEntries(doc.columns.map(c => [c, doc[c][i]])));
 };
 
-/* the worker side; skipped when the module is imported by the tests */
-const scope = globalThis as any;
-if (typeof scope.WorkerGlobalScope !== 'undefined' && scope instanceof scope.WorkerGlobalScope) {
-  scope.onmessage = async (e: MessageEvent<WorkerJob>) => {
-    const { id, price, broker, events, tf, dates:onto, intraday, offset } = e.data;
-    const post = (answer: WorkerAnswer, transfer: Transferable[] = []) => scope.postMessage(answer, transfer);
+/** one job: the files read and answered stage by stage (`post`); `dl` downloads a file (the tests pass their own) */
+export async function runJob(data: WorkerJob, post: (answer: WorkerAnswer, transfer?: Transferable[]) => void, dl: (f: FileRef) => Promise<Columnar> = download) {
+    const download = dl;
+    const { id, price, broker, events, tf, dates:onto, intraday, offset, priceFirst } = data;
     const fail = (err: any) => post({ id, type:'error', message:err?.message || 'The terminal could not read its data.', status:err?.status || 0,
       ...(typeof err?.code === 'string' ? { code:err.code } : {}), ...(typeof err?.detail === 'string' ? { detail:err.detail } : {}) });
     /* EXEC-TERMINAL-1026B F5 (user 2026-10-26: "dimuat di awal tahun, tapi setelah terload maka sistem akan otomatis meload
@@ -156,9 +156,13 @@ if (typeof scope.WorkerGlobalScope !== 'undefined' && scope instanceof scope.Wor
        (`brokerAll`). The price (about 0.03 MB for all years) is read at once: the chart keeps one fixed timeline. */
     const RECENT = 2;
     const recent = broker.slice(-RECENT), older = broker.slice(0, -RECENT);
-    const recentDocs = Promise.all(recent.map(download));
-    const eventDocs = Promise.all(events.map(download));
-    recentDocs.catch(() => {}); eventDocs.catch(() => {});      // read below, after the price; no unhandled rejection
+    /* ERRORS M703 (the user's go 2026-12-14, item C): chart 2-4 of a multi-chart Terminal (`priceFirst`) downloads its
+       broker and events files after its price, so its candles do not wait behind them (they share the browser's
+       connections with chart 1's); chart 1 and the Terminal of one chart start them together, as before */
+    let recentDocs!: Promise<Columnar[]>, eventDocs!: Promise<Columnar[]>;
+    const startRest = () => { recentDocs = Promise.all(recent.map(download)); eventDocs = Promise.all(events.map(download));
+      recentDocs.catch(() => {}); eventDocs.catch(() => {}) };      // read below, after the price; no unhandled rejection
+    if (!priceFirst) startRest();
     let rows: PriceRow[], bars: PriceRow[] | undefined;
     try {
       const barDocs = intraday?.length ? Promise.all(intraday.map(download)) : null;
@@ -167,6 +171,7 @@ if (typeof scope.WorkerGlobalScope !== 'undefined' && scope instanceof scope.Wor
       if (barDocs) bars = barRows(await barDocs, offset || 0);
     } catch (err) { return fail(err) }
     post({ id, type:'price', rows, ...(bars ? { bars } : {}) });
+    if (priceFirst) startRest();
     // the broker data goes on the daily sessions; weekly and monthly candles group them (an intraday chart maps the daily
     // figures onto its candles on the page, timeframe.ts dayOfCandles)
     const dates = onto || rows.map(r => r.d), groups = tf === 'W' || tf === 'M' ? buckets(dates, tf) : null;
@@ -182,5 +187,10 @@ if (typeof scope.WorkerGlobalScope !== 'undefined' && scope instanceof scope.Wor
       post({ id, type:'brokerAll', ...all }, [...all.combos.map(c => c.net.buffer), ...flowBuffers(all.flow)]);
     } catch (err) { fail(err) }
     post({ id, type:'stats', files:stats.splice(0) });
-  };
+}
+
+/* the worker side; skipped when the module is imported by the tests */
+const scope = globalThis as any;
+if (typeof scope.WorkerGlobalScope !== 'undefined' && scope instanceof scope.WorkerGlobalScope) {
+  scope.onmessage = (e: MessageEvent<WorkerJob>) => runJob(e.data, (answer, transfer = []) => scope.postMessage(answer, transfer));
 }

@@ -15,10 +15,17 @@ export const $ = (id: string): any => document.getElementById(id);
 /* EXEC-TERMINAL-LAYOUTS: a saved setting that changes is announced (the layout menu's autosave and unsaved mark) */
 export const storeWatch = new Set<(k: string) => void>();
 const told = (k: string) => storeWatch.forEach(fn => { try { fn(k) } catch(e) {} });
+/* EXEC-TERMINAL-MULTICHART: chart 2, 3 or 4 of a multi-chart Terminal keeps its own settings (indicators, timeframe,
+   chart type ...) under its own prefix (`mc.<k>.`, set by the lab code at boot), so the charts never overwrite each other;
+   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers) */
+let SPACE = '';
+const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs']);
+export function setStoreSpace(prefix: string) { SPACE = prefix }
+const at = (k: string) => SPACE && k.startsWith('ml.') && !SHARED_KEYS.has(k) ? SPACE + k : k;
 export const store = {
-  get(k: string): string | null { try{ return localStorage.getItem(k) }catch(e){ return null } },
-  set(k: string, v: string) { let was: string | null = null; try{ was = localStorage.getItem(k); localStorage.setItem(k,v) }catch(e){ return } if(was !== v) told(k) },
-  remove(k: string) { let was: string | null = null; try{ was = localStorage.getItem(k); localStorage.removeItem(k) }catch(e){ return } if(was !== null) told(k) }
+  get(k: string): string | null { try{ return localStorage.getItem(at(k)) }catch(e){ return null } },
+  set(k: string, v: string) { let was: string | null = null; try{ was = localStorage.getItem(at(k)); localStorage.setItem(at(k),v) }catch(e){ return } if(was !== v) told(k) },
+  remove(k: string) { let was: string | null = null; try{ was = localStorage.getItem(at(k)); localStorage.removeItem(at(k)) }catch(e){ return } if(was !== null) told(k) }
 };
 
 export const nfCompact = new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
@@ -140,6 +147,11 @@ export interface Ctx {
   priceDecimals: number;
   formatMode: () => LWC.PriceFormatCustom;
   updateMainDisplay: () => void;
+  /** ERRORS M681: the page draws the main series' last-value labels itself (app/liveBar.ts CloseLabel) at the newest
+      candle, so the library's own label (the last VISIBLE bar's) and its title tag are off; the titles the tags show */
+  pageLabels?: boolean;
+  mainTitle?: { candle: string; line: string };
+  applyMainLabels?: () => void;
   onDisplayMode: () => void;
   displayHooks: (() => void)[];
   /* panels */
@@ -227,6 +239,10 @@ export interface Ctx {
      would lose now (an armed drawing tool, drawings.ts): the page waits for it to end before it is built again for a new
      candle. */
   repaintTip?: () => void;
+  /** UD249 2B: the session lines of an intraday chart (app/chart.ts): shown or not, and the one way to switch them */
+  sessionLines?: { on(): boolean; set(on: boolean): void };
+  /** the legend line's own Session lines switch while several charts are shown (app/chart.ts legendSessionSwitch) */
+  legendSwitch?: HTMLElement;
   /** the real value behind a live value on its way to it (liveBar.ts, C17); the value itself otherwise */
   liveReal?: (v: number) => number;
   liveStats?: (from: number, ihsg: boolean) => void;

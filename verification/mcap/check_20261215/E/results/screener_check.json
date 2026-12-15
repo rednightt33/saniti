@@ -1,0 +1,2930 @@
+{
+ "1440/0": [
+  {
+   "state": "load",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [],
+   "overlaps": [
+    {
+     "a": "Charoen Pokphand Indonesia",
+     "b": "Rows per page102550100",
+     "w": 3.3,
+     "h": 11.4
+    }
+   ]
+  },
+  {
+   "state": "qf",
+   "count": 1,
+   "disabled": true,
+   "title": "Market cap is published with the daily prices, from the first publication that carries it. It needs data that this publication does not carry.",
+   "box": null,
+   "text": "Market CapNo data"
+  },
+  {
+   "state": "drawer",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 317,
+     "r": 464,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "drawer-cap-group",
+   "has": 0
+  },
+  {
+   "state": "not-available",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [],
+   "overlaps": [
+    {
+     "a": "1,846.5B",
+     "b": "Market cap is published with t",
+     "w": 9,
+     "h": 12.9
+    },
+    {
+     "a": "1,305.3B",
+     "b": "Market cap is published with t",
+     "w": 9,
+     "h": 11.4
+    },
+    {
+     "a": "759.1B",
+     "b": "Free float",
+     "w": 3.3,
+     "h": 6.6
+    },
+    {
+     "a": "759.1B",
+     "b": "Not offered yet: free float is",
+     "w": 3.3,
+     "h": 2.6
+    },
+    {
+     "a": "711.5B",
+     "b": "Not offered yet: free float is",
+     "w": 3.3,
+     "h": 7.6
+    },
+    {
+     "a": "572.6B",
+     "b": "Special notation",
+     "w": 3.3,
+     "h": 2.9
+    }
+   ]
+  },
+  {
+   "state": "not-available-text",
+   "txt": "Avg value ≥ Rp 1BPrice ≥ Rp 50Stale shown 2HidePrice breaks shown 2Hide"
+  },
+  {
+   "state": "colpicker",
+   "cap": 1,
+   "disabled": true,
+   "label": "Market cap not available",
+   "title": "Market cap is published with the daily prices, from the first publication that carries it. It needs data that this publication does not carry."
+  },
+  {
+   "state": "add-column",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 21 sessions (1M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 552,
+     "r": 692,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 63 sessions (3M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 552,
+     "r": 692,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 126 sessions (6M)",
+     "cut": true,
+     "off": false,
+     "sw": 157,
+     "cw": 133,
+     "l": 552,
+     "r": 685,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 252 sessions (1Y)",
+     "cut": true,
+     "off": false,
+     "sw": 155,
+     "cw": 133,
+     "l": 552,
+     "r": 685,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Volume on the evaluation day (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 226,
+     "cw": 224,
+     "l": 552,
+     "r": 776,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Average volume, 20 sessions (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 225,
+     "cw": 217,
+     "l": 552,
+     "r": 769,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Relative volume (today ÷ 20-session average, today",
+     "cut": true,
+     "off": false,
+     "sw": 367,
+     "cw": 217,
+     "l": 552,
+     "r": 769,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "ATR, % of close (14 sessions)",
+     "cut": true,
+     "off": false,
+     "sw": 177,
+     "cw": 96,
+     "l": 552,
+     "r": 648,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Return, 126 sessions (6M)",
+     "b": "Length 126 · Source close",
+     "w": 16.4,
+     "h": 13.9
+    },
+    {
+     "a": "Return, 252 sessions (1Y)",
+     "b": "Length 252 · Source close",
+     "w": 13.6,
+     "h": 13.9
+    }
+   ]
+  },
+  {
+   "state": "errors",
+   "errs": []
+  }
+ ],
+ "1440/1": [
+  {
+   "state": "load",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "qf",
+   "count": 1,
+   "disabled": false,
+   "title": null,
+   "box": {
+    "x": 546.390625,
+    "y": 143.5,
+    "width": 123.296875,
+    "height": 32
+   },
+   "text": "Market Cap All"
+  },
+  {
+   "state": "qf-click-opens",
+   "pop": 0,
+   "drawer": 1,
+   "wide": 1440
+  },
+  {
+   "state": "qf-click",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 317,
+     "r": 464,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "qf-drawer-nav",
+   "active": [
+    "Market cap\nAll sizes\n0"
+   ]
+  },
+  {
+   "state": "drawer",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 317,
+     "r": 464,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "drawer-cap-group",
+   "has": 1
+  },
+  {
+   "state": "cap-group",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 317,
+     "r": 464,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "cap-big",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 317,
+     "r": 464,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "cap-1-10",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 317,
+     "r": 464,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "cap-min>max",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 317,
+     "r": 464,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "min>max",
+   "invalid": true,
+   "msg": "The Min is above the Max."
+  },
+  {
+   "state": "chip",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "chip",
+   "icons": "Rp Px Cap Trd Brk",
+   "cap": 1
+  },
+  {
+   "state": "not-available",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "not-available-text",
+   "txt": "Avg value ≥ Rp 1BPrice ≥ Rp 50Market cap SmallStale shown 2HidePrice breaks shown 2Hide"
+  },
+  {
+   "state": "colpicker",
+   "cap": 1,
+   "disabled": false,
+   "label": "Market cap from the stock list",
+   "title": null
+  },
+  {
+   "state": "add-column",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 21 sessions (1M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 536,
+     "r": 677,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 63 sessions (3M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 536,
+     "r": 677,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 126 sessions (6M)",
+     "cut": true,
+     "off": false,
+     "sw": 157,
+     "cw": 133,
+     "l": 536,
+     "r": 669,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 252 sessions (1Y)",
+     "cut": true,
+     "off": false,
+     "sw": 155,
+     "cw": 133,
+     "l": 536,
+     "r": 669,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Volume on the evaluation day (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 226,
+     "cw": 224,
+     "l": 536,
+     "r": 760,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Average volume, 20 sessions (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 225,
+     "cw": 217,
+     "l": 536,
+     "r": 753,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Relative volume (today ÷ 20-session average, today",
+     "cut": true,
+     "off": false,
+     "sw": 367,
+     "cw": 217,
+     "l": 536,
+     "r": 753,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "ATR, % of close (14 sessions)",
+     "cut": true,
+     "off": false,
+     "sw": 177,
+     "cw": 96,
+     "l": 536,
+     "r": 632,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Return, 126 sessions (6M)",
+     "b": "Length 126 · Source close",
+     "w": 16.4,
+     "h": 13.9
+    },
+    {
+     "a": "Return, 252 sessions (1Y)",
+     "b": "Length 252 · Source close",
+     "w": 13.6,
+     "h": 13.9
+    }
+   ]
+  },
+  {
+   "state": "mkt-cap-column",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "TD",
+     "cls": "l co",
+     "text": "Garudafood Putra Putri Jaya",
+     "cut": true,
+     "off": false,
+     "sw": 172,
+     "cw": 156,
+     "l": 562,
+     "r": 717,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "heads",
+   "heads": [
+    "",
+    "Watch",
+    "Symbol",
+    "Company",
+    "Last",
+    "1D",
+    "Avg value",
+    "Mkt cap"
+   ]
+  },
+  {
+   "state": "sort1",
+   "cells": [
+    "9.60T",
+    "9.45T",
+    "8.10T",
+    "7.70T",
+    "7.36T",
+    "4.60T"
+   ],
+   "aria": "descending"
+  },
+  {
+   "state": "sort2",
+   "cells": [
+    "4.60T",
+    "7.36T",
+    "7.70T",
+    "8.10T",
+    "9.45T",
+    "9.60T"
+   ],
+   "aria": "ascending"
+  },
+  {
+   "state": "preview",
+   "sw": 1440,
+   "iw": 1440,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "preview-facts",
+   "facts": "Market cap Rp 4.60T"
+  },
+  {
+   "state": "errors",
+   "errs": []
+  }
+ ],
+ "900/0": [
+  {
+   "state": "load",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "qf",
+   "count": 1,
+   "disabled": true,
+   "title": "Market cap is published with the daily prices, from the first publication that carries it. It needs data that this publication does not carry.",
+   "box": null,
+   "text": "Market CapNo data"
+  },
+  {
+   "state": "drawer",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 77,
+     "r": 224,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "drawer-cap-group",
+   "has": 0
+  },
+  {
+   "state": "not-available",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [],
+   "overlaps": [
+    {
+     "a": "My screens",
+     "b": "No data: the listing board (Ma",
+     "w": 4.1,
+     "h": 8.1
+    },
+    {
+     "a": "Golden Cross8",
+     "b": "No data: the listing board (Ma",
+     "w": 19.7,
+     "h": 13.6
+    }
+   ]
+  },
+  {
+   "state": "not-available-text",
+   "txt": "Avg value ≥ Rp 1BPrice ≥ Rp 50Stale shown 2HidePrice breaks shown 2Hide"
+  },
+  {
+   "state": "colpicker",
+   "cap": 1,
+   "disabled": true,
+   "label": "Market cap not available",
+   "title": "Market cap is published with the daily prices, from the first publication that carries it. It needs data that this publication does not carry."
+  },
+  {
+   "state": "add-column",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 21 sessions (1M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 441,
+     "r": 582,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 63 sessions (3M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 441,
+     "r": 582,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 126 sessions (6M)",
+     "cut": true,
+     "off": false,
+     "sw": 157,
+     "cw": 133,
+     "l": 441,
+     "r": 574,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 252 sessions (1Y)",
+     "cut": true,
+     "off": false,
+     "sw": 155,
+     "cw": 133,
+     "l": 441,
+     "r": 574,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Volume on the evaluation day (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 226,
+     "cw": 224,
+     "l": 441,
+     "r": 665,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Average volume, 20 sessions (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 225,
+     "cw": 217,
+     "l": 441,
+     "r": 658,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Relative volume (today ÷ 20-session average, today",
+     "cut": true,
+     "off": false,
+     "sw": 367,
+     "cw": 217,
+     "l": 441,
+     "r": 658,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "ATR, % of close (14 sessions)",
+     "cut": true,
+     "off": false,
+     "sw": 177,
+     "cw": 96,
+     "l": 441,
+     "r": 537,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Return, 126 sessions (6M)",
+     "b": "Length 126 · Source close",
+     "w": 16.4,
+     "h": 13.9
+    },
+    {
+     "a": "Return, 252 sessions (1Y)",
+     "b": "Length 252 · Source close",
+     "w": 13.6,
+     "h": 13.9
+    }
+   ]
+  },
+  {
+   "state": "errors",
+   "errs": []
+  }
+ ],
+ "900/1": [
+  {
+   "state": "load",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "qf",
+   "count": 1,
+   "disabled": false,
+   "title": null,
+   "box": {
+    "x": 226.390625,
+    "y": 164,
+    "width": 123.296875,
+    "height": 32
+   },
+   "text": "Market Cap All"
+  },
+  {
+   "state": "qf-click-opens",
+   "pop": 1,
+   "drawer": 0,
+   "wide": 900
+  },
+  {
+   "state": "qf-click",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "qf-popover-box",
+   "pb": {
+    "x": 226.390625,
+    "y": 202,
+    "width": 360,
+    "height": 264
+   },
+   "vw": 900,
+   "vh": 900,
+   "popText": "MARKET CAP · all sizes Min Rp T Max Rp T Mega > 200T Big 50–200T Mid 10–50T Small 1–10T Micro < 1T Market cap (close × shares outstanding) at the evaluation date. A stock without a market cap is left out while this filter is set. In universe 94 of 94 Clear Done"
+  },
+  {
+   "state": "drawer",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 77,
+     "r": 224,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "drawer-cap-group",
+   "has": 1
+  },
+  {
+   "state": "cap-group",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 77,
+     "r": 224,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "cap-big",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 77,
+     "r": 224,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "cap-1-10",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 77,
+     "r": 224,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "cap-min>max",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": false,
+     "sw": 176,
+     "cw": 147,
+     "l": 77,
+     "r": 224,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Avg value ≥ Rp 1B · Price ≥ Rp",
+     "b": "2",
+     "w": 6.8,
+     "h": 4.4
+    }
+   ]
+  },
+  {
+   "state": "min>max",
+   "invalid": true,
+   "msg": "The Min is above the Max."
+  },
+  {
+   "state": "chip",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "chip",
+   "icons": "Rp Px Cap Trd Brk",
+   "cap": 1
+  },
+  {
+   "state": "not-available",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "not-available-text",
+   "txt": "Avg value ≥ Rp 1BPrice ≥ Rp 50Market cap SmallStale shown 2HidePrice breaks shown 2Hide"
+  },
+  {
+   "state": "colpicker",
+   "cap": 1,
+   "disabled": false,
+   "label": "Market cap from the stock list",
+   "title": null
+  },
+  {
+   "state": "add-column",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 21 sessions (1M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 441,
+     "r": 582,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 63 sessions (3M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 441,
+     "r": 582,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 126 sessions (6M)",
+     "cut": true,
+     "off": false,
+     "sw": 157,
+     "cw": 133,
+     "l": 441,
+     "r": 574,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 252 sessions (1Y)",
+     "cut": true,
+     "off": false,
+     "sw": 155,
+     "cw": 133,
+     "l": 441,
+     "r": 574,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Volume on the evaluation day (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 226,
+     "cw": 224,
+     "l": 441,
+     "r": 665,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Average volume, 20 sessions (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 225,
+     "cw": 217,
+     "l": 441,
+     "r": 658,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Relative volume (today ÷ 20-session average, today",
+     "cut": true,
+     "off": false,
+     "sw": 367,
+     "cw": 217,
+     "l": 441,
+     "r": 658,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "ATR, % of close (14 sessions)",
+     "cut": true,
+     "off": false,
+     "sw": 177,
+     "cw": 96,
+     "l": 441,
+     "r": 537,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Return, 126 sessions (6M)",
+     "b": "Length 126 · Source close",
+     "w": 16.4,
+     "h": 13.9
+    },
+    {
+     "a": "Return, 252 sessions (1Y)",
+     "b": "Length 252 · Source close",
+     "w": 13.6,
+     "h": 13.9
+    }
+   ]
+  },
+  {
+   "state": "mkt-cap-column",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "heads",
+   "heads": [
+    "",
+    "Watch",
+    "Symbol",
+    "Company",
+    "Last",
+    "1D",
+    "Avg value",
+    "Mkt cap"
+   ]
+  },
+  {
+   "state": "sort1",
+   "cells": [
+    "9.60T",
+    "9.45T",
+    "8.10T",
+    "7.70T",
+    "7.36T",
+    "4.60T"
+   ],
+   "aria": "descending"
+  },
+  {
+   "state": "sort2",
+   "cells": [
+    "4.60T",
+    "7.36T",
+    "7.70T",
+    "8.10T",
+    "9.45T",
+    "9.60T"
+   ],
+   "aria": "ascending"
+  },
+  {
+   "state": "preview",
+   "sw": 900,
+   "iw": 900,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "preview-facts",
+   "facts": "Market cap Rp 4.60T"
+  },
+  {
+   "state": "errors",
+   "errs": []
+  }
+ ],
+ "390/0": [
+  {
+   "state": "load",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Combined",
+     "cut": false,
+     "off": true,
+     "sw": 81,
+     "cw": 81,
+     "l": 313,
+     "r": 394,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "My screens",
+     "cut": false,
+     "off": true,
+     "sw": 90,
+     "cw": 90,
+     "l": 396,
+     "r": 485,
+     "ts": "clip"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "ph",
+     "text": "Add a condition — search 60 indicators: “RSI”, “St",
+     "cut": true,
+     "off": false,
+     "sw": 606,
+     "cw": 280,
+     "l": 66,
+     "r": 346,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Bollinger Bands",
+     "cut": false,
+     "off": true,
+     "sw": 128,
+     "cw": 128,
+     "l": 371,
+     "r": 500,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Relative Volume",
+     "cut": false,
+     "off": true,
+     "sw": 130,
+     "cw": 130,
+     "l": 506,
+     "r": 638,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "52W high",
+     "cut": false,
+     "off": true,
+     "sw": 94,
+     "cw": 94,
+     "l": 644,
+     "r": 740,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Last",
+     "cut": false,
+     "off": true,
+     "sw": 61,
+     "cw": 61,
+     "l": 371,
+     "r": 433,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "1D",
+     "cut": false,
+     "off": true,
+     "sw": 58,
+     "cw": 58,
+     "l": 433,
+     "r": 491,
+     "ts": "clip"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "qf",
+   "count": 1,
+   "disabled": true,
+   "title": "Market cap is published with the daily prices, from the first publication that carries it. It needs data that this publication does not carry.",
+   "box": null,
+   "text": "Market CapNo data"
+  },
+  {
+   "state": "drawer",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Index",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 457,
+     "r": 563,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All indices",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 457,
+     "r": 563,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": 573,
+     "r": 591,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Group (konglomerasi)",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 657,
+     "r": 763,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All groups",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 657,
+     "r": 763,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": 773,
+     "r": 791,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Liquidity & price",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 857,
+     "r": 963,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": true,
+     "sw": 176,
+     "cw": 106,
+     "l": 857,
+     "r": 963,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "drawer-cap-group",
+   "has": 0
+  },
+  {
+   "state": "not-available",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Combined",
+     "cut": false,
+     "off": true,
+     "sw": 81,
+     "cw": 81,
+     "l": 313,
+     "r": 394,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "My screens",
+     "cut": false,
+     "off": true,
+     "sw": 90,
+     "cw": 90,
+     "l": 396,
+     "r": 485,
+     "ts": "clip"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "ph",
+     "text": "Add a condition — search 60 indicators: “RSI”, “St",
+     "cut": true,
+     "off": false,
+     "sw": 606,
+     "cw": 280,
+     "l": 66,
+     "r": 346,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Bollinger Bands",
+     "cut": false,
+     "off": true,
+     "sw": 128,
+     "cw": 128,
+     "l": 371,
+     "r": 500,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Relative Volume",
+     "cut": false,
+     "off": true,
+     "sw": 130,
+     "cw": 130,
+     "l": 506,
+     "r": 638,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "52W high",
+     "cut": false,
+     "off": true,
+     "sw": 94,
+     "cw": 94,
+     "l": 644,
+     "r": 740,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Last",
+     "cut": false,
+     "off": true,
+     "sw": 61,
+     "cw": 61,
+     "l": 371,
+     "r": 433,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "1D",
+     "cut": false,
+     "off": true,
+     "sw": 58,
+     "cw": 58,
+     "l": 433,
+     "r": 491,
+     "ts": "clip"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "not-available-text",
+   "txt": "Avg value ≥ Rp 1BPrice ≥ Rp 50Stale shown 2HidePrice breaks shown 2Hide"
+  },
+  {
+   "state": "colpicker",
+   "cap": 1,
+   "disabled": true,
+   "label": "Market cap not available",
+   "title": "Market cap is published with the daily prices, from the first publication that carries it. It needs data that this publication does not carry."
+  },
+  {
+   "state": "add-column",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 21 sessions (1M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 53,
+     "r": 193,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 63 sessions (3M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 53,
+     "r": 193,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 126 sessions (6M)",
+     "cut": true,
+     "off": false,
+     "sw": 157,
+     "cw": 133,
+     "l": 53,
+     "r": 186,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 252 sessions (1Y)",
+     "cut": true,
+     "off": false,
+     "sw": 155,
+     "cw": 133,
+     "l": 53,
+     "r": 186,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Volume on the evaluation day (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 226,
+     "cw": 224,
+     "l": 53,
+     "r": 277,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Average volume, 20 sessions (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 225,
+     "cw": 217,
+     "l": 53,
+     "r": 270,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Relative volume (today ÷ 20-session average, today",
+     "cut": true,
+     "off": false,
+     "sw": 367,
+     "cw": 217,
+     "l": 53,
+     "r": 270,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "ATR, % of close (14 sessions)",
+     "cut": true,
+     "off": false,
+     "sw": 177,
+     "cw": 96,
+     "l": 53,
+     "r": 149,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Return, 126 sessions (6M)",
+     "b": "Length 126 · Source close",
+     "w": 16.4,
+     "h": 13.9
+    },
+    {
+     "a": "Return, 252 sessions (1Y)",
+     "b": "Length 252 · Source close",
+     "w": 13.6,
+     "h": 13.9
+    }
+   ]
+  },
+  {
+   "state": "errors",
+   "errs": []
+  }
+ ],
+ "390/1": [
+  {
+   "state": "load",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Combined",
+     "cut": false,
+     "off": true,
+     "sw": 81,
+     "cw": 81,
+     "l": 313,
+     "r": 394,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "My screens",
+     "cut": false,
+     "off": true,
+     "sw": 90,
+     "cw": 90,
+     "l": 396,
+     "r": 485,
+     "ts": "clip"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "ph",
+     "text": "Add a condition — search 60 indicators: “RSI”, “St",
+     "cut": true,
+     "off": false,
+     "sw": 606,
+     "cw": 280,
+     "l": 66,
+     "r": 346,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Bollinger Bands",
+     "cut": false,
+     "off": true,
+     "sw": 128,
+     "cw": 128,
+     "l": 371,
+     "r": 500,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Relative Volume",
+     "cut": false,
+     "off": true,
+     "sw": 130,
+     "cw": 130,
+     "l": 506,
+     "r": 638,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "52W high",
+     "cut": false,
+     "off": true,
+     "sw": 94,
+     "cw": 94,
+     "l": 644,
+     "r": 740,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Last",
+     "cut": false,
+     "off": true,
+     "sw": 61,
+     "cw": 61,
+     "l": 371,
+     "r": 433,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "1D",
+     "cut": false,
+     "off": true,
+     "sw": 58,
+     "cw": 58,
+     "l": 433,
+     "r": 491,
+     "ts": "clip"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "qf",
+   "count": 1,
+   "disabled": false,
+   "title": null,
+   "box": {
+    "x": 226.390625,
+    "y": 249,
+    "width": 123.296875,
+    "height": 32
+   },
+   "text": "Market Cap All"
+  },
+  {
+   "state": "qf-click-opens",
+   "pop": 1,
+   "drawer": 0,
+   "wide": 390
+  },
+  {
+   "state": "qf-click",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "qf-popover-box",
+   "pb": {
+    "x": 24,
+    "y": 287,
+    "width": 358,
+    "height": 264
+   },
+   "vw": 390,
+   "vh": 844,
+   "popText": "MARKET CAP · all sizes Min Rp T Max Rp T Mega > 200T Big 50–200T Mid 10–50T Small 1–10T Micro < 1T Market cap (close × shares outstanding) at the evaluation date. A stock without a market cap is left out while this filter is set. In universe 94 of 94 Clear Done"
+  },
+  {
+   "state": "drawer",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Index",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 457,
+     "r": 563,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All indices",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 457,
+     "r": 563,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": 573,
+     "r": 591,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Group (konglomerasi)",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 657,
+     "r": 763,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All groups",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 657,
+     "r": 763,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": 773,
+     "r": 791,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Liquidity & price",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 857,
+     "r": 963,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": true,
+     "sw": 176,
+     "cw": 106,
+     "l": 857,
+     "r": 963,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "drawer-cap-group",
+   "has": 1
+  },
+  {
+   "state": "cap-group",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Sectors",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -753,
+     "r": -647,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All sectors",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -753,
+     "r": -647,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": -637,
+     "r": -619,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Industries",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -553,
+     "r": -447,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All industries",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -553,
+     "r": -447,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": -437,
+     "r": -419,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Index",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -353,
+     "r": -247,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All indices",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -353,
+     "r": -247,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "cap-big",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Sectors",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -353,
+     "r": -247,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All sectors",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -353,
+     "r": -247,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": -237,
+     "r": -219,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Industries",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -153,
+     "r": -47,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All industries",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -153,
+     "r": -47,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": -37,
+     "r": -19,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Liquidity & price",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 447,
+     "r": 553,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": true,
+     "sw": 176,
+     "cw": 106,
+     "l": 447,
+     "r": 553,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "cap-1-10",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Sectors",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -353,
+     "r": -247,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All sectors",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -353,
+     "r": -247,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": -237,
+     "r": -219,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Industries",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -153,
+     "r": -47,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All industries",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -153,
+     "r": -47,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": -37,
+     "r": -19,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Liquidity & price",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 447,
+     "r": 553,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": true,
+     "sw": 176,
+     "cw": 106,
+     "l": 447,
+     "r": 553,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "cap-min>max",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Sectors",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -353,
+     "r": -247,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All sectors",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -353,
+     "r": -247,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": -237,
+     "r": -219,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Industries",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -153,
+     "r": -47,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "All industries",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": -153,
+     "r": -47,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "I",
+     "cls": "n z",
+     "text": "0",
+     "cut": false,
+     "off": true,
+     "sw": 18,
+     "cw": 18,
+     "l": -37,
+     "r": -19,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "Liquidity & price",
+     "cut": false,
+     "off": true,
+     "sw": 106,
+     "cw": 106,
+     "l": 447,
+     "r": 553,
+     "ts": "clip"
+    },
+    {
+     "tag": "SMALL",
+     "cls": "",
+     "text": "Avg value ≥ Rp 1B · Price ≥ Rp 50",
+     "cut": true,
+     "off": true,
+     "sw": 176,
+     "cw": 106,
+     "l": 447,
+     "r": 553,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "min>max",
+   "invalid": true,
+   "msg": "The Min is above the Max."
+  },
+  {
+   "state": "chip",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SPAN",
+     "cls": "ucount",
+     "text": "In universe 6 of 94",
+     "cut": false,
+     "off": true,
+     "sw": 107,
+     "cw": 107,
+     "l": 333,
+     "r": 440,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "6",
+     "cut": false,
+     "off": true,
+     "sw": 0,
+     "cw": 0,
+     "l": 398,
+     "r": 406,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Combined",
+     "cut": false,
+     "off": true,
+     "sw": 81,
+     "cw": 81,
+     "l": 313,
+     "r": 394,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "My screens",
+     "cut": false,
+     "off": true,
+     "sw": 90,
+     "cw": 90,
+     "l": 396,
+     "r": 485,
+     "ts": "clip"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "ph",
+     "text": "Add a condition — search 60 indicators: “RSI”, “St",
+     "cut": true,
+     "off": false,
+     "sw": 606,
+     "cw": 280,
+     "l": 66,
+     "r": 346,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Bollinger Bands",
+     "cut": false,
+     "off": true,
+     "sw": 128,
+     "cw": 128,
+     "l": 371,
+     "r": 500,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Relative Volume",
+     "cut": false,
+     "off": true,
+     "sw": 130,
+     "cw": 130,
+     "l": 506,
+     "r": 638,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "52W high",
+     "cut": false,
+     "off": true,
+     "sw": 94,
+     "cw": 94,
+     "l": 644,
+     "r": 740,
+     "ts": "clip"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "chip",
+   "icons": "Rp Px Cap Trd Brk",
+   "cap": 1
+  },
+  {
+   "state": "not-available",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SPAN",
+     "cls": "ucount",
+     "text": "In universe 6 of 94",
+     "cut": false,
+     "off": true,
+     "sw": 107,
+     "cw": 107,
+     "l": 333,
+     "r": 440,
+     "ts": "clip"
+    },
+    {
+     "tag": "B",
+     "cls": "",
+     "text": "6",
+     "cut": false,
+     "off": true,
+     "sw": 0,
+     "cw": 0,
+     "l": 398,
+     "r": 406,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Combined",
+     "cut": false,
+     "off": true,
+     "sw": 81,
+     "cw": 81,
+     "l": 313,
+     "r": 394,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "My screens",
+     "cut": false,
+     "off": true,
+     "sw": 90,
+     "cw": 90,
+     "l": 396,
+     "r": 485,
+     "ts": "clip"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "ph",
+     "text": "Add a condition — search 60 indicators: “RSI”, “St",
+     "cut": true,
+     "off": false,
+     "sw": 606,
+     "cw": 280,
+     "l": 66,
+     "r": 346,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Bollinger Bands",
+     "cut": false,
+     "off": true,
+     "sw": 128,
+     "cw": 128,
+     "l": 371,
+     "r": 500,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "Relative Volume",
+     "cut": false,
+     "off": true,
+     "sw": 130,
+     "cw": 130,
+     "l": 506,
+     "r": 638,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "btn sm",
+     "text": "52W high",
+     "cut": false,
+     "off": true,
+     "sw": 94,
+     "cw": 94,
+     "l": 644,
+     "r": 740,
+     "ts": "clip"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "not-available-text",
+   "txt": "Avg value ≥ Rp 1BPrice ≥ Rp 50Market cap SmallStale shown 2HidePrice breaks shown 2Hide"
+  },
+  {
+   "state": "colpicker",
+   "cap": 1,
+   "disabled": false,
+   "label": "Market cap from the stock list",
+   "title": null
+  },
+  {
+   "state": "add-column",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 21 sessions (1M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 53,
+     "r": 193,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 63 sessions (3M)",
+     "cut": true,
+     "off": false,
+     "sw": 149,
+     "cw": 140,
+     "l": 53,
+     "r": 193,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 126 sessions (6M)",
+     "cut": true,
+     "off": false,
+     "sw": 157,
+     "cw": 133,
+     "l": 53,
+     "r": 186,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Return, 252 sessions (1Y)",
+     "cut": true,
+     "off": false,
+     "sw": 155,
+     "cw": 133,
+     "l": 53,
+     "r": 186,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Volume on the evaluation day (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 226,
+     "cw": 224,
+     "l": 53,
+     "r": 277,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Average volume, 20 sessions (shares)",
+     "cut": true,
+     "off": false,
+     "sw": 225,
+     "cw": 217,
+     "l": 53,
+     "r": 270,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "Relative volume (today ÷ 20-session average, today",
+     "cut": true,
+     "off": false,
+     "sw": 367,
+     "cw": 217,
+     "l": 53,
+     "r": 270,
+     "ts": "ellipsis"
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "ATR, % of close (14 sessions)",
+     "cut": true,
+     "off": false,
+     "sw": 177,
+     "cw": 96,
+     "l": 53,
+     "r": 149,
+     "ts": "ellipsis"
+    }
+   ],
+   "overlaps": [
+    {
+     "a": "Return, 126 sessions (6M)",
+     "b": "Length 126 · Source close",
+     "w": 16.4,
+     "h": 13.9
+    },
+    {
+     "a": "Return, 252 sessions (1Y)",
+     "b": "Length 252 · Source close",
+     "w": 13.6,
+     "h": 13.9
+    }
+   ]
+  },
+  {
+   "state": "mkt-cap-column",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Last",
+     "cut": false,
+     "off": true,
+     "sw": 61,
+     "cw": 61,
+     "l": 371,
+     "r": 433,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "1D",
+     "cut": false,
+     "off": true,
+     "sw": 58,
+     "cw": 58,
+     "l": 433,
+     "r": 491,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Avg value",
+     "cut": false,
+     "off": true,
+     "sw": 92,
+     "cw": 92,
+     "l": 491,
+     "r": 583,
+     "ts": "clip"
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "",
+     "text": "Mkt cap",
+     "cut": false,
+     "off": true,
+     "sw": 83,
+     "cw": 83,
+     "l": 583,
+     "r": 666,
+     "ts": "clip"
+    },
+    {
+     "tag": "TD",
+     "cls": "",
+     "text": "400",
+     "cut": false,
+     "off": true,
+     "sw": 61,
+     "cw": 61,
+     "l": 371,
+     "r": 433,
+     "ts": "clip"
+    },
+    {
+     "tag": "TD",
+     "cls": "up",
+     "text": "+1.52%",
+     "cut": false,
+     "off": true,
+     "sw": 58,
+     "cw": 58,
+     "l": 433,
+     "r": 491,
+     "ts": "clip"
+    },
+    {
+     "tag": "TD",
+     "cls": "",
+     "text": "55.0B",
+     "cut": false,
+     "off": true,
+     "sw": 92,
+     "cw": 92,
+     "l": 491,
+     "r": 583,
+     "ts": "clip"
+    },
+    {
+     "tag": "TD",
+     "cls": "",
+     "text": "9.60T",
+     "cut": false,
+     "off": true,
+     "sw": 83,
+     "cw": 83,
+     "l": 583,
+     "r": 666,
+     "ts": "clip"
+    }
+   ],
+   "overlaps": []
+  },
+  {
+   "state": "heads",
+   "heads": [
+    "",
+    "Watch",
+    "Symbol",
+    "Company",
+    "Last",
+    "1D",
+    "Avg value",
+    "Mkt cap"
+   ]
+  },
+  {
+   "state": "sort1",
+   "cells": [
+    "9.60T",
+    "9.45T",
+    "8.10T",
+    "7.70T",
+    "7.36T",
+    "4.60T"
+   ],
+   "aria": "descending"
+  },
+  {
+   "state": "sort2",
+   "cells": [
+    "4.60T",
+    "7.36T",
+    "7.70T",
+    "8.10T",
+    "9.45T",
+    "9.60T"
+   ],
+   "aria": "ascending"
+  },
+  {
+   "state": "preview",
+   "sw": 390,
+   "iw": 390,
+   "side": false,
+   "clipped": [],
+   "overlaps": []
+  },
+  {
+   "state": "preview-facts",
+   "facts": "Market cap Rp 4.60T"
+  },
+  {
+   "state": "errors",
+   "errs": []
+  }
+ ]
+}

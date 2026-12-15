@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=f68b9cfc52d83b78a29a8014e5b051727503f30e1ee1df13485b607816c92ea1 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=fdc6bc72a0c7261f9095874d9f10ea15444edb0d622b96bacdf1a4a01677f02e by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -106,6 +106,9 @@ var EdgeSession = (() => {
     { key: "ml.flow.filters", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline filters" },
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
+    { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "full screen on, kept across a timeframe switch and a reload (ERRORS M679)" },
+    { key: "ml.grid", match: "exact", area: "local", kind: "browser", where: "Terminal (multi-chart, lab)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)" },
+    { key: "mc.", match: "prefix", area: "local", kind: "browser", where: "Terminal (multi-chart, lab)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },
@@ -542,6 +545,9 @@ var EdgeSession = (() => {
     } catch {
       v = null;
     }
+    noteVersionValue(v);
+  }
+  function noteVersionValue(v) {
     if (!v || v === entitlements) return;
     const first = entitlements === null;
     entitlements = v;
@@ -615,7 +621,12 @@ ${identity}`;
         throw new SessionError(e, accessText(e) || `EDGE answered ${res.status}.`);
       }
       noteVersion(res);
-      const d = await res.json().catch(() => ({}));
+      return accept(await res.json().catch(() => ({})));
+    })().catch((e) => {
+      p = null;
+      throw e;
+    }));
+    function accept(d) {
       const owner = d?.owner_key ?? d?.access?.owner_key;
       const s = {
         login: String(d?.login || ""),
@@ -646,10 +657,7 @@ ${identity}`;
       if (!identity) identity = id;
       now = s;
       return s;
-    })().catch((e) => {
-      p = null;
-      throw e;
-    }));
+    }
     const changed = (message = "Another EDGE account signed in on this browser. Reload the page to continue as that account.") => new Response(JSON.stringify({ error: { code: "USER_CHANGED", message, details: {} } }), { status: 401, headers: { "Content-Type": "application/json" } });
     async function send(url, init = {}, retried = false, expected = identity) {
       const method = String(init.method || "GET").toUpperCase();
@@ -758,6 +766,29 @@ ${identity}`;
       forget() {
         invalidate();
         identity = "";
+      },
+      /** ERRORS M703 (the user's go 2026-12-14, item B): a page opened by a page of the same origin that already reads the
+          session (chart 2-4 of the multi-chart Terminal, a frame of chart 1's page) takes its opener's answer instead of
+          reading it again. `from` gives that answer's body and the entitlements version it carried, or null (a visitor: the
+          page reads its own). The checks of identity run on it as on a read of this page's own; any failure but a refusal of
+          the account falls back to this page's own read. Only before the first read. */
+      adopt(from) {
+        if (p) return;
+        const mine = (async () => {
+          const got = await from();
+          if (!got || !got.raw || typeof got.raw !== "object") throw new Error("no session to adopt");
+          noteVersionValue(got.version);
+          return accept(got.raw);
+        })().catch((e) => {
+          if (p === mine) p = null;
+          if (e instanceof SessionError) throw e;
+          return session();
+        });
+        p = mine;
+      },
+      /** the entitlements version the last answer carried (a frame adopting this page's session takes it with it) */
+      get version() {
+        return entitlements;
       }
     };
   }

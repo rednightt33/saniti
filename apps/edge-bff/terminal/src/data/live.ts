@@ -7,6 +7,7 @@ import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
 import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
+import { inCell } from '../app/labHooks';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session';
 import { numberFormat } from './intlCache';
 import { feedTimeframe, handOff, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';
@@ -222,7 +223,7 @@ function run(files: Files, tf: Timeframe = 'D', onto?: string[]): Job {
   }
   const id = ++jobs;
   waiting.set(id, { price:[price.ok, price.no], bars:[bars.ok, bars.no], broker:[broker.ok, broker.no], brokerAll:[brokerAll.ok, brokerAll.no], events:[events.ok, events.no] });
-  worker.postMessage({ id, price:files.price, broker:files.broker, events:files.events, intraday:files.intraday, offset:files.offset, tf, dates:onto });
+  worker.postMessage({ id, price:files.price, broker:files.broker, events:files.events, intraday:files.intraday, offset:files.offset, tf, dates:onto, priceFirst:inCell() });
   return job;
 }
 
@@ -265,6 +266,29 @@ function checked(files: Files, again: () => Promise<Files>, tf: Timeframe = 'D',
 async function load(ticker: string, datasets: Dataset[], csrf: string, tf: Timeframe = 'D', onto?: string[], first?: Files, timeframe?: string) {
   const again = () => bundle(ticker, datasets, csrf, timeframe);
   return checked(first || await again(), again, tf, onto);
+}
+
+/* EXEC-ALPHA-SMI-MTF F1 (UD252): one timeframe's bars of a ticker for an indicator that reads timeframes besides the
+   chart's (Alpha SMI Multitimeframe): the daily rows of its price files, or an intraday timeframe's bars, read by the same
+   checked job as the chart's (the browser's file cache holds the bytes: a second ask downloads nothing). null when the
+   ticker has none of that timeframe or the plan does not hold it (the indicator's line is then empty and says why). The
+   last FRAME_CAP asked are kept for the page's life. */
+export interface FrameRows { T: string[]; O: number[]; H: number[]; L: number[]; C: number[] }
+const FRAMES = new Map<string, Promise<FrameRows | null>>(), FRAME_CAP = 12;
+const frameOfRows = (rows: PriceRow[]): FrameRows => ({ T:rows.map(r => r.d), O:rows.map(r => r.o), H:rows.map(r => r.h), L:rows.map(r => r.l), C:rows.map(r => r.c) });
+export function frameRows(ticker: string, tf: string): Promise<FrameRows | null> {
+  const k = `${ticker}|${tf}`, had = FRAMES.get(k);
+  if (had) return had;
+  const p = (async () => {
+    const csrf = await session();
+    if (tf === 'daily') return frameOfRows(await (await load(ticker, ['price'], csrf, 'D')).price);
+    const bars = await (await load(ticker, ['price'], csrf, tf as Timeframe, undefined, undefined, tf)).bars;
+    return bars?.length ? frameOfRows(bars) : null;
+  })();
+  p.catch(() => FRAMES.delete(k));
+  FRAMES.set(k, p);
+  while (FRAMES.size > FRAME_CAP) FRAMES.delete(FRAMES.keys().next().value as string);
+  return p;
 }
 
 /* a published file outside a job (the reference files), read on the page: a failed check asks its announcement once

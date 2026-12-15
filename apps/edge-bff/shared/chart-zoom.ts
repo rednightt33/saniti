@@ -62,25 +62,63 @@ export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
   };
   const hit = (a: DOMRect | { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
     a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-  const clear = () => { g.replaceChildren(); ticks.forEach(t => (t.style.visibility = '')) };
+  /* the chips' boxes, told to a canvas drawn under the svg (shared/smooth-scatter.ts draws its tick labels itself: a label
+     under a chip is left out there, as an svg label is hidden here; SECTOR-QA-20261214 D-11) */
+  const tell = (rects: { x: number; y: number; width: number; height: number; ax: string }[]) => svg.dispatchEvent(new CustomEvent('axchips', { bubbles: true, detail: { layer: g, rects } }));
+  let told = false;
+  /* SMOOTH-SCATTER-PERF: the layer's elements are kept and moved, not made again: a glide or a drag shows the layer every
+     frame (the selection's chips, the hover's cross), and making its lines and chips anew each frame, with a getBBox per
+     chip and per tick label, took most of a frame's script on a slow machine. A chip's text box is measured once per text
+     (the font is fixed); a tick label's box once per layer (the layer is made again after every drawing); an attribute or
+     a style is written only when its value changes */
+  const lines: SVGGraphicsElement[] = [], chipEls: { r: SVGGraphicsElement; t: SVGGraphicsElement; tx: string }[] = [];
+  const TW = new Map<string, { w: number; dy: number; h: number }>();
+  const tickBox = new Map<SVGTextElement, { x: number; y: number; width: number; height: number }>();
+  const hidden = new Set<SVGTextElement>();
+  const set = (e: Element, a: Record<string, string | number>) => { for (const k in a) { const v = String(a[k]); if (e.getAttribute(k) !== v) e.setAttribute(k, v) } };
+  const show1 = (e: Element, on: boolean) => { if (on) { if (!e.parentNode) g.appendChild(e) } else if (e.parentNode) e.remove() };
+  const unhide = (keep?: Set<SVGTextElement>) => hidden.forEach(t => { if (keep?.has(t)) return; t.style.visibility = ''; hidden.delete(t) });
+  const clear = () => { lines.forEach(l => show1(l, false)); chipEls.forEach(c => { show1(c.r, false); show1(c.t, false) }); unhide(); if (told) { told = false; tell([]) } };
+  /** the text box of a chip's text at anchor `a` and baseline (x, y): measured once per text */
+  const box = (t: SVGGraphicsElement, text: string, x: number, y: number, a: string) => {
+    let m = TW.get(text);
+    if (!m) { const b = t.getBBox(); m = { w: b.width, dy: b.y - y, h: b.height }; if (b.width > 0) TW.set(text, m) }
+    return { x: a === 'start' ? x : a === 'end' ? x - m.w : x - m.w / 2, y: y + m.dy, width: m.w, height: m.h };
+  };
+  /* a hide followed by a show in the same task (a frame that redraws the selection's chips: hide, then show) moves the kept
+     elements and removes nothing: the hide waits for the end of the task and a show cancels it */
+  let pend = false;
   return {
-    hide: clear,
-    show({ lines = [], chips = [] }) {
-      clear();
-      lines.forEach(([x1, y1, x2, y2]) => mk('line', { x1, y1, x2, y2, stroke: 'var(--text-3)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
-      chips.forEach(c => {
-        const t = mk('text', { x: c.x, y: c.y, 'text-anchor': c.a, 'font-size': 10.5, 'font-weight': 500, fill: 'var(--surface)', class: 'axc' });
-        t.textContent = c.t;
-        let b = t.getBBox();
+    hide() { if (pend) return; pend = true; queueMicrotask(() => { if (pend) { pend = false; clear() } }) },
+    show({ lines: ls = [], chips = [] }) {
+      pend = false;
+      const rects: { x: number; y: number; width: number; height: number; ax: string }[] = [], hide = new Set<SVGTextElement>();
+      ls.forEach(([x1, y1, x2, y2], i) => {
+        const l = lines[i] ||= mk('line', { stroke: 'var(--text-3)', 'stroke-width': 1, 'stroke-dasharray': '3 3' });
+        set(l, { x1, y1, x2, y2 }); if (!l.parentNode) g.insertBefore(l, g.firstChild);      // the lines under the chips
+      });
+      for (let i = ls.length; i < lines.length; i++) show1(lines[i], false);
+      chips.forEach((c, i) => {
+        let ce = chipEls[i];
+        if (!ce) { const t = mk('text', { 'font-size': 10.5, 'font-weight': 500, fill: 'var(--surface)', class: 'axc' }); ce = chipEls[i] = { t, r: mk('rect', { rx: 3, fill: 'var(--text)', class: 'axb' }, t), tx: '' } }
+        show1(ce.r, true); show1(ce.t, true); if (ce.r.nextSibling !== ce.t) g.insertBefore(ce.r, ce.t);
+        let x = c.x, a: string = c.a;
+        set(ce.t, { x, y: c.y, 'text-anchor': a });
+        if (ce.tx !== c.t) { ce.t.textContent = c.t; ce.tx = c.t }
+        let b = box(ce.t, c.t, x, c.y, a);
         if (c.ax === 'x' && xr) {
-          if (b.x < xr[0]) { t.setAttribute('x', String(xr[0])); t.setAttribute('text-anchor', 'start') }
-          else if (b.x + b.width > xr[1]) { t.setAttribute('x', String(xr[1])); t.setAttribute('text-anchor', 'end') }
-          b = t.getBBox();
+          if (b.x < xr[0]) { x = xr[0]; a = 'start' } else if (b.x + b.width > xr[1]) { x = xr[1]; a = 'end' }
+          if (a !== c.a) { set(ce.t, { x, 'text-anchor': a }); b = box(ce.t, c.t, x, c.y, a) }
         }
         const rc = { x: b.x - 4, y: c.y - 3.5 - 8, width: b.width + 8, height: 16 };
-        mk('rect', { x: rc.x, y: rc.y, width: rc.width, height: rc.height, rx: 3, fill: 'var(--text)', class: 'axb' }, t);
-        ticks.forEach(k => { if (k.dataset.ax !== c.ax) return; const q = k.getBBox(); if (hit(rc, { x: q.x - 2, y: q.y, width: q.width + 4, height: q.height })) k.style.visibility = 'hidden' });
+        set(ce.r, { x: rc.x, y: rc.y, width: rc.width, height: rc.height });
+        ticks.forEach(k => { if (k.dataset.ax !== c.ax) return; let q = tickBox.get(k); if (!q) { const bb = k.getBBox(); q = { x: bb.x - 2, y: bb.y, width: bb.width + 4, height: bb.height }; tickBox.set(k, q) }
+          if (hit(rc, q)) hide.add(k) });
+        rects.push({ ...rc, ax: c.ax });
       });
+      for (let i = chips.length; i < chipEls.length; i++) { show1(chipEls[i].r, false); show1(chipEls[i].t, false) }
+      unhide(hide); hide.forEach(k => { if (!hidden.has(k)) { k.style.visibility = 'hidden'; hidden.add(k) } });
+      if (rects.length || told) { told = rects.length > 0; tell(rects) }
     },
   };
 }
@@ -117,19 +155,34 @@ function resetButton(host: Host, label: string): HTMLButtonElement {
 /** `above` (UD188, CHART_INTERACTIONS.md): a plot whose top right corner holds a label (a quadrant's name) has the button
     in the band above the plot, its right edge on the plot's, never over the label */
 function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButtonElement, above = false) {
-  host.dataset.plot = [p.L, p.R, p.T, p.B].map(v => +v.toFixed(1)).join(',');      // the plot box in the svg's px (the browser checks read it)
+  const pb = [p.L, p.R, p.T, p.B].map(v => +v.toFixed(1)).join(',');
+  if (host.dataset.plot !== pb) host.dataset.plot = pb;      // the plot box in the svg's px (the browser checks read it); written when it changes (SMOOTH-SCATTER-PERF)
   if (!svg || b.hidden) return;
+  /* while the view moves (a glide, a drag) the boxes stay where they are: the place is read once (reading it each frame forced
+     a layout per frame; SMOOTH-SCATTER-PERF) */
+  const key = `${pb}|${above}`, bb = b as HTMLButtonElement & { __at?: { svg: SVGSVGElement; key: string } };
+  if (viewMoving(host) && bb.__at && bb.__at.svg === svg && bb.__at.key === key) return;
+  bb.__at = { svg, key };
   const h = host.getBoundingClientRect(), s = svg.getBoundingClientRect();
-  b.style.top = Math.max(0, s.top - h.top + p.T + (above ? -(b.offsetHeight || 22) - 3 : 4)) + 'px';
-  b.style.right = (h.right - s.left - p.R + (above ? 0 : 4)) + 'px';
+  const top = Math.max(0, s.top - h.top + p.T + (above ? -(b.offsetHeight || 22) - 3 : 4)) + 'px', right = (h.right - s.left - p.R + (above ? 0 : 4)) + 'px';
+  if (b.style.top !== top) b.style.top = top;
+  if (b.style.right !== right) b.style.right = right;
 }
 const isMouse = (e: PointerEvent) => e.pointerType !== 'touch';
+/** the host's cursor, written only when it changes (SMOOTH-SCATTER-PERF: a write per pointer move restyled the chart's box
+    every frame of a drag) */
+const cursorOf = (host: HTMLElement, c: string) => { if (host.style.cursor !== c) host.style.cursor = c };
+const hideOf = (e: HTMLElement, h: boolean) => { if (e.hidden !== h) e.hidden = h };
 
 /* ===================== C15: smooth (the user 2026-12-12, the smooth navigation guide; 2026-12-13 "2A": every chart of this
    module) ===================== */
 /** the guide's constants (taken from Coinglass' chart): the chase's time constant, the throw's friction per second, the
     throw window after the last move, the speed (px/ms) under which a throw stops */
 export const SMOOTH = { TAU: 70, FRICTION: 4.5, THROW_MS: 80, STOP: 0.02 };
+/** EXEC-SMOOTH-SCATTER (opsi B, the user 2026-12-13 "Catat kita akan pakai opsi B ya untuk scatterplot", go 2026-12-14): a
+    scatter's zoom, box and reset glide a fixed time with an ease-out (cubic), not the chase above */
+export const EASE_MS = 350;
+export const easeOut = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 /** the next value of a chase toward `to` after dt ms (exp(-dt/tau): the same feel at 60 Hz and at 144 Hz) */
 export const chase = (cur: number, to: number, dt: number, tau = SMOOTH.TAU) => cur + (to - cur) * (1 - Math.exp(-dt / tau));
 /** the wheel's zoom factor by how far it turned: a notch (100 px) 18 %, a trackpad's small steps in proportion, a pinch
@@ -146,14 +199,29 @@ export const reducedMotion = () => typeof matchMedia === 'function' && matchMedi
 type Wd = Record<string, number | undefined>;
 /* one glide per chart host, kept across its redrawings (a binder runs again after every drawing): `z` the window it moves
    (the binder's latest), `frame` draws it, `pan` moves it by pixels (a throw); `tgt` where a zoom goes, (vx, vy) a throw */
-interface Glide { host: HTMLElement; z(): Wd | null; frame(): void; pan(dx: number, dy: number): void; ref: unknown; raf: number; tgt: Wd | null; vx: number; vy: number; last: number }
-const glideOf = (host: any): Glide => host.__glide || (host.__glide = { host, z: () => null, frame: () => {}, pan: () => {}, ref: null, raf: 0, tgt: null, vx: 0, vy: 0, last: 0 });
+/* `ease` (ms, opsi B): a zoom goes from `from` to `tgt` in that time along easeOut, started at `t0`; 0 chases (C15) */
+interface Glide { host: HTMLElement; z(): Wd | null; frame(): void; pan(dx: number, dy: number): void; ref: unknown; raf: number; tgt: Wd | null; vx: number; vy: number; last: number; ease: number; from: Wd | null; t0: number }
+const glideOf = (host: any): Glide => host.__glide || (host.__glide = { host, z: () => null, frame: () => {}, pan: () => {}, ref: null, raf: 0, tgt: null, vx: 0, vy: 0, last: 0, ease: 0, from: null, t0: 0 });
 /* `data-glide` on the host while the window moves by itself (the browser checks wait for its end) */
 const moving = (g: Glide, on: boolean) => {
   if (on) { g.host.dataset.glide = '1'; return }
   if (!('glide' in g.host.dataset)) return;
   delete g.host.dataset.glide; g.host.dispatchEvent(new Event('glideend', { bubbles: true }));     // a page may hold a layout change till then
 };
+/** SMOOTH-SCATTER-PERF (the user 2026-12-14: "belum works"): the view of a chart moves (a glide, or a drag of the scatter
+    binder) */
+export const viewMoving = (host: HTMLElement) => !!(host.dataset.glide || host.dataset.drag);
+/** `fn` now when the host's view rests, else once when it comes to rest (the last call wins): a list, a count or an overlay
+    that follows the view is made once per gesture, not every frame of it (a table filtered every frame of a glide cost
+    the frame) */
+export function atRest(host: HTMLElement, fn: () => void) {
+  const h = host as HTMLElement & { __rest?: () => void; __restOn?: boolean };
+  if (!viewMoving(host)) { h.__rest = undefined; fn(); return }
+  h.__rest = fn;
+  if (h.__restOn) return; h.__restOn = true;
+  const run = () => { if (viewMoving(host)) return; const f = h.__rest; h.__rest = undefined; f?.() };
+  host.addEventListener('glideend', run); host.addEventListener('dragend', run);
+}
 /* one glide per window object: a card drawn again puts its chart in a new host while the old host's glide still runs on
    the same window (scatterView/dateView keep it), and the two would pull it two ways for ever; the newest host owns it */
 const OWNER = new WeakMap<object, Glide>();
@@ -161,8 +229,8 @@ const own = (g: Glide, z: unknown) => {
   if (!z || typeof z !== 'object') return; const prev = OWNER.get(z); OWNER.set(z, g);
   if (!prev || prev === g) return;
   // the new host carries the glide on: its target and a throw's speed (a card drawn again mid-glide, e.g. its foot changed)
-  const tgt = prev.tgt, vx = prev.vx, vy = prev.vy; halt(prev);
-  if (tgt || vx || vy) { g.tgt = tgt; g.vx = vx; g.vy = vy; glideRun(g) }
+  const tgt = prev.tgt, vx = prev.vx, vy = prev.vy, from = prev.from, t0 = prev.t0; halt(prev);
+  if (tgt || vx || vy) { g.tgt = tgt; g.vx = vx; g.vy = vy; g.from = from; g.t0 = t0; glideRun(g) }
 };
 const halt = (g: Glide) => { if (g.raf) cancelAnimationFrame(g.raf); g.raf = 0; g.tgt = null; g.vx = g.vy = 0; moving(g, false) };
 function glideStep(g: Glide) {
@@ -172,7 +240,11 @@ function glideStep(g: Glide) {
      them over (own); nothing runs while no host shows the chart */
   if (!g.host.isConnected) { g.raf = 0; moving(g, false); return }
   let busy = false;
-  if (g.tgt) {
+  if (g.tgt && g.ease && g.from) {
+    const e = easeOut((t - g.t0) / g.ease);
+    for (const k in g.tgt) if (z[k] !== undefined && g.from[k] !== undefined) z[k] = (g.from[k] as number) + ((g.tgt[k] as number) - (g.from[k] as number)) * e;
+    if (e >= 1) { Object.assign(z, g.tgt); g.tgt = null; g.from = null } else busy = true;
+  } else if (g.tgt) {
     let done = true;
     for (const a of ['x', 'y', 'r']) {
       const k0 = a + '0', k1 = a + '1', t0 = g.tgt[k0], t1 = g.tgt[k1]; if (t0 === undefined || t1 === undefined || z[k0] === undefined) continue;
@@ -192,13 +264,21 @@ function glideStep(g: Glide) {
 const glideRun = (g: Glide) => { moving(g, true); if (!g.raf) { g.last = performance.now(); g.raf = requestAnimationFrame(() => glideStep(g)) } };
 /** the window glides to `target` (a zoom, a box, a reset); with reduced motion it is there at once */
 function glideTo(host: any, target: Wd) {
-  const g = glideOf(host); g.vx = g.vy = 0;
+  /* ERRORS M673: a glide starts from the window the chart holds now (g.z() takes it). A chart that put a new window object
+     in place since its last glide (the Terminal's Broker inventory does on every drawing while it follows the chart) would
+     otherwise see it on the first frame as new data and drop this glide: a double-click on its axis did nothing */
+  const g = glideOf(host); g.z(); g.vx = g.vy = 0;
   if (reducedMotion()) { const z = g.z(); if (z) Object.assign(z, target); g.tgt = null; g.frame(); return }
-  g.tgt = { ...target }; glideRun(g);
+  /* SECTOR-QA-20261214 (F-06; C15a "each turn adds to the glide"): a new target while the glide runs starts its ease one frame
+     back, so the frame after a wheel turn moves on as the ones around it (it moved about 0: a one-frame hitch per notch) */
+  const flying = !!g.raf && !!g.from;
+  g.tgt = { ...target };
+  if (g.ease) { const z = g.z(); g.from = z ? { ...z } : null; g.t0 = performance.now() - (flying ? 16 : 0) }
+  glideRun(g);
 }
 /** a drag released while moving glides on at its speed (px/ms) and slows down; a slow release does not */
 function glideThrow(host: any, vx: number, vy: number) {
-  const g = glideOf(host); g.tgt = null;
+  const g = glideOf(host); g.z(); g.tgt = null;                     // from the window held now, as glideTo (M673)
   if (reducedMotion() || Math.hypot(vx, vy) < 0.06) return;
   g.vx = vx; g.vy = vy; glideRun(g);
 }
@@ -269,6 +349,8 @@ export interface ScatterBind {
   resetAbove?: boolean;
   /** the default view (Reset, a double-click on an axis); F is then the limits an axis may be stretched to (both ways) */
   home?: Win;
+  /** a zoom, a box, a double-click and Reset glide this many ms along easeOut (opsi B: EASE_MS); without it they chase (C15) */
+  ease?: number;
 }
 /** the window of a box drawn between (ax, ay) and (bx, by) in the svg's px, cut to the plot `p`, for the window `z` of the
     full `F` (pure; the tests read it): at least 3 % of the full span on each axis (the wheel's floor), kept inside the full;
@@ -291,13 +373,13 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   const z = o.z, H = o.home || { ...o.F }, F = o.home ? o.F : widenWin(o.F), rs = resetButton(host, o.reset), boxOn = o.box !== false;
   const atHome = () => Math.abs(z.x0 - H.x0) < 1e-9 && Math.abs(z.x1 - H.x1) < 1e-9 && Math.abs(z.y0 - H.y0) < 1e-9 && Math.abs(z.y1 - H.y1) < 1e-9;
   const zone = (mx: number, my: number) => { const p = o.plot(); return mx < p.L && my >= p.T && my <= p.B ? 'y' : my > p.B && mx >= p.L && mx <= p.R ? 'x' : mx >= p.L && mx <= p.R && my >= p.T && my <= p.B ? 'plot' : null };
-  const sync = () => { rs.hidden = atHome(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove); host.style.cursor = atHome() ? 'crosshair' : 'grab' };
+  const sync = () => { hideOf(rs, atHome()); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove); if (!drag) cursorOf(host, atHome() ? 'crosshair' : 'grab') };   // a drag keeps its own cursor (it flipped grab/grabbing each move)
   const setWin = (x0: number, x1: number, y0: number, y1: number) => { [z.x0, z.x1] = clampWin(x0, x1, F.x0, F.x1); [z.y0, z.y1] = clampWin(y0, y1, F.y0, F.y1); o.paint(); sync() };
   /* C15: the window glides to a zoom, a box or a reset, and a throw glides on (one glide per host, across redrawings; a new
      window object, e.g. new data, stops the old glide) */
   const clampW = (w: Win): Win => { const [x0, x1] = clampWin(w.x0, w.x1, F.x0, F.x1), [y0, y1] = clampWin(w.y0, w.y1, F.y0, F.y1); return { x0, x1, y0, y1 } };
-  const gl = glideOf(host); if (gl.ref !== z) { glideStop(host); gl.ref = z } own(gl, z);
-  gl.z = () => z as unknown as Wd; gl.frame = () => { o.paint(); rs.hidden = atHome(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };   // the cursor stays the pointer's (an axis' resize cursor)
+  const gl = glideOf(host); if (gl.ref !== z) { glideStop(host); gl.ref = z } own(gl, z); gl.ease = o.ease || 0;
+  gl.z = () => z as unknown as Wd; gl.frame = () => { o.paint(); hideOf(rs, atHome()); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };   // the cursor stays the pointer's (an axis' resize cursor)
   gl.pan = (dx, dy) => { const p = o.plot(), iw = p.R - p.L, ih = p.B - p.T, shx = -(dx / iw) * (z.x1 - z.x0), shy = (dy / ih) * (z.y1 - z.y0);
     [z.x0, z.x1] = clampWin(z.x0 + shx, z.x1 + shx, F.x0, F.x1); [z.y0, z.y1] = clampWin(z.y0 + shy, z.y1 + shy, F.y0, F.y1) };
   const goTo = (w: Win) => glideTo(host, clampW(w) as unknown as Wd);
@@ -305,8 +387,8 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   const move = (e: MouseEvent) => {
     const sv = o.svg(); if (!sv || drag) return;
     const [mx, my] = at(sv, e), zn = zone(mx, my);
-    if (zn !== 'plot') { o.leave(); host.style.cursor = zn === 'y' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''; return }
-    host.style.cursor = o.hover(mx, my) ? 'pointer' : atHome() || (boxOn && (e.ctrlKey || e.metaKey)) ? 'crosshair' : 'grab';
+    if (zn !== 'plot') { o.leave(); cursorOf(host, zn === 'y' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''); return }
+    cursorOf(host, o.hover(mx, my) ? 'pointer' : atHome() || (boxOn && (e.ctrlKey || e.metaKey)) ? 'crosshair' : 'grab');
   };
   /* the box of a Ctrl/⌘ drag (o.box): a div over the plot, placed in the host's px from the svg's */
   let boxEl: HTMLDivElement | null = null;
@@ -344,18 +426,21 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   host.onpointermove = e => {
     if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
-    if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* the pointer is gone */ } }
+    if (!drag.moved) { drag.moved = true; host.dataset.drag = '1'; try { host.setPointerCapture(drag.id) } catch { /* the pointer is gone */ } }
     const V = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T;
-    if (drag.mode === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); host.style.cursor = 'crosshair'; return }
-    if (drag.mode === 'y') { const fy = F.y1 - F.y0, c = (V.y0 + V.y1) / 2, ns = Math.max((H.y1 - H.y0) * 0.03, Math.min(fy, (V.y1 - V.y0) * Math.exp(dy / 120))); setWin(V.x0, V.x1, c - ns / 2, c + ns / 2); host.style.cursor = 'ns-resize'; return }
-    if (drag.mode === 'x') { const fx = F.x1 - F.x0, c = (V.x0 + V.x1) / 2, ns = Math.max((H.x1 - H.x0) * 0.03, Math.min(fx, (V.x1 - V.x0) * Math.exp(-dx / 120))); setWin(c - ns / 2, c + ns / 2, V.y0, V.y1); host.style.cursor = 'ew-resize'; return }
+    if (drag.mode === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); cursorOf(host, 'crosshair'); return }
+    if (drag.mode === 'y') { const fy = F.y1 - F.y0, c = (V.y0 + V.y1) / 2, ns = Math.max((H.y1 - H.y0) * 0.03, Math.min(fy, (V.y1 - V.y0) * Math.exp(dy / 120))); setWin(V.x0, V.x1, c - ns / 2, c + ns / 2); cursorOf(host, 'ns-resize'); return }
+    if (drag.mode === 'x') { const fx = F.x1 - F.x0, c = (V.x0 + V.x1) / 2, ns = Math.max((H.x1 - H.x0) * 0.03, Math.min(fx, (V.x1 - V.x0) * Math.exp(-dx / 120))); setWin(c - ns / 2, c + ns / 2, V.y0, V.y1); cursorOf(host, 'ew-resize'); return }
     const shx = -(dx / iw) * (V.x1 - V.x0), shy = (dy / ih) * (V.y1 - V.y0);
     track(drag, e.clientX, e.clientY);
-    setWin(V.x0 + shx, V.x1 + shx, V.y0 + shy, V.y1 + shy); host.style.cursor = 'grabbing';
+    setWin(V.x0 + shx, V.x1 + shx, V.y0 + shy, V.y1 + shy); cursorOf(host, 'grabbing');
   };
   const end = (e?: PointerEvent) => {
-    if (!drag) return; const d = drag, moved = d.moved; try { host.releasePointerCapture(d.id) } catch { /* released */ } drag = null; host.style.cursor = ''; if (moved) host.__noClick = true;
+    if (!drag) return; const d = drag, moved = d.moved; try { host.releasePointerCapture(d.id) } catch { /* released */ } drag = null; cursorOf(host, ''); if (moved) host.__noClick = true;
     if (d.mode === 'pan' && moved && e?.type === 'pointerup' && thrown(d)) glideThrow(host, d.vx || 0, d.vy || 0);   // C15: a throw glides on
+    // SMOOTH-SCATTER-PERF (the user 2026-12-14: "belum works"): the drag's end, for a chart that leaves its overlay as it is while
+    // the view moves (sector/src/scat.ts putSvg); a throw's glide ends with 'glideend'
+    if (moved) { delete host.dataset.drag; host.dispatchEvent(new Event('dragend', { bubbles: true })) }
     if (d.mode !== 'box') return;
     boxGone();
     const sv = o.svg(); if (!sv || !moved || !e || e.type !== 'pointerup') return;     // a cancel keeps the view
@@ -439,7 +524,7 @@ export function dateZoom(host: Host, o: DateBind) {
      stretched wider than its data is not the default: Reset shows and the plot pans) */
   const full = () => { const v = V(); return !v || (o.home ? isFullDate(v.z, v.F) : AXES.every(a => g0(v.F, a) === undefined || (Math.abs((g0(v.z, a) as number) - (g0(v.F, a) as number)) < 1e-9 && Math.abs((g1(v.z, a) as number) - (g1(v.F, a) as number)) < 1e-9))) };
   const atDefault = () => (o.atDefault ? o.atDefault() : full());
-  const sync = () => { rs.hidden = atDefault(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
+  const sync = () => { hideOf(rs, atDefault()); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
   const upd = () => { o.paint(); sync(); o.commit?.() };
   /* C15: the window glides to a zoom, a box, a reset or a double-click, and a throw glides on (one glide per host, across
      redrawings; a new window object, e.g. new data, stops the old glide) */
@@ -473,10 +558,10 @@ export function dateZoom(host: Host, o: DateBind) {
     return w;
   };
   const out = () => { if (inPlot) { inPlot = false; o.leave() } };
-  const cur = (mx: number, my: number) => { const c = o.hover(mx, my); host.style.cursor = c || (o.gestures === false || o.pick || full() ? 'crosshair' : 'grab') };
+  const cur = (mx: number, my: number) => { const c = o.hover(mx, my); cursorOf(host, c || (o.gestures === false || o.pick || full() ? 'crosshair' : 'grab')) };
   host.onmousemove = e => {
     const sv = o.svg(); if (drag || !sv) return; const [mx, my] = at(sv, e), zn = zone(mx, my);
-    if (zn !== 'plot') { out(); host.style.cursor = o.gestures === false ? '' : zn === 'y' || zn === 'r' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''; return }
+    if (zn !== 'plot') { out(); cursorOf(host, o.gestures === false ? '' : zn === 'y' || zn === 'r' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''); return }
     inPlot = true; cur(mx, my);
   };
   host.onpointerleave = e => { if (!drag && isMouse(e)) out() };     // a finger's lift is no leave: the tapped crosshair stays
@@ -521,19 +606,19 @@ export function dateZoom(host: Host, o: DateBind) {
       const sv = o.svg(); if (!sv) return; const [mx, my] = at(sv, e), p = o.plot(); drag.mx = Math.max(p.L, Math.min(p.R, mx)); inPlot = true; o.pick!.move(drag.mx, Math.max(p.T, Math.min(p.B, my))); return;
     }
     if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } out() }
-    if (drag.m === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); host.style.cursor = 'crosshair'; return }
+    if (drag.m === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); cursorOf(host, 'crosshair'); return }
     const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, W0);
-    if (drag.m === 'y' || drag.m === 'r') { const a = drag.m as Ax; zoomAx(a, Math.exp(dy / 120), ((g0(W0, a) as number) + (g1(W0, a) as number)) / 2, 0.5); host.style.cursor = 'ns-resize' }
-    else if (drag.m === 'x') { zoomAx('x', Math.exp(-dx / 120), (W0.x0 + W0.x1) / 2, 0.5); host.style.cursor = 'ew-resize' }
+    if (drag.m === 'y' || drag.m === 'r') { const a = drag.m as Ax; zoomAx(a, Math.exp(dy / 120), ((g0(W0, a) as number) + (g1(W0, a) as number)) / 2, 0.5); cursorOf(host, 'ns-resize') }
+    else if (drag.m === 'x') { zoomAx('x', Math.exp(-dx / 120), (W0.x0 + W0.x1) / 2, 0.5); cursorOf(host, 'ew-resize') }
     else {
       const sx = (dx / iw) * (W0.x1 - W0.x0); set('x', W0.x0 - sx, W0.x1 - sx);
       (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
       track(drag, e.clientX, e.clientY);
-      host.style.cursor = 'grabbing';
+      cursorOf(host, 'grabbing');
     }
     upd();
   };
-  const end = (e?: PointerEvent) => { if (!drag) return; const d = drag, mv = d.moved; drag = null; try { host.releasePointerCapture(d.id) } catch { /* released */ } host.style.cursor = ''; if (mv) host.__noClick = true;
+  const end = (e?: PointerEvent) => { if (!drag) return; const d = drag, mv = d.moved; drag = null; try { host.releasePointerCapture(d.id) } catch { /* released */ } cursorOf(host, ''); if (mv) host.__noClick = true;
     if (d.m === 'pan' && mv && e?.type === 'pointerup' && thrown(d)) glideThrow(host, d.vx || 0, d.vy || 0);   // C15: a throw glides on
     if (d.m === 'box') { boxEl?.remove(); boxEl = null; const sv = o.svg(); if (sv && mv && e?.type === 'pointerup') { const [bx, by] = at(sv, e), w = boxWin(d.sx as number, d.sy as number, bx, by); if (w) glideTo(host, w as unknown as Wd) } }
     if (d.m === 'pick') { if (d.esc) document.removeEventListener('keydown', d.esc, true); if (mv) o.pick!.end(d.mx as number) } };
@@ -557,7 +642,7 @@ export function dateScrollbar(el: HTMLElement & { __sb?: ScrollBind }, o: Scroll
   let th = el.querySelector(':scope > .zsb-th') as HTMLElement | null;
   if (!th) { el.classList.add('zsb'); el.setAttribute('role', 'scrollbar'); el.setAttribute('aria-orientation', 'horizontal'); th = document.createElement('div'); th.className = 'zsb-th'; el.appendChild(th) }
   const thumb = th;
-  const sync = () => { const v = el.__sb!.view(), tw = el.clientWidth; if (!v || !tw) { el.hidden = !v; return } el.hidden = false;
+  const sync = () => { const v = el.__sb!.view(), tw = el.clientWidth; if (!v || !tw) { hideOf(el, !v); return } hideOf(el, false);
     const f0 = v.F.x0, fs = v.F.x1 - f0 || 1, a = Math.max(0, (v.z.x0 - f0) / fs), w = Math.min(1, (v.z.x1 - v.z.x0) / fs);
     thumb.style.left = (a * tw).toFixed(1) + 'px'; thumb.style.width = Math.max(16, w * tw).toFixed(1) + 'px';
     el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', '100'); el.setAttribute('aria-valuenow', String(Math.round(100 * a / Math.max(1e-9, 1 - w)))) };

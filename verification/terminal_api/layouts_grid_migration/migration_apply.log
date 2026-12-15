@@ -1,0 +1,11 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261214_003_edge_bff_terminal_layouts_grid.sql sha256=a7dc7fbab694c45a8c860e60d22fc26074c68734ff8ea494743a3a7ee8f5ce77
+OUT {"q": "grid_column", "ms": 2, "part": 0, "rows": [["grid", "jsonb", false, false], ["state", "jsonb", true, false]]}
+OUT {"q": "grid_constraints", "ms": 6, "part": 0, "rows": [["terminal_layouts_grid_object", true, "CHECK (((grid IS NULL) OR (jsonb_typeof(grid) = 'object'::text)))"], ["terminal_layouts_grid_size", true, "CHECK (((grid IS NULL) OR (octet_length((grid)::text) <= 200704)))"]]}
+OUT {"q": "layouts_and_grids", "ms": 2, "part": 0, "rows": [[9, 0]]}
+OUT {"q": "runtime_grants", "ms": 6, "part": 0, "rows": [["DELETE,INSERT,SELECT,UPDATE"]]}
+OUT {"q": "other_grantees", "ms": 4, "part": 0, "rows": []}
+OUT {"q": "comments", "ms": 5, "part": 0, "rows": [["grid", true], ["state", true]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

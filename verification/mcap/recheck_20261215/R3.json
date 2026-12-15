@@ -1,0 +1,54 @@
+{
+ "agent": "R3",
+ "run": "agents_20261215-mcap-r1",
+ "items": [
+  {
+   "key": "agents_20261215-mcap/C-01",
+   "verdict": "fixed",
+   "reproduction": "Throwaway PG16 (port 55433, removed afterwards). Wrapper chain as in migrations 20261214_004/005: overview_stock_size, feature_08_weight and stock_traded_value_20d each call stock_market_cap; feature_09_positions calls feature_09_walk (not in broker_pnl.FUNCTIONS). Changed ONLY the inner function and recomputed the publisher's own SQL constants (R3/repro.py, output R3/repro_output.txt). BASE 51ae001cb: overview SIZE_FN_SQL, sector WEIGHT_FN_SQL, TRADED_FN_SQL, overview STAMP_SQL, sector STAMP_SQL+weight fn, leaderboard STAMP_SQL all changed=False; broker_pnl STAMP_SQL changed=False after changing only feature_09_walk; FP_PRICE_SQL unchanged when only market_cap of a recent date changed (original failure reproduced). HEAD: all six stamps changed=True after the inner stock_market_cap change; broker_pnl STAMP_SQL changed=True after changing only feature_09_walk; FP_PRICE_SQL changed=True when only market_cap changed. broker_pnl stamp correctly unchanged by a stock_market_cap change (not a dependency).",
+   "same_mechanism_elsewhere": "Every publisher function stamp now goes through fnstamp.closure_sql (overview SIZE_FN_SQL and STAMP_SQL, sector WEIGHT_FN_SQL and TRADED_FN_SQL, leaderboard STAMP_SQL, broker_pnl STAMP_SQL; grep finds no remaining md5(prosrc)). Broker_pnl had the same defect (FUNCTIONS list missed feature_09_walk/product) and is fixed by the same helper. Radar, Watchlist and Corporate Actions stamp the files' own content or feature_07 rule rows (exact, not by hand); the mcap xsection file (publisher.py:2134) is rebuilt in every daily/backfill/packs run, so it has no carry decision. apps/terminal-api fingerprints nothing of this kind. Dev read-only probe (p_dev.log): closure members are overview: {overview_stock_size, stock_market_cap}; sector weight: {feature_08_weight, overview_stock_size, stock_market_cap}; traded: {stock_traded_value_20d}; broker_pnl: 10 feature_09 functions incl. feature_09_product and feature_09_walk; none of the members uses EXECUTE, BEGIN ATOMIC, a quoted call or another schema's function. Residual limits of the closure (not hit by any dev function): dynamic SQL, quoted-identifier calls (public.\"f\"(...)) and BEGIN ATOMIC bodies are invisible to it (edge test R3/edge_output.txt).",
+   "collateral": {
+    "tests": "git show --stat 69c5df5b3 (publisher part: Dockerfile, broker_pnl.py, fnstamp.py new, leaderboard.py, overview.py, sector.py, tests); apps/terminal-publisher pytest tests with PUBLISHER_TEST_POSTGRES_URL on the throwaway PG16; the four formula-document tests; apps/edge-bff/tests/test_overview.py attempted.",
+    "results": "Publisher: 394 passed, 10 failed; all 10 failures are tests/test_publisher.py bucket-client tests failing on missing botocore (not installed, not installed by me); with test_publisher.py deselected everything passes, including tests/test_fnstamp.py and its SQL tests. Formula doc tests: 17 passed. edge-bff test_overview.py could not be collected (psycopg_pool missing). Dockerfile copies fnstamp.py (COPY and chmod); every local import (publisher -> overview, watchlist, radar, sector, corp_actions, broker_pnl, leaderboard; sector -> overview, fnstamp; the four page modules -> fnstamp) is in the COPY list (examples.py is test-only and not copied, as before). No other service imports the publisher modules except edge-bff tests/fixtures via sys.path. Cost of the next publisher run: every stored size_fn / weight_fn / traded_fn / broker_pnl and leaderboard function stamp changes format (md5 of one body to md5 of the closure), so the first run after deploy rebuilds once: all 20 Overview day files, the Sector day files plus feature_08_weight for each of the 300 series dates, the Leaderboard and Broker P&L publications; later runs carry again. Deploy of the publisher needs the user's confirmation."
+   },
+   "evidence": [
+    "apps/terminal-publisher/fnstamp.py:22-33 (recursive closure over public functions named followed by an open parenthesis)",
+    "apps/terminal-publisher/overview.py:98-99,114-117,139-148; sector.py:108,124; leaderboard.py:123; broker_pnl.py:91-93",
+    "verification/mcap/recheck_20261215/R3/repro.py and repro_output.txt (HEAD vs 51ae001cb)",
+    "verification/mcap/recheck_20261215/R3/p_dev.log (dev closure members, fp_price shape, no risky constructs)",
+    "apps/terminal-publisher/tests/test_fnstamp.py"
+   ],
+   "notes": "The publisher login's search_path pg_catalog is handled: closure members are found (the test asserts public.-qualified names). Side effect, harmless: the stamp value includes oid::regprocedure::text, which prints with or without the public. prefix depending on search_path (default vs pg_catalog gave different md5 for the same function set, edge_output.txt), so a stamp computed in another session never equals the publisher's; only the publisher computes and compares them, so nothing breaks, but anyone comparing a stamp by hand must use the publisher's login. Dev probe of the ctx statement (search_path of the real login) failed on my own SQL error (ambiguous column), so the real login's search_path was not read on dev; the test and the local reproduction cover it."
+  }
+ ],
+ "new_findings": [
+  {
+   "id": "R3-N1",
+   "title": "Stamp value depends on the session's search_path (regprocedure text)",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "fnstamp hashes oid::regprocedure::text, which prints schema-qualified names only when public is not on the search_path. The same functions give different stamps in a default session and in the publisher's pg_catalog session. Harmless while only the publisher computes stamps; a manual check or a future second consumer would see a false mismatch (a rebuild at worst). Using the proname plus identity arguments, or pg_get_function_identity_arguments, would make it session independent.",
+   "evidence": ["verification/mcap/recheck_20261215/R3/edge_output.txt (stamp default vs pg_catalog equal: False)", "apps/terminal-publisher/fnstamp.py:29"]
+  },
+  {
+   "id": "R3-N2",
+   "title": "Closure misses quoted-identifier calls, dynamic SQL and BEGIN ATOMIC bodies",
+   "severity": "nit",
+   "status": "VERIFIED",
+   "what_is_wrong": "The regex on prosrc finds only unquoted name followed by an open parenthesis. A function reached as public.\"name\"(...), via EXECUTE format(...), or from a BEGIN ATOMIC SQL-standard body (prosrc empty) is not in the closure, so a change there would again be missed. No function in the dev closures uses these today (dev probe risky_members), so no present gap; a future wrapper written that way would reopen C-01 silently, and test_fnstamp does not cover these forms.",
+   "evidence": ["verification/mcap/recheck_20261215/R3/edge.py and edge_output.txt (members top_edge lacks leaf_q and leaf_dyn; top_atomic has no members)", "verification/mcap/recheck_20261215/R3/p_dev.log risky_members"]
+  },
+  {
+   "id": "R3-N3",
+   "title": "A market_cap change outside the newest 3 sessions is not fingerprinted although the weight reads 20 sessions back",
+   "severity": "nit",
+   "status": "SUSPECTED",
+   "what_is_wrong": "FP_PRICE_SQL now covers market_cap, but only for the newest RECHECK_SESSIONS (3) dates, the design limit of ERRORS M442. stock_market_cap reads the newest row holding a market cap within 20 sessions, so a late fill or correction in sessions 4-20 back, while the newest dates' own market_cap is null, would change a weight without changing any fingerprint. Not reproduced end to end (reasoned from the function body and the stamp code); rare and bounded by the same limit all other columns have.",
+   "evidence": ["apps/terminal-publisher/overview.py:49,114-117", "database/migrations/20261214_004_overview_size_market_cap.sql (stock_market_cap)"]
+  }
+ ],
+ "cannot_tell": [
+  "The real search_path of the publisher's production login on dev (my probe had a SQL error); covered by test_fnstamp and the local pg_catalog run instead.",
+  "tests/test_publisher.py (10 botocore tests) and edge-bff test_overview.py could not run here for missing packages; they do not exercise the stamps."
+ ]
+}

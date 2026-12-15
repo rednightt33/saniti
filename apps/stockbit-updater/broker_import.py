@@ -2,7 +2,7 @@
 
 The fetch, validation and per-date upload are the user's importer (import_full_broker_summary.py, the loader that
 filled 2026-09-01..10-23, FULL_BROKER_IMPORT.md), unchanged in what they check:
-- EXEC-STOCKBIT-ACTIVITY (the user's go 2026-12-13, ERRORS M664): read broker-first, /order-trade/broker/activity, every
+- EXEC-STOCKBIT-ACTIVITY (the user's go 2026-12-13, ERRORS M754): read broker-first, /order-trade/broker/activity, every
   broker x Domestic/Foreign x Regular/Nego/Tunai per date (activity_fetch.py), because Stockbit now answers the
   ticker-first /marketdetectors/{symbol} about 2 times per 30 seconds per account and the rest "200" with no data; the
   same rows (2026-11-09: 22,733 of 22,733 equal, VERIFY), the same row checks, an unanswered filter stops the date;
@@ -101,7 +101,7 @@ class BrokerImport:
         if not pk or pk[0] != 'PRIMARY KEY ("Date", "Symbol", "Broker", "Investor Type", "Market Board")':
             raise ValueError('IDX_Broker_Summary primary key not verified')
 
-    # ERRORS M663 (2026-12-13): the price dates looked at start at the newest broker date when it is older than
+    # ERRORS M753 (2026-12-13): the price dates looked at start at the newest broker date when it is older than
     # GAP_LOOKBACK_DAYS, so a gap longer than the window is loaded whole (before: only the last 30 calendar days, and the
     # round of 2026-12-13 skipped 10-12 Nov 2026 without a word); the window still bounds the search for holes before it.
     FROM_SQL = f"""least((SELECT max("Date") FROM public."IDX_Broker_Summary"), current_date - {GAP_LOOKBACK_DAYS})"""

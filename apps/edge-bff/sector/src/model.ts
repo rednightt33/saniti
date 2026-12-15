@@ -6,7 +6,7 @@
 import type { Breadth, Day, Meta, N, SectorInfo, Series, StocksFile } from './types.ts';
 import { companyName } from '../../shared/company-name.ts';   // UD71: a name "Pt …" shows as "PT …"
 import { MINUS, cls as signCls, num, pct, price, rp, sign } from '../../shared/fmt.ts';
-import { sortClick, type SortKey } from '../../shared/table-sort.ts';
+import { orderRows, sortClick, type SortKey } from '../../shared/table-sort.ts';
 export type { N };
 
 /* ===================== numbers and dates (en-US digits, U+2212 minus; the design system's formats) =====================
@@ -255,6 +255,8 @@ export function corr(xa: N[], xb: N[]): N {
   for (let i = 0; i < n; i++) { c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2 }
   return va > 0 && vb > 0 ? c / Math.sqrt(va * vb) : null;
 }
+/** how many paired values two series hold (the returns a beta or a correlation rests on) */
+export const pairedN = (xa: N[], xb: N[]) => paired(xa, xb)[0].length;
 /** beta = correlation x sd(asset) / sd(benchmark) (population; = cov / var, logic.js L653-654) */
 export function beta(xa: N[], xb: N[]): N {
   const [a, b] = paired(xa, xb), c = corr(a, b), sa = sdPop(a), sb = sdPop(b);
@@ -408,20 +410,18 @@ export const sortKeys = (keys: SortKey[], def: SortKey | null): SortKey[] => (ke
 /** a header click. The first click on the column of the default order turns that order round (it is already shown) */
 export const sortTap = (keys: SortKey[], k: string, text: boolean, def: SortKey | null): SortKey[] =>
   sortClick(!keys.length && def && def.k === k ? [def] : keys, k, text);
-function cmp(p: any, q: any, L: SortKey[]): number {
-  for (const { k, dir } of L) {
-    const a = p[k], b = q[k];
-    if (a == null && b == null) continue;
-    if (a == null) return 1;
-    if (b == null) return -1;
-    const c = typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b;
-    if (c) return c * dir;
-  }
-  return 0;
+function cmpKey(p: any, q: any, { k, dir }: SortKey): number {
+  const a = p[k], b = q[k];
+  if (a == null && b == null) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  return (typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b) * dir;
 }
-/** the rows in the table's order (in place): the keys, then the default order */
-export const sortBy = <T>(rows: T[], keys: SortKey[], def: SortKey | null = null): T[] =>
-  rows.sort((p, q) => cmp(p, q, sortKeys(keys, def)) || (keys.length && def ? cmp(p, q, [def]) : 0));
+/** the rows in the table's order (in place): the keys (orderRows: two keys or more add their ranks), then the default order */
+export const sortBy = <T>(rows: T[], keys: SortKey[], def: SortKey | null = null): T[] => {
+  const out = orderRows(rows, sortKeys(keys, def), cmpKey, (p, q) => (keys.length && def ? cmpKey(p, q, def) : 0));
+  rows.splice(0, rows.length, ...out); return rows;
+};
 /** the keys still shown by the table (a column gone with another period, benchmark or view drops out) */
 export const sortKeep = (keys: SortKey[], ok: (k: string) => boolean) => keys.filter(x => ok(x.k));
 /** a stored order read from the address: keys of the shared shape only (an address of the old [key, dir] levels drops) */
@@ -431,6 +431,8 @@ export const sortValid = (v: unknown): v is SortKey[] => Array.isArray(v) && v.l
 export interface Row {
   i: number; t: string; n: string; sec: string; ind: string | null;
   close: N; vol: N; r1d: N; r5d: N; r1m: N; r3m: N; w: N;
+  /** EXEC-MCAP M5-3: 20-session average traded value (the Market map's "Value traded" size); null in older files */
+  tv: N;
   e50: 0 | 1 | null; e200: 0 | 1 | null; d50: N; d200: N; days50: N; days200: N; since50: string | null; since200: string | null;
 }
 export const SHORT: Record<string, string> = {
@@ -482,7 +484,7 @@ export function makeData(meta: Meta, series: Series, day: Day): Data {
     if (t == null) continue;                    // a position another publication's meta does not hold: no row
     rows.push({ i, t, n: companyName(meta.stocks.name[i]), sec: meta.stocks.sector[i], ind: meta.stocks.industry?.[i] ?? null,
                 close: s.close?.[k] ?? null, vol: s.volume?.[k] ?? null, r1d: s.r1d?.[k] ?? null, r5d: s.r5d?.[k] ?? null,
-                r1m: s.r1m?.[k] ?? null, r3m: s.r3m?.[k] ?? null, w: s.weight?.[k] ?? null,
+                r1m: s.r1m?.[k] ?? null, r3m: s.r3m?.[k] ?? null, w: s.weight?.[k] ?? null, tv: s.value_20d?.[k] ?? null,
                 e50: s.above_ema50?.[k] ?? null, e200: s.above_ema200?.[k] ?? null, d50: s.d_ema50?.[k] ?? null, d200: s.d_ema200?.[k] ?? null,
                 days50: s.days50?.[k] ?? null, days200: s.days200?.[k] ?? null, since50: s.since50?.[k] ?? null, since200: s.since200?.[k] ?? null });
   }
@@ -550,23 +552,33 @@ export function closesOn(f: StocksFile, dates: string[], t: string): N[] {
     always shows (on its right), another with no free place is left out */
 export interface LabelIn { x: number; y: number; r: number; text: string; strong: boolean; w: number }
 export interface LabelOut { i: number; x: number; y: number }
-export function placeLabels(items: LabelIn[], bounds: { x0: number; y0: number; x1: number; y1: number }, fixed: { x0: number; y0: number; x1: number; y1: number }[] = []): LabelOut[] {
+/** labels beside their points (CHART_INTERACTIONS C10): the first of eight places inside the bounds that covers no placed label,
+    no fixed box (a quadrant's name) and no point; a label with no such place is left out, the strong one (the chosen point)
+    takes the place covering fewest points instead. SECTOR-QA-20261214 (C-03, A-11): `obstacles` are every drawn point, also
+    those without a label (a label sat on an unlabelled stock's dot) */
+export function placeLabels(items: LabelIn[], bounds: { x0: number; y0: number; x1: number; y1: number }, fixed: { x0: number; y0: number; x1: number; y1: number }[] = [], obstacles: { x: number; y: number; r: number }[] = []): LabelOut[] {
   const placed: { x0: number; y0: number; x1: number; y1: number }[] = [...fixed], out: LabelOut[] = [];
-  const dots = items.map(d => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
-  const hit = (b: typeof placed[0], list: typeof placed) => list.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+  const box = (d: { x: number; y: number; r: number }) => ({ x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r });
+  const dots = items.map(box), obs = obstacles.map(box);
+  const ov = (b: typeof placed[0], o: typeof placed[0]) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0;
+  const hit = (b: typeof placed[0], list: typeof placed) => list.some(o => ov(b, o));
   items.map((d, i) => ({ d, i })).sort((a, b) => Number(b.d.strong) - Number(a.d.strong) || b.d.r - a.d.r).forEach(({ d, i }) => {
     const w = d.w, h = 13, g = d.r + 4;
     const cand: [number, number][] = [[g, -h / 2], [-g - w, -h / 2], [-w / 2, -g - h], [-w / 2, g], [g * 0.7, -g * 0.7 - h], [g * 0.7, g * 0.7], [-g * 0.7 - w, -g * 0.7 - h], [-g * 0.7 - w, g * 0.7]];
-    const others = dots.filter((_, j) => j !== i);
-    let box = null as typeof placed[0] | null;
+    // the other points: the labelled ones and every drawn point (its own excluded by its place)
+    const others = [...dots.filter((_, j) => j !== i), ...obs.filter(o => Math.abs((o.x0 + o.x1) / 2 - d.x) > 0.5 || Math.abs((o.y0 + o.y1) / 2 - d.y) > 0.5)];
+    let pick = null as typeof placed[0] | null, fall = null as typeof placed[0] | null, fallN = Infinity;
     for (const [dx, dy] of cand) {
       const b = { x0: d.x + dx, y0: d.y + dy, x1: d.x + dx + w, y1: d.y + dy + h };
       if (b.x0 < bounds.x0 || b.x1 > bounds.x1 || b.y0 < bounds.y0 || b.y1 > bounds.y1) continue;
-      if (!hit(b, placed) && !hit(b, others)) { box = b; break }
+      if (hit(b, placed)) continue;
+      const n = others.filter(o => ov(b, o)).length;
+      if (!n) { pick = b; break }
+      if (n < fallN) { fallN = n; fall = b }
     }
-    if (!box && d.strong) box = { x0: d.x + g, y0: d.y - h / 2, x1: d.x + g + w, y1: d.y + h / 2 };
-    if (!box) return;
-    placed.push(box); out.push({ i, x: box.x0, y: box.y0 + 10 });
+    if (!pick && d.strong) pick = fall || { x0: d.x + g, y0: d.y - h / 2, x1: d.x + g + w, y1: d.y + h / 2 };
+    if (!pick) return;
+    placed.push(pick); out.push({ i, x: pick.x0, y: pick.y0 + 10 });
   });
   return out;
 }

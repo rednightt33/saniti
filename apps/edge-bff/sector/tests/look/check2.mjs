@@ -7,6 +7,7 @@
 
    Usage: npm run build:fixture && node tests/look/check2.mjs   (CHECK_BASE=<url of /sector-app/>, CHECK_ONLY=<regex>).
    Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR). */
+import { DRAWN } from './drawn.mjs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
@@ -109,13 +110,13 @@ for (const w of [1440, 1152, 390]) await step(`RP2-5 the Timeline card: no blank
 /* ---------- RP2-2: the stock quadrant's names and labels ---------- */
 for (const w of [1440, 1152, 390, 360]) await step(`RP2-2 the stock quadrant: stock names apart, never on a quadrant's name (${w})`, async () => {
   await open(w); await tab('rot');
-  const m = await page.evaluate(() => {
-    const box = document.querySelector('[data-card=rotC] .qdp'), r = e => e.getBoundingClientRect();
-    const lb = [...box.querySelectorAll('text.lb')].map(r), qn = [...box.querySelectorAll('text.qn')].map(r), bad = [];
+  const m = await page.evaluate(DR => {
+    const d = (0, eval)(DR)('[data-card=rotC] .qdp');
+    const lb = d.texts.filter(t => t.tag === 'lb').map(t => t.box), qn = d.texts.filter(t => t.tag === 'qn').map(t => t.box), bad = [];
     const hit = (a, b, m) => a.left < b.right + m && b.left < a.right + m && a.top < b.bottom && b.top < a.bottom;
     for (let i = 0; i < lb.length; i++) { for (let j = 0; j < i; j++) if (hit(lb[i], lb[j], 1)) bad.push('label on label'); for (const q of qn) if (hit(lb[i], q, 0)) bad.push('label on a quadrant name') }
     return { bad, n: lb.length, names: qn.length };
-  });
+  }, DRAWN);
   must(m.names === 4 && !m.bad.length, JSON.stringify(m));
 });
 
@@ -126,17 +127,17 @@ for (const w of [1440, 1152, 390, 360]) await step(`RP2-2 the stock quadrant of 
   const names = await page.$$eval('[data-card=rotA] g.pt[data-n]', g => [...new Set(g.map(x => x.dataset.n))]);
   for (const nm of names) {
     await page.locator(`[data-card=rotA] g.pt[data-n="${nm}"]`).first().dispatchEvent('click'); await settle(450);
-    bad.push(...await page.evaluate(n => {
-      const box = document.querySelector('[data-card=rotC] .qdp'), out = [];
-      for (const q of box.querySelectorAll('text.qn')) {
-        const r = q.getBoundingClientRect();
-        for (const c of box.querySelectorAll('g.dt circle.v')) {
-          const b = c.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-          if (Math.hypot(Math.max(r.left, Math.min(x, r.right)) - x, Math.max(r.top, Math.min(y, r.bottom)) - y) < b.width / 2) out.push(`${n}: ${q.textContent} on ${c.parentElement.dataset.t}`);
+    bad.push(...await page.evaluate(([n, DR]) => {
+      const d = (0, eval)(DR)('[data-card=rotC] .qdp'), out = [];
+      for (const q of d.texts.filter(t => t.tag === 'qn')) {
+        const r = q.box;
+        for (const c of d.dots.filter(x => x.tag === 'dt')) {
+          const x = c.cx, y = c.cy;
+          if (Math.hypot(Math.max(r.left, Math.min(x, r.right)) - x, Math.max(r.top, Math.min(y, r.bottom)) - y) < c.r) out.push(`${n}: ${q.t} on ${c.n}`);
         }
       }
       return out;
-    }, nm));
+    }, [nm, DRAWN]));
   }
   must(names.length > 0 && !bad.length, bad.slice(0, 6).join(' | ') || 'no sector on the map');
 });

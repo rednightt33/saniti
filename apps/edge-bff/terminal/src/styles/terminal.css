@@ -337,6 +337,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:1px solid 
 .flow-tip{pointer-events:none;padding:0;border:0;border-radius:0;background:none;font-size:11px;color:var(--text-2);white-space:nowrap;font-family:var(--mono)}
 .flow-tip b{font-weight:500;color:var(--text)}
 .flow-tip .up{color:var(--green)}.flow-tip .down{color:var(--red)}
+/* UD246 / UD249 (the user 2026-12-14): the candle's change at the end of the legend line, and with several charts shown
+   the chart's own Session lines switch after it (app/flow.ts put; app/chart.ts legendSessionSwitch). The line itself lets
+   the pointer through (a crosshair over it); the switch takes it */
+.flow-tip .lg-chg{font-weight:500}
+.flow-tip .lg-chg.flat{color:var(--text-2)}
+.flow-tip .lg-ses{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:-4px;pointer-events:auto;cursor:pointer;color:var(--text-2);text-shadow:none}
+.flow-tip .lg-ses .toggle{--w:26px;--h:15px;--pad:2px}
 
 @media(max-width:1400px){.side.left{display:block}.workspace{--left-w:268px}.workspace.left-collapsed{--left-w:44px}}
 @media(max-width:900px){.workspace,.workspace.left-collapsed{grid-template-columns:minmax(0,1fr)}.side.left{display:none}}
@@ -577,8 +584,6 @@ body{font-variant-numeric:tabular-nums}
 .mk-search{margin-left:auto;flex:0 1 210px;min-width:40px;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-3);font-size:12.5px;text-align:left}
 .mk-search span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* EXEC-TERMINAL-SESSION-TOGGLE: the Session lines pill (intraday only) sits right before Search markets, at the bar's right */
-.ses-pill{margin-left:auto;flex:none;white-space:nowrap}
-.ses-pill + .mk-search{margin-left:4px}                    /* with the bar's 4 px gap: 8 px between the two */
 .mk-search kbd{flex:none;font:500 11px var(--sans);color:var(--text-3);padding:2px 5px;border:1px solid var(--border);border-radius:5px;background:var(--hover)}
 .mk-search:hover{background:var(--hover);color:var(--text-2)}
 /* symbol search dialog — structure and behaviour follow the EDGE "Search markets" dialog */
@@ -1145,6 +1150,8 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .tf-note{position:absolute;top:6px;right:calc(var(--ax-r, 0px) + 12px);z-index:3;font-size:11px;color:#7b8798;
   pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 @media(max-width:900px){.tf-note{top:auto;bottom:40px;right:8px;font-size:10px}}
+/* ERRORS M675: an intraday note with the live badge is two lines, right-aligned, so it never runs left into the legend */
+.tf-note .ln{display:block;text-align:right}.tf-note .sep{font-size:0}
 
 /* EXEC-FI-TERMINAL (user go 2026-11-01): a government bond's page: no Flow Timeline, broker panel or events */
 .fi-mode .main-col{grid-template-rows:46px minmax(240px,1fr) 0px !important}
@@ -1641,10 +1648,6 @@ html.fit .chart-legend .ind-row{min-height:24px}
 .tvbar.tb-fit2 .symbol-pill{padding:0 8px}
 .tvbar.tb-fit2 .lay-btn{max-width:84px;padding:0 6px}
 .tvbar.tb-fit2 .seg-pill button{padding:0 7px}
-.ses-pill .pt-ico{display:none;flex:none;color:var(--text-2)}
-.tvbar.tb-fit3 .ses-pill{gap:6px;padding:0 5px 0 8px}
-.tvbar.tb-fit3 .ses-pill .pt-ico{display:block}
-.tvbar.tb-fit3 .ses-pill .pt-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tvbar.tb-fit4 .timeframes button{padding:0 5px}
 /* C1207-J03: the bar's controls keep their own width; only the search box gives way (to its icon). A button that could
    shrink lost the width its semibold label keeps (data-text) while the bar was full and took it back when its window

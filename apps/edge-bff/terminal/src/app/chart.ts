@@ -2,7 +2,7 @@
 import type { Ctx } from './context';
 import { $, hasLogos, logoHtml, store } from './context';
 import type { Point } from '../data/types';
-import { barDecimals, priceText } from '../data/priceFormat';
+import { priceText, recentDecimals } from '../data/priceFormat';
 import { parkHiddenSeries } from '../data/chartTime';
 import { dateFormat } from '../data/intlCache';
 import { attachSmoothNav, drawToolArmed } from './smoothNav';
@@ -21,7 +21,9 @@ export function initChart(ctx: Ctx) {
      a bond keeps its three */
   /* reviewer 2 (2026-11-06): the IDX index feed carries three decimals (IHSG 4,904.287) while the user's decision reads
      "IHSG 2 desimal (7,123.45)": a share or an index shows at most two, derived below that from its own prices */
-  const PD = ctx.priceDecimals = fi ? 3 : barDecimals(ohlc as any[], 2);
+  /* ERRORS M682 (UD236 "2A"): from the instrument's recent prices (data/priceFormat.ts recentDecimals), not its whole
+     history: adjusted prices of years ago no longer lift a share to two decimals */
+  const PD = ctx.priceDecimals = fi ? 3 : recentDecimals(ohlc as any[], 2);
   ctx.priceText = v => priceText(v, PD);
   ctx.axisLabel = v => ctx.displayMode === 'return' ? (v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1) + '%' : ctx.priceText(v);   // agent 5 F8: the minus as the legend's
   // a live candle on its way reads its real price on the axis (app/liveBar.ts liveReal, CHART_INTERACTIONS.md C17)
@@ -62,8 +64,11 @@ export function initChart(ctx: Ctx) {
     const lo = r.priceRange.minValue, hi = r.priceRange.maxValue, k = ((hi - lo) || Math.abs(hi) * .02 || 1) / (1 - ROOM.top - ROOM.bottom);
     return { ...r, priceRange:{ minValue:lo - k * ROOM.bottom, maxValue:hi + k * ROOM.top } };
   };
+  ctx.mainTitle = { candle:SYMBOL, line:SYMBOL };
+  ctx.pageLabels = ctx.M.mode === 'live' && !!ctx.M.live;   // ERRORS M681: the page draws the main labels (see below)
   const candle = ctx.candle = chart.addSeries(L.CandlestickSeries, {
-    title:SYMBOL,
+    title:ctx.pageLabels ? '' : SYMBOL,
+    lastValueVisible:!ctx.pageLabels,
     priceScaleId:'left',
     autoscaleInfoProvider:withRoom,
     priceLineVisible:false,
@@ -76,7 +81,8 @@ export function initChart(ctx: Ctx) {
     priceLineColor:'#089981'
   });
   const mainLine = ctx.mainLine = chart.addSeries(L.LineSeries, {
-    title:SYMBOL,
+    title:ctx.pageLabels ? '' : SYMBOL,
+    lastValueVisible:!ctx.pageLabels,
     priceScaleId:'left',
     autoscaleInfoProvider:withRoom,
     priceLineVisible:false,
@@ -91,6 +97,14 @@ export function initChart(ctx: Ctx) {
     priceLineVisible:false,
     lastValueVisible:false
   });
+  /* ERRORS M681: the library's last-value label shows the last VISIBLE bar (lightweight-charts SeriesPriceAxisView reads
+     lastValueData(false)), so with the live countdown at the newest candle the two parted when the chart was dragged
+     back, and could differ in colour. With the live candles on (M.live, app/liveBar.ts) the page draws the label and the
+     title tag itself at the newest candle (decided above, at the series' creation); otherwise the library's stay.
+     applyMainLabels: for a later change of who draws them. */
+  ctx.applyMainLabels = () => { const own = !!ctx.pageLabels;
+    candle.applyOptions({ lastValueVisible:!own, title:own ? '' : ctx.mainTitle!.candle });
+    mainLine.applyOptions({ lastValueVisible:!own, title:own ? '' : ctx.mainTitle!.line }) };
   candle.setData(ohlc);
   mainLine.setData(lineData);
   volumeSeries.setData(volume);
@@ -110,18 +124,20 @@ export function initChart(ctx: Ctx) {
     const mainReturn = asReturn(lineData);
     if (useReturn) {
       candle.applyOptions({ visible:false });
+      ctx.mainTitle!.line = SYMBOL + ' return';
       mainLine.applyOptions({
         visible:true,
-        title:SYMBOL + ' return',
+        title:ctx.pageLabels ? '' : ctx.mainTitle!.line,
         priceScaleId:'left',
         priceFormat:ctx.formatMode()
       });
       mainLine.setData(mainReturn);
     } else {
       mainLine.setData(lineData);
+      ctx.mainTitle!.line = SYMBOL;
       mainLine.applyOptions({
         visible:ctx.chartStyle === 'line',
-        title:SYMBOL,
+        title:ctx.pageLabels ? '' : ctx.mainTitle!.line,
         priceScaleId:'left',
         priceFormat:ctx.formatMode()
       });
@@ -304,22 +320,26 @@ export { sessionStarts };
    chart only; it shows or hides the lines at once (no reload). '0' in ml.session.lines hides them. */
 const SESSION_KEY = 'ml.session.lines';
 const sessionLinesOn = () => store.get(SESSION_KEY) !== '0';
-function sessionPill(onChange: (on: boolean) => void) {
-  const search = $('symSearch'); if (!search || $('sessionPill')) return;
-  const pill = document.createElement('label');
-  pill.className = 'pill-toggle ses-pill'; pill.id = 'sessionPill';
-  pill.title = 'Show or hide the line at the start of each trading day';
-  /* C1207-J02: on a full toolbar (app/toolbarFit.ts, tb-fit3) the words give way to a mark of a line between two days */
-  pill.innerHTML = '<svg class="pt-ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'
-    + '<path d="M8 1.5v13" stroke-dasharray="2 2"/><path d="M3.5 5v6M12.5 4v7"/></svg>'
-    + '<span class="pt-label">Session lines</span><span class="toggle t02"><input type="checkbox" id="tglSession" role="switch"'
-    + (sessionLinesOn() ? ' checked' : '') + ' aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
-  search.before(pill);
-  (pill.querySelector('input') as HTMLInputElement).addEventListener('change', e => {
-    const on = (e.target as HTMLInputElement).checked;
-    if (on) store.remove(SESSION_KEY); else store.set(SESSION_KEY, '0');
-    onChange(on);
-  });
+const SESSION_ICON = '<svg class="pt-ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'
+  + '<path d="M8 1.5v13" stroke-dasharray="2 2"/><path d="M3.5 5v6M12.5 4v7"/></svg>';
+/* UD249 2B, changed by UD251 (the user 2026-12-14: the toolbar's switch "sudah tidak perlu ada lagi di atas", the legend's
+   "dipindah ... di sebelah tanggal 2026 agar tidak geser kiri dan ke kanan akibat perubahan percentage"; "Opsi A — saklar
+   tidak ditampilkan di 4H"): the Session lines switch is in each chart's legend line only, right after the date, with one
+   chart or several; on 5M, 15M and 1H only (4H draws its lines only zoomed in, so a switch there seemed broken; D, W and M
+   have none) */
+export function legendSessionSwitch(ctx: Ctx): HTMLElement | null {
+  const sl = ctx.sessionLines; if (!sl || String(ctx.M.tf || '').toUpperCase() === '4H') return null;
+  let el = ctx.legendSwitch;
+  if (!el) {
+    el = document.createElement('label'); el.className = 'lg-ses'; el.title = 'Session lines: the line at the start of each trading day';
+    el.innerHTML = SESSION_ICON + '<span class="toggle t02"><input type="checkbox" id="tglSession" role="switch" aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
+    const box = el.querySelector('input') as HTMLInputElement;
+    box.addEventListener('change', () => sl.set(box.checked));
+    el.addEventListener('pointerdown', e => e.stopPropagation());
+    ctx.legendSwitch = el;
+  }
+  const box = el.querySelector('input') as HTMLInputElement; if (box.checked !== sl.on()) box.checked = sl.on();
+  return el;
 }
 function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], container: HTMLElement) {
   const starts = sessionStarts(keys);
@@ -351,7 +371,13 @@ function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], cont
     }
   }
   series.forEach(s => { const l = new SessionLines(); lines.push(l); s.attachPrimitive(l) });
-  sessionPill(on => { linesOn = on; lines.forEach(l => l.req?.()) });
+  /* the legend's switch (UD251) calls this */
+  const set = (on: boolean) => {
+    if (on) store.remove(SESSION_KEY); else store.set(SESSION_KEY, '0');
+    linesOn = on; lines.forEach(l => l.req?.());
+    const lg = ctx.legendSwitch?.querySelector('input') as HTMLInputElement | null | undefined; if (lg && lg.checked !== on) lg.checked = on;
+  };
+  ctx.sessionLines = { on:() => linesOn, set };
   if (!keys.length) return;
   const day = (k: string) => dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(k.slice(0, 10) + 'T00:00:00Z')).replace('Sept', 'Sep');
   const tf = String(ctx.M.tf || '').toUpperCase(), last = keys[keys.length - 1];

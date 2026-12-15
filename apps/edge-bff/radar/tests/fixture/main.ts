@@ -3,6 +3,7 @@
    Test hook of tests/look/check3.mjs (2026-11-28): ?slowFile=<ms> answers a filter's file (radar-f-*) late, as a first
    visit on the beta does, so what is drawn before it arrives can be seen. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import '../../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../src/styles/radar.css';
 import { start } from '../../src/app.ts';
 import type { RadarApi } from '../../src/types.ts';

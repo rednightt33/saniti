@@ -107,8 +107,10 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    `style` "label" draws Pine's `label.new` box with a pointer and `textColor` text, at `on`'s value or over / under the
    candle (`aboveBar`, `belowBar`, Pine's `yloc.abovebar`), `size` as Pine's size.tiny/small/normal/large: every Pine
    `label.new` is ported this way, ERRORS M558 V2-3); per row
-   `guideStyle` {color, width, style}, `fills` [{a, b, color, color2?, opacity}] (areas between two outputs, two colours
-   with `color2`) and `layers` [{k, label, on}] with a drawing in `calc/indicators.ts` `DRAWINGS` (registered by the lab
+   `guideStyle` {color, width, style}, `guideParams` [parameter keys] (the Pine's `hline(input)`: a guide at each
+   parameter's value, never an output; ERRORS M712), `fills` [{a, b, color, color2?, opacity}] (areas between two
+   outputs, two colours with `color2`; `level`, a parameter's key, in place of `b` for the area between an output and
+   that parameter's level) and `layers` [{k, label, on}] with a drawing in `calc/indicators.ts` `DRAWINGS` (registered by the lab
    module: labels on earlier candles, segments, a level ray, background ranges; never an output of F, so the Screener,
    the Backtest and the look-ahead gate never read a mark placed in hindsight). A recursive indicator whose first bars
    depend on where the data starts may carry a settle rule in `calc/settle.ts` `SETTLE` (registered by the lab module:
@@ -193,9 +195,13 @@ section, in this order (each is refused until the one before it is made), and th
    refused when an id is no registry id, or a row or a formula of an id it does not name is added, changed or gone
    (every formula of `main` is run by `main`'s module and by the branch's on a fixed series, at its defaults and with
    each setting moved);
-2. `npm run tripwire -- --record-core --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`
+2. `npm run tripwire -- --record-screener --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`,
+   whenever `apps/edge-bff/screener/src/core` differs from `main` (the regenerated `screener-registry.json` of the
+   release, or a Screener change not yet on `main`): `scripts/screener/backtest_screener_baseline.json` (ERRORS M716;
+   the Screener core is a source of the engine version, so a release no longer re-records step 1 for it);
+3. `npm run tripwire -- --record-core --exec <section> --decision "<words>" --date <YYYY-MM-DD> --note "<what>"`
    (the regenerated `backtest-registry.json` and `compare-lag.json`, a core change of the release);
-3. `npm run tripwire -- --record --exec <section> --decision "<words>" --note "<what>"`, whenever
+4. `npm run tripwire -- --record --exec <section> --decision "<words>" --note "<what>"`, whenever
    `apps/backtest-worker` differs from `main` on the branch, by this release or by an earlier change not yet on `main`
    (a case of the look-ahead gate): the worker record holds the engine version, which the release's formulas move
    (re-check 2026-11-25: "only when it changed" read as "only when this release changed it");

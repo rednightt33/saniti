@@ -51,8 +51,9 @@ const step = async (name, fn) => {
   if (SHOTS && page) await page.screenshot({ path: join(SHOTS, name.split(' ')[0] + '.png') }).catch(() => {});
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
-/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) */
-const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
+/* C15: a zoom, a reset and a throw glide; after the wait, also until no chart says it still glides (data-glide) and no axis
+   still fades its numbers (data-fade, EXEC-SMOOTH-SCATTER) */
+const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide],[data-fade]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(150) };   // a card drawn again at its new height after the last frame
 const text = s => page.locator(s).first().innerText().catch(() => '');
 const count = s => page.locator(s).count();
 const noSideways = async () => { const o = await page.evaluate(() => { const v = document.getElementById('view'); return { sw: v.scrollWidth, cw: v.clientWidth, bw: document.documentElement.scrollWidth, ww: innerWidth } }); must(o.sw <= o.cw + 1 && o.bw <= o.ww + 1, `sideways scroll ${JSON.stringify(o)}`) };
@@ -182,7 +183,7 @@ await step('S1 a window table sorts by its header (and Enter), with aria-sort an
   const v = await page.locator('.fw-r tbody tr[data-t] td:nth-child(3)').evaluateAll(t => t.map(x => +x.textContent.replace(/,/g, '')));
   must(v.every((x, i) => !i || v[i - 1] >= x), `close not sorted ${v.slice(0, 5)}`);
   await page.focus('.fw-r th[data-k="ss"]'); await page.keyboard.press('Enter'); await settle(200);
-  must(/Sorted by .* then/.test(await text('.fw-r .tnote')), 'no two-key note');
+  must(/Ranked by .* \+ /.test(await text('.fw-r .tnote')), 'no two-key note');
 });
 await step('S2 a window search filters, and no match names the query (D-18)', async () => {
   await open(); await page.click('#card-f1 .fwx'); await settle(800);
@@ -366,7 +367,9 @@ await step('ZA1 UD188: a scatter (f4) and a per-session chart (p1) widen their y
     must(host, `${sel}: no zoom host`);
     const H = '[data-za1]', pl = (await page.locator(H).getAttribute('data-plot')).split(',').map(Number), sv = await page.locator(H + ' > svg').boundingBox();
     const ax = sv.x + pl[0] - 14, ay = sv.y + (pl[2] + pl[3]) / 2;
-    const ys = () => page.evaluate(() => { const sv = document.querySelector('[data-za1] > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) });
+    // a scatter on a canvas (EXEC-SMOOTH-SCATTER) gives its y labels in host.__drawn; a date chart in its svg
+    const ys = () => page.evaluate(() => { const h = document.querySelector('[data-za1]'); if (h.__drawn) return JSON.stringify(h.__drawn.ticks.y.filter(k => k[2] > 0.98).map(k => [k[1], Math.round(k[3])]).sort((a, b) => a[1] - b[1]));
+      const sv = h.querySelector(':scope > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) });
     const rs = () => page.evaluate(() => { const b = document.querySelector('[data-za1] > .zrs'); return !!b && !b.hidden });
     const d = await ys(), r0 = await rs();
     await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay + 70, { steps: 8 }); await page.mouse.up(); await settle(300);
@@ -463,11 +466,15 @@ await step('C6 the b4 and b5 windows draw without overview-stocks (F06)', async 
 for (const [w, theme] of [[1280, 'dark'], [390, 'light']]) {
   await step(`C7 Flow at ${w} ${theme}: axis labels apart (D08), treemap labels inside their tiles (D07), muted dots dim in dark (D06)`, async () => {
     await open(w, theme);
-    const o = await page.evaluate(() => { const t = [...document.querySelectorAll('#card-f4 svg text[data-ax=x]')].map(x => x.getBoundingClientRect()); let k = 0; for (let i = 1; i < t.length; i++) if (t[i].left < t[i - 1].right) k++; return k });
+    // EXEC-SMOOTH-SCATTER: the scatter is a canvas; its x labels are read from what it drew (host.__drawn), measured by the
+    // canvas' own font
+    const o = await page.evaluate(() => { const h = document.querySelector('#sc-f4'), d = h.__drawn, c = document.createElement('canvas').getContext('2d'); c.font = `10.5px ${getComputedStyle(h).fontFamily}`;
+      const t = d.texts.filter(x => d.ticks.x.some(k => k[1] === x.t && k[2] > 0.98)).map(x => { const w = c.measureText(x.t).width; return { left: x.x - w / 2, right: x.x + w / 2 } }).sort((a, b) => a.left - b.left);
+      let k = 0; for (let i = 1; i < t.length; i++) if (t[i].left < t[i - 1].right) k++; return k });
     must(o === 0, `${o} x labels of f4 overlap`);
     const c = await page.evaluate(() => { let k = 0; document.querySelectorAll('svg.tm g.tl').forEach(g => { const r = g.querySelector('rect').getBoundingClientRect(); g.querySelectorAll('text').forEach(t => { const b = t.getBoundingClientRect(); if (b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5) k++ }) }); return k });
     must(c === 0, `${c} treemap labels pass their tile`);
-    const lum = await page.evaluate(() => { const m = getComputedStyle(document.querySelector('#card-f4 circle.dt.mute')).fill.match(/[\d.]+/g).map(Number); const v = m.slice(-3).map(x => (x > 1 ? x / 255 : x)); return (v[0] + v[1] + v[2]) / 3 });
+    const lum = await page.evaluate(() => { const f = document.querySelector('#sc-f4').__drawn.dots.find(d => d.fill === 'var(--lb-dim)').fill, i = document.createElement('i'); i.style.color = f; document.body.appendChild(i); const m = getComputedStyle(i).color.match(/[\d.]+/g).map(Number); i.remove(); const v = m.slice(-3).map(x => (x > 1 ? x / 255 : x)); return (v[0] + v[1] + v[2]) / 3 });
     must(theme === 'dark' ? lum < 0.3 : lum > 0.7, `muted dot lightness ${lum.toFixed(2)} in ${theme}`);
   });
 }
@@ -493,24 +500,25 @@ await step('U1 the treemap: a selected tile has no border, only a shadow, drawn 
 });
 await step('U2 the scatters (UI-ENHANCE-BATCH 2, 7): f4 marks its selected dot as opsi 2 on the card (filled, guides from the axes stopping at the dot, chips held); p5 and b3 mark none on the card, opsi 2 in their window', async () => {
   await open();
-  const dot = s => page.evaluate(s => { const c = [...document.querySelectorAll(s + ' circle.dt:not(.mute)')][2] ?? document.querySelector(s + ' circle.dt'); c.closest('.card')?.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, t: c.dataset.t } }, s);
-  const opt2 = s => page.evaluate(s => { const g = document.querySelector(s + ' .selg'), c = g?.querySelector('circle.self'); if (!c) return null;
-    const cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), ls = [...g.querySelectorAll('line.hvl')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
-    const chips = [...document.querySelectorAll(s + ' > svg g.axh text.axc')].map(t => t.textContent);
+  // EXEC-SMOOTH-SCATTER: the dots are on a canvas: their places are read from what it drew (host.__drawn, canvas px)
+  const dot = s => page.evaluate(s => { const h = document.querySelector(s), ds = h.__drawn.dots.filter(d => d.fill !== 'var(--lb-dim)' && d.fill !== 'var(--text)'), c = ds[2] ?? h.__drawn.dots[0]; h.closest('.card')?.scrollIntoView({ block: 'center' }); const b = h.querySelector('canvas.ssc').getBoundingClientRect(); return { x: b.x + c.x, y: b.y + c.y, t: c.n } }, s);
+  const opt2 = s => page.evaluate(s => { const h = document.querySelector(s), c = h.__drawn.dots.find(d => d.fill === 'var(--text)'); if (!c) return null;
+    const cx = c.x, cy = c.y, ls = [...h.querySelectorAll(':scope > svg g.axh line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
+    const chips = [...h.querySelectorAll(':scope > svg g.axh text.axc')].map(t => t.textContent);
     const stops = ls.length === 2 && ls.every(l => Math.abs(l[0] - l[2]) < 0.6 ? Math.abs(Math.min(l[1], l[3]) - cy) < 0.6 : Math.abs(Math.max(l[0], l[2]) - cx) < 0.6);
-    return { ring: !!g.querySelector('.selm:not(.pkm)'), fill: getComputedStyle(c).fill, stops, chips: chips.length } }, s);
+    return { ring: h.__drawn.dots.some(d => d.fill === 'none'), stops, chips: chips.length } }, s);
   let d = await dot('#sc-f4'); await page.mouse.click(d.x, d.y); await page.mouse.move(5, 5); await settle(200);
   let m = await opt2('#sc-f4');
   must(m && !m.ring && m.stops && m.chips >= 2, 'f4 card: not opsi 2 (filled dot, guides stopping at it, two chips): ' + JSON.stringify(m));
   for (const [tb, id] of [['who', 'p5'], ['blk', 'b3']]) {
     await tab(tb); d = await dot(`#sc-${id}`); await page.mouse.click(d.x, d.y); await settle(150);
     must(await page.evaluate(() => document.querySelector('#openT').disabled === false), `${id}: the click did not select`);
-    must(await page.evaluate(id => document.querySelector(`#sc-${id} .selg`).innerHTML, id) === '', `${id}: a selected mark is drawn on the card`);
+    must(await page.evaluate(id => !document.querySelector(`#sc-${id}`).__drawn.dots.some(d => d.fill === 'var(--text)'), id), `${id}: a selected mark is drawn on the card`);
     await page.click(`#card-${id} .fwx`); await settle(500);
     if (await count('.xw') === 1) {
       await page.mouse.move(5, 5); await settle(150);
       m = await opt2(`#wsc-${id}`);
-      const dbg = await page.evaluate(id => ({ sel: document.querySelector('#openT')?.title, selg: document.querySelector(`#wsc-${id} .selg`)?.innerHTML.slice(0, 120), dots: document.querySelectorAll(`#wsc-${id} circle.dt`).length, picked: document.querySelector('.xw .fw-tab tr.on')?.dataset.t }), id);
+      const dbg = await page.evaluate(id => ({ sel: document.querySelector('#openT')?.title, dots: document.querySelector(`#wsc-${id}`)?.__drawn?.dots.length, picked: document.querySelector('.xw .fw-tab tr.on')?.dataset.t }), id);
       must(m && m.stops && m.chips >= 2, `${id} window: not opsi 2: ` + JSON.stringify({ m, dbg, d }));
       // UI-ENHANCE-BATCH 4: a zoom of the window's scatter lists only the stocks in its view, Reset zoom lists them all
       const before = await count('.xw .fw-tab tbody tr');
@@ -585,7 +593,7 @@ await step('U4 sort, sectors, windows and fields: the shared mark and note, a se
   await page.click('#card-spnet th[data-k="n5"]'); await settle(150);
   must(/^\s*Clear sort\s*$/.test(await text('#card-spnet .tnote')) && /▼$/.test((await text('#card-spnet th[data-k="n5"]')).trim()), 'one key: no Clear sort or no ▼');
   await page.click('#card-spnet th[data-k="nv5"]'); await settle(150);
-  must(/Sorted by .*↓, then .*↓ · Clear sort/.test(await text('#card-spnet .tnote')) && /▼2$/.test((await text('#card-spnet th[data-k="nv5"]')).trim()), 'two keys: no note or no rank');
+  must(/Ranked by .*↓ \+ .*↓ · Clear sort/.test(await text('#card-spnet .tnote')) && /▼2$/.test((await text('#card-spnet th[data-k="nv5"]')).trim()), 'two keys: no note or no rank');
   await page.click('#card-spnet .tnote [data-clr]'); await settle(150);
   const sec = await page.locator('#card-p2 g.sr[data-sec]').nth(1).getAttribute('data-sec');
   await page.click(`#card-p2 g.sr[data-sec="${sec}"] text.sl`); await settle(200);
@@ -620,7 +628,9 @@ const tabOf = id => Object.keys(IDS).find(t => IDS[t].includes(id));
 const LONG = ['f4', 'p5', 'p6', 'spnet', 'spcons', 'b3', 'b4', 'b5', 'b6'];
 /** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above) */
 const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.offsetHeight) : null, tag: `${e?.tagName}.${e?.className}` } });
-await step('K1 Tab walks the rows of every long window table and never leaves the window; a far scroll keeps the focus inside (C1207-D04, E03, F05)', async () => {
+/* UD245 A (the user 2026-12-14: "4A", one Tab stop per table on every EDGE page; UI_TABLES_LAYOUT T11): the arrow keys walk a
+   table's rows, a Tab leaves the table and the focus stays inside the window (it walked the rows by Tab before) */
+await step('K1 the arrow keys walk the rows of every long window table and never leave the window; Tab leaves the table, not the window; a far scroll keeps the focus inside (C1207-D04, E03, F05; UD245 A)', async () => {
   for (const w of [1440, 390]) {
     await open(w); let cur = 'flow';
     for (const id of LONG) {
@@ -629,14 +639,17 @@ await step('K1 Tab walks the rows of every long window table and never leaves th
       await page.focus('.fw .fw-r tbody tr[data-t]');
       const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
       let last = 0;
-      for (let k = 1; k <= Math.min(60, total); k++) {                          // past the last row the window's Tab cycle wraps
-        await page.keyboard.press('Tab');
+      for (let k = 1; k <= Math.min(60, total - 1); k++) {
+        await page.keyboard.press('ArrowDown'); await settle(40);
         const a = await inWin();
-        must(a.inside, `${w} ${id}: Tab ${k} left the window for ${a.tag}`);
-        if (last === total - 1) break;
-        must(a.i !== null && +a.i === last + 1, `${w} ${id}: Tab ${k} went to ${a.tag} (row ${a.i}) after row ${last}`);
+        must(a.inside, `${w} ${id}: ↓ ${k} left the window for ${a.tag}`);
+        must(a.i !== null && +a.i === last + 1, `${w} ${id}: ↓ ${k} went to ${a.tag} (row ${a.i}) after row ${last}`);
         last = +a.i;
       }
+      await page.keyboard.press('Tab'); await settle(40);
+      const out = await inWin();
+      must(out.inside && out.i === null, `${w} ${id}: Tab from a row went to ${out.tag} (row ${out.i}), not out of the table inside the window`);
+      await page.keyboard.press('Shift+Tab'); await settle(40);
       await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'); tw.scrollTop = tw.scrollHeight });
       await settle(150);
       must((await inWin()).inside, `${w} ${id}: a far scroll dropped the focus out of the window`);

@@ -22,3 +22,10 @@ preset answers before and after the deploy (F6) cover it.
 golden test and IHSG, daily bars to 2026-12-09, broker rows of BBRI, BBCA, GOTO and COCO from 2026-06-22 to 2026-12-08.
 26 presets: 14 run (the technical and the Flow ones), 12 refused on both sides as above; 47 rows (3 matches, 44 near) and 840 cells.
 **The two outputs are identical byte for byte** (481,517 bytes each).
+
+## 2026-12-14
+
+EXEC-MULTI-TIMEFRAME F5: `ddce4204` against `main` `f31f9da9`, the data of the Backtest's run of that day (daily bars to
+2026-12-14, broker window 2026-06-25 to 2026-12-11). 26 presets: 14 run in both modes, 12 refused on both sides
+(METRIC_UNAVAILABLE 11, INVALID_CONDITION 1); 126 rows and 1,680 cells. **The two outputs are identical byte for byte**
+(514,480 bytes each).

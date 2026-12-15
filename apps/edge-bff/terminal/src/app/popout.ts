@@ -14,7 +14,8 @@ import { getWin, isWinOpen, openWin, type Win } from '../ui/floatwin';
 import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, inventory, invStats, sessionSpan, sidesTable, SPLIT_LEGEND, splitFill, toCsv, type SumKey, type SumRow, type SumSide } from '../data/brokerAgg';
 import { fdTrail, niceTicks } from './broker';
 import { fdCls, fdCross, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
-import { axHover, scatterZoom, type AxLayer } from '../../../shared/chart-zoom';
+import { axHover, scatterZoom, EASE_MS, type AxLayer } from '../../../shared/chart-zoom';
+import { smoothDraw } from '../../../shared/smooth-scatter';
 import { capList, equalGaps, fillList, scrollToRow } from '../../../shared/table-fit';
 import { dateFormat, numberFormat } from '../data/intlCache';
 
@@ -367,9 +368,11 @@ export function initPopout(ctx: Ctx) {
     };
     // only the drawing goes: the host keeps the module's Reset zoom (a wipe of the whole box took it away for good, UD188)
     const paint = () => { box.querySelector(':scope > svg')?.remove(); box.querySelector(':scope > .fdm-ytl')?.remove(); geo = trailPlot(T, lim, hov >= 0 ? hov : FW.sel, { S, z:FW.z!, id:'fdw-z' }); box.insertAdjacentHTML('afterbegin', geo.html);
-      ax = axHover(box.querySelector(':scope > svg') as SVGSVGElement, [geo.P.L, geo.P.R]); mark() };
+      // EXEC-SMOOTH-SCATTER (opsi B): the picture on a canvas under the svg (the grid moves, the numbers fade, the points grow)
+      const sv = box.querySelector(':scope > svg') as SVGSVGElement; smoothDraw(box, sv, geo.W!, geo.H!, geo.P, FW.z!, home, geo.ink!);
+      ax = axHover(sv, [geo.P.L, geo.P.R]); mark() };
     paint();
-    scatterZoom(box, { z:FW.z!, F:Fw, home, svg:() => box.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'Reset zoom', resetAbove:true,
+    scatterZoom(box, { z:FW.z!, F:Fw, home, svg:() => box.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'Reset zoom', resetAbove:true, ease:EASE_MS,
       hover:(mx, my) => fdCross(geo!, ax!, pts, mx, my), leave:() => { ax?.hide(); mark() } });
     const rows = [...w.body.querySelectorAll('.pw-fdt tbody tr[data-i]')] as HTMLElement[];
     const pickRow = (i: number, scroll: boolean) => { FW.sel = FW.sel === i ? -1 : i; rows.forEach(r => r.classList.toggle('sel', +r.dataset.i! === FW.sel)); paint();

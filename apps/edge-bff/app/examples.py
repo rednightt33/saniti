@@ -160,7 +160,9 @@ SECTOR_META_SHAPE = {'schema': KEEP, 'market': KEEP, 'benchmarks': KEEP, 'weight
                      'dates': KEEP, 'prices_through': KEEP, 'breadth_through': KEEP}
 SECTOR_BREADTH_KEYS = ('members', 'n50', 'a50', 'n200', 'a200', 'adv', 'unch', 'dec')
 SECTOR_INDUSTRY_KEYS = ('level', 'members')
-SECTOR_STOCK_KEYS = ('i', 'close', 'volume', 'r1d', 'r5d', 'r1m', 'r3m', 'weight', 'above_ema50', 'above_ema200',
+# EXEC-MCAP M5-3 (CONTRACT 3.3 amended 2026-12-14): value_20d, each stock's 20-day average traded value, the Market map's
+# "Value traded" size beside the weight
+SECTOR_STOCK_KEYS = ('i', 'close', 'volume', 'r1d', 'r5d', 'r1m', 'r3m', 'weight', 'value_20d', 'above_ema50', 'above_ema200',
                      'd_ema50', 'd_ema200', 'days50', 'days200', 'since50', 'since200')
 SECTOR_DAY_SHAPE = {'schema': KEEP, 'date': KEEP, 'prior_date': KEEP, 'stocks': {k: KEEP for k in SECTOR_STOCK_KEYS}}
 

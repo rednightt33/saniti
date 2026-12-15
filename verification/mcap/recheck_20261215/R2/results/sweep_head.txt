@@ -1,0 +1,5 @@
+bad 3
+9995000  10.00M  decimals 2 want 1
+9995000000  10.00B  decimals 2 want 1
+9995000000000  10.00T  decimals 2 want 1
+{ 'decimals 2 want 1': 3 }

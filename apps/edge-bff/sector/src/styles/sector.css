@@ -69,6 +69,12 @@ svg{display:block;flex:none}
 .tc .tb>*{flex:1 1 auto}
 .lgd{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-4) var(--s-7);padding:var(--s-5) var(--s-8);border-top:1px solid var(--border);font-size:var(--fs-12);color:var(--text-3);margin-top:auto}
 .lgd .sp{flex:1}
+/* SECTOR-QA-20261214 (F-01, F-02): the part of a foot that follows the chart's view holds its longest form, hidden (ui.ts footView) */
+.lgd .vw{display:inline-grid;flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums}.lgd .vw>*{grid-area:1/1;min-width:0}.lgd .vw>.ph{visibility:hidden}.lgd .vw.r{justify-items:end;text-align:right}
+/* C-07: the slot of "Open TICK in Terminal" in a title row (ui.ts termTool) */
+/* H-06: a figure from fewer returns than its window */.xv-t td.cov sup{font-size:9px;color:var(--text-3);margin-left:1px;vertical-align:4px}
+/* UD242 A: the market's row of the Advancers window, as on its card */.xv-ar.all .nm{font-weight:var(--fw-semibold)}
+.tslot{display:inline-grid;flex:none}.tslot>*{grid-area:1/1}.tslot>.ph{visibility:hidden;pointer-events:none}
 .lgd .sw i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
 .lgd .warnx{color:var(--amber)}
 .mss{color:var(--text-2)}
@@ -82,6 +88,8 @@ svg{display:block;flex:none}
 .sgrp{display:inline-flex;align-items:center;gap:var(--s-4);flex:none}.sgrp>.plab{flex:none;color:var(--text-3);font-size:var(--fs-12)}
 .sx-sel{height:var(--h-sm);border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:0 var(--s-4);font:inherit;font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text);max-width:100%}
 .seg button[disabled]{opacity:.45;cursor:not-allowed}
+/* MC22 a: the reason of a disabled choice, read without a hover (seg() in xv.ts) */
+.seg-why{font-size:var(--fs-2xs);line-height:1.3;color:var(--text-3);max-width:260px;white-space:normal}
 .ax{font-size:var(--fs-2xs);fill:var(--text-3);font-variant-numeric:tabular-nums}
 .ax.t{font-weight:var(--fw-bold);fill:var(--text);font-size:11.5px}
 .dl{font-size:11px;font-weight:var(--fw-semibold)}
@@ -493,7 +501,9 @@ g.dt{cursor:pointer}
 .fw-f{flex:none;padding:8px 24px 10px;font-size:var(--fs-12);color:var(--text-3);border-top:1px solid var(--border);line-height:1.45}
 .fw-f b{color:var(--text-2);font-weight:var(--fw-semibold)}
 .swin [data-card] .tbl-wrap{flex:1 1 auto}
-@media (max-width:640px){.swin .xw-ti{flex-wrap:wrap;white-space:normal}.swin .xw-s{white-space:normal}
+/* SECTOR-QA-20261214 (I-03): a Sector window's subtitle wraps to at most two lines at any width (on a phone it showed "T…") */
+.xvw .xw-ti{flex-wrap:wrap;row-gap:0}.xvw .xw-s{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+@media (max-width:640px){:is(.swin,.xvw) .xw-ti{flex-wrap:wrap;white-space:normal}:is(.swin,.xvw) .xw-s{white-space:normal}
   .fw-c,.swin.stk .fw-c{flex:none;overflow:visible}.fw-r{padding:12px 16px 0}.fw-f{padding:8px 16px}}
 /* ---------- visual round 2 windows (user 2026-11-27, EXEC.md EXEC-SECTOR-ANALYSIS V1-V10; windows.ts) ---------- */
 /* a card that is only controls over its detail (Stretched pairs: the window shows only "Spread across horizons") */
@@ -624,6 +634,11 @@ g.dt{cursor:pointer}
 .xv-r.tonly,.xv-r.tfull{grid-template-rows:minmax(0,1fr)}.xv-r.tonly>.xv-ch,.xv-r.tonly>.xv-g,.xv-r.tfull>.xv-ch,.xv-r.tfull>.xv-g{display:none}
 .xv-h{display:flex;align-items:baseline;gap:8px;padding:12px 16px 6px;font-size:var(--fs-md);min-height:30px;flex:none}.xv-h b{font-weight:var(--fw-semibold);white-space:nowrap;flex:none}.xv-h span{color:var(--text-3);font-size:var(--fs-12)}
 .xv-tbh{align-items:center}.xv-h .sp{flex:1}
+/* SECTOR-QA-20261214 (A-01, D-03, G-02, E-06, I-01): the right table's heading on at most two lines: the title, the search and
+   Enlarge table on the first (wrapping only on a narrow side), the note under them across the panel (it was squeezed beside
+   them, one word a line, and pushed the search and the button out of the panel) */
+.xv-tbh{flex-wrap:wrap;row-gap:2px}.xv-tbh .xv-tbt{white-space:normal;flex:0 1 auto;min-width:0}
+.xv-tbh .xv-tbs{order:9;flex:1 0 100%;line-height:1.35}.xv-tbh .xv-tbs:empty{display:none}
 .xv-note{padding:0 16px 4px;font-size:var(--fs-12);color:var(--text-2)}.xv-note[hidden]{display:none}
 .xv-note .rsr{color:var(--blue);text-decoration:none;font-weight:var(--fw-medium)}.xv-note .rsr:hover{text-decoration:underline}
 .xv-lb,.xv-tw{flex:1;min-height:0;overflow:auto;position:relative}
@@ -642,6 +657,7 @@ g.dt{cursor:pointer}
    at most two lines, no column resizing (the user 2026-12-13) */
 .xv-t{table-layout:fixed;width:max-content}
 .xv-t th{white-space:nowrap;line-height:1.25;vertical-align:middle;height:40px}.xv-t th.hot{color:var(--text);box-shadow:inset 0 -2px 0 var(--text)}
+/* K9: rows grown to whole rows (xv.ts fitRows; T2) */.xv-t tbody tr:not(.xv-vsp){height:var(--rh)}
 .xv-t td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xv-t th:first-child,.xv-t td:first-child{padding-left:16px}.xv-t th:last-child,.xv-t td:last-child{padding-right:16px}
 .xv-t td.tkc{line-height:1.2}.xv-t td.tkc small{display:block;color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .xv-t .hid{width:0;padding:0!important;border:0}
@@ -667,7 +683,7 @@ g.dt{cursor:pointer}
 .xv-cv .tsel{filter:drop-shadow(0 3px 5px rgba(0,0,0,.32))}:root.dark .xv-cv .tsel,[data-theme="dark"] .xv-cv .tsel{filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
 /* C16 (the user "8 aja"): the legend's hover spotlights its series; the item only darkens its text, no pill, no shadow */
 .xv-lg .lgc{font:inherit;font-size:var(--fs-12);color:var(--text-2);background:none;border:0;box-shadow:none;padding:2px 0;height:auto;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:opacity .12s,color .12s}
-.xv-lg .lgc:hover{color:var(--text);background:none;box-shadow:none}.xv-lg .lgc.dim{opacity:.4}.xv-lg .lgc[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.xv-lg .lgc:hover{color:var(--text);background:none;box-shadow:none}.xv-lg .lgc.dim{opacity:.4}/* B-09: a hidden series keeps its place, grey with a hollow swatch (shared/legend.css, decision 10); a colour key is no button */.xv-lg .lgc[aria-pressed=false]{color:var(--text-3)}.xv-lg .lgc[aria-pressed=false] i:not(.d){background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--text-3)}.xv-lg .lgc[aria-pressed=false] i.d{opacity:.5}.xv-lg .lgc[data-nt]{cursor:default}.xv-lg .lgc[data-nt]:hover{color:var(--text-2)}
 .xv-lg .lgc i{width:10px;height:10px;border-radius:2px;display:inline-block}.xv-lg .lgc i.d{border-top:2px dashed var(--text-3);height:0;width:12px;border-radius:0;background:none}.xv-lg .lgc .rm{color:var(--text-3)}
 /* the card visuals a window shows at the card's own size (the user 2026-12-13: "standardized ... ukurannya") */
 .xv-lb .xv-slope svg{display:block;margin:4px auto 0}.xv-lgd{display:flex;gap:14px;padding:6px 16px 10px;font-size:var(--fs-12);color:var(--text-2)}.xv-lgd i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
@@ -676,7 +692,7 @@ g.dt{cursor:pointer}
 .xv-ar{display:grid;grid-template-columns:128px 1fr 44px;align-items:center;gap:10px;height:30px;padding:0 6px;border-radius:6px;cursor:pointer;outline:none;font-size:var(--fs-12)}
 .xv-ar:hover{background:var(--hover)}.xv-ar.on{background:var(--pick);box-shadow:inset 3px 0 0 var(--text)}.xv-ar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xv-ar b{text-align:right;font-weight:var(--fw-semibold)}
 .xv-stk3{position:relative;display:flex;height:16px;border-radius:3px;background:var(--surface-2)}.xv-stk3 i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10.5px;color:#fff;overflow:hidden}
-.xv-stk3 i.u{background:var(--up);border-radius:3px 0 0 3px}.xv-stk3 i.f{background:var(--gray-300,#d4d4d4);color:var(--text-2)}.xv-stk3 i.d{background:var(--down);border-radius:0 3px 3px 0}
+.xv-stk3 i.u{background:var(--up);border-radius:3px 0 0 3px}.xv-stk3 i.f{background:var(--gray-300,#d4d4d4);color:#404040}   /* SECTOR-QA E-05: the segment is light in both themes: dark text (dark theme 1.51:1 before) */.xv-stk3 i.d{background:var(--down);border-radius:0 3px 3px 0}
 .xv-pmx{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:11.5px;margin:4px 16px 0}
 .xv-pmx th{height:30px;padding:0 4px;font-weight:var(--fw-medium);color:var(--text-3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xv-pmx th.l{text-align:left;padding-left:0}.xv-pmx th.ha,.xv-pmx th.hb{color:var(--text);font-weight:var(--fw-bold)}
@@ -697,6 +713,8 @@ g.dt{cursor:pointer}
 .xv-wb.narrow{display:flex;flex-direction:column;overflow:auto}
 .xv-wb.narrow>.xv-g,.xv-wb.narrow .xv-r>.xv-g{display:none}
 .xv-wb.narrow>.xv-r{order:-1;display:flex;flex-direction:column;flex:none}
+/* UD243 A (the user 2026-12-14: "2A"; SECTOR-QA-20261214 E-10, B-12): a window that is tables only stacks its chooser first, then
+   the stocks it chooses (a window with a chart keeps the chart first) */.xv-wb.narrow>.xv-r.tonly{order:1}
 .xv-wb.narrow .xv-ch{height:300px;flex:none}.xv-wb.narrow .xv-r.tonly>.xv-ch{display:none}
 .xv-wb.narrow .xv-tb,.xv-wb.narrow .xv-l{flex:none}.xv-wb.narrow .xv-lb,.xv-wb.narrow .xv-tw{flex:none;max-height:330px}
 .xv-wb.narrow .xv-lb .xv-slope{max-width:100%;overflow-x:auto}

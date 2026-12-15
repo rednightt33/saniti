@@ -26,6 +26,26 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## WORKSPACE-TABS — dipindah ke `EXEC.md` EXEC-WORKSPACE-TABS (go user 2026-12-10: "ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch")
 
+## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
+
+## SCREENER-SMOKE-CI — the Screener's main smoke up to date and in CI (ERRORS M728; found 2026-12-15)
+
+- What: `apps/edge-bff/screener/tests/smoke/smoke.mjs` fails 11 functional steps on the branch and on `51ae001c`
+  alike; no workflow runs it, so its expectations drifted from the page.
+- To do: read each failed step against the page (a page defect is fixed, an outdated expectation updated with the
+  decision it follows), then run the smoke in a workflow (as `backtest-page-smoke.yml` runs `c_p1s_plan_refused_cache.mjs`).
+- Owner: the agent of the next Screener page change; trigger: that change, or the user's go. Asked with the EXEC-MCAP
+  check round report (MC23's neighbour: suites no workflow runs).
+
+## SECTOR-WINDOWS-390 — Sector windows: whole rows at 390 px (ERRORS M727; found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/E-02`)
+
+- What: at 390x844 the pair list of the Pair matrix window (`pmM`, `.xv-lb`) cuts its last visible row by 4 px
+  (UI_TABLES_LAYOUT rule T2); 1440 and 900 pass. The look check measures T2 at 1440 only.
+- To do: `apps/edge-bff/sector/src/xv.ts` `fitRows` for the stacked list, and a 390 step for every window of
+  `tests/look/windows.mjs` XW-2/3 (the general class: a layout rule checked at one size).
+- Owner: the agent of the next Sector page change. Trigger: the next change of `apps/edge-bff/sector`, or the user's go
+  (not part of EXEC-MCAP: the cut is the same on the traded-value basis).
+
 ## STOCKBIT-DAILY-SPEED — dipindah ke `EXEC.md` EXEC-STOCKBIT-DAILY-SPEED (rencana 2026-12-15, user: "Buat rencana eksekusi"; belum "go")
 
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")

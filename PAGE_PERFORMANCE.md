@@ -55,6 +55,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 3. **Two kinds of drawing.** New data (a filter, a period, a file) may redraw what shows it. A view change (selection,
    sort, fold, open, Top N, zoom, hover) updates only the nodes that show it; it never rebuilds the page, the table or a
    chart it did not change (M597). Charts are drawn once per data; a folded panel draws when it opens.
+   A glide or a drag of a chart is such a view change on every frame: only the picture moves; an overlay, a hover layer,
+   a list or a count that follows the view is kept while it moves and drawn once when it rests (`shared/chart-zoom.ts`
+   `viewMoving`, `atRest`), a text width is measured once, and an attribute or a style is written only when its value
+   changes (M704).
 4. **Long lists draw what is visible.** A table or list over about 160 rows draws the rows in view plus a margin, keeps
    the column widths and the scroll height, and keeps the keyboard and the jump search working past the drawn rows
    (M599).
@@ -167,12 +171,23 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 - **The design system's new-page guide** (`.claude/skills/edge-design-system/reference/new-page.md`) does not point here
   yet; that change rebuilds its claude.ai copy (its README) and is done with the next design-system change.
 
-- **Sector Analysis expand windows (EXEC-SECTOR-WINDOWS, 2026-12-13).** Built to rules 3 and 4: a hover, a legend or a
-  splitter repaints the chart only; a pick replaces only the rows that changed (the table and its other rows stay the same
-  elements); over 160 rows only the rows in view are drawn. Guards: `apps/edge-bff/sector/tests/look/windows.mjs` XW-5 (node
-  identity; a pick paints within 100 ms) and XW-8 (windowing). Measured on the fixture only (117 stocks); the measurement at
-  the real size (rule 5) runs on the beta with `CHECK_BASE` after the beta deploy (owner: the agent of that deploy; trigger:
-  the deploy reaching SUCCESS), then entered in section 1.
+- **Sector Analysis expand windows (EXEC-SECTOR-WINDOWS, 2026-12-13): measured, closed.** Built to rules 3 and 4: a hover, a
+  legend or a splitter repaints the chart only; a pick replaces only the rows that changed (the table and its other rows stay
+  the same elements); over 160 rows only the rows in view are drawn. Guards in `apps/edge-bff/sector/tests/look/windows.mjs`:
+  XW-5 (node identity), XW-8 (windowing) and XW-14, the timings at the production's size (rule 5: made-up files of 954
+  stocks, the largest sector 107, `?perIndustry=35`; the production 862): click to the next frame, a pick or a hover 5-34 ms
+  (budget 100), a period, a horizon or a compared sector 7-65 ms (budget 250; Momentum with five sectors compared, Relative
+  return, Rotation map, Breadth vs price). The beta runs this code since 2026-12-13 (`4b3f1fa7`).
+- **Sector Analysis cards (SECTOR-QA-20261214, 2026-12-14; ERRORS M696): a defect found and fixed on the branch.** The
+  cards wrote their markup whole on every drawing, and a Breadth chip redraws the tab's cards, among them "Distance to EMA"
+  with all 957 stock rows (8,632 nodes): Breadth vs price chips 85-327 ms (budget 250), the Breadth table's view toggle
+  87-146 ms (budget 100). Now a drawing keeps the nodes on screen (`sector/src/morph.ts`, rule 3) and that card makes only the
+  rows in view (rule 4); re-measured at the production's size: 14-28 ms, no long task. The other cards of the five tabs hold
+  8-13 rows. Guard: `windows.mjs` XW-14 times the Breadth cards' chips and toggle and counts the rows brD draws.
+
+- **EXEC-TERMINAL-MULTICHART (lab, 2026-12-14, stand-in `serve.mjs`, Chromium 1440 × 900):** charts 2-4 are the Terminal
+  again in frames. One chart: ready 0.3 s, JS heap 15 MB, 3,515 nodes; two: 0.8 s, 18 MB, 4,145 nodes; four: 1.1-1.3 s,
+  50-57 MB, 9,117-9,705 nodes. To be measured on the beta after its deploy (the stand-in serves from the same machine).
 
 ## 6. Updating this document
 

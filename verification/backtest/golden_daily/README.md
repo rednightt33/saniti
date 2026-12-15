@@ -28,3 +28,11 @@ indicator, price-action, candle, Flow, grammar Flow and point-in-time (FL18) con
 ADX and volume ratio; two Monte Carlo runs (200 and 100 paths) and two sensitivity grids (25 cells each). 489 trades.
 **The two outputs are identical byte for byte** (1,860,847 bytes each), the request hashes included. The file keeps
 each case's trades, request hash and a hash of its result.
+
+## 2026-12-14
+
+EXEC-MULTI-TIMEFRAME F5 (the user 2026-12-14: "Ok untuk F5 jalankan"): `ddce4204` (before this execution) against `main`
+`f31f9da9` (after its deploy and every later change of the core), the same twelve stocks and IHSG, daily bars 2024-01-01
+to 2026-12-14, broker rows of BBRI, BBCA, GOTO and COCO (the others with an empty broker file, as `golden.ts` reads one
+per ticker). The ten requests, 492 trades. **The two outputs are identical byte for byte** (1,866,218 bytes each). The
+data stayed in the session's scratchpad; no results file is kept.

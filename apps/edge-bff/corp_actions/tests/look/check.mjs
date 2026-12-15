@@ -362,12 +362,15 @@ await step('C1 a column head adds its column (T9 multiple, UI-ENHANCE-BATCH 8): 
   v = await vals();
   const g2 = v.map(x => (x === '—' ? 9 : x.startsWith('Yield') ? 1 : /premium|discount/.test(x) ? 2 : 3));
   must(g2.every((x, i) => !i || x >= g2[i - 1]), `blanks not last when reversed: ${g2.join('')}`);
-  // another head adds a second key (the keyboard too): both marked with their rank, the order named, Clear sort shown
+  // another head adds a second key (the keyboard too): both marked with their rank, the order named, Clear sort shown; both
+  // columns count by their ranks (UD250), so the rows move
+  const before2 = await firstTickers(40);
   await page.focus('#tb th[data-sort="tk"]'); await page.keyboard.press('Enter'); await settle();
   must(await page.getAttribute('#tb th[data-sort="tk"]', 'aria-sort') === 'ascending' && await page.getAttribute(th, 'aria-sort') === 'ascending', 'the keyboard sort did not add a second key');
   const marks = await page.evaluate(() => ['rmk', 'tk'].map(k => document.querySelector(`#tb th[data-sort="${k}"] .arr`)?.textContent));
   must(marks[0] === ' ▲1' && marks[1] === ' ▲2', 'the two keys are not ranked: ' + JSON.stringify(marks));
-  must(/^Sorted by Remarks ↑, then Stock ↑ · Clear sort$/.test(sp(await page.locator('#snote').textContent())), 'the order is not named: ' + await page.locator('#snote').textContent());
+  must((await firstTickers(40)).join() !== before2.join(), 'the second key did not move the rows (UD250)');
+  must(/^Ranked by Remarks ↑ \+ Stock ↑ · Clear sort$/.test(sp(await page.locator('#snote').textContent())), 'the order is not named: ' + await page.locator('#snote').textContent());
   await page.click('#snote [data-act="clear-sort"]'); await settle();
   await page.click('#tb th[data-sort="tk"]'); await settle();
   const tks = await firstTickers(40); must(tks.every((t, i) => !i || t >= tks[i - 1]), `not by ticker: ${tks}`);
@@ -388,17 +391,25 @@ await step('C2 the Value column ranks within each type; Status sorts Upcoming, R
   must(new Set(seen).size === seen.length, `a type is split by another: ${seen}`);
 });
 
-await step('C4 UI-ENHANCE-BATCH 9: a drag on a header\'s right edge widens its column (the table scrolls sideways), never sorts; a double-click gives its width back', async () => {
+await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over the table\'s height (here among the rows) widens its column (the table scrolls sideways), never sorts; black with a shadow under the pointer; a double-click gives its width back', async () => {
   await open(1440);
   const w = k => page.evaluate(k => Math.round(document.querySelector(`#cols col.c-${k}`).getBoundingClientRect().width), k);
   const before = await w('ev'), sort0 = await page.getAttribute('#tb th[data-sort="ev"]', 'aria-sort');
-  const h = await page.locator('#tb th[data-sort="ev"] .crz').boundingBox();
-  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down(); await page.mouse.move(h.x + h.width / 2 + 90, h.y + h.height / 2, { steps: 6 }); await page.mouse.up(); await settle(200);
+  const geo = await page.evaluate(() => { const th = document.querySelector('#tb th[data-sort="ev"]').getBoundingClientRect(), wr = document.querySelector('#wrap').getBoundingClientRect(),
+    hs = [...document.querySelectorAll('#wrap .colb-h')].map(e => e.getBoundingClientRect()), mine = hs.find(r => Math.abs(r.left + 4 - th.right) <= 1);
+    return { edge:th.right, wrapTop:wr.top, wrapBottom:wr.top + document.querySelector('#wrap').clientHeight, n:hs.length, h:mine && { top:mine.top, bottom:mine.bottom, x:mine.left + 4 } } });
+  must(!!geo.h && Math.abs(geo.h.top - geo.wrapTop) <= 1 && Math.abs(geo.h.bottom - geo.wrapBottom) <= 1, `the border of Event does not run over the table's height: ${JSON.stringify(geo)}`);
+  const y = geo.wrapTop + (geo.wrapBottom - geo.wrapTop) * 0.6;           // among the rows, far below the header
+  await page.mouse.move(geo.h.x - 20, y); await page.mouse.move(geo.h.x, y); await settle(150);
+  const look = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y), cs = el && getComputedStyle(el, '::after');
+    return { cls:el?.className, cursor:el && getComputedStyle(el).cursor, bg:cs?.backgroundColor, shadow:cs?.boxShadow } }, [geo.h.x, y]);
+  must(look.cls === 'colb-h' && look.cursor === 'col-resize' && look.bg === 'rgb(23, 23, 23)' && /rgba\(0, 0, 0/.test(look.shadow), `the border under the pointer: ${JSON.stringify(look)}`);
+  await page.mouse.down(); await page.mouse.move(geo.h.x + 90, y, { steps: 6 }); await page.mouse.up(); await settle(200);
   const after = await w('ev');
   must(Math.abs(after - before - 90) <= 3, `the column did not follow the drag: ${before} → ${after}`);
   must(await page.getAttribute('#tb th[data-sort="ev"]', 'aria-sort') === sort0, 'the drag sorted the column');
   must(await page.evaluate(() => { const t = document.querySelector('#tb'), wr = document.querySelector('#wrap'); return t.scrollWidth >= t.getBoundingClientRect().width - 1 && wr.scrollWidth >= wr.clientWidth }), 'the table did not grow');
-  await page.dblclick('#tb th[data-sort="ev"] .crz'); await settle(200);
+  { const x = await page.evaluate(() => document.querySelector('#tb th[data-sort="ev"]').getBoundingClientRect().right); await page.mouse.dblclick(x, y) } await settle(200);
   must(Math.abs(await w('ev') - before) <= 1, 'a double-click did not give the width back');
   must(await page.getAttribute('#tb th[data-sort="ev"]', 'aria-sort') === sort0, 'the double-click sorted the column');
 });

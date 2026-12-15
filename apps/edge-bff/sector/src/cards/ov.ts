@@ -3,8 +3,8 @@
 import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { cumChart, cumHover, cumSync, type Geo, type Line } from '../charts.ts';
-import { axisTicks, plotClip, putSvg, scatter } from '../scat.ts';
-import { $, $$, DOT, H3, SEG, STEPS, esc, footNow, footSet, heat, selEsc, sortLine, sortTh, sortWire, na, onSeg, openRange, termTool, textW, wireTool } from '../ui.ts';
+import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
+import { $, $$, DOT, H3, SEG, STEPS, esc, footNow, footSet, footView, longestOf, heat, selEsc, sortLine, sortTh, sortWire, na, onSeg, openRange, termTool, textW, wireTool } from '../ui.ts';
 import { W } from '../words.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
 
@@ -33,7 +33,7 @@ export const lineStyle = (k: number) => ({ c: PAL[k % PAL.length], dash: k >= PA
 const secRows = (c: Ctx, fn: (nm: string) => any, ih?: () => any) => [...(ih ? [{ nm: c.D.market, name: c.D.market, ...ih() }] : []), ...c.D.names.map(nm => ({ nm, name: c.D.short(nm), ...fn(nm) }))];
 
 /* ===================== Cumulative Return (logic.js L979-1080) ===================== */
-function rcSel(c: Ctx): string[] {
+export function rcSel(c: Ctx): string[] {
   if (c.S.rcSel) return c.S.rcSel.filter(n => c.D.names.includes(n));
   const K = calc(c.D), s = c.D.names.filter(n => K.retP(c.D.sec(n), c.S.rcW, c.S.rcR) != null)
     .sort((a, b) => (K.retP(c.D.sec(b), c.S.rcW, c.S.rcR) as number) - (K.retP(c.D.sec(a), c.S.rcW, c.S.rcR) as number));
@@ -116,7 +116,7 @@ export const mmCard: Card = {
     const D = c.D, S = c.S, K = calc(D);
     const opts = (v: string, other: string) => `${AXES.map(h => `<option value="${h}"${h === v ? ' selected' : ''}${h === other ? ` disabled` : ''}>${h}</option>`).join('')}`;
     el.innerHTML = H3(W.mm.title, W.mm.sub, `<span class="sgrp"><span class="sxw"><select class="sx-sel" data-sel="x" aria-label="${esc(W.mm.xAxis)}">${opts(S.mmX, S.mmY)}</select></span><span class="plab">${esc(W.mm.vs)}</span><span class="sxw"><select class="sx-sel" data-sel="y" aria-label="${esc(W.mm.yAxis)}">${opts(S.mmY, S.mmX)}</select></span></span>`, c.win ? null : 'mmCard')
-      + `<div class="ovx-b"><div class="ovx-cv mm" data-chart></div></div><div class="lgd"><span data-foot>${footNow(el, W.mm.foot(mmReading(c, S.mmX, S.mmY).corner, false))}</span></div>`;
+      + `<div class="ovx-b"><div class="ovx-cv mm" data-chart></div></div><div class="lgd"><span data-foot>${footNow(el, W.mm.foot(mmReading(c, S.mmX, S.mmY).corner, false))}</span>${footView(el, longestOf(W.mm.hidHint + ` · ${W.zoom.inView(D.names.length + 1, D.names.length + 1, W.mm.what)}`))}</div>`;
     ($('[data-sel=x]', el) as HTMLSelectElement).onchange = e => { S.mmX = (e.target as HTMLSelectElement).value; c.redraw() };
     ($('[data-sel=y]', el) as HTMLSelectElement).onchange = e => { S.mmY = (e.target as HTMLSelectElement).value; c.redraw() };
     const box = $('[data-chart]', el), rd = mmReading(c, S.mmX, S.mmY);
@@ -133,48 +133,58 @@ export const mmCard: Card = {
       const { x0, x1, y0, y1 } = z;
       const X = (v: number) => L + ((v - x0) / (x1 - x0)) * (R - L), Y = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
       const ytk = axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 5)), xtk = axisTicks(x0, x1, Wd < 360 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 360 ? 3 : 5));
-      const inView = pts.filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9 && p.y >= y0 - 1e-9 && p.y <= y1 + 1e-9), clip = plotClip({ L, R, T, B: H - B });
-      let o = clip.defs + ytk.v.map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax" data-ax="yl">${ytk.f(t)}</text>`).join('');
-      o += xtk.v.map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H - B}" stroke="${Math.abs(t) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text x="${X(t)}" y="${H - B + 14}" text-anchor="middle" class="ax" data-ax="x">${xtk.f(t)}</text>`).join('');
-      o += `<text x="${(L + R) / 2}" y="${H - 6}" text-anchor="middle" class="ax t">${esc(xl)} →</text><text transform="translate(13,${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" class="ax t">${esc(yl)} →</text>`;
-      const qf = '600 10px Inter, sans-serif', boxes: number[][] = [], dots = inView.map(p => [X(p.x) - 6, Y(p.y) - 6, X(p.x) + 6, Y(p.y) + 6]);
-      if (!full) boxes.push([R - 96, T, R, T + 30]);        // the Reset zoom button sits in the plot's top right corner while zoomed
-      const hit = (b: number[], z: number[]) => b[0] < z[2] && z[0] < b[2] && b[1] < z[3] && z[1] < b[3];
-      // a quadrant's name sits in its corner of the plot, drawn only where its own quadrant reaches that corner and no dot
-      // is under it (defect D07: the zero line ran through the names; a quadrant without room had its name dropped elsewhere)
-      const cx = X(0), cy = Y(0);
-      const quad = (t: string, x: number, y: number, an: string, ok: boolean) => {
-        const w = textW(t.toUpperCase(), qf) * 1.08, l = an === 'end' ? x - w : x, b = [l, y - 10, l + w, y + 2];
-        if (!ok || dots.some(d => hit(b, d)) || boxes.some(d => hit(b, d)) || b[0] < L || b[2] > R) return; boxes.push(b);
-        o += `<text x="${x}" y="${y}" text-anchor="${an}" class="qd">${esc(t)}</text>`;
-      };
-      quad(W.mm.q.both, R - 4, T + 12, 'end', cx < R - 60 && cy > T + 14);
-      quad(rd.name(-1, 1), L + 6, T + 12, 'start', cx > L + 60 && cy > T + 14);
-      quad(W.mm.q.down, L + 6, H - B - 6, 'start', cx > L + 60 && cy < H - B - 14);
-      quad(rd.name(1, -1), R - 4, H - B - 6, 'end', cx < R - 60 && cy < H - B - 14);
-      boxes.push(...dots);
-      let hid = 0;
-      o += `<g clip-path="${clip.ref}">`;
-      inView.sort((p, q) => Y(p.y) - Y(q.y)).forEach(p => {
-        const x = X(p.x), y = Y(p.y), col = p.x >= 0 && p.y >= 0 ? 'var(--green)' : p.x < 0 && p.y < 0 ? 'var(--red)' : 'var(--amber)', w = textW(p.n, '600 10.5px Inter, sans-serif');
-        let pick: (string | number)[] | null = null;
-        for (const k of [[x + 8, y + 3.5, 'start'], [x - 8, y + 3.5, 'end'], [x, y - 9, 'middle'], [x, y + 16, 'middle'], [x + 8, y - 7, 'start'], [x - 8, y - 7, 'end'], [x + 8, y + 13, 'start'], [x - 8, y + 13, 'end']] as [number, number, string][]) {
-          const bx = k[2] === 'start' ? k[0] : k[2] === 'end' ? k[0] - w : k[0] - w / 2, b = [bx, k[1] - 10, bx + w, k[1] + 2];
-          if (bx >= L && bx + w <= R && b[1] >= T && b[3] <= H - B && !boxes.some(z => hit(b, z))) { pick = k; boxes.push(b); break }
-        }
-        if (!pick) hid++;
+      const inView = pts.filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9 && p.y >= y0 - 1e-9 && p.y <= y1 + 1e-9);
+      // EXEC-SMOOTH-SCATTER: the svg keeps each dot as a transparent target (its role, name, hint and keys); the canvas draws
+      let o = '';
+      inView.forEach(p => {
         const pk = p.f === S.pin;
-        o += `<g class="ovx-dot${pk ? ' pk' : ''}" role="button" tabindex="0" aria-label="${esc(p.n)}" aria-pressed="${pk}" data-n="${esc(p.f)}" data-tip="${esc(`<b>${esc(p.f)}</b><br>${esc(xl)} ${M.pct(p.x, 1)}<br>${esc(yl)} ${M.pct(p.y, 1)}`)}"><circle class="hal" cx="${x}" cy="${y}" r="14" fill="${col}" fill-opacity=".18"/><circle class="dot" cx="${x}" cy="${y}" r="${pk ? 8 : 5}" fill="${col}" fill-opacity=".85" stroke="var(--surface)" stroke-width="1.5"/>${pick ? `<text x="${pick[0]}" y="${pick[1]}" text-anchor="${pick[2]}" class="dl${pk ? ' b' : ''}" style="fill:var(--text)">${esc(p.n)}</text>` : ''}</g>`;
+        o += `<g class="ovx-dot${pk ? ' pk' : ''}" role="button" tabindex="0" aria-label="${esc(p.n)}" aria-pressed="${pk}" data-n="${esc(p.f)}" data-tip="${esc(`<b>${esc(p.f)}</b><br>${esc(xl)} ${M.pct(p.x, 1)}<br>${esc(yl)} ${M.pct(p.y, 1)}`)}"><circle class="hit" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="10" fill="transparent"/></g>`;
       });
-      putSvg(box, `<svg width="${Wd}" height="${H}">${o}</g></svg>`);
+      putSvg(box, `<svg width="${Wd}" height="${H}">${o}</svg>`);
       box.classList.toggle('pk', !!S.pin);
-      footSet(el, W.mm.foot(rd.corner, hid > 0) + (full ? '' : ` · ${W.zoom.inView(inView.length, pts.length, W.mm.what)}`));
+      let hid = 0;
+      const ink = (k: Ink) => {
+        k.axis('y', { ticks: ytk.v, fmt: ytk.f, at: L - 6, grid: 'var(--chart-grid)', zero: 'var(--chart-base)' });
+        k.axis('x', { ticks: xtk.v, fmt: xtk.f, at: H - B + 14, grid: 'var(--chart-grid)', zero: 'var(--chart-base)' });
+        k.text(`${xl} →`, (L + R) / 2, H - 6, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
+        k.vtext(`${yl} →`, 13, (T + H - B) / 2, { font: '700 11.5px', c: 'var(--text)' });
+        const qf = '600 10px', boxes: number[][] = [], rr = (pk: boolean) => k.r(pk ? 8 : 5), dots = inView.map(p => { const r = rr(p.f === S.pin) + 1; return [X(p.x) - r, Y(p.y) - r, X(p.x) + r, Y(p.y) + r] });
+        if (!full) boxes.push([R - 96, T, R, T + 30]);        // the Reset zoom button sits in the plot's top right corner while zoomed
+        const hit = (b: number[], q: number[]) => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3];
+        // a quadrant's name sits in its corner of the plot, drawn only where its own quadrant reaches that corner and no dot
+        // is under it (defect D07: the zero line ran through the names; a quadrant without room had its name dropped elsewhere)
+        const cx = X(0), cy = Y(0);
+        const quad = (t: string, x: number, y: number, an: 'start' | 'end', ok: boolean) => {
+          const tt = t.toUpperCase(), w = k.textW(tt, qf) + tt.length * 0.5, l = an === 'end' ? x - w : x, b = [l, y - 10, l + w, y + 2];
+          if (!ok || dots.some(d => hit(b, d)) || boxes.some(d => hit(b, d)) || b[0] < L || b[2] > R) return; boxes.push(b);
+          k.text(tt, x, y, { a: an, font: qf, c: 'var(--text-3)', ls: 0.5, halo: 4, tag: 'qd' });
+        };
+        quad(W.mm.q.both, R - 4, T + 12, 'end', cx < R - 60 && cy > T + 14);
+        quad(rd.name(-1, 1), L + 6, T + 12, 'start', cx > L + 60 && cy > T + 14);
+        quad(W.mm.q.down, L + 6, H - B - 6, 'start', cx > L + 60 && cy < H - B - 14);
+        quad(rd.name(1, -1), R - 4, H - B - 6, 'end', cx < R - 60 && cy < H - B - 14);
+        boxes.push(...dots);
+        hid = 0;
+        const hot = box.dataset.hot;
+        k.clip(() => inView.slice().sort((p, q) => Y(p.y) - Y(q.y)).forEach(p => {
+          const x = X(p.x), y = Y(p.y), col = p.x >= 0 && p.y >= 0 ? 'var(--green)' : p.x < 0 && p.y < 0 ? 'var(--red)' : 'var(--amber)', pk = p.f === S.pin, r = rr(pk), w = k.textW(p.n, '600 11px'), op = hot && hot !== p.f ? 0.35 : 1;
+          k.dot(x, y, r, { fill: col, op: 0.85 * op, stroke: 'var(--surface)', sw: 1.5, sop: op, n: p.f, tag: pk ? 'dot pk' : 'dot' });
+          const e = r - 5;
+          for (const q of [[x + 8 + e, y + 3.5, 'start'], [x - 8 - e, y + 3.5, 'end'], [x, y - 9 - e, 'middle'], [x, y + 16 + e, 'middle'], [x + 8 + e, y - 7 - e, 'start'], [x - 8 - e, y - 7 - e, 'end'], [x + 8 + e, y + 13 + e, 'start'], [x - 8 - e, y + 13 + e, 'end']] as [number, number, 'start' | 'end' | 'middle'][]) {
+            const bx = q[2] === 'start' ? q[0] : q[2] === 'end' ? q[0] - w : q[0] - w / 2, b = [bx, q[1] - 10, bx + w, q[1] + 2];
+            if (bx >= L && bx + w <= R && b[1] >= T && b[3] <= H - B && !boxes.some(z2 => hit(b, z2))) { boxes.push(b); k.text(p.n, q[0], q[1], { a: q[2], font: pk ? '700 11px' : '600 11px', c: 'var(--text)', op, tag: 'dl' }); return }
+          }
+          hid++;
+        }));
+        // the foot says when a name found no place (known once the canvas placed them)
+        footSet(el, W.mm.foot(rd.corner, false), (hid > 0 ? W.mm.hidHint : '') + (full ? '' : ` · ${W.zoom.inView(inView.length, pts.length, W.mm.what)}`))
+      };
       $$('.ovx-dot', box).forEach(g => {
         g.onclick = () => c.lock(g.dataset.n as string);
         g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.lock(g.dataset.n as string) } };
-        g.onmouseenter = () => box.classList.add('hv'); g.onmouseleave = () => box.classList.remove('hv');
       });
-      return inView.map(p => [X(p.x), Y(p.y)] as [number, number]);
+      hotWire(box, '.ovx-dot');
+      return { dots: inView.map(p => [X(p.x), Y(p.y)] as [number, number]), ink };
       } });
     });
   },

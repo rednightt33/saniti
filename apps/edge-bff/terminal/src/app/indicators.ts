@@ -14,7 +14,9 @@ import * as spec from '../data/specFormat';
 import { $, nfCompact, rupiah, store, visibleBars } from './context';
 import { keyedMarkers } from '../data/chartTime';
 import { ColorBoxHost, lineOptions, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
-import { onCandles, UNIT } from '../data/timeframe';
+import { isIntraday, onCandles, UNIT } from '../data/timeframe';
+import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mtf';
+import { frameRows } from '../data/live';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
 import { withPicked } from '../data/brokerAgg';
@@ -91,9 +93,57 @@ export function initIndicators(ctx: Ctx) {
     const seen = i - run.from + 1;
     return run.at >= run.to ? `Needs more ${one}s of history to settle (${seen} so far)` : `Needs ${run.at - run.from + 1} ${one}s of history to settle (${seen} so far)`;
   };
+  /* EXEC-ALPHA-SMI-MTF F1 (UD252; the user 2026-12-14: "249 A / 250 A"): an indicator whose registry parameters name
+     timeframes it reads (`reads_timeframe`, Alpha SMI Multitimeframe's tf1-tf3) gets them beside the chart's bars
+     (`bars.mtf`, calc/mtf.ts): the chart's timeframe, when each candle's close is known (a daily candle at its session's
+     end, an intraday one at its close held to the session's end, a weekly or monthly one at its last session's end) and
+     the bars of each other timeframe, loaded on first ask (data/live.ts frameRows; the daily sessions an intraday chart
+     already holds are used as they are). Until a timeframe's bars arrive its line is empty, then the indicator is computed
+     again; a timeframe the ticker or the plan does not have stays empty and the legend says so. */
+  const MTF_BASE = TF === 'D' ? 'daily' : TF;                // 'W' and 'M' equal no timeframe an indicator reads
+  /* an intraday chart's session ends are the latest close of each session over the market's bars of the chart's
+     timeframe (IHSG's) and the stock's own, the Backtest's and the Screener's rule (timekey.ts sessionEnds): the
+     stock's own until IHSG's bars arrive, asked with the first indicator that reads other timeframes (ERRORS M731,
+     rc1215 A4-01: a stock without its last bars of a session made a higher bar known before the market's session end) */
+  let MTF_ENDS = isIntraday(TF) ? sessionEnds(TF, BARS.T) : undefined;
+  const mtfClose = () => TF === 'D' ? BARS.T.map(d => d + '~') : MTF_ENDS ? BARS.T.map(k => closeKey(k, TF, MTF_ENDS.get(k.slice(0, 10))))
+    : BARS.T.map((k, i) => ((ctx.M.endDates || [])[i] || k) + '~');
+  let MTF_CLOSE = mtfClose(), mtfMarketAsked = false;
+  const mtfMarket = () => {
+    if(!MTF_ENDS || mtfMarketAsked || ctx.M.mode !== 'live' || ctx.SYMBOL === 'IHSG') return;
+    mtfMarketAsked = true;
+    const life = lifeId();
+    // a failed ask is asked again with the next indicator computation that reads other timeframes (checker rc1215b B4:
+    // it was asked once per page life, so a failure kept the stock's own calendar); nothing to recompute then
+    frameRows('IHSG', TF).then(rows => { if(rows && rows.T.length){ MTF_ENDS = sessionEnds(TF, rows.T, BARS.T); MTF_CLOSE = mtfClose() } return true }, () => { mtfMarketAsked = false; return false })
+      .then(ok => { if(ok && life === lifeId()) list.forEach(inst => { if(inst.def.mtf) recompute(inst) }) });
+  };
+  const mtfFrames: Record<string, FrameBars | null> = {}, mtfAsked = new Set<string>();
+  if(DAY) mtfFrames.daily = { T:DAY.days, O:DAY.daily.map(r => r.o), H:DAY.daily.map(r => r.h), L:DAY.daily.map(r => r.l), C:DAY.daily.map(r => r.c) };
+  const mtfTfs = (r, p) => [...new Set((r.params || []).filter(q => q.reads_timeframe).map(q => String(p[q.k])))] as string[];
+  const mtfInput = (tfs: string[]): MtfInput => {
+    const frames: Record<string, FrameBars> = {};
+    if(tfs.some(tf => tf !== MTF_BASE)) mtfMarket();
+    for(const tf of tfs){
+      if(tf === MTF_BASE) continue;
+      const f = mtfFrames[tf];
+      if(f) frames[tf] = f;
+      else if(f === undefined && !mtfAsked.has(tf) && ctx.M.mode === 'live'){
+        mtfAsked.add(tf);
+        const life = lifeId();
+        frameRows(ctx.SYMBOL, tf).then(rows => { mtfFrames[tf] = rows }, () => { mtfFrames[tf] = null })
+          .then(() => { if(life === lifeId()) list.forEach(inst => { if(inst.def.mtf) recompute(inst) }) });
+      }
+    }
+    return { base:MTF_BASE, close:MTF_CLOSE, ends:MTF_ENDS, frames };
+  };
+  /** the legend's word for a timeframe the indicator reads and has no bars of (not published or not in the plan; or loading) */
+  const mtfNote = (r, p) => mtfTfs(r, p).filter(tf => tf !== MTF_BASE).map(tf =>
+    mtfFrames[tf] === null || (!(tf in mtfFrames) && ctx.M.mode !== 'live') ? `No ${tf} bars for ${ctx.SYMBOL}` : !(tf in mtfFrames) ? `Loading ${tf} bars` : '').filter(Boolean).join(' · ');
   function regDef(r) {
     const u = unitFormat(r.unit);
     const settle = SETTLE[r.key], onDays = !!DAY && dailyOnly(r), unitOne = onDays ? 'day' : UNIT[TF].one;
+    const mtf = (r.params || []).some(q => q.reads_timeframe);
     const calc = (bars, p) => {
       if(!settle) return onDays ? onTheCandles(F[r.key](bars, p)) : F[r.key](bars, p);
       const { out, runs } = settled(F[r.key], bars, p, settle, r.req || 'OHLC', cutOf(settle, onDays ? 'D' : TF));
@@ -112,14 +162,16 @@ export function initIndicators(ctx: Ctx) {
       id:r.key, name:r.name, reg:r, multi:true, inputs, style:[], fill:fill && fill.length === 2 ? fill : null,
       /* EXEC-PINE-INDICATORS: areas between two outputs as the source draws them (registry `fills`: {a, b, color, color2?,
          opacity}), each in its own colour, two colours where `color2` is given (a >= b in color, else color2: Alpha
-         Extract's cloud between BDO and Signal); they follow the indicator's fill switch */
+         Extract's cloud between BDO and Signal); they follow the indicator's fill switch. `level` (a parameter's key) in
+         place of `b`: the area between `a` and that parameter's level (EXEC-ALPHA-SMI-MTF) */
       fills:Array.isArray(r.fills) && r.fills.length ? r.fills : null,
       /* EXEC-PINE-INDICATORS: a drawing on the price chart beside the outputs (calc/indicators.ts DRAWINGS: labels on
          earlier candles, segments, a level ray, background ranges), in the layers the registry names (`layers`) */
       drawing:DRAWINGS[r.key] ? (p => DRAWINGS[r.key](BARS, p)) : null, layers:Array.isArray(r.layers) && r.layers.length ? r.layers : null,
       pane:r.zone === 'panel' ? 'sub' : r.zone,              // 'overlay' (candle pane, price axis) | 'volume' (volume axis) | 'sub' (own pane)
       format:u.fmt, minMove:u.minMove,
-      compute:p => calc(onDays ? DAILY_BARS : BARS, p),
+      compute:p => mtf ? F[r.key]({ ...BARS, mtf:mtfInput(mtfTfs(r, p)) } as any, p) : calc(onDays ? DAILY_BARS : BARS, p),
+      ...(mtf ? { mtf:true, note:(_i: number, _raw, p) => mtfNote(r, p), noteOuts:r.outs.map(o => o.k) } : {}),
       /* UD33 option B: why the outputs the rule names are empty on bar i (the display bar, its Offset taken back); shown
          beside the other outputs' values too (EMA X), only while one of those outputs is switched on (noteOuts) */
       ...(settle ? { note:(i: number, raw, _p, off = 0) => settleNote(raw?._settle, onDays ? DAY.dayOf[i - off] : i - off, unitOne), noteOuts:settle.hides } : {}),
@@ -166,7 +218,7 @@ export function initIndicators(ctx: Ctx) {
       if(o.refOf) { const used = new Set(Object.values(out).flatMap((m: any) => [m.color, m.color2])); s.color = ['#171717', '#e53935', '#0070f3', '#7928ca', '#00a86b'].find(c => !used.has(c)) || '#171717'; s.width = 1 }
       out[o.k] = s;
     });
-    return { out, guides:{ on:r.guides.length > 0, levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:10 }, opacity:100, offset:0,
+    return { out, guides:{ on:r.guides.length > 0 || !!(r.guideParams && r.guideParams.length), levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:10 }, opacity:100, offset:0,
       ...(Array.isArray(r.layers) && r.layers.length ? { layers:Object.fromEntries(r.layers.map(l => [l.k, l.on !== false])) } : {}) };
   }
   /* EXEC-PINE-INDICATORS (the user 2026-11-23, "A": the labels as TradingView draws them): a label as Pine's
@@ -730,11 +782,23 @@ export function initIndicators(ctx: Ctx) {
       else inst.parts.push({ o, kind:'line', series:mk(L.LineSeries, o.step ? { lineType:L.LineType.WithSteps } : {}) });
     });
     inst.series = inst.parts.find(pt => pt.series)?.series || null;
-    if(panel && (r.guides.length || r.levelsParam)) inst.series.applyOptions({ autoscaleInfoProvider:orig => {   // keep visible reference levels inside the pane (e.g. RSI 30 / 70)
+    /* a pane's guides need a painted series to hang on; when no line of the indicator is shown with values (every line
+       hidden, or empty on a timeframe without bars) they hang on this one: no line, no value, no marker, only data at a
+       guide level while it hosts them (checker rc1215b B4-01, ERRORS M747: RSI with its line hidden lost 30 and 70) */
+    inst.guideHost = panel && (r.guides.length || r.levelsParam || (r.guideParams && r.guideParams.length))
+      ? mk0(L.LineSeries, { lineVisible:false, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false, color:'rgba(0,0,0,0)',
+          // its one value would give the pane no range: the scale spans the guide levels while it hosts them
+          autoscaleInfoProvider:() => { const lv = inst.guideHostData !== false ? guideLevels(inst) : [];
+            if(!lv.length) return null; const lo = Math.min(...lv), hi = Math.max(...lv), pad = hi > lo ? 0 : 1;
+            return { priceRange:{ minValue:lo - pad, maxValue:hi + pad } } } }) : null;
+    inst.guideHostData = false;
+    /* keep visible reference levels inside the pane (e.g. RSI 30 / 70), on every series of the pane: the first one can be
+       hidden or empty (I67's SMI +1 on a timeframe the stock has no bars of; ERRORS M732, rc1215 A1-01) */
+    if(panel && (r.guides.length || r.levelsParam || (r.guideParams && r.guideParams.length))) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => {
       const res = orig(), lv = drawn(inst) && inst.style.guides.on ? guideLevels(inst) : [];
       if(!res || !res.priceRange || !lv.length) return res;
       return { ...res, priceRange:{ minValue:Math.min(res.priceRange.minValue, ...lv), maxValue:Math.max(res.priceRange.maxValue, ...lv) } };
-    } });
+    } }));
     if(inst.def.fill) { const host = inst.parts.find(p => p.o.k === inst.def.fill[0]); if(host){ inst.fillPrim = new BandFill(); host.series.attachPrimitive(inst.fillPrim) } }
     if(inst.def.fills) inst.fillPrims = inst.def.fills.map(f => { const host = inst.parts.find(p => p.o.k === f.a && p.series); if(!host) return null;
       const prim = new BandFill(); host.series.attachPrimitive(prim); return { f, prim } }).filter(Boolean);
@@ -743,7 +807,11 @@ export function initIndicators(ctx: Ctx) {
     const strip = inst.parts.length && inst.parts.every(pt => pt.kind === 'strip');
     if(panel) { chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:.2, bottom:.06 } }); layoutPanes() }   // top band is kept free for the legend row
   }
-  const guideLevels = inst => { const lv = String(inst.style.guides.levels).split(/[,;|\s]+/).filter(Boolean).map(Number).filter(Number.isFinite); return inst.def.guidesFor ? inst.def.guidesFor(inst.params, lv) : lv };
+  /* EXEC-ALPHA-SMI-MTF: a registry row's `guideParams` names parameters whose values are guide levels too (Pine's
+     `hline(input)`: Overbought and Oversold), so a level follows its parameter and is never a data series of the
+     Screener and the Backtest; they are drawn and scaled with the row's own guides and its guide switch */
+  const paramLevels = inst => (inst.def.reg?.guideParams || []).map(k => Number(inst.params[k])).filter(Number.isFinite);
+  const guideLevels = inst => { const lv = String(inst.style.guides.levels).split(/[,;|\s]+/).filter(Boolean).map(Number).filter(Number.isFinite); return [...(inst.def.guidesFor ? inst.def.guidesFor(inst.params, lv) : lv), ...paramLevels(inst)] };
   const STATE_COLORS = ['#089981', '#8b5a2b', '#0070f3', '#d6409f'];   // Market Facilitation: green, fade, fake, squat
   /* EXEC-QA5-FIX (re-test 2026-11-07, agent 5 N1): Lightweight Charts 5.2 joins the points on either side of a whitespace
      item, so a gap is made by colouring the segment into it transparent: a point's colour is the colour of the segment
@@ -914,14 +982,25 @@ export function initIndicators(ctx: Ctx) {
       if(a.length && Math.min(...a) < 0 && Math.max(...a) > 0)
         inst.guideLines.push([pt.series, pt.series.createPriceLine({ price:0, color:alpha(st.out[pt.o.k].color, .55), lineWidth:1, lineStyle:L.LineStyle.Dotted, axisLabelVisible:true, title:'' })]);
     });
+    let hostUsed = false;
     if(st.guides && st.guides.on && drawn(inst)) {
-      const host = inst.parts[0].series;
+      /* the guides hang on a series that is drawn: the first part shown with a value (a price line of a hidden or empty
+         series is not painted; ERRORS M732, rc1215 A1-01), else the pane's guide host (M747), else the first */
+      const has = pt => (inst.disp[pt.o.k] || []).some(v => v !== null && v !== undefined);
+      const lv0 = guideLevels(inst)[0];
+      let host = inst.parts.find(pt => pt.series && shown(pt) && has(pt))?.series;
+      if(!host && inst.guideHost && lv0 !== undefined) {
+        host = inst.guideHost; hostUsed = true;
+        if(inst.guideHostData !== lv0) { inst.guideHost.setData(Array.from({ length:N }, (_, i) => ({ time:T(i), value:lv0 }))); inst.guideHostData = lv0 }
+      }
+      host = host || inst.parts[0].series;
       /* EXEC-PINE-INDICATORS: a reference line drawn as its source draws it (registry `guideStyle` {color, width, style};
          Alpha Volatile's thick black 0), else the light dashed default */
       const gs = r.guideStyle || {}, gStyle = gs.style === 'solid' ? L.LineStyle.Solid : gs.style === 'dotted' ? L.LineStyle.Dotted : L.LineStyle.Dashed;
       guideLevels(inst).forEach(lv =>
         inst.guideLines.push([host, host.createPriceLine({ price:lv, color:gs.color || '#a3a3a3', lineWidth:gs.width || 1, lineStyle:gStyle, axisLabelVisible:false, title:'' })]));
     }
+    if(!hostUsed && inst.guideHost && inst.guideHostData !== false) { inst.guideHost.setData([]); inst.guideHostData = false }
     if(inst.def.drawing) {
       const host = ctx.chartStyle === 'line' || ctx.displayMode === 'return' ? ctx.mainLine : ctx.candle;
       if(inst.drawHost !== host) {
@@ -940,8 +1019,10 @@ export function initIndicators(ctx: Ctx) {
         labels:marks.filter(m => m.style === 'label' && isN(m.price)).map(m => ({ i:m.i, price:conv(m.price), text:m.text || '', bg:alpha(m.color, op), fg:m.textColor || '#ffffff', dir:m.position === 'aboveBar' ? 'down' : 'up', size:m.size })) } : null);
     }
     (inst.fillPrims || []).forEach(({ f, prim }) => {
-      const pa = inst.parts.find(x => x.o.k === f.a), pb = inst.parts.find(x => x.o.k === f.b), A = inst.disp[f.a], Bv = inst.disp[f.b];
-      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && shown(pb), o = (f.opacity ?? .12) * op;
+      /* `level` instead of `b`: the area between an output and a parameter's level (EXEC-ALPHA-SMI-MTF, `guideParams`) */
+      const lvl = f.level ? Number(inst.params[f.level]) : NaN, pa = inst.parts.find(x => x.o.k === f.a), A = inst.disp[f.a];
+      const pb = f.level ? Number.isFinite(lvl) : inst.parts.find(x => x.o.k === f.b), Bv = f.level ? A && A.map(() => lvl) : inst.disp[f.b];
+      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && (f.level || shown(pb)), o = (f.opacity ?? .12) * op;
       prim.set(on ? { breaks, a:A.map(v => v === null ? null : conv(v)), b:Bv.map(v => v === null ? null : conv(v)), color:alpha(f.color, o),
         ...(f.color2 ? { colors:A.map((v, i) => v === null || Bv[i] === null ? null : alpha(v >= Bv[i] ? f.color : f.color2, o)) } : {}) } : null);
     });
@@ -1198,9 +1279,10 @@ export function initIndicators(ctx: Ctx) {
   }
   /* a Flow indicator whose plot changed (histogram or line) gets new series in its own pane, then the old ones go */
   function rebuildParts(inst) {
-    const old = inst.parts, pane = inst.series ? inst.series.getPane().paneIndex() : undefined;
+    const old = inst.parts, oldHost = inst.guideHost, pane = inst.series ? inst.series.getPane().paneIndex() : undefined;
     (inst.guideLines || []).forEach(([se, pl]) => { try{ se.removePriceLine(pl) }catch(e){} }); inst.guideLines = [];
     buildParts(inst, pane);
+    if(oldHost) chart.removeSeries(oldHost);
     old.forEach(pt => { if(pt.labelPrim) { try { pt.labelHost.detachPrimitive(pt.labelPrim) } catch(e) {} } if(pt.series) chart.removeSeries(pt.series); if(pt.series2) chart.removeSeries(pt.series2); if(pt.plugin) pt.plugin.detach() });
     if(inst.def.pane === 'sub') layoutPanes();
   }
@@ -1495,6 +1577,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.box) inst.box.remove();
     if(inst.drawPrim) { try { inst.drawHost.detachPrimitive(inst.drawPrim) } catch(e) {} }       // a drawing sits on the price series, which stays
     if(inst.drawMarks) inst.drawMarks.detach();
+    if(inst.guideHost) { chart.removeSeries(inst.guideHost); inst.guideHost = null }
     if(inst.def.multi) inst.parts.forEach(pt => { if(pt.labelPrim) { try { pt.labelHost.detachPrimitive(pt.labelPrim) } catch(e) {} } if(pt.series) chart.removeSeries(pt.series); if(pt.series2) chart.removeSeries(pt.series2); if(pt.plugin) pt.plugin.detach() });
     else if(inst.def.lines) (inst.lines || []).forEach(l => l.series && chart.removeSeries(l.series)); else chart.removeSeries(inst.series);
     inst.row.remove(); paintLg();
@@ -1997,7 +2080,9 @@ export function initIndicators(ctx: Ctx) {
   save();
   const Indicators = {
     defs: DEFS,
-    list: () => list.map(i => ({ uid:i.uid, def:i.def.id, params:{ ...i.params }, values:i.disp || i.vals })),
+    /* `guides`: the levels of the guide lines drawn now (the browser checks read them: smi_mtf_check.mjs, `guideParams`) */
+    list: () => list.map(i => ({ uid:i.uid, def:i.def.id, params:{ ...i.params }, values:i.disp || i.vals,
+      guides:(i.guideLines || []).map(([, pl]) => pl.options().price) })),
     export: () => JSON.stringify(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on }))),
     import: json => { [...list].forEach(remove); restore(JSON.parse(json)); save() },
     add, count: () => list.length,

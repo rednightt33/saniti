@@ -86,7 +86,7 @@ describe('V9: the stock momentum quadrant has no legend under its chart', () => 
     const body = src('cards/rot.ts').split('export const rotC: Card')[1].split('detail(c): Detail')[0];
     expect(body).not.toContain('class="lgd"');
     expect((W.rotC as Record<string, unknown>).foot).toBeUndefined();
-    expect(W.rotC.sub('IHSG', null)).toContain('size = weight');
+    expect(W.rotC.sub('IHSG', null, 'market cap')).toContain('size = weight (market cap)');
   });
 });
 

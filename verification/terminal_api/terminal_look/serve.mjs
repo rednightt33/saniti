@@ -80,7 +80,8 @@ export async function serve(DATA, TICKER) {
     if (path === '/api/v1/auth/session') return json(LOCK.on ? { csrf_token:'t', login:'look', access:{ capabilities:['terminal.view', 'terminal.tickers', 'terminal.dataset'],
       limits:{ 'terminal.tickers':[TICKER] }, version:'look-locked' } } : { csrf_token:'t', login:'look' });
     /* EXEC-TERMINAL-LAYOUTS: an in-memory stand-in of edge-bff's /api/v1/terminal/layouts (apps/edge-bff/app/layouts.py):
-       revision, conflicts, names unique, opened order; writes need the CSRF header */
+       revision, conflicts, names unique, opened order; writes need the CSRF header. EXEC-TERMINAL-MULTICHART step 1.5: a
+       layout's grid as the beta keeps it (a save without `grid` leaves it, null clears it; the list carries none) */
     /* EXEC-DRAW-PANES: an in-memory stand-in of /api/v1/terminal/drawings (apps/edge-bff/app/drawings.py): sets per
        ticker and place, revisions, the ticker and set rules; DRAWINGS.down = true answers 503 DRAWINGS_NOT_READY */
     const drw = path.match(/^\/api\/v1\/terminal\/drawings(?:\/([^/]+)\/([^/]+))?$/);
@@ -126,7 +127,7 @@ export async function serve(DATA, TICKER) {
     }
     const lay = path.match(/^\/api\/v1\/terminal\/layouts(?:\/(lay_[0-9a-f]{32}))?$/);
     if (lay) {
-      const id = lay[1], meta = r => { const { state, ...m } = r; return m }, err = (code, status, extra = {}) => json({ error:{ code, message:code, ...extra } }, status);
+      const id = lay[1], meta = r => { const { state, grid, ...m } = r; return m }, err = (code, status, extra = {}) => json({ error:{ code, message:code, ...extra } }, status);
       if (req.method !== 'GET' && req.headers['x-csrf-token'] !== 't') return err('CSRF', 403);
       let body = {}; if (req.method === 'PUT' || req.method === 'PATCH') { let t = ''; for await (const c of req) t += c; body = JSON.parse(t || '{}') }
       const now = new Date(Date.now() + LAYOUTS.tick++).toISOString(), row = id && LAYOUTS.rows.get(id);
@@ -138,11 +139,11 @@ export async function serve(DATA, TICKER) {
       const name = String(body.name || '').trim();
       if ([...LAYOUTS.rows.values()].some(r => r.name === name && r.layout_id !== id)) return err('NAME_TAKEN', 409, { field:'name', message:'Another layout has this name: choose another name.' });
       if (body.revision == null) { if (row) return err('REVISION_CONFLICT', 409, { details:{ revision:row.revision } });
-        const r = { layout_id:id, name, summary:body.summary || '', schema_version:1, favorite:false, revision:1, created_at:now, updated_at:now, opened_at:now, state:body.state };
+        const r = { layout_id:id, name, summary:body.summary || '', schema_version:1, favorite:false, revision:1, created_at:now, updated_at:now, opened_at:now, state:body.state, grid:body.grid ?? null };
         LAYOUTS.rows.set(id, r); return json(r, 201) }
       if (!row) return err('NOT_FOUND', 404);
       if (row.revision !== body.revision) return err('REVISION_CONFLICT', 409, { details:{ revision:row.revision } });
-      Object.assign(row, { name, state:body.state, summary:body.summary || '', revision:row.revision + 1, updated_at:now, opened_at:now }); return json(row);
+      Object.assign(row, { name, state:body.state, summary:body.summary || '', revision:row.revision + 1, updated_at:now, opened_at:now, ...('grid' in body ? { grid:body.grid } : {}) }); return json(row);
     }
     const ref = path.match(/^\/api\/terminal\/v1\/reference\/(\w+)$/);
     if (ref && REFS[ref[1]]) { const key = `/bucket/ref/${ref[1]}`; files.set(key, REFS[ref[1]]); return json({ url:origin + key, sha256:sha(REFS[ref[1]]), bytes:REFS[ref[1]].length, rows:1 }) }

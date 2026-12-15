@@ -39,10 +39,10 @@ describe('1A the header sort (UI_TABLES_LAYOUT.md T9)', () => {
     expect(sortTh(two, 'x', 'X')).toContain('<span class="sk">▲1</span>'); expect(sortTh(two, 'x', 'X')).toContain('aria-sort="ascending"');
     expect(sortTh(two, 'r', 'R')).toContain('<span class="sk">▼2</span>');
   });
-  it('"Sorted by … · Clear sort" with two keys or more, "Clear sort" alone with one, else the default order\'s note', () => {
+  it('"Ranked by … · Clear sort" with two keys or more, "Clear sort" alone with one, else the default order\'s note', () => {
     const lab = (k: string) => ({ x: 'X', r: 'Return' } as Record<string, string>)[k];
     expect(sortLine([{ k: 'x', dir: -1 }], lab)).toBe('<span class="mss"><button class="rsr" type="button">Clear sort</button></span>');
-    expect(sortLine([{ k: 'x', dir: 1 }, { k: 'r', dir: -1 }], lab)).toContain('Sorted by X ↑, then Return ↓');
+    expect(sortLine([{ k: 'x', dir: 1 }, { k: 'r', dir: -1 }], lab)).toContain('Ranked by X ↑ + Return ↓');
     expect(sortLine([], lab, 'Order: return (default)')).toBe('<span class="mss">Order: return (default)</span>');
     expect(sortLine([], lab)).toBe('');
   });
@@ -56,8 +56,12 @@ describe('1A the header sort (UI_TABLES_LAYOUT.md T9)', () => {
 
 describe('3A a chart\'s selected stock', () => {
   it('opens in the Terminal from the panel\'s title row (a tool the window moves to its frame), nothing without a selection', () => {
-    expect(termTool('BBCA')).toBe('<button type="button" class="btn sm" data-tool data-term-tool="BBCA" title="Open BBCA in the Terminal">Open BBCA in Terminal</button>');
-    expect(termTool(null)).toBe('');
+    const btn = '<button type="button" class="btn sm" data-tool data-term-tool="BBCA" title="Open BBCA in the Terminal">Open BBCA in Terminal</button>';
+    // SECTOR-QA-20261214 C-07: the title row keeps the button's slot (a hidden twin for a wide ticker), so a selection moves nothing
+    const slot = (inner: string) => `<span class="tslot"><span class="btn sm ph" aria-hidden="true">Open MMMM in Terminal</span>${inner}</span>`;
+    expect(termTool('BBCA')).toBe(slot(btn));
+    expect(termTool(null)).toBe(slot(''));
+    expect(termTool(null)).not.toContain('data-term-tool');
   });
 });
 

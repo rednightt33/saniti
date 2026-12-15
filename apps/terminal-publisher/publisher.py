@@ -694,7 +694,26 @@ ACTION_BASIS_STATUSES = ('unresolved', 'pending', 'terms', 'same')
 PRICE_XSECTION_COLUMNS = ['t', 'd', 'o', 'h', 'l', 'c', 'v']
 # which modes rebuild which file (report 6.5); every other index entry is carried forward as it is (the broker day files
 # have their own rule: BROKER_DAYS_MAINTAINED_BY; the intraday files theirs: INTRADAY_XSECTION_REBUILT_BY)
-XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'), 'actions': ('daily', 'backfill', 'packs', 'events')}
+XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'), 'actions': ('daily', 'backfill', 'packs', 'events'),
+                       'mcap': ('daily', 'backfill', 'packs')}
+# EXEC-MCAP M5-4 (the user 2026-12-14: MC1 "1A", MC7 "pakai batas prototipe", "Bangun sektor dan screener dulu"): the
+# `mcap` xsection file, each stock's market cap at the newest final market date (public.stock_market_cap, migration
+# 20261214_004: the newest row of the 20 market sessions that holds one) and its newest free float. The Screener screens
+# at that date only (DataStatus evaluation_date = price_through), so no history is needed. A publication before that
+# migration has no such function: the file is not built and the Screener shows market cap as needing data.
+MCAP_XSECTION_COLUMNS = ['t', 'market_cap', 'free_float_pct']
+MCAP_READY_SQL = "SELECT to_regprocedure('public.stock_market_cap(date)') IS NOT NULL"
+MCAP_THROUGH_SQL = ("SELECT max(p.date)::text FROM public.\"Price_Stock_Indonesia_IDX\" AS p WHERE p.ticker = "
+                    "(SELECT e.ticker FROM public.\"Feature_Index_Entity\" AS e WHERE e.entity_kind = 'MARKET') "
+                    "AND p.timeframe = 'Daily' AND p.is_final")
+MCAP_XSECTION_SQL = ('SELECT c.ticker, c.market_cap, f.free_float_pct::float8 FROM public.stock_market_cap(%(d)s) AS c '
+                     'LEFT JOIN LATERAL (SELECT p.free_float_pct FROM public."Price_Stock_Indonesia_IDX" AS p '
+                     "WHERE p.ticker = c.ticker AND p.timeframe = 'Daily' AND p.is_final AND p.date <= %(d)s "
+                     'AND p.free_float_pct IS NOT NULL ORDER BY p.date DESC LIMIT 1) AS f ON true ORDER BY c.ticker')
+
+
+class XsectionSkipped(Exception):
+    """A cross-sectional file whose source is not in this database yet: not built, its entry not written."""
 
 # ---- EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07 "A - jalankan"; UD176 A, UD175 B): intraday cross-sectional files -----
 # One file per intraday timeframe the database has (INTRADAY_TIMEFRAMES_SQL with bars per year, as the per-ticker intraday
@@ -1386,6 +1405,18 @@ def events_basis_rows(bucket, ticker):
     m = bucket.get_json(f'manifest/{ticker}.json') or {}
     key = m.get('datasets', {}).get('events', {}).get('files', {}).get('all', {}).get('key')
     return block_basis_rows(((key and bucket.get_json(key[len(PREFIX) + 1:])) or {}).get('basis')) or []
+
+
+def xsection_mcap_doc(rows, as_of):
+    """The `mcap` xsection file (EXEC-MCAP M5-4): rows (ticker, market_cap, free_float_pct) as columns."""
+    return {'schema_version': SCHEMA_VERSION, 'dataset': 'xsection', 'name': 'mcap', 'as_of': as_of,
+            'units': {'market_cap': 'IDR', 'free_float_pct': 'percent'},
+            'means': {'market_cap': 'market cap on as_of: public.stock_market_cap (the newest final daily row of the market\'s '
+                                    '20 sessions through as_of that holds one; TradingView daily, or quarter/year share '
+                                    'counts for history)',
+                      'free_float_pct': 'the newest free float (TradingView\'s definition) at or before as_of; null '
+                                        'without one'},
+            'columns': MCAP_XSECTION_COLUMNS, **columnar(rows, MCAP_XSECTION_COLUMNS)}
 
 
 def xsection_actions_doc(rows, basis=None, steps=None):
@@ -2100,6 +2131,16 @@ class Publisher:
         return (xsection_price_doc(columns, tickers), len(columns['t']), as_of,
                 {'tickers': len(tickers), 'packs_republished': len(repaired), 'republished': repaired[:20]})
 
+    def xsection_mcap(self, kind):
+        """EXEC-MCAP M5-4: the `mcap` file (xsection_mcap_doc) of the stocks the publication holds; as_of the newest final
+        market date. XsectionSkipped before migration 20261214_004 (no stock_market_cap)."""
+        if not self.conn.execute(MCAP_READY_SQL).fetchone()[0]:
+            raise XsectionSkipped('stock_market_cap(date) is not in the database (migration 20261214_004)')
+        d = self.conn.execute(MCAP_THROUGH_SQL).fetchone()[0]
+        rows = [r for r in self.conn.execute(MCAP_XSECTION_SQL, {'d': d}).fetchall() if kind.get(r[0]) == 'stock']
+        doc = xsection_mcap_doc(rows, d)
+        return doc, len(rows), d, {'with_free_float': sum(1 for r in rows if r[2] is not None)}
+
     def xsection_actions(self, kind, events_through, previous=None):
         """The `actions` file; as_of is the newest ingestion_time of idx_event_annotation (the events data_through).
         EXEC-PRICE-DISTORTION D-5: its `basis` column (action_basis_column) over the broker window from its oldest date,
@@ -2147,6 +2188,8 @@ class Publisher:
             doc, rows, as_of, info = self.xsection_intraday(*intraday, kind)
         elif name == 'price':
             doc, rows, as_of, info = self.xsection_price(kind, touched)
+        elif name == 'mcap':
+            doc, rows, as_of, info = self.xsection_mcap(kind)
         else:
             doc, rows, as_of, info = self.xsection_actions(kind, through['events'], previous)
         body, sha = encode(doc)
@@ -2817,6 +2860,8 @@ class Publisher:
         for name in rebuilt:
             try:
                 self.xsection[name] = self.publish_xsection(name, kind, through, touched, previous, present)
+            except XsectionSkipped as e:
+                log('xsection_skipped', name=name, reason=str(e))
             except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
                 self.xsection_failed.append(name)
                 log('xsection_failed', name=name, error=type(e).__name__, kept=self.xsection.get(name, {}).get('key'))

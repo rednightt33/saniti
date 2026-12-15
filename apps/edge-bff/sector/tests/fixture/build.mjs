@@ -79,10 +79,10 @@ export function buildFiles(src) {
   };
   files['sector-series'] = { schema: 1, dates: D, index: src.index, sector: src.sector, breadth, industry };
   for (const d of dates20) {
-    const i = D.indexOf(d), rows = { i: [], close: [], volume: [], r1d: [], r5d: [], r1m: [], r3m: [], weight: [], above_ema50: [], above_ema200: [], d_ema50: [], d_ema200: [], days50: [], days200: [], since50: [], since200: [] };
+    const i = D.indexOf(d), rows = { i: [], close: [], volume: [], r1d: [], r5d: [], r1m: [], r3m: [], weight: [], value_20d: [], above_ema50: [], above_ema200: [], d_ema50: [], d_ema200: [], days50: [], days200: [], since50: [], since200: [] };
     S.forEach((s, k) => {
       if (s.close[i] == null) return;
-      rows.i.push(k); rows.close.push(s.close[i]); rows.volume.push(s.volume[i]); rows.weight.push(s.w[i]);
+      rows.i.push(k); rows.close.push(s.close[i]); rows.volume.push(s.volume[i]); rows.weight.push(s.w[i]); rows.value_20d.push(s.w[i] > 0 ? s.w[i] : null);   // EXEC-MCAP M5-3: the traded value (here the weight's basis)
       rows.r1d.push(ret(s.close, i, 1)); rows.r5d.push(ret(s.close, i, 5)); rows.r1m.push(ret(s.close, i, 20)); rows.r3m.push(ret(s.close, i, 60));
       for (const [e, a, dd, dy, sn] of [[s.e50, 'above_ema50', 'd_ema50', 'days50', 'since50'], [s.e200, 'above_ema200', 'd_ema200', 'days200', 'since200']]) {
         if (e[i] == null) { rows[a].push(null); rows[dd].push(null); rows[dy].push(null); rows[sn].push(null); continue }

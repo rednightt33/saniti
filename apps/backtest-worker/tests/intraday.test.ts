@@ -258,3 +258,39 @@ test('EXEC-MULTI-TIMEFRAME F4c: a card the pages show on Daily only is one the w
   assert.equal(dailyOnlyRef(plain, 'test'), null);
   assert.equal(flowRefs(plain, 'test').length, 0);
 });
+
+/* EXEC-ALPHA-SMI-MTF F2 (UD252; the user 2026-12-14: "249 A / 250 A / 251 A"): an indicator whose parameters name the
+   timeframes it reads (I67, Alpha SMI Multitimeframe) in a daily backtest: the worker loads those bars, the plan's
+   max_timeframes counts them at the parameter, and the run reads them as of each daily bar's close (core Calc withFrames,
+   the rule of frames.ts: a lower timeframe gives its last bar of the session). */
+const SMI_MTF = { id: 'm1', kind: 'indicator', indicator: 'I67', params: { tf1: '1h', tf2: '4h', tf3: 'daily' }, lhs: { type: 'output', output: 'smi1' }, op: 'gt', rhs: { type: 'value', value: 0 } };
+function dailyMtf(): BacktestRequest {
+  const q = request({ entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [SMI_MTF] as never } });
+  delete (q as { timeframe?: unknown }).timeframe;
+  return q;
+}
+test('a daily backtest with Alpha SMI Multitimeframe loads its 1h and 4h bars and counts them in max_timeframes (UD257 A)', async () => {
+  const checked = checkRequest(dailyMtf(), refs, { limits: LIMITS, flow: OFF });
+  assert.equal(checked.timeframe, 'daily');
+  assert.deepEqual(checked.frames.map(f => [f.timeframe, f.field]), [['1h', 'entry.conditions[0].params.tf1'], ['4h', 'entry.conditions[0].params.tf2']]);
+  const at = (max: number) => { try { checkRequest(dailyMtf(), refs, { limits: applyLimits(LIMITS, { max_timeframes: max }), flow: OFF }); return null } catch (e) { return e as WorkerError } };
+  assert.equal(at(3), null);
+  const e = at(2);
+  assert.ok(e instanceof WorkerError, String(e));
+  assert.deepEqual([e!.code, e!.details?.needed], ['LIMIT_EXCEEDED', 3]);
+  // the run: a daily job with the frames, its trades from the formula on the frames as of each day
+  const r = await runJob(dailyMtf(), CTX, refs, env());
+  assert.equal(r.meta.timeframe ?? 'daily', 'daily');
+});
+test('the core on a daily market with frames: Calc gives I67 the 1h and 4h bars as of each day (as calc/mtf.ts on the same bars)', async () => {
+  const { alphaSmiMtf } = await import('../../edge-bff/terminal/src/lab/index.ts');
+  const t = IM.stocks[0], s = (x: Ticker) => ({ ticker: x.ticker, dates: x.dates, bars: x.bars, dropped: 0 });
+  const data = { ihsg: s(IM.ihsg.daily), classification: {}, excluded: [], tickers: { [t.ticker]: { prices: s(t.daily), frames: { '1h': s(t.h1), '4h': s(t.h4) }, corporate_actions: [] } } } as unknown as MarketData;
+  const { calc } = tickerCalc(data, t.ticker, data.tickers[t.ticker], 'test');
+  const p = { k_length: 10, d_length: 3, smi_ema_length: 3, ob_level: 40, os_level: -40, tf1: '1h', tf2: '4h', tf3: 'daily' };
+  const fb = (x: Ticker) => ({ T: x.dates, O: x.bars.O, H: x.bars.H, L: x.bars.L, C: x.bars.C });
+  const want = alphaSmiMtf({ ...t.daily.bars, T: t.daily.dates, mtf: { base: 'daily', close: t.daily.dates.map(d => d + '~'), frames: { '1h': fb(t.h1), '4h': fb(t.h4) } } } as never, p);
+  const got = calc.out('alpha_smi_mtf', p);
+  for (const k of ['smi1', 'smi2', 'smi3', 'both_os', 'x12_os']) assert.deepEqual(got[k], want[k], k);
+  assert.ok((got.smi1 as (number | null)[]).some(v => v !== null) && (got.smi2 as (number | null)[]).some(v => v !== null));
+});

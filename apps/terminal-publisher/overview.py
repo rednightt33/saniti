@@ -35,6 +35,8 @@ import math
 import re
 from pathlib import Path
 
+import fnstamp
+
 SCHEMA = 1
 DAY_DATES = 20              # the date picker, as the Radar's (EXEC-OVERVIEW: "20 tanggal terakhir")
 SERIES_SESSIONS = 300       # 1Y (252 sessions) back from the oldest picker date, and the year start for YTD
@@ -93,7 +95,8 @@ BREADTH_SQL = (f'SELECT t.trade_date::text, count(t.ema_50), count(*) FILTER (WH
                f'count(t.ema_200), count(*) FILTER (WHERE t.close > t.ema_200) FROM {F04} AS t '
                "WHERE t.trade_date = ANY(%s::date[]) AND t.timeframe = 'Daily' AND t.asset_type = 'equity' "
                f'AND t.ticker IN {STOCK_SET} GROUP BY 1')
-SIZE_FN_SQL = "SELECT md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure('public.overview_stock_size(date)')"
+# the size function with every function it calls (fnstamp, ERRORS M717: it calls stock_market_cap since 20261214_004)
+SIZE_FN_SQL = 'SELECT ' + fnstamp.closure_sql(['overview_stock_size'])
 # F1: the daily rows of overview-stocks, read only for the dates (or the stocks) the previous file does not hold
 STOCK_CLOSES_SQL = (f"SELECT ticker, date::text, close::float8 FROM {PRICE} WHERE date = ANY(%s::date[]) AND timeframe = 'Daily' "
                     f'AND is_final AND ticker IN {STOCK_SET}')
@@ -106,8 +109,11 @@ TICKER_FNET_SQL = (f"SELECT ticker, trade_date::text, foreign_net_1d::float8 FRO
 # ERRORS M442: content fingerprints of the input rows dated within the newest RECHECK_SESSIONS market dates (one statement
 # per source; measured on dev for 21 dates: Feature 01 0.8 s, Feature 04 0.5 s, Feature 06 3.0 s, bars 0.5 s, prices 0.9 s,
 # so a few dates cost about 1 s)
+# market_cap too (ERRORS M717): the tile sizes and the sector weights are read from it, so a late or corrected value of a
+# recent date rebuilds that date's files
 FP_PRICE_SQL = (f"SELECT date::text, md5(string_agg(ticker || ':' || coalesce(open::text, '') || ':' || coalesce(high::text, '') "
-                f"|| ':' || coalesce(low::text, '') || ':' || coalesce(close::text, '') || ':' || coalesce(volume::text, ''), ',' "
+                f"|| ':' || coalesce(low::text, '') || ':' || coalesce(close::text, '') || ':' || coalesce(volume::text, '') "
+                f"|| ':' || coalesce(market_cap::text, ''), ',' "
                 f"ORDER BY ticker)) FROM {PRICE} WHERE date = ANY(%s::date[]) AND timeframe = 'Daily' AND is_final GROUP BY 1")
 FP_F01_SQL = (f"SELECT date::text, md5(string_agg(ticker || ':' || coalesce(close::text, '') || ':' || coalesce(return_1d_pct::text, '') "
               f"|| ':' || coalesce(return_5d_pct::text, '') || ':' || coalesce(return_20d_pct::text, ''), ',' ORDER BY ticker)) "
@@ -139,7 +145,7 @@ STAMP_SQL = (f"SELECT (SELECT max(date)::text FROM {PRICE} WHERE ticker = %(m)s 
              f'FROM {UNIVERSE} WHERE "Security Type" = \'stock\'), '
              '(SELECT md5(coalesce(string_agg(list_key || \':\' || "Ticker", \',\' ORDER BY list_key, "Ticker"), \'\')) '
              'FROM public."Stock_List_Member"), '
-             "(SELECT md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure('public.overview_stock_size(date)'))")
+             + fnstamp.closure_sql(['overview_stock_size']))
 CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
 
 

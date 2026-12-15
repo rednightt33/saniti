@@ -23,7 +23,7 @@ VARIANT = {'v': 0}
 
 
 LONG = {'codes': []}               # codes not four letters the fake market trades (L1)
-THROTTLE = {'left': 0}             # broker-first asks answered without the date (Stockbit's limit, ERRORS M664)
+THROTTLE = {'left': 0}             # broker-first asks answered without the date (Stockbit's limit, ERRORS M754)
 
 
 class FakeFetcher:
@@ -105,7 +105,7 @@ def test_dates_come_from_the_price_calendar_and_existing_rows_are_kept(pg):
 
 
 def test_a_gap_older_than_the_lookback_window_is_planned_whole(pg):
-    """ERRORS M663: the newest broker date 40 days back, prices every day since: every price date after it is planned,
+    """ERRORS M753: the newest broker date 40 days back, prices every day since: every price date after it is planned,
     not only the last GAP_LOOKBACK_DAYS (the round of 2026-12-13 skipped the three oldest days of a 24-session gap)."""
     newest = TODAY - timedelta(days=40)
     gap = [TODAY - timedelta(days=k) for k in (38, 35, 31, 20, 1)]
@@ -166,7 +166,7 @@ def test_long_codes_are_found_fetched_checked_and_loaded(pg):
 
 
 def test_a_filter_stockbit_never_answers_stops_the_date_and_writes_nothing(pg, monkeypatch):
-    """ERRORS M664: Stockbit answers a throttled ask "200" without the date; asked again after each wait, then the date
+    """ERRORS M754: Stockbit answers a throttled ask "200" without the date; asked again after each wait, then the date
     stops naming the filter, and nothing of it is written (never stored as a day with no trades)."""
     pg.execute('DELETE FROM public."IDX_Broker_Summary" WHERE "Symbol" = %s', ('AAAA-W',))
     monkeypatch.setattr(bi.activity_fetch, 'WAITS', (0, 0))

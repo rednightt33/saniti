@@ -45,6 +45,7 @@ class SectorConn(OverviewConn):
         self.f08_tables, self.backfill_held, self.basis = True, False, 'adv20_value'
         self.no_f08 = set()                        # dates without Feature 08 rows (null in the series)
         self.weight_fn = 'w-1'
+        self.traded_fn = 't-1'                  # EXEC-MCAP M5-3: stock_traded_value_20d's body (None: not there)
 
     # the fake market: closes, Feature 04 statuses and their history
     def has(self, t, d):
@@ -86,6 +87,11 @@ class SectorConn(OverviewConn):
             return list(STOCKS)
         if sql == s.WEIGHT_FN_SQL:
             return [(self.weight_fn,)]
+        if sql == s.TRADED_FN_SQL:
+            return [(self.traded_fn,)]
+        if sql == s.TRADED_SQL:
+            self.asked.append((sql, params))
+            return [('AAAA', 9.0e11), ('BBBB', 3.0e11)]
         if sql == s.STAMP_SQL:
             return [(self.dates[-1], self.dates[-1], self.dates[-1], 'stocks')]
         if sql == s.F08_FP_SQL:
@@ -214,7 +220,7 @@ def test_meta_names_the_weight_basis_the_sectors_industries_and_stocks(small):
     assert meta['breadth_through'] == MARKET_DATES[-1]
 
 
-@pytest.mark.parametrize('basis,label', [('market_cap', 'market capitalisation'), ('free_float', 'free_float')])
+@pytest.mark.parametrize('basis,label', [('market_cap', 'market cap'), ('free_float', 'free_float')])
 def test_the_weight_basis_is_pluggable_and_the_label_follows_it(small, basis, label):
     conn = SectorConn(PRICES, BROKERS, UNIVERSE)
     conn.basis = basis
@@ -459,4 +465,25 @@ def test_a_new_weight_basis_reads_the_weights_of_every_series_date_again(small):
     read = [p[0] for s, p in conn.asked if s == sector.WEIGHT_SQL]
     assert sorted(read) == MARKET_DATES[-10:]
     fin = files_of(bucket)[1]['sector-stocks-idxfinance']
-    assert fin['weight_basis'] == 'market_cap' and fin['weight_label'] == 'market capitalisation' and fin['weight_fn'] == 'w-2'
+    assert fin['weight_basis'] == 'market_cap' and fin['weight_label'] == 'market cap' and fin['weight_fn'] == 'w-2'
+
+
+def test_the_day_files_carry_each_stocks_traded_value_beside_its_weight(small):
+    # EXEC-MCAP M5-3 (SW4): the Market map's "Value traded" tile size needs the traded value itself once the weight is
+    # market cap; the day file holds stock_traded_value_20d's value per stock (null without one), and a day file is built
+    # again when that function's body changes (its key)
+    _, conn, bucket = run()
+    day = files_of(bucket)[1][f'sector-day-{MARKET_DATES[-1]}']
+    st = day['stocks']
+    held = [TICKERS[i] for i in st['i']]
+    assert st['value_20d'][held.index('AAAA')] == 9.0e11 and st['value_20d'][held.index('BBBB')] == 3.0e11
+    assert all(v is None for t, v in zip(held, st['value_20d']) if t not in ('AAAA', 'BBBB'))
+    assert any(sql == sector.TRADED_SQL for sql, _ in conn.asked)
+    assert sector.day_key('2026-10-22', '2026-10-21', 'x', {'traded_fn': 'a'}) != \
+        sector.day_key('2026-10-22', '2026-10-21', 'x', {'traded_fn': 'b'})
+    conn2 = SectorConn(PRICES, BROKERS, UNIVERSE)
+    conn2.traded_fn = None                      # before migration 20261214_003: the column is null, nothing fails
+    _, conn2, bucket2 = run(conn=conn2)
+    day2 = files_of(bucket2)[1][f'sector-day-{MARKET_DATES[-1]}']
+    assert set(day2['stocks']['value_20d']) == {None}
+    assert not any(sql == sector.TRADED_SQL for sql, _ in conn2.asked)

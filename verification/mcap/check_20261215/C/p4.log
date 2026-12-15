@@ -1,0 +1,8 @@
+JOB_DECLARED db_long_job
+OUT {"q": "c2_big_gap_sector", "ms": 71, "part": 0, "rows": [["2026-12-11", "Technology", "420.45", "117.72", "302.74"], ["2026-12-14", "Properties & Real Estate", "330.62", "217.03", "113.59"], ["2026-12-14", "Undefined", "5.28", "4.87", "0.41"], ["2026-12-11", "Undefined", "5.39", "4.98", "0.41"], ["2026-12-11", "Infrastructures", "967.09", "919.79", "47.30"], ["2026-12-14", "Infrastructures", "973.34", "926.04", "47.30"]]}
+OUT {"q": "c2_mpro", "ms": 2, "part": 0, "rows": [["2026-12-11", "11425.00000000", "500.00000000", "113593", "9943", "TV_FQ_HISTORY"], ["2026-12-10", "11425.00000000", "400.00000000", "113593", "9943", "TV_FQ_HISTORY"], ["2026-12-09", "11425.00000000", "6300.00000000", "113593", "9943", "TV_FQ_HISTORY"], ["2026-12-08", "11425.00000000", "7000.00000000", "113593", "9943", "TV_FQ_HISTORY"], ["2026-12-07", "11425.00000000", "2000.00000000", "113593", "9943", "TV_FQ_HISTORY"], ["2026-12-02", "11425.00000000", "200.00000000", "113593", "9943", "TV_FQ_HISTORY"]]}
+OUT {"q": "c2_mpro", "ms": 2, "part": 1, "rows": [["2026-12-01", "11425.00000000", "10100.00000000", "113593", "9943", "TV_FQ_HISTORY"], ["2026-11-27", "11425.00000000", "300.00000000", "113593", "9943", "TV_FQ_HISTORY"], ["2026-11-20", "11425.00000000", "300.00000000", "113593", "9943", "TV_FQ_HISTORY"], ["2026-11-02", "11475.00000000", "1800.00000000", "114090", "9943", "TV_FQ_HISTORY"]]}
+OUT {"q": "c2_mpro_universe", "ms": 1, "part": 0, "rows": [["BTPN", "Financials", "Banks", "stock"], ["MORA", "Infrastructures", "Telecommunication Services", "stock"], ["MPRO", "Properties & Real Estate", "Real Estate Management & Development", "stock"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container

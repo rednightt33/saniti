@@ -1,5 +1,202 @@
 # Database changelog
 
+## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
+
+The user 2026-12-15: "Setuju untuk MC18-MC20 dan MC22 untuk di benarkan sesuai advice" (MC18: rewrite, after the
+re-check of the rule). The re-check `agents_20261215-mcap-r1` (R5) found the first fix of the rule partly right (SGER's
+runs left, a right quarter emptied); the rule was fixed again (it walks back from today's basis and rejects a run that
+comes back) and tested on the stored series of 17 stocks before the write.
+
+- **Dry runs (read only):** `verification/mcap/recheck_20261215/main/a01_fulldry2.log`, `a01_fulldry3.log` (the final
+  rule, 862 stocks, 807 accepted): 51 stocks, **4,533 values to empty** (0.34 % of 1,322,687), 372 other values differ
+  (TradingView's bars moved since 2026-12-14 for those stocks).
+- **Write:** job `9fbae1e7` (`verification/mcap/m3_history_job.py`, `"dry_run": false`, the 51 stocks, `large_write`;
+  11 s): 4,533 market caps emptied, 7,002 price rows updated (never a `TV_DAILY` row), 0 share rows; the page cache drop
+  asked of postgres-memory-cron. The run's log could not be fetched at its end (Railway API "connection closed"); fetched
+  again from the deployment (`mc18_write.log`).
+- **Read back** (`mc18_check.log`): ALDO 2024-09-30 to 2024-10-02 NULL (was Rp 0.62 T, half its value); SGER 2022-06-30 and
+  2023-03-31 NULL, 2022-09-30 Rp 2.76 T and 2022-12-30 Rp 2.42 T (the right 14.13 billion shares); LPCK 2026-01-02 NULL (the
+  wrong 2025-12-31 period), 2026-03-31 Rp 3.21 T.
+- **Feature 08** (`verification/sector_analysis/db/backfill/backfill_job.py`, `mc18_f08_apply.log`, large write): 1,419
+  dates x 70 groups = 99,330 rows in 152.4 s; the validator 0 differences on 10 dates (among them 2022-06-30, 2022-12-30,
+  2024-09-30, 2026-03-31, 2026-09-30), the MARKET breadth equal to the Overview's on 14 dates, no negative level, NULL
+  levels 2,661 (2,598 before: groups whose only members now have no market cap on a date); `VERDICT APPLY_OK`.
+- **The pages:** the publisher reads the newest dates by content; older dates reach the files with the next publisher
+  upload (it rebuilds every file once, ERRORS M717) or its manual modes.
+
+## 2026-12-15 — EXEC-MCAP check round: catalog wording of Feature_08_Group_Daily (migration 20261215_002) and a read-only dry run of the market-cap history rule (ERRORS M722, M724)
+
+The user's order of the check round (2026-12-15, EXEC.md EXEC-MCAP "Check round"): "Fix only CONFIRMED findings ...
+Any deploy ... waits for the user's explicit confirmation".
+
+- **Migration `20261215_002_feature_08_catalog_text.sql`** (findings B-03 and A-03, ERRORS M722; wording only, no
+  formula, version, function or data row): `Column_Catalog` and `Feature_Catalog` v2 `weight_basis` name market cap on
+  every date (no `adv20_value`: every date was recomputed); the `weight_basis` and `index_level` misuse warnings say
+  DOSS has no quarter or year share history (it has a daily market cap since 2026-12-14) and Consumer Electronics has
+  no level until 2026-12-14. DRYRUN then APPLY (`verification/mcap/check_20261215/main/cat_dryrun.log`,
+  `cat_apply.log`), sha256 `7d341b25…` in APPLIED.sha256; read back: 18 active rows (4 v2), the new texts;
+  `scripts/audit_feature_catalog_semantics.py` PASS: 751 active, 751 verified, 0 incomplete
+  (`verification/mcap/check_20261215/main/catalog_audit.log`).
+- **Correction of the entry below:** "DOSS has no TradingView share count" is not right: TradingView gives DOSS's daily
+  count (market cap Rp 215,625,000,000 on 2026-12-14, the first and only one), not its quarter and year history; 30
+  stocks got their first market cap from the daily data on 2026-12-14 (`verification/mcap/check_20261215/main/b_probe.log`).
+  The Consumer Electronics row of 2026-12-14 has a weight; its level resumes with the refresh of 2026-12-15 (MC19).
+- **Market-cap history, dry runs only (finding A-01, ERRORS M724; no row written):** `verification/mcap/m3_history_job.py`
+  with the new spike rule, `"dry_run": true`: 29 named stocks (`a01_dryrun.log`) and all 862 (`a01_fulldry.log`, 192 s,
+  quotes 862, bars 861: EDGE refused by TradingView as before, M669): 807 accepted; a rewrite would empty **5,574** stored
+  values of 47 stocks (0.42 % of 1,321,274) and change 294 others (stocks whose TradingView bars moved since
+  2026-12-14). Nothing is rewritten until the user decides (MC18).
+
+## 2026-12-15 — EXEC-MCAP M5-2 and M5-3 on dev: the Overview's size and the Sector weights on market cap (migrations 20261214_004, _005), Feature_08_Group_Daily recomputed from 2021-01-25, its catalog v2 (migration 20261215_001)
+
+The user 2026-12-15 00:49 WIB (MC14): "Dihitung ulang sejak tanggal 2021, tapi onward hanya 300 sesi terbaru yang
+dipakai. Go" (every date since 2021 once; the daily refresh as before, the publisher's 300 newest sessions), after MC12
+(the publisher upload, RAILWAY_CHANGELOG 2026-12-14) and MC2 "2A" (EXEC.md EXEC-MCAP).
+
+- **Migrations 004 and 005** (`verification/mcap/m54_mig_dryrun.log`, `m54_mig_apply.log`): DRYRUN of both in one
+  rolled-back transaction, then APPLY 17:5x UTC. sha256 `03208595…` (004) and `c80652f5…` (005), APPLIED.sha256.
+  Read back: `stock_market_cap` created (body md5 `5ebc48d2…`), `overview_stock_size` = market cap (`c92044bc…`, the
+  explained-for of OVERVIEW_FORMULAS.md), `feature_08_weight` = market cap (`d50d377f…`, SECTOR_FORMULAS.md),
+  `stock_traded_value_20d` unchanged (`8d425737…`); 2026-12-14: 820 stocks, size and weight basis `market_cap`, total
+  Rp 8,535 T, weights equal to the market caps (0 differ of 790 on 2026-12-12); EXECUTE for `terminal_market_reader` and
+  `pgweb_reader`; `Table_Catalog` related_functions name `stock_market_cap(date)`; `feature_08_weight` 31 ms.
+- **Feature 08 backfill** (`verification/sector_analysis/db/backfill/backfill_job.py`, `m54_f08_dryrun.log`,
+  `m54_f08_apply.log`, large write): DRYRUN 5 dates, 0 differences, 0.435 s a date; APPLY every market date from
+  2021-01-25 to 2026-12-14: **1,419 dates x 70 groups = 99,330 rows in 213.7 s**, the independent validator (both bases)
+  0 differences on 10 dates (2021-01-25, 2021-01-26, 2022-03-15, 2023-06-27, 2023-12-18, 2024-09-30, 2025-06-30,
+  2026-10-01, 2026-12-11, 2026-12-14), the MARKET breadth equal to the Overview's on 14 dates, no negative level,
+  `VERDICT APPLY_OK`; the cache drop asked of postgres-memory-cron (`large_write`).
+- **Read back** (`m54_f08_readback.log`, `m54_f08_nulls.log`): `weight_basis` `market_cap` on 96,732 rows, NULL on 2,598
+  (no member with a weight). MARKET 2026-12-14: 832 members, Rp 8,325 T, return −0.557 %, level 91.55; Financials
+  Rp 2,625 T, Banks Rp 2,127 T (−0.666 %). 2021-01-25: 569 members, Rp 6,686 T. Industry rows without a level although
+  members traded: 589, almost all **Consumer Electronics** (465 days since 2025): its one member, DOSS, has no TradingView
+  share count, so no market cap and no weight (it had a level on traded value); Diversified Industrial Trading 20 days in
+  2025. Every stock with a final close on 2026-12-12 has a market cap (0 without).
+- **Catalog** (migration `20261215_001`, sha256 `affbc263…`, DRYRUN refused first by
+  `Feature_Catalog_one_active_definition_idx` and rolled back, the order fixed, then APPLY): `Feature_Catalog` v2 of
+  `weight_basis`, `weight_sum`, `ret_1d_w`, `index_level` (v1 off; 18 active, 4 of them v2), `Column_Catalog` of the
+  first two, `Table_Catalog` definition, update rule and related functions. `scripts/audit_feature_catalog_semantics.py`
+  PASS (751 active, 751 verified, 0 incomplete; `m54_catalog_audit.log`).
+- **Effect:** the publisher's run of 2026-12-15 06:01 WIB built every Overview file (23) and every Sector file (33) and
+  wrote the Screener's `mcap` file (820 stocks); the Overview and Sector pages of the beta and of the live site show
+  market cap since (the files are shared; RAILWAY_CHANGELOG 2026-12-14 upload entry, "First run"). A real contribution
+  example (Financials 1M to 2026-12-14: BBRI −1.254 pp, BBCA +0.979 pp, basket −1.448 %, IDXFINANCE −1.91 %) is in
+  SECTOR_FORMULAS.md 8.8 (`verification/mcap/m54_contrib.log`).
+- **Not done here:** `DATABASE_SCHEMA.md` (the daily `database-schema-docs.yml` refresh writes the new function).
+
+## 2026-12-14 — EXEC-TERMINAL-MULTICHART 1.5: `edge_bff.terminal_layouts.grid` (migration 20261214_003), applied on dev
+
+- **The user's words (2026-12-14):** "lanjut simpan susunan multi-chart ke layout server" (the go "go fase 0 dan 1 ... goal
+  for now adalah BETA dulu"; the plan's step 1.5 names the column and its expand-only migration, EXEC.md
+  EXEC-TERMINAL-MULTICHART).
+- **`20261214_003_edge_bff_terminal_layouts_grid.sql`** (sha256 `a7dc7fba…`): one nullable column, `grid jsonb`, on
+  `edge_bff.terminal_layouts` (the saved chart layouts of the Terminal, migration `20261106_001`). NULL is a layout of one
+  chart; otherwise the multi-chart arrangement, Maximise, the Sync switches and per chart its ticker and (charts 2-4) its
+  settings. Two checks: `terminal_layouts_grid_object` (an object) and `terminal_layouts_grid_size` (at most 200,704
+  bytes: three charts of the size of `state` and 4,096 bytes for the rest); edge-bff's own limit is lower (61,440 bytes,
+  `app/layouts.py` `GRID_BYTES`). Comments on `grid` and `state`. No row rewritten, no grant, role or other table changed,
+  no market data stored.
+- **Before (pgweb, read-only):** 11 columns, no `grid`, 232 kB, 9 layouts.
+- **Jobs (orc-test-runner, `migration_job.py`, logs and parameters `verification/terminal_api/layouts_grid_migration/`):**
+  DRYRUN `e910870c` (body OK; inside the rolled-back transaction, as `edge_bff_runtime`: an INSERT that does not name the
+  column leaves it NULL, as the code of both sites does today; a grid is stored, a replace that does not name it keeps it,
+  200,704 bytes pass, 200,705 bytes and a non-object are refused by their checks, NULL clears it, TRUNCATE is refused);
+  dev read back unchanged after it (11 columns). APPLY `5eacab23`. Both jobs printed `JOB_DECLARED db_long_job`;
+  `DATABASE_URL` removed after each (`VAR_REMOVED`). Rehearsed first on a disposable local PostgreSQL 16.
+- **Read back (APPLY probes, then pgweb):** `grid` jsonb, nullable, attnum 12; both checks validated; 9 layouts, 0 with a
+  grid; `edge_bff_runtime` holds SELECT, INSERT, UPDATE, DELETE and no TRUNCATE, no other grantee, pgweb cannot read the
+  table (as before). The beta (`f2bfda5b`) and the live site (`37ef9a05`) answer `/ready` 200 on the changed table:
+  expand-only, their code neither reads nor writes the column. `DATABASE_SCHEMA.md` and the catalogs cover schema `public`
+  only, so they do not change. Not a large write (a 232 kB table, no rewrite; no cache drop needed). `APPLIED.sha256` has
+  the line.
+- **Rollback:** a new forward migration that drops the column (the block at the end of the file); it deletes the grid of
+  every saved layout, chart 1's settings stay.
+
+## 2026-12-14 — EXEC-MCAP M5-1: `stock_traded_value_20d(date)`, the Leaderboard's own liquidity source (migration 20261214_003, applied on dev)
+
+The user 2026-12-14: MC11 "2A" and "Kerjakan semua berurutan, mulai fungsi Leaderboard" (EXEC.md EXEC-MCAP M5).
+
+- **Why:** the Leaderboard read `overview_stock_size(date)` as each stock's daily traded value (liquidity gate, card B5),
+  and that function is the Overview's tile size, which M5-2 switches to market cap. One function served two measures.
+- **Migration** `20261214_003_stock_traded_value_20d.sql` (sha256 `bb19b185…`): function
+  `public.stock_traded_value_20d(date)` → (ticker, value_20d): the body `overview_stock_size` has today (sum(close x
+  volume) of the final daily rows over the market's 20 newest sessions / 20); EXECUTE to `terminal_market_reader` and
+  `pgweb_reader`; `Table_Catalog.related_functions` of `Price_Stock_Indonesia_IDX`. Its verify block compares it with
+  `overview_stock_size` on the newest market date.
+- **DRYRUN** job `d5708309` and **APPLY** job `8a7c8d7a` (`verification/mcap/m51_{dry,apply}.log`): 889 tickers on
+  2026-12-14, 0 differ from `overview_stock_size`; 28.7 ms (`EXPLAIN ANALYZE`, 4,491 buffers, index scans); the
+  publisher role executes it; prosrc md5 `8d425737…`.
+- **Readers:** `apps/terminal-publisher/leaderboard.py` (SIZE_SQL, PROBE_SQL, STAMP_SQL) on the branch; the publisher's
+  upload waits for the user's confirmation. `overview_stock_size` is unchanged until then (M5-2 waits for that upload).
+
+## 2026-12-14 — EXEC-MCAP M2: the first daily market cap and free float (idx-price-cron, 17:00 WIB)
+
+The user 2026-12-14: "Langsung update saja cronnya, bisa? Jadi next run sudah membawa data update setiap hari." (main
+`f164af81`, RAILWAY_CHANGELOG.md 2026-12-14 EXEC-MCAP M2).
+
+- **Run:** idx-price-cron execution `41fb2880-3d77-45ec-a2b9-836ad52ca32a` (SCHEDULED, 17:01-17:03 WIB), target
+  2026-12-14: 900 of 951 symbols written (EDGE refused, ERRORS M669; status PARTIAL as on the days before); market step:
+  808 `TV_DAILY` market caps, 705 free floats, 24 stocks without TradingView shares, 0 refused by the session rule;
+  `IDX_Shares_History` 32,570 rows written (808 DAILY); Telegram SENT (message 915).
+- **Read back** (jobs `5c23c2e6`, `9105fe59`, read only; `verification/mcap/m2_first_run_readback.log`): every market cap
+  equals TradingView's `market_cap_calc` (largest relative difference 8.6e-12); `Monitoring_Price_ALL` stock row
+  `market_cap_symbols` 808, `free_float_symbols` 705, `market_cap_lost_list` []; Feature 01 queue of the date 856 DONE.
+- **Step from the history:** 39 of 774 stocks differ more than 5 % between the 2026-12-11 history count and today's
+  count (corporate actions after the last period end, treasury bases); `verification/mcap/M0.md` M0b, register MC10.
+
+## 2026-12-14 — EXEC-MCAP M3: market cap and free float history written into `Price_Stock_Indonesia_IDX` (dev)
+
+The user's go 2026-12-14: "MC5 go sekarang" (EXEC.md EXEC-MCAP, register MC5); earlier "Kita perlu data sekarang, dan
+kebelakang" and MC4 "4A" (a period's share count applies from its period end).
+
+- **Source:** TradingView (no account; the socket of idx-price-cron): daily bars adjusted for splits and the quote
+  histories `total_shares_outstanding_fq_h`/`_fy_h`, `float_shares_outstanding_fy_h`, checked per period against
+  TradingView's own `market_cap_basic_fq_h`/`_fy_h` (tolerance 1 %; spike rule; ERRORS M677).
+- **Dry runs (read only):** `194a4d41` (per-stock check; showed M677), `848373fa` (per-period check; per-stock results
+  `verification/mcap/m3_dryrun_848373fa_rows.json`).
+- **Write:** job `bf15dd50` (`verification/mcap/m3_history_job.py`, `"dry_run": false, "large_write": true`; one
+  transaction per stock; 278 s, 13:57-14:02 WIB): 807 stocks; 1,327,530 price rows updated (never a `TV_DAILY` row);
+  32,668 `IDX_Shares_History` rows (21,888 FQ, 10,780 FY; `fetched_on` 2026-12-14). EDGE refused by TradingView
+  (`resolve error`, ERRORS M669). Postgres page cache drop requested (`--evict-now`). Log `verification/mcap/m3_write.log`.
+- **Read back** (job `ee4045cd`, read only; `verification/mcap/m3_readback.log`): market cap on 1,326,848 rows (TV_FQ_HISTORY
+  1,198,185; TV_FY_HISTORY 128,663), free float on 1,140,190 rows, all on `stock` rows, 2018-01-02 to 2026-12-11; no
+  value without its source; BBCA 2026-09-30 746,263,639,147,500 and RAJA 2026-06-30 15,164,423,280,000 equal
+  TradingView's own quarter-end market cap; 2026-12-11: 781 of 903 rows hold a market cap; Feature 01 queue unchanged
+  (131,544 DONE), Feature 04 queue all DONE; table 543 MB → 652 MB (41,638 dead rows after autovacuum began).
+- **Left NULL on purpose:** 9,580 days of 57 stocks whose period failed the check, 4 stocks with no passing period
+  (BBRM, MNCN, SMMA, VKTR), 51 stocks without TradingView history, days before a stock's first period.
+- **Not yet:** the daily values (`TV_DAILY`) start with the first idx-price-cron run after the M2 deploy (MC6).
+
+## 2026-12-14 — EXEC-MCAP M1: market cap and free float columns, `IDX_Shares_History`, the Feature 01 trigger narrowed (migrations 20261214_001 and _002, applied on dev)
+
+The user's words: "Go B tapi free float tidak usah aktif dulu di screener. Data freefloat ini good to have saja dulu.
+Siapkan implementation plan ." and, on the plan, "1A 2A 3A 4A Jalankan." (2026-12-14; EXEC.md EXEC-MCAP).
+
+- **Read first (M0, read-only):** jobs `e4950ac5` and `81a26fe2` (`verification/mcap/M0.md`): the live trigger, readers,
+  catalog and the TradingView coverage of the 951 universe symbols.
+- **Migrations** (orc-test-runner, `scripts/onboarding/migration_job.py`): DRYRUN job `e2cbf167` (001 only, rolled back;
+  probes: the new trigger, 19 catalog rows, the AI and live readers read the new columns, the AI reader refused on
+  `IDX_Shares_History`, an UPDATE of `market_cap` queued nothing in Feature 01 or Feature 04), then APPLY job `dd78dad6`:
+  - `20261214_001_mcap_columns.sql` (sha256 `fcc93a2f…`): `Price_Stock_Indonesia_IDX` + `market_cap`, `market_cap_source`
+    (`TV_DAILY`, `TV_FQ_HISTORY`, `TV_FY_HISTORY`), `free_float_pct`, `free_float_source` (`TV_DAILY`, `TV_FY_HISTORY`),
+    two checks added NOT VALID (a value needs its source and a source its value; market cap > 0; free float in (0, 100]);
+    table `IDX_Shares_History` (share counts and float shares per ticker, `DAILY`/`FQ`/`FY`, one version per fetch);
+    `Monitoring_Price_ALL` + `market_cap_symbols`, `free_float_symbols`, `market_cap_lost_list`; the Feature 01 trigger
+    recreated as `AFTER INSERT OR UPDATE OF ticker, date, close, volume, ingestion_time` (it fired on every UPDATE; the
+    daily upsert sets these columns, so daily behaviour is the same, and filling market cap no longer queues rows);
+    readers of `close` derived (all six have table-level SELECT), `IDX_Shares_History` to `pgweb_reader` only; one
+    `Table_Catalog` row and 19 `Column_Catalog` rows (PARTIAL until the writers run).
+  - `20261214_002_mcap_validate_checks.sql` (sha256 `09300d57…`): both checks validated (scan under SHARE UPDATE
+    EXCLUSIVE, not under the ADD COLUMN lock).
+  - Read back after the APPLY: the four columns, both checks `convalidated`, the trigger text, `IDX_Shares_History` 0
+    rows, the three monitoring columns, catalog 12 + 3 + 4 rows, `market_ai_sql_reader` and `terminal_market_reader`
+    read the new columns, Feature 01 queue unchanged (131,544 `DONE`). Logs `verification/mcap/m1_{dryrun,apply}.log`.
+- Local rehearsal first (PostgreSQL 16, a minimal schema): the first draft's checks let a value without its source
+  pass (a CHECK that evaluates to NULL passes); written NULL-free before the dev DRYRUN.
+- No data row changed. Expand-only: the live site's older code reads none of it.
+- **Not yet:** the writers (M2 idx-price-cron, M3 history job) and `DATABASE_SCHEMA.md` (`sync_database_schema.py`
+  reads the large tables; run after the market close).
+
 ## 2026-12-14 — EXEC-IDX-REDIS-PILOT 1.3 and 1.11: the live worker's read-only role and login, and `price_scale_break`, applied on dev
 
 The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, step 1 of the beta deploy of tahap 1).
@@ -20,12 +217,12 @@ The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, s
   3 relations. Read back with pgweb.
 - **Not yet:** `DATABASE_SCHEMA.md` is refreshed after the market hours of 2026-12-14 (`scripts/sync_database_schema.py`
   reads the large tables; not run before the open).
-## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M663, M664, M665), Features, INDEX, events, stock lists and Radar refreshed
+## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M753, M754, M755), Features, INDEX, events, stock lists and Radar refreshed
 
 - **Source:** Stockbit `/order-trade/broker/activity` (every broker x Domestic/Foreign x Regular/Nego/Tunai per date),
   the user's token of 2026-12-13 (expiry 2026-12-14 10:38 UTC; never written to Git, logs or tables). Loader:
   `apps/stockbit-updater` from `9bf7228e` (upload `9d36769c`), rounds `e604ce5d` (FAILED after 4 dates: Railway's own
-  Postgres redeploy, M665) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
+  Postgres redeploy, M755) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
 - **Rows:** 24 dates, 21,003-24,240 rows a date (`IDX_Broker_Summary`), 88-89 brokers, 856-869 four-letter symbols,
   261-378 long codes a date; 0 throttled asks; `broker_summary_date_quality` COMPLETE on every date.
 - **Features (only the 24 dates):** Feature 05 519,621 rows (checked row by row against the source), Feature 02 and 06

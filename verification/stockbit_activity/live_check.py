@@ -22,7 +22,7 @@ import stockbit_ihsg_daily as source  # noqa: E402
 
 COLS = ['Date', 'Symbol', 'Broker', 'Investor Type', 'Market Board', 'Buy Value', 'Sell Value', 'Net Value',
         'Buy Lots', 'Sell Lots', 'Net Lots', 'Avg Buy', 'Avg Sell', 'buy_freq', 'sell_freq']
-# the round's symbols, as BrokerImport.symbols() with M663's window
+# the round's symbols, as BrokerImport.symbols() with M753's window
 SYMBOLS_SQL = '''SELECT "Ticker" FROM public."IDX_Stock_Universe" WHERE "Ticker" ~ '^[A-Z]{4}$'
   UNION SELECT ticker FROM public."Price_Stock_Indonesia_IDX" WHERE date >= least((SELECT max("Date") FROM public."IDX_Broker_Summary"), current_date - 30) AND ticker ~ '^[A-Z]{4}$'
   UNION SELECT "Symbol" FROM public."IDX_Broker_Summary" WHERE "Date" >= (SELECT max("Date") FROM public."IDX_Broker_Summary") - 30 AND "Symbol" ~ '^[A-Z]{4}$' '''

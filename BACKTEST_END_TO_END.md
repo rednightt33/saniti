@@ -1080,3 +1080,12 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 14; the approvals 
 - **Known open items (section 13).** OPEN: thinning the per-bar series for the charts when a timeframe's history would
   cross `BACKTEST_MAX_RESULT_BYTES` (not needed at today's depth; trigger in EXEC-MULTI-TIMEFRAME); the real-time tail
   of `core/barsource.ts` (waits for the real-time pipeline's design).
+
+### 19.x EXEC-ALPHA-SMI-MTF (2026-12-14): an indicator that reads other timeframes
+
+An indicator whose registry parameters carry `reads_timeframe` (Alpha SMI Multitimeframe, I67) reads the bars of the
+timeframes they name in every run, daily or intraday: the request's check lists them (`checked.frames`, counted in
+`max_timeframes`), the job loads them beside the run's bars, and the core's `Calc` hands them to the formula as
+`bars.mtf`, which reads each as of the bar's close (`apps/edge-bff/backtest/CONTRACT.md` 14.9). The Screener reads them
+the same way (its worker loads the frames, `run.ts` `withFrames`; such a series is never pinned in the daily snapshot and
+its cache key holds every frame's data version) and the Terminal loads them per chart (`data/live.ts` `frameRows`).

@@ -237,6 +237,12 @@ Untuk 100 pengguna bersamaan tetap perlu bagian 2.
 
 ## WORKSPACE-TABS — dipindah ke `PLAN.md` WORKSPACE-TABS (disetujui user 2026-12-10: "ok semua"), lalu ke `EXEC.md` EXEC-WORKSPACE-TABS (go 2026-12-10)
 
+## TERMINAL-MULTICHART — dipindah ke EXEC.md EXEC-TERMINAL-MULTICHART (2026-12-14)
+
+Rencana implementasi, keputusan user (UD235, UD237, UD238, M682 2A, M679) dan catatan mockup kini di `EXEC.md`
+EXEC-TERMINAL-MULTICHART (user 2026-12-14: "Siapkan implementation plan"). Catatan mockup lengkap ada di riwayat Git
+berkas ini sebelum commit pemindahan.
+
 ## PRE-RALLY — Terminal: panel untuk mengenali fase pra-reli (usulan 2026-11-07, menunggu pilihan user)
 
 - Kata user, 2026-11-07: "bisa siapkan lagi kira-kira, just using a dummy data, mungkin 20 opsi dalam satu HTML, yang

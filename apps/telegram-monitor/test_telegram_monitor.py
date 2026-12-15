@@ -53,6 +53,49 @@ def summary(**overrides) -> MonitoringSummary:
     return MonitoringSummary(**values)
 
 
+class MarketCapMessageTests(unittest.TestCase):
+    """EXEC-MCAP M2: the price message says how many stocks hold a market cap and a free float, and names only the
+    stocks that lost theirs since the previous session."""
+
+    def test_counts_and_lost_stocks_are_shown(self):
+        text = build_messages(summary(status="SUCCESS", missing_symbols=0, missing_tickers=(), market_cap_symbols=833,
+                                      free_float_symbols=729, market_cap_lost=("ADRO", "BBCA")))[0]
+        self.assertIn("Market cap: 833 saham • free float: 729", text)
+        self.assertIn("Market cap kosong hari ini (kemarin ada): ADRO, BBCA", text)
+
+    def test_the_summary_reads_the_three_columns_of_every_group(self):
+        import telegram_monitor as tm
+        when = datetime(2026, 12, 11, 10, tzinfo=timezone.utc)
+        base = ["IDX", "DAILY", "SCHEDULED", date(2026, 12, 11), 1, 1, 1, 0, [], "SUCCESS", when, when, None, [], []]
+        rows = [tuple(base + [833, 729, ["BBCA"]]), tuple(base + [0, 0, []]), tuple(base + [None, None, None])]
+
+        class Cursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+            def execute(self, sql, params=None):
+                assert "market_cap_lost_list" in sql
+
+            def fetchall(self):
+                return rows
+
+        class Connection:
+            def cursor(self):
+                return Cursor()
+
+        found = tm.fetch_monitoring_summary(Connection(), "e1")
+        self.assertEqual((found.market_cap_symbols, found.free_float_symbols, found.market_cap_lost), (833, 729, ("BBCA",)))
+
+    def test_no_line_before_the_step_existed_and_no_lost_line_when_none(self):
+        self.assertNotIn("Market cap", build_messages(summary())[0])
+        text = build_messages(summary(market_cap_symbols=835, free_float_symbols=731))[0]
+        self.assertIn("Market cap: 835 saham", text)
+        self.assertNotIn("kemarin ada", text)
+
+
 class NoTradeMessageTests(unittest.TestCase):
     """EXEC-UNIVERSE-BROKER P2: no-trade symbols are named as such, not as missing; a real gap is named first."""
 

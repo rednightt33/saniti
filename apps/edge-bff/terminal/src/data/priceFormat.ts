@@ -32,3 +32,39 @@ export function barDecimals(bars: { open?: number; high?: number; low?: number; 
   function* all() { for (const b of bars) { if (b.open != null) yield b.open; if (b.high != null) yield b.high; if (b.low != null) yield b.low; if (b.close != null) yield b.close } }
   return priceDecimals(all(), max);
 }
+
+/* ERRORS M682 (UD236, the user 2026-12-14: "2A", "M682 benarkan juga"): the decimals follow the instrument's recent
+   prices, not its whole loaded history. 230 shares carry adjusted prices with four or five decimals before 2021-09 (BBRI
+   2021-01-04 open 4048.7317); one of them lifted the whole chart to "2,800.00". The recent window is the last RECENT_DAYS
+   of the series (the newest bar's time minus a year), and never fewer than the last RECENT_LEAST bars, whatever the
+   timeframe (a weekly or monthly chart built from the same adjusted days is covered too). An older price shows rounded
+   to those decimals. */
+export const RECENT_DAYS = 365;
+export const RECENT_LEAST = 20;
+type Timed = { time?: unknown; open?: number; high?: number; low?: number; close?: number };
+/** a bar's time in seconds: Unix seconds, a 'YYYY-MM-DD' day, or a business-day object; NaN when it has none */
+function secondsOf(t: unknown): number {
+  if (typeof t === 'number') return t;
+  if (typeof t === 'string') return Date.parse(t.slice(0, 10) + 'T00:00:00Z') / 1000;
+  if (t && typeof t === 'object' && 'year' in (t as any)) { const d = t as { year: number; month: number; day: number }; return Date.UTC(d.year, d.month - 1, d.day) / 1000 }
+  return NaN;
+}
+/** the decimals of the bars of the last `days` (at least the last `least` bars): the instrument's recent prices */
+export function recentDecimals(bars: Timed[], max = 4, days = RECENT_DAYS, least = RECENT_LEAST): number {
+  const n = bars.length;
+  if (!n) return 0;
+  const end = secondsOf(bars[n - 1].time);
+  let from = Math.max(0, n - least);
+  if (Number.isFinite(end)) { const edge = end - days * 86400; let i = n; while (i > 0 && secondsOf(bars[i - 1].time) >= edge) i--; from = Math.min(from, i) }
+  return barDecimals(bars.slice(from), max);
+}
+
+/** UD246 / UD249 1A (the user 2026-12-14): a candle's change against the candle before it, as the legend line writes it:
+    the price change in the instrument's decimals and the percent with two, signed ("+15 (+0.53%)", U+2212 for a fall,
+    no sign for none), with its tone; null without both closes */
+export function changeText(prev: number | null | undefined, close: number | null | undefined, decimals: number): { text: string; tone: 'up' | 'down' | 'flat' } | null {
+  if (typeof prev !== 'number' || typeof close !== 'number' || !Number.isFinite(prev) || !Number.isFinite(close) || prev === 0) return null;
+  const d = +(close - prev).toFixed(decimals), tone = d > 0 ? 'up' : d < 0 ? 'down' : 'flat', sign = d > 0 ? '+' : d < 0 ? '\u2212' : '';
+  const pct = Math.abs(d / prev * 100).toFixed(2);
+  return { text:`${sign}${priceText(Math.abs(d), decimals)} (${sign}${pct}%)`, tone };
+}

@@ -50,6 +50,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { computeFlow } from '../../terminal/src/calc/flow.ts';
+import { probeMtf } from '../../terminal/src/calc/mtf.ts';
 import { probeContext, probeLength, scaledBars, scaledLots, turnedContext } from '../src/core/flowprobe.ts';
 import { computeEntry } from '../src/core/flowscreener.ts';
 import { movingBars } from '../src/core/effective.ts';
@@ -168,6 +169,9 @@ export const PROBE = Object.freeze({
   seed: 20261028, bars: 4000, start: '2016-01-04', cut_at: 1000,
   scale_price: 3.7, scale_volume: 5.3, shift_price_of_median: 0.5, shift_volume_of_median: 0.5,
   tolerance: 1e-9, unit_tolerance: 1e-6, unit_from: 2000, min_common_bars: 100, converged_ratio: 1e-3,
+  // EXEC-ALPHA-STOCHASTIC (the user 2026-12-14: "longgarkan", the percent level of I65): a price level may move with a shift of the prices by a
+  // constant factor in this range (SMA x (1 + w): 1 + w), not only by the shift itself (unitProbe)
+  level_shift: Object.freeze([0.5, 2]),
   cost_bars: 10000, cost_long_length: 1000, cost_measure: 'v8_block_coverage_executed_source_chars', cost_tier: '--max-opt=1',
   cost_growth: 2, cost_margin: 2,
   // the reach probe (reachProbe): every shape cut at cut_from, cut_from + cut_every, ... while cut_margin bars remain
@@ -641,9 +645,18 @@ export function historyByOption(params, defaults, hasAnchor, start, historyAt, s
 }
 
 /** Scaling and shift probes: OHLC x k, volume x m, OHLC + s, volume + sv. A price level scales with k and moves with s
-    (comparable with close); a price change scales with k and ignores s; a volume level scales with m and moves with sv
+    (comparable with close), or by a constant factor of s inside PROBE.level_shift (a level times a constant: a percent
+    band, SMA x 0.95; the user's "longgarkan" of 2026-12-14); a price change scales with k and ignores s; a volume level scales with m and moves with sv
     (comparable with volume); a volume quantity (OBV, A/D) scales with m only; a product of both is price_x_volume;
     an output neither moves is dimensionless; anything else is 'other' (EOM, Market FI). */
+/** Whether `other` is `base` moved by one constant factor of the shift s, the factor inside PROBE.level_shift: the
+    factor is the median of (other - base) / s over the compared bars, then every bar must agree with it (related). */
+export function levelShift(base, other, s) {
+  const r = base.map((v, i) => isN(v) && isN(other[i]) && i >= PROBE.unit_from ? (other[i] - v) / s : null).filter(isN).sort((a, b) => a - b);
+  if (!r.length) return false;
+  const f = r[Math.floor(r.length / 2)], [lo, hi] = PROBE.level_shift;
+  return f >= lo && f <= hi && related(base, other, x => x + f * s);
+}
 export function unitProbe(run, B) {
   const k = PROBE.scale_price, m = PROBE.scale_volume, s = PROBE.shift_price_of_median * median(B.C), sv = PROBE.shift_volume_of_median * median(B.V);
   const base = run(B), byK = run(mapBars(B, { p: x => x * k, v: x => x })), byM = run(mapBars(B, { p: x => x, v: x => x * m }));
@@ -655,7 +668,7 @@ export function unitProbe(run, B) {
     const vm = related(base[o], byM[o], x => x * m), v0 = related(base[o], byM[o], x => x);
     const shiftP = related(base[o], byS[o], x => x + s), shiftV = related(base[o], bySv[o], x => x + sv);
     let unit = 'other', comparable = null;
-    if (pk && v0) { unit = shiftP ? 'price' : 'price_change'; if (shiftP) comparable = 'close' }
+    if (pk && v0) { const level = shiftP || levelShift(base[o], byS[o], s); unit = level ? 'price' : 'price_change'; if (level) comparable = 'close' }
     else if (p0 && vm) { unit = 'volume'; if (shiftV) comparable = 'volume' }
     else if (p0 && v0) unit = 'dimensionless';
     else if (pk && vm) unit = 'price_x_volume';
@@ -857,8 +870,10 @@ export async function costWork({ module, bars, groups }) {
   const { F } = await import(pathToFileURL(module).href);
   const B = fixture({ bars }), out = [];
   for (const g of groups) {
-    const fn = F[g.key];
-    if (typeof fn !== 'function') throw new Error(`cost probe: ${module} has no function ${g.key}`);
+    const f0 = F[g.key];
+    if (typeof f0 !== 'function') throw new Error(`cost probe: ${module} has no function ${g.key}`);
+    // EXEC-ALPHA-SMI-MTF: a formula that reads other timeframes gets the probes' stand-in for them (calc/mtf.ts probeMtf)
+    const fn = g.mtf ? (b, p) => f0({ ...b, mtf: probeMtf(b) }, p) : f0;
     const measured = [];
     let cls = 'O(N)';
     for (const v of g.variants) {
@@ -1343,7 +1358,8 @@ export function costJob(base, overlay, DEFAULTS) {
   const groups = base.indicators.flatMap(r => {
     const { offered, defaults } = startConfig(r, overlay.indicators[r.id], DEFAULTS);
     const variants = [{}, ...r.params.filter(e => e.type === 'enum').flatMap(e => offered[e.key].filter(o => o !== defaults[e.key]).map(o => ({ [e.key]: o })))];
-    return r.params.filter(p => p.type === 'integer').map(p => ({ id: r.id, key: r.key, param: p.key, value: p.default, base: defaults, variants }));
+    const mtf = r.params.some(p => p.reads_timeframe) ? { mtf: true } : {};
+    return r.params.filter(p => p.type === 'integer').map(p => ({ id: r.id, key: r.key, param: p.key, value: p.default, base: defaults, variants, ...mtf }));
   });
   return { module: at(PATHS.calc), bars: PROBE.cost_bars, groups };
 }
@@ -1364,7 +1380,9 @@ export async function build({ against = null } = {}) {
   if (lowered.length) throw new Error(costLoweringRefusal(lowered, committed.from));
 
   const indicators = base.indicators.map(r => {
-    const ov = overlay.indicators[r.id], ti = byTerminal[r.id], fn = F[r.key];
+    /* EXEC-ALPHA-SMI-MTF: a formula whose parameters name timeframes it reads is probed with the stand-in frames derived
+       from each probe's own bars (calc/mtf.ts probeMtf), so every derived field measures its intraday outputs too */
+    const ov = overlay.indicators[r.id], ti = byTerminal[r.id], fn = r.params.some(p => p.reads_timeframe) ? (b, p) => F[r.key]({ ...b, mtf: probeMtf(b) }, p) : F[r.key];
     if (!fn || !ti) throw new Error(`${r.id}: no function or terminal entry`);
     const { offered, starts, defaults } = startConfig(r, ov, DEFAULTS);
     const startParams = resolveParams(BY_ID[r.id], starts, `overlay ${r.id}.params`);
@@ -1532,7 +1550,8 @@ export const serialize = doc => JSON.stringify(doc, null, 2) + '\n';
     probe) for both; an output the probe marks later is covered without a code change. The Backtest core cannot read
     screener-registry.json itself (its generator reads the Backtest registry; the page would also carry 0.46 MB).
     ERRORS M554 (2026-11-23): the same file carries `price_levels`, the outputs of each indicator the unit probe marks as
-    a price level (unit price, comparable with close: they scale with the price and move with a shift of it), in the
+    a price level (unit price, comparable with close: they scale with the price and move with a shift of it, or with a
+    constant multiple of that shift within PROBE.level_shift, ERRORS M709), in the
     registry's order. The Backtest's price lines (engine.ts LEVEL_LINES and lineOf, the page's reg.ts LEVEL_LINES: the
     lines a stop or a trailing stop can sit on) read it instead of every output but one named `direction`, which offered
     a 0/1 flag of an indicator drawn on the price (Inside Bar's `ib`) as a stop line. */

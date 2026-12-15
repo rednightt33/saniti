@@ -53,7 +53,7 @@ export interface ScreenEnv extends BindContext {
   /** IHSG's calendar (market_sessions_ago) */
   ihsgCalendar: readonly string[];
   /** the one series path for one ticker (metrics.ts series over the worker's cache and a per-ticker Calc) */
-  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource };
+  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource; windowStart?: string };
   /** EXEC-PRICE-DISTORTION D-5: the ex dates of a listed stock's price-affecting actions inside the loaded broker window
       whose broker lots are not on one basis (condition.ts TickerInput.flowBasis); absent: none */
   flowBasisDates?(ticker: string): readonly string[];
@@ -83,7 +83,7 @@ export interface ScreenFrame {
   /** IHSG's bars of the timeframe (vs_index reads them); undefined when IHSG has none */
   index?: TickerBars;
   /** the one series path over the frame's own cache entries (metrics.ts series; their keys name the frame's data) */
-  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource };
+  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource; windowStart?: string };
   /** the key of a stock's first bar here when the window cut older bars (TickerInput.windowStart; UD176 A) */
   windowStart?(ticker: string): string | undefined;
   /** the mean bars per stock (the cost of a series computed on the frame) */
@@ -269,12 +269,13 @@ export function runScreen(def: Definition, env: ScreenEnv, options: ScreenOption
   const rows: ResultRow[] = plan.rows.map(p => {
     const { row: r, t } = byRow.get(p.ticker)!;
     return {
-      ticker: r.ticker, name: r.name, sector: r.sector, industry: r.industry, board: null, market_cap: null,
+      ticker: r.ticker, name: r.name, sector: r.sector, industry: r.industry, board: null, market_cap: r.cap ?? null,
       last: r.last, chg_1d_pct: r.chg_1d_pct, adv20_idr: r.adv20_idr, last_bar_date: r.last_bar, stale: r.stale, remarks: shownRemarks(r.remarks, p.cells, t.dates),
       status: p.status, met: p.met, need: p.need, na_count: p.na_count, cells: p.cells,
     };
   });
-  rows.sort((a, b) => (a.status === b.status ? 0 : a.status === 'match' ? -1 : 1) || b.met - a.met || (b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity) || byTicker(a.ticker, b.ticker));
+  // EXEC-MCAP M5-4 (MC1 "1A": the prototype's tie-break): market cap, then ADV20 (a publication without market cap: ADV20 alone)
+  rows.sort((a, b) => (a.status === b.status ? 0 : a.status === 'match' ? -1 : 1) || b.met - a.met || (b.market_cap ?? -Infinity) - (a.market_cap ?? -Infinity) || (b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity) || byTicker(a.ticker, b.ticker));
   const conditions: ConditionSummary[] = bound.map((b, k) => {
     const s = plan.summaries[b.id], pc = planConds.find(c => c.id === b.id)!, tally = sources.get(b.id)!, f = frames[k];
     return {

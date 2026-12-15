@@ -3,7 +3,7 @@
    lines and rows of at most two lines (XW-2, XW-3; PLAN.md SECTOR-SUBPANEL-WINDOWS 8); equal gaps (XW-4, UI_TABLES_LAYOUT
    T1, L3); a view change keeps the elements within its budget (XW-5, PAGE_PERFORMANCE rule 3 and section 1); Enlarge table
    (XW-6, item 4); a phone stacks the panels (XW-7, L1); a long list draws what is in view (XW-8, rule 4); cues, the legend
-   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
+   spotlight (C16) and Esc (XW-9 to XW-11); the Rotation map of the sectors only (XW-12); a card on a Custom range opens its window on it (XW-13, SW7 A); the budgets at the production's size, the Breadth cards' too (XW-14); one Tab stop per table (XW-15, UD245 A); a long press compares (XW-16, UD244 A). The timings run on the fixture's size here; on the beta's data with CHECK_BASE.
 
    Usage: npm run build:fixture && node tests/look/windows.mjs   (CHECK_BASE, CHECK_ONLY as tests/look/v11.mjs). */
 import { createRequire } from 'node:module';
@@ -97,15 +97,28 @@ for (const w of [1440, 1152]) await step(`XW-1 every card opens its new window, 
   must(!bad.length, bad.slice(0, 6).join(' | '));
 });
 
-/* ---------- XW-2/3: headers of at most two lines, never cut; rows of at most two lines ---------- */
-await step('XW-2 XW-3 every window table: headers of at most two lines and never cut, rows of at most two lines', async () => {
+/* ---------- XW-2/3: headers of at most two lines, never cut; rows of at most two lines; whole rows (T2) ---------- */
+await step('XW-2 XW-3 every window table: headers of at most two lines and never cut, rows of at most two lines, whole rows (T2)', async () => {
   await open(1440); const bad = [];
   for (const t of TABS) { await tab(t);
     for (const c of await cardsOf(t)) { await win(c);
       const m = await page.evaluate(() => { const out = [];
         for (const th of document.querySelectorAll('.xvw .xv-t thead th:not(.hid)')) { const g = document.createRange(); g.selectNodeContents(th); const tops = new Set([...g.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top)));
           if (tops.size > 2) out.push(`header "${th.textContent.trim()}" on ${tops.size} lines`); if (th.scrollWidth > th.clientWidth + 1) out.push(`header "${th.textContent.trim()}" cut`) }
-        for (const tr of document.querySelectorAll('.xvw .xv-t tbody tr:not(.xv-vsp)')) if (tr.offsetHeight > 40) { out.push(`a row ${tr.offsetHeight}px "${tr.textContent.trim().slice(0, 20)}"`); break }
+        /* a row's lines are its cells' text lines (SECTOR-QA-20261214 K9: a row may grow to make whole rows, T2, without a
+           second line) */
+        rows: for (const tr of document.querySelectorAll('.xvw .xv-t tbody tr:not(.xv-vsp)')) for (const td of tr.cells) {
+          // boxes that overlap in height are one line (a ticker in bold and its name in a smaller font stand on one line)
+          const g = document.createRange(); g.selectNodeContents(td); let lines = 0, bot = -1e9;
+          for (const r of [...g.getClientRects()].filter(r => r.width > 1).sort((p, q) => p.top - q.top)) { if (r.top >= bot - 1) { lines++; bot = r.bottom } else bot = Math.max(bot, r.bottom) }
+          if (lines > 2) { out.push(`a row on ${lines} lines "${tr.textContent.trim().slice(0, 20)}"`); break rows } }
+        /* T2 (UI_TABLES_LAYOUT; SECTOR-QA-20261214 A-06, D-05): a list that scrolls shows whole rows: the last row in view ends
+           at the list's bottom (above a sticky foot) within 0.5 px */
+        for (const box of document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')) {
+          if (box.scrollHeight <= box.clientHeight + 1 || box.scrollTop > 0.5) continue;
+          const b = box.getBoundingClientRect(), ft = box.querySelector('tfoot'), bottom = b.top + box.clientTop + box.clientHeight - (ft ? ft.getBoundingClientRect().height : 0);
+          const rs = [...box.querySelectorAll('tbody tr:not(.xv-vsp)')].map(r => r.getBoundingClientRect()).filter(r => r.top < bottom - 0.5);
+          const last = rs[rs.length - 1]; if (last && Math.abs(last.bottom - bottom) > 0.5) out.push(`T2: the last row in view cut by ${(last.bottom - bottom).toFixed(1)} px`) }
         return out });
       bad.push(...m.map(x => `${c}: ${x}`)); await closeWin() } }
   must(!bad.length, [...new Set(bad)].slice(0, 6).join(' | '));
@@ -151,14 +164,16 @@ await step('XW-6 Enlarge table gives the table the whole right panel and comes b
 });
 
 /* ---------- XW-7: a phone stacks the panels (L1) ---------- */
-for (const w of [390, 360]) await step(`XW-7 on a phone every window stacks its panels, the chart first, no sideways scroll (${w})`, async () => {
+for (const w of [390, 360]) await step(`XW-7 on a phone every window stacks its panels, the chart first, a table window's chooser first, no sideways scroll (${w})`, async () => {
   await open(w); const bad = [];
   for (const t of TABS) { await tab(t);
     for (const c of await cardsOf(t)) { await win(c); const g = await geo();
       if (!g || !g.narrow) bad.push(`${c}: not stacked`); else if (g.side) bad.push(`${c}: sideways scroll`);
       const o = await page.evaluate(() => { const ch = document.querySelector('.xvw .xv-ch'), l = document.querySelector('.xvw .xv-l'), shown = ch && getComputedStyle(ch).display !== 'none';
-        return { first: !shown || ch.getBoundingClientRect().top < l.getBoundingClientRect().top, cap: [...document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')].every(b => b.clientHeight <= 331) } });
-      if (!o.first) bad.push(`${c}: the chart is not first`); if (!o.cap) bad.push(`${c}: a list is not capped`);
+        // UD243 A: a window of tables only shows its chooser first, then the stocks it chooses
+        const tw = document.querySelector('.xvw .xv-tw'), chooser = shown || !tw || l.getBoundingClientRect().top < tw.getBoundingClientRect().top;
+        return { first: !shown || ch.getBoundingClientRect().top < l.getBoundingClientRect().top, chooser, cap: [...document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')].every(b => b.clientHeight <= 331) } });
+      if (!o.first) bad.push(`${c}: the chart is not first`); if (!o.chooser) bad.push(`${c}: the stocks come before the chooser`); if (!o.cap) bad.push(`${c}: a list is not capped`);
       await closeWin() } }
   must(!bad.length, bad.slice(0, 6).join(' | '));
 });
@@ -199,10 +214,10 @@ await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend
 /* ---------- XW-12: the Rotation map window plots the sectors only, in the card's own selected state ---------- */
 await step('XW-12 the Rotation map window plots the sectors only; a stock clicked in its table is marked there only', async () => {
   await open(1440); await tab('rot'); await win('rotA'); const bad = [];
-  const n = await page.evaluate(() => ({ dots: document.querySelectorAll('.xvw .xv-cv svg > g circle[data-tip]').length, sectors: document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]').length }));
+  const n = await page.evaluate(() => ({ dots: (document.querySelector('.xvw .xv-cv')?.__drawn?.dots || []).filter(d => d.tag === 'pt' || d.tag === 'selo').length, sectors: document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]').length }));
   if (n.dots !== n.sectors) bad.push(`${n.dots} dots for ${n.sectors} sectors`);
   await page.locator('.xvw .xv-tw tbody tr[data-k]').first().click(); await settle(300);
-  const m = await page.evaluate(() => ({ on: document.querySelectorAll('.xvw .xv-tw tbody tr.on').length, selo: document.querySelectorAll('.xvw .xv-cv .selo').length }));
+  const m = await page.evaluate(() => ({ on: document.querySelectorAll('.xvw .xv-tw tbody tr.on').length, selo: (document.querySelector('.xvw .xv-cv')?.__drawn?.dots || []).filter(d => d.tag === 'selo').length }));
   if (m.on !== 1 || m.selo) bad.push(`after a stock pick: ${JSON.stringify(m)}`);
   must(!bad.length, bad.join(' | '));
 });
@@ -225,6 +240,86 @@ await step('XW-13 every card on a Custom range opens its window on it: the rail\
   const h = await page.$$eval('.xvw .xv-lb thead th', t => t.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
   if (!h.some(x => /^Up ?\d/.test(x))) bad.push(`brT: no "Up <range>" column (${h.join(' | ')})`);
   must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-14: the budgets at the production's size (PAGE_PERFORMANCE section 1, rule 5) ---------- */
+// ?perIndustry=35: about 950 made-up stocks, the largest sector about 105 (the production: 862 stocks); a view change (a pick,
+// a hover) within 100 ms, a choice whose data the page holds (a period, a compared sector) within 250 ms, click to the next frame
+/* ---------- XW-15 (UD245 A, G-11): a table is one Tab stop, the arrow keys move between its rows ---------- */
+await step('XW-15 a window table is one Tab stop; the arrow keys move between its rows; Shift+Tab comes back to the row', async () => {
+  await open(1440); await tab('br'); await win('brH'); const bad = [];
+  const rows = '.xvw .xv-tw tbody tr[data-k]', at = () => page.evaluate(sel => { const a = document.activeElement; const all = [...document.querySelectorAll(sel)]; return { i: all.indexOf(a), row: a?.tagName === 'TR', k: a?.getAttribute?.('data-k') || null } }, rows);
+  await page.locator(rows).first().focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await settle(120);
+  const a = await at(); if (a.i !== 2) bad.push(`two ↓ from the first row reached row ${a.i}`);
+  await page.keyboard.press('Tab'); await settle(80); const b = await at(); if (b.i >= 0) bad.push(`Tab stayed in the table (row ${b.i})`);
+  await page.keyboard.press('Shift+Tab'); await settle(80); const c = await at(); if (c.k !== a.k) bad.push(`Shift+Tab came back to ${c.k || 'no row'}, not ${a.k}`);
+  await page.keyboard.press('End'); await settle(300); const d = await at(); if (!d.row) bad.push('End left the table');
+  await closeWin(); must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-16 (UD244 A, D-14): on a touch screen a long press on a sector row compares it ---------- */
+await step('XW-16 a long press on a window row compares the sector, a tap chooses it', async () => {
+  await open(390, 'light', { touch: true }); await tab('ov'); await win('rcCard'); const bad = [];
+  // the window starts with the card's coloured sectors compared (UD242 A); a long press on one more adds it, below the limit of four
+  await page.evaluate(() => { const b = [...document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]')]; b.slice(2).forEach(x => x.click()) }); await settle(300);
+  const n0 = await page.evaluate(() => document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]').length);
+  const r = await page.evaluate(() => { const cmp = new Set([...document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]')].map(b => b.dataset.lg.slice(2)));
+    const rows = [...document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]')].filter(t => !t.classList.contains('on') && !cmp.has(t.dataset.k)); const t = rows[rows.length - 1]; t.scrollIntoView({ block: 'center' }); const b = t.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2, k: t.dataset.k } });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] }); await settle(700);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settle(400);
+  const n1 = await page.evaluate(k => ({ n: document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]').length, has: !!document.querySelector(`.xvw .xv-lg [data-lg="x:${CSS.escape(k)}"]`) }), r.k);
+  if (!n1.has || n1.n !== n0 + 1) bad.push(`a long press did not compare ${r.k} (compared ${n0} → ${n1.n})`);
+  await closeWin(); must(!bad.length, bad.join(' | '));
+});
+
+if (FIXTURE) await step('XW-14 at the production\'s size a pick or a hover answers within 100 ms, a period or a compared sector within 250 ms', async () => {
+  await ctx?.close(); ctx = await browser.newContext({ viewport: { width: 1384, height: 900 }, deviceScaleFactor: 1 });
+  page = await ctx.newPage(); errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
+  await page.goto(BASE + '?perIndustry=35', { waitUntil: 'load' }); await page.waitForSelector('body[data-ready="1"]', { timeout: 20000 });
+  const bad = [], seen = [];
+  const time = (sel, opt = {}) => page.evaluate(([s, o]) => new Promise(ok => { const el = document.querySelector(s); if (!el) return ok(-1); const t0 = performance.now();
+    el.dispatchEvent(new MouseEvent(o.ev || 'click', { bubbles: true, ctrlKey: !!o.ctrl })); requestAnimationFrame(() => ok(performance.now() - t0)) }), [sel, opt]);
+  const meas = async (what, sel, budget, opt) => { await settle(250); const ms = await time(sel, opt); seen.push(`${what} ${ms < 0 ? 'missing' : ms.toFixed(0) + ' ms'}`); if (ms < 0 || ms > budget) bad.push(`${what}: ${ms < 0 ? 'no control' : ms.toFixed(0) + ' ms > ' + budget}`) };
+  await tab('ov'); await win('mmCard'); await settle(800);
+  for (const k of [2, 3, 4, 5]) await meas(`Momentum: compare sector ${k}`, `.xvw .xv-lb tbody tr:nth-child(${k})`, 250, { ctrl: true });
+  await settle(800);
+  await meas('Momentum: a stock picked in the table', '.xvw .xv-tw tbody tr[data-k]', 100);
+  await meas('Momentum: a horizon', '.xvw [data-rail=X] button[data-v="1M"]', 250);
+  await closeWin(); await tab('rs'); await win('rsA'); await settle(1200);
+  await meas('Relative return: a window', '.xvw [data-rail=n] button[data-v="10"]', 250);
+  await meas('Relative return: a hover on a sector', '.xvw .xv-lb tbody tr:nth-child(3)', 100, { ev: 'mouseover' });
+  await closeWin(); await tab('rot'); await win('rotA'); await settle(800);
+  for (const k of [2, 3]) await meas(`Rotation map: compare sector ${k}`, `.xvw .xv-lb tbody tr:nth-child(${k})`, 250, { ctrl: true });
+  await closeWin(); await tab('br'); await win('brH'); await settle(800);
+  await meas('Breadth vs price: compare sector', '.xvw .xv-lb tbody tr:nth-child(2)', 250, { ctrl: true });
+  await meas('Breadth vs price: a period', '.xvw [data-rail=p] button[data-v="1Y"]', 250);
+  /* SECTOR-QA-20261214 J-01, J-02 (ERRORS M696): the Breadth tab's cards redraw together; a chip within 250 ms, a view toggle
+     within 100 ms, and the Distance to EMA card makes only the rows in view (rule 4) */
+  await closeWin(); await settle(800);
+  await meas('Breadth vs price card: EMA200', '[data-card=brH] [data-seg=m] button[data-v="200"]', 250);
+  await meas('Breadth vs price card: 1Y', '[data-card=brH] [data-seg=p] button[data-v="1Y"]', 250);
+  await meas('Breadth table card: stock count', '[data-card=brT] [data-seg=c] button[data-v="cnt"]', 100);
+  const drawn = await page.evaluate(() => document.querySelectorAll('[data-card=brD] tbody tr[data-t]').length);
+  seen.push(`Distance to EMA rows drawn ${drawn}`); if (!drawn || drawn > 120) bad.push(`Distance to EMA draws ${drawn} rows (rule 4: the rows in view only)`);
+  console.log('   XW-14 timings: ' + seen.join(' · '));
+  must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- XW-17 (EXEC-MCAP M5-3, SW4): the Market map's "Value traded" sizes the tiles by the traded value, not the weight ---------- */
+await step('XW-17 the Market map\'s Tile size "Value traded" draws the map by the traded value and names it; "Weight" by the weight', async () => {
+  await open(1440); await tab('ov'); await win('mkCard'); const bad = [];
+  const state = () => page.evaluate(() => { const w = document.querySelector('.xvw'), b = w.querySelector('[data-rail=size] button[data-v=val]');
+    return { sub: w.querySelector('.xv-chs').textContent, dis: b ? b.disabled : null, on: b ? b.getAttribute('aria-pressed') : null,
+             n: w.querySelectorAll('.xv-cv svg rect, .xv-cv [data-n]').length } });
+  const w0 = await state();
+  if (w0.dis !== false) bad.push(`the Value traded choice is disabled or missing (${w0.dis})`);
+  if (!/size = weight \(/.test(w0.sub)) bad.push(`weight subtitle: ${w0.sub}`);
+  await page.click('.xvw [data-rail=size] button[data-v=val]'); await settle(500);
+  const w1 = await state();
+  if (w1.on !== 'true' || !/size = value traded \(20-day average\)/.test(w1.sub)) bad.push(`value traded: ${JSON.stringify(w1)}`);
+  if (!w1.n) bad.push('no tile drawn by the traded value');
+  await closeWin(); must(!bad.length, bad.join(' | '));
 });
 
 await browser.close(); local?.srv.close();

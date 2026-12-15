@@ -1,0 +1,19 @@
+m1_dryrun.log:MIG DRYRUN 20261214_001_mcap_columns.sql sha256=fcc93a2f58b38eb96f9021d950ea2bfe700efed0c51f7e9eff957da6e2182668
+m1_dryrun.log:MIG DRYRUN_BODY_OK 20261214_001_mcap_columns.sql
+m1_dryrun.log:OUT {"q": "trigger", "ms": 1, "part": 0, "rows": [["CREATE TRIGGER \"Price_Stock_Indonesia_IDX_enqueue_feature_01\" AFTER INSERT OR UPDATE OF ticker, date, close, volume, ingestion_time ON public.\"Price_Stock_Indonesia_IDX\" FOR EACH ROW WHEN ((new.ingestion_time IS NOT NULL)) EXECUTE FUNCTION enqueue_feature_01_price_row()"]]}
+m1_dryrun.log:OUT {"q": "catalog_rows", "ms": 3, "part": 0, "rows": [["IDX_Shares_History", 12], ["Monitoring_Price_ALL", 3], ["Price_Stock_Indonesia_IDX", 4]]}
+m1_dryrun.log:OUT {"q": "ai_reader_new_column", "ms": 9, "part": 0, "rows": [[0]]}
+m1_dryrun.log:OUT {"q": "live_reader_new_column", "ms": 1, "part": 0, "rows": [[0]]}
+m1_dryrun.log:OUT {"q": "shares_history_pgweb", "ms": 3, "part": 0, "rows": [[0]]}
+m1_dryrun.log:ERR {"q": "shares_history_ai_refused", "error": "InsufficientPrivilege: permission denied for table IDX_Shares_History"}
+m1_dryrun.log:OUT {"q": "mcap_update_queues_nothing", "ms": 31, "part": 0, "rows": [[1, 0, 0]]}
+m1_dryrun.log:JOB_DONE MIGRATION DRYRUN
+m1_dryrun.log:JOB_EXIT 0
+m1_dryrun.run:JOB e2cbf167-99c0-4f10-8c55-801f044b1b3f
+m1_dryrun.run:MIG DRYRUN 20261214_001_mcap_columns.sql sha256=fcc93a2f58b38eb96f9021d950ea2bfe700efed0c51f7e9eff957da6e2182668
+m1_dryrun.run:MIG DRYRUN_BODY_OK 20261214_001_mcap_columns.sql
+m1_dryrun.run:ERR {"q": "shares_history_ai_refused", "error": "InsufficientPrivilege: permission denied for table IDX_Shares_History"}
+m1_dryrun.run:JOB_DONE MIGRATION DRYRUN
+m1_dryrun.run:JOB_EXIT 0
+m1_dryrun.run:POSTGRES_MEMORY 0.59 GB (postgres-memory-cron drops the cache at :15 and :45 when it is 0.5 GB or more and nothing runs)
+m1_dryrun.run:VAR_REMOVED

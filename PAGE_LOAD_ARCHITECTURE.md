@@ -120,9 +120,13 @@ One rule under all of it (`PAGE_PERFORMANCE.md` rule 6): a thing is kept by its 
 new publication or a deploy is never hidden by a copy. A file read with a sha256 that is no longer the published one is
 answered 409 `FILE_REPLACED` and the page reads the index again.
 
-Not kept on purpose: after an edge-bff restart its memory is empty, so the first reader of each file pays the path to the
-bucket in another region (0.6-1.1 s). Filling it at start needs an identity to ask terminal-api with (ERRORS M651 C,
-register UD197: left).
+Filled at start (the user 2026-12-14: "2 ya", register UD234, ERRORS M653 seen again; UD197 option B): after an
+edge-bff restart its memory is empty, and the first reader of each file paid the path to the bucket in another region
+(0.6-1.2 s). Five seconds after a start edge-bff reads every page family's index and keeps its files, newest first, up to
+90 % of the family's cache (`app/pages.py` `warm`, `warm_all`; `main.py` `start_loops`), as the site's owner (`auth.configured_owner()`,
+who holds `*`: no quota counted; one audited grant per 16 files). Each body is checked against its sha256 as a reader's
+is; a file of a newer publication meanwhile is read when asked. A visitor in the first seconds after a start still pays
+the bucket for a file not yet kept.
 
 ## 5. A file that grows with history
 
@@ -174,6 +178,29 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 6. A file that grows with history is published in parts (section 5) from its first version.
 7. It is measured at the real size with `verification/page_load/measure_ab.py` (a first visit and a reload) and its
    numbers are entered in `PAGE_PERFORMANCE.md`.
+
+## 7a. The multi-chart Terminal (lab on the beta; ERRORS M703, the user's go 2026-12-14)
+
+Charts 2-4 are the Terminal page again in frames of chart 1's page (EXEC-TERMINAL-MULTICHART). Measured on the beta on
+2026-12-14 before this change (ABMM, chart 1 D, chart 2 15M): chart 2 was drawn 1.3-1.8 s after a reload (chart 1
+0.6-0.9 s) and 4.3 s on a first visit (chart 1 1.8 s), because each frame was created only once chart 1 was drawn, then
+read the session again and downloaded its broker files beside its price. Now:
+- **A.** Every chart whose ticker is known (kept in `ml.grid`, or a saved layout's) starts with the page, beside chart 1
+  (`app/grid/coordinator.ts` `place`); only a chart new to the grid waits for chart 1's ticker.
+- **B.** A frame takes the session chart 1's page reads (or is reading) instead of reading `/api/v1/auth/session` again
+  (`shared/edge-session.ts` `adopt`, `app/grid/cell.ts`): the identity checks run on it as on a read of its own; a
+  visitor, or a failure, reads its own.
+- **C.** A frame's data worker downloads its broker and events files after its price is read (`data/worker.ts`
+  `priceFirst`), so its candles do not wait behind them. The broker files are still read: each chart's legend line shows
+  Net and Cumulative. Chart 1 and the Terminal of one chart start them with the price, as before.
+- The four reference lists of the frame are still asked (from the browser's cache; not on the frame's path to its first
+  draw, as measured).
+- Checked on the stand-in: the frame starts 90 ms after chart 1's page, before chart 1 is drawn (192 ms), and reads no
+  session (`multichart_check.mjs`). On the beta after the deploy (`80f1289a`, the same probe, three reloads and a first
+  visit): chart 2 starts 130-149 ms after the page (before 585-889 ms) and is drawn at 1.07-1.38 s (before 1.31-1.83 s),
+  3.89 s on a first visit (before 4.27 s). It still lags chart 1 (0.58-0.73 s) by 0.4-0.65 s: a same-origin frame shares
+  the page's one browser thread, so its code waits while chart 1 builds, and its four reference lists, read beside chart
+  1's, answer in 350-500 ms. Taking those lists from chart 1 too (the part of item B not built) is the next step if wanted.
 
 ## 8. What is still open
 

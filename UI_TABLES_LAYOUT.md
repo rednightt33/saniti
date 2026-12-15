@@ -92,8 +92,14 @@ helper is `apps/edge-bff/shared/table-sort.ts` (`sortClick`, `sortRows`, `sortNo
   the darker ink under the pointer. The column keeps room for the widest mark (" ▼3"), so a click never moves the columns
   (T1). `aria-sort` says ascending, descending or none; Enter or Space on a focused header sorts as a click.
 - **Multiple, the default.** A click adds the column to the order (at most three; figures highest first, names A to Z), a
-  second click turns it round, a third takes it out. With two keys or more a line under the table's title names the
-  order: "Sorted by Net ↓, then Share ↓ · Clear sort".
+  second click turns it round, a third takes it out. With two keys or more every column counts (UD250, the user
+  2026-12-14: "ketika kita klik sort yang kedua, tidak ada reaksi di tablenya, while seharusnya dia juga take into account
+  kolom kedua"; "Coba opsi A dulu"): each row takes its rank in each key's column in that key's direction (equal values
+  share a rank, a missing value ranks last), the ranks are added and the rows go from the smallest sum up; equal sums by
+  the keys in order, then the table's own tie rule. The old rule (the second key only breaks exact ties, as Excel's "then
+  by") left a table sorted by a figure that never ties standing still. A line under the table's title names the order:
+  "Ranked by Net ↓ + Share ↓ · Clear sort". One code: `shared/table-sort.ts` `orderRows`; a page gives only its one-key
+  comparison (how a value is read, where a missing one goes).
 - **Single.** A click on another column replaces the order (one key), a second click turns it round, a third gives the
   table's default order back. A table takes single only when the user asks for it for that table.
 - The table's default order shows its mark from the start; tables shown together for one thing (the two broker groups of
@@ -132,6 +138,31 @@ the header; the first column stays on the card's edge (a 1 px border in `--surfa
 `background-clip: padding-box`, not `border-spacing`, which would move the table off the edge and scroll it 2 px sideways).
 Where it holds: Sector Analysis · Overview · Sector × horizon (its grid), Breadth · Breadth heatmap table.
 
+**T11. One Tab stop per table.** The user, 2026-12-14 (UD245 "4A", on every EDGE page; SECTOR-QA-20261214 G-11: a window's
+70 stock rows were 70 Tab stops): a table whose body rows take the focus is one stop in the Tab order. Tab enters it on its
+current row (the row the focus was on last, else its first) and the next Tab leaves it; ↑ ↓ move between its rows, Home and
+End go to its first and last, Page Up and Page Down by the rows in view; a windowed list scrolls to draw the next row. Enter,
+Space and clicks stay the page's, and a page's own arrow keys come first.
+- Helper: `shared/table-rove.ts`, imported by every page entry (`apps/edge-bff/tests/test_table_rove.py`); a page writes its
+  rows with `tabindex="0"` as before and needs nothing else.
+- Check: `sector/tests/look/windows.mjs` XW-15 (two ↓ reach the third row, Tab leaves the table, Shift+Tab comes back to it).
+
+**T12. Resizable columns: the whole border, and only where the user approved.** The user, 2026-12-14 (UD248, on the
+Corporate Actions page: "Harusnya kalau bordernya dibesar atau dikecilkan dengan cara meng-hold seluruh kolom dari atas
+sampai bawah instead of kolom header saja", then "3A --> masukan ke page interaction, tapi hanya table yang kolomnya bisa di
+resize dan harus berdasarkan persetujuan user apabila respective table kolomnya mau di apply bisa di resize (tidak semua
+table kolomnya applicable tuk di resize)"):
+- A table's columns are resizable only where the user approved it for that table; the list below (section 5, "resizable
+  columns") names them. A table without that approval has fixed columns (T1 sets its gaps).
+- On such a table a column's width is changed by dragging its border anywhere over the table's visible height, the header
+  included, not by a handle in the header alone. Under the pointer and while dragged the border is a black line with a soft
+  shadow (as the multi-chart Terminal's borders between charts, CHART_INTERACTIONS.md C19); a double-click gives the column
+  its default width back; a drag never sorts.
+- Helper: `shared/col-borders.ts` (and `.css`): one layer of handles in the table's scroll box, sticky at its top, on each
+  column's right edge as the header cell is drawn.
+- Check: `corp_actions/tests/look/check.mjs` C4 (the border dragged among the rows, far below the header; its look under
+  the pointer; the double-click).
+
 ## 3. How a page uses the helpers
 
 ```ts
@@ -158,7 +189,7 @@ window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has
 
 ## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
 
-2026-12-12: T9 through `shared/table-sort.ts` on every sortable table (multiple; Corporate Actions too since UI-ENHANCE-BATCH 8, its columns' widths draggable on the header edges), T5
+2026-12-12: T9 through `shared/table-sort.ts` on every sortable table (multiple; Corporate Actions too since UI-ENHANCE-BATCH 8, its columns' widths draggable, over the table's whole height since 2026-12-14, T12), T5
 `tr.on` and 36/30 px rows on every page but the Terminal, L6 the shared window on every expand window (Leaderboard,
 Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 
@@ -169,8 +200,15 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 | Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
 | Broker P&L · page table and window tables | not measured | not measured | not measured | — |
 | Leaderboard · panel and window tables | not measured | not measured | not measured | —; T9 multiple |
-| Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | n/a (lists scroll inside, the window's rows whole by the header and row heights) | n/a | `tests/look/windows.mjs` XW-2 to XW-4, XW-8; T9 multiple |
+| Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple |
 | Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
+| Screener · results table, the Market cap column of Add column (EXEC-MCAP M5-4, 2026-12-14; the default table unchanged) | not measured | not measured | n/a | `tests/smoke/m54_market_cap.mjs` (the column after Avg value, its cells, its sort T9 shared); T1/T2 wait for the Screener's page-wide audit (EXEC-UD188-PANELS) |
+| Terminal · multi-chart arrangement menu (lab, EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred) |
+
+**Resizable columns (T12), approved by the user table by table:** Corporate Actions · the events table (UI-ENHANCE-BATCH
+item 9, 2026-12-12; whole-height borders UD248, 2026-12-14). No other EDGE table has resizable columns (read 2026-12-14:
+the other drag handles of the pages, the Screener's and Backtest's panes, the Terminal's side panel, the Sector windows' and
+Broker P&L's splits, resize panes, not columns).
 
 "Not measured" is not a failure found, only a check not yet run. A table enters this list as measured the first time its
 page is changed after 2026-12-10, or when the user asks for a page-wide audit (the open item in `EXEC.md`,
