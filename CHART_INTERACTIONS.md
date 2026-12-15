@@ -173,7 +173,8 @@ and windows, Market Overview, Sector Analysis, Broker P&L, Leaderboard; Ctrl box
 off), `shared/smooth-nav.ts` (the lightweight-charts charts: the Terminal's main chart, Flow Timeline and asset Flow
 Timelines, Broker P&L's "Close and avg cost"), and the Leaderboard's rank chart (its own wheel glide). A new chart that
 zooms uses one of them, never its own variant. Exceptions the user set: a double-click in the Terminal's plot maximises the
-chart or a pane (the guide's "double-click resets" is the date axis, Alt+R and the right-click menu there, which glide
+chart or a pane, which stays maximised after a timeframe switch, a live candle's rebuild and a reload until a double-click
+or Esc gives the panes back (`ml.chart.max`, ERRORS M754, the user 2026-12-15) (the guide's "double-click resets" is the date axis, Alt+R and the right-click menu there, which glide
 back; the user 2026-12-13 "4A - leave as is"); a drawing pressed or a drawing tool armed takes the press (ERRORS M422);
 Alt+B picks without moving the chart (C14 A); a C14 B chart's plain drag picks a range (Shift + drag moves and glides); touch
 stays with the page or the library. Checked by `verification/terminal_api/terminal_look/smooth_nav.mjs` (N1-N12),
@@ -305,7 +306,7 @@ chips). "—" = the chart has no such interaction.
 | Page · chart | Zoom, pan, stretch, reset (C2-C5) | Hover chips (C1) | Selection marked and linked (C6) | Panes (C7) |
 |---|---|---|---|---|
 | Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW drawn, the mouse by `terminal/src/app/smoothNav.ts` (C15); no reset control (the timeframe pressed again, Alt+R, a double-click on the date axis) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
-| Terminal · multi-chart, charts 2-4 (lab on the beta, EXEC-TERMINAL-MULTICHART) | each chart is a Terminal of its own: as the main price chart; Sync Time and Date range carry a pan or zoom of the chart moved to the others | LW labels; Sync Crosshair draws the crosshair on the others at the bar holding that time | the selected chart framed 2 px `--text`; the toolbar acts on it | each chart its own |
+| Terminal · multi-chart, charts 2-4 (lab on the beta, EXEC-TERMINAL-MULTICHART) | each chart is a Terminal of its own: as the main price chart; Sync Time and Date range carry a pan or zoom of the chart moved to the others | LW labels; Sync Crosshair draws the crosshair on the others at the bar holding that time, its horizontal line at the value under the pointer (the user 2026-12-15, ERRORS M755: never the bar's close); a chart in the other unit (Price against Return) or a pointer over an indicator pane gives the vertical line only | the selected chart framed 2 px `--text`; the toolbar acts on it | each chart its own |
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |

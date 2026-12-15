@@ -271,17 +271,39 @@ export function startGrid() {
   const hooked = new Map<number, any>();
   function hook() {
     for (const k of [0, 1, 2, 3]) { const c = ctxOf(k); if (!c || hooked.get(k) === c.chart) continue; hooked.set(k, c.chart);
-      (c.chart as any).subscribeCrosshairMove((p: any) => { if (applying || !S.sync.crosshair || !p.sourceEvent) return; crosshair(k, p) });
+      (c.chart as any).subscribeCrosshairMove((p: any) => { if (applying || !p.sourceEvent) return; if (!S.sync.crosshair) { horz(c, true); return } crosshair(k, p) });
       (c.chart as any).timeScale().subscribeVisibleLogicalRangeChange((r: any) => { if (applying || S.driver !== k || !r) return; if (S.sync.range) span(k, r, true); else if (S.sync.time) span(k, r, false) });
     }
   }
+  /* ERRORS M755 (the user 2026-12-15: "B = actual hover mouse, tapi A = dimana cross hair berada, seperti stick tertempel
+     pada candle instead of free"): the other charts' horizontal line marks the value under the pointer, as TradingView's
+     synced crosshair, not the close of the bar at that time. The value is read in the unit the chart shows (a price, or a
+     return in Return mode: the main line series then); a chart that shows the other unit, or a pointer over an indicator
+     pane (no price there), gives the others the vertical line only. */
+  const valueSeries = (c: any) => c.displayMode === 'return' ? c.mainLine : c.candle;
+  /* the line put away keeps what the chart's cursor (drawings.ts applyCursor: cross, dot, arrow) had set, and gets it back
+     once the chart leads again; a cursor chosen meanwhile stands */
+  const horzKept = new WeakMap<object, { visible: boolean; labelVisible: boolean }>();
+  const horz = (c: any, on: boolean) => {
+    if (!c) return;
+    const kept = horzKept.get(c.chart);
+    if (!on) { if (kept) return; const h = c.chart.options().crosshair.horzLine;
+      horzKept.set(c.chart, { visible:h.visible, labelVisible:h.labelVisible }); c.chart.applyOptions({ crosshair:{ horzLine:{ visible:false, labelVisible:false } } }); return }
+    if (!kept) return; horzKept.delete(c.chart);
+    const h = c.chart.options().crosshair.horzLine;
+    if (!h.visible && !h.labelVisible) c.chart.applyOptions({ crosshair:{ horzLine:kept } }) };
   function crosshair(k: number, p: any) {
+    const from = ctxOf(k) as any;
+    horz(from, true);                                        // the chart under the pointer draws its own line
+    const y = from && p.point && (p.paneIndex ?? 0) === 0 ? valueSeries(from).coordinateToPrice(p.point.y) : null;
     applying++;
     try { for (const j of shown()) { if (j === k) continue; const c = ctxOf(j) as any; if (!c) continue;
         if (p.time === undefined) { c.chart.clearCrosshairPosition(); continue }
         const s = toSec(p.time) + (STEP[tfOf(k)] || 0) - 1, d = c.candle.data(), i = indexAt(timesOf(c), s);
         if (i < 0) { c.chart.clearCrosshairPosition(); continue }
-        c.chart.setCrosshairPosition(d[i].close ?? d[i].value, d[i].time, c.candle) } }
+        const at = y != null && Number.isFinite(y) && c.displayMode === from.displayMode ? y : null;
+        horz(c, at !== null);
+        c.chart.setCrosshairPosition(at ?? d[i].close ?? d[i].value, d[i].time, valueSeries(c)) } }
     finally { applying-- }
   }
   function span(k: number, r: any, whole: boolean) {

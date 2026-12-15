@@ -450,6 +450,7 @@ export function initIndicators(ctx: Ctx) {
 
   /* ---- instances ---- */
   const KEY = 'ml.ind.v1', list = [];
+  const MAX_KEY = 'ml.chart.max';                            // ERRORS M754: the maximised pane (EXEC-CHART-MAX), kept
   let uid = 0;
   /* ERRORS M332 (user 2026-11-01, US10Y): an indicator is drawn only on a ticker with every input it reads (data/inputs.ts);
      the saved entries this ticker cannot feed stay in the saved list at their places (`parked`) for the next ticker */
@@ -491,7 +492,7 @@ export function initIndicators(ctx: Ctx) {
   /* an indicator that is not a price overlay lives in its own pane under the candles */
   const layoutPanes = () => {
     const panes = chart.panes(), subs = Math.max(0, panes.length - 1);
-    if(maxPane !== null && maxPane >= panes.length) maxPane = null;
+    if(maxPane !== null && maxPane >= panes.length) { maxPane = null; store.remove(MAX_KEY) }
     if(maxPane !== null) { layoutMax(panes); return }
     /* QA round 3 (H1): a folded pane is as high as its own title row (a row that wraps, a long note, a touch-sized button)
        plus its margins, never a fixed height the row may overflow */
@@ -522,8 +523,14 @@ export function initIndicators(ctx: Ctx) {
   };
   /* EXEC-CHART-MAX (user 2026-11-08, option A, TradingView): a double click on a pane gives it the whole chart: the other
      panes, the Flow Timeline and the side panels are put away; another double click or Escape brings everything back.
-     Not while a drawing tool is armed (a double click finishes a drawing then). */
+     Not while a drawing tool is armed (a double click finishes a drawing then).
+     ERRORS M754 (the user 2026-12-15, after a 1H click: "kondisi langsung berubah jadi tidak full screen"): the pane given
+     the whole chart is kept (MAX_KEY: the price pane, or the indicator that owns the pane by its place in the list), so
+     the next life of the page (a timeframe switch, a live candle's rebuild) and a reload start with it again, as full
+     screen does (ERRORS M679). */
   let maxPane: number | null = null;
+  const maxOwner = (k: number) => k === 0 ? 'price' : (i => i >= 0 ? 'ind:' + i : null)(list.findIndex(i => i.def.pane === 'sub' && paneOfInst(i)?.paneIndex() === k));
+  const maxPaneOf = (v: string | null) => v === 'price' ? 0 : /^ind:\d+$/.test(v || '') ? (k => typeof k === 'number' && k > 0 ? k : null)(paneOfInst(list[+v!.slice(4)] || {})?.paneIndex()) : null;
   const layoutMax = (panes) => {
     panes.forEach((pn, k) => pn.setStretchFactor(k === maxPane ? 1 : 0.0001));
     const text = (chart.options() as any).layout?.textColor || '#191919';
@@ -533,6 +540,8 @@ export function initIndicators(ctx: Ctx) {
   };
   const setMax = (k: number | null) => {
     maxPane = k;
+    const owner = k === null ? null : maxOwner(k);
+    if(owner) store.set(MAX_KEY, owner); else store.remove(MAX_KEY);
     const ws = document.getElementById('workspace');
     ws?.classList.toggle('chart-max', k !== null);
     stage.classList.toggle('pane-max', k !== null);
@@ -2108,6 +2117,8 @@ export function initIndicators(ctx: Ctx) {
   };
   try { restore(JSON.parse(store.get(KEY) || '[]')) } catch(e) {}
   save();
+  /* ERRORS M754: the pane kept maximised gets the whole chart again; one this life no longer has is forgotten */
+  { const k = maxPaneOf(store.get(MAX_KEY)); if(k !== null) setMax(k); else store.remove(MAX_KEY) }
   const Indicators = {
     defs: DEFS,
     /* `guides`: the levels of the guide lines drawn now (the browser checks read them: smi_mtf_check.mjs, `guideParams`) */

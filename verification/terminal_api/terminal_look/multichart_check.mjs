@@ -13,7 +13,9 @@
        the switches, every chart's ticker and the settings of charts 2-4; a change of the arrangement or of a chart 2-4
        is saved by Autosave; Ctrl+S in a chart frame saves the layout; a new layout is one chart; opening the layout
        brings back its charts with their tickers and settings (chart 1's too), without an unsaved change or a save;
-     - Maximise (Alt+Enter) and full screen (M679) stay after a reload; no page error in any frame.
+     - Maximise (Alt+Enter) and full screen (M679) stay after a reload; a pane maximised by a double click stays after a
+       timeframe switch and a reload, and Sync Crosshair takes the value under the pointer (ERRORS M755); no page error in
+       any frame.
    Usage: node multichart_check.mjs OUT DATA   (DATA as the other look checks: px_/ix_/bk_ files of BBRI and IHSG) */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -156,6 +158,18 @@ const m1 = await p.evaluate(() => { const r = document.querySelector('#chart').g
 await p.mouse.move(m1.x, m1.y); await p.mouse.wheel(0, 400); await p.waitForTimeout(800);
 const after = await p.evaluate(() => [...document.querySelectorAll('.mc-frame')].map(f => JSON.stringify(f.contentWindow.__mcChart.ctx.chart.timeScale().getVisibleRange())));
 check('Sync Date range: zooming chart 1 moves the others', after.some((a, i) => a !== before[i]), { before, after });
+/* ERRORS M755 (the user 2026-12-15: "B = actual hover mouse, tapi A = dimana cross hair berada, seperti stick tertempel pada
+   candle instead of free"): Sync Crosshair puts the other charts' horizontal line at the value under the pointer, as
+   chart 1 reads it at the pointer, at two heights of its price pane; not the close of the bar at that time */
+await p.evaluate(() => { window.__mcGot = []; for (const f of document.querySelectorAll('.mc-frame')) { const c = f.contentWindow.__mcChart?.ctx; if (!c) continue;
+    const o = c.chart.setCrosshairPosition.bind(c.chart); c.chart.setCrosshairPosition = (pr, t, sr) => { window.__mcGot.push(+pr); return o(pr, t, sr) } }
+  window.__mcEv = null; const m = window.__mcChart.ctx; m.chart.subscribeCrosshairMove(q => { if (q.sourceEvent && q.point && (q.paneIndex ?? 0) === 0) window.__mcEv = m.candle.coordinateToPrice(q.point.y) }) });
+const pane0 = await p.evaluate(() => { const r = [...document.querySelectorAll('#chart table tr')].map(t => t.getBoundingClientRect()).filter(q => q.height > 30)[0]; return { x:r.left + r.width * .5, top:r.top, h:r.height } });
+const hov = [];
+for (const f of [.35, .7]) { await p.mouse.move(pane0.x, pane0.top + pane0.h * f); await p.mouse.move(pane0.x + 3, pane0.top + pane0.h * f + 1); await p.waitForTimeout(300);
+  hov.push(await p.evaluate(() => ({ pointer:window.__mcEv, sent:window.__mcGot.at(-1) ?? null }))) }
+check('Sync Crosshair: the other charts take the value under chart 1\'s pointer, at two heights (ERRORS M755)',
+  hov.every(x => x.pointer != null && x.sent != null && Math.abs(x.sent - x.pointer) <= 1e-6 * Math.abs(x.pointer)) && hov[0].sent !== hov[1].sent, hov);
 
 /* ---- step 1.5: the grid in a saved layout ---- */
 const stored = name => [...LAYOUTS.rows.values()].find(r => r.name === name);
@@ -319,6 +333,17 @@ const kept = await p.evaluate(() => ({ full:document.documentElement.classList.c
   chartW:Math.round(document.querySelector('#chart').getBoundingClientRect().width), areaW:Math.round(document.querySelector('.chart-wrap').getBoundingClientRect().width) }));
 check('Maximise and full screen stay after a reload', kept.full && kept.framesShown === 0 && Math.abs(kept.chartW - kept.areaW) <= 1, kept);
 await p.screenshot({ path:join(OUT, 'max_full_reload.png') });
+/* ERRORS M754 (the user 2026-12-15, the price pane maximised by a double click, then 1H: "kondisi langsung berubah jadi
+   tidak full screen"): the pane stays maximised after a timeframe switch and a reload; Escape gives the panes back */
+const pm = () => p.evaluate(() => ({ max:!!document.getElementById('workspace')?.classList.contains('chart-max'), pane:document.querySelector('[data-max-pane]')?.dataset.maxPane ?? null,
+  key:localStorage.getItem('ml.chart.max'), flow:getComputedStyle(document.getElementById('flowPanel')).display }));
+const box0 = await p.evaluate(() => { const r = [...document.querySelectorAll('#chart table tr')].map(t => t.getBoundingClientRect()).filter(q => q.height > 30)[0]; return { x:r.left + r.width * .5, y:r.top + r.height * .5 } });
+await p.mouse.dblclick(box0.x, box0.y); await p.waitForTimeout(400); const pm1 = await pm();
+await toBar(); await p.click('#timeframeGroup [data-timeframe="1h"]'); await p.waitForTimeout(6000); const pm2 = await pm();
+await p.reload(); await p.waitForFunction(() => window.__mcChart?.ctx?.chart && document.querySelector('#mcGridBtn'), null, { timeout:60000 }); await p.waitForTimeout(1500); const pm3 = await pm();
+await p.mouse.move(box0.x, box0.y); await p.keyboard.press('Escape'); await p.waitForTimeout(400); const pm4 = await pm();
+check('a pane maximised by a double click stays after a timeframe switch and a reload; Escape gives the panes back (ERRORS M754)',
+  pm1.max && pm1.key === 'price' && pm1.pane === '0' && pm2.max && pm2.pane === '0' && pm3.max && pm3.pane === '0' && !pm4.max && pm4.key === null, { pm1, pm2, pm3, pm4 });
 
 const frameErrs = await p.evaluate(() => [...document.querySelectorAll('.mc-frame')].map(f => (f.contentWindow.__errs || []).length));
 check('no page error', errs.length === 0, errs.slice(0, 10));

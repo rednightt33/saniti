@@ -93,6 +93,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.flow.cum', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal (layout)', what:'Flow Timeline cumulative line' },
   { key:'ml.flow.collapsed', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline folded' },
   { key:'ml.full', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'full screen on, kept across a timeframe switch and a reload (ERRORS M679)' },
+  { key:'ml.chart.max', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the pane a double click gave the whole chart (the price pane or an indicator\'s), kept across a timeframe switch and a reload (ERRORS M754)' },
   { key:'ml.grid', match:'exact', area:'local', kind:'browser', where:'Terminal (multi-chart, lab)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)' },
   { key:'mc.', match:'prefix', area:'local', kind:'browser', where:'Terminal (multi-chart, lab)', what:'the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)' },
   { key:'ml.flow.h', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height' },
