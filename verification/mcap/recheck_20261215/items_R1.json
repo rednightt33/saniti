@@ -1,0 +1,16 @@
+{
+ "agents_20261215-mcap/D-01": {
+  "finding": "agents_20261215-mcap, agent D, D-01, major, VERIFIED: A publication whose mcap file differs but gives the same market caps is rebuilt as a new snapshot with the SAME sid; the old snapshot's retire then drops the new snapshot from the compute threads and every run answers 500. refresh.ts sameFiles() compares file sha256 (so a changed mcap file triggers a rebuild), but snapshot.ts builds the sid from the market_cap values only (capSha over [ticker, market_cap]; null when no stock has one). Two publications whose mcap files differ in sha but not in market_cap values (only free_float_pct or as_of changed, or the file goes from absent to all-null) therefore give the same sid. server.ts swap() schedules retire(old) after deadline_ms+1s when old.price_data === s.price_data; retire() calls pool.drop(old.sid) and results/counts.dropSnapshot(old.sid), which is also the new snapshot's sid.",
+  "recheck_action": "Rerun D's repro (a publication that changes only the free float, then only the actions file): the worker keeps answering 200; look for any other cache keyed by the sid that a retire drops.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ },
+ "agents_20261215-mcap/D-02": {
+  "finding": "agents_20261215-mcap, agent D, D-02, minor, VERIFIED: An indexed but invalid optional mcap file fails the whole refresh: the Screener keeps the older snapshot (no new prices) until the publisher is fixed. The mcap file is documented as 'optional, never required' (snapshot.ts OPTIONAL_FILES comment), but once the publication indexes it, a bad file (negative or non-numeric market_cap, duplicate ticker, missing column, a file over max_file_bytes) throws DATA_INTEGRITY in buildSnapshot/refresh and the entire refresh is abandoned, including the new price and actions files.",
+  "recheck_action": "Publish an invalid mcap beside newer prices: the newer prices serve, cap REQUIRES_DATA; do the same for the other optional files.",
+  "fix_commits": [
+   "69c5df5b"
+  ]
+ }
+}

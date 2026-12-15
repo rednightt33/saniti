@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 69 item
+## Fitur baru menunggu cek pertama: 60 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -81,21 +81,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: geser dan zoom chart yang halus (main chart, Flow Timeline, Flow Timeline aset) | `feature/terminal-smooth-nav` | The Terminal's smooth navigation (the user's guide, interactions only) | `b5dd2bfc` | beta |
 | Smooth di semua chart EDGE yang bisa di-zoom; opsi 2 di semua scatter; heatmap Breadth berbentuk kotak | `feature/smooth-all` | Smooth on every chart that zooms, opsi 2 on every scatter, Breadth heat tiles | `8404d989`, `2fccf0c7` | beta |
 | EDGE: pemuatan halaman (PAGE_LOAD_ARCHITECTURE) | `feature/page-files-warm` | edge-bff fills its page-file caches at start, as the site's owner | `6af5df38` | beta |
-| Data harga: market cap dan free float (EXEC-MCAP) | `feature/mcap-daily-and-history` | Market cap and free float on Price_Stock_Indonesia_IDX: daily from idx-price-cron, history from TradingView share counts | `0e0f28f2`, `23369697`, `ca7ea897`, `672968b9` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart` | Terminal multi-chart: charts 2-4 as chart frames, arrangement picker, toolbar on the selected chart, Sync across charts, Maximise, Change interval | `2ca88231`, `72ea8de8` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
-| Leaderboard: batas likuiditas (EXEC-MCAP M5-1) | `feature/mcap-m5-1-leaderboard-traded-value` | The Leaderboard reads stock_traded_value_20d, its own liquidity source, not the Overview's size function | `c7c4836c` | branch |
-| Overview dan Sector Analysis: market cap (EXEC-MCAP M5-2, M5-3) | `feature/mcap-m5-2-m5-3-overview-sector-market-cap` | Overview tile size and Sector Analysis weights on market cap; the Market map's Value traded on the traded value | `c8a6d1148` | branch |
-| Screener: market cap (EXEC-MCAP M5-4) | `feature/mcap-m5-4-screener-market-cap` | Screener market cap: the mcap file, the universe rows' cap, the Market Cap filter and buckets, the Market cap column, the tie-break, the CSV and the preview | `e04f5b44b` | branch |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-stochastic-I63` | Lab technical indicator I63 Alpha Stochastic (WaveTrend) | `79210947` | branch |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-price-structure-v2-I64` | Lab technical indicator I64 Alpha Price Structure V2 | `79210947` | branch |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-sma-band-I65` | Lab technical indicator I65 Alpha SMA Band | `79210947`, `22d6290e` | branch |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | branch |
-| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | `feature/alpha-smi-mtf-I67` | Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes) | `810eb22e`, `0d5b8578`, `4e810c0c`, `0e58f727` | branch |
 
-## Menunggu uji ulang: 587 item
+## Menunggu uji ulang: 620 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -195,7 +186,6 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Notifikasi Telegram saat telegram-monitor tidur | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L dan Leaderboard: worker bangun lebih cepat | EXEC-WAKE-FIXES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: panel kanan (smooth, CHART_INTERACTIONS C15) | EXEC-SMOOTH-ALL | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: tes layanan Python | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
 | CI dan halaman Backtest | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal (EXEC-TERMINAL-MULTICHART fase 0) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel Broker inventory kosong setelah sumbu Y ditarik (riwayat broker penuh); zoom lama menunjukkan sesi lain | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -222,9 +212,24 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
 | Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
-| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 1 | 0 | 0 | 1 | 0 | 0 |
-| Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 0 | 2 | 0 | 0 |
-| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 2 | 0 | 1 | 1 | 0 | 0 |
+| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 2 | 0 | 2 | 0 | 0 | 0 |
+| Market cap: riwayat jumlah saham yang salah sesudah split/bonus (ERRORS M724) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: suite market-python-sandbox tidak dijalankan (ERRORS M726) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener worker: file opsional rusak menahan refresh (ERRORS M719) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector/Screener: alasan pilihan nonaktif hanya di tooltip (MC22 a) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: format angka market cap beda dengan halaman lain (MC22 c) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener worker: file opsional yang gagal dibaca menahan refresh (ERRORS M719 bagian 2) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: field yang ditolak merebut fokus dari field berikutnya (ERRORS M720) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: pembulatan compact() pada nilai seri dan unit xfmt() (ERRORS M721) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Publisher: stempel bergantung pada search_path sesi (ERRORS M717) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Publisher: panggilan bertanda kutip dan BEGIN ATOMIC tidak terlihat (ERRORS M717) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: job market-python-sandbox merah di runner non-root (ERRORS M726) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Market cap: sisa SGER dan kuartal benar yang ikut ditandai (ERRORS M724) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: penjaga menerima bentuk -mfoo, --collect-only, \|\| true, echo (ERRORS M726) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Harga harian: satu nilai kutipan bukan mapping menggagalkan semua market cap hari itu (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Harga harian: alasan dihitung dua kali untuk riwayat rusak (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: penunjuk baris SCREENER_ONBOARDING.md (ERRORS M729) | EXEC-MCAP | 1 | 0 | 0 | 0 | 1 | 0 |
+| Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 21 | 0 | 0 | 17 | 4 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1170,12 +1175,6 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M673` | Terminal Broker inventory: a double-click on its Y axis did not give the scale back after a drag | `5386da09` | beta | M673 | 0 |
 
-### CI: tes layanan Python (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M678` | idx-price-cron's tests ran in no CI workflow; the CI-coverage guard read package.json only | `59820057`, `7097d0afe` | branch | M678 | 0 |
-
 ### CI dan halaman Backtest (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -1413,41 +1412,150 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | beta | M704 | 0 |
 
-### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M714` | Screener registry check over its 25 minutes in CI after I67 (stand-in frames built and aligned per call) | `6a32f17b`, `4228f535` | branch | M714 | 0 |
-
-### Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) (2)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M709` | Screener unit probe: a price level times a constant (percent band) is a price level (UD254 A) | `22d6290e` | branch | M709 | 0 |
-| `errors/M711` | SCREENER_ONBOARDING.md line pointer to basisReads after UD254 A | `810eb22e`, `77301e41` | branch | M711 | 0 |
-
 ### Tabel dengan sort (T9, sembilan halaman) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | beta | M707 | 0 |
-| `errors/M715` | CI red on main 42c6034c: a Screener document pointer and the Leaderboard formulas document did not follow the sort change | `f0b3eb0a` | branch | M715 | 0 |
+| `errors/M715` | CI red on main 42c6034c: a Screener document pointer and the Leaderboard formulas document did not follow the sort change | `f0b3eb0a` | beta | M715 | 0 |
+
+### Market cap: riwayat jumlah saham yang salah sesudah split/bonus (ERRORS M724) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/A-01` | A single wrong share-count period of 15-50 % (or exactly 50 %) is not rejected, so market cap halves for a quarter after a 2:1 split (ALDO, ASDM, SONA) or a bonus (SGER) | `69c5df5b`, `1681dc33`, `e0ef1023` | beta | M724 | 1 |
+
+### CI: suite market-python-sandbox tidak dijalankan (ERRORS M726) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/A-04` | The Python-folder guard counts market-python-sandbox as run although CI runs only 2 of its 60 test files (the generated_file-marked ones) | `69c5df5b`, `32e2b775`, `1681dc33` | beta | M726 | 1 |
+
+### Screener worker: file opsional rusak menahan refresh (ERRORS M719) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/D-02` | An indexed but invalid optional mcap file fails the whole refresh: the Screener keeps the older snapshot (no new prices) until the publisher is fixed | `69c5df5b`, `2edc3278` | beta | M719 | 1 |
+
+### Sector/Screener: alasan pilihan nonaktif hanya di tooltip (MC22 a) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/E-03` | The reason a disabled 'Value traded' choice gives is only in a title tooltip: not reachable by keyboard or on a phone | `737d3fb9`, `cafb42f7` | beta | - | 0 |
+
+### Screener: format angka market cap beda dengan halaman lain (MC22 c) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap/E-05` | The Screener writes a market cap as '4.60T', '63.6T', '317T', '5,131T' (three significant digits), the Sector and Overview as 'Rp 4.60T', 'Rp 317.00T' (shared rp(), two decimals at T) | `737d3fb9` | beta | - | 0 |
+
+### Screener worker: file opsional yang gagal dibaca menahan refresh (ERRORS M719 bagian 2) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R1-N1` | Optional mcap file: file-level failures (over max_file_bytes, undecodable, sha mismatch, download error) still abandon the whole refresh | `2edc3278` | beta | M719 | 0 |
+
+### Screener: field yang ditolak merebut fokus dari field berikutnya (ERRORS M720) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R2-N1` | A refused Min takes the focus back, so the Max typed next lands in the Min field | `737d3fb9` | beta | M720 | 0 |
+
+### Screener: pembulatan compact() pada nilai seri dan unit xfmt() (ERRORS M721) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R2-N2` | compact() shows too many decimals at an exact tie (9.995 of a unit); xfmt() still picks the unit before rounding | `737d3fb9` | beta | M721 | 0 |
+
+### Publisher: stempel bergantung pada search_path sesi (ERRORS M717) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R3-N1` | Stamp value depends on the session's search_path (regprocedure text) | `7949ba2b` | beta | M717 | 0 |
+
+### Publisher: panggilan bertanda kutip dan BEGIN ATOMIC tidak terlihat (ERRORS M717) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R3-N2` | Closure misses quoted-identifier calls, dynamic SQL and BEGIN ATOMIC bodies | `7949ba2b`, `2edc3278` | beta | M717 | 0 |
+
+### CI: job market-python-sandbox merah di runner non-root (ERRORS M726) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R5-N1` | The new CI job market-python-sandbox fails on its first run: 82 errors, PermissionError on /srv/sandbox-tests | `1681dc33` | beta | M726 | 0 |
+
+### Market cap: sisa SGER dan kuartal benar yang ikut ditandai (ERRORS M724) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R5-N2` | History spike rule leaves SGER's 2022-12-31 and 2023-03-31 quarters (7.4 bn, half the true count) in force and empties the right 2022-09-30 quarter | `1681dc33`, `e0ef1023` | beta | M724 | 0 |
+
+### CI: penjaga menerima bentuk -mfoo, --collect-only, || true, echo (ERRORS M726) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R5-N3` | The coverage guard still passes some commands that do not run the suite | `1681dc33` | beta | M726 | 0 |
+
+### Harga harian: satu nilai kutipan bukan mapping menggagalkan semua market cap hari itu (ERRORS M725) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R5-N4` | One non-mapping quote value for one symbol discards the whole day's market step | `1681dc33` | beta | M725 | 0 |
+
+### Harga harian: alasan dihitung dua kali untuk riwayat rusak (ERRORS M725) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-mcap-r1/R5-N5` | attach_market_values reasons double count stocks with bad history | `1681dc33` | beta | M725 | 0 |
+
+### CI: penunjuk baris SCREENER_ONBOARDING.md (ERRORS M729) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M729` | CI red on main b65aada9: two SCREENER_ONBOARDING.md line pointers did not follow the Screener page edits | `45b1a76f` | bukan kode | M729 | 0 |
+
+### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (21)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261215-alpha/A1-01` | Terminal: guides vanished when the first line was hidden or empty | `3c8584b3`, `ad1b5dcf` | branch | M732 | 1 |
+| `agents_20261215-alpha/A5-02` | Records: the CI time of the registry check | `3c8584b3`, `ad1b5dcf` | branch | M714 | 1 |
+| `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099`, `ad1b5dcf` | branch | M737, M711 | 1 |
+| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3`, `ad1b5dcf` | branch | M749, M730 | 1 |
+| `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181`, `ad1b5dcf` | branch | M737 | 1 |
+| `errors/M738` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c`, `ad1b5dcf` | branch | M738 | 1 |
+| `agents_20261215-beta/B1-01` | Built-in ta.crossover is exact on TradingView | `ad1b5dcf` | branch | M746 | 0 |
+| `agents_20261215-beta/B2-01` | Alpha Volatile decile starts 10 bars late | `ad1b5dcf` | branch | M745 | 0 |
+| `agents_20261215-beta/B2-02` | Alpha KAMA ta.sma restarts at a hole | `ad1b5dcf` | branch | M744 | 0 |
+| `agents_20261215-beta/B2-03` | M741 says to the bit; parity floor | - | bukan kode | M741 | 0 |
+| `agents_20261215-beta/B3-03` | tflimit.ts header says metric filters are not counted | `ad1b5dcf` | branch | M730 | 0 |
+| `agents_20261215-beta/B4-01` | Guides vanish with the only line hidden | `ad1b5dcf` | branch | M747 | 0 |
+| `agents_20261215-beta/B4-02` | Market calendar asked once per page | `ad1b5dcf` | branch | M747 | 0 |
+| `agents_20261215-beta/B5-01` | Pointers citing prose or a comment | `ad1b5dcf` | branch | M748 | 0 |
+| `agents_20261215-beta/B5-02` | Prose "line N" references stale | `ad1b5dcf` | branch | M748 | 0 |
+| `agents_20261215-beta/B5-03` | A symbol-less pointer passes the test | `ad1b5dcf` | branch | M748 | 0 |
+| `agents_20261215-beta/B5-04` | CI durations missing from the records | - | bukan kode | M714 | 0 |
+| `agents_20261215-beta/B5-06` | M714 open part not updated | - | bukan kode | M714 | 0 |
+| `agents_20261215-beta/B5-07` | Generator comment still the shift-only rule | `ad1b5dcf` | branch | M709 | 0 |
+| `agents_20261215-beta/B5-08` | Register and ledger wording | - | bukan kode | - | 0 |
+| `errors/M750` | CI red on the session branch f44609ab: the tflimit.ts pointer | `4d919a51` | branch | M750 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 587 |
-| `fixed` | diuji ulang agen lain: beres | 196 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 620 |
+| `fixed` | diuji ulang agen lain: beres | 226 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 105 |
-| `accepted` | diterima user apa adanya | 5 |
+| `open` | belum diperbaiki | 110 |
+| `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **980** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 60 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 14 |
+| **Total** | | **1053** |
 
-Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

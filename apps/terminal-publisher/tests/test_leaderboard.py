@@ -506,8 +506,9 @@ def test_every_statement_names_its_schema():
     for name in dir(LB):
         sql = getattr(LB, name)
         if name.endswith('_SQL') and isinstance(sql, str) and ' FROM ' in sql:
+            own = set(re.findall(r'(?:WITH(?: RECURSIVE)?|,)\s+(\w+)(?:\([\w, ]*\))?\s+AS\s+\(', sql))   # the statement's own WITH names (fnstamp's pub, dep)
             for table in re.findall(r'(?:FROM|JOIN)\s+([^\s(]+)', sql):
-                assert table.startswith(('public.', 'pg_')) or table in ('d', 'unnest'), (name, table)
+                assert table.startswith(('public.', 'pg_')) or table in ('d', 'unnest') or table in own, (name, table)
 
 
 # ---- through the publisher ------------------------------------------------------------------------------------------------

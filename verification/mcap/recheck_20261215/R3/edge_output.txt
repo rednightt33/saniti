@@ -1,0 +1,4 @@
+members top_edge : ['leaf_plain(date)', 'top_edge(date)']
+members top_atomic: ['top_atomic(date)']
+prosrc of top_atomic is null/empty: ('', True)
+stamp default search_path vs pg_catalog equal: False 276e505bdafd1875c080f954022ee8a5 2d3c56116ac4b19e84641184a4a8e200

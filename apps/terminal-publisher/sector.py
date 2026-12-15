@@ -54,6 +54,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import fnstamp
 import overview
 
 SCHEMA = 1
@@ -75,7 +76,7 @@ SHORT = {'Basic Materials': 'Basic Mat.', 'Consumer Cyclicals': 'Cons. Cyc', 'Co
          'Infrastructures': 'Infra', 'Properties & Real Estate': 'Property', 'Transportation & Logistic': 'Transport',
          'Healthcare': 'Health', 'Technology': 'Tech'}
 # decision D1: the page names the weight by this label; a new basis without a label shows its own name
-BASIS_LABELS = {'adv20_value': '20-day average traded value', 'market_cap': 'market capitalisation'}
+BASIS_LABELS = {'adv20_value': '20-day average traded value', 'market_cap': 'market cap'}   # MC22 b (the user 2026-12-15): one name on every page
 NAME = re.compile(r'sector-(?:meta|series|day-\d{4}-\d{2}-\d{2}|stocks-[a-z0-9]{1,18})')
 STOCKS_PREFIX = 'sector-stocks-'
 
@@ -104,7 +105,7 @@ WEIGHT_SQL = 'SELECT ticker, weight, weight_basis FROM public.feature_08_weight(
 # EXEC-MCAP M5-3: the Market map's "Value traded" tile size reads each stock's own 20-session average traded value (the
 # Leaderboard's liquidity source), not the weight: once the weight is market cap the two differ (SW4)
 TRADED_SQL = 'SELECT ticker, value_20d FROM public.stock_traded_value_20d(%s)'
-TRADED_FN_SQL = ("SELECT md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure('public.stock_traded_value_20d(date)')")
+TRADED_FN_SQL = 'SELECT ' + fnstamp.closure_sql(['stock_traded_value_20d'])   # with what it calls (ERRORS M717)
 # a stock's own Feature 04 rows back from a date (status above/below each EMA), STATUS_CAP + 1 of them per ticker
 F04_HISTORY_SQL = (f'SELECT x.ticker, h.trade_date::text, h.close > h.ema_50, h.close > h.ema_200 '
                    f'FROM unnest(%s::text[]) AS x(ticker) CROSS JOIN LATERAL (SELECT t.trade_date, t.close, t.ema_50, '
@@ -119,8 +120,8 @@ F08_FP_SQL = (f"SELECT md5(coalesce(string_agg(date::text || ':' || group_kind |
               f"|| n_ema50 || ':' || above_ema50 || ':' || n_ema200 || ':' || above_ema200 || ':' || adv_1d || ':' || unch_1d "
               f"|| ':' || dec_1d || ':' || coalesce(index_level::text, ''), ',' ORDER BY date, group_kind, group_name), '')) "
               f'FROM {F08} WHERE date BETWEEN %s AND %s')
-WEIGHT_FN_SQL = ("SELECT md5(string_agg(md5(prosrc), ',' ORDER BY proname)) FROM pg_proc WHERE oid IN "
-                 "(to_regprocedure('public.feature_08_weight(date)'), to_regprocedure('public.overview_stock_size(date)'))")
+# the weight and size functions with every function they call (fnstamp, ERRORS M717: both call stock_market_cap)
+WEIGHT_FN_SQL = 'SELECT ' + fnstamp.closure_sql(['feature_08_weight', 'overview_stock_size'])
 # what the publication depends on besides the window fingerprints and Feature 08's content: the newest market price
 # date, Feature 01's newest date (the picker, as the Overview's), Feature 04's newest date, the stocks with their name,
 # sector and industry, and the weight functions (a new basis)

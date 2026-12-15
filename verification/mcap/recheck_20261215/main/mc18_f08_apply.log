@@ -1,0 +1,33 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "plan", "mode": "APPLY", "first": "2021-01-25", "last": "2026-12-14", "dates": 1419, "groups": 70, "existing_rows": 99330, "existing_from": "2021-01-25", "existing_to": "2026-12-14"}
+OUT {"q": "dates", "done": 100, "of": 1419, "rows": 7000, "seconds": 16.8}
+OUT {"q": "dates", "done": 200, "of": 1419, "rows": 14000, "seconds": 32.8}
+OUT {"q": "dates", "done": 300, "of": 1419, "rows": 21000, "seconds": 44.6}
+OUT {"q": "dates", "done": 400, "of": 1419, "rows": 28000, "seconds": 56.4}
+OUT {"q": "dates", "done": 500, "of": 1419, "rows": 35000, "seconds": 67.6}
+OUT {"q": "dates", "done": 600, "of": 1419, "rows": 42000, "seconds": 80.3}
+OUT {"q": "dates", "done": 700, "of": 1419, "rows": 49000, "seconds": 89.3}
+OUT {"q": "dates", "done": 800, "of": 1419, "rows": 56000, "seconds": 97.2}
+OUT {"q": "dates", "done": 900, "of": 1419, "rows": 63000, "seconds": 105.4}
+OUT {"q": "dates", "done": 1000, "of": 1419, "rows": 70000, "seconds": 113.4}
+OUT {"q": "dates", "done": 1100, "of": 1419, "rows": 77000, "seconds": 121.9}
+OUT {"q": "dates", "done": 1200, "of": 1419, "rows": 84000, "seconds": 130.1}
+OUT {"q": "dates", "done": 1300, "of": 1419, "rows": 91000, "seconds": 138.1}
+OUT {"q": "dates", "done": 1400, "of": 1419, "rows": 98000, "seconds": 146.8}
+OUT {"q": "dates", "done": 1419, "of": 1419, "rows": 99330, "seconds": 148.6}
+OUT {"q": "validate", "date": "2021-01-25", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2021-06-30", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2022-06-30", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2022-12-30", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2023-12-18", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2023-12-29", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2024-09-30", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-03-31", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-09-30", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-12-14", "differences": 0, "first": []}
+OUT {"q": "reconcile", "dates_with_another_group_count": 0, "dates": 1419, "breadth_dates": 14, "breadth_differences": [], "validated_dates": 10, "differences": 0, "negative_levels": 0, "null_levels": 2661}
+OUT {"q": "done", "seconds": 152.4, "rows": 99330, "dates": 1419}
+VERDICT APPLY_OK
+JOB_DONE
+JOB_EXIT 0

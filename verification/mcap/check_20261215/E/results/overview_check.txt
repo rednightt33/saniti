@@ -1,0 +1,12 @@
+{"tag":"1440","v":"mc","tbar":{"text":"Metric Performance Foreign buy 45 stocks · size: market cap","sum":"45 stocks · size: market cap","tbarW":994,"sumL":843.7,"sumR":1003,"tbarR":1019,"sumCut":false,"tbarH":38,"wraps":false},"doc":{"sw":1440,"iw":1440,"side":false},"clippedInBar":[],"overlapsInBar":[],"errs":[]}
+{"tag":"1440","v":"mc","sizeRow":"SizeRp 160.97T"}
+{"tag":"1440","v":"adv","tbar":{"text":"Metric Performance Foreign buy 45 stocks · size: 20-day average value traded","sum":"45 stocks · size: 20-day average value traded","tbarW":994,"sumL":739.6,"sumR":1003,"tbarR":1019,"sumCut":false,"tbarH":38,"wraps":false},"doc":{"sw":1440,"iw":1440,"side":false},"clippedInBar":[],"overlapsInBar":[],"errs":[]}
+{"tag":"1440","v":"adv","sizeRow":"SizeRp 508.5B/day"}
+{"tag":"900","v":"mc","tbar":{"text":"Metric Performance Foreign buy 45 stocks · size: market cap","sum":"45 stocks · size: market cap","tbarW":850,"sumL":699.7,"sumR":859,"tbarR":875,"sumCut":false,"tbarH":38,"wraps":false},"doc":{"sw":900,"iw":900,"side":false},"clippedInBar":[],"overlapsInBar":[],"errs":[]}
+{"tag":"900","v":"mc","sizeRow":"SizeRp 160.97T"}
+{"tag":"900","v":"adv","tbar":{"text":"Metric Performance Foreign buy 45 stocks · size: 20-day average value traded","sum":"45 stocks · size: 20-day average value traded","tbarW":850,"sumL":595.6,"sumR":859,"tbarR":875,"sumCut":false,"tbarH":38,"wraps":false},"doc":{"sw":900,"iw":900,"side":false},"clippedInBar":[],"overlapsInBar":[],"errs":[]}
+{"tag":"900","v":"adv","sizeRow":"SizeRp 508.5B/day"}
+{"tag":"390","v":"mc","tbar":{"text":"Metric Performance Foreign buy 45 stocks · size: market cap","sum":"45 stocks · size: market cap","tbarW":340,"sumL":41,"sumR":200.3,"tbarR":365,"sumCut":false,"tbarH":62,"wraps":false},"doc":{"sw":390,"iw":390,"side":false},"clippedInBar":[],"overlapsInBar":[],"errs":[]}
+{"tag":"390","v":"mc","sizeRow":"SizeRp 160.97T"}
+{"tag":"390","v":"adv","tbar":{"text":"Metric Performance Foreign buy 45 stocks · size: 20-day average value traded","sum":"45 stocks · size: 20-day average value traded","tbarW":340,"sumL":41,"sumR":304.4,"tbarR":365,"sumCut":false,"tbarH":62,"wraps":false},"doc":{"sw":390,"iw":390,"side":false},"clippedInBar":[],"overlapsInBar":[],"errs":[]}
+{"tag":"390","v":"adv","sizeRow":"SizeRp 508.5B/day"}

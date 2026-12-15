@@ -220,7 +220,7 @@ def test_meta_names_the_weight_basis_the_sectors_industries_and_stocks(small):
     assert meta['breadth_through'] == MARKET_DATES[-1]
 
 
-@pytest.mark.parametrize('basis,label', [('market_cap', 'market capitalisation'), ('free_float', 'free_float')])
+@pytest.mark.parametrize('basis,label', [('market_cap', 'market cap'), ('free_float', 'free_float')])
 def test_the_weight_basis_is_pluggable_and_the_label_follows_it(small, basis, label):
     conn = SectorConn(PRICES, BROKERS, UNIVERSE)
     conn.basis = basis
@@ -465,7 +465,7 @@ def test_a_new_weight_basis_reads_the_weights_of_every_series_date_again(small):
     read = [p[0] for s, p in conn.asked if s == sector.WEIGHT_SQL]
     assert sorted(read) == MARKET_DATES[-10:]
     fin = files_of(bucket)[1]['sector-stocks-idxfinance']
-    assert fin['weight_basis'] == 'market_cap' and fin['weight_label'] == 'market capitalisation' and fin['weight_fn'] == 'w-2'
+    assert fin['weight_basis'] == 'market_cap' and fin['weight_label'] == 'market cap' and fin['weight_fn'] == 'w-2'
 
 
 def test_the_day_files_carry_each_stocks_traded_value_beside_its_weight(small):

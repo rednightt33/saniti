@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "42f1a55586ddc888",
-  "registry_version": "78e76eacafad4266",
+  "screener_registry_version": "27be2c699a655d4d",
+  "registry_version": "1ad987acb792159a",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
     {
       "role": "base",
       "file": "apps/edge-bff/backtest/src/core/backtest-registry.json",
-      "sha256": "37db4ae5c7805ad2447df509dfacc0ab03daa182b478337291f1102a41a51dc3"
+      "sha256": "2874ec0971a39989feb97763a62190c1f7f4d152caeaa1fd1a6b1c2fb5f94a34"
     },
     {
       "role": "terminal",
@@ -17,12 +17,12 @@
     {
       "role": "calc",
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "ea5e3aec598a96190772d7929e3b4096657d909b467263e4609e89120531af41"
+      "sha256": "5427110cca44df6ec3b46dbb48360088a92491180327b64f860ece15f8b646ce"
     },
     {
       "role": "overlay",
       "file": "apps/edge-bff/screener/src/core/screener-overlay.json",
-      "sha256": "9ed190e050ebe4f177a2fc3db9c921a624eba98a8804ca4a78ec6630fac21572"
+      "sha256": "09202f7aa174a04555c6d1fc67ad7679e7dede8b78a54c3e7e8a7f490a870a0d"
     },
     {
       "role": "oracle",
@@ -32,7 +32,7 @@
     {
       "role": "generator",
       "file": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
-      "sha256": "7e36346ea0503763aaf4605579a33e6c2e7c2865c0594ba19f697563c2ed6bd7"
+      "sha256": "76f1e611cdfe512afe172faf819ef2b09e9226db707dab88e5d1580fd39aaab7"
     },
     {
       "role": "flow_registry",
@@ -396,7 +396,7 @@
       "name": "Simple Moving Average",
       "category": "Trend",
       "short": "SMA",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -598,7 +598,7 @@
       "name": "Exponential Moving Average",
       "category": "Trend",
       "short": "EMA",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -878,7 +878,7 @@
       "name": "Weighted Moving Average",
       "category": "Trend",
       "short": "WMA",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -1038,7 +1038,7 @@
       "name": "Hull Moving Average",
       "category": "Trend",
       "short": "HMA",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -1198,7 +1198,7 @@
       "name": "Kaufman Adaptive Moving Average",
       "category": "Trend",
       "short": "KAMA",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -1425,7 +1425,7 @@
       "name": "MACD",
       "category": "Trend",
       "short": "MACD",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "fast_length",
@@ -2112,7 +2112,7 @@
       "name": "Average Directional Index",
       "category": "Trend",
       "short": "DMI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "di_length",
@@ -2535,7 +2535,7 @@
       "name": "Aroon Indicator",
       "category": "Trend",
       "short": "Aroon",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -2663,7 +2663,7 @@
       "name": "Supertrend",
       "category": "Trend",
       "short": "Supertrend",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "atr_length",
@@ -2822,7 +2822,7 @@
       "name": "Donchian Channels",
       "category": "Trend",
       "short": "DC",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -2990,7 +2990,7 @@
       "name": "Keltner Channels",
       "category": "Trend",
       "short": "KC",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -3794,7 +3794,7 @@
       "name": "Parabolic SAR",
       "category": "Trend",
       "short": "SAR",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "start",
@@ -3956,7 +3956,7 @@
       "name": "Relative Strength Index",
       "category": "Momentum",
       "short": "RSI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -4216,7 +4216,7 @@
       "name": "Stochastic RSI",
       "category": "Momentum",
       "short": "Stoch RSI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "rsi_length",
@@ -4482,7 +4482,7 @@
       "name": "Stochastic Oscillator",
       "category": "Momentum",
       "short": "Stoch",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "k_length",
@@ -4640,7 +4640,7 @@
       "name": "Williams %R",
       "category": "Momentum",
       "short": "%R",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -4783,7 +4783,7 @@
       "name": "Rate of Change",
       "category": "Momentum",
       "short": "ROC",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -4946,7 +4946,7 @@
       "name": "Momentum",
       "category": "Momentum",
       "short": "Mom",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -5080,7 +5080,7 @@
       "name": "Commodity Channel Index",
       "category": "Momentum",
       "short": "CCI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -5192,7 +5192,7 @@
       "name": "Chande Momentum Oscillator",
       "category": "Momentum",
       "short": "CMO",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -5327,7 +5327,7 @@
       "name": "True Strength Index",
       "category": "Momentum",
       "short": "TSI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "long_length",
@@ -5828,7 +5828,7 @@
       "name": "TRIX",
       "category": "Momentum",
       "short": "TRIX",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -6022,7 +6022,7 @@
       "name": "Ultimate Oscillator",
       "category": "Momentum",
       "short": "UO",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "fast_length",
@@ -6172,7 +6172,7 @@
       "name": "Awesome Oscillator",
       "category": "Momentum",
       "short": "AO",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "fast_length",
@@ -6271,7 +6271,7 @@
       "name": "Percentage Price Oscillator",
       "category": "Momentum",
       "short": "PPO",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "fast_length",
@@ -6876,7 +6876,7 @@
       "name": "Balance of Power",
       "category": "Momentum",
       "short": "BOP",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -6956,7 +6956,7 @@
       "name": "Bollinger Bands",
       "category": "Volatility",
       "short": "BB",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -7426,7 +7426,7 @@
       "name": "Bollinger %B",
       "category": "Volatility",
       "short": "%B",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -7519,9 +7519,9 @@
               "EMA": {
                 "history_class": "recursive",
                 "effective_window": {
-                  "bars": null,
-                  "reason": "not_bounded",
-                  "at": "GOTO@60x0.2",
+                  "bars": 285,
+                  "reason": null,
+                  "at": "pinned@30x100",
                   "decay": 0.993,
                   "end": 1.82
                 }
@@ -7529,9 +7529,9 @@
               "RMA": {
                 "history_class": "recursive",
                 "effective_window": {
-                  "bars": null,
-                  "reason": "not_bounded",
-                  "at": "GOTO@60x0.2",
+                  "bars": 305,
+                  "reason": null,
+                  "at": "recovery@141x100",
                   "decay": 1.01,
                   "end": 2.21
                 }
@@ -7651,7 +7651,7 @@
       "name": "Bollinger Bandwidth",
       "category": "Volatility",
       "short": "BBW",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -7877,7 +7877,7 @@
       "name": "Average True Range",
       "category": "Volatility",
       "short": "ATR",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -8093,7 +8093,7 @@
       "name": "Normalized ATR",
       "category": "Volatility",
       "short": "NATR",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -8314,7 +8314,7 @@
       "name": "Standard Deviation",
       "category": "Volatility",
       "short": "StdDev",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -8491,7 +8491,7 @@
       "name": "Historical Volatility",
       "category": "Volatility",
       "short": "HV",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -8672,7 +8672,7 @@
       "name": "Average Daily Range",
       "category": "Volatility",
       "short": "ADR",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -8763,7 +8763,7 @@
       "name": "Volume SMA",
       "category": "Volume",
       "short": "Vol SMA",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -8867,7 +8867,7 @@
       "name": "Volume EMA",
       "category": "Volume",
       "short": "Vol EMA",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -9022,7 +9022,7 @@
       "name": "Relative Volume",
       "category": "Volume",
       "short": "RVOL",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -9132,7 +9132,7 @@
       "name": "Percentage Volume Oscillator",
       "category": "Volume",
       "short": "PVO",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "fast_length",
@@ -9420,7 +9420,7 @@
       "name": "Volume Rate of Change",
       "category": "Volume",
       "short": "VROC",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -9506,7 +9506,7 @@
       "name": "On-Balance Volume",
       "category": "PriceVolume",
       "short": "OBV",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -9610,7 +9610,7 @@
       "name": "Price Volume Trend",
       "category": "PriceVolume",
       "short": "PVT",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -9714,7 +9714,7 @@
       "name": "Volume Weighted Moving Average",
       "category": "PriceVolume",
       "short": "VWMA",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -9882,7 +9882,7 @@
       "name": "Volume Weighted Average Price",
       "category": "PriceVolume",
       "short": "VWAP",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "anchor",
@@ -10364,7 +10364,7 @@
       "name": "Accumulation/Distribution Line",
       "category": "PriceVolume",
       "short": "ADL",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -10470,7 +10470,7 @@
       "name": "Chaikin Money Flow",
       "category": "PriceVolume",
       "short": "CMF",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -10559,7 +10559,7 @@
       "name": "Chaikin Oscillator",
       "category": "PriceVolume",
       "short": "Chaikin Osc",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "fast_length",
@@ -10742,7 +10742,7 @@
       "name": "Money Flow Index",
       "category": "PriceVolume",
       "short": "MFI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -10831,7 +10831,7 @@
       "name": "Elder's Force Index",
       "category": "PriceVolume",
       "short": "EFI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -10977,7 +10977,7 @@
       "name": "Ease of Movement",
       "category": "PriceVolume",
       "short": "EOM",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "length",
@@ -11082,7 +11082,7 @@
       "name": "Negative Volume Index",
       "category": "PriceVolume",
       "short": "NVI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "initial_value",
@@ -11200,7 +11200,7 @@
       "name": "Positive Volume Index",
       "category": "PriceVolume",
       "short": "PVI",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "initial_value",
@@ -11318,7 +11318,7 @@
       "name": "Klinger Volume Oscillator",
       "category": "PriceVolume",
       "short": "KVO",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "fast_length",
@@ -11628,7 +11628,7 @@
       "name": "Market Facilitation Index",
       "category": "PriceVolume",
       "short": "MFI (BW)",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "volume_scale",
@@ -11723,7 +11723,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "ma_type",
@@ -12027,14 +12027,7 @@
             "decay": null,
             "end": 639
           },
-          "history_by_option": {
-            "ma_type": {
-              "SMA": {
-                "history_class": "window"
-              }
-            }
-          },
-          "first_valid_bar": 124,
+          "first_valid_bar": 114,
           "inputs": [
             "C"
           ],
@@ -12699,7 +12692,7 @@
       "name": "Inside Bar Detection",
       "category": "Trend",
       "short": "Inside Bar",
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -12901,7 +12894,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "lookback_length",
@@ -13337,7 +13330,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "lookback_length",
@@ -13773,7 +13766,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "kama_length",
@@ -13925,8 +13918,8 @@
           "history_class": "recursive",
           "effective_window": {
             "bars": null,
-            "reason": "reset",
-            "at": "BBCA@60x100",
+            "reason": "not_bounded",
+            "at": "sideways@252x0.05",
             "decay": null,
             "end": null
           },
@@ -14429,7 +14422,7 @@
           "effective_window": {
             "bars": null,
             "reason": "reach",
-            "at": "sideways@289"
+            "at": "sideways@215"
           },
           "first_valid_bar": 101,
           "inputs": [
@@ -14519,7 +14512,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "ma_type",
@@ -14877,8 +14870,8 @@
                 "effective_window": {
                   "bars": null,
                   "reason": "no_decay",
-                  "at": "pinned@252x100",
-                  "decay": 1.28,
+                  "at": "CLAY@1127x0.00001",
+                  "decay": 33.9,
                   "end": 1.48
                 }
               }
@@ -14891,12 +14884,12 @@
                   "reason": null,
                   "at": "floor@30x100",
                   "decay": 1.04,
-                  "end": 2.46
+                  "end": 2.41
                 }
               }
             }
           },
-          "first_valid_bar": 29,
+          "first_valid_bar": 28,
           "inputs": [
             "O",
             "H",
@@ -15150,11 +15143,11 @@
               "SMA": {
                 "history_class": "recursive",
                 "effective_window": {
-                  "bars": 215,
-                  "reason": null,
-                  "at": "floor@30x100",
-                  "decay": 1.25,
-                  "end": 1.68
+                  "bars": null,
+                  "reason": "no_decay",
+                  "at": "CLAY@351x2",
+                  "decay": 1.52,
+                  "end": 1.69
                 }
               },
               "WMA": {
@@ -15164,7 +15157,7 @@
                   "reason": null,
                   "at": "floor@30x100",
                   "decay": 1.2,
-                  "end": 2.08
+                  "end": 2.09
                 }
               },
               "HMA": {
@@ -15184,12 +15177,12 @@
                   "reason": "no_decay",
                   "at": "pinned@252x100",
                   "decay": 1.34,
-                  "end": 1.28
+                  "end": 1.44
                 }
               }
             }
           },
-          "first_valid_bar": 36,
+          "first_valid_bar": 35,
           "inputs": [
             "O",
             "H",
@@ -15692,7 +15685,7 @@
             "reason": "discrete",
             "at": null
           },
-          "first_valid_bar": 30,
+          "first_valid_bar": 29,
           "inputs": [
             "O",
             "H",
@@ -15816,7 +15809,7 @@
             "reason": "discrete",
             "at": null
           },
-          "first_valid_bar": 30,
+          "first_valid_bar": 29,
           "inputs": [
             "O",
             "H",
@@ -15941,7 +15934,7 @@
             "reason": "reach",
             "at": "sideways@178"
           },
-          "first_valid_bar": 29,
+          "first_valid_bar": 28,
           "inputs": [
             "O",
             "H",
@@ -16057,7 +16050,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "swing_mode",
@@ -16444,7 +16437,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "smi_k_length",
@@ -16900,7 +16893,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "freq_source",
@@ -17695,7 +17688,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "show_pullback",
@@ -19044,7 +19037,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "smi_k_length",
@@ -19077,15 +19070,9 @@
           "default": 5,
           "min": 1,
           "step": 1,
-          "exclusive_min": true,
+          "exclusive_min": false,
           "integer": true,
-          "narrowing": [
-            {
-              "rule": "exclusive_min",
-              "source": "degeneracy_probe",
-              "evidence": "at smi_ema_length = 1: break_high is constant (0)"
-            }
-          ],
+          "narrowing": [],
           "cost_class": "O(N)"
         },
         {
@@ -19706,7 +19693,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "sma_length",
@@ -19721,7 +19708,7 @@
             {
               "rule": "exclusive_min",
               "source": "degeneracy_probe",
-              "evidence": "at sma_length = 1: distance_pct is constant (-5.740089721519608e-13)"
+              "evidence": "at sma_length = 1: distance_pct is constant (0)"
             }
           ],
           "cost_class": "O(N)"
@@ -20400,7 +20387,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "atr_length",
@@ -21173,7 +21160,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "78e76eacafad4266",
+      "formula_version": "1ad987acb792159a",
       "params": [
         {
           "key": "k_length",
@@ -21185,7 +21172,11 @@
           "exclusive_min": false,
           "integer": true,
           "narrowing": [],
-          "cost_class": "O(N·n)"
+          "cost_class": "O(N)",
+          "cost_review": {
+            "reason": "smiOfBars takes the window's highest high and lowest low from two monotonic deques (apps/edge-bff/terminal/src/lab/index.ts windowHighLow): each bar enters and leaves each deque once, so the work per bar does not grow with k_length; no built-in hides a loop (plain pushes, pops and index moves). The values equal the K-bar loop on every bar (alpha_smi_mtf.test.ts).",
+            "reviewed": "2026-12-15, the user: \"Perbaiki 260, 261, 262, 259\" (UD259, option B: the SMI window as a monotonic deque, its class lowered with a reviewed reason; EXEC.md EXEC-ALPHA-SMI-MTF); kernel read by the author"
+          }
         },
         {
           "key": "d_length",
@@ -25072,7 +25063,7 @@
         }
       ],
       "history_class": "recursive",
-      "cost_class": "O(N·n)",
+      "cost_class": "O(N)",
       "description": "The SMI of three timeframes at once (1h, 4h and daily by default), each as of the bar's close, against Overbought and Oversold.",
       "overlay": {
         "shape": "osc",

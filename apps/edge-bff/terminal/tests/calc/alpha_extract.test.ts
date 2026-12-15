@@ -2,7 +2,10 @@
 // [Alpha Extract]") against a second implementation written here as the Pine runs it, bar by bar: ta.ema / ta.rma seeded
 // with the SMA of their first values, ta.atr (Wilder, the first true range high - low), the 4-value median, ta.highest /
 // ta.lowest over the window with a missing value left out, nz to 0 for the levels, crossover / crossunder. Plus the
-// signals the user asked for (BULL, BEAR; no zero cross), the warm-up as TradingView draws it, and causality.
+// signals the user asked for (BULL, BEAR; no zero cross), the warm-up as TradingView draws it, and causality. The
+// reading was measured on TradingView on 2026-12-15 (tests/calc/pine_epsilon.test.ts, equal to the bit on synthetic
+// bars): the EMA step prev + alpha x (x - prev) (ERRORS M739), the median's window sorted with na last, and Pine v6's
+// lazy `or`, whose second crossover runs only where the first did not cross (ERRORS M740); ta.crossover exact (M746).
 import { describe, expect, it } from 'vitest';
 import { F } from '../../src/calc/indicators';
 // released 2026-11-26: the formulas are in calc/indicators.ts (INDICATOR_BETA_TO_LIVE.md Part B)
@@ -25,7 +28,7 @@ function pine(B: ReturnType<typeof bars>, P: P) {
   const n = B.C.length, na = (v: N | undefined): v is null => v === null || v === undefined;
   const mkEma = (len: number, alpha = 2 / (len + 1)) => { const buf: N[] = []; let prev: N = null;
     return (x: N): N => { buf.push(x); if (prev === null) { const w = buf.slice(-len); if (w.length < len || w.some(na)) return null; prev = (w as number[]).reduce((a, b) => a + b, 0) / len; return prev }
-      if (na(x)) return null; prev = alpha * x + (1 - alpha) * prev; return prev } };
+      if (na(x)) return null; prev = prev + alpha * (x - prev); return prev } };
   const mkSma = (len: number) => { const buf: N[] = []; return (x: N): N => { buf.push(x); const w = buf.slice(-len); return w.length < len || w.some(na) ? null : (w as number[]).reduce((a, b) => a + b, 0) / len } };
   const mkWma = (len: number) => { const buf: N[] = []; return (x: N): N => { buf.push(x); const w = buf.slice(-len); if (w.length < len || w.some(na)) return null; let s = 0; for (let j = 0; j < len; j++) s += (w[len - 1 - j] as number) * (len - j); return s / (len * (len + 1) / 2) } };
   let ma: (x: N) => N;
@@ -37,12 +40,14 @@ function pine(B: ReturnType<typeof bars>, P: P) {
   else ma = mkEma(P.len);
   const atrE = mkEma(P.atr, 1 / P.atr), oscE = mkEma(P.sm), sigE = mkEma(Math.max(2, Math.round(P.sm * P.mult))), upE = mkEma(P.ds), dnE = mkEma(P.ds);
   const baseRaw: N[] = [], osc: N[] = [];
+  const sites = { l: { a: null as N, b: null as N }, le: { a: null as N, b: null as N }, u: { a: null as N, b: null as N }, ue: { a: null as N, b: null as N } };
   const out = { bdo: [] as N[], signal: [] as N[], upper: [] as N[], lower: [] as N[], uext: [] as N[], lext: [] as N[], bull: [] as N[], bear: [] as N[] };
   for (let t = 0; t < n; t++) {
     const src = P.src === 'HL2' ? (B.H[t] + B.L[t]) / 2 : P.src === 'Open' ? B.O[t] : B.C[t];
     baseRaw[t] = ma(src);
     let base: N = null;
-    if (t >= P.med - 1) { const w = baseRaw.slice(t - P.med + 1, t + 1); if (!w.some(na)) { const s = (w as number[]).slice().sort((a, b) => a - b); base = P.med % 2 ? s[(P.med - 1) / 2] : (s[P.med / 2 - 1] + s[P.med / 2]) / 2 } }
+    if (t >= P.med - 1) { const s = (baseRaw.slice(t - P.med + 1, t + 1).filter(v => !na(v)) as number[]).sort((a, b) => a - b);   // na sorts last
+      const at = P.med % 2 ? (P.med - 1) / 2 : P.med / 2; if (at < s.length) base = P.med % 2 ? s[(P.med - 1) / 2] : (s[P.med / 2 - 1] + s[P.med / 2]) / 2 }
     const tr = t === 0 ? B.H[t] - B.L[t] : Math.max(B.H[t] - B.L[t], Math.abs(B.H[t] - B.C[t - 1]), Math.abs(B.L[t] - B.C[t - 1]));
     const a = atrE(tr);
     const raw = na(base) || na(a) ? null : (B.C[t] - base) / Math.max(1e-10, ((base + a) - (base - a)) * 0.5);
@@ -52,11 +57,15 @@ function pine(B: ReturnType<typeof bars>, P: P) {
     const upRaw = upE(ext(true)), dnRaw = dnE(ext(false));
     const U = Math.max(na(upRaw) ? 0 : upRaw, 0), D = Math.min(na(dnRaw) ? 0 : dnRaw, 0);
     out.bdo[t] = osc[t]; out.signal[t] = sig; out.upper[t] = U; out.lower[t] = -Math.abs(D); out.uext[t] = U * (1 + P.ex); out.lext[t] = -Math.abs(D * (1 + P.ex));
-    const xo = (b: N[]) => t > 0 && !na(osc[t]) && !na(osc[t - 1]) && (osc[t] as number) > (b[t] as number) && (osc[t - 1] as number) <= (b[t - 1] as number);
-    const xu = (b: N[]) => t > 0 && !na(osc[t]) && !na(osc[t - 1]) && (osc[t] as number) < (b[t] as number) && (osc[t - 1] as number) >= (b[t - 1] as number);
+    // each ta.crossover / ta.crossunder call site with the values of its own last run (Pine v6 `or` is lazy)
+    // (ta.crossover / ta.crossunder compare exactly on TradingView, ERRORS M746)
+    const run = (site: { a: N; b: N }, b: number, up: boolean) => { const a0 = osc[t], hit = !na(a0) && !na(site.a) && !na(site.b) &&
+      (up ? (a0 as number) > b && (site.a as number) <= (site.b as number) : (a0 as number) < b && (site.a as number) >= (site.b as number)); site.a = a0; site.b = b; return hit };
+    const bullHit = run(sites.l, out.lower[t] as number, true) || run(sites.le, out.lext[t] as number, true);
+    const bearHit = run(sites.u, out.upper[t] as number, false) || run(sites.ue, out.uext[t] as number, false);
     const ready = t > 0 && !na(osc[t]) && !na(osc[t - 1]);
-    out.bull[t] = ready ? (xo(out.lower) || xo(out.lext) ? 1 : 0) : null;
-    out.bear[t] = ready ? (xu(out.upper) || xu(out.uext) ? 1 : 0) : null;
+    out.bull[t] = ready ? (bullHit ? 1 : 0) : null;
+    out.bear[t] = ready ? (bearHit ? 1 : 0) : null;
   }
   return out;
 }

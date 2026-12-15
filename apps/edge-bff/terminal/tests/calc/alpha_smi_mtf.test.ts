@@ -5,7 +5,7 @@
 // hours). Plus: a lower timeframe gives its last bar of the day (UD255 A), a higher one is read at its nominal close
 // (UD256 A, UD183), a missing timeframe gives no value, and the value on bar t never reads a later bar.
 import { describe, expect, it } from 'vitest';
-import { alphaSmiMtf, smiOfBars } from '../../src/lab/index';
+import { alphaSmiMtf, smiOfBars, windowHighLow } from '../../src/lab/index';
 import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../../src/calc/mtf';
 import alpha from './tradingview/antm_alpha_2026-12-14.json';
 import fx from './tradingview/antm_smi_mtf_2026-12-14.json';
@@ -92,5 +92,39 @@ describe('Alpha SMI Multitimeframe rules', () => {
       const o = alphaSmiMtf(B as any, {});
       for (const k of Object.keys(full)) expect(o[k][t] as N).toBe(full[k][t] as N);
     }
+  });
+});
+
+/* UD259 B (the user 2026-12-15): the highest high and lowest low of the last K bars come from two monotonic deques
+   (windowHighLow); they equal the K-bar loop on every bar, with bars that lack a high or a low, flat runs and equal
+   highs, at lengths 1 to longer than the series */
+describe('smiOfBars window (monotonic deques, UD259 B)', () => {
+  const loop = (H: number[], L: number[], K: number) => {
+    const n = H.length, hh: N[] = new Array(n).fill(null), ll: N[] = new Array(n).fill(null);
+    for (let i = K - 1; i < n; i++) {
+      let h = -Infinity, l = Infinity, ok = true;
+      for (let j = i - K + 1; j <= i; j++) { const a = H[j], b = L[j]; if (!Number.isFinite(a) || !Number.isFinite(b)) { ok = false; break } if (a > h) h = a; if (b < l) l = b }
+      if (ok) { hh[i] = h; ll[i] = l }
+    }
+    return { hh, ll };
+  };
+  let seed = 7; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  it('equals the K-bar loop on random bars with gaps, flat runs and equal highs', () => {
+    let compared = 0;
+    for (let run = 0; run < 60; run++) {
+      const n = 30 + Math.floor(rnd() * 300), H: number[] = [], L: number[] = [];
+      let p = 100;
+      for (let i = 0; i < n; i++) {
+        p = rnd() < 0.2 ? p : Math.round(p * (1 + (rnd() - 0.5) * 0.06));
+        const gap = rnd() < 0.03;
+        H.push(gap ? NaN : p + Math.round(rnd() * 3)); L.push(gap && rnd() < 0.5 ? NaN : p - Math.round(rnd() * 3));
+      }
+      for (const K of [1, 2, 3, 10, 37, n, n + 5]) {
+        const want = loop(H, L, K), got = windowHighLow(H, L, K);
+        expect(got.hh).toEqual(want.hh); expect(got.ll).toEqual(want.ll);
+        compared += want.hh.filter(v => v !== null).length;
+      }
+    }
+    expect(compared).toBeGreaterThan(10000);
   });
 });

@@ -393,7 +393,7 @@ export const rotC: Card = {
     const D = c.D, S = c.S, { nm, st, bn } = quadStocks(c);
     // EXEC-UI-CONSISTENCY 3A: the selected stock is marked on the chart and opens in the Terminal from the title row
     const pick = st.some(x => x.t === S.rqT) ? S.rqT : null;
-    el.innerHTML = H3(W.rotC.title(D.short(nm)), W.rotC.sub(bn, mapDate(c) === D.E ? null : M.dateIn(D.dates[D.E], D.ref)), termTool(pick) + SEG('b', W.rotC.rel, [['ih', D.market], ['sec', W.rotC.secIndex]], S.rotBm), c.win ? null : 'rotC')
+    el.innerHTML = H3(W.rotC.title(D.short(nm)), W.rotC.sub(bn, mapDate(c) === D.E ? null : M.dateIn(D.dates[D.E], D.ref), D.weightLabel), termTool(pick) + SEG('b', W.rotC.rel, [['ih', D.market], ['sec', W.rotC.secIndex]], S.rotBm), c.win ? null : 'rotC')
       // user 2026-11-27 (V9): the two legend lines under the chart are gone; the counts are in the window's table, the dot's
       // size and colour in the subtitle and each dot's hint
       + `<div class="tb"><div class="qdp" data-chart></div></div>`;

@@ -11,7 +11,7 @@ import * as M from './model.ts';
 import { calc, shown } from './ctx.ts';
 import { mapDate } from './cards/rot.ts';
 import { esc } from './ui.ts';
-import { W } from './words.ts';
+import { W, byWeight } from './words.ts';
 import { addTo, seedSort, seedExtra, choose, colOf, legend, qTag, QC, railWire, scatterChart, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XDef, type XPoint, type XV } from './xv.ts';
 
 type N = M.N;
@@ -154,8 +154,8 @@ export const rqWin: XDef = { mode: 'chart', open(x) {
       rows: () => D.names.map(n => { const ps = ptsOf(n); return { n, ub: ps.filter(p => p.x >= 0 && p.y >= 0).length, u5: ps.filter(p => p.x < 0 && p.y >= 0).length, u1: ps.filter(p => p.x >= 0 && p.y < 0).length, db: ps.filter(p => p.x < 0 && p.y < 0).length, r5: M.minus(M.ret(D.sec(n), D.E, wk), M.ret(D.IH, D.E, wk)) } }),
       on: r => r.n === st.sel, onRow: (n, e) => { (e.ctrlKey || e.metaKey) ? addTo(st, n) : choose(st, n) && (st.pick = null); st.inView = null; x.draw() } });
     const all = chosen.flatMap(ptsOf);
-    x.el.cht.textContent = 'Stocks on 1M × 5D'; x.el.chs.textContent = `across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = weight`;
-    legend(x, [{ id: 'u', t: `5D above ${bn}`, c: 'var(--up)' }, { id: 'd', t: `5D below ${bn}`, c: 'var(--down)' }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'sz', t: 'size = weight', c: '#d4d4d4', nt: true }]);
+    x.el.cht.textContent = 'Stocks on 1M × 5D'; x.el.chs.textContent = `across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = ${byWeight(D.weightLabel)}`;
+    legend(x, [{ id: 'u', t: `5D above ${bn}`, c: 'var(--up)' }, { id: 'd', t: `5D below ${bn}`, c: 'var(--down)' }, ...st.extra.map((n, i) => ({ id: 'x:' + n, t: D.short(n), c: XC[i], rm: true })), { id: 'sz', t: `size = ${byWeight(D.weightLabel)}`, c: '#d4d4d4', nt: true }]);
     // C-09: the 8 largest stocks are named, as on the card (a weight over 6 % named none on a sector of 100 stocks)
     const big = new Set([...all].sort((p, q) => q.w - p.w).slice(0, 8).map(p => p.t));
     const tipOf = (p: typeof all[0]) => `<b>${esc(p.t)}</b> · ${esc(p.n)} · ${esc(D.short(p.sec))}<br>1M vs ${esc(bn)} ${esc(M.pp(p.x, 1))}<br>5D vs ${esc(bn)} ${esc(M.pp(p.y, 1))}<br><span class="mut">${esc(W.xv.pick)}</span>`;

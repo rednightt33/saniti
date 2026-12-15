@@ -1,0 +1,4 @@
+{"mode": "APPLY", "migrations": [],
+ "probes": [
+  ["monitor", null, "SELECT update_for_date, run_type, trigger_source, asset_type, status, expected_symbols, updated_symbols, market_cap_symbols, free_float_symbols, market_cap_lost_list, run_time FROM public.\"Monitoring_Price_ALL\" WHERE update_for_date >= DATE '2026-12-11' ORDER BY run_time DESC, asset_type LIMIT 14"]
+ ]}

@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=86248c2e6ee1d6dc619ffb08998587db, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=a21b2402eceb2bfd87f09c0358768907 -->
+<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=a21b2402eceb2bfd87f09c0358768907 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -248,7 +248,9 @@ publisher dan worker.
 - **Net sektor** = jumlah net grup semua saham sektor itu yang lolos batas likuiditas (default: rata-rata nilai 20 sesi
   > Rp 500 juta). Rata-rata nilai 20 sesi dibaca dari fungsi database `stock_traded_value_20d` (sejak EXEC-MCAP M5-1,
   2026-12-14): ukuran likuiditas, bukan market cap. Ukuran kotak Market Overview memakai fungsi lain
-  (`overview_stock_size`) yang pindah ke market cap, sehingga batas likuiditas Leaderboard tidak ikut berubah. Net 5D asing 9 Nov: Industrials +Rp 441,52 M (29 saham), Financials +Rp 415,36 M (40 saham),
+  (`overview_stock_size`) yang pindah ke market cap, sehingga batas likuiditas Leaderboard tidak ikut berubah. Stempel
+  publikasi memuat isi fungsi itu beserta setiap fungsi yang dipanggilnya (`fnstamp.py`, ERRORS M717), jadi perubahan
+  fungsinya menulis ulang file Leaderboard. Net 5D asing 9 Nov: Industrials +Rp 441,52 M (29 saham), Financials +Rp 415,36 M (40 saham),
   Basic Materials −Rp 575,89 M (55 saham).
 - **Net ÷ nilai sektor** = net sektor ÷ jumlah nilai transaksi saham-sahamnya di sesi yang sama × 100. Financials 5D:
   415,36 ÷ 13.854,83 × 100 = **3,00%**.
@@ -395,7 +397,7 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `86248c2e6ee1d6dc619ffb08998587db` |
+| `leaderboard.py` | `249526a69ce12f92cea1f363eef29f00` |
 | `src/leaderboard.ts` | `aa3616f3c47260cdc45c5c0f0a60dcf6` |
 | `page/model.ts` | `93ec3a3bc6df786d003f008af20f84e8` |
 | `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |

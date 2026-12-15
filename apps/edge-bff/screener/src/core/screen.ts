@@ -53,7 +53,7 @@ export interface ScreenEnv extends BindContext {
   /** IHSG's calendar (market_sessions_ago) */
   ihsgCalendar: readonly string[];
   /** the one series path for one ticker (metrics.ts series over the worker's cache and a per-ticker Calc) */
-  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource };
+  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource; windowStart?: string };
   /** EXEC-PRICE-DISTORTION D-5: the ex dates of a listed stock's price-affecting actions inside the loaded broker window
       whose broker lots are not on one basis (condition.ts TickerInput.flowBasis); absent: none */
   flowBasisDates?(ticker: string): readonly string[];
@@ -83,7 +83,7 @@ export interface ScreenFrame {
   /** IHSG's bars of the timeframe (vs_index reads them); undefined when IHSG has none */
   index?: TickerBars;
   /** the one series path over the frame's own cache entries (metrics.ts series; their keys name the frame's data) */
-  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource };
+  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource; windowStart?: string };
   /** the key of a stock's first bar here when the window cut older bars (TickerInput.windowStart; UD176 A) */
   windowStart?(ticker: string): string | undefined;
   /** the mean bars per stock (the cost of a series computed on the frame) */

@@ -1,0 +1,926 @@
+...F...Essss........ss...ss.................ssssssssssssss.............s [  7%]
+s.s.sssssssssssssssssssssssssssssssssEEEEEEEEEEEEEEEEEEE.EEsssssssssssss [ 15%]
+ssssssss..............................................................F. [ 23%]
+.......sss...........................ss.......................ss.sssss.. [ 31%]
+.sss...s.......ss.sssssssssssssssssssssss..........................EEEEE [ 38%]
+E..EEEEEEEEEEEEEEEEEEE..EE...EE..................E.....................s [ 46%]
+s.ss...........................sssssssss.......................s........ [ 54%]
+.............s..................ss...................................... [ 62%]
+..............ssssss...............sssssssssssssssssssssss.............. [ 69%]
+............................ssssssssssssssssssssssssssssssssssssssssssss [ 77%]
+ssssssssssssssssssssssssssssssss..............s.ssssss.................. [ 85%]
+.......FEEEEEEEEsssssss..............EEEEssss.E.......E.............ss.. [ 93%]
+......sE.EEEEEEEEEEEEEE......................................Esss        [100%]
+==================================== ERRORS ====================================
+_______ ERROR at setup of test_audit_settings_are_required_only_while_on _______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_____ ERROR at setup of test_the_routes_do_not_exist_until_the_flag_is_on ______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+__________ ERROR at setup of test_the_routes_require_the_service_key ___________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+___ ERROR at setup of test_an_approved_analysis_need_is_readable_by_need_id ____
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_an_identical_resubmission_is_replayed_and_a_changed_one_conflicts _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_revisions_are_sequential_and_a_conflict_does_not_consume_a_number _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_a_catalog_outage_stops_temporarily_and_leaves_the_revision_free _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+__________ ERROR at setup of test_governance_belongs_to_research_only __________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_an_approved_research_need_reserves_one_experiment_and_its_revisions_reuse_it _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_condition_outcome_and_baseline_are_optional_bounded_declarations_recorded_and_returned _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_research_budgets_are_decided_before_extraction[governance0-MULTIPLE_TESTING_POLICY_REQUIRED] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_research_budgets_are_decided_before_extraction[governance1-CANDIDATE_LIMIT_EXCEEDED] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_research_budgets_are_decided_before_extraction[governance2-HOLDOUT_INVALID] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_research_budgets_are_decided_before_extraction[governance3-MINIMUM_SAMPLE_TOO_LOW] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_research_budgets_are_decided_before_extraction[governance4-FOLLOWUP_PARENT_NOT_FOUND] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+______ ERROR at setup of test_a_hypothesis_is_retested_only_as_a_followup ______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_________ ERROR at setup of test_the_experiment_budget_is_per_request __________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+______ ERROR at setup of test_the_request_body_is_checked_before_the_spec ______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_____ ERROR at setup of test_the_reference_date_is_the_callers_local_date ______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_______ ERROR at setup of test_records_survive_a_restart_of_the_service ________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+___ ERROR at setup of test_a_feasibility_draft_is_validated_but_never_a_need ___
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_________ ERROR at setup of test_an_infeasible_draft_names_its_issues __________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_compatible_files_form_one_logical_dataset_with_lineage _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_incompatible_files_are_never_merged[second_kwargs0-SOURCE_TABLE_MISMATCH] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_incompatible_files_are_never_merged[second_kwargs1-INCOMPATIBLE_LOGICAL_DATASET] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_incompatible_files_are_never_merged[second_kwargs2-INCOMPATIBLE_LOGICAL_DATASET] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+__ ERROR at setup of test_binding_checks_names_columns_types_and_file_limits ___
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_database_features_are_distinguished_from_derived_ones _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+____ ERROR at setup of test_correct_output_passes_with_calculation_verified ____
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+__ ERROR at setup of test_A_two_of_three_months_is_an_analysis_scope_mismatch __
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_B_missing_warmup_blocks_before_execution_with_the_date_to_request _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+____ ERROR at setup of test_B_source_limited_history_is_reported_not_hidden ____
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_B_source_limited_history_of_a_requested_ticker_is_incomplete _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+___ ERROR at setup of test_C_a_subset_of_the_universe_is_a_universe_mismatch ___
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+________ ERROR at setup of test_C_documented_exclusions_are_legitimate _________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_C_extracting_a_subset_for_an_all_stocks_spec_is_blocked _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_D_a_ten_observation_window_is_a_calculation_mismatch_with_diagnosis _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+________ ERROR at setup of test_cross_entity_contamination_is_detected _________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+____ ERROR at setup of test_rows_outside_the_period_and_duplicate_keys_fail ____
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+__________ ERROR at setup of test_H_self_reported_metadata_is_ignored __________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+______ ERROR at setup of test_H_nothing_checkable_is_unverified_not_pass _______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_custom_methods_can_reach_scope_verified_but_never_calculation_verified _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+________ ERROR at setup of test_latest_selection_screens_are_recomputed ________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_mixed_screens_still_check_the_recalculable_predicates _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+________ ERROR at setup of test_pair_correlation_outputs_are_recomputed ________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_pair_correlation_mismatches_are_diagnosed[kwargs0-WARMUP_NOT_USED-None] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_pair_correlation_mismatches_are_diagnosed[kwargs1-PARAMETER_DIFFERS-transform] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_F_overlapping_snapshots_deduplicate_identical_rows_and_refuse_conflicts _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+______ ERROR at setup of test_F_rows_without_the_full_grain_are_ambiguous ______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_rsi_of_a_long_flat_stretch_passes_under_either_talib __
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_rsi_screen_on_a_flat_stretch_passes_under_either_talib _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_a_thinly_traded_ticker_gets_an_earlier_date_and_the_exclusion_option _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_the_approved_attribute_scope_is_proven_from_the_executed_scope _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_any_change_between_approved_and_executed_scope_refuses_the_binding[changes0-EXECUTED_SCOPE_MISMATCH] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_any_change_between_approved_and_executed_scope_refuses_the_binding[changes1-EXECUTED_SCOPE_MISMATCH] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_any_change_between_approved_and_executed_scope_refuses_the_binding[changes2-EXECUTED_SCOPE_MISMATCH] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_any_change_between_approved_and_executed_scope_refuses_the_binding[changes3-EXECUTED_SCOPE_MISMATCH] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_a_dataset_prepared_for_another_spec_or_without_lineage_is_refused _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+________ ERROR at setup of test_a_different_catalog_version_is_refused _________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_partitions_must_cover_the_plan_without_gaps_or_overlaps _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+____ ERROR at setup of test_q3_an_unstated_return_basis_needs_clarification ____
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_________ ERROR at setup of test_q3_a_stated_basis_must_match_the_spec _________
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+______ ERROR at setup of test_q3_a_clarification_reply_settles_the_basis _______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_q6_volatility_must_be_a_standard_deviation_of_daily_returns _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+______ ERROR at setup of test_spec_review_returns_codes_for_shared_rules _______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_a_period_mismatch_says_how_to_state_the_requested_dates _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+______ ERROR at setup of test_defaults_match_the_reviewed_starting_points ______
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides0-at least 32] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides1-must differ] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+__ ERROR at setup of test_invalid_configuration_is_rejected[overrides2-http] ___
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides3-subset] __
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides4-between 100 and 20000] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides5-between 4096] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides6-must not exceed] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides7-true or false] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides8-must differ from every analysis slot user] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides9-between 64 and 2048] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides10-between 0 and 72] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides11-between 1 and 6] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides12-between 1 and 6] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_invalid_configuration_is_rejected[overrides13-must not exceed] _
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+_ ERROR at setup of test_the_plan_minimum_of_angles_is_configurable_for_mode4 __
+
+    @pytest.fixture
+    def sandbox_root() -> Iterator[Path]:
+        TEST_ROOT.mkdir(parents=True, exist_ok=True)
+>       os.chmod(TEST_ROOT, 0o711)
+E       PermissionError: [Errno 1] Operation not permitted: '/srv/sandbox-tests'
+
+tests/conftest.py:258: PermissionError
+=================================== FAILURES ===================================
+_ test_every_operation_field_role_and_media_type_the_client_uses_is_in_the_contract _
+
+    def test_every_operation_field_role_and_media_type_the_client_uses_is_in_the_contract() -> None:
+>       contract = json.loads(CONTRACT_FILE.read_text())
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_audit_contract.py:16: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.13/pathlib/_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/pathlib/_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/var/tmp/r5sbx/market-audit-store/openapi/audit-store-v1.json')
+mode = 'r', buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/r5sbx/market-audit-store/openapi/audit-store-v1.json'
+
+/usr/local/lib/python3.13/pathlib/_local.py:537: FileNotFoundError
+___________ test_canonical_values_equal_the_governor_implementation ____________
+
+    def test_canonical_values_equal_the_governor_implementation() -> None:
+        """The approved scope hash and the Governor's executed scope must render every typed value identically."""
+        path = Path(__file__).resolve().parents[2] / "market-sql-governor" / "app" / "catalog_contract.py"
+        module_spec = importlib.util.spec_from_file_location("governor_catalog_contract_dataneed", path)
+        module = importlib.util.module_from_spec(module_spec)
+>       module_spec.loader.exec_module(module)
+
+tests/test_dataneed_validator.py:368: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:1023: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1160: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f531ecdaf90>
+path = '/var/tmp/r5sbx/market-sql-governor/app/catalog_contract.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/r5sbx/market-sql-governor/app/catalog_contract.py'
+
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError
+___________ test_canonical_values_equal_the_governor_implementation ____________
+
+    def test_canonical_values_equal_the_governor_implementation() -> None:
+        path = Path(__file__).resolve().parents[2] / "market-sql-governor" / "app" / "catalog_contract.py"
+        module_spec = importlib.util.spec_from_file_location("governor_catalog_contract", path)
+        module = importlib.util.module_from_spec(module_spec)
+>       module_spec.loader.exec_module(module)
+
+tests/test_two_path.py:218: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:1023: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1160: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f52e8177b90>
+path = '/var/tmp/r5sbx/market-sql-governor/app/catalog_contract.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/r5sbx/market-sql-governor/app/catalog_contract.py'
+
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError
+=============================== warnings summary ===============================
+../venv/lib/python3.13/site-packages/starlette/testclient.py:51
+  /var/tmp/r5sbx/venv/lib/python3.13/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_audit_contract.py::test_every_operation_field_role_and_media_type_the_client_uses_is_in_the_contract
+FAILED tests/test_dataneed_validator.py::test_canonical_values_equal_the_governor_implementation
+FAILED tests/test_two_path.py::test_canonical_values_equal_the_governor_implementation
+ERROR tests/test_audit_sandbox.py::test_audit_settings_are_required_only_while_on
+ERROR tests/test_dataneed_service.py::test_the_routes_do_not_exist_until_the_flag_is_on
+ERROR tests/test_dataneed_service.py::test_the_routes_require_the_service_key
+ERROR tests/test_dataneed_service.py::test_an_approved_analysis_need_is_readable_by_need_id
+ERROR tests/test_dataneed_service.py::test_an_identical_resubmission_is_replayed_and_a_changed_one_conflicts
+ERROR tests/test_dataneed_service.py::test_revisions_are_sequential_and_a_conflict_does_not_consume_a_number
+ERROR tests/test_dataneed_service.py::test_a_catalog_outage_stops_temporarily_and_leaves_the_revision_free
+ERROR tests/test_dataneed_service.py::test_governance_belongs_to_research_only
+ERROR tests/test_dataneed_service.py::test_an_approved_research_need_reserves_one_experiment_and_its_revisions_reuse_it
+ERROR tests/test_dataneed_service.py::test_condition_outcome_and_baseline_are_optional_bounded_declarations_recorded_and_returned
+ERROR tests/test_dataneed_service.py::test_research_budgets_are_decided_before_extraction[governance0-MULTIPLE_TESTING_POLICY_REQUIRED]
+ERROR tests/test_dataneed_service.py::test_research_budgets_are_decided_before_extraction[governance1-CANDIDATE_LIMIT_EXCEEDED]
+ERROR tests/test_dataneed_service.py::test_research_budgets_are_decided_before_extraction[governance2-HOLDOUT_INVALID]
+ERROR tests/test_dataneed_service.py::test_research_budgets_are_decided_before_extraction[governance3-MINIMUM_SAMPLE_TOO_LOW]
+ERROR tests/test_dataneed_service.py::test_research_budgets_are_decided_before_extraction[governance4-FOLLOWUP_PARENT_NOT_FOUND]
+ERROR tests/test_dataneed_service.py::test_a_hypothesis_is_retested_only_as_a_followup
+ERROR tests/test_dataneed_service.py::test_the_experiment_budget_is_per_request
+ERROR tests/test_dataneed_service.py::test_the_request_body_is_checked_before_the_spec
+ERROR tests/test_dataneed_service.py::test_the_reference_date_is_the_callers_local_date
+ERROR tests/test_dataneed_service.py::test_records_survive_a_restart_of_the_service
+ERROR tests/test_dataneed_service.py::test_a_feasibility_draft_is_validated_but_never_a_need
+ERROR tests/test_dataneed_service.py::test_an_infeasible_draft_names_its_issues
+ERROR tests/test_gate_units.py::test_compatible_files_form_one_logical_dataset_with_lineage
+ERROR tests/test_gate_units.py::test_incompatible_files_are_never_merged[second_kwargs0-SOURCE_TABLE_MISMATCH]
+ERROR tests/test_gate_units.py::test_incompatible_files_are_never_merged[second_kwargs1-INCOMPATIBLE_LOGICAL_DATASET]
+ERROR tests/test_gate_units.py::test_incompatible_files_are_never_merged[second_kwargs2-INCOMPATIBLE_LOGICAL_DATASET]
+ERROR tests/test_gate_units.py::test_binding_checks_names_columns_types_and_file_limits
+ERROR tests/test_gate_units.py::test_database_features_are_distinguished_from_derived_ones
+ERROR tests/test_gate_units.py::test_correct_output_passes_with_calculation_verified
+ERROR tests/test_gate_units.py::test_A_two_of_three_months_is_an_analysis_scope_mismatch
+ERROR tests/test_gate_units.py::test_B_missing_warmup_blocks_before_execution_with_the_date_to_request
+ERROR tests/test_gate_units.py::test_B_source_limited_history_is_reported_not_hidden
+ERROR tests/test_gate_units.py::test_B_source_limited_history_of_a_requested_ticker_is_incomplete
+ERROR tests/test_gate_units.py::test_C_a_subset_of_the_universe_is_a_universe_mismatch
+ERROR tests/test_gate_units.py::test_C_documented_exclusions_are_legitimate
+ERROR tests/test_gate_units.py::test_C_extracting_a_subset_for_an_all_stocks_spec_is_blocked
+ERROR tests/test_gate_units.py::test_D_a_ten_observation_window_is_a_calculation_mismatch_with_diagnosis
+ERROR tests/test_gate_units.py::test_cross_entity_contamination_is_detected
+ERROR tests/test_gate_units.py::test_rows_outside_the_period_and_duplicate_keys_fail
+ERROR tests/test_gate_units.py::test_H_self_reported_metadata_is_ignored - Pe...
+ERROR tests/test_gate_units.py::test_H_nothing_checkable_is_unverified_not_pass
+ERROR tests/test_gate_units.py::test_custom_methods_can_reach_scope_verified_but_never_calculation_verified
+ERROR tests/test_gate_units.py::test_latest_selection_screens_are_recomputed
+ERROR tests/test_gate_units.py::test_mixed_screens_still_check_the_recalculable_predicates
+ERROR tests/test_gate_units.py::test_pair_correlation_outputs_are_recomputed
+ERROR tests/test_gate_units.py::test_pair_correlation_mismatches_are_diagnosed[kwargs0-WARMUP_NOT_USED-None]
+ERROR tests/test_gate_units.py::test_pair_correlation_mismatches_are_diagnosed[kwargs1-PARAMETER_DIFFERS-transform]
+ERROR tests/test_gate_units.py::test_F_overlapping_snapshots_deduplicate_identical_rows_and_refuse_conflicts
+ERROR tests/test_gate_units.py::test_F_rows_without_the_full_grain_are_ambiguous
+ERROR tests/test_gate_units.py::test_rsi_of_a_long_flat_stretch_passes_under_either_talib
+ERROR tests/test_gate_units.py::test_rsi_screen_on_a_flat_stretch_passes_under_either_talib
+ERROR tests/test_intent_periods.py::test_a_thinly_traded_ticker_gets_an_earlier_date_and_the_exclusion_option
+ERROR tests/test_two_path.py::test_the_approved_attribute_scope_is_proven_from_the_executed_scope
+ERROR tests/test_two_path.py::test_any_change_between_approved_and_executed_scope_refuses_the_binding[changes0-EXECUTED_SCOPE_MISMATCH]
+ERROR tests/test_two_path.py::test_any_change_between_approved_and_executed_scope_refuses_the_binding[changes1-EXECUTED_SCOPE_MISMATCH]
+ERROR tests/test_two_path.py::test_any_change_between_approved_and_executed_scope_refuses_the_binding[changes2-EXECUTED_SCOPE_MISMATCH]
+ERROR tests/test_two_path.py::test_any_change_between_approved_and_executed_scope_refuses_the_binding[changes3-EXECUTED_SCOPE_MISMATCH]
+ERROR tests/test_two_path.py::test_a_dataset_prepared_for_another_spec_or_without_lineage_is_refused
+ERROR tests/test_two_path.py::test_a_different_catalog_version_is_refused - P...
+ERROR tests/test_two_path.py::test_partitions_must_cover_the_plan_without_gaps_or_overlaps
+ERROR tests/test_two_path.py::test_q3_an_unstated_return_basis_needs_clarification
+ERROR tests/test_two_path.py::test_q3_a_stated_basis_must_match_the_spec - Pe...
+ERROR tests/test_two_path.py::test_q3_a_clarification_reply_settles_the_basis
+ERROR tests/test_two_path.py::test_q6_volatility_must_be_a_standard_deviation_of_daily_returns
+ERROR tests/test_two_path.py::test_spec_review_returns_codes_for_shared_rules
+ERROR tests/test_two_path.py::test_a_period_mismatch_says_how_to_state_the_requested_dates
+ERROR tests/test_units.py::test_defaults_match_the_reviewed_starting_points
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides0-at least 32]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides1-must differ]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides2-http]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides3-subset]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides4-between 100 and 20000]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides5-between 4096]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides6-must not exceed]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides7-true or false]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides8-must differ from every analysis slot user]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides9-between 64 and 2048]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides10-between 0 and 72]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides11-between 1 and 6]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides12-between 1 and 6]
+ERROR tests/test_units.py::test_invalid_configuration_is_rejected[overrides13-must not exceed]
+ERROR tests/test_units.py::test_the_plan_minimum_of_angles_is_configurable_for_mode4
+3 failed, 578 passed, 266 skipped, 1 warning, 82 errors in 13.76s
+EXIT 1

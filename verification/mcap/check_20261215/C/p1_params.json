@@ -1,0 +1,36 @@
+{
+ "mode": "APPLY",
+ "migrations": [],
+ "probes": [
+  [
+   "c1_basic",
+   null,
+   "SELECT (SELECT max(p.date) FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker = (SELECT e.ticker FROM public.\"Feature_Index_Entity\" e WHERE e.entity_kind = 'MARKET') AND p.timeframe='Daily' AND p.is_final) AS max_mkt_date,\n (SELECT count(*) FROM public.overview_stock_size(DATE '2026-12-14')) AS n_size,\n (SELECT string_agg(DISTINCT size_basis, ',') FROM public.overview_stock_size(DATE '2026-12-14')) AS size_basis,\n (SELECT count(*) FROM public.overview_stock_size(DATE '2026-12-14') WHERE NOT size_value > 0) AS n_nonpos,\n (SELECT count(*) FROM public.overview_stock_size(DATE '2026-12-14') s WHERE s.ticker NOT IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock')) AS n_not_stock,\n (SELECT size_value FROM public.overview_stock_size(DATE '2026-12-14') WHERE ticker='BBCA') AS bbca,\n (SELECT count(*) FROM public.\"Feature_01_Stock_Daily\" f WHERE f.date = DATE '2026-12-14' AND f.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock')) AS n_f01_stocks,\n (SELECT count(*) FROM public.\"Feature_01_Stock_Daily\" f WHERE f.date = DATE '2026-12-14' AND f.ticker IN (SELECT \"Ticker\" FROM public.\"IDX_Stock_Universe\" WHERE \"Security Type\"='stock') AND f.ticker NOT IN (SELECT ticker FROM public.overview_stock_size(DATE '2026-12-14'))) AS n_f01_without_size"
+  ],
+  [
+   "c1_indep_dates",
+   null,
+   "WITH ds(d) AS (VALUES (DATE '2026-12-14'),(DATE '2026-12-11'),(DATE '2026-03-02'),(DATE '2025-10-01')),\nwin AS (SELECT ds.d, (SELECT min(q.date) FROM (SELECT p.date FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker = (SELECT e.ticker FROM public.\"Feature_Index_Entity\" e WHERE e.entity_kind = 'MARKET') AND p.timeframe='Daily' AND p.is_final AND p.date <= ds.d ORDER BY p.date DESC LIMIT 20) q) AS lo FROM ds),\nx AS (SELECT w.d, u.\"Ticker\"::text AS t, (SELECT p.market_cap::float8 FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker = u.\"Ticker\" AND p.timeframe='Daily' AND p.is_final AND p.market_cap IS NOT NULL AND p.date <= w.d AND p.date >= w.lo ORDER BY p.date DESC LIMIT 1) AS v FROM win w CROSS JOIN public.\"IDX_Stock_Universe\" u WHERE u.\"Security Type\"='stock'),\ns AS (SELECT ds.d, s.ticker, s.size_value, s.size_basis FROM ds CROSS JOIN LATERAL public.overview_stock_size(ds.d) s)\nSELECT coalesce(x.d, s.d) AS d, count(x.v) AS n_indep, count(s.ticker) AS n_fn,\n count(*) FILTER (WHERE x.v IS NOT NULL AND s.ticker IS NULL) AS only_indep,\n count(*) FILTER (WHERE s.ticker IS NOT NULL AND x.v IS NULL) AS only_fn,\n count(*) FILTER (WHERE x.v IS NOT NULL AND s.ticker IS NOT NULL AND x.v <> s.size_value) AS n_diff,\n string_agg(DISTINCT s.size_basis, ',') AS bases\nFROM x FULL JOIN s ON s.d = x.d AND s.ticker = x.t GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "c1_tiles20",
+   null,
+   "SELECT s.ticker, s.size_value, p.market_cap::float8 AS own_row_12_14, s.size_value = p.market_cap::float8 AS same\nFROM public.overview_stock_size(DATE '2026-12-14') s LEFT JOIN public.\"Price_Stock_Indonesia_IDX\" p ON p.ticker = s.ticker AND p.date = DATE '2026-12-14' AND p.timeframe='Daily' AND p.is_final\nWHERE s.ticker IN ('BBCA','BBRI','BMRI','TLKM','ASII','AMMN','BREN','DSSA','GOTO','ANTM','UNVR','ICBP','INDF','ADRO','PTBA','MDKA','CPIN','KLBF','SMGR','BUKA') ORDER BY s.size_value DESC"
+  ],
+  [
+   "c2_weight_eq",
+   null,
+   "WITH ds(d) AS (VALUES (DATE '2026-12-14'),(DATE '2026-12-11'),(DATE '2025-10-01')),\nw AS (SELECT ds.d, w.* FROM ds CROSS JOIN LATERAL public.feature_08_weight(ds.d) w),\nc AS (SELECT ds.d, c.* FROM ds CROSS JOIN LATERAL public.stock_market_cap(ds.d) c),\no AS (SELECT ds.d, c.* FROM ds CROSS JOIN LATERAL public.overview_stock_size(ds.d) c)\nSELECT coalesce(w.d, c.d) AS d, count(w.ticker) AS n_w, count(c.ticker) AS n_c,\n count(*) FILTER (WHERE w.ticker IS NULL OR c.ticker IS NULL OR w.weight <> c.market_cap) AS n_diff_w_c,\n (SELECT count(*) FROM o WHERE o.d = coalesce(w.d, c.d)) AS n_o,\n (SELECT count(*) FROM o JOIN w w2 ON w2.d = o.d AND w2.ticker = o.ticker WHERE o.d = coalesce(w.d, c.d) AND o.size_value <> w2.weight) AS n_diff_o_w,\n string_agg(DISTINCT w.weight_basis, ',') AS bases\nFROM w FULL JOIN c ON c.d = w.d AND c.ticker = w.ticker GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "c2_value20d_indep",
+   null,
+   "WITH ds(d) AS (VALUES (DATE '2026-12-14'),(DATE '2026-12-11')),\ndays AS (SELECT ds.d, q.date FROM ds CROSS JOIN LATERAL (SELECT p.date FROM public.\"Price_Stock_Indonesia_IDX\" p WHERE p.ticker = (SELECT e.ticker FROM public.\"Feature_Index_Entity\" e WHERE e.entity_kind = 'MARKET') AND p.timeframe='Daily' AND p.is_final AND p.date <= ds.d ORDER BY p.date DESC LIMIT 20) q),\nx AS (SELECT days.d, p.ticker::text AS t, sum(p.close::numeric * p.volume::numeric) / 20 AS v FROM days JOIN public.\"Price_Stock_Indonesia_IDX\" p ON p.date = days.date AND p.timeframe='Daily' AND p.is_final AND p.volume IS NOT NULL GROUP BY 1, 2 HAVING sum(p.close::numeric * p.volume::numeric) > 0),\nf AS (SELECT ds.d, t.ticker, t.value_20d FROM ds CROSS JOIN LATERAL public.stock_traded_value_20d(ds.d) t)\nSELECT coalesce(x.d, f.d) AS d, count(x.t) AS n_indep, count(f.ticker) AS n_fn,\n count(*) FILTER (WHERE (x.t IS NULL) <> (f.ticker IS NULL)) AS n_unmatched,\n count(*) FILTER (WHERE x.t IS NOT NULL AND f.ticker IS NOT NULL AND abs(x.v::float8 - f.value_20d) > 1e-6 * greatest(1, abs(f.value_20d))) AS n_diff,\n max(abs(x.v::float8 - f.value_20d)) AS max_abs_diff\nFROM x FULL JOIN f ON f.d = x.d AND f.ticker = x.t GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "c2_value20d_20stocks",
+   null,
+   "SELECT t.ticker, round(t.value_20d::numeric) AS value_20d, round(m.size_value::numeric) AS market_cap FROM public.stock_traded_value_20d(DATE '2026-12-14') t LEFT JOIN public.overview_stock_size(DATE '2026-12-14') m ON m.ticker = t.ticker WHERE t.ticker IN ('BBCA','BBRI','BMRI','TLKM','ASII','AMMN','BREN','DSSA','GOTO','ANTM','UNVR','ICBP','INDF','ADRO','PTBA','MDKA','CPIN','KLBF','SMGR','BUKA') ORDER BY t.value_20d DESC"
+  ]
+ ]
+}

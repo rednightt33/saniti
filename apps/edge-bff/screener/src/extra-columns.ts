@@ -162,10 +162,13 @@ export function shownColumns(): string[] {
     2026-11-25: "kolom sector by default hilangkan tapi bisa ditambahkan di add column"): never asked of the worker.
     EXEC-MCAP M5-4: Market cap, from the row's market_cap (the worker's universe and result rows), offered while the
     catalog offers its entry (cap-filter.ts capOn; greyed with the catalog's reason otherwise). */
-export const LOCAL_COLUMNS: readonly { id: string; group: string; label: string; unavailable?: () => string | null }[] = [
-  { id:'local:sector', group:'Company', label:'Sector' },
-  { id:'local:cap', group:'Company', label:'Market cap', unavailable:() => capOn() ? null : capReason() },
+export const LOCAL_COLUMNS: readonly { id: string; group: string; label: string; short: string; unavailable?: () => string | null }[] = [
+  { id:'local:sector', group:'Company', label:'Sector', short:'Sector' },
+  // short: the table header, which the picker's search also reads (EXEC-MCAP check E-04: "mkt" found nothing)
+  { id:'local:cap', group:'Company', label:'Market cap', short:'Mkt cap', unavailable:() => capOn() ? null : capReason() },
 ];
+/** a local column's table header (its short name) */
+export const localHeader = (id: string) => LOCAL_COLUMNS.find(c => c.id === id)?.short ?? id;
 const LOCAL_IDS = new Set(LOCAL_COLUMNS.map(c => c.id));
 const localOn = (id: string) => !LOCAL_COLUMNS.find(c => c.id === id)?.unavailable?.();
 /** The shown local columns (LOCAL_COLUMNS ids, those that can be offered now), in the order chosen. */

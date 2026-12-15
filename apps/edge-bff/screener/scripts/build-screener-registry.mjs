@@ -1550,7 +1550,8 @@ export const serialize = doc => JSON.stringify(doc, null, 2) + '\n';
     probe) for both; an output the probe marks later is covered without a code change. The Backtest core cannot read
     screener-registry.json itself (its generator reads the Backtest registry; the page would also carry 0.46 MB).
     ERRORS M554 (2026-11-23): the same file carries `price_levels`, the outputs of each indicator the unit probe marks as
-    a price level (unit price, comparable with close: they scale with the price and move with a shift of it), in the
+    a price level (unit price, comparable with close: they scale with the price and move with a shift of it, or with a
+    constant multiple of that shift within PROBE.level_shift, ERRORS M709), in the
     registry's order. The Backtest's price lines (engine.ts LEVEL_LINES and lineOf, the page's reg.ts LEVEL_LINES: the
     lines a stop or a trailing stop can sit on) read it instead of every output but one named `direction`, which offered
     a 0/1 flag of an indicator drawn on the price (Inside Bar's `ib`) as a stop line. */

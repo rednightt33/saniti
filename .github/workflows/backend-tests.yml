@@ -327,6 +327,23 @@ jobs:
       - run: pip install -r requirements.txt pytest==8.4.2
       - run: python -m pytest -q -p no:cacheprovider
 
+  # EXEC-MCAP check A-04 (ERRORS M726): the sandbox that runs the model's Python. Its 60 test files ran in no workflow:
+  # generated-files.yml runs only its generated_file-marked ones (-m), which the coverage guard
+  # (apps/edge-bff/tests/test_cdb_ci_coverage.py) counted as the suite until it compared the files a step selects.
+  market-python-sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/market-python-sandbox
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q -p no:cacheprovider
+
   fixed-income-price-cron:
     runs-on: ubuntu-latest
     timeout-minutes: 10

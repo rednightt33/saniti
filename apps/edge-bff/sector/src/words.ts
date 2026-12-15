@@ -10,6 +10,9 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
 const QW = { Leading: 'Leading', Weakening: 'Weakening', Lagging: 'Lagging', Improving: 'Improving' } as const;
 /** a phone or tablet: the hints say tap, not hover, point or Ctrl click (check 1 MX-8); one source for every page (UD81) */
 import { TOUCH, tap } from '../../shared/touch-words.ts';
+/** EXEC-MCAP MC22 b (the user 2026-12-15: "Market cap + Mkt cap"): a weight is named with its basis wherever the page says
+    "weight", from the file's own label (meta.weight_label: "market cap"), never written here */
+export const byWeight = (label: string) => `weight (${label})`;
 export { TOUCH };
 /** the single-sector cards' sector until one is locked */
 const AUTO = 'the strongest sector this week until you lock one';
@@ -218,14 +221,14 @@ export const W = {
   },
   rsL: {
     title: (s: string) => `${s} · stocks`,
-    sub: (d: string, locked: boolean) => `Return since ${d} · the 10 largest by weight` + (locked ? '' : ` · ${AUTO}`),
+    sub: (d: string, locked: boolean, wl: string) => `Return since ${d} · the 10 largest by ${byWeight(wl)}` + (locked ? '' : ` · ${AUTO}`),
     foot: 'top/bottom 2 coloured',
     loading: 'Loading the stocks’ daily closes…',
     missing: (ex: boolean) => (ex ? 'The stock lines are not part of the example. Sign in or upgrade to see them.' : 'The stock lines of this sector are not published yet. They appear after the next sector update.'),
     failed: 'The stock lines could not be read. Try again in a minute.',
     none: (s: string) => `No stock of ${s} has daily closes for this period.`,
     index: (s: string) => `${s} index`, legend: 'Lines on the chart',
-    dTitle: (s: string) => `${s} · the 10 largest by weight`, dSub: 'The stocks drawn in the chart',
+    dTitle: (s: string, wl: string) => `${s} · the 10 largest by ${byWeight(wl)}`, dSub: 'The stocks drawn in the chart',
     read: 'Lines = each stock’s cumulative return from the start date, from its daily closes; the dashed line is the sector index. 5D vs sector = stock 5D − sector index 5D.',
     ex: (n: string, r5: number | null, vs: number | null) => `${n} moved ${pct(r5, 1)} in 5D, ${pp(vs)} vs its sector index, so it ${(vs ?? 0) >= 0 ? 'led' : 'lagged'} the sector over the week`,
   },
@@ -292,7 +295,7 @@ export const W = {
   },
   rotC: {
     title: (s: string) => `${s} · stock momentum quadrant`, rel: 'Relative to', secIndex: 'Sector index',
-    sub: (bn: string, asOf: string | null) => `Dot = stock · across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = weight · green = 5D above ${bn}` + (asOf ? ` · as of ${asOf}, the page's date (stock returns are the day's)` : ''),
+    sub: (bn: string, asOf: string | null, wl: string) => `Dot = stock · across = 1M − ${bn}, up = 5D − ${bn} (pp) · size = ${byWeight(wl)} · green = 5D above ${bn}` + (asOf ? ` · as of ${asOf}, the page's date (stock returns are the day's)` : ''),
     index: (s: string) => `${s} index`, xAxis: (bn: string) => `1M vs ${bn}`, yAxis: (bn: string) => `5D vs ${bn}`,
     beyond: 'Beyond the axis range: drawn hollow at the edge', aria: (s: string) => `Stock momentum quadrant of ${s}`,
     none: (s: string) => `No stock of ${s} has a 1M and a 5D return on this date.`,

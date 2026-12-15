@@ -63,3 +63,14 @@ describe('frameIndex kept per its arrays (ERRORS M714)', () => {
     expect(Array.from(frameIndex(intraday, '4h', f))).toEqual(Array.from(alignIndex(knownKeys(f.T, '4h', ends), keys)));
   });
 });
+
+describe('the stand-in times of a dates array that grows in place (ERRORS M736, rc1215 A5-01)', () => {
+  it('are made again at the new length, equal to a direct construction', () => {
+    const T = days.slice(0, 50), B = bars(1, T), first = probeMtf(B);
+    expect(first.close.length).toBe(50);
+    T.push(days[50]);
+    const grown = bars(1, T), m = probeMtf(grown);
+    expect(m.close).toEqual(T.map(afterSession));
+    for (const [tf, k] of Object.entries(PROBE_SPLIT)) expect(plain(m.frames[tf])).toEqual(direct(grown, tf, k));
+  });
+});

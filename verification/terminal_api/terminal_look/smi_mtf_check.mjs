@@ -9,6 +9,9 @@
      - on the 1h chart (a lower timeframe drawn on a higher one is not needed there) SMI +2 and SMI +3 draw;
      - the Overbought and Oversold lines are guides of their parameters (`guideParams`, ERRORS M712): 40, -40 and the 0
        guide drawn, no `ob` or `os` output, and Overbought set to 60 moves its guide to 60;
+     - the guides are painted (pixel rows of the guide colour across the pane), also while SMI +1 has no bars (the 5m
+       state) and while it is hidden (ERRORS M732, check round rc1215 A1-01: they hung on SMI +1's series), and while
+       every line is hidden (ERRORS M747, rc1215b B4-01); none with the guide switch off;
      - no page error. Screenshots in OUT.
    Usage: node smi_mtf_check.mjs OUT */
 import { createRequire } from 'node:module';
@@ -60,17 +63,40 @@ const have = await p.evaluate(() => ({ api:!!(window).marketLabIndicators, ids:(
 if (!have.ids.includes('alpha_smi_mtf')) { console.log(JSON.stringify({ have, errors, asked, failed, text:(await p.evaluate(() => document.body.innerText)).slice(0, 400) })); await browser.close(); await close(); process.exit(1) }
 const last = async () => p.evaluate(() => { const I = (window).marketLabIndicators, i = I.list().find(x => x.def === 'alpha_smi_mtf'); return i ? i.values : null });
 const guides = async () => p.evaluate(() => { const I = (window).marketLabIndicators, i = I.list().find(x => x.def === 'alpha_smi_mtf'); return i ? [...i.guides].sort((a, b) => a - b) : null });
+/** the rows of the indicator pane painted in the guide colour (#787b86) across most of the plot (A1's probe, rc1215) */
+const guideRows = async () => { const png = await p.screenshot();
+  return p.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, out = [];
+    for (let y = 400; y < 620; y++) { let n = 0; for (let x = 160; x < 1300; x++) { const k = (y * c.width + x) * 4;
+      if (Math.abs(d[k] - 120) < 12 && Math.abs(d[k + 1] - 123) < 12 && Math.abs(d[k + 2] - 134) < 12) n++ } if (n > 600) out.push(y) }
+    return out }, png.toString('base64')) };
 await p.evaluate(() => (window).marketLabIndicators.add('alpha_smi_mtf'));
 await p.waitForFunction(() => { const I = (window).marketLabIndicators, i = I.list().find(x => x.def === 'alpha_smi_mtf'); return !!i && JSON.stringify(i.values).includes('smi2') }, null, { timeout:20000 }).catch(() => {});
 await p.waitForTimeout(1500);
-const v1 = await last(), g1 = await guides();
+const v1 = await last(), g1 = await guides(), rows1 = await guideRows();
 await p.screenshot({ path:join(OUT, 'smi_mtf_daily.png') });
 const legend = async () => p.evaluate(() => document.body.innerText.match(/No \d+m bars for \w+|Loading \w+ bars/g) || []);
 // SMI +1 on 5m: not published by the stand-in
 await p.evaluate(() => { const I = (window).marketLabIndicators; const saved = JSON.parse(I.export()); saved.forEach(s => { if (s.def === 'alpha_smi_mtf') s.params.tf1 = '5m' }); I.import(JSON.stringify(saved)) });
 await p.waitForTimeout(2500);
-const note = await legend(), v5 = await last();
+const note = await legend(), v5 = await last(), rows5 = await guideRows();
 await p.screenshot({ path:join(OUT, 'smi_mtf_5m_missing.png') });
+// SMI +1 and its EMA hidden (on the daily chart's 1h again): the guides stay painted
+await p.evaluate(() => { const I = (window).marketLabIndicators; const saved = JSON.parse(I.export()); saved.forEach(s => { if (s.def === 'alpha_smi_mtf') { s.params.tf1 = '1h'; s.style.out.smi1.on = false; s.style.out.smi1_ema.on = false } }); I.import(JSON.stringify(saved)) });
+await p.waitForTimeout(1500);
+const rowsHidden = await guideRows();
+// every line hidden: the guides hang on the pane's guide host (ERRORS M747, rc1215b B4-01: RSI with its only line hidden
+// lost its guides); with the guide switch off, none is painted
+await p.evaluate(() => { const I = (window).marketLabIndicators; const saved = JSON.parse(I.export()); saved.forEach(s => { if (s.def === 'alpha_smi_mtf') Object.values(s.style.out).forEach(o => { o.on = false }) }); I.import(JSON.stringify(saved)) });
+await p.waitForTimeout(1500);
+const rowsAllHidden = await guideRows();
+await p.screenshot({ path:join(OUT, 'smi_mtf_all_hidden.png') });
+await p.evaluate(() => { const I = (window).marketLabIndicators; const saved = JSON.parse(I.export()); saved.forEach(s => { if (s.def === 'alpha_smi_mtf') s.style.guides.on = false }); I.import(JSON.stringify(saved)) });
+await p.waitForTimeout(1500);
+const rowsGuidesOff = await guideRows();
+await p.evaluate(() => { const I = (window).marketLabIndicators; const saved = JSON.parse(I.export()); saved.forEach(s => { if (s.def === 'alpha_smi_mtf') { s.style.guides.on = true; Object.values(s.style.out).forEach(o => { o.on = true }) } }); I.import(JSON.stringify(saved)) });
+await p.waitForTimeout(1500);
 // Overbought 60: its guide follows the parameter
 await p.evaluate(() => { const I = (window).marketLabIndicators; const saved = JSON.parse(I.export()); saved.forEach(s => { if (s.def === 'alpha_smi_mtf') s.params.ob_level = 60 }); I.import(JSON.stringify(saved)) });
 await p.waitForTimeout(1500);
@@ -78,8 +104,10 @@ const g60 = await guides();
 await browser.close(); await close();
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const checks = { guides_default:same(g1, [-40, 0, 40]), guides_ob60:same(g60, [-40, 0, 60]),
+  guides_painted:rows1.length >= 3, guides_painted_5m:rows5.length >= 3, guides_painted_smi1_hidden:rowsHidden.length >= 3,
+  guides_painted_all_hidden:rowsAllHidden.length >= 3, guides_off_none:rowsGuidesOff.length === 0,
   no_level_outputs:!!v1 && !('ob' in v1) && !('os' in v1), no_errors:errors.filter(e => !/Failed to load resource/.test(e)).length === 0 };   // a 404 is listed in `failed`
-const result = { checks, guides_default:g1, guides_ob60:g60, asked, values_daily:v1, values_5m:v5, legend_5m:note, errors, failed };
+const result = { checks, guides_default:g1, guides_ob60:g60, guide_rows_daily:rows1, guide_rows_5m:rows5, guide_rows_smi1_hidden:rowsHidden, guide_rows_all_hidden:rowsAllHidden, guide_rows_guides_off:rowsGuidesOff, asked, values_daily:v1, values_5m:v5, legend_5m:note, errors, failed };
 writeFileSync(join(OUT, 'smi_mtf_check.json'), JSON.stringify(result, null, 1));
 console.log(JSON.stringify(result, null, 1).slice(0, 3000));
 if (!Object.values(checks).every(Boolean)) { console.log('FAILED', JSON.stringify(checks)); process.exit(1) }

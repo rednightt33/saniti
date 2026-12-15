@@ -11,7 +11,7 @@ import * as M from './model.ts';
 import { allStocks, calc, shown } from './ctx.ts';
 import { compare, relSpan, weeks } from './cards/rs.ts';
 import { esc, heat } from './ui.ts';
-import { W } from './words.ts';
+import { W, byWeight } from './words.ts';
 import { addTo, seedSort, seedExtra, basisHead, basisName, basketNote, choose, closesAll, colOf, customOpt, legend, lineChart, PC, railWire, seg, stocksOf, sw, table, tdNum, tdText, tdTicker, XC, type XCustom, type XDef, type XSeries, type XV } from './xv.ts';
 import { startOf } from './xv-ov.ts';
 
@@ -246,7 +246,7 @@ export const rlWin: XDef = { mode: 'chart', open(x) {
     const bk = S2.files[st.sel] ? M.basket(S2.files[st.sel], D.dates, st.a, st.b, t => D.members(st.sel).find(r => r.t === t)?.w ?? null) : null, sr = M.retAt(D.sec(st.sel), st.a, st.b);
     const rows = list.map(s => { const r = rv(s.c); return { ...s, r, vs: M.minus(r, sr), ex: M.minus(r, ihR), dd: M.maxDrawdown(s.c, st.a, st.b), s: bk?.rows.get(s.t)?.s ?? null } });
     x.el.tbt.textContent = `Stocks in ${D.short(st.sel)}`;
-    x.el.tbs.textContent = S2.note || [`${rows.length} · ${st.show === 'top' ? 'the 10 largest by weight' : 'all'} · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`, basketNote(D, [{ n: st.sel, bk, ix: sr }])].filter(Boolean).join(' · ');
+    x.el.tbs.textContent = S2.note || [`${rows.length} · ${st.show === 'top' ? `the 10 largest by ${byWeight(D.weightLabel)}` : 'all'} · in view ${M.rangeLabel(D.dates[st.a], D.dates[st.b], D.ref)}`, basketNote(D, [{ n: st.sel, bk, ix: sr }])].filter(Boolean).join(' · ');
     const rt = table(x, x.el.tw, { id: 'rl-r', key: r => r.t, def: { k: 'r', dir: -1 }, note: x.el.tn, search: r => r.t + ' ' + r.n, empty: () => S2.note || W.win.noRows,
       cols: [{ k: 't', label: 'Ticker · name', w: 160, l: true, txt: true, html: r => tdTicker(r.t, r.n) }, { k: 'ind', label: 'Industry', w: 116, l: true, txt: true, html: r => tdText(esc(r.ind)) },
         { k: 'r', label: 'Return<br>in view', name: 'Return', w: 74, html: r => tdNum(r.r, pctS) }, { k: 'vs', label: 'vs sector', w: 72, html: r => tdNum(r.vs, ppS) },

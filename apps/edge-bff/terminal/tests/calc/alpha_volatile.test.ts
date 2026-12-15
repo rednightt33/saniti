@@ -38,11 +38,12 @@ function reference(C: number[], p: { ma_type: string; ma_length: number; lookbac
   const mean = pineSma(d, p.lookback_length), sd = pineStdev(d, p.lookback_length);
   const up = mean.map((m, i) => m === null ? null : m + p.z_multiplier * (sd[i] as number));
   const lo = mean.map((m, i) => m === null ? null : m - p.z_multiplier * (sd[i] as number));
+  // the script's f_rolling_decile: the last lookback_length bars (fewer at the start), sorted with na last (array.sort,
+  // TradingView 2026-12-15; checker rc1215b B2-01), the value at floor(decile / 10 x size) - 1, na while that place is na
   const dec = d.map((_, i) => {
-    if (i < p.lookback_length - 1) return null;
-    const w = d.slice(i - p.lookback_length + 1, i + 1); if (w.some(v => v === null)) return null;
-    const sorted = (w as number[]).slice().sort((a, b) => a - b);
-    return sorted[Math.max(Math.floor((p.decile / 10) * sorted.length) - 1, 0)];
+    const w = d.slice(Math.max(0, i - p.lookback_length + 1), i + 1);
+    const sorted = [...(w.filter(v => v !== null) as number[]).sort((a, b) => a - b), ...w.filter(v => v === null)];
+    return sorted[Math.max(Math.floor((p.decile / 10) * w.length) - 1, 0)] ?? null;
   });
   return { d, up, lo, dec };
 }
@@ -65,10 +66,10 @@ describe('Alpha Volatile (lab)', () => {
       expect(close(out.decile[i], ref.dec[i]), `decile ${i}`).toBe(true);
     }
   });
-  it('first valid bars: distance at 25 (EMA 26), band and decile at 124 (25 + 99)', () => {
+  it('first valid bars: distance at 25 (EMA 26), band at 124 (25 + 99), decile at 114 (90 values fill its place 89)', () => {
     expect(out.distance[24]).toBeNull(); expect(out.distance[25]).not.toBeNull();
     expect(out.upper_z[123]).toBeNull(); expect(out.upper_z[124]).not.toBeNull();
-    expect(out.decile[123]).toBeNull(); expect(out.decile[124]).not.toBeNull();
+    expect(out.decile[113]).toBeNull(); expect(out.decile[114]).not.toBeNull();
     expect(out.outside_any[123]).toBeNull(); expect(out.outside_any[124]).not.toBeNull();
   });
   it('flags follow the band: outside strictly beyond it, back inside on the session after one outside', () => {
