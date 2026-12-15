@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M729 — CI red on main `b65aada9` (job screener-worker): two SCREENER_ONBOARDING.md line pointers did not follow the Screener page edits of the re-check round (found 2026-12-15 reading the CI of the push; fixed in `@PTR@`, on main without a deployment: no service watches the document; tested by its author only)
+### M729 — CI red on main `b65aada9` (job screener-worker): two SCREENER_ONBOARDING.md line pointers did not follow the Screener page edits of the re-check round (found 2026-12-15 reading the CI of the push; fixed in `45b1a76f`, on main without a deployment: no service watches the document; tested by its author only)
 
 - **Symptom:** `tests/onboarding_pointers.test.ts` (run by the screener-worker job): `results.ts:193` `resNote` (now 196) and
   `universe-ui.ts:71` `listSec` (now 72). The deployments of `b65aada9` were not affected (a document only).
