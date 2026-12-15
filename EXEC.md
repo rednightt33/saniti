@@ -22707,6 +22707,23 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     84, pennant 72 + 114; longgar: 2.469 + 2.652, 290 + 382, 209 + 267.
   - Belum: jawaban "S" (titik awal salah, 6 gambar: tiang pendek 2-9 bar) belum punya aturan; set data besar dan studi
     filter belum diulang dengan aturan tiang baru.
+- **Langkah 3: apa yang terjadi sesudah tiang (user 2026-12-15: "Go langkah 3"; diuji penyusunnya saja).**
+  - `poles.ts` `scanPoles`: tiang sebagai kejadian sendiri, dilaporkan di bar ujungnya menjadi puncak ayunan, dengan
+    pencarian dan cek yang sama dengan flag (`findPole`). Tes 48 dari 48 (3 baru di `poles.test.ts`: tiang = tiang flag
+    ketat yang mengikutinya, kausal di setiap potongan, pantulan sesudah penurunan lebih besar bukan tiang).
+  - `verification/chart_patterns/after_pole.ts` + `.py` (set latihan; profil v0 = tiang menurut mata user): per tiang,
+    hal PERTAMA sesudah ujungnya: breakout flag ketat / flag / pennant, `continued` (close melewati ujung tiang lebih
+    dulu), `collapsed` (mengembalikan lebih dari `maxRollback` tiang lebih dulu), atau tidak ada apa-apa.
+  - Harian 300 saham, 15.458 tiang (2018-21 → 2022-24): flag ketat 28,2 → 28,2%; flag saluran 1,0 → 0,9%; pennant 1,1 →
+    1,1%; lanjut naik tanpa flag 22,1 → 23,4%; runtuh 45,9 → 44,2%; tidak ada 1,7 → 2,2%. 4h 200 saham, 16.688 tiang: 27,3 →
+    30,4%; 0,6 → 0,7%; 0,9 → 1,0%; 22,7 → 22,7%; 46,4 → 43,1%; 2,1 → 2,1%.
+  - Terkalibrasi: dibagi tiga menurut besar tiang, lama tiang, gerak berlawanan sebelumnya dan ADX 7, selisih rata-rata
+    antara porsi di periode bangun dan porsi yang terlihat di periode cek 1,3 poin (terbesar 5,5). Yang menggeser peluang
+    paling jelas: lama tiang (≤ 10 bar: runtuh 61 → 57%, flag ketat 16 → 17%; > 18 bar: runtuh 29 → 32%, flag ketat 40 → 38%).
+  - Hasil breakout di atas tiang (v0): flag ketat mencapai target 15,0 → 11,8% (gagal 66%), flag saluran 13,1 → 10,3%,
+    pennant 20,7 → 12,8%; gerak 20 bar sesudah tiang diketahui +0,39 → +0,06 ATR. Peluang POLA stabil; peluang HASIL tidak.
+  - Belum: tabel peluang belum menjadi keluaran mesin (saran per tiang di halaman); RBR/DBR/RBD/DBD belum menjadi
+    cabang; "runtuh" belum dipecah (koreksi dalam lalu lanjut, atau pembalikan).
 - **Alur empat langkah user di data IDX yang diperluas (2026-12-15, CP19 A; `fingerprint_filter.py`; set latihan saja).**
   Aturan = satu angka sidik jari dan satu sisi satu potongan (desil periode bangun), dinilai dari kelebihannya atas p0;
   filter = aturan terbaik lalu paling banyak dua lagi, semuanya dipilih di periode bangun saja; lalu dibaca di periode

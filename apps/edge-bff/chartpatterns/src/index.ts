@@ -3,3 +3,4 @@ export { FLAG_V0, FLAG_V0_LOOSE, FLAG_V1_CANDIDATE, REVERSAL_V0, REVERSAL_V0_LOO
 export { highPivotAt, lowPivotAt, Swings, type Pivot } from './pivots.ts';
 export { ENGINE_VERSION, scanPatterns, patternSignals, scanFlags, flagSignals } from './engine.ts';
 export { knownBy } from './causal.ts';
+export { scanPoles, type PoleEvent } from './poles.ts';
