@@ -29099,6 +29099,32 @@
   },
   {
    "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "1afda0bf",
+    "d3838bac"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M772",
+   "finding_id": "M772",
+   "title": "CI red on the session branch for the registration notice, and a plan snapshot that depended on test order",
+   "finding": "The job edge-bff failed on a1089698 (3 of 1,531): the purge list test did not know `notices`, test_every_reference_to_an_account_has_an_index named edge_bff.admin_notices.user_id, and test_the_deletion_procedure_names_every_store_that_names_an_account missed the table in CONTRACT section 10. A full local run then failed tests/test_plan_rights_snapshot.py by order: tests/test_broker_pnl_criteria.py cleaned up with a DELETE by pattern that also removed the paid plan's broker_pnl.teaser, so later tests read a plan the migrations never leave.",
+   "errors": [
+    "M772"
+   ],
+   "fix_note": "database/migrations/20261215_050, verification/edge_multiuser/access_tiers/CONTRACT.md section 10, apps/edge-bff/tests/conftest.py plan_rows_kept, tests/test_broker_pnl_criteria.py",
+   "author_test": "the three guards pass; a probe test that deletes a plan row is failed by plan_rows_kept; 34 test files that touch plan rows pass with it (572); the whole edge-bff suite was run once before the guard was added, not after",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
    "errors": [],
    "status": "to_check",
    "open_row": "",

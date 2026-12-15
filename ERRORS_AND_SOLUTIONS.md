@@ -8980,6 +8980,40 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M772 — CI red on the session branch for the registration notice, and a plan snapshot that depended on test order (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `d3838bac`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the job edge-bff failed on `a1089698` (check run 152751102588, 3 of 1,531): the purge list test did not
+  know `notices`; `test_every_reference_to_an_account_has_an_index` named `edge_bff.admin_notices.user_id`;
+  `test_the_deletion_procedure_names_every_store_that_names_an_account` missed the table in CONTRACT section 10. A full
+  local run after the fixes then failed `test_plan_rights_snapshot.py` (the plan `paid` without `broker_pnl.teaser`),
+  though the test passed alone.
+- **Root cause (VERIFIED):**
+  - The notice (`18b4560f`) added a table that names an account. Its index on `user_id` was partial (`WHERE user_id IS
+    NOT NULL`), which the foreign-key guard does not count, and the deletion procedure had no row for it. Only the tests
+    of the changed files were run before the push; the three guards read every migration and the contract (the class of
+    M769 and M770, register UD227).
+  - The snapshot reads the plan rows of the session's shared test database as "what the migrations leave".
+    `tests/test_broker_pnl_criteria.py` cleaned up with `DELETE ... WHERE plan_key = 'paid' AND capability_key LIKE
+    'broker\_pnl%'`, which since migration `20261215_051` also removes the plan's own `broker_pnl.teaser`. Every test
+    that ran after it saw a plan the migrations never leave.
+- **Class:** (1) a repository-wide guard no targeted run reaches; (2) shared state of the test database (plans,
+  capabilities, rights) changed by one test and read by another as the migrated state; a cleanup by pattern takes rows
+  it did not add as soon as a migration adds one that matches.
+- **Solution:** the index of `admin_notices.user_id` is whole (migration `20261215_050` corrected in place: it is applied
+  nowhere and not in `APPLIED.sha256`); CONTRACT section 10 names the table and what a deletion does with it; the purge
+  list test was corrected in `1afda0bf`. The cleanup removes the two rows its test added. `tests/conftest.py`
+  `plan_rows_kept` (every test that uses the database): the plans, the capabilities and the rights are read before and
+  after, and the test that leaves them changed fails by name with the rows.
+- **Covers / does not cover:** any test, plan, capability or right, now and later, in edge-bff's suite. Not other shared
+  state of that database (accounts, throttle rows: the `store` fixture already clears those), and not class (1): UD227
+  stays open.
+- **Checks:** the three CI guards pass; a probe test that deletes one plan row is failed by the new guard with the row
+  named; the 34 test files that touch plan rows pass with it (572 passed); the whole suite ran once before the guard
+  (1,518 passed, 3 failed: the snapshot, fixed here; `test_admin_page` for the Backtest page not built on the session's
+  machine; `test_visual` once in the full run, passing alone).
+- **Status:** `d3838bac` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M772`.
+- **Lesson for new data:** none.
+
 ### M771 — A plan with a history limit could never read intraday bars, whatever its data sets (found 2026-12-15 in EXEC-SYNC-15DES step 3; fixed in `08d58a68`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user's access table gives a Free account the intraday timeframes of BBCA. Adding `intraday` to the
