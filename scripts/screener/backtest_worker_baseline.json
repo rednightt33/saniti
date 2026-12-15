@@ -2,16 +2,16 @@
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
   "base_commit": "24198b88e18f9abc5db9e665f22e71f76d86888a",
-  "recorded_on": "8fc2f2d37a7b4631de65d82b798ade32ef896333",
+  "recorded_on": "619576d6e1e996d497fac94f5e68bf7b8922ccf8",
   "recorded_at": "2026-12-15",
-  "engine_version": "6722672a717ed7e4",
+  "engine_version": "b480b0b3e7e9a94b",
   "base_engine_version": "fbc5c4564a3b5393",
-  "registry_version": "3e278a484015d45c",
+  "registry_version": "cf78ecc3d2f85411",
   "worker_tree": "e7a1832a5ae80cd822bce56c9e09e6d8eed6dd0a2e60b245cfc9dfdc0a4aca79",
   "worker_files": 72,
   "exec": {
     "section": "EXEC-ALPHA-SMI-MTF",
-    "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15, UD261)"
+    "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... pakai 5 sonnet 5.5 high - temuan kamu verifikasi dan perbaiki. Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15: UD261 and the findings of re-check rc1215b)"
   },
-  "note": "tests/conditions-golden.json: the 46 Stochastic (I14) and Stochastic RSI (I15) digests that UD261 changes (a flat window read exactly, ERRORS M729), recorded again; the header of conditions-unchanged.test.ts says so"
+  "note": "no worker source change: the baseline follows the engine and registry versions of the rc1215b formula fixes; tests/conditions-golden.json as recorded for UD261 (46 I14/I15 digests)"
 }

@@ -2,7 +2,8 @@
 // KAMA", © simwai, MPL-2.0) against a second implementation written here as the Pine runs it: one loop over the bars,
 // every Pine variable a history array, every block's own history advanced only on the bars it runs. Both follow the same
 // reading of Pine, measured on TradingView on 2026-12-15 (tests/calc/pine_epsilon.test.ts: equal to the bit on synthetic
-// bars): Pine's float comparison (PINE_EPS) and the script's two math.sum call sites, the denominator's fed only on the
+// bars): Pine's float comparison (PINE_EPS) where the script writes the operator, exact in ta.crossover (M734), ta.sma
+// over the KAMA's holes (M732) and the script's two math.sum call sites, the denominator's fed only on the
 // runs where the condition's sum is not 0 (UD261, ERRORS M726). This checks the formula's code against that reading on
 // every bar, the colour groups, the signals, the start of history and causality.
 import { describe, expect, it } from 'vitest';
@@ -45,7 +46,8 @@ function pine(B: ReturnType<typeof bars>, P: { kamaLength: number; f1: number; f
   const _close: N[] = [], _low: N[] = [], _high: N[] = [];
   const vhfDiff: N[] = [], vhfNoise: N[] = [], kamaS: N[] = [], kamaRaw: N[] = [], tr: N[] = [], atrS: N[] = [], slope: N[] = [];
   // the kama() block's own history (advanced on the bars it runs) and its two math.sum call sites' buffers
-  const blockTmp: N[] = [], sumBuf: N[] = [], denBuf: N[] = [];
+  const blockTmp: N[] = [], sumBuf: N[] = [], denBuf: N[] = [], smaBuf: number[] = [];
+  let smaLast: N = null;
   const EPS = 1e-10;                                                     // Pine's float comparison
   const out = { kama: [] as N[], idx: [] as N[], state: [] as N[], long: [] as N[], short: [] as N[] };
   for (let t = 0; t < n; t++) {
@@ -92,13 +94,16 @@ function pine(B: ReturnType<typeof bars>, P: { kamaLength: number; f1: number; f
       kamaS[t] = v;
     } else kamaS[t] = k;
     // maDiff, ATR (Hann over the true range of the swapped high and low), slope
-    let ma: N = null;
-    if (t >= P.gl - 1) { let s = 0; for (let j = 0; j < P.gl; j++) { const v = kamaS[t - j]; if (na(v)) { s = NaN; break } s += v as number } ma = Number.isNaN(s) ? null : s / P.gl }
+    // ta.sma(kama, gl): the last gl valid KAMA values, a missing one skipped, the last mean held on a missing bar
+    // (TradingView 2026-12-15, checker rc1215b B2-02, ERRORS M732)
+    if (!na(kamaS[t])) { smaBuf.push(kamaS[t] as number); if (smaBuf.length > P.gl) smaBuf.shift(); if (smaBuf.length >= P.gl) { let s = 0; for (const v of smaBuf) s += v; smaLast = s / P.gl } }
+    const ma: N = smaLast;
     tr[t] = na(hh) || na(l) ? null : Math.max(Math.max((hh as number) - (l as number), Math.abs((hh as number) - nzv(h(_close, t, 1)))), Math.abs((l as number) - nzv(h(_close, t, 1))));
     atrS[t] = hann(tr, t, P.gl);
     slope[t] = na(kamaS[t]) || ma === null || atrS[t] === 0 ? null : Math.atan(((kamaS[t] as number) - ma) / (atrS[t] as number)) * 180 / Math.PI;
     const cross = (a: N[], b: (t: number) => N, dn: boolean) => { const a0 = a[t], b0 = b(t), a1 = h(a, t, 1), b1 = t > 0 ? b(t - 1) : null;
-      if (na(a0) || na(b0) || na(a1) || na(b1)) return false; return dn ? (b0 as number) - (a0 as number) > EPS && !((a1 as number) - (b1 as number) < -EPS) : (a0 as number) - (b0 as number) > EPS && !((a1 as number) - (b1 as number) > EPS) };
+      // ta.crossover / ta.crossunder compare exactly on TradingView (ERRORS M734)
+      if (na(a0) || na(b0) || na(a1) || na(b1)) return false; return dn ? (a0 as number) < (b0 as number) && (a1 as number) >= (b1 as number) : (a0 as number) > (b0 as number) && (a1 as number) <= (b1 as number) };
     const sl = slope[t];
     const sig = (dn: boolean) => na(kamaS[t]) || sl === null ? null : cross(_close, q => kamaS[q], dn) && cross(kamaS, q => h(kamaS, q, 1), dn) && (dn ? -0.5 - sl > EPS : sl - 0.5 > EPS) ? 1 : 0;
     out.kama[t] = kamaS[t];

@@ -43,6 +43,23 @@ export const pineLt = (a: number, b: number): boolean => b - a > PINE_EPS;
 export const pineGe = (a: number, b: number): boolean => !(b - a > PINE_EPS);
 export const pineLe = (a: number, b: number): boolean => !(a - b > PINE_EPS);
 export const pineNe = (a: number, b: number): boolean => Math.abs(a - b) > PINE_EPS;
+/* TradingView's built-in ta.crossover, ta.crossunder and ta.cross compare EXACTLY (TradingView 2026-12-15, checker
+   rc1215b B1-01, ERRORS M734: x alternating +-5e-11 crosses 0 on 49 of 100 bars with ta.crossover, on none with
+   `x > 0 and x[1] <= 0`), so a port keeps exact comparisons where the script calls them and the helpers above where the
+   script writes the operators itself. */
+/** Pine's ta.sma on a series with missing values (checker rc1215b B2-02, ERRORS M732; TradingView 2026-12-15): the mean
+    of the last n VALID values, a missing value skipped, and on a bar whose value is missing the last mean held; missing
+    until n values exist. The shared `sma` restarts at a missing value (the released indicators' rule), so a Pine port
+    reads a series with holes (Alpha KAMA's, missing between two runs of its block) through this one. */
+export function pineSma(x: In, n: number): Series {
+  const o = nul(x.length), buf: number[] = []; let last: Num = null;
+  for(let i = 0; i < x.length; i++){
+    const v = x[i];
+    if(isN(v)){ buf.push(v); if(buf.length > n) buf.shift(); if(buf.length >= n){ let s = 0; for(let j = 0; j < n; j++) s += buf[j]; last = s / n } }
+    o[i] = last;
+  }
+  return o;
+}
 const nul = (n: number): Series => new Array(n).fill(null);
 const map = (n: number, f: (i: number) => Num | undefined): Series => { const o = nul(n); for(let i = 0; i < n; i++){ const v = f(i); o[i] = isN(v) ? v : null } return o };
 const div = (a: Num | undefined, b: Num | undefined): Num => isN(a) && isN(b) && b !== 0 ? a / b : null;
@@ -655,7 +672,9 @@ function periodKey(anchor: string, key: string): string {              // VWAP a
    - upper_z / lower_z = SMA(distance, lookback_length) +/- z_multiplier x population stdev(distance, lookback_length)
      (ta.stdev, biased);
    - decile = the sorted window's value at floor(decile / 10 x n) - 1 (at least 0) of the last lookback_length distances
-     (drawn only); null until the window holds lookback_length values (the Pine sorts a window that still holds na);
+     (drawn only); the window is the last lookback_length bars (fewer at the start), a missing distance in it sorted last
+     as the Pine's array.sort puts na (TradingView, 2026-12-15), so the decile exists once that place holds a value
+     (checker rc1215b B2-01, ERRORS M733: it waited for a full window, 10 bars later at the defaults);
    - outside: distance > upper_z (above) or < lower_z (below), strict.
    Outputs for the Terminal: distance (dots, red outside the band, blue inside: `direction` -1 / 1), decile, upper_z,
    lower_z. Flags for the Screener and the Backtest (1 on the bar, else 0; null where the band is not computed yet):
@@ -674,14 +693,14 @@ F.alpha_volatile = def('alpha_volatile', AV_OUTS, () => 'C', (B: Seg, p) => {
   /* checker L-1/SC-2 (2026-11-23): the window is kept sorted as it moves (one insert and one removal by binary search per
      bar) instead of sorted anew on every bar: the same values, O(N x L) moves instead of O(N x L log L) compares (23 ms
      to about 1 ms at the defaults over the daily history) */
-  const decile: (number | null)[] = new Array(n).fill(null), win: number[] = [], at = Math.max(Math.floor((dec / 10) * L) - 1, 0);
+  const decile: (number | null)[] = new Array(n).fill(null), win: number[] = [];
   const pos = (v: number) => { let lo = 0, hi = win.length; while (lo < hi) { const m = (lo + hi) >> 1; if (win[m] < v) lo = m + 1; else hi = m } return lo };
-  for (let i = 0, run = 0; i < n; i++) {
-    const v = distance[i];
-    if (v === null) { win.length = 0; run = 0; continue }          // a missing distance empties the window
-    win.splice(pos(v), 0, v); run++;
-    if (run > L) win.splice(pos(distance[i - L] as number), 1);
-    if (run >= L) decile[i] = win[at];
+  for (let i = 0; i < n; i++) {
+    const v = distance[i], out = i - L >= 0 ? distance[i - L] : null;
+    if (v !== null) win.splice(pos(v), 0, v);
+    if (out !== null) win.splice(pos(out), 1);                     // the bar leaving the window
+    const size = Math.min(L, i + 1), at = Math.max(Math.floor((dec / 10) * size) - 1, 0);
+    decile[i] = at < win.length ? win[at] : null;                  // a missing value sorts last: none at `at` yet
   }
   const side = (i: number): number | null => {           // 1 above the band, -1 below, 0 inside, null not computed
     const d = distance[i], u = upper_z[i], l = lower_z[i];
@@ -863,14 +882,14 @@ F.alpha_kama = def('alpha_kama', KAMA_OUTS, () => 'HLC', (B: Seg, p) => {
     const b = sxy / sxx; return ym + b * (5 - 1 - 2 - xm);
   });
   /* angle, colour, signals */
-  const ma = sma(kama, gl);
+  const ma = pineSma(kama, gl);                                         // ta.sma skips KAMA's missing bars (M732)
   const tr: Nn[] = cl.map((_, t) => { const h = hi[t], l = lo[t]; if (h === null || l === null) return null; const q = nz(t > 0 ? cl[t - 1] : null); return Math.max(h - l, Math.abs(h - q), Math.abs(l - q)) });
   const atr = kamaHann(tr, gl);
   const angle: Nn[] = kama.map((k, t) => { const m = ma[t]; return k === null || m === null || atr[t] === 0 ? null : Math.atan((k - m) / atr[t]) * 180 / Math.PI });
   const color_index = angle.map(a => { if (a === null) return null; const x = Math.trunc(19 * (a + 20)); return x <= 0 ? 0 : Math.min(19, Math.floor(x / 40)) });
   const color_state = color_index.map(k => k === null ? null : Math.floor(k / 4));
   const up = (a: Nn[], b: Nn[], t: number, dn: boolean) => { const a0 = a[t], b0 = b[t], a1 = t > 0 ? a[t - 1] : null, b1 = t > 0 ? b[t - 1] : null;
-    return a0 !== null && b0 !== null && a1 !== null && b1 !== null && (dn ? pineLt(a0, b0) && pineGe(a1, b1) : pineGt(a0, b0) && pineLe(a1, b1)) };
+    return a0 !== null && b0 !== null && a1 !== null && b1 !== null && (dn ? a0 < b0 && a1 >= b1 : a0 > b0 && a1 <= b1) };   // ta.crossover / crossunder: exact (M734)
   const kama1: Nn[] = kama.map((_, t) => t > 0 ? kama[t - 1] : null);
   const signal = (dn: boolean) => kama.map((k, t) => { const a = angle[t]; if (k === null || a === null) return null;
     return up(cl, kama, t, dn) && up(kama, kama1, t, dn) && (dn ? pineLt(a, -0.5) : pineGt(a, 0.5)) ? 1 : 0 });
@@ -941,7 +960,7 @@ F.alpha_extract = def('alpha_extract', AE_OUTS, () => 'OHLC', (B: Seg, p) => {
   const upper = up.map(v => Math.max(nz(v), 0)), lower = dn.map(v => Math.min(nz(v), 0));
   const upper_extreme = upper.map(v => v * (1 + ex)), lower_extreme = lower.map(v => v * (1 + ex));
   const cross = (b: number[], i: number, above: boolean) => { const a0 = bdo[i], a1 = i > 0 ? bdo[i - 1] : null;
-    return a0 !== null && a1 !== null && (above ? pineGt(a0, b[i]) && pineLe(a1, b[i - 1]) : pineLt(a0, b[i]) && pineGe(a1, b[i - 1])) };   // ta.crossover / crossunder (PINE_EPS)
+    return a0 !== null && a1 !== null && (above ? a0 > b[i] && a1 <= b[i - 1] : a0 < b[i] && a1 >= b[i - 1]) };   // ta.crossover / crossunder: exact (M734)
   /* the script's `ta.crossover(osc, x) or ta.crossover(osc, y)` in Pine v6: `or` does not evaluate its right side when the
      left is true, so the second crossover runs only on the bars where the first did not cross, and its bar before is
      the bar of its last run (ERRORS M728: TradingView counted bounces the port did not) */
@@ -949,7 +968,7 @@ F.alpha_extract = def('alpha_extract', AE_OUTS, () => 'OHLC', (B: Seg, p) => {
     return bdo.map((v, i) => {
       const c1 = cross(x, i, above);
       let c2 = false;
-      if (!c1) { c2 = v !== null && pa !== null && pb !== null && (above ? pineGt(v, y[i]) && pineLe(pa, pb) : pineLt(v, y[i]) && pineGe(pa, pb)); pa = v; pb = y[i] }
+      if (!c1) { c2 = v !== null && pa !== null && pb !== null && (above ? v > y[i] && pa <= pb : v < y[i] && pa >= pb); pa = v; pb = y[i] }
       return v === null || i === 0 || bdo[i - 1] === null ? null : c1 || c2 ? 1 : 0;
     }) };
   return { bdo, signal, upper, upper_extreme, lower, lower_extreme, bull: flag(true, lower, lower_extreme), bear: flag(false, upper, upper_extreme),
@@ -991,8 +1010,9 @@ function divergenceRun(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: Array
   let armed = false, level: Nn = null, triggered = false;
   for (let t = 0; t < n; t++) {
     const s = smi[t], s1 = t > 0 ? smi[t - 1] : null;
-    // every comparison below is the script's, with Pine's float tolerance (PINE_EPS)
-    const up0 = s !== null && s1 !== null && pineGt(s, 0) && pineLe(s1, 0), dn0 = s !== null && s1 !== null && pineLt(s, 0) && pineGe(s1, 0);
+    // the script's ta.crossover / ta.crossunder of SMI and 0 compare exactly (M734); every other comparison below is
+    // written in the script, so with Pine's float tolerance (PINE_EPS)
+    const up0 = s !== null && s1 !== null && s > 0 && s1 <= 0, dn0 = s !== null && s1 !== null && s < 0 && s1 >= 0;
     if (s !== null && pineLt(s, -40) && !tL) { tL = true; cLP = B.L[t]; cLS = s; cLB = t }
     if (s !== null && pineGt(s, 40) && !tH) { tH = true; cHP = B.H[t]; cHS = s; cHB = t }
     if (tL) {

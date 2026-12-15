@@ -140,3 +140,28 @@ test('a daily test whose indicator reads an intraday frame cut by its window car
   assert.deepEqual(await run(cut, daily, 60, 32), clean, 'the same test on the daily bars reads the whole history');
   assert.deepEqual(await run(whole, hourly, 60, 33), clean, 'a frame its window did not cut is not marked');
 });
+
+test('a series that reads other timeframes is never pre-warmed into the daily snapshot (check round rc1215b, B3 A3-05)', async () => {
+  // the snapshot holds daily bars only: an I67 series pinned there would be computed without its frames
+  const { buildSnapshot } = await import('../src/snapshot.ts');
+  const { input } = await import('./fixtures.ts');
+  const { readsFrames } = await import('../../edge-bff/backtest/src/core/registry.ts');
+  const { desc } = await buildSnapshot(await input(u.prices, u.ref));
+  assert.ok(desc.series.length > 100, `the start configurations are pinned (${desc.series.length})`);
+  assert.deepEqual(desc.series.filter(s => readsFrames(s.ref)).map(s => s.key), []);
+  assert.equal(desc.series.filter(s => (s.ref as { indicator?: string }).indicator === 'I67').length, 0);
+});
+
+test('the window remark names the latest start of the cut frames a series reads (check round rc1215b, B3 A3-05)', async () => {
+  // the 1h frame cut to 30 sessions, the 4h to 20: SMI +1 on 1h with SMI +2 on 4h reads both, the later start is the 4h's
+  const h1 = intradayDoc(u.prices, '1h', { sessions: 30, per: 5, windowBars: 150 });
+  const h4 = intradayDoc(u.prices, '4h', { sessions: 20, per: 2, minutes: 240, barsPerYear: 500, windowBars: 40 });
+  const w = await worker({ finished_at: '2026-10-27T13:12:23Z', ...u, actions: [], intraday: { '1h': h1, '4h': h4 } });
+  const day = (doc: typeof h1) => new Date((doc.ts[doc.t.indexOf('T000')] + 7 * 3600) * 1000).toISOString().slice(0, 10);
+  const r = await call(w.port, 'POST', '/v1/run', body({ universe: { ...U, tickers: ['T000'] }, conditions: [{ id: 'a', enabled: true,
+    test: { kind: 'window', mode: 'ever', length: 40, test: smi({ tf1: '1h', tf2: '4h', tf3: 'daily' }) } }], logic: 'all' }, 40), auth(OWNER_A));
+  assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 300));
+  const c = r.body.rows[0]?.cells[0];
+  assert.ok(day(h4) > day(h1), `${day(h4)} after ${day(h1)}`);
+  assert.deepEqual([c?.remark, c?.remark_dates], ['WINDOW_START_IN_LOOKBACK', [day(h4)]]);
+});

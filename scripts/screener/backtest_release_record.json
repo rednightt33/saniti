@@ -2,13 +2,13 @@
   "schema": 1,
   "about": "The approved indicator release for scripts/screener/check_backtest_untouched.mjs: the tripwire passes apps/edge-bff/terminal/src/calc/indicators.ts and apps/edge-bff/terminal/src/data/indRegistry.json that differ from origin/main only while their content hash is formula_tree and the difference stays within ids (no row of another id added, changed or gone; every other formula computing as the base's), and, while the core and the worker are the base's, only while the versions are these. Recorded with --record-release and changed only by a deliberate commit (EXEC-TRIPWIRE-LAB, ERRORS M553).",
   "base_commit": "24198b88e18f9abc5db9e665f22e71f76d86888a",
-  "recorded_on": "8fc2f2d37a7b4631de65d82b798ade32ef896333",
+  "recorded_on": "619576d6e1e996d497fac94f5e68bf7b8922ccf8",
   "recorded_at": "2026-12-15",
-  "engine_version": "11e771b1860ba6a8",
+  "engine_version": "b480b0b3e7e9a94b",
   "base_engine_version": "fbc5c4564a3b5393",
-  "registry_version": "3e278a484015d45c",
+  "registry_version": "cf78ecc3d2f85411",
   "base_registry_version": "78e76eacafad4266",
-  "formula_tree": "ce8c56822543364ae879952cbc2ab33447a7d22ec21e54bf177669a8e23cc5ed",
+  "formula_tree": "829879e675645afb9b4575aefc674e6b1e1b11b61f0404ff51c8a45c712fd22e",
   "formula_files": 2,
   "ids": [
     "I06",
@@ -34,8 +34,8 @@
   ],
   "exec": {
     "section": "EXEC-ALPHA-SMI-MTF",
-    "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15, the register UD259-UD262 of EXEC-ALPHA-SMI-MTF; UD261: the released formulas on a flat price with decimals and the Pine ports compared as TradingView)",
+    "decision": "\"Perbaiki 260, 261, 262, 259 habis itu: ... pakai 5 sonnet 5.5 high - temuan kamu verifikasi dan perbaiki. Apabila tidak ada yg perlu saya confirm, deploy.\" (2026-12-15: UD261 and the findings of re-check rc1215b)",
     "date": "2026-12-15"
   },
-  "note": "UD261 (ERRORS M729): exact averages and deviations on a flat window in the shared kernels; Pine float comparison in the released Pine ports; ERRORS M726 (Alpha KAMA second math.sum call site), M727 (EMA step prev + a(v - prev), TradingView and TA-Lib), M728 (Alpha Extract median warm-up and lazy or); verified against TradingView on synthetic bars (tests/calc/pine_epsilon.test.ts)"
+  "note": "UD261 (ERRORS M729) and M726-M728; re-check rc1215b: M732 (KAMA ta.sma over holes), M733 (Alpha Volatile decile), M734 (built-in crossovers exact); verified against TradingView (tests/calc/pine_epsilon.test.ts)"
 }

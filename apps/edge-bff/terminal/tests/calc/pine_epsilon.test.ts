@@ -6,7 +6,7 @@
 // bars 0-1468 (the 1470th bar was forming there). Plus: a flat fractional price gives no WT1 (TradingView's EMA of a
 // constant is exact), and a bar whose K-bar window lost its high or low has no SMI.
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, F } from '../../src/calc/indicators';
+import { DEFAULTS, F, pineSma } from '../../src/calc/indicators';
 import { probeMtf } from '../../src/calc/mtf';
 import { PINE_EPS, pineLt, pineNe, smiOfBars, smiV2 } from '../../src/lab/index';
 
@@ -160,3 +160,36 @@ describe('a flat price with decimals reads as a whole one in every formula (UD26
     expect(bad).toEqual([]);
   });
 });
+
+/* Check round rc1215b (B2-01, B2-02; ERRORS M732, M733): measured on TradingView on 2026-12-15 by the main agent, after
+   checker B2 found them. Alpha KAMA's ta.sma of the KAMA skips the KAMA's missing bars and holds its last mean there
+   (on checker B2's bars, a Park-Miller generator: flat stretches and walks of three sizes, 5,000 bars, read over bars
+   0-4998); Alpha Volatile's rolling decile is the value at its place of the last lookback bars sorted with na last (on
+   the bars above, closes only). */
+function parkMiller(N: number) {
+  let s = 987654321, pc = 2150; const H: number[] = [], L: number[] = [], C: number[] = [];
+  for (let i = 0; i < N; i++) {
+    s = (s * 48271) % 2147483647; const r1 = s % 1000; s = (s * 48271) % 2147483647; const r2 = s % 1000; s = (s * 48271) % 2147483647; const r3 = s % 1000;
+    const k = i % 1200, walk = (k >= 40 && k < 121) || (k >= 201 && k < 231) || (k >= 301 && k < 501) || (k >= 701 && k < 721) || (k >= 901);
+    const amp = k >= 901 ? 9 : (k >= 301 && k < 501) ? 1 : 4, amp2 = amp === 9 ? 4 : amp === 4 ? 2 : 0;
+    let c = pc, h = pc, l = pc;
+    if (walk) { c = Math.max(50, pc + (r1 % (2 * amp + 1)) - amp); h = Math.max(c, pc) + (r2 % (amp2 + 1)); l = Math.max(1, Math.min(c, pc) - (r3 % (amp2 + 1))) }
+    pc = c; H.push(h); L.push(l); C.push(c);
+  }
+  return { O: C, H, L, C, V: C.map(() => 1), T: C.map((_, i) => String(i)) };
+}
+describe('Alpha KAMA reads ta.sma over its missing bars and Alpha Volatile its decile as TradingView (ERRORS M732, M733)', () => {
+  it('KAMA, its SMA and ENTER LONG / SHORT on 5,000 bars equal TradingView to the bit', () => {
+    const S = parkMiller(5000), o = F.alpha_kama(S, DEFAULTS.alpha_kama), ma = pineSma(o.kama, 14), d = (x: readonly V[]) => dig(x, 0, 4999);
+    const k = d(o.kama), m = d(ma), lf = fl5(o.long), sf = fl5(o.short);
+    expect([k.n, k.s, k.w, lf.n, lf.w, sf.n, sf.w, m.n, m.s]).toEqual([4425, 8632618.245616471, 22612913261.241394, 16, 37442, 31, 99521, 4892, 9435149.154495776]);
+  });
+  it('the decile starts where its place holds a value (bar 114 at the defaults) and equals TradingView', () => {
+    const { C: c } = synthetic(), S = { O: c, H: c, L: c, C: c, V: c.map(() => 1), T: c.map((_, i) => String(i)) };
+    const a = dig(F.alpha_volatile(S, { ma_type: 'EMA', ma_length: 26, lookback_length: 100, decile: 9, z_multiplier: 2 }).decile, 0, UPTO);
+    const b = dig(F.alpha_volatile(S, { ma_type: 'EMA', ma_length: 26, lookback_length: 30, decile: 1, z_multiplier: 2 }).decile, 0, UPTO);
+    expect([a.n, a.s, a.w, b.n, b.s, b.w]).toEqual([1355, 180.2430017210488, 65342.70040766089, 1443, -1273.684678727228, -648098.7957013715]);
+    expect(F.alpha_volatile(S, DEFAULTS.alpha_volatile).decile.findIndex((v: V) => v !== null && v !== undefined)).toBe(114);
+  });
+});
+const fl5 = (x: readonly V[]) => { let n = 0, w = 0; for (let k = 0; k < 4999; k++) if (x[k] === 1) { n++; w += k } return { n, w } };
