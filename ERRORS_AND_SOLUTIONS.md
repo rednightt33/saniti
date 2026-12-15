@@ -9016,7 +9016,7 @@ in its staleness check.
   pytest's `caplog`, but the service's logger does not propagate (`app/main.py` `_configure_logging`), so they failed
   whenever they ran. Both are marked root-only (`requires_root`), so they never ran on a non-root machine either. Fixed
   in `32e2b775` (`tests/conftest.py`: an autouse fixture configures the logger first and lets it propagate during a
-  test).
+  test). After it, the whole suite as root: **929 passed** (`main/sandbox_suite_after_fix.log`).
 - **Open part:** 34 of the 60 files hold root-only isolation tests (`requires_root`: an analysis started as a slot
   user); GitHub's runner is not root, so the new job skips them. Running them in CI (with `sudo`) or keeping them for a
   root machine is asked (MC23).

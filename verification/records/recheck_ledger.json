@@ -25676,7 +25676,7 @@
    ],
    "fix_note": "apps/edge-bff/tests/test_cdb_ci_coverage.py (pytest_selections, python_test_files, a new test); .github/workflows/backend-tests.yml job market-python-sandbox; apps/market-python-sandbox/tests/conftest.py (the service log reaches caplog); open part MC23 (root-only tests in CI)",
    "runs_on": "branch",
-   "author_test": "test_cdb_ci_coverage.py: 7 pass (the old guard passed with the gap; the new one named the 60 files before the job was added); the sandbox suite locally (sandbox_suite.log)",
+   "author_test": "test_cdb_ci_coverage.py: 7 pass (the old guard passed with the gap; the new one named the 60 files before the job was added); the sandbox suite as root in a clean venv: 927 passed, 2 failed (sandbox_suite.log), after 32e2b775 929 passed (sandbox_suite_after_fix.log)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
