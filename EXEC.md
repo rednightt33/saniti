@@ -23293,6 +23293,12 @@ user; menunggu kata user (register UD293). Juga sudah ada: jendela Broker invent
 tabelnya (tabelnya bergulir ke samping di dalam jendela), dan jendela yang dibuka dari laci ponsel berada di bawah laci
 sampai laci ditutup.
 
+**R27 (ditemukan CI 2026-12-15, sudah ada sebelum gelombang 1):** smoke Screener `tests/smoke/f4_timeframes.mjs` kadang
+gagal: sesudah dasar waktu dipindah ke 15m, kartu tidak menawarkan pilihan waktu dalam 15 detik (ERRORS M782). Gagal 1 dari 8
+kali pada commit sebelum gelombang 1 dan 1 dari 7 pada hasil gabungan; penyebabnya belum dipastikan (halaman atau tes).
+Pemilik: sesi ini; pemicu: perubahan Screener berikutnya atau kata user. Sampai itu, merahnya diulang (re-run), tidak
+dilewati.
+
 **R24 (ditemukan subagent S3, 2026-12-15, sudah ada sebelum gelombang 1):** tabel di jendela Leaderboard dan dua tabel di
 jendela saham Broker P&L memotong baris terakhirnya di kaki jendela (`UI_TABLES_LAYOUT.md` bagian 5 mencatat tabel-tabel
 ini "not measured"; aturan T2 baris utuh). Kelas KS-03. Belum dikerjakan; diusulkan masuk audit halaman EXEC-UD188-PANELS

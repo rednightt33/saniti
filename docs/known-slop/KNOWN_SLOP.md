@@ -675,6 +675,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M779 | FL19 and FL20: the legend's "Top 3 hold no net position" note never showed | KS-14 |
 | M780 | Terminal: the right axis widened by rupiah written in full below Rp 1B (two rupiah formatters) | KS-07, KS-23 |
 | M781 | Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 | KS-21, KS-30 |
+| M782 | Screener smoke `f4_timeframes.mjs`: a card sometimes offers no timeframe after the base moves to 15m | KS-29 |
 
 ### Checker findings with no ERRORS entry
 

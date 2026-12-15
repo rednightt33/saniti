@@ -8980,6 +8980,15 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M782 — Screener smoke `f4_timeframes.mjs`: a card sometimes offers no timeframe after the base moves to 15m (found 2026-12-15 by CI, Backtest page smoke run of `0277b3075`, job 152800843594; open)
+
+- **Symptom:** step 2 of `apps/edge-bff/screener/tests/smoke/f4_timeframes.mjs`: after the Golden preset opens and the base choice moves to 15m, `#cardC [data-ctf]` did not appear within 15 s (`locator.getAttribute: Timeout 15000ms exceeded`).
+- **Root cause (SUSPECTED, not verified):** an intermittent race in the page or the test, older than wave 1: the same step fails 1 of 8 runs on the pre-wave commit `5114e633b` and 1 of 7 on the merged tree in this container (it passed on `546ef4ad` in CI). Which one is not known yet; the check that would settle it: record the cards' markup and the catalog's state at the failure (a trace of a failing run) and see whether the base change redrew the cards before the timeframes were served.
+- **Class:** a test or page step that depends on timing (KS-29 if the test, KS-10/KS-11 if the page).
+- **Solution:** none yet; not caused by wave 1 (measured on the base). Owner row EXEC-TERMINAL-REFINE R27.
+- **Status:** open; CI's Backtest page smoke may turn red on a push that touches the Screener until it is settled (a re-run, not a skip).
+- **Lesson for new data:** none.
+
 ### M781 — Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 (found 2026-12-15 by the wave-1 sub-agent S2 while reading `calc/flow.ts` for EXEC-TERMINAL-REFINE R7; fixed in `37cbb3620` on the branch; tested by its author only)
 
 - **Symptom:** the token label of a growing list read "Auto: 4 movers + 3 net sellers of the period", and `calc/flow.ts` `autoInventoryBrokers`'s comment said "4 penggerak + 3 penjual".
