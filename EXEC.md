@@ -17239,6 +17239,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD274 | (asked 2026-12-15 with context; the user asked back 2026-12-15: "UD274 opsi A atau simply just harga masuk, then ada job yg masuk? apakah perlu worker pnl juga?", answered in the chat: the same as A, triggered by the broker data, a step of the publisher's daily run, no broker-pnl-worker; the choice is open) FUTURE_PLAN EDGE-ALGO-FLOW: where the EDGE algo's members are computed. (A, recommended) a procedure in the database (SQL, as Broker P&L's `feature_09_*`; Pearson correlation and the a, b, sd fit are SQL aggregates) writes a per-ticker members table each day after the broker load, and the Terminal, Screener and Backtest only read it (one implementation; a truncation test proves the point-in-time rule); (B) one TypeScript module as Broker Inventory's `calc/invPick.ts`, run in the page, the workers and a job that writes the same table; (C) only in the browser, no table | 2026-12-15 in the chat with context | the EDGE algo's architecture | before EDGE-ALGO-FLOW is planned |
   | UD275 | (asked 2026-12-15 with context; the user 2026-12-15: "ini masih draft, saya perlu liat dulu how it looks like on front end": the mockup first, the choice open) FUTURE_PLAN EDGE-ALGO-FLOW: what comes first, given that on 20 tickers the follower line tracks the price well but no divergence rule is a proven buy signal (the simple one is bearish). (A, recommended) build the toggle with the follower line (A1, A2, A3 as description, neutral wording, the members popover) and in parallel run the large test (every ticker since 2016, about 47 million rows read as a declared job); the divergence marks (A4-A7) stay lab (admin only) until they pass it; (B) the large test first, nothing built until then; (C) build all, marks visible to users now with neutral wording | 2026-12-15 in the chat with context | the scope of the first build | before EDGE-ALGO-FLOW is planned |
   | UD276 | (answered 2026-12-15: "a1-a3 + a5 / ini akan menambah line flow timeline. ada toggle mau tambah edge algo atau tidak, jika toggle on maka ada opsi ke 4 tersebut. ini masih draft, saya perlu liat dulu how it looks like on front end linenya gimana": a fourth form, a toggle that adds the lines of A1, A2, A3 and A5 to the Flow Timeline, Default kept; an HTML mockup sent 2026-12-15 for the user's look) (asked 2026-12-15 with context) FUTURE_PLAN EDGE-ALGO-FLOW: what the EDGE algo mode draws by default. (A, recommended) the follower members' bars and cumulative line, with a dashed line of the flow the price explains (A1 + A3), the two camps (A2) as a legend switch; (B) the two camps (followers and absorbers) by default; (C) the follower line only | 2026-12-15 in the chat with context | the toggle's look | before the HTML mockup of EDGE-ALGO-FLOW |
+  | UD277 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R1: which layout for the right panel's Institutional vs Retail controls and headline (the blank right of the stacked Rolling days and Display rows at 316 px, and the headline that wraps): one of the ten options sent as HTML (recommended 9, two columns with the labels above; alternative 1, one row with the labels as tooltips) | 2026-12-15 in the chat with context | R1 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -22875,3 +22876,50 @@ life global).
     menolong. Ditanyakan ke user (UD271).
   - Jalur watch screener-worker tidak memuat `apps/edge-bff/shared/broker-entries.ts`: deploy kali ini tetap jalan (calc
     ikut berubah), tetapi perubahan file itu saja nanti tidak men-deploy worker. Ditanyakan ke user (UD272).
+
+## EXEC-TERMINAL-REFINE — perapian Terminal, tahap mengumpulkan item (dibuka user 2026-12-15; belum dijalankan)
+
+**Kata-kata user 2026-12-15:** "terlepas dari exact algo yang mau kita buat sekarang. Kita buat lagi satu namanya
+EXEC-TERMINAL-REFINE / untuk item pertama. Lihat screenshot lampir, ini adalah panel kanan. Institutional versus retail,
+rolling. Kalau kamu lihat yang saya kotakin, hitam, itu ada blank. Coba kirim 10 opsi dalam HTML terpisah." Lalu: "EXEC
+jangan di jalankan dulu ya.. nanti kita akan assign subagents to do it. Sekarang kita gather dulu". Pada pesan yang sama
+user meminta dokumentasi KNOWN SLOP (item R2, kata-katanya di bawah).
+
+**Status:** mengumpulkan item. Tidak ada kode yang dibangun; eksekusinya nanti oleh subagent yang ditugaskan user, sesudah
+item lengkap dan pilihan diambil.
+
+**R1. Panel kanan "Institutional vs Retail": ruang kosong dan kalimat yang terlipat.**
+- Yang dilihat user: di kanan dua baris pilihan (Rolling days 20D/40D/60D, Display Rolling/STD band) ada ruang kosong
+  (kotak hitam); kalimat utama "−5.7% Retail brokers lead · 06 Nov 2026 · −0.3 SD from its mean" terlipat, "its mean"
+  jatuh ke baris kedua (kotak biru).
+- Akar (dibaca dari kode 2026-12-15): `apps/edge-bff/terminal/src/app/instRetail.ts` (`stackCtls`, baris 128-130) menaruh
+  kedua pilihan berdampingan bila muat (keputusan user 2026-12-11, SS1) dan menumpuknya bila tidak; di lebar panel 316 px
+  keduanya tidak muat, jadi ditumpuk dengan label 78 px (`terminal.css` `.ir-ctls.stacked`) dan sisa baris kosong, makin
+  lebar mengikuti lebar panel. Kalimat utama (`.ir-now`, baris 170-172) satu kalimat panjang yang terlipat di mana saja.
+  Kelasnya sama dengan aturan T3 `UI_TABLES_LAYOUT.md` ("No blank space") dan keluhan user sebelumnya ("you always leave a
+  blank space").
+- 10 opsi dikirim 2026-12-15 sebagai satu HTML (stylesheet Terminal asli, FL34 BBRI nyata papan Regular sampai
+  2026-12-11; berkas di scratchpad sesi, tidak masuk Git), tiap opsi di 316 px dan 480 px, diukur tanpa teks terpotong,
+  terlipat atau keluar bagian: 1 satu baris tanpa label, 2 angka utama di kolom kosong, 3 kartu statistik, 4 pilihan di
+  judul bagian, 5 satu tombol pengaturan, 6 posisi hari ini dalam pita, 7 grafik mini 20 sesi, 8 legenda warna, 9 dua
+  kolom label di atas, 10 tombol melebar penuh. Usulan: 9; alternatif 1. Pilihan user: UD277.
+
+**R2. Dokumentasi KNOWN SLOP (dikerjakan nanti).** Kata-kata user 2026-12-15: "Also tadi sempet beberapa akali
+pengecekan oleh sub agents, dan memang ada beberapa temuan yang tidak terbantahkan. Untuk temuan2 tersebut, kita
+dokuemntasikan Nanti di git siapkan 1 folder, ada MD isinya ini dan other documentations terkait ini. Arahnya adalah
+ketika lets say AI done sudah buat sesuatu, (if user requests) main agents can refer to this document first untuk checking
+KNOWN SLOP dan berdawarkan KNOWN SLOP ini maka main agent akan benchmark apakah slop2 ini ada di sesuatu yang baru di build
+tadi. Sebelum masuk ke main checking oleh subagents. Dokumen ini harus selalu di update to avoid that same slop happens.
+Karna biasanya slop terkait UI, jadi berdasarkan slop2 tersebut juga bisa dibuat checklist, what must be checked dll.
+Agents MD harus mention dokumen ini dan MEWAJIBKAN untuk dibaca untuk slop dihindari (if user requests ask for a check) dan
+WAJIBagar dokumen ini diupdate terus ketika ada slop2 baru."
+- Yang akan dibuat: satu folder di Git berisi KNOWN SLOP (temuan checker yang terbukti, dikelompokkan per kelas, dengan
+  contohnya di ERRORS), checklist yang diturunkan darinya, dan dokumen terkait (cara memakai dan memperbaruinya); AGENTS.md
+  menyebutnya, mewajibkan membacanya sebelum pemeriksaan yang diminta user (dipakai agen utama sebelum pemeriksaan
+  subagent), dan mewajibkan memperbaruinya setiap ada slop baru.
+- Sumber yang sudah ada: `verification/records/recheck_ledger.json` (satu baris per temuan, kunci run + id) dan baris
+  "Class" entri ERRORS. Contoh slop yang terulang hari ini: teks yang terlipat atau terpotong di lebar 316 px (ditemukan
+  lagi di opsi R1 sendiri sebelum dikirim), ruang kosong di samping kontrol, keadaan baru di <html> yang tidak didaftarkan
+  di tesnya (ERRORS M769).
+- Detail terbuka (ditanyakan saat rencana eksekusi disiapkan): nama dan letak folder; cakupan (semua temuan checker sejak
+  ledger ada, atau mulai sekarang); apakah sebuah tes menolak entri ERRORS temuan checker yang belum dicatat di KNOWN SLOP.

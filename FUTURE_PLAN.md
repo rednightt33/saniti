@@ -1589,4 +1589,5 @@ batang tetap Default), nilai tiap garis di legenda pada titik kursor, dan jendel
 inventory (tab Followers, Absorbers, Style switch; tabel anggota tanpa tombol x atau +, karena anggota dipilih aturan).
 Yang terlihat di mockup: kecocokan 120 sesi terakhir followers lawan Foreign BUMI 0,50 lawan 0,29, ANTM 0,50 lawan 0,49,
 BBRI 0,52 lawan 0,50; A5 hanya satu episode sejak 2024 (BBRI, Feb 2025, ZP sisi Foreign, 3 sesi). Masih menunggu:
-tanggapan user atas tampilan, UD274 dan UD275.
+tanggapan user atas tampilan, UD274 dan UD275. Arahan tampilan user 2026-12-15: "EDGE algo boxnya taro di sebelah kiri Board All" (mockup kedua: tombol EDGE algo
+tepat di kiri filter Board).
