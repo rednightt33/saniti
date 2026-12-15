@@ -399,7 +399,8 @@
    "support.send": true,
    "terminal.dataset": {
     "ids": [
-     "price"
+     "price",
+     "intraday"
     ]
    },
    "terminal.files_per_hour": 300,

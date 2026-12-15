@@ -179,11 +179,37 @@ def test_after_the_rights_change_the_backtest_is_absent_for_everyone_but_the_adm
     assert db(store, "SELECT count(*) AS n FROM edge_bff.capabilities WHERE capability_key LIKE 'backtest.%%'")[0]['n'] >= 4
 
 
+def test_after_the_rights_change_the_default_plan_reads_intraday_bars_and_the_visitor_does_not(settings, store, backtest_removed):
+    """The user, 2026-12-15 (the access table: Free "boleh pilih timeframe", "INtraday juga."; a visitor one daily
+    chart, "Ok A saja."): 20261215_053. The plans are found by their flags; what terminal-api is sent is what the plan
+    rows say (terminal_access.capabilities), with the plan's own history window kept (terminal-api cuts the bars to it)."""
+    from app import terminal_access
+    rows = db(store, """SELECT p.plan_key, p.is_default, p.for_guests, c.value FROM edge_bff.plans p
+        JOIN edge_bff.plan_capabilities c USING (plan_key) WHERE c.capability_key = 'terminal.dataset'""")
+    default = [r for r in rows if r['is_default']]
+    assert len(default) == 1 and set(default[0]['value']['ids']) == {'price', 'intraday'}
+    assert all('intraday' not in (r['value'].get('ids') or []) for r in rows if r['for_guests'] and not r['is_default'])
+    app = create_app(live(settings), store, FakeOrc())
+    with TestClient(app) as c:
+        for key, (plan, found) in principals(app, store, c).items():
+            if isinstance(found, set):
+                continue                                             # the visitor: read from its plan row above
+            sent = terminal_access.capabilities(found)
+            if plan['is_default']:
+                assert sent['datasets'] == ['price', 'intraday'] and sent['history_days'] == found.limit('terminal.history_days')
+                assert sent['history_days'] is not None                # the window stays: the bars are cut to it
+                # a timeframe is asked through /bundle; edge-bff no longer refuses it first
+                body = terminal_access.check(found, 'POST', 'bundle', {}, b'{"ticker":"%s","datasets":["price"],"timeframe":"5m"}'
+                                             % found.limit('terminal.tickers')[0].encode())
+                assert b'"timeframe":"5m"' in body
+
+
 def test_the_rights_change_refuses_a_second_run(database, backtest_removed):
     with psycopg.connect(database, autocommit=True) as c:
         for name in RIGHTS_CHANGES:
             with pytest.raises(psycopg.errors.RaiseException, match='ran already'):
                 c.execute((MIGRATIONS / name).read_text())
+            c.execute('ROLLBACK')                                    # the file's own BEGIN, left open by the refusal
 
 
 def test_the_teaser_migration_refuses_a_second_run(database):

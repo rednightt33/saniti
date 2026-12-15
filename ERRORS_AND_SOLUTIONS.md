@@ -8980,6 +8980,56 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M771 — A plan with a history limit could never read intraday bars, whatever its data sets (found 2026-12-15 in EXEC-SYNC-15DES step 3; fixed on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user's access table gives a Free account the intraday timeframes of BBCA. Adding `intraday` to the
+  plan's `terminal.dataset` would have changed nothing: `/bundle` answered the timeframe `{locked, capability
+  terminal.history_days}` for every plan with a history limit (Free and the visitor: 730 days).
+- **Root cause (VERIFIED):** `apps/terminal-api/app/main.py` (before: lines 1095-1097) locked the asked timeframe whenever
+  `history_days` was set, with the reason "intraday bars are not cut to a window of days"; `cut.py` knew only the date
+  column `d` (an ISO date), and an intraday file is dated by `t` (seconds since 1970 UTC). `tests/test_phase3c.py` held
+  the lock as the expected behaviour.
+- **Class:** the history window was a rule of the dated per-ticker files, not of every series a capped plan reads; any
+  series dated another way (intraday now; a cross-asset or macro series with timestamps later) falls outside it and
+  can only be locked or served whole.
+- **Solution (terminal-api, the layer that owns the window):** one cut for every series (`cut.py` `_cut`, `build` with
+  the series' date column and day rule). An intraday series derives its rule from its own manifest entry: the column
+  `t`, the bar's day on the exchange's clock (`utc_offset_seconds`), its files (archive, current) and its last bar
+  (`make_intraday_cut`, `intraday_window`). `/bundle` answers the timeframe as one cut, `GET /cut/<TICKER>/intraday`
+  takes `timeframe`, `/manifest` lists each timeframe with its window. A series that cannot give a window is locked,
+  never served whole. edge-bff relays it (`terminal_access.CUT_DATASETS`). The right itself is plan data: migration
+  `20261215_053` (the default plan gains `intraday`). The page needed no change: it reads the files and the locks the
+  server answers (`terminal/src/data/live.ts`).
+- **Covers / does not cover:** every ticker and timeframe the manifest lists, any plan and any window; a visitor's plan
+  if it is given the data set later. Not the cross-sectional intraday files of `/state` (the Screener's and the
+  Backtest's; still null for a capped owner), and not a live bar (EXEC-IDX-REDIS-PILOT).
+- **Checks:** `apps/terminal-api/tests/test_phase3c.py` (the bar either side of the window's start on the exchange's
+  clock, the same bytes twice, a 7-day window, a series without a clock, a file unlike its manifest, a plan without a
+  cap still gets the published files; 46 pass, the suite 214); `apps/edge-bff/tests/test_terminal_access.py` (the relay
+  with `timeframe`, refused before terminal-api without the data set); `tests/test_tab_states.py` (the plan rows after
+  053). Not tested: a real intraday file of the bucket (its size and build time for 730 days of 5-minute bars), the
+  Terminal page in a browser on an intraday timeframe as a Free account.
+- **Status:** on the session branch `claude/blissful-noether-8k4zho`, not deployed; migration 053 written, not applied;
+  tested by its author only; RECHECK row `feature/exec-sync-15des-intraday-cut`.
+- **Lesson for new data (Part D):** a series a capped plan may read needs a date rule the cut can derive from its
+  manifest entry (its date column, how a value gives the day, its last day). A new kind of series (cross-asset, macro)
+  states these in its manifest, or it stays locked under a history limit.
+
+### M770 — CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two `main.py` files (found 2026-12-15 in EXEC-SYNC-15DES; fixed on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the job screener-worker failed on `a1089698` and `8dcdb974` (check runs 152751151992, 152782755823):
+  `tests/onboarding_pointers.test.ts`, 5 pointers into `apps/edge-bff/app/main.py` one or eleven lines off (and 2 into
+  `apps/terminal-api/app/main.py` once the intraday cut was written).
+- **Root cause (VERIFIED):** `18b4560f` (the registration notice) added lines to `apps/edge-bff/app/main.py`; the
+  document cites that file by line number and the guard compares them. The guard was not among the tests run before the
+  push: the same class as M769 and M467 (a repository-wide guard a targeted run does not reach; register UD227, not
+  answered).
+- **Solution:** the seven pointers updated to the lines the symbols are on now; the guard run before this commit. The
+  general fix stays UD227.
+- **Status:** fixed on the session branch, not deployed; `onboarding_pointers.test.ts` 2 of 2 pass; tested by its author
+  only.
+- **Lesson for new data:** none.
+
 ### M769 — CI red on `main` `3fae4d05`: the Terminal's page-state guard did not know `--mc-w` (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `24080380`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the job edge-bff-pages failed on `3fae4d05` and on `9938ff02` (runs 49535012198 and 49535006365): 1 of

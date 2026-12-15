@@ -273,7 +273,7 @@ def built_pages(request, monkeypatch):
 # runs a backtest, a plan change reaches a queued job) keep the seed plans, so these are not applied to the shared test
 # database; a test of such a migration, and the plan snapshot of ACCESS_MATRIX.md, apply them with `rights_changed` in a
 # transaction that is rolled back.
-RIGHTS_CHANGES = ('20261215_052_edge_bff_backtest_admin_only.sql',)
+RIGHTS_CHANGES = ('20261215_052_edge_bff_backtest_admin_only.sql', '20261215_053_edge_bff_default_plan_intraday.sql')
 
 
 class rights_changed:

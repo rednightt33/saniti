@@ -50,7 +50,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 
 | Modul (tab) | Tidak login (paket `guest`) | Login tanpa langganan (paket `free`) | Paid (paket `paid`) | Admin (paket `admin`) |
 |---|---|---|---|---|
-| Terminal (`terminal`) | terbatas (Terminal data sets: price; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
+| Terminal (`terminal`) | terbatas (Terminal data sets: price; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price, intraday; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
 | Backtest (`backtest`) | tidak ada | tidak ada | tidak ada | penuh |
 | Screener (`screener`) | contoh | contoh | penuh | penuh |
 | Watchlist (`watchlist`) | contoh | contoh | penuh | penuh |
@@ -92,7 +92,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `support.send` | Contact support | - | ya | ya | - |
 | `terminal.assets` | Other assets | - | - | ya | - |
 | `terminal.compare` | Compare tickers | - | - | ya | - |
-| `terminal.dataset` | Terminal data sets | price | price | semua | - |
+| `terminal.dataset` | Terminal data sets | price | price, intraday | semua | - |
 | `terminal.drawings` | Chart drawings | - | - | ya | - |
 | `terminal.drawings_max` | Places with drawings (places) | - | - | 5000 | - |
 | `terminal.files_per_hour` | Data files per hour (files) | - | 300 | 300 | - |
@@ -122,7 +122,7 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 
 | Modul | Sekarang | Dituju | Ditutup oleh |
 |---|---|---|---|
-| Terminal, Free | harga penutupan BBCA, satu chart, D/W/M | ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | EXEC-SYNC-15DES langkah 3 dan 4 (harga live tahap 2, multi-chart langkah 1.6) |
+| Terminal, Free | harga penutupan BBCA, satu chart, D/W/M dan intraday (dalam 730 hari) | ditambah harga live BBCA di jam bursa dan multi-chart | EXEC-SYNC-15DES langkah 4 (harga live tahap 2, multi-chart langkah 1.6) |
 | Terminal, tidak login | harga penutupan BBCA, diperbarui sesudah penutupan | candle hari ini diperbarui per jam, berjeda di atas 10 menit (user: "Ok A saja.") | langkah 4 (mekanisme per jam, baru) |
 | Terminal, Paid | tanpa harga live dan multi-chart (keduanya tahap lab) | harga live dan multi-chart di semua ticker (user: "Y") | langkah 3 dan 4, SY2b |
 | Terminal, klik di luar hak | tidak ada satu aturan bersama; perilaku per kontrol belum diukur di browser | setiap klik di luar hak membuka halaman login atau paywall | langkah 3 (diukur dulu, lalu satu penjaga klik bersama) |
@@ -142,6 +142,7 @@ seperti kolom "Sebelumnya".
 | Overview, Sector Analysis | contoh: filter dan tab berjalan | hanya tampilan depan; hover tetap, setiap klik membuka kotak Sign in (tidak login) atau kotak upgrade (Free) | promosi `live` |
 | Backtest | contoh untuk tidak login dan Free, penuh untuk Paid | hanya admin; tidak ada di menu dan alamatnya dialihkan untuk yang lain | migrasi `20261215_052`, diterapkan bersama promosi `live` |
 | Leaderboard | tersembunyi untuk semua (hanya beta) | kartu Sign in (tidak login) dan kotak upgrade (Free); tidak ada untuk Paid dan admin | migrasi `20261215_051` lalu promosi `live` |
+| Terminal, Free: intraday | timeframe intraday terkunci | timeframe intraday BBCA terbuka, dipotong ke 730 hari terakhir | deploy terminal-api commit ini, lalu migrasi `20261215_053` bersama promosi `live` |
 
 "Halaman login atau paywall" di tabel user dibangun sebagai kotak Sign in dan kotak upgrade yang sudah ada (belum ada
 halaman paywall tersendiri); ini asumsi yang disampaikan ke user.

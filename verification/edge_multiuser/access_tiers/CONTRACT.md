@@ -1101,7 +1101,9 @@ today.
     the ticker quotas before it builds cuts, but logs no row for them.
   - "Beyond the window": `/files` still grants a yearly file that lies entirely inside the window (its `first` after
     the window start); packs, older yearly files and the events `all` file are refused.
-  - Intraday bars are not cut: under a history cap `/bundle` answers them locked with `terminal.history_days`.
+  - Intraday bars are cut by the same window (EXEC-SYNC-15DES, 2026-12-15; before, they were locked under a history
+    cap): `/bundle` answers the asked timeframe as one cut, read from `GET /cut/<TICKER>/intraday?sha256=&timeframe=`;
+    a bar's day is read on the exchange's clock. A series that cannot be cut is locked with `terminal.history_days`.
   - A lone owner header, a header that breaks a rule, or `admin: true` with any limit is 400 with the field named.
   - Admin owner: the gateway's limits, counted on the owner's own row.
   - The page's downloads: `rack.ts` `credentialsFor(url)` sends the session cookie to a same-origin URL (the cut and

@@ -19,6 +19,11 @@ the admin); "Mulai bangun."
     backtest stay. It takes effect on the next request of whichever edge-bff reads the database (the older live code
     would show the Backtest's lock page to everyone but the admin), so it is applied **with the live promotion**
     (EXEC-SYNC-15DES step 7), on the user's go.
+  - `20261215_053_edge_bff_default_plan_intraday.sql`, **a rights change**: the default plan's (`is_default`, today
+    `free`) `terminal.dataset` list gains `intraday` (`{"ids": ["price", "intraday"]}`); the visitor's plan is not
+    changed. With the older terminal-api the bars stay locked for a plan with a history limit, so nothing breaks;
+    with the terminal-api of this commit they open, cut to the plan's window. Applied **with the live promotion**, after
+    terminal-api runs this commit. Written, not applied.
 - **What reads them:** `apps/edge-bff/app/principal.py` (`tab_state`, `beta_only`, `live_view`) and the shell
   (`static/edge-client.js` `Edge.tabState`): view opens, example shows the example, teaser keeps the rail entry and the
   lock page, none: the tab is absent. Not public data tables: no `Table_Catalog` row (schema `edge_bff`).

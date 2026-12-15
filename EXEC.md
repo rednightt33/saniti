@@ -22951,8 +22951,11 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    (c) Leaderboard: `leaderboard.teaser` untuk pengunjung dan paket default, tidak ada untuk Paid dan admin di live;
    (d) Overview dan Sector: tampilan depan lewat `coverOnly` (`shared/example-view.ts`), hover tetap, setiap klik
    membuka kotak Sign in atau kotak upgrade.
-   Sisa langkah 3, belum dibangun: hak Free di Terminal (intraday BBCA, multi-chart, harga live BBCA), pengukuran klik
-   Terminal di luar hak di browser, tahap berikutnya Terminal di balik sakelar mati.
+   (e) intraday untuk Free: terminal-api memotong bar intraday ke jendela riwayat paket (ERRORS M771; sebelumnya paket
+   berbatas riwayat selalu terkunci dari intraday) dan migrasi `20261215_053` menambah `intraday` ke paket default;
+   diterapkan bersama promosi `live`, sesudah terminal-api menjalankan commit ini.
+   Sisa langkah 3, belum dibangun: multi-chart dan harga live BBCA untuk Free (langkah 4), pengukuran klik Terminal di
+   luar hak di browser, tahap berikutnya Terminal di balik sakelar mati.
    Nilai rancangan yang dipakai, boleh diubah user: "halaman login atau paywall" = kotak Sign in dan kotak upgrade yang
    sudah ada; Corporate Actions dan Broker P&L tetap tampil terkunci di menu seperti sekarang.)
 4. Harga live ke live: tahap 2 EXEC-IDX-REDIS-PILOT. Multi-chart ke live: langkah 1.6 EXEC-TERMINAL-MULTICHART.
