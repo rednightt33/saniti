@@ -17245,6 +17245,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD280 | (answered 2026-12-15: "Ok" to A: the short form Rp 200M, Rp 13.3B, Rp 8T everywhere; spec v1.2's "never M" rule and `tests/data/spec_format.test.ts` change with it) (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R10: how a rupiah value below Rp 1 billion is written in the Flow indicators' legend and axis (today "Rp 200,000,000" by spec v1.2's "never M", while the Flow Timeline and the Institutional vs Retail window write "Rp 774.3M"): (A, recommended) the Terminal's short form everywhere, Rp 200M, Rp 13.3B, Rp 8T (a change of spec v1.2's rule); (B) keep "never M" and write Rp 200jt (and the same in the Flow Timeline); (C) keep the spec, the axis in B with decimals (Rp 0.2B; FL02's Rp 5,400,000 per transaction would read Rp 0.0054B) | 2026-12-15 in the chat with context, measured axis widths | R10 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | UD281 | (answered 2026-12-15: "Setuju A hapus": the appended sentence is removed, the frequency and IHSG notes become a small separate note) (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: the sentence the settings dialog appends to 19 Flow indicators ("Kelompok bawaan: N pembeli bersih terbesar setiap hari; ...", `app/flowIndicators.ts` 510-511): (A, recommended) removed, its content is in the new definitions (and it is wrong for FL20 and FL45, whose brokers are fixed from the start date); the frequency and IHSG notes become a small separate note; (B) kept, reworded with the new terms | 2026-12-15 in the chat with context | R7's texts | before EXEC-TERMINAL-REFINE is executed |
   | UD282 | (answered 2026-12-15: "Pakai 1 SD 120 sesi" and, for FL34, "Pertahankan pita FL34": FL34 keeps its own STD band (Display) as it is) (asked 2026-12-15 with context) EXEC-FL-SD-REF: the Standard deviation reference line's defaults (how many SD, the look-back; FL34's own band uses 1 SD over 120 sessions) and what FL34 keeps (its own STD band beside the new choice, or the new choice only) | 2026-12-15 in the chat with context | EXEC-FL-SD-REF's plan | before EXEC-FL-SD-REF is planned |
+  | UD283 | (asked 2026-12-15 with context) Rekap eksekusi 2026-12-15: go for wave 1, five sub-agents Opus 5.5 xhigh (S1 Terminal panels and windows, S2 texts and formats, S3 other pages, S4 shared pieces, S5 KNOWN SLOP docs), each in its own worktree, merged and tested here, no deploy | 2026-12-15 in the chat with context | wave 1 | before any execution |
+  | UD284 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R2: KNOWN SLOP defaults: folder `docs/known-slop/` (KNOWN_SLOP.md by class, CHECKLIST.md, screenshots and code references), content every checker-confirmed finding recorded so far, and a test that fails when a new ERRORS entry found by a checker is not cited | 2026-12-15 in the chat with context | S5 | before S5 starts |
+  | UD285 | (asked 2026-12-15 with context) EDGE-ALGO-FLOW: writes on the dev database (a members table and its SQL function, a forward migration), a publisher step, the large test as a declared job reading about 47 million rows, and the gates (at least 120 sessions of broker history and 3 qualifying members, else "not available") | 2026-12-15 in the chat with context | S7 | before wave 2 |
+  | UD286 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: S2 uses the sub-agent's text draft as it stands (the user reviews it on the beta) or waits for the user's review first | 2026-12-15 in the chat with context | S2 | before S2 starts |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -23162,3 +23166,35 @@ luar pita SD" (sekarang Reference line hanya di Terminal).
   "Pertahankan pita FL34"): pita STD band miliknya sendiri (pilihan Display, `calc/flow.ts` `pastBand`) tetap seperti
   sekarang. Untuk eksekusi: apakah FL34 juga mendapat pilihan Reference line "Standard deviation" atau dikecualikan
   ditanyakan saat rencana eksekusi.
+
+## Rekap dan rencana eksekusi oleh subagent (diminta user 2026-12-15; menunggu go)
+
+**Kata-kata user 2026-12-15:** "Jika sudah, rekap exec dan siapkan sub-agents Opus 5,5 extra to carry approved EXECS".
+Dibaca sebagai: subagent Opus 5.5 dengan tingkat berpikir xhigh ("extra"); eksekusi mulai sesudah go user untuk rencana
+di bawah (AGENTS.md "Plans": persetujuan rencana bukan perintah eksekusi).
+
+**Yang siap dieksekusi (keputusannya sudah ada):**
+- EXEC-TERMINAL-REFINE R1 (Opsi 3b, UD277), R3, R4, R5, R6 (B, UD278), R7 (A, UD279; UD281 A; draf kalimat 57
+  indikator), R8, R9 (gaya opsi 1), R10 (A, UD280), R11-R18.
+- EXEC-FL-SD-REF: pilihan Reference line "Standard deviation" (1 SD, 120 sesi, candle tidak ikut, kontras atas dan bawah,
+  UD282) dan syarat Screener/Backtest untuk pita SD, garis Average dan garis Percentile; FL34 tetap dengan pitanya.
+- FUTURE_PLAN EDGE-ALGO-FLOW: arah disetujui (UD274 A SQL di putaran publisher, UD275 A, UD276 tombol yang menambah garis
+  A1, A2, A3, A5), tetapi butuh tulisan ke database dev (migrasi tabel anggota dan fungsi SQL), satu langkah publisher, uji
+  besar yang membaca sekitar 47 juta baris, dan nilai gerbang (minimal sesi dan anggota).
+
+**Rencana (usulan): setiap subagent bekerja di worktree Git sendiri; hasilnya digabung satu per satu ke branch sesi, diuji
+(tes terkait, look check Terminal, `PAGE_PERFORMANCE.md`, `CHART_INTERACTIONS.md`, `UI_TABLES_LAYOUT.md`, design system),
+dicatat (ERRORS, ledger `to_check` per fitur, changelog); tidak ada deploy dan tidak ada push ke `main` tanpa go user.**
+- Gelombang 1, paralel:
+  - S1 Terminal, panel dan jendela: R1, R3, R4, R5, R6.
+  - S2 Teks dan format: R7 (generator teks, registry Terminal dan Screener, kotak "Arti angka ini"), R10 (rupiah pendek,
+    tes spec, dokumen design system).
+  - S3 Halaman lain: R11, R12 (Radar), R13, R17 (Leaderboard), R14 (Sector), R15, R16 (Broker P&L).
+  - S4 Bagian bersama: R8 (logo Recently opened), R9 (baris broker), R18 (pencocok pencarian bersama).
+  - S5 Dokumen KNOWN SLOP (R2) dan kewajibannya di AGENTS.md.
+- Gelombang 2, sesudah gelombang 1 digabung: S6 EXEC-FL-SD-REF (memakai generator registry yang sama dengan S2); S7
+  EDGE-ALGO-FLOW (sesudah tulisan database dan nilai gerbang disetujui).
+- Sesudahnya: deploy ke beta (dengan perbaikan M769) atas go user; pengecekan ulang oleh subagent hanya atas persetujuan
+  user (aturan 8).
+
+**Pertanyaan yang dibawa ke user bersama go (register UD283-UD286).**
