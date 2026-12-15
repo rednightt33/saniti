@@ -25550,6 +25550,31 @@
    "author_test": "apps/screener-worker/tests/onboarding_pointers.test.ts 2/2; scripts/tests/test_leaderboard_formulas_doc.py 6/6",
    "recheck_action": "CI of the next main push: 'Backtest look-ahead gate' and 'Generated files are current' green; LEADERBOARD_FORMULAS.md section 5 explains the table order as the page sorts it.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M715"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MCAP",
+   "runs_on": "branch",
+   "key": "errors/M716",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Backtest tripwire: persetujuan perubahan core Screener (ERRORS M716, MC17)",
+   "finding_id": "M716",
+   "title": "The Backtest tripwire has no approval path for a Screener core change",
+   "finding": "ERRORS M716 symptom: `npm run tripwire` failed after EXEC-MCAP M5-4 on the merged tree (\"engine_version fbc5c4564a3b5393 differs from origin/main's dd73122655a9c69e ... record the release again with --record-release\") although no Backtest formula, core or worker file differed from main: version.ts SOURCES hashes the Screener core and no record kind approves it; two merges re-recorded the indicator release record instead.",
+   "errors": [
+    "M716"
+   ],
+   "fix_commits": [
+    "fd9e8f05"
+   ],
+   "fix_note": "scripts/screener/check_backtest_untouched.mjs (SCREENER, SCREENER_BASELINE, APPROVED_BY, --record-screener, the version rule, BASE_DIRS); check_backtest_untouched.test.mjs (two tests, the next free registry id); INDICATOR_BETA_TO_LIVE.md Part A; SCREENER_ONBOARDING.md L5",
+   "author_test": "node --test scripts/screener/check_backtest_untouched.test.mjs: 11 pass (2 failed before on main: the fixed I61); npm run tripwire OK against origin/main 24198b88",
+   "recheck_action": "In a scratch copy change a Screener core file: the tripwire fails naming --record-screener; record it; it passes; change it again: it fails; add an entry to version.ts SOURCES: the tripwire names it; run the indicator release steps of INDICATOR_BETA_TO_LIVE.md Part A in order.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M716"
   }
  ]
 }

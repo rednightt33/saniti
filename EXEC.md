@@ -8366,6 +8366,8 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
 - **Beta di `24198b88` (2026-12-15, user: "MC15 A / MC16 push to main"):** edge-bff `b32ea9d5` dan screener-worker
   `27ae037b` SUCCESS; worker membaca file `mcap` (3 file, 862 saham). Screener beta: filter Market Cap, kelompok, kolom,
   urutan, CSV; Sector beta: Value traded. Live (`37ef9a05`): Metric filters menawarkan Market cap lewat worker bersama.
+  MC17 dibangun 2026-12-15 (`fd9e8f05`, ERRORS M716): catatan Screener tripwire (`--record-screener`), `APPROVED_BY`
+  untuk setiap sumber `engine_version`; teruji oleh penulisnya saja.
   Sisa: (a) baris log `refresh` worker belum mencatat jumlah saham bermarket cap (diperbaiki di branch, satu baris
   `server.ts`; pemicu: push `main` berikutnya; pemilik: agen EXEC-MCAP); (b) M5-5 (onboarding AI market cap/free float)
   menunggu permintaan user; (c) MC17 (tripwire, ERRORS M716).
