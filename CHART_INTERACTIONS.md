@@ -86,7 +86,11 @@ leave as is"). A selected scatter dot (the user 2026-12-12, UI-ENHANCE-BATCH: "o
 "Option A — Garis berhenti di titik"; the standard for every scatter since the user 2026-12-13: "juga untuk selected state
 opsi 2 untuk scatterplot tadi juga masukan", "1A"): filled in ink (`--text`, a 1.5 px `--surface` ring), a dashed line
 from each axis to the dot and none past it, its values held as chips on both axes while the pointer is away (`axHover`); a
-new scatter with a selection draws it so. On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
+new scatter with a selection draws it so: the ink dot at the point's own size, drawn once, with no larger dot, halo or ring
+under or around it and the point's name no bolder than the other names (EXEC-TERMINAL-REFINE R14, the user 2026-12-15: "sector
+analysis tidak boleh ada kotak merahnya Ketika selected state - harus sama seperti modul broker PNL Net foreign vs price", the
+Leaderboard's chart of that name; the Sector cards' Momentum and stock momentum quadrant drew a larger coloured dot, and a halo,
+round the ink one; `sector/tests/look/zoom_hover.mjs` R14). On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
 strength and Non-regular value windows, and Broker P&L's Depth vs size; the scatters that keep another mark until they are
 next changed are listed in section 5. A zoomed scatter of a window with a table lists only its stocks in view ("N of M stocks in
 the chart's view"), as Depth vs size. The Leaderboard's rank chart ("Whole universe in rank order"): the wheel zooms its
