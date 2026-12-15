@@ -8391,6 +8391,15 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
   A-01 A-02 A-04 M716), item asli di `verification/mcap/recheck_20261215/items_R*.json`. Sesudah validasi dan
   perbaikan, push `main` hanya bila tidak ada yang perlu dikonfirmasi (konfirmasi deploy bersyarat untuk push `main`
   saja; upload publisher dan pindah `live` tetap ditanya sendiri). MC18 dijalankan sesudah aturan A-01 lolos uji ulang.
+- **Hasil uji ulang `agents_20261215-mcap-r1` (2026-12-15):** beres 13 item (D-01, D-03, E-01, D-06, E-04, C-01, C-02,
+  C-03, B-01, B-03, A-03, A-02, M716); sebagian 3 item, sisanya diperbaiki penulisnya (D-02 bagian file yang gagal dibaca
+  `2edc3278`; A-01 aturan dicek mundur dari jumlah saham hari ini `1681dc33`, `e0ef1023`; A-04 job CI sandbox merah di
+  runner non-root `1681dc33`, hijau di CI `1681dc33`); 10 temuan baru dari uji ulang diperbaiki (R1-N1, R2-N1, R2-N2,
+  R3-N1, R3-N2, R5-N1 sampai R5-N5) kecuali R3-N3 (batas M442 yang terdokumentasi) dan R4-N1 (baris register diberi
+  catatan). MC18 dijalankan dengan aturan final (51 saham, 4.533 nilai dikosongkan, Feature 08 dihitung ulang, validator
+  0 beda). MC22 dibangun: Sector (alasan pilihan nonaktif sebagai teks, "weight (market cap)", label publisher
+  "market cap"), Screener (alasan menu dan tombol bulk sebagai teks, "Market cap", market cap "Rp 715.00T"). Perbaikan
+  sisa dan temuan baru diuji oleh penulisnya saja (RECHECK.md).
 - **Push `main` (MC14 bagian 2) ditahan untuk koreksi:** jawaban MC14 ditulis dengan "market cap di Screener live baru
   terlihat saat `live` dipindahkan". Itu tidak tepat: halaman Screener live (`37ef9a05`) mengambil ketersediaan metrik
   dari screener-worker bersama, jadi sesudah worker baru dan file `mcap`, "Market cap" menjadi pilihan aktif di Metric
