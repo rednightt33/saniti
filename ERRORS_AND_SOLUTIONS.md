@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M715 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; OPEN, a process gap; asked, EXEC.md register MC17)
+### M716 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; OPEN, a process gap; asked, EXEC.md register MC17; numbered M715 until the merge of `main` `973d7efd` on 2026-12-15)
 
 - **Symptom:** `npm run tripwire` (apps/edge-bff/screener) failed after EXEC-MCAP M5-4 on the merged tree: "engine_version
   fbc5c4564a3b5393 differs from origin/main's dd73122655a9c69e ... record the release again with --record-release",
@@ -9005,6 +9005,24 @@ in its staleness check.
 - **Lesson:** a check derived from a list (here the tripwire's recordable trees) is derived from the same list as what it
   guards (`SOURCES`), never kept apart.
 
+### M715 — CI red on main 42c6034c: a document pointer and the Leaderboard formulas document did not follow the sort change (found 2026-12-14; fixed in `f0b3eb0a` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** the run of `42c6034c` (the beta since 2026-12-14): "Backtest look-ahead gate" red on
+  `apps/screener-worker/tests/onboarding_pointers.test.ts` ("`resNote` is not on the first cited line of
+  apps/edge-bff/screener/src/results.ts:192 (it is on line 188)"); "Generated files are current" red on
+  `scripts/tests/test_leaderboard_formulas_doc.py` (LEADERBOARD_FORMULAS_DRIFT).
+- **Root cause (VERIFIED):** `f042f750` (M707) made `screener/src/results.ts` four lines shorter above the pointer of
+  SCREENER_ONBOARDING.md:675, and changed `leaderboard/src/model.ts`, whose fingerprint LEADERBOARD_FORMULAS.md records
+  (AGENTS.md "Leaderboard formulas": the document is rewritten in the same commit). The author ran each page's tests,
+  not these two repository-wide checks.
+- **Class:** a code change that moves a line a document points to, or changes a file a formulas document fingerprints,
+  without its document.
+- **Solution:** the pointer reads `results.ts:188`; `scripts/leaderboard_formulas_doc.py --write`, the explained-for line
+  set, and a paragraph on the table order (rank sum) in LEADERBOARD_FORMULAS.md section 5.
+- **Checks:** `onboarding_pointers.test.ts` 2/2 and `test_leaderboard_formulas_doc.py` 6/6 locally.
+- **Status:** fixed in `f0b3eb0a` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M715`.
+- **Lesson for new data:** none. For the agent: after a change to a page's source, run
+  `scripts/tests/test_*_formulas_doc.py` and `apps/screener-worker/tests/onboarding_pointers.test.ts` before the push.
 ### M714 — CI red on the session branch `dfb0d589` (Backtest look-ahead gate, job screener-and-backtest-page): the Screener registry check ran over its 25 minutes after I67 joined the registry (found 2026-12-14; fixed in `6a32f17b`, on the branch, not deployed, tested by its author only; numbered M713 until the merge of `main` `6dad060f` on 2026-12-14; numbered M710 until the merge of `main` `42c6034c` on 2026-12-14)
 
 - **Symptom:** run 49346516253, job 151855752088: `tests/core/registry-check.test.mjs` "is current: build-screener-registry.mjs
@@ -9164,7 +9182,7 @@ in its staleness check.
 - **Status:** open; the next change of the Terminal's look on the lab reads it (EXEC-TERMINAL-MULTICHART, register).
 - **Lesson for new data:** none.
 
-### M707 — Tables: a second sort column did not move the table (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+### M707 — Tables: a second sort column did not move the table (found 2026-12-14 by the user; fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`); tested by its author only)
 
 - **Symptom:** the user: "Misalkan saya ada sort satu kolom. Kemudian saya sort lagi another kolom. Tidak bergerak
   tabelnya", on every page with sortable headers.
@@ -9182,10 +9200,10 @@ in its staleness check.
   window (`look_check11.mjs`: the rows move when Broker is added), Corporate Actions C1-C4 (the rows move), Leaderboard
   S1/U4/W3, Broker P&L T1/U2/LU4/IV2/UC1, Sector RB-2. The Radar's browser steps could not run here (their saved data is
   outside Git); Screener, Watchlist and Backtest have no browser sort step.
-- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M707`.
+- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`, edge-bff `ed16da7e`); tested by its author only; RECHECK row `errors/M707`.
 - **Lesson for new data:** none.
 
-### M706 — Multi-chart Terminal: the "Main" badge's white letters glowed (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+### M706 — Multi-chart Terminal: the "Main" badge's white letters glowed (found 2026-12-14 by the user; fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`); tested by its author only)
 
 - **Symptom:** the user, with a screenshot: "warna teks putihnya terang malah aneh. Harusnya just white right?"
 - **Root cause (VERIFIED in the code):** the legend line has a white halo so its words read over the candles
@@ -9194,10 +9212,10 @@ in its staleness check.
 - **Class:** an inverted mark (light text on a dark box) inside text that carries a halo for the light background.
 - **Solution:** the badge sets `text-shadow:none` (the legend's switch already did).
 - **Checks:** `multichart_check.mjs` (the badge's text shadow is none).
-- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M706`.
+- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`, edge-bff `ed16da7e`); tested by its author only; RECHECK row `errors/M706`.
 - **Lesson for new data:** none.
 
-### M705 — Multi-chart Terminal: four Session lines switches, two of them on the toolbar (found 2026-12-14 by the user; fixed in `f042f750` on the session branch, not deployed; tested by its author only)
+### M705 — Multi-chart Terminal: four Session lines switches, two of them on the toolbar (found 2026-12-14 by the user; fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`); tested by its author only)
 
 - **Symptom:** the user, with chart 1 on 4H and chart 2 on 15M: "Session line toggle bar ada 4 sekarang", two on the
   toolbar (one off, one on) and one in each legend line; and the switch of the 4H chart "doesn't seem to work".
@@ -9212,10 +9230,10 @@ in its staleness check.
 - **Checks:** `multichart_check.mjs` (none on the toolbar; chart 1 and 2 after the date; chart 2's switches chart 2 only;
   it stays within 0.5 px while the figures change; none on 4H; one chart: in its legend), `look_check11.mjs` (15M: after
   the date, knob centred, none on D, none on the toolbar), `tests/data/legend_session_switch.test.ts`.
-- **Status:** fixed in `f042f750` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M705`.
+- **Status:** fixed in `f042f750`, on the beta since 2026-12-14 (`42c6034c`, edge-bff `ed16da7e`); tested by its author only; RECHECK row `errors/M705`.
 - **Lesson for new data:** none.
 
-### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, not deployed, tested by its author only)
+### M704 — Smooth scatters: every frame of a zoom or a drag rebuilt parts that had not changed, so the motion stuttered on a slower machine (the user 2026-12-14: "Saya cek kayaknya belum works deh. Kamu yakin ini sudah works? Smoothness-nya. Coba lakukan pengecekan secara mandiri"; fixed in `6d084d4f` and `42363508`, on the beta since 2026-12-14 (`6dad060f`, edge-bff `a1f45c61`; also in `42c6034c`), tested by its author only)
 
 - **Symptom:** the scatters of EXEC-SMOOTH-SCATTER (Sector Analysis cards and windows, Leaderboard f4/p5/b3, Broker P&L
   Depth vs size) glided smoothly on a fast machine but dropped frames on a slower one. Measured with the browser's CPU
@@ -9258,7 +9276,7 @@ in its staleness check.
   `42363508`: the svg is kept only where the picture is a canvas (`onCanvas`, `shared/smooth-scatter.ts`).
 - **Not changed:** the Terminal's Foreign × Domestic map still draws its small svg each frame (3-4 points; its cost is
   negligible).
-- **Status:** fixed on the session branch (`6d084d4f`, `42363508`), not deployed; tested by its author only; RECHECK row `M704`.
+- **Status:** fixed in `6d084d4f` and `42363508`, on the beta since 2026-12-14 (`6dad060f`, edge-bff `a1f45c61`, read from Railway on 2026-12-14; the beta's `42c6034c` holds them too); tested by its author only; RECHECK row `M704`.
 - **Lesson for new data:** none (a rule of the pages: PAGE_PERFORMANCE.md rule 3 covers a glide or a drag as a view change).
 
 ### M703 — Multi-chart Terminal: charts 2-4 drawn well after chart 1 (found 2026-12-14 by the user; fixed in `7f41db98`, on the beta since 2026-12-14 (`80f1289a`); tested by its author only)

@@ -95,7 +95,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | `feature/alpha-atr-score-I66` | Lab technical indicator I66 Alpha ATR Score | `79210947` | branch |
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | `feature/alpha-smi-mtf-I67` | Lab technical indicator I67 Alpha SMI Multitimeframe (one indicator reading three timeframes) | `810eb22e`, `0d5b8578`, `4e810c0c`, `0e58f727` | branch |
 
-## Menunggu uji ulang: 586 item
+## Menunggu uji ulang: 587 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -220,11 +220,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI dan kerangka EDGE (dialog dan menu) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 2 | 2 | 0 | 0 |
-| Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | EXEC-TERMINAL-MULTICHART | 4 | 0 | 4 | 0 | 0 | 0 |
+| Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) | EXEC-SMOOTH-SCATTER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 1 | 0 | 0 | 1 | 0 | 0 |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 0 | 2 | 0 | 0 |
-| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 1 | 0 | 0 | 1 | 0 | 0 |
+| Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 2 | 0 | 1 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1404,14 +1404,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M702` | Multi-chart Terminal: no Session lines switch for chart 2-4 | `7f41db98` | beta | M702 | 0 |
 | `errors/M703` | Multi-chart Terminal: charts 2-4 drawn well after chart 1 | `7f41db98` | beta | M703 | 0 |
-| `errors/M705` | Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken | `f042f750` | branch | M705 | 0 |
-| `errors/M706` | Multi-chart Terminal: the Main badge's white letters glowed | `f042f750` | branch | M706 | 0 |
+| `errors/M705` | Multi-chart Terminal: four Session lines switches, two on the toolbar; the 4H switch seemed broken | `f042f750` | beta | M705 | 0 |
+| `errors/M706` | Multi-chart Terminal: the Main badge's white letters glowed | `f042f750` | beta | M706 | 0 |
 
 ### Scatter halus: zoom dan drag tidak lagi membangun ulang bagian yang tidak berubah (Sector Analysis, Leaderboard, Broker P&L) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | branch | M704 | 0 |
+| `M704` | Scatter glides rebuilt unchanged parts every frame (stutter on a slower machine) | `6d084d4f`, `42363508` | beta | M704 | 0 |
 
 ### Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) (1)
 
@@ -1426,17 +1426,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M709` | Screener unit probe: a price level times a constant (percent band) is a price level (UD254 A) | `22d6290e` | branch | M709 | 0 |
 | `errors/M711` | SCREENER_ONBOARDING.md line pointer to basisReads after UD254 A | `810eb22e`, `77301e41` | branch | M711 | 0 |
 
-### Tabel dengan sort (T9, sembilan halaman) (1)
+### Tabel dengan sort (T9, sembilan halaman) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | branch | M707 | 0 |
+| `errors/M707` | Tables: a second sort column did not move the table | `f042f750` | beta | M707 | 0 |
+| `errors/M715` | CI red on main 42c6034c: a Screener document pointer and the Leaderboard formulas document did not follow the sort change | `f0b3eb0a` | branch | M715 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 586 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 587 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1446,7 +1447,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 5 |
-| **Total** | | **979** |
+| **Total** | | **980** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

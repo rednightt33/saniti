@@ -25238,7 +25238,7 @@
     "42363508"
    ],
    "fix_note": "shared/chart-zoom.ts (hover layer kept and moved, viewMoving, atRest, writes on change), shared/smooth-scatter.ts (widthOf, cached offsets), sector scat.ts/xv.ts/ui.ts, leaderboard charts.ts, broker_pnl cards.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: vitest sector 161, broker_pnl 171, leaderboard 97; typecheck of six pages; frame probes with the CPU 4x and 2x slower at a 2x screen (scratchpad), before and after; look checks: Sector 8 files (zoom_hover caught the slip fixed in 42363508), Leaderboard 44/44, Broker P&L 116/116, Overview select_hover and map_select, Terminal look_check11 PASS",
    "status": "waiting",
    "open_row": "",
@@ -25456,7 +25456,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25481,7 +25481,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25506,7 +25506,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "from": "fix",
    "fix_commits": [
@@ -25525,6 +25525,31 @@
    "author_test": "terminal/tests/data/table_sort.test.ts; the pages' unit tests; look steps: look_check11 broker window, Corporate Actions C1-C4, Leaderboard S1/U4/W3, Broker P&L T1/U2/LU4/IV2/UC1, Sector RB-2 (Radar's steps not run: data outside Git)",
    "recheck_action": "On the beta: on each page with sortable headers (Terminal broker window, Leaderboard, Broker P&L, Sector windows, Watchlist table, Screener results, Radar detail, Backtest results, Corporate Actions) sort by a figure, then add a second column: the rows move, the note says 'Ranked by A + B', the order equals the sum of the two ranks; one key as before; Clear sort gives the default back.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M707; UI_TABLES_LAYOUT.md T9"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-UI-CONSISTENCY",
+   "runs_on": "branch",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Tabel dengan sort (T9, sembilan halaman)",
+   "key": "errors/M715",
+   "finding_id": "M715",
+   "title": "CI red on main 42c6034c: a Screener document pointer and the Leaderboard formulas document did not follow the sort change",
+   "finding": "ERRORS M715 symptom: the CI run of 42c6034c: onboarding_pointers.test.ts ('resNote is not on the first cited line of apps/edge-bff/screener/src/results.ts:192 (it is on line 188)') and test_leaderboard_formulas_doc.py (LEADERBOARD_FORMULAS_DRIFT).",
+   "errors": [
+    "M715"
+   ],
+   "fix_commits": [
+    "f0b3eb0a"
+   ],
+   "fix_note": "SCREENER_ONBOARDING.md:675 pointer; LEADERBOARD_FORMULAS.md regenerated, explained-for set, table-order paragraph",
+   "author_test": "apps/screener-worker/tests/onboarding_pointers.test.ts 2/2; scripts/tests/test_leaderboard_formulas_doc.py 6/6",
+   "recheck_action": "CI of the next main push: 'Backtest look-ahead gate' and 'Generated files are current' green; LEADERBOARD_FORMULAS.md section 5 explains the table order as the page sorts it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M715"
   }
  ]
 }
