@@ -1,0 +1,9 @@
+hist_end_big_int             RAISED OverflowError: timestamp out of range for platform time_t
+float_huge_int               RAISED OverflowError: int too large to convert to float
+shares_huge_int              RAISED OverflowError: int too large to convert to float
+shares_1e25_close_big        RAISED InvalidOperation: [<class 'decimal.InvalidOperation'>]
+answer list         RAISED AttributeError 'list' object has no attribute 'get'
+answer None         RAISED AttributeError 'NoneType' object has no attribute 'get'
+answer str          RAISED AttributeError 'str' object has no attribute 'get'
+answer dict_of_str  RAISED AttributeError 'str' object has no attribute 'get'
+answer int          RAISED AttributeError 'int' object has no attribute 'get'

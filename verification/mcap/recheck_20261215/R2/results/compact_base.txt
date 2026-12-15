@@ -1,0 +1,44 @@
+999400000        compact 999M       xfmt 999.40M      rpB 1.0B
+999500000        compact 1,000M     xfmt 999.50M      rpB 1.0B
+999600000        compact 1,000M     xfmt 999.60M      rpB 1.0B
+999950000        compact 1,000M     xfmt 999.95M      rpB 1.0B
+999999000        compact 1,000M     xfmt 1,000.00M    rpB 1.0B
+9994000000       compact 9.99B      xfmt 9.99B        rpB 10.0B
+9995000000       compact 10.00B     xfmt 10.00B       rpB 10.0B
+9996000000       compact 10.00B     xfmt 10.00B       rpB 10.0B
+99940000000      compact 99.9B      xfmt 99.94B       rpB 99.9B
+99950000000      compact 100.0B     xfmt 99.95B       rpB 100.0B
+99996000000      compact 100.0B     xfmt 100.00B      rpB 100.0B
+99999000000      compact 100.0B     xfmt 100.00B      rpB 100.0B
+999400000000     compact 999B       xfmt 999.40B      rpB 999.4B
+999500000000     compact 1,000B     xfmt 999.50B      rpB 999.5B
+999600000000     compact 1,000B     xfmt 999.60B      rpB 999.6B
+999990000000     compact 1,000B     xfmt 999.99B      rpB 1,000.0B
+9994000000000    compact 9.99T      xfmt 9.99T        rpB 9,994.0B
+9995000000000    compact 10.00T     xfmt 10.00T       rpB 9,995.0B
+9996000000000    compact 10.00T     xfmt 10.00T       rpB 9,996.0B
+99950000000000   compact 100.0T     xfmt 99.95T       rpB 99,950.0B
+99996000000000   compact 100.0T     xfmt 100.00T      rpB 99,996.0B
+199999999900000  compact 200T       xfmt 200.00T      rpB 200,000.0B
+999500000000000  compact 1,000T     xfmt 999.50T      rpB 999,500.0B
+999600000000000  compact 1,000T     xfmt 999.60T      rpB 999,600.0B
+1000000000000    compact 1.00T      xfmt 1.00T        rpB 1,000.0B
+1000000000       compact 1.00B      xfmt 1.00B        rpB 1.0B
+1000000          compact 1.00M      xfmt 1.00M        rpB 0.0B
+9999             compact 9,999      xfmt 9,999        rpB 0.0B
+10000            compact 10.0K      xfmt 10.0K        rpB 0.0B
+9999.6           compact 10,000     xfmt 10,000       rpB 0.0B
+99.996           compact 100.00     xfmt 100.00       rpB 0.0B
+99.5             compact 99.50      xfmt 99.50        rpB 0.0B
+0.999            compact 1.00       xfmt 0.9990       rpB 0.0B
+500000000        compact 500M       xfmt 500.00M      rpB 0.5B
+1005000000000    compact 1.01T      xfmt 1.01T        rpB 1,005.0B
+1004999000000    compact 1.00T      xfmt 1.00T        rpB 1,005.0B
+-999600000000    compact −1,000B    xfmt −999.60B     rpB −999.6B
+-9996000000000   compact −10.00T    xfmt −10.00T      rpB −9,996.0B
+12345000000000   compact 12.3T      xfmt 12.35T       rpB 12,345.0B
+0                compact 0.00       xfmt 0.0000       rpB 0.0B
+500000000        compact 500M       xfmt 500.00M      rpB 0.5B
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /var/tmp/r2base/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
