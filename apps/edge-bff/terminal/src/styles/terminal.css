@@ -1908,8 +1908,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ind-btp{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* EXEC-FL-UPDATE F4: the Flow Timeline's "By type" (the mockup): ink when it holds brokers; the Broker and Investor filters
    faded and saying "by type" meanwhile; its window is box A */
-.fl-bytype.on > .fl-btn{background:var(--text);border-color:var(--text);color:var(--surface)}
-.fl-bytype.on > .fl-btn .fl-k{color:inherit;opacity:.75}
+.fl-bytype .fl-v{display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .flow-filters.by-type #flBroker > .fl-btn,.flow-filters.by-type #flInvestor > .fl-btn{opacity:.45;cursor:not-allowed;pointer-events:none}
 .flow-filters.by-type #flBroker > .fl-btn .fl-v,.flow-filters.by-type #flInvestor > .fl-btn .fl-v{display:none}
 .flow-filters.by-type #flBroker > .fl-btn .fl-k::after,.flow-filters.by-type #flInvestor > .fl-btn .fl-k::after{content:" by type"}

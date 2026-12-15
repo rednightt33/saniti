@@ -5,7 +5,7 @@
    the first broker date have no rows and count as 0, as in the reference's setBroksumRows. */
 import { floatAt as placeFloat } from '../ui/floatPlace';
 import { GROUPS, TYPE_INVESTORS, entryLabel, listProblem, parseList } from '../../../shared/broker-entries';
-import { typedPicker } from './brokerTypePicker';
+import { typedPicker, typedSummary } from './brokerTypePicker';
 import { inputsOf } from '../data/inputs';
 import { UNIT } from '../data/timeframe';
 import { anchorTimeScale } from '../data/chartTime';
@@ -536,8 +536,10 @@ export function initFlow(ctx: Ctx) {
       $('flowFilters').classList.toggle('by-type', on);
       /* A10-07: the reason stands on the filter's box, which takes the hover a disabled button does not */
       for(const id of ['flBroker', 'flInvestor']) { const r = $(id), b = r?.querySelector('.fl-btn') as HTMLElement | null; if(b) { b.toggleAttribute('disabled', on); b.title = ''; r!.title = on ? 'Set by "By type": clear it to use this filter' : '' } }
-      byRoot.classList.toggle('on', on);
-      (btn.querySelector('.fl-v') as HTMLElement).textContent = on ? `${byType.length} chosen` : 'Off';
+      /* A10-06: changed, it looks as a changed filter beside it does (.fl.mod: the value in the accent colour) and says what
+         it holds ("AK F, YP D +6"), not an ink fill and a count */
+      byRoot.classList.toggle('on', on); byRoot.classList.toggle('mod', on);
+      (btn.querySelector('.fl-v') as HTMLElement).textContent = on ? typedSummary(byType, null, 2) : 'Off';
       btn.title = on ? byType.map(entryLabel).join(', ') : 'Brokers by investor type';
     };
     const fill = () => { host.innerHTML = ''; host.appendChild(typedPicker({ value:byType, brokers:allBrokers, nameOf:c => brokerInfo[c]?.name || '', label:'By type',
