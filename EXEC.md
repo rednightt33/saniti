@@ -22905,3 +22905,24 @@ menyebutnya, jadi masuk round bayangan langkah 4); Radar Gate/Result (butuh tabe
 hanya 72 kasus; tabel internal baris INDEX ringkas belum ada (aturan agregasi ulang bila data mentah berubah belum
 dibangun); pemanasan dari baris INDEX tersimpan yang basi (penjaga untuk 76 entitas belum ada); proses menulis, kunci dan
 urutan tunggu runner belum diuji (langkah 3 dan 4); pemeriksaan Python skrip INDEX belum dijalankan pada jalur baru.
+
+**Go bangun UD269-UD272, user 2026-12-15:** "Setuju UD269 sampai 272". Tafsiran: UD269 membangun fungsi batch Feature 02
+dan 06 serta perubahan runner (4 koneksi dipakai ulang, batch sekitar 10 saham); UD270 tabel internal kecil berisi baris
+INDEX ringkas, dan perubahan riwayat anggota yang mundur (retroaktif) WAJIB memicu staging ulang penuh (jawaban "setuju" atas
+"must a retroactive change ... force a full re-stage"); UD271 pemeriksaan INDEX pada run inkremental hanya tanggal yang
+ditulis, entitas lewat 2-3 koneksi; UD272 pencarian tanggal penuh dijalankan sesudah langkah fitur. Gerbang kesamaan
+tetap syarat: cara baru masuk tabel bayangan dulu (langkah 3-4) dan menggantikan cara lama hanya sesudah 0 beda dan
+konfirmasi user. Setiap migration di dev dan upload stockbit-updater tetap menunggu konfirmasi tersendiri.
+
+**Rencana bangun (urutan):**
+- B1 (UD269): migration fungsi `feature_02_insert`/`feature_06_insert` (rumus final yang lulus gerbang, tabel sumber dan
+  tujuan sebagai parameter, `jit = off`, `enable_mergejoin = off`) dan `refresh_feature_02_batch`/`refresh_feature_06_batch`
+  (kunci per saham sama dengan fungsi lama, urut ticker); skema `shadow` berisi tabel bayangan UNLOGGED; fungsi lama tidak
+  diubah (expand-only, gerbang langkah 4 butuh keduanya). Tes penjaga: rumus fungsi batch sama dengan fungsi lama.
+- B2 (UD269): runner `refresh.py` dengan `FEATURE_BATCH_MODE` OFF (bawaan, cara lama) / SHADOW (cara lama menulis tabel
+  asli, cara baru menulis tabel bayangan, dibandingkan `EXCEPT ALL` dua arah, hasilnya di catatan round) / ON (cara baru
+  menulis tabel asli); 4 koneksi dipakai ulang, batch 10 saham, urutan tunggu antar langkah tetap.
+- B3 (UD270, UD271): skrip INDEX memakai pemanasan dari baris INDEX tersimpan dan tabel internal baris ringkas; staging
+  ulang penuh bila riwayat anggota berubah mundur atau data mentah tanggal lama berubah; pemeriksaan hanya tanggal yang
+  ditulis; entitas lewat 2-3 koneksi.
+- B4 (UD272): urutan pencarian tanggal penuh sesudah langkah fitur, dengan putaran kedua bila menemukan tanggal tambahan.
