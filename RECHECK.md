@@ -87,7 +87,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
 | Indikator FL: broker per jenis investor (EXEC-FL-UPDATE) | `feature/exec-fl-update-typed-brokers` | Chosen brokers with their own investor type, groups, box A, the Flow Timeline's By type | `4bba0c30`, `e04a4687`, `43a9bfa8`, `3115ae10` | beta |
 
-## Menunggu uji ulang: 623 item
+## Menunggu uji ulang: 624 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -234,6 +234,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal live candle (EXEC-FL-UPDATE F6) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
+| Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1563,11 +1564,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M755` | Sync Crosshair put the other charts' horizontal line at the bar's close | `d5ecdf5d` | beta | M755 | 0 |
 
+### Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M756` | screener-worker did not watch two files its image copies | `d60e3ef8` | branch | M756 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 623 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 624 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1577,7 +1584,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 61 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 14 |
-| **Total** | | **1057** |
+| **Total** | | **1058** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

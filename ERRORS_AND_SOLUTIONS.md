@@ -8980,6 +8980,24 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M756 — screener-worker did not watch two files its image copies (found 2026-12-15 in EXEC-FL-UPDATE; fixed on the service 2026-12-15 and in `d60e3ef8` on the session branch; tested by its author only)
+
+- **Symptom:** UD272 (asked 2026-12-15): `apps/edge-bff/shared/broker-entries.ts`, new in EXEC-FL-UPDATE and copied by
+  `apps/screener-worker/Dockerfile`, was not in the service's watch paths, so a change of it alone would leave the worker
+  on the old rules. The user, 2026-12-15: "both A" (add it).
+- **Root cause (VERIFIED):** the watch paths in `.railway/railway.ts` were written by hand beside the Dockerfile; nothing
+  compared them. The same check found `apps/edge-bff/terminal/src/data/flowRegistry.json` (copied, not watched: a Flow
+  registry rebuilt alone would not redeploy the worker). No other GitHub-built service has such a gap.
+- **Class:** a list kept by hand next to the file it must follow (a service's watch paths and its Dockerfile's COPY).
+- **Solution:** both paths added to screener-worker's watch paths on Railway (`update-service`, watchPatterns only: the
+  project's `railway config apply` would also have changed four unrelated settings, UD273) and in `.railway/railway.ts`;
+  `scripts/tests/test_railway_ts_patterns.py` derives from every GitHub-built service's Dockerfile the paths it copies
+  and fails when one is not watched (with a test that it sees a missing path). `railway config plan` read back: the
+  screener-worker difference gone, the four others left.
+- **Status:** on the service since 2026-12-15 (no redeploy: the setting acts on the next push); the file and the test in
+  `d60e3ef8` on the session branch; tested by its author only; RECHECK row `errors/M756`.
+- **Lesson for new data:** none.
+
 ### M755 — Terminal multi-chart: Sync Crosshair put the other charts' horizontal line at the bar's close, not at the pointer (found 2026-12-15 by the user; fixed in `d5ecdf5d`, on the beta since 2026-12-15 (`1d895b55`); tested by its author only)
 
 - **Symptom:** the user, with a picture of two INDY 1H charts (Sync Crosshair on): "saat ini masalah ada crosshair actual

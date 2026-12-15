@@ -27789,6 +27789,31 @@
    "author_test": "multichart_check.mjs Sync Crosshair step (the value received equals the pointer's at two heights); a probe at six heights, an indicator pane, chart 2 hovered",
    "recheck_action": "On the beta in a two-chart layout with Sync Crosshair: move along the price pane of each chart (same and different tickers, Price and Return), over an indicator pane, and with the dot and arrow cursors.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M755"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "d60e3ef8"
+   ],
+   "execution": "EXEC-FL-UPDATE",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272)",
+   "key": "errors/M756",
+   "finding_id": "M756",
+   "title": "screener-worker did not watch two files its image copies",
+   "finding": "UD272 (asked 2026-12-15): apps/edge-bff/shared/broker-entries.ts, copied by apps/screener-worker/Dockerfile, was not in the service's watch paths; a change of it alone would leave the worker on the old rules. The user: \"both A\".",
+   "errors": [
+    "M756"
+   ],
+   "fix_note": "screener-worker watchPatterns on Railway and in .railway/railway.ts (flowRegistry.json, shared/broker-entries.ts); scripts/tests/test_railway_ts_patterns.py derives the check from each Dockerfile",
+   "author_test": "test_railway_ts_patterns.py (failed before with exactly the two paths, passes after); railway config plan read back",
+   "recheck_action": "Read screener-worker's watch paths on Railway against its Dockerfile's COPY lines; run the test; check the other GitHub-built services.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M756"
   }
  ]
 }
