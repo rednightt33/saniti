@@ -24,7 +24,7 @@ import { csvText, metaOf } from './csv.ts';
 import { toast } from './dialogs.ts';
 import { spin } from '../../terminal/src/ui/spin.ts';
 import { ApiFailure } from './api/types.ts';
-import { availableColumns, chosenColumns, extraCell, extraSortKey, shownColumns, shownLocal, type ExtraColumnDef } from './extra-columns.ts';
+import { availableColumns, chosenColumns, extraCell, extraSortKey, localHeader, shownColumns, shownLocal, type ExtraColumnDef } from './extra-columns.ts';
 import { applyTable } from './layout/table.ts';
 import { layoutHooks } from './layout/prefs.ts';
 import { afterPress } from './press.ts';
@@ -79,7 +79,7 @@ export function sortRows(list: Row[], sort: TableSort): Row[] {
 }
 /** a column's name in the "Ranked by" line */
 function sortLabel(k: string): string {
-  const fixed: Record<string, string> = { match:'Met', sym:'Symbol', last:'Last', d1:'1D', adv:'Avg value', cap:'Mkt cap' };
+  const fixed: Record<string, string> = { match:'Met', sym:'Symbol', last:'Last', d1:'1D', adv:'Avg value', cap:localHeader('local:cap') };
   if (fixed[k]) return fixed[k];
   if (k.startsWith('c:x:')) { const d = availableColumns().find(x => x.id === k.slice(4)); return d ? d.short || d.label : 'Column' }
   const c = screenedCards().find(x => x.id === k.slice(2));
@@ -195,7 +195,7 @@ export function renderResults() {
   if (ctx.preparing && (!R || !rows.length)) body = `<div class="empty prep">${spin(T.preparing)}<span class="prep-note">${T.preparingNote}</span></div>`;
   else if (ctx.runError && (!R || !rows.length)) body = `<div class="empty" role="alert"><strong>The screen could not run</strong>${esc(ctx.runError)}<div class="acts"><button class="btn sm" data-act="retry">${ico(IC.reset, 's')}${T.retry}</button></div></div>`;
   else if (!R) body = `<div class="empty">${spin(T.loadingResults)}</div>`;
-  else if (rows.length) body = `${resNote ? `<div class="res-body">${resNote}` : ''}<div class="tbl-wrap"><table class="res"><thead><tr><th class="l" style="width:34px"><span><input type="checkbox" id="selAll" ${allSel ? 'checked' : ''} aria-label="Select visible rows"></span></th><th class="l" style="width:54px"><span>Watch</span></th>${th('sym', 'Symbol', 'l')}<th class="l"><span>Company</span></th>${showSector ? '<th class="l"><span>Sector</span></th>' : ''}${th('last', 'Last')}${th('d1', '1D')}${th('adv', 'Avg value', '', 'Average daily traded value over 20 sessions, in billions of rupiah (Rp B)')}${showCap ? th('cap', 'Mkt cap', '', 'Market cap at the evaluation date: close × shares outstanding (T = trillion, B = billion rupiah)') : ''}${conds.length ? th('match', 'Met', '', 'Conditions met') : ''}${conds.map(c => {
+  else if (rows.length) body = `${resNote ? `<div class="res-body">${resNote}` : ''}<div class="tbl-wrap"><table class="res"><thead><tr><th class="l" style="width:34px"><span><input type="checkbox" id="selAll" ${allSel ? 'checked' : ''} aria-label="Select visible rows"></span></th><th class="l" style="width:54px"><span>Watch</span></th>${th('sym', 'Symbol', 'l')}<th class="l"><span>Company</span></th>${showSector ? '<th class="l"><span>Sector</span></th>' : ''}${th('last', 'Last')}${th('d1', '1D')}${th('adv', 'Avg value', '', 'Average daily traded value over 20 sessions, in billions of rupiah (Rp B)')}${showCap ? th('cap', localHeader('local:cap'), '', 'Market cap at the evaluation date: close × shares outstanding (T = trillion, B = billion rupiah)') : ''}${conds.length ? th('match', 'Met', '', 'Conditions met') : ''}${conds.map(c => {
       const e = entryOf(c), pv = shortPv(e, c), cus = e && isCustom(e, c) ? 'cus' : '';
       // a card with parameters (not a My metric, whose parameters are its own) gets the editor chip, only when the page
       // has this same condition (pageCardOf: same id, entry and form; a preset reuses ids, QA M1)

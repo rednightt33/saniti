@@ -281,6 +281,13 @@ export function updateUniverseLight() {
   const cr = capRangeOf(S.universe.filters), cb = bucketOf(cr), cset = capIndex(S.universe.filters) >= 0;
   document.querySelectorAll<HTMLElement>('[data-capb]').forEach(el => { const on = el.dataset.capb === cb; el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on)) });
   if (capOn()) document.querySelectorAll<HTMLElement>('[data-capsum]').forEach(el => { el.textContent = `· ${cset ? capRangeText(cr) : 'all sizes'}` });
+  // EXEC-MCAP check D-03: both bound fields show the range applied (a field whose number was refused gives way to it once
+  // the other one applies), except the field being typed in
+  document.querySelectorAll<HTMLInputElement>('[data-u="capmin"],[data-u="capmax"]').forEach(el => {
+    if (el === document.activeElement) return;
+    const v = el.dataset.u === 'capmin' ? cr.min : cr.max;
+    el.value = v == null ? '' : String(v); el.setCustomValidity('');
+  });
   // the dialog's group list follows the edit; the industry list follows the sectors
   const dr = $('drawerHost').querySelector('.drawer');
   if (dr) { const nav = dr.querySelector('.fnav'); if (nav) nav.outerHTML = fnavHtml(); FKEYS.forEach(k => dr.querySelector(`.dsec[data-k="${k}"]`)?.classList.toggle('unset', !!unsetClass(k))); scopeIndustries(dr); spy(dr) }
@@ -470,10 +477,16 @@ export function onUniverseField(el: HTMLInputElement | HTMLSelectElement): boole
     if (d.u === 'adv') { const idr = v == null ? null : Math.round(v * 1e9); if (U.adv20_min_idr === idr) return true; U.adv20_min_idr = idr }
     else if (d.u === 'price') { if (U.price_min === v) return true; U.price_min = v }
     else if (d.u === 'capmin' || d.u === 'capmax') {
-      // EXEC-MCAP M5-4: one bound of the market-cap range (Rp T); a Min above the Max is refused at the field
-      const r = capRangeOf(U.filters), next = d.u === 'capmin' ? { ...r, min:v } : { ...r, max:v };
-      if (next.min === r.min && next.max === r.max) return true;
+      // EXEC-MCAP M5-4: the market-cap range (Rp T) is the pair of fields as typed, not one field against the stored other
+      // bound (check D-03/E-01: a Min refused against the old Max applies once the Max typed next makes the pair valid);
+      // a pair with the Min above the Max is refused at the field just edited
+      const r = capRangeOf(U.filters), other = el.closest('.mini2')?.querySelector<HTMLInputElement>(`[data-u="${d.u === 'capmin' ? 'capmax' : 'capmin'}"]`);
+      const oraw = other?.value.trim() ?? '', on = oraw === '' ? null : Number(oraw);
+      const ob = other == null || (on != null && (!Number.isFinite(on) || on < 0)) ? (d.u === 'capmin' ? r.max : r.min) : on;
+      const next = d.u === 'capmin' ? { min:v, max:ob } : { min:ob, max:v };
       if (next.min != null && next.max != null && next.min > next.max) { el.setCustomValidity('The Min is above the Max.'); el.reportValidity(); return true }
+      other?.setCustomValidity('');
+      if (next.min === r.min && next.max === r.max) return true;
       U.filters = withCapRange(U.filters, next);
       edit('universe-light'); return true;   // the field keeps its typing; updateUniverseLight syncs the buckets
     }

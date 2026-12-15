@@ -112,7 +112,7 @@ export interface TickerEntry { t: string; pack_sha256: string; first: string; la
 
 /* ---- the descriptor (structured-cloneable; the buffers are shared, not copied) ---------------------------------- */
 export interface SnapshotDesc {
-  sid: string;                       // this snapshot's identity: price_data + the actions and reference contents
+  sid: string;                       // this snapshot's identity: price_data, the actions and reference contents, flow_data and the sha256 of every file read
   versions: Omit<Versions, 'definition_hash'>;
   data: Omit<DataStatus, 'refresh'>;
   finished_at: string;
@@ -134,6 +134,7 @@ export interface SnapshotDesc {
   brokerList: BrokerRef[];                 // EXEC-SCREENER-BROKER-PICK: code, name, domicile of the same file (catalog data.brokers)
   stockLists: StockListsBlock;             // EXEC-SCREENER-STOCK-LISTS: catalog stock_lists (REQUIRES_DATA without a readable file)
   flowBasis: Record<string, string[]>;     // EXEC-PRICE-DISTORTION D-5: ticker -> ex dates whose lots are not on one basis (universe.ts flowBasisDates)
+  unusable: string[];                      // EXEC-MCAP check D-02: optional files read but refused by their check (left out; their metrics not available)
 }
 /** The reference the refresh hands the build: the tickers file, and (P5a) the brokers' classification of the reference
     file `brokers` (code -> IDX_Broker_Profile class, as the Terminal reads it), absent when it could not be read; and
@@ -238,6 +239,9 @@ function sliceDoc(doc: Columnar, e: TickerEntry, at: number): Columnar {
 export interface BuildInput extends Record<ReadFile, Columnar> {
   /** EXEC-MCAP M5-4: an optional file the publication indexes (OPTIONAL_FILES), decoded; absent: not indexed */
   mcap?: Columnar;
+  /** EXEC-MCAP check D-01: the sha256 of every file the build read, by name (refresh.ts `files`, the map its sameFiles
+      compares): the snapshot's identity follows it; absent (a test calling buildSnapshot itself): the documents' content */
+  fileShas?: Readonly<Record<string, string>>;
   ref: SnapshotReference; state: PublicationState;
   engine: { screener_engine: string; registry: string; screener_registry: string };
   tailLength: number; capBudgetMs: number; withinMax: number;
@@ -250,7 +254,9 @@ export interface BuildInput extends Record<ReadFile, Columnar> {
 }
 export interface BuildStats { tickers: number; stocks: number; bars: number; dropped: number; no_price: number; actions: number; series: number; skipped: { ref: string; reason: string }[]; broker: BrokerStats;
   /** EXEC-MCAP M5-4: the stock rows holding a market cap (0 without the mcap file) */
-  market_cap: number }
+  market_cap: number;
+  /** EXEC-MCAP check D-02: the optional files left out, each with the check that refused it */
+  unusable: { file: string; reason: string }[] }
 
 /** The snapshot of one publication (header), without its tails' values (prewarm fills them, snapshotDigest seals
     them). Throws DataError for anything the publisher cannot have written. */
@@ -285,7 +291,15 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   const index = entries.findIndex(e => e.t === INDEX_TICKER);
   if (index < 0) throw new DataError('DATA_MISSING', `The price file has no ${INDEX_TICKER} rows; the screener needs its calendar and closes.`, `${INDEX_TICKER}.price`);
   const actions = actionsByTicker(input.actions);
-  const caps = marketCaps(input.mcap);
+  // EXEC-MCAP check D-02: an optional file that fails its check is left out (its metrics not available, the reason in
+  // the refresh log), as a broken stock-lists file is; the prices of the publication are still served
+  const unusable: { file: string; reason: string }[] = [];
+  let caps: Map<string, number>;
+  try { caps = marketCaps(input.mcap) }
+  catch (e) {
+    if (!(e instanceof DataError) || e.field !== MCAP_FILE) throw e;
+    unusable.push({ file: MCAP_FILE, reason: e.message.slice(0, 300) }); caps = new Map();
+  }
 
   const N = (doc.t as unknown[]).length, T = entries.length;
   const offsets = shared(Int32Array, T + 1), O = shared(Float64Array, N), H = shared(Float64Array, N), L = shared(Float64Array, N),
@@ -366,12 +380,14 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   const flowBasis: Record<string, string[]> = {};
   for (const r of rows) { const ds = flowBasisDates(actions.get(r.ticker) ?? [], data.broker_window?.first ?? null, data.broker_window?.last ?? null); if (ds.length) flowBasis[r.ticker] = ds }
   const actionsSha = crypto.createHash('sha256').update(JSON.stringify([...actions.entries()])).digest('hex').slice(0, 16);
-  // EXEC-MCAP M5-4: the market caps the rows carry are part of what the snapshot answers (the rows, a cap filter, the
-  // result rows' market_cap, the tie-break), so their content names the snapshot too: appended only when the file gave
-  // any, so a snapshot without market caps keeps the id it had (a publication that adds the file is another snapshot:
-  // its results are never served from the one before, the caches and the threads' install key on this id)
-  const capSha = caps.size ? crypto.createHash('sha256').update(JSON.stringify([...caps].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))).digest('hex').slice(0, 16) : null;
-  const sid = `${price_data.slice(0, 32)}:${actionsSha}:${referenceHash(input.ref)}:${flow_data ? flow_data.slice(0, 16) : '-'}${capSha ? `:${capSha}` : ''}`;
+  // EXEC-MCAP check D-01: the identity follows what decides a rebuild (refresh.ts sameFiles compares the sha256 of every
+  // file read): a rebuild is always another sid, so retiring the snapshot it replaces never drops the new one's install
+  // and caches (a sid kept across a rebuild made every run answer 500). A build without the map hashes the documents.
+  const read = [...PHASE1_FILES, ...OPTIONAL_FILES].filter(n => input[n as keyof BuildInput] !== undefined);
+  const filesSha = crypto.createHash('sha256').update(JSON.stringify(input.fileShas
+    ? Object.entries(input.fileShas).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
+    : read.map(n => [n, crypto.createHash('sha256').update(JSON.stringify(input[n as keyof BuildInput])).digest('hex')]))).digest('hex').slice(0, 16);
+  const sid = `${price_data.slice(0, 32)}:${actionsSha}:${referenceHash(input.ref)}:${flow_data ? flow_data.slice(0, 16) : '-'}:${filesSha}`;
 
   // the pinned series: the 53 at their start configuration (76 outputs), then the presets' (6.7 "Pre-warmed")
   const desc0 = { offsets, O, H, L, C, V, T: Tix, dates, tickers: entries.map(e => e.t), index, missing };
@@ -406,9 +422,10 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
     brokerList: [...(input.ref.brokerList ?? [])],
     stockLists,
     flowBasis,
+    unusable: unusable.map(u => u.file),
   };
   const stats: BuildStats = { tickers: T, stocks: rows.length, bars: w, dropped, no_price: input.ref.tickers.filter(r => r.type === 'stock' && !entries.some(e => e.t === r.ticker)).length, actions: nActions, series: S, skipped, broker: broker.stats,
-    market_cap: rows.filter(r => r.cap != null).length };
+    market_cap: rows.filter(r => r.cap != null).length, unusable };
   return { desc, entries, stats };
 }
 /** A pinned series' reference resolved again (a thread resolves the list the builder wrote): a pattern through

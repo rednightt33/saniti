@@ -1,6 +1,6 @@
 # Rumus Sector Analysis (dev)
 
-<!-- explained-for: sector.py=b4580c857da4dcb6bacc31f92eceaeca, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=d50d377f4793bc09e0715d8899709ebe -->
+<!-- explained-for: sector.py=89c9647bbb4c4a93ed1e4514042c3a3d, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=d50d377f4793bc09e0715d8899709ebe -->
 
 Dokumen ini menjelaskan **setiap angka halaman Sector Analysis** (tab "Sector Analysis" di EDGE) dengan bahasa
 sederhana dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah
@@ -10,9 +10,9 @@ go", 26 Nov 2026); kontrak antarbagian di `verification/sector_analysis/CONTRACT
 - **Sumber kebenaran:**
   - Fungsi database `public.refresh_feature_08_day(date)` (migrasi `20261126_001`): angka per kelompok per tanggal di
     tabel `Feature_08_Group_Daily` (anggota, breadth EMA, naik/tetap/turun, return tertimbang, indeks industri).
-  - Fungsi database `public.feature_08_weight(date)`: **satu-satunya** sumber bobot (keputusan D1). Hari ini sama dengan
-    ukuran kotak Overview: rata-rata nilai transaksi 20 sesi (`adv20_value`). Nanti bisa diganti market cap tanpa
-    mengubah halaman.
+  - Fungsi database `public.feature_08_weight(date)`: **satu-satunya** sumber bobot (keputusan D1). Sejak 15 Des 2026
+    bobotnya **market cap** (`stock_market_cap`, basis `market_cap`), sama dengan ukuran kotak Overview; bagian 3
+    menjelaskan rumusnya dan basis sebelumnya (nilai transaksi).
   - `apps/terminal-publisher/sector.py`: membaca Postgres dan menulis file `sector/*.json.gz` di storage.
   - Halaman (`apps/edge-bff/sector`, bagian S4): menghitung yang bergantung pada pilihan pengguna (periode, urutan,
     peta rotasi, pasangan, korelasi, beta) dari file-file itu. Halaman tidak pernah membaca database.
@@ -104,8 +104,12 @@ Satu baris per tanggal pasar per kelompok:
   Financials. (Dengan nilai transaksi dulu, 25 Nov 2026: pasar Rp 9,39 T per hari, BBCA 39% dari Financials.)
 - Ganti basis = versi baru fungsi ini (nama basis baru), lalu hitung ulang semua tanggal (job backfill). Halaman membaca
   labelnya dari file, jadi halaman tidak berubah.
-- Saham tanpa market cap (TradingView tidak punya jumlah sahamnya) tidak punya bobot: tidak ikut return tertimbang,
-  luas kotak dan "top-N". Akibatnya **Consumer Electronics** (satu anggota, DOSS) tidak punya level indeks sejak 2025.
+- Saham tanpa market cap pada tanggal itu tidak punya bobot: tidak ikut return tertimbang, luas kotak dan "top-N". Ada
+  dua sebab: TradingView tidak punya riwayat jumlah saham kuartalan/tahunannya (tanggal lama), atau tidak ada market cap
+  harian dalam 20 sesi. Contoh: **Consumer Electronics** (satu anggota, DOSS) tidak punya level indeks dari 2025 sampai
+  14 Des 2026, karena DOSS tidak punya riwayat jumlah saham. Sejak 14 Des 2026 DOSS punya market cap harian (Rp 215,6
+  M), jadi level industri itu mulai lagi pada refresh 15 Des 2026 (MC15 A: aturannya tetap "tanpa market cap, tanpa
+  bobot"). 30 saham mendapat market cap pertamanya dari data harian 14 Des 2026 (ERRORS M722).
 - **EXEC-MCAP M5-3 (diterapkan di dev 15 Des 2026; MC2 "2A", MC14):** migrasi `20261214_005` membuat
   `feature_08_weight` = `stock_market_cap(tanggal)`, basis `market_cap` (label "market capitalisation"): market cap baris
   harga final terbaru pada atau sebelum tanggal itu yang punya market cap, paling jauh 20 sesi pasar ke belakang. Sesudah
@@ -119,11 +123,14 @@ Satu baris per tanggal pasar per kelompok:
   alasannya.
 - **Riwayat bobot per saham di file per sektor** (`sector-stocks-<indeks>`, EXEC-SECTOR-WINDOWS, keputusan user 13 Des
   2026 "SW1 A --> siapkan port nanti utk updoate ke MCAP"): untuk tiap anggota dan tiap tanggal seri (300 sesi):
-  - `raw_weight` = `feature_08_weight` tanggal itu (Rp per hari untuk basis `adv20_value`);
+  - `raw_weight` = `feature_08_weight` tanggal itu (Rp market cap untuk basis `market_cap`; dulu Rp per hari untuk
+    `adv20_value`);
   - `weight` = **pangsa bobot di sektornya** = bobot saham ÷ jumlah bobot semua anggota sektor yang punya bobot tanggal
-    itu × 100, 3 desimal; kosong bila saham tidak punya bobot (tidak ada transaksi 20 sesi, saham baru). Contoh dengan
-    angka 25 Nov 2026: BBCA Rp 1,10 T dari Financials Rp 2,80 T per hari = **39,286%**.
-  - `weight_basis`, `weight_label` dan `weight_fn` (sidik jari fungsi bobot) ikut ditulis. Publisher membawa bobot dari
+    itu × 100, 3 desimal; kosong bila saham tidak punya bobot (tidak punya market cap dalam 20 sesi). Contoh dengan
+    angka 25 Nov 2026: BBCA Rp 715,55 T dari Financials Rp 2.536,03 T = **28,216%** (dengan nilai transaksi dulu:
+    Rp 1,10 T dari Rp 2,80 T per hari = 39,286%).
+  - `weight_basis`, `weight_label` dan `weight_fn` (sidik jari fungsi bobot **beserta setiap fungsi yang dipanggilnya**,
+    sekarang `stock_market_cap`; `fnstamp.py`, ERRORS M717) ikut ditulis. Publisher membawa bobot dari
     publikasi sebelumnya selama `weight_fn` sama, dan membaca ulang hanya tanggal yang belum ada plus 3 tanggal terbaru
     (jendela koreksi). Bila fungsi bobot diganti (misalnya ke market cap), `weight_fn` berubah dan **semua 300 tanggal
     dibaca ulang** otomatis: inilah "port" ke market cap, tanpa perubahan lain di publisher maupun halaman.
@@ -132,8 +139,8 @@ Satu baris per tanggal pasar per kelompok:
 - **Kontribusi saham di jendela expand** (dipakai halaman, bukan file): untuk rentang dari sesi *a* sampai *b*, bobot
   awal sᵢ = pangsa bobot saham pada sesi *a* (dinormalkan ulang ke saham yang punya close di *a* dan *b*); return keranjang
   = Σ sᵢ × rᵢ; **kontribusi saham = sᵢ × rᵢ** (poin persen), sehingga jumlah kontribusi = return keranjang. Keranjang
-  ini memakai bobot nilai transaksi, jadi returnnya **bisa berbeda dari indeks sektor resmi IDX** (yang memakai market cap
-  free float); halaman menampilkan keduanya berdampingan dan menamai bobotnya dengan `weight_label`.
+  ini memakai bobot market cap penuh, jadi returnnya **bisa berbeda dari indeks sektor resmi IDX** (yang memakai market
+  cap free float); halaman menampilkan keduanya berdampingan dan menamai bobotnya dengan `weight_label`.
 
 ## 4. Breadth: saham di atas EMA50 dan EMA200
 
@@ -173,14 +180,16 @@ Satu baris per tanggal pasar per kelompok:
 - Riwayat dimulai **25 Jan 2021** (tanggal pertama indeks sektor IDX) lewat job backfill; sebelum backfill selesai
   publisher tidak menerbitkan file (tidak pernah setengah terisi).
 - Return sebuah industri untuk periode = level(akhir) / level(awal) − 1. Industri dengan 1 anggota returnnya = return
-  satu saham itu, bila saham itu punya market cap (Consumer Electronics, satu anggota DOSS tanpa market cap, tidak punya
-  level sejak 2025). File seri menyimpan level kosong pada hari tanpa return (misalnya
+  satu saham itu, bila saham itu punya market cap (Consumer Electronics, satu anggota DOSS tanpa riwayat market cap,
+  tidak punya level dari 2025 sampai 14 Des 2026; lihat bagian 3). Periode yang awalnya jatuh sebelum level pertama
+  dalam 300 sesi seri returnnya kosong ("—"), bukan dihitung dari level lain. File seri menyimpan level kosong pada hari tanpa return (misalnya
   Alternative Energy Equipment 16 dan 21-25 Sep 2026); **halaman memakai level terakhir** untuk hari itu, jadi return yang
   awal atau akhirnya jatuh di hari itu tetap terhitung (cek 1 D-8).
 - **Beda dengan indeks sektor resmi.** Baris sektor di halaman adalah indeks resmi IDX (kapitalisasi free float); baris
-  industri adalah indeks EDGE di atas (nilai transaksi). Keduanya bisa berbeda arah dan besar: dev 26 Nov 2026,
-  Technology resmi 1M **−9,7%**, industri terbesarnya Internet Applications & Services **+9,4%**; 1Y Transportation &
-  Logistic resmi −18,2%, ketiga industrinya −55% sampai −65%. Metodenya tidak diubah (keputusan D1); kartu Sector
+  industri adalah indeks EDGE di atas (market cap penuh). Keduanya bisa berbeda besar, bahkan arah: dev 26 Nov 2026
+  (bobot market cap), 1Y Transportation & Logistic resmi −18,2%, ketiga industrinya Logistics & Deliveries −4,7%,
+  Passenger Ground Transportation −32,2%, Airlines −57,0%; 1M Technology resmi −9,7%, Internet Applications & Services
+  −7,2% (dengan bobot nilai transaksi dulu +9,4%: arah berbeda). Metodenya tidak diubah (keputusan D1); kartu Sector
   drill-down menuliskan bedanya setiap kali baris industri dibuka (cek 1 D-1).
 
 ## 7. File harian: angka per saham (`sector-day-<tanggal>`)
@@ -192,7 +201,8 @@ Setiap saham biasa dengan penutupan final pada tanggal itu, urut sesuai `meta.st
 |---|---|---|
 | `close`, `volume` | penutupan dan volume harian final | 5.825; 164.649.600 lembar |
 | `r1d`, `r5d`, `r1m`, `r3m` | (penutupan / penutupan 1, 5, 20, 60 sesi pasar sebelumnya − 1) × 100; kosong bila salah satu tidak ada | +0,43% (vs 5.800); +1,30% (vs 5.750); +10,43% (vs 5.275); −12,73% (vs 6.675) |
-| `weight` | `feature_08_weight` tanggal itu | Rp 1,10 T per hari |
+| `weight` | `feature_08_weight` tanggal itu (market cap) | Rp 715,55 T |
+| `value_20d` | `stock_traded_value_20d` tanggal itu: Σ(penutupan × volume) 20 sesi ÷ 20 (luas kotak "Value traded" di Market map) | Rp 1,10 T per hari |
 | `above_ema50`, `above_ema200` | 1 bila close Feature 04 > EMA, 0 bila tidak, kosong tanpa EMA | 1 (5.825 > 5.634,95); 0 (5.825 < 6.343,67) |
 | `d_ema50`, `d_ema200` | (close / EMA − 1) × 100 | +3,37%; −8,18% |
 | `days50`, `days200` | berapa sesi (baris Feature 04 saham itu sendiri) berturut-turut sampai hari ini statusnya sama, paling banyak 300 ("300+") | 3; 251 |
@@ -397,7 +407,8 @@ yang sama dengan kartunya (seri, file harian, file saham per sektor); yang baru:
 - `feature-04-worker` menyelesaikan run Feature 04 harian (sekitar 17:05 WIB), lalu menghitung ulang Feature 08 untuk 5
   sesi terakhir (jendela koreksi Feature 04) sampai tanggal terbaru, satu tanggal per perintah, berurutan.
 - Publisher berjalan dengan pemicu yang sama dengan Overview (sinyal loader dan lari pengaman 07:30 WIB). File harian
-  dibangun ulang hanya bila inputnya berubah: tanggal baru, atau baris harga/Feature 04 di 3 tanggal terbaru berubah.
+  dibangun ulang hanya bila inputnya berubah: tanggal baru, baris harga (termasuk market cap) atau Feature 04 di 3
+  tanggal terbaru berubah, atau fungsi bobot, fungsi nilai transaksi atau fungsi yang dipanggil keduanya berubah.
   Seri dan file per sektor ditulis ulang bila isinya berubah.
 - Mode manual `sector` (Run Now dengan `TERMINAL_PUBLISH_MODE=sector`) membangun semua dari database lagi: bacaan besar,
   jadi Postgres di-restart sesudahnya (AGENTS.md).
@@ -426,7 +437,7 @@ Ditulis oleh `scripts/sector_formulas_doc.py --write` dari kode di repo; jangan 
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `b4580c857da4dcb6bacc31f92eceaeca` |
+| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `89c9647bbb4c4a93ed1e4514042c3a3d` |
 | `refresh_feature_08_day` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `04c532e911d08570d5a4e49a4ce26510` |
 | `feature_08_weight` | isi fungsi di `database/migrations/20261214_005_sector_weight_market_cap.sql` | `d50d377f4793bc09e0715d8899709ebe` |
 

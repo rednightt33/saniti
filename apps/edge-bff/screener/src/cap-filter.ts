@@ -36,8 +36,9 @@ export const isCapCard = (c: Card) => c.entry === CAP_ENTRY && !c.raw && !c.op &
 /** the card the filter edits: the first market-cap card of the universe's filters, or -1 */
 export const capIndex = (filters: readonly Card[]) => filters.findIndex(isCapCard);
 
-const toT = (v: number | '') => v === '' || !Number.isFinite(v) ? null : Math.round(v / B_PER_T * 1e6) / 1e6;
-const toB = (v: number) => Math.round(v * B_PER_T * 1e6) / 1e6;
+// rounded to a rupiah (1e-12 T): enough to undo float noise (1.1 x 1000), never enough to make 199.9999999T read 200T (D-06)
+const toT = (v: number | '') => v === '' || !Number.isFinite(v) ? null : Math.round(v / B_PER_T * 1e12) / 1e12;
+const toB = (v: number) => Math.round(v * B_PER_T * 1e9) / 1e9;
 /** the range a card holds (Rp T) */
 export function capRange(c: Card | undefined): CapRange {
   if (!c) return { min:null, max:null };
@@ -58,7 +59,8 @@ export function withCapRange(filters: readonly Card[], r: CapRange, e: Entry | u
 }
 /** the bucket a range is, or null */
 export const bucketOf = (r: CapRange) => CAP_BUCKETS.find(b => b.min === r.min && b.max === r.max)?.name ?? null;
-const tn = (v: number) => nf(v, Number.isInteger(v) ? 0 : Number.isInteger(v * 10) ? 1 : 2);
+/** a bound in Rp T as typed (EXEC-MCAP check D-06: 0.0005T read "0.00T"): the fewest decimals (at most 9) that write it exactly, so 0.0005 stays 0.0005 and 0.25 stays 0.25 */
+const tn = (v: number) => { let d = 0; while (d < 9 && Number(v.toFixed(d)) !== v) d++; return nf(v, d) };
 /** a range in words: "10–50T", "> 200T", "< 1T"; "All" when open */
 export const capRangeText = (r: CapRange) => r.min != null && r.max != null ? `${tn(r.min)}–${tn(r.max)}T` : r.min != null ? `> ${tn(r.min)}T` : r.max != null ? `< ${tn(r.max)}T` : 'All';
 /** the quick filter's value: the bucket's name, else the range */

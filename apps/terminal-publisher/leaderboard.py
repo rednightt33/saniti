@@ -58,6 +58,8 @@ import math
 import re
 from pathlib import Path
 
+import fnstamp
+
 SCHEMA = 1
 DAY_SESSIONS = 20                  # the newest broker dates leaderboard-day sums over (its longest window)
 WINDOWS = (1, 5, 10, 20)           # the windows of the 20-date aggregate (broker dates)
@@ -118,7 +120,7 @@ STAMP_SQL = ("SELECT (SELECT max(finished_at)::text FROM public.\"Monitoring_Sto
              'WHERE "Security Type" = \'stock\'), '
              '(SELECT md5(coalesce(string_agg(list_key || \':\' || "Ticker", \',\' ORDER BY list_key, "Ticker"), \'\')) '
              'FROM public."Stock_List_Member"), '
-             "(SELECT md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure('public.stock_traded_value_20d(date)')), "
+             + fnstamp.closure_sql(['stock_traded_value_20d']) + ', '   # with what it calls (ERRORS M717)
              "(SELECT md5(coalesce(string_agg(ticker || ':' || coalesce(close::text, '') || ':' || coalesce(return_1d_pct::text, '') "
              "|| ':' || coalesce(return_5d_pct::text, '') || ':' || coalesce(return_20d_pct::text, ''), ',' ORDER BY ticker), '')) "
              f'FROM {F01} WHERE date = %s AND ticker IN {STOCK_SET})')

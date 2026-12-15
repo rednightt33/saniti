@@ -120,7 +120,7 @@ function start(d: ThreadData): void {
         const byName = <T>(f: (k: number) => T) => Object.fromEntries(names.map((n, k) => [n, f(k)])) as Record<ReadFile, T> & Partial<Record<OptionalFile, T>>;
         const t1 = performance.now();
         if (b.carry.length && !b.from) throw new Error('build: broker days to carry without the held store');
-        const built = await buildSnapshot({ ...byName(k => got[k].doc), ref: task.ref, state: task.state, engine: task.engine,
+        const built = await buildSnapshot({ ...byName(k => got[k].doc), ref: task.ref, state: task.state, engine: task.engine, fileShas: byName(k => (task.files[names[k]] as FileEntry).sha256),
           tailLength: task.tailLength, capBudgetMs: d.env.capBudgetMs, withinMax: d.env.withinMax, presets: task.presets,
           broker: { days, carry: b.carry.length ? { from: b.from as BrokerStore, names: b.carry } : null, missing: b.missing } });
         return { ...built, cached: byName(k => got[k].cached), download_ms: Math.round(t1 - t0), decode_ms: Math.round(performance.now() - t1), downloads: client.stats.downloads, download_bytes: client.stats.download_bytes };

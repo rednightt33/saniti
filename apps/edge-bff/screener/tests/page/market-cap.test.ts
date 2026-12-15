@@ -155,3 +155,20 @@ describe('the result rows: market cap value, tie-break and CSV', () => {
     expect(body[7]).toBe('715250');
   });
 });
+
+describe('EXEC-MCAP check D-06: the numbers the filter and the column write', () => {
+  it('compact() picks its unit and decimals from the rounded value', async () => {
+    const { compact } = await import('../../src/format.ts');
+    expect([compact(999.6e9), compact(9.996e12), compact(999_999), compact(99.996e9), compact(715e12), compact(3.4e9)]).toEqual(['1.00T', '10.0T', '1.00M', '100B', '715T', '3.40B']);
+  });
+  it('a small bound is written with the decimals it needs, and a bound just under a bucket\'s does not light it', () => {
+    useCatalog(withCap);
+    expect(capRangeText({ min:0.0005, max:null })).toBe('> 0.0005T');
+    expect(capRangeText({ min:0.25, max:7 })).toBe('0.25–7T');
+    const f = withCapRange([], { min:199.9999999, max:null });
+    expect(capRangeOf(f).min).toBe(199.9999999);
+    expect(bucketOf(capRangeOf(f))).toBeNull();
+    expect(capRangeOf(withCapRange([], { min:1.1, max:0.3 + 0.6 }))).toEqual({ min:1.1, max:0.9 });   // float noise (1.1 x 1000, 0.3 + 0.6) undone
+    expect(bucketOf(capRangeOf(withCapRange([], { min:1, max:10 })))).toBe('Small');
+  });
+});

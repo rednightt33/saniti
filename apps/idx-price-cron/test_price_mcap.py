@@ -135,6 +135,35 @@ class AttachTests(unittest.TestCase):
         self.assertEqual(sorted(r["period_type"] for r in step.shares_rows), ["DAILY", "FY"])
 
 
+    def test_a_value_the_parsing_cannot_take_leaves_that_stock_empty_and_never_raises(self):
+        """EXEC-MCAP check A-02 (ERRORS M725): the guard covers the parsing, not only the fetch. Each malformed quote
+        empties its own stock (or drops its period rows); the other stock of the batch keeps its values."""
+        cases = {
+            "huge_shares": (dict(total_shares_outstanding_calculated=1e30), "bad_value"),
+            "huge_float": (dict(float_shares_outstanding=1e300), "bad_value"),
+            "huge_close_time": (dict(regular_close_time=1e20), "bad_value"),
+            "huge_period_end": (dict(fiscal_period_end_fq_h=[1e20], total_shares_outstanding_fq_h=[1e9]), "bad_history"),
+            "negative_period_end": (dict(fiscal_period_end_fq_h=[-1e20], total_shares_outstanding_fq_h=[1e9]), "bad_history"),
+            "scalar_history": (dict(fiscal_period_end_fq_h=5, total_shares_outstanding_fq_h=[1e9]), "bad_history"),
+            "not_a_quote": ("garbage", "bad_value"),
+        }
+        for name, (over, reason) in cases.items():
+            with self.subTest(name):
+                bad = over if isinstance(over, str) else quote(**over)
+                rows = [row("AEGS", 4970), row()]
+                step = p.attach_market_values(rows, D, False, fetch=lambda s, d: {"IDX:AEGS": bad, "IDX:BBCA": quote()})
+                self.assertEqual(step.reasons.get(reason), 1, step.reasons)
+                self.assertIn("AEGS", step.examples[reason])
+                self.assertEqual(rows[1]["market_cap"], Decimal("612676982968750"))          # the other stock
+                if reason == "bad_value":
+                    self.assertEqual({k: rows[0][k] for k in p.MARKET_COLUMNS}, dict.fromkeys(p.MARKET_COLUMNS))
+                else:
+                    self.assertEqual(rows[0]["market_cap_source"], "TV_DAILY")              # the day's value stays
+        rows = [row()]
+        step = p.attach_market_values(rows, D, False, fetch=lambda s, d: ["not", "a", "mapping"])
+        self.assertEqual(step.reasons, {"no_quote": 1})                                    # an answer that is not a mapping
+
+
 class FetchQuotesTests(unittest.TestCase):
     def test_groups_and_answers_are_collected_per_symbol(self):
         sent = []

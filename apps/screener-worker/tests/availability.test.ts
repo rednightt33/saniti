@@ -228,3 +228,35 @@ test('an optional file (EXEC-MCAP M5-4: mcap) is read when the index names it: i
   assert.notEqual(app.state().current!.sid, sid1, 'a file that went is a change');
   assert.equal((await catalogOf(port)).get(cap.id).availability, 'REQUIRES_DATA');
 });
+
+test('EXEC-MCAP check D-01: a publication whose mcap file differs only in free float is another snapshot (another sid), and runs keep answering after the old one is retired', async () => {
+  const fake = await startFakeTerminal({ key: PROXY, publication: pubOf('2026-10-27T13:03:23Z', [], MCAP()) });
+  const app = createApp(configFor(fake.url, { SCREENER_THREADS: '1', SCREENER_DEADLINE_MS: '1000' }), { pollMs: 3_600_000 });
+  const port = await app.listen(0, '127.0.0.1');
+  open.push({ app, fake });
+  await app.refresher.tick();
+  const sid0 = app.state().current!.sid;
+  const run = async (seq: number) => call(port, 'POST', '/v1/run', { schema_version: 1, client_order: { page: 'p', seq }, options: { exhaustive: true },
+    definition: { universe: { ...U, metric_filters: [{ kind: 'value', metric: { kind: 'universe', attr: 'cap' }, op: 'gt', value: 3.5e12 }] }, logic: 'all', conditions: [] } }, auth(OWNER_A));
+  assert.equal((await run(1)).status, 200);
+  fake.publish(pubOf('2026-10-27T23:00:00Z', [], MCAP().map(r => [r[0], r[1], 36])));
+  await app.refresher.tick();
+  assert.notEqual(app.state().current!.sid, sid0, 'a rebuild is another sid');
+  await new Promise(r => setTimeout(r, 2300));       // the old snapshot retired (deadline + 1 s)
+  const r = await run(2);
+  assert.equal(r.status, 200, `a run after the old snapshot is retired: ${JSON.stringify(r.body)}`);
+});
+
+test('EXEC-MCAP check D-02: an indexed mcap file that fails its check is left out: the newer prices are served, market cap is not available', async () => {
+  const { app, fake, port } = await start(pubOf('2026-10-27T13:03:23Z', [], MCAP()));
+  const cap = METRICS_CATALOG.metrics.find(m => m.requires?.file === MCAP_FILE)!;
+  assert.equal((await catalogOf(port)).get(cap.id).availability, 'AVAILABLE');
+  const u2 = universe(6, 300, { last: '2026-10-28' });   // one more session: newer prices
+  fake.publish({ finished_at: '2026-10-28T13:03:23Z', ...u2, actions: [], files: {}, mcap: [[Object.keys(u2.prices).find(t => t !== 'IHSG'), -5, null]] });
+  await app.refresher.tick();
+  assert.equal(app.state().current!.finished_at, '2026-10-28T13:03:23Z', 'the publication with newer prices is served');
+  assert.equal((await catalogOf(port)).get(cap.id).availability, 'REQUIRES_DATA', 'its metric is not available');
+  const rows = (await call(port, 'GET', '/v1/universe', undefined, auth())).body.rows as Record<string, unknown>[];
+  assert.ok(rows.every(r => r[cap.id] === null));
+  assert.ok(logs.events('refresh').some((e: any) => Array.isArray(e.unusable) && e.unusable[0]?.file === MCAP_FILE), 'the refresh log names the file');
+});

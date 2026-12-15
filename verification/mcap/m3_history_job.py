@@ -16,6 +16,7 @@ Per stock of IDX_Stock_Universe ("Security Type" stock):
     still right; the stored price is a matter of UPDATE_TABLE.md part C).
 
 params.json: {"dry_run": true, "tickers": [], "workers": 4, "max_dev_pct": 1.0, "bars_margin": 250}
+  (each stock's summary also counts the stored values the run would change and empty: "changed", "emptied")
   dry_run  true: read and report only; false: one transaction per stock: UPDATE the price rows without TV_DAILY (the
            Feature 01 trigger no longer fires on these columns, 20261214_001) and the FQ/FY rows of IDX_Shares_History.
 Prints OUT lines (8 stocks a line, 0.3 s apart: Railway drops fast lines, M0) and JOB_DONE.
@@ -80,23 +81,45 @@ def period_checks(quote, bars):
     return checks
 
 
-def share_spikes(history):
-    """{(period_type, period_end)} of share counts that differ more than 50 % from both their previous and next period
-    while those two agree within 10 %: a single wrong period (BNII 2021-12-31: 4.28 billion between 76.22 billion
-    quarters, and TradingView's own market cap of that quarter used the same wrong count, so its check passed). A real
-    change (a rights issue, a split TradingView re-based) is a step, not a spike."""
-    series = sorted(((r["period_end"], r["period_type"], r["shares_outstanding"]) for r in history
-                     if r["shares_outstanding"] is not None))
+# (neighbours agree within, every count of the run differs from both by more than): a wide gap between closely agreeing
+# neighbours (check A-01, ERRORS M724: a quarter left at half the count after a 2:1 split, ALDO, ASDM, SONA; two periods
+# after a 10:9 bonus, SGER), and the first rule (BNII 2021-12-31: 4.28 billion between 76.22 billion quarters)
+SPIKE_RULES = ((Decimal("0.05"), Decimal("0.10")), (Decimal("0.10"), Decimal("0.50")))
+SPIKE_RUN = 4          # period ends a wrong run may span (a year of quarters)
+
+
+def share_spikes(history, current=None):
+    """{(period_type, period_end)} of share counts in a run of up to SPIKE_RUN consecutive period ends that all differ,
+    the same way, from both the count before the run and the count after it while those two agree (SPIKE_RULES).
+    TradingView's own market cap of such a period used the same wrong count, so its per-period check passes. `current`
+    (today's count, the daily quote) closes the series, so a wrong newest period is caught too. A real change (a rights
+    issue, a split TradingView re-based) is a step: the count after it does not come back to the count before."""
+    by_end = {}
+    for r in history:
+        if r["shares_outstanding"] is not None:
+            by_end.setdefault(r["period_end"], []).append((r["period_type"], r["shares_outstanding"]))
+    ends = sorted(by_end)
+    rep = [next((c for k, c in by_end[e] if k == "FQ"), by_end[e][0][1]) for e in ends]   # a quarter wins a tie
+    if current is not None:
+        rep.append(current)
     spikes = set()
-    for i, (end, kind, count) in enumerate(series):
-        before = [c for e, _, c in series[:i] if e < end]
-        after = [c for e, _, c in series[i + 1:] if e > end]
-        if not before or not after:
-            continue
-        prev, nxt = before[-1], after[0]
-        if abs(prev / nxt - 1) <= Decimal("0.1") and abs(count / prev - 1) > Decimal("0.5") \
-                and abs(count / nxt - 1) > Decimal("0.5"):
-            spikes.add((kind, end))
+    for i in range(1, len(ends)):
+        prev = rep[i - 1]
+        for j in range(i, min(i + SPIKE_RUN, len(ends))):
+            if j + 1 >= len(rep):
+                break
+            nxt = rep[j + 1]
+            for agree, gap in SPIKE_RULES:
+                if abs(prev / nxt - 1) > agree:
+                    continue
+                run = [(k, e, c) for e in ends[i:j + 1] for k, c in by_end[e]]
+                off = [(k, e, c) for k, e, c in run if abs(c / prev - 1) > gap and abs(c / nxt - 1) > gap]
+                sides = {c > prev for _, _, c in off}
+                if len(sides) == 1 and {e for _, e, _ in off} == set(ends[i:j + 1]):
+                    spikes |= {(k, e) for k, e, _ in off}
+                    break
+            if abs(prev / nxt - 1) <= SPIKE_RULES[-1][0]:
+                break          # the run ends at the first end whose next count agrees with the count before it
     return spikes
 
 
@@ -107,7 +130,9 @@ def plan_stock(ticker, quote, bars, stored):
     stay NULL (a wrong value is worse than none). A period TradingView gives no market cap for is used unchecked."""
     history = pu.history_rows(ticker, quote)
     checks = period_checks(quote, bars)
-    bad = {key for key, dev in checks.items() if dev > MAX_DEV} | share_spikes(history)
+    current = next((pu._amount((quote or {}).get(f)) for f in ("total_shares_outstanding_calculated", "total_shares_outstanding")
+                    if pu._amount((quote or {}).get(f)) is not None), None)       # the daily count (daily_market_values)
+    bad = {key for key, dev in checks.items() if dev > MAX_DEV} | share_spikes(history, current)
     by_end = {}
     for r in history:
         if r["shares_outstanding"] is None:
@@ -234,11 +259,13 @@ def main():
         universe = [s for s in pu.read_universe(conn) if s.asset_type == "stock"]
         if P.get("tickers"):
             universe = [s for s in universe if s.ticker in set(P["tickers"])]
-        stored = {}
+        stored, stored_caps = {}, {}
         for symbol in universe:
-            stored[symbol.ticker] = conn.execute(
-                f"SELECT date, close, market_cap_source FROM {pu.PRICE_TABLE} WHERE ticker = %s ORDER BY date",
+            got = conn.execute(
+                f"SELECT date, close, market_cap_source, market_cap FROM {pu.PRICE_TABLE} WHERE ticker = %s ORDER BY date",
                 (symbol.ticker,)).fetchall()
+            stored[symbol.ticker] = [r[:3] for r in got]
+            stored_caps[symbol.ticker] = {r[0]: r[3] for r in got}
         conn.rollback()
     out("start", {"dry_run": DRY, "stocks": len(universe), "stored_rows": sum(len(v) for v in stored.values()),
                   "execution": EXECUTION})
@@ -252,19 +279,25 @@ def main():
     out("bars", {"stocks": len(bars), "seconds": round(time.monotonic() - started)})
 
     summaries, totals = [], {"cap_rows": 0, "ff_rows": 0, "updated": 0, "shares_rows": 0, "accepted": 0,
-                             "refused": [], "no_check": []}
+                             "changed": 0, "emptied": 0, "refused": [], "no_check": []}
     conn = None if DRY else psycopg.connect(os.environ["DATABASE_URL"])
     try:
         for symbol in universe:
             plan = plan_stock(symbol.ticker, quotes.get(symbol.tradingview_symbol.upper()),
                               bars.get(symbol.ticker, {}), stored[symbol.ticker])
             summary = plan["summary"]
+            # a run over rows already written (check A-01, ERRORS M724): how many values it changes, and empties
+            was = stored_caps[symbol.ticker]
+            summary["changed"] = sum(1 for day, cap, *_ in plan["rows"] if cap != was.get(day))
+            summary["emptied"] = sum(1 for day, cap, *_ in plan["rows"] if cap is None and was.get(day) is not None)
             if summary["check_n"] == 0:
                 totals["no_check"].append(symbol.ticker)
             elif not plan["accepted"]:
                 totals["refused"].append(symbol.ticker)
             if plan["accepted"]:
                 totals["accepted"] += 1
+                totals["changed"] += summary["changed"]
+                totals["emptied"] += summary["emptied"]
                 totals["cap_rows"] += summary["cap_rows"]
                 totals["ff_rows"] += summary["ff_rows"]
                 if conn is not None:
