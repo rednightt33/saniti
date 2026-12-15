@@ -1421,7 +1421,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261215-alpha/A1-01` | Terminal: guides vanished when the first line was hidden or empty | `3c8584b3`, `ad1b5dcf` | branch | M732 | 1 |
 | `agents_20261215-alpha/A5-02` | Records: the CI time of the registry check | `3c8584b3`, `ad1b5dcf` | branch | M714 | 1 |
 | `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099`, `ad1b5dcf` | branch | M737, M711 | 1 |
-| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3`, `ad1b5dcf` | branch | M729, M730 | 1 |
+| `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3`, `ad1b5dcf` | branch | M749, M730 | 1 |
 | `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181`, `ad1b5dcf` | branch | M737 | 1 |
 | `errors/M738` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c`, `ad1b5dcf` | branch | M738 | 1 |
 | `agents_20261215-beta/B1-01` | Built-in ta.crossover is exact on TradingView | `ad1b5dcf` | branch | M746 | 0 |

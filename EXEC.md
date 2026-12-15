@@ -22365,7 +22365,7 @@ perbaikan baru hanya dengan persetujuan user lagi (paling banyak 2 putaran). Lap
 
 **Hasil putaran `rc1215` (2026-12-15; ledger run `agents_20261215-alpha`, laporan A1-A5 di scratchpad sesi):** semua
 temuan direproduksi agen utama. Confirmed dan diperbaiki di cabang (`3c8584b3`, `515f6099`; menunggu cek ulang atas
-persetujuan user, aturan 8): ERRORS M729 (cache seri Screener basi sesudah frame terbit ulang), M730 (filter metrik I67
+persetujuan user, aturan 8): ERRORS M749 (cache seri Screener basi sesudah frame terbit ulang), M730 (filter metrik I67
 intraday), M731 (jam tutup sesi tanpa kalender pasar di Screener dan Terminal), M732 (garis panduan hilang saat garis
 pertama kosong atau disembunyikan), M733 (WT1 I63 +-66.67 pada harga flat berdesimal), M734 (perbandingan float Pine
 1e-10 di SMI I64/I67 dan ATR Score I66, terbukti dengan digest TradingView), M735 (SMI 0 sesudah bar tanpa high/low),
@@ -22374,12 +22374,12 @@ M736 (cache probeMtf saat array tumbuh), M737 (penunjuk SCREENER_ONBOARDING tanp
 A1-03, A1-04 (kosmetik), A1-05, A1-06, A2-05, A4-03, A5-03 (catatan). Ditanyakan: UD260, UD261, UD262 (dan UD259).
 
 **Jawaban user atas UD259-UD262 dan persetujuan cek ulang kedua (2026-12-15, verbatim):** "Perbaiki 260, 261, 262, 259
-habis itu: ada 14 baris ledger yang baru diuji oleh saya sendiri (M729–M737). Usul saya 3 agen: (1) rumus dan TradingView,
+habis itu: ada 14 baris ledger yang baru diuji oleh saya sendiri (M749–M737). Usul saya 3 agen: (1) rumus dan TradingView,
 (2) Screener/Backtest worker, (3) Terminal visual dan dokumen. Model dan tingkat berpikirnya Anda yang pilih. --> pakai 5
 sonnet 5.5 high - temuan kamu verifikasi dan perbaiki. Apabila tidak ada yg perlu saya confirm, deploy." Artinya: UD259
 opsi B (deque, ERRORS M743), UD260 opsi A (M742), UD261 perbaikannya sendiri (M741; verifikasi di TradingView menemukan
 dan memperbaiki M738 Alpha KAMA, M739 langkah EMA, M740 Alpha Extract), UD262 opsi A (M737); sesudahnya cek ulang oleh
-5 agen Sonnet 5.5 effort high atas baris ledger yang menunggu (M729-M737) dan perbaikan baru ini; temuan diverifikasi dan
+5 agen Sonnet 5.5 effort high atas baris ledger yang menunggu (M749-M737) dan perbaikan baru ini; temuan diverifikasi dan
 diperbaiki agen utama; deploy beta tanpa bertanya lagi bila tidak ada yang perlu dikonfirmasi user. Sisa terbuka: UD263
 (perbandingan float port Pine lab I61-I67 sebelum keluar lab).
 

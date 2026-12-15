@@ -2,7 +2,7 @@
    a formula whose parameters name the timeframes it reads) on a daily screen, over the fake terminal's publication
    with 1h and 4h frames:
    - its series is stored under the data version of every timeframe it reads, so a republished frame is read at once
-     (ERRORS M729: the entry was stored without them, and a long-running worker kept the old value);
+     (ERRORS M749: the entry was stored without them, and a long-running worker kept the old value);
    - a universe metric filter that reads I67 loads the frames its parameters name and counts them in the plan's
      timeframe limit, as a condition does (ERRORS M730: its frame was never loaded and every stock was filtered out);
    - on an intraday screen a session's end is the latest close over the market's bars (IHSG's) and the stock's own, the
@@ -52,7 +52,7 @@ const values = (r: { status: number; body: any }) => {
 let u: ReturnType<typeof universe>;
 before(() => { u = universe(8, 300) });
 
-test('a republished 1h frame moves the I67 values read from it at once, as a fresh worker reads them (ERRORS M729)', async () => {
+test('a republished 1h frame moves the I67 values read from it at once, as a fresh worker reads them (ERRORS M749)', async () => {
   const w = await worker(publication(u));
   const run = async (params: Record<string, unknown>, seq: number) => values(await call(w.port, 'POST', '/v1/run', body(onCondition(smi(params)), seq), auth(OWNER_A)));
   const daily = await run({ tf1: 'daily' }, 1), hourly = await run({ tf1: '1h' }, 2);

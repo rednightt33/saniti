@@ -25277,7 +25277,7 @@
     "4e810c0c",
     "0e58f727"
    ],
-   "evidence": "EXEC.md EXEC-ALPHA-SMI-MTF (the user's requests and answers of 2026-12-14, the plan, F0-F3 status); checked in rc1215: A1 findings rc1215/A1-01 (fixed M732), A1-02 warm-up 0 then gap (the Pine's na != 0 ternary; A2 exact on CDIA from its first bars: not a defect), A1-03 label chips overlap (library labels, not fixed), A1-05 SMI +3 hidden by default as the user's Pine (the finding wording said three); A2 exact on CDIA daily, 1h, 4h, UD253 A/UD254 A held, rc1215/A2-01 (M734), A2-03 (M735); A3 rc1215/A3-01 (M729), A3-02 (M730), A3-03 (UD260), A3-05; A4 rc1215/A4-01 (M731), lab gating ok (no id on the live site or public bundles); A5 rc1215/A5-01 (M736); journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "EXEC.md EXEC-ALPHA-SMI-MTF (the user's requests and answers of 2026-12-14, the plan, F0-F3 status); checked in rc1215: A1 findings rc1215/A1-01 (fixed M732), A1-02 warm-up 0 then gap (the Pine's na != 0 ternary; A2 exact on CDIA from its first bars: not a defect), A1-03 label chips overlap (library labels, not fixed), A1-05 SMI +3 hidden by default as the user's Pine (the finding wording said three); A2 exact on CDIA daily, 1h, 4h, UD253 A/UD254 A held, rc1215/A2-01 (M734), A2-03 (M735); A3 rc1215/A3-01 (M749), A3-02 (M730), A3-03 (UD260), A3-05; A4 rc1215/A4-01 (M731), lab gating ok (no id on the live site or public bundles); A5 rc1215/A5-01 (M736); journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "errors/M714",
@@ -25580,7 +25580,7 @@
    "finding_id": "A3-01",
    "title": "Screener: I67 series kept its old value after a frame republish",
    "errors": [
-    "M729"
+    "M749"
    ],
    "finding": "rc1215 A3-01: (medium) the Screener worker serves stale I67 values after an intraday frame is republished: mtfKey (run.ts:713) is only used for the lookup; series() stores under seriesKey(ctx.versions, r) without the frame version. Repro probe_sw2: T000 smi1 35.643 before and after the republish, fresh worker 98.850.",
    "fix_note": "run.ts mtfSeries: looked up and stored under the versions of every timeframe it reads",
@@ -25606,7 +25606,7 @@
    "fix_commits": [
     "3c8584b3"
    ],
-   "evidence": "ERRORS M729; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M749; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A3-02",
@@ -26015,7 +26015,7 @@
    "finding_id": "A3-05",
    "title": "screener-worker: no test of I67's frames",
    "errors": [
-    "M729",
+    "M749",
     "M730"
    ],
    "finding": "rc1215 A3-05: (low) no screener-worker test covers any I67 code (mtfKey, withFrames, daily frame loading, snapshot readsFrames skip), which is why A3-01 and A3-02 went unseen.",
@@ -26043,7 +26043,7 @@
     "3c8584b3",
     "ad1b5dcf"
    ],
-   "evidence": "ERRORS M729, M730; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
+   "evidence": "ERRORS M749, M730; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
   {
    "key": "agents_20261215-alpha/A3-03",

@@ -714,7 +714,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
   const tfsOf = (r: ResolvedSeries): string[] => { let v = readTfs.get(r); if (!v) readTfs.set(r, v = [...new Set(indicatorTimeframes(r.ref, '').map(x => x.timeframe))].sort()); return v };
   /* the data versions such a series is computed on: its own and every timeframe it reads. The series is looked up AND
      stored under them (series() keys its entry by its context's versions), so a republished frame is another entry
-     (ERRORS M729, rc1215 A3-01: the lookup key alone held them, the entry was stored without them) */
+     (ERRORS M749, rc1215 A3-01: the lookup key alone held them, the entry was stored without them) */
   const mtfVersions = (dv: DataVersions, r: ResolvedSeries): DataVersions => ({ ...dv, price_data: `${dv.price_data}|${tfsOf(r).map(tf =>
     `${tf}:${tf === DAILY ? snap.dv.price_data : frames?.get(tf)?.dv.price_data ?? '-'}`).join(',')}` });
   /* where the intraday data such a series reads starts for one stock: the latest window start of the frames it reads
