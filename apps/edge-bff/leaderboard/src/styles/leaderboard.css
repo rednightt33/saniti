@@ -296,12 +296,9 @@ body.fw-on .page{overflow:hidden}
 .pkb2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
 .pk-all{display:flex;align-items:center;gap:6px;font-size:var(--fs-12);margin:8px 0 4px}
 .pk-list{height:280px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md)}
-.pk-r{display:grid;grid-template-columns:16px 30px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:4px 8px;font-size:var(--fs-12);cursor:pointer}
+/* EXEC-TERMINAL-REFINE R9 (option 1): a broker row is the shared one (shared/broker-row.css .brow, two columns .brow-grid) */
+.pk-r{cursor:pointer}
 .pk-r:hover{background:var(--hover)}
-.pk-r .mut{grid-column:3;font-size:11px}
-.pk-r input{accent-color:var(--text);margin:0}
-.pk-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bc{font-weight:var(--fw-bold)}.bc.f{color:var(--blue)}.bc.d{color:var(--text)}
 .pk-ah{display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-12);margin-bottom:6px}
 .pk-added{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 4px 0 8px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:var(--fw-medium)}

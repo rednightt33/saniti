@@ -796,6 +796,16 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   await p.screenshot({ path:`${SP}/look11_ud1207_brokers_${nm}.png` });
   check(`B7 box A list (${nm}): whole inside the window, the two groups first, at least 8 rows seen, the focus in its search`,
     !!U.list && U.list.inside && U.list.groups.join() === 'Institutional-heavy,Retail-heavy' && U.list.rows >= 8 && U.list.focus, U.list);
+  /* EXEC-TERMINAL-REFINE R9 (the user 2026-12-15, option 1): box A's brokers as the broker filter shows them: the dot of the
+     class (the data's brokers.json names classes), the code at the filter's weight, the name grey at 11.5 px on one line and
+     cut with "…" (never wrapped, never past its column), two columns, each row one line, inside the list */
+  U.opt1 = await p.evaluate(() => { const l = document.querySelector('.idlg .btp-pop .btp-l'); if (!l) return null; const L = l.getBoundingClientRect();
+    const rs = [...l.querySelectorAll('.btp-o.btp-b')].map(o => { const r = o.getBoundingClientRect(), nm = o.querySelector('.fl-nm'), c = o.querySelector('.btp-c'), d = o.querySelector('.fl-dot');
+      return { x:Math.round(r.left), h:Math.round(r.height), inside:r.left >= L.left - 0.5 && r.right <= L.right + 0.5, dot:d ? d.getBoundingClientRect().width : 0,
+        code:c ? [getComputedStyle(c).fontWeight, getComputedStyle(c).fontSize] : null, nm:nm ? [getComputedStyle(nm).fontSize, getComputedStyle(nm).whiteSpace, getComputedStyle(nm).textOverflow, nm.getBoundingClientRect().height < 18] : null } });
+    return { n:rs.length, cols:[...new Set(rs.map(r => r.x))].length, rows:rs.slice(0, 12) } });
+  check(`R9 box A list rows (${nm}): option 1 (class dot, code at 500 and 12 px, grey name 11.5 px on one line cut with "…"), two columns, inside the list`,
+    !!U.opt1 && U.opt1.n >= 8 && U.opt1.cols === 2 && U.opt1.rows.every(r => r.inside && r.dot === 7 && r.code?.join() === '500,12px' && (!r.nm || (r.nm[0] === '11.5px' && r.nm[1] === 'nowrap' && r.nm[2] === 'ellipsis' && r.nm[3])) && r.h <= (nm === 'phone' ? 44 : 30)), U.opt1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   U.esc = await p.evaluate(() => ({ list:!!document.querySelector('.idlg .btp-pop'), dialog:!document.querySelector('.idlg-back').hidden, focus:document.activeElement === document.querySelector('.idlg-brk .btp-add') }));
   check(`B7 box A list (${nm}): Escape closes the list only, the focus back on + Add broker`, !U.esc.list && U.esc.dialog && U.esc.focus, U.esc);

@@ -988,3 +988,22 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
   .seg{--hit-x:0px}
 }
 }
+/* EXEC-TERMINAL-REFINE R9 (the user 2026-12-15, option 1): a Backtest preset's broker (brokerfield.ts): a field that shows
+   the chosen broker as its row, opening the list every add-broker menu shows (shared/broker-row.css: class dot, code, grey
+   name cut with "…", two columns), as wide as the Terminal's broker filter. Open and focused: the border goes, the soft
+   shadow (rule 8); the chosen row grey (--sel) */
+.bkf{display:flex;min-width:0;max-width:100%}
+.bkf-btn{display:flex;align-items:center;min-width:0;width:100%;text-align:left;color:var(--text)}
+.bkf-btn .brow{padding:0;min-width:0}
+.bkf-btn[aria-expanded="true"]{border-color:var(--focus-border,transparent);box-shadow:var(--focus-shadow,var(--shadow))}
+.bkf-pop{position:fixed;z-index:120;width:340px;max-width:calc(100vw - 16px);max-height:min(420px,calc(100vh - 16px));box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg)}
+.bkf-pop .bkf-q{display:flex;align-items:center;height:32px;flex:none;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.bkf-pop .bkf-q:focus-within{border-color:var(--focus-border,transparent);box-shadow:var(--focus-shadow,var(--shadow))}
+.bkf-pop .bkf-q input{flex:1;min-width:0;height:30px;border:0;background:none;font:inherit;font-size:12px;color:var(--text);outline:none;box-shadow:none;padding:0}
+.bkf-l{flex:1;min-height:60px;overflow:auto;margin:0 -2px}
+.bkf-o{width:100%;border:0;background:none;font-family:inherit;color:var(--text);text-align:left;cursor:pointer;box-shadow:none}
+.bkf-o:hover{background:var(--hover)}
+.bkf-o.on{background:var(--sel)}
+.bkf-o:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.bkf-none{padding:12px 6px;color:var(--text-3);font-size:12px}
+@media (pointer:coarse){.bkf-o{min-height:40px}}

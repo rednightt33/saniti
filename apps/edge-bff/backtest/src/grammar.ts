@@ -6,7 +6,7 @@
    catalog's grammar_refusals (the worker's reference kinds without a per-day value), its flow_indicators (each Flow
    indicator's availability and reason; the point-in-time ones only in an admin's catalog, edge-bff rights.py) and the
    Screener catalog's own availability of the entry on this publication. Pure: no DOM. */
-import type { CatalogResponse } from '../../screener/src/core/contract.ts';
+import type { BrokerRef, CatalogResponse } from '../../screener/src/core/contract.ts';
 import { entriesOf, type Entry } from '../../screener/src/entries.ts';
 import { cardErrors, condText, newCard, toWire as screenerWire, type Card as ScreenerCard } from '../../screener/src/forms.ts';
 import { defaultOp, opText } from '../../screener/src/operators.ts';
@@ -14,11 +14,13 @@ import type { Condition } from './core/contract.ts';
 import { CAT } from './env.ts';
 import type { TestCard } from './api/types.ts';
 
-/** the Screener catalog as entries (empty until it answers) */
-export const SC: { entries: Entry[]; by: Map<string, Entry>; state: 'loading' | 'ready' | 'failed'; reason: string } =
-  { entries: [], by: new Map(), state: 'loading', reason: '' };
+/** the Screener catalog as entries (empty until it answers); `brokers` its published broker list (code, name, domicile,
+    class: the names and class dots of the broker field, brokerfield.ts; EXEC-TERMINAL-REFINE R9) */
+export const SC: { entries: Entry[]; by: Map<string, Entry>; state: 'loading' | 'ready' | 'failed'; reason: string; brokers: BrokerRef[] } =
+  { entries: [], by: new Map(), state: 'loading', reason: '', brokers: [] };
 export function setScreenerCatalog(cat: CatalogResponse) {
   SC.entries = entriesOf(cat); SC.by = new Map(SC.entries.map(e => [e.key, e])); SC.state = 'ready';
+  SC.brokers = cat.data?.brokers ?? [];
 }
 export const screenerCatalogFailed = (message: string) => { SC.state = 'failed'; SC.reason = message };
 

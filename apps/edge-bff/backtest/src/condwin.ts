@@ -11,7 +11,8 @@
    (ml.my: the row and its settings), a convenience of the viewer. */
 import { $, esc, ico, toast } from './format.ts';
 import { num } from '../../shared/fmt.ts';
-import { BROKER_CODES, CAT, DATA } from './env.ts';
+import { CAT, DATA } from './env.ts';
+import { brokerFieldHtml } from './brokerfield.ts';
 import { S, mkCond } from './state.ts';
 import { cwMap } from './cwmap.ts';
 import { CATALOG, REG_BY, catOf, condReady, mkReg, regMedian, switchedOn, withinLimit } from './reg.ts';
@@ -31,7 +32,7 @@ import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an in
 type Side = 'entry' | 'exit';
 type Opt = [value: string, label: string, ok: boolean];
 interface Row { kind: 'pre' | 'reg' | 'test' | 'na'; n: string; c: string; ds: string; g: string; type?: string; e?: Entry; na?: string; opts: Opt[]; cs?: string }
-interface Field { k: string; l: string; t: 'enum' | 'bool' | 'num' | 'text' | 'date'; v: unknown; def: unknown; opt?: [string, string][]; min?: number; max?: number; step?: number; th?: boolean; wide?: boolean; err?: string | null }
+interface Field { k: string; l: string; t: 'enum' | 'bool' | 'num' | 'text' | 'date' | 'broker'; v: unknown; def: unknown; opt?: [string, string][]; min?: number; max?: number; step?: number; th?: boolean; wide?: boolean; err?: string | null }
 
 /** the categories in the design's order, with their rail titles (cwORD, cwG) */
 const ORD = ['Backtest', 'Trend', 'Momentum', 'Volatility', 'Volume', 'PriceVolume', 'Technical', 'Candlestick', 'Flow', 'Fundamental'];
@@ -133,8 +134,8 @@ function fields(c: Card): Field[] {
     return out;
   }
   if (c.type !== 'reg') {
-    const e = CATALOG[c.type], lc = c as LegacyCard, f: Field[] = e.params.map(([k, l, d]) => ({ k, l, t: k === 'broker' ? 'enum' : 'num', v: lc[k], def: d,
-      opt: k === 'broker' ? (Object.keys(BROKERS())).map(x => [x, x] as [string, string]) : undefined }));
+    // EXEC-TERMINAL-REFINE R9: a preset's broker is chosen from the list every add-broker menu shows (brokerfield.ts)
+    const e = CATALOG[c.type], lc = c as LegacyCard, f: Field[] = e.params.map(([k, l, d]) => ({ k, l, t: k === 'broker' ? 'broker' as const : 'num' as const, v: lc[k], def: d }));
     if (!e.noVal) f.push({ k: 'val', l: 'Value' + (e.unit ? ` (${e.unit})` : ''), t: 'num', v: lc.val, def: e.val, th: true });
     return f;
   }
@@ -143,7 +144,6 @@ function fields(c: Card): Field[] {
   if (c.rhs.t === 'val') f.push({ k: 'rhs', l: 'Value', t: 'num', v: c.rhs.v, def: null, th: true });
   return f;
 }
-const BROKERS = (): Record<string, true> => Object.fromEntries(BROKER_CODES().map(b => [b, true]));
 function setField(c: Card, k: string, v: string) {
   const n = (x: string) => x === '' || isNaN(+x) ? x : +x;
   if (c.type === 'test') {
@@ -179,7 +179,8 @@ const replaceIn = (c: Card, next: Card) => { for (const L of [S.conds, S.exitCon
 /* ---- markup ---- */
 const fieldHTML = (f: Field, cls: string, tag: string) => {
   const chg = f.def != null && String(f.v) !== String(f.def) ? 'chg' : '', at = `data-cwk="${esc(f.k)}" data-cwt="${tag}" aria-label="${esc(f.l)}"`;
-  const inp = f.t === 'enum' ? `<select class="sel ${chg}" ${at}>${(f.opt || []).map(([a, b]) => `<option value="${esc(a)}" ${String(a) === String(f.v) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`
+  const inp = f.t === 'broker' ? brokerFieldHtml(String(f.v ?? ''), at, f.l, chg)
+    : f.t === 'enum' ? `<select class="sel ${chg}" ${at}>${(f.opt || []).map(([a, b]) => `<option value="${esc(a)}" ${String(a) === String(f.v) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`
     : f.t === 'bool' ? `<select class="sel ${chg}" ${at}><option value="true" ${f.v ? 'selected' : ''}>Yes</option><option value="false" ${f.v ? '' : 'selected'}>No</option></select>`
     : f.t === 'text' || f.t === 'date' ? `<input class="inp ${chg}" type="${f.t === 'date' ? 'date' : 'text'}" value="${esc(f.v)}" ${at}>`
     : `<input class="inp ${chg}" type="number" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step || 'any'}" value="${esc(f.v)}" style="--n:${String(f.v ?? '').length}" ${at}>`;

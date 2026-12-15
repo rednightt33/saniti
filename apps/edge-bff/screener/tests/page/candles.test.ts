@@ -52,7 +52,8 @@ describe('Add a condition offers the 20 candlestick patterns', () => {
     expect(found('hammer')).toEqual(['hammer', 'inverted_hammer']);
     expect(found('engulfing')).toEqual(['bullish_engulfing', 'bearish_engulfing']);
     expect(found('doji')).toEqual(['dragonfly_doji', 'gravestone_doji']);
-    expect(found('star')).toEqual(['shooting_star', 'morning_star', 'evening_star']);
+    // EXEC-TERMINAL-REFINE R18: the best match first; Morning and Evening Star have the synonym "star" itself
+    expect(found('star')).toEqual(['morning_star', 'evening_star', 'shooting_star']);
     expect(found('palu')).toEqual(['hammer', 'inverted_hammer']);
     expect(found('bintang pagi')).toEqual(['morning_star']);
     // the group's heading is a search word too (QA of unit C item 3, 2026-11-08: "candlestick" found nothing)

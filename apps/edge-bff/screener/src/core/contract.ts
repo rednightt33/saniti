@@ -67,7 +67,9 @@ export interface DataStatus {
       code, name, domicile), for the flow indicators' broker list; absent when the publication has none */
   brokers?: BrokerRef[];
 }
-export interface BrokerRef { code: string; name: string; type?: string }
+/** cls (additive, EXEC-TERMINAL-REFINE R9): the broker's class of IDX_Broker_Profile (classification: Institutional-heavy,
+    Retail-heavy, Mixed, Niche), the dot of its row in the page's broker picker; absent where the file names none */
+export interface BrokerRef { code: string; name: string; type?: string; cls?: string }
 /** EXEC-SCREENER-FLOW-CANDLES P4 (user 2026-11-07, K1 window 60 sessions; verification/screener/P4_BROKER_DAYS.md
     section 3): the loaded broker days, oldest and newest, how many, and whether every day of the publication's window
     (its newest 60 indexed broker days) is loaded; complete is false while days still wait for a follow-up refresh. A

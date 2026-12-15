@@ -11,6 +11,7 @@ import { ctx } from './state.ts';
 import type { ParamValue } from './core/contract.ts';
 import type { BrokerRef } from './core/contract.ts';
 import { GROUPS, GROUP_IDS, PICK_TYPES, TYPE_WORD, entryLabel, entryString, parseList, toTyped, type GroupId, type PickType } from '../../shared/broker-entries.ts';
+import { anyClass, brokerRow, brokerTitle } from '../../shared/broker-picker.ts';
 
 let list: BrokerRef[] | null = null, from: unknown = null;
 /** the catalog's broker list (null before the catalog has come; [] when the publication has none) */
@@ -20,6 +21,10 @@ function load(): Promise<void> {
   return Promise.resolve();
 }
 const nameOf = (code: string) => list?.find(b => b.code === code)?.name || '';
+/** whether the published list names a broker's class (the catalog's `cls`): its rows then carry the class dot */
+const dots = () => anyClass(list || []);
+/** a row's hover: code and name, and the broker's domicile where the list gives it ("AK · UBS Sekuritas Indonesia · Foreign") */
+const rowTitle = (b: BrokerRef) => [brokerTitle(b), b.type].filter(Boolean).join(' · ');
 
 /** the field: a button that shows the chosen codes, and the hidden input the caller's handler reads */
 export function brokerPickHtml(p: EntryParam, v: ParamValue | undefined, attrs: string, label: string, title: string, invalid = false): string {
@@ -72,9 +77,12 @@ function drawTyped() {
   const body = list == null ? '<div class="bpk-none">Loading brokers…</div>'
     : !list.length ? `<div class="bpk-none">The broker list is not published yet: the screen still runs on the Terminal's default brokers.</div>`
     : !L.length ? `<div class="bpk-none">No broker matches “${esc(q)}”</div>`
+    /* EXEC-TERMINAL-REFINE R9 (option 1): the broker as every add-broker menu shows it (brokerRow: class dot, code, grey
+       name cut with "…"); one column here, for the F / D / F+D choice of a chosen row */
     : L.map(b => { const on = types.has(b.code), off = !on && full;
-      return `<div class="bpk-o${off ? ' off' : ''}${on ? ' on' : ''}"><label><input type="checkbox" data-bpkc="${esc(b.code)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><b>${esc(b.code)}</b><span title="${esc(b.name || '')}">${esc(b.name || '')}</span>${b.type && !on ? `<i>${esc(b.type)}</i>` : ''}</label>${segHtml(b.code)}</div>` }).join('');
-  pop!.querySelector('.bpk-l')!.innerHTML = groups + `<div class="bpk-h">Brokers · F = Foreign, D = Domestic, ${TYPE_WORD.FD} = both</div>` + body + (note ? `<div class="bpk-note" role="status">${esc(note)}</div>` : '');
+      return `<div class="bpk-o${off ? ' off' : ''}${on ? ' on' : ''}"><label class="brow" title="${esc(rowTitle(b))}"><input type="checkbox" data-bpkc="${esc(b.code)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${brokerRow(b, dots())}</label>${segHtml(b.code)}</div>` }).join('');
+  const l = pop!.querySelector('.bpk-l')!; l.classList.remove('brow-grid');
+  l.innerHTML = groups + `<div class="bpk-h">Brokers · F = Foreign, D = Domestic, ${TYPE_WORD.FD} = both</div>` + body + (note ? `<div class="bpk-note" role="status">${esc(note)}</div>` : '');
   pop!.querySelector('.bpk-n')!.textContent = `${types.size} chosen${maxN != null ? ` · at most ${maxN}` : ''}`;
 }
 /** a typed pick: a group clears the brokers, a broker the groups (the user's rule); a new one starts at Both */
@@ -92,9 +100,11 @@ function draw() {
   const body = list == null ? '<div class="bpk-none">Loading brokers…</div>'
     : !list.length ? `<div class="bpk-none">The broker list is not published yet: the screen still runs on the Terminal's default brokers.</div>`
     : !L.length ? `<div class="bpk-none">No broker matches “${esc(q)}”</div>`
+    /* EXEC-TERMINAL-REFINE R9 (option 1): class dot, code, grey name cut with "…", two columns (the Terminal's filter) */
     : L.map(b => { const on = chosen.has(b.code), off = !on && full;
-      return `<label class="bpk-o${off ? ' off' : ''}"><input type="checkbox" data-bpkc="${esc(b.code)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><b>${esc(b.code)}</b><span>${esc(b.name || '')}</span>${b.type ? `<i>${esc(b.type)}</i>` : ''}</label>` }).join('');
-  pop.querySelector('.bpk-l')!.innerHTML = body;
+      return `<label class="bpk-o brow${off ? ' off' : ''}" title="${esc(rowTitle(b))}"><input type="checkbox" data-bpkc="${esc(b.code)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${brokerRow(b, dots())}</label>` }).join('');
+  const l = pop.querySelector('.bpk-l')!; l.classList.toggle('brow-grid', L.length > 0);
+  l.innerHTML = body;
   pop.querySelector('.bpk-n')!.textContent = `${chosen.size} selected${maxN != null ? ` · at most ${maxN}` : ''}`;
 }
 function commit() {
