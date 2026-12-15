@@ -8980,6 +8980,60 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M774 — Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `fccd4909` and `d6de3ca5`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the job edge-bff failed on every push of the session branch from `2189023b` to `39d94dbf` (check runs
+  152796797202, 152825023735, 152884719365, 152908949083) with the same two tests of
+  `apps/edge-bff/tests/test_3e_example_browser.py`, three times each (two reruns):
+  `test_without_its_example_the_tab_is_locked_as_before` (20 s wait for the lock card) and
+  `test_a_visitor_sees_the_latest_overview_as_a_cover_every_press_asks_and_hover_stays` (line 361, `#unipop` not
+  hidden). The agent's reports of step 3, of the drawing lock and of the multi-chart right said the browser files
+  passed.
+- **Root cause (VERIFIED, reproduced locally after building the Radar page: 2 failed, 6 passed):**
+  - The file's `site` fixture skips every test when `radar/dist/index.html` is missing. The Radar page was not built on
+    the session's machine, so the file's 12 tests were skipped in every local run of step 3 (`1afda0bf`); the report
+    read "12 skipped" as nothing wrong and the tab-states row of the re-check ledger named "the rewritten Overview
+    tests" as green.
+  - The first test still held the rule from before step 3: a visitor without `radar.example` sees the lock card. By
+    the rule step 3 built (`app/principal.py` `tab_state`, `static/edge-client.js` `tabState`) a tab the plan holds
+    nothing of is absent and its address shows the Terminal; the card needs `<tab>.teaser`. The page did what was
+    decided; the test was not rewritten with it.
+  - The second test, rewritten in step 3, asserted `#unipop.hidden`: the Overview's index menu is an empty box while
+    closed and never carries `hidden` (`overview/src/app.ts` `uniMenu`). It also hovered a top-movers row (`.tmv-r`)
+    for the map's tooltip, which only a map tile (`#tm .tile`) shows. The cover itself held: no menu opened.
+  - The red job was not read to its end after those pushes: the first log read (`2189023b`, five failures) was used for
+    the three failures of M772 only.
+- **Class:** a test that leaves itself out at run time (`pytest.skip` in its body or a fixture: a page not built, no
+  node, no Chromium, no database) was not run, and a summary counts it beside "passed". It reaches any browser test of
+  any page (23 such skips in edge-bff's suite), a page added later, and CI itself if a page is ever missing from the
+  job's build list.
+- **Solution:**
+  - The tests (`fccd4909`): the first holds the three cases of the rule (nothing held: the Terminal's address, no lock
+    page; the teaser: the card; the example held but none stored: the card) and gives the plan rows back; the second
+    reads that no control is expanded, the index menu's box is empty and the date menu hidden, and hovers a map tile.
+    No page code changed.
+  - The class (`d6de3ca5`, `apps/edge-bff/tests/conftest.py` `pytest_runtest_makereport`): with
+    `EDGE_TEST_REQUIRE_NODE=1` (CI's edge-bff job sets it and builds every page) a test that skips itself at run time
+    fails with its own reason, in every test file; a skip set by a mark (`skip`, `skipif`: the measurement run by
+    hand) stays a skip; without the switch nothing changes. `tests/test_required_run.py` holds both.
+  - The working rule that follows: the tests of a change are run with `EDGE_TEST_REQUIRE_NODE=1`, or with `-rs` and
+    every skip of a changed test read as "not run" in the report; after each push the red job's log is read to its end
+    and every failing test is named before any is fixed.
+- **Covers / does not cover:** every edge-bff test, now and later, where the switch is set. Not a local run without the
+  switch (the skip stays, by design: a developer without every page built can still run the rest), not the other
+  services' suites (terminal-api, the workers: they have no such skips today), and not a module skipped at collection
+  (`allow_module_level`, two files that wait for code of another branch).
+- **Checks:** `tests/test_3e_example_browser.py` 8 passed, 4 skipped (the Watchlist, Backtest and Screener pages are
+  not built here; CI runs them and they passed in every run above); with the cover's `stopImmediatePropagation`
+  removed the Overview test fails (the page acts on the press); `tests/test_required_run.py` 2 passed; with the switch
+  the four skipped tests fail with their reason and the mark-skipped measurement stays skipped; the generated-file
+  selection of `.github/workflows/generated-files.yml` (the same switch, no database) still 2 passed; CI's one skipped
+  test is the mark-skipped measurement (position 903 of 1,549 in run 49646961762), so the hook changes nothing there.
+  The 15 test files this branch changed: 272 passed, 5 skipped.
+- **Status:** `fccd4909`, `d6de3ca5` on the session branch, not deployed (tests only); tested by its author only;
+  RECHECK row `errors/M774`.
+- **Lesson for new data:** none.
+
 ### M773 — The Terminal look check fails two Broker inventory items on today's export, whatever the code (found 2026-12-15 in EXEC-SYNC-15DES while checking the drawing tools' lock; open, not caused by this branch)
 
 - **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` ends FAIL on two items of the right

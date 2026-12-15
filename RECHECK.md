@@ -93,7 +93,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES) | `feature/exec-sync-15des-drawing-lock` | Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings | `e5e8ec09` | branch |
 | Hak akses: multi-chart sebagai hak paket, bagian server (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-right` | Multi-chart layouts follow the plan: terminal.multichart and terminal.charts_max (server part) | `9bd13cdf` | branch |
 
-## Menunggu uji ulang: 674 item
+## Menunggu uji ulang: 675 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -243,6 +243,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 47 | 0 | 0 | 0 |
 | Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 3 | 0 | 0 | 3 | 0 | 0 |
+| Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1638,11 +1639,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M770` | CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two main.py files | `08d58a68` | branch | M770 | 0 |
 | `errors/M772` | CI red on the session branch for the registration notice, and a plan snapshot that depended on test order | `1afda0bf`, `d3838bac` | branch | M772 | 0 |
 
+### Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M774` | Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine | `fccd4909`, `d6de3ca5` | branch | M774 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 674 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 675 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1652,7 +1659,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 67 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1115** |
+| **Total** | | **1116** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

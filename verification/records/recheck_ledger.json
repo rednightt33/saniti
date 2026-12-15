@@ -29188,7 +29188,7 @@
    ],
    "fix_note": "database/migrations/20261215_051 and _052, apps/edge-bff/app/principal.py, static/edge-client.js, static/edge-app.js, shared/example-view.ts, overview and sector apps, ACCESS_MATRIX.md",
    "runs_on": "branch",
-   "author_test": "tests/test_tab_states.py 11, tests/test_tab_states_browser.py 1 (visitor, Free, Paid in Chromium; not the admin, not a phone width), the rewritten Overview tests of tests/test_3e_example_browser.py, sector and overview vitest green; 84 passed in the plan and browser files, 12 skipped (the Radar page not built locally). Not tested: the migrations on the shared database, the older live commit against 051, the Backtest's data routes for a Paid account after 052, the Sector cover in a browser.",
+   "author_test": "tests/test_tab_states.py 11, tests/test_tab_states_browser.py 1 (visitor, Free, Paid in Chromium; not the admin, not a phone width), sector and overview vitest green; 84 passed in the plan and browser files, 12 skipped (the Radar page not built locally). Not tested: the migrations on the shared database, the older live commit against 051, the Backtest's data routes for a Paid account after 052, the Sector cover in a browser. Correction 2026-12-15 (ERRORS M774): tests/test_3e_example_browser.py was skipped whole in those runs (the Radar page not built), so its rewritten Overview tests were not run; two of them were wrong and are corrected in fccd4909 (8 passed, 4 skipped there).",
    "recheck_action": "",
    "evidence": ""
   },
@@ -29285,6 +29285,32 @@
    "author_test": "tests/test_layouts.py 78 green (the right, the plan's number 2 against 4 charts, the ceiling with an override of 100, a lost right keeps the stored grid, the migration's rows and its second run); the whole edge-bff suite: 1,520 passed, 3 failed, of which two were tests/test_plan_catalog.py expectations of the default plan's limits and the capability count (updated, green) and one is tests/test_admin_page.py needing the Backtest page built on the machine. Not tested: the migration on the shared database, the older live commit against it, an ended plan (PLAN_EXPIRED), a plan value of 0 or 1, the Terminal page saving a grid as a Paid account in a browser.",
    "recheck_action": "",
    "evidence": ""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "fccd4909",
+    "d6de3ca5"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES)",
+   "key": "errors/M774",
+   "finding_id": "M774",
+   "title": "Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine",
+   "finding": "The job edge-bff failed on every push from 2189023b to 39d94dbf with two tests of apps/edge-bff/tests/test_3e_example_browser.py: test_without_its_example_the_tab_is_locked_as_before (a visitor without radar.example was expected to see the lock card; by the tab-state rule of step 3 the tab is absent and its address shows the Terminal) and test_a_visitor_sees_the_latest_overview_as_a_cover_every_press_asks_and_hover_stays (it read #unipop.hidden, which the Overview never sets, and hovered a top-movers row for the map's tooltip). On the author's machine the whole file was skipped (the Radar page not built) and the reports said the browser files passed.",
+   "errors": [
+    "M774"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_3e_example_browser.py, apps/edge-bff/tests/conftest.py pytest_runtest_makereport (EDGE_TEST_REQUIRE_NODE=1), apps/edge-bff/tests/test_required_run.py",
+   "author_test": "test_3e_example_browser.py 8 passed, 4 skipped (the Watchlist, Backtest and Screener pages not built locally); the Overview test fails with the cover's stop removed; test_required_run.py 2 passed; the 15 test files this branch changed 272 passed, 5 skipped. Not run by the author: the whole suite with the switch and every page built (CI does).",
+   "recheck_action": "Build every page and run tests/test_3e_example_browser.py with EDGE_TEST_REQUIRE_NODE=1: no skip, no failure. As a visitor on the live configuration: /radar without radar.example and without radar.teaser shows the Terminal and no Radar entry in the rail; with radar.teaser the lock card; the Overview cover opens no menu on any press and a map tile still shows its tooltip. Look for other tests of the suite that skip themselves in CI or assert a state the page never sets (a .hidden read of an element that is emptied instead).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M774; check runs 152796797202, 152825023735, 152884719365, 152908949083"
   }
  ]
 }
