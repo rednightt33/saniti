@@ -56,6 +56,15 @@ test('no tight flag: a pullback too shallow or too deep; each is one once its ru
   assert.deepEqual(confirmed(scanPatterns(deep, { ...ONLY, maxRollback: 0.9 })).map(p => p.type), ['bullish_tight_flag']);
 });
 
+test('a rebound that wins back part of a larger fall is no pole (it is the fall\'s own correction)', () => {
+  /* a fall of 40, a rebound of 16, a small pullback, a push up: by the rebound alone a pole and a tight flag */
+  const B = fromCloses(path(140, [[141, 10], [140, 10], [100, 10], [116, 6], [112, 4], [125, 6]])), r = scanPatterns(B, ONLY);
+  assert.equal(confirmed(r).filter(p => p.type === 'bullish_tight_flag').length, 0, show(r));
+  const free = confirmed(scanPatterns(B, { ...ONLY, maxPriorMove: 100 })).filter(p => p.type === 'bullish_tight_flag');
+  assert.equal(free.length, 1, 'with the rule taken away the rebound reads as a pole');
+  assert.ok((free[0].fingerprint.pole_prior_move as number) > 2);
+});
+
 test('the mirror: a bearish tight flag breaks down by the same rules', () => {
   const up = confirmed(scanPatterns(fromCloses(TIGHT), ONLY))[0], r = scanPatterns(mirror(fromCloses(TIGHT), 260), ONLY), f = confirmed(r);
   assert.deepEqual(f.map(p => p.type), ['bearish_tight_flag'], show(r));

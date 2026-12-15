@@ -22,7 +22,7 @@ export const flag: Detector = {
     const h3 = sw[m - 1], l2 = sw[m - 2], h1 = sw[m - 3], pole = findPole(env, v, sw, m - 3);
     const l0 = pole.l0, anchors = [l0.index, h1.index, l2.index, h3.index];
     if('refused' in pole) return [{ refused: pole.refused, anchors }];
-    const { P, poleBars, atrRef: a, eff, skips } = pole;
+    const { P, poleBars, atrRef: a, eff, skips, prior } = pole;
     let top = -Infinity, bottom = Infinity;
     for(let x = l0.index; x <= h3.index; x++) if(x !== h1.index) top = Math.max(top, v.hi[x]);
     for(let x = h1.index; x <= h3.index; x++) if(x !== l2.index) bottom = Math.min(bottom, v.lo[x]);
@@ -41,7 +41,7 @@ export const flag: Detector = {
       id: `${type}:${name(h1.index)}:${name(l2.index)}:${name(h3.index)}`, type, anchorsKey: `${shape}|${h1.index}|${l2.index}|${h3.index}`,
       pts: [{ role: 'pole_start', x: l0.index, p: l0.price, kind: 'L', knownAt: l0.knownAt }, { role: 'pole_end', x: h1.index, p: h1.price, kind: 'H', knownAt: h1.knownAt },
         { role: 'channel_low_1', x: l2.index, p: l2.price, kind: 'L', knownAt: l2.knownAt }, { role: 'channel_high_2', x: h3.index, p: h3.price, kind: 'H', knownAt: h3.knownAt }],
-      runRole: 'channel_low_2', data: { P, poleBars, atrRef: a, eff, skips, shape }, staticChecks,
+      runRole: 'channel_low_2', data: { P, poleBars, atrRef: a, eff, skips, prior, shape }, staticChecks,
     } };
     void t;
     return [draftOf(0), draftOf(1)];

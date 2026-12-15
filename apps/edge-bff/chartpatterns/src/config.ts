@@ -72,6 +72,9 @@ export interface FlagConfig {
   atrLength: number;
   /** pole: height in ATR (ATR at the pole's start), most bars, least efficiency (net close move / sum of close moves) */
   minPoleAtr: number; maxPoleBars: number; minPoleEff: number;
+  /** a pole is not the correction of a larger move the other way: the move against it over the bars before its start
+      (twice the pole's bars, at least priorMoveBars) is at most maxPriorMove poles */
+  maxPriorMove: number; priorMoveBars: number;
   /** pole start: at most this many shallow pauses are skipped; a pause is shallow up to this share of the pole so far */
   maxPoleSkips: number; maxPolePause: number;
   /** the correction gives back at most this share of the pole */
@@ -120,7 +123,10 @@ export const TIGHT_V0: TightFlagConfig = { minPullbackBars: 3, minRollback: 0.15
 export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback: 0.1, minAnchorSpan: 0.3 };
 export const FLAG_V0: FlagConfig = {
   profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, scales: [2, 3, 5, 8], atrLength: 14,
-  minPoleAtr: 4, maxPoleBars: 25, minPoleEff: 0.55, maxPoleSkips: 2, maxPolePause: 0.25,
+  /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
+     efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
+     move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
+  minPoleAtr: 4.5, maxPoleBars: 35, minPoleEff: 0.4, maxPoleSkips: 2, maxPolePause: 0.25, maxPriorMove: 1.5, priorMoveBars: 20,
   maxRollback: 0.5, maxWidthRatio: 0.5, flatTol: 0.1, requireDrift: true, parallelTol: 0.5, pennantMinConverge: 0.3,
   textbook: { maxRollback: 0.45, parallelTol: 0.4, maxWidthRatio: 0.4, flatTol: 0.05, maxConsolBars: 25, maxDurationRatio: 2.5, minPoleAtr: 3.5, minBreakoutAtr: 0.2 },
   containTol: 0.1, minLastLeg: 0.4, maxConsolBars: 30, maxDurationRatio: 3, maxStillShare: 0.2,
@@ -128,7 +134,7 @@ export const FLAG_V0: FlagConfig = {
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
   ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE,
-  minPoleAtr: 3, maxPoleBars: 35, minPoleEff: 0.4, maxPolePause: 0.35,
+  minPoleAtr: 3.5, maxPolePause: 0.35, maxPriorMove: 2,
   maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9, pennantMinConverge: 0.25,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
 };
@@ -143,7 +149,7 @@ export const FLAG_V1_CANDIDATE: FlagConfig = {
 };
 
 const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min, max, integer
-  ['atrLength', 2, 200, true], ['minPoleAtr', 0, 100, false], ['maxPoleBars', 1, 500, true], ['minPoleEff', 0, 1, false],
+  ['atrLength', 2, 200, true], ['minPoleAtr', 0, 100, false], ['maxPriorMove', 0, 100, false], ['priorMoveBars', 1, 1000, true], ['maxPoleBars', 1, 500, true], ['minPoleEff', 0, 1, false],
   ['maxPoleSkips', 0, 10, true], ['maxPolePause', 0, 1, false], ['maxRollback', 0, 1, false], ['maxWidthRatio', 0, 5, false],
   ['flatTol', 0, 5, false], ['parallelTol', 0, 10, false], ['containTol', 0, 1, false], ['minLastLeg', 0, 1, false],
   ['pennantMinConverge', 0, 5, false], ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],

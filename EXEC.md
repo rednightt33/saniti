@@ -22688,6 +22688,25 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
   - Crypto (TradingView MCP, 1h atau lebih kecil): 1h tersedia dan bisa dihalaman mundur (5.000 bar per panggilan ≈ 7
     bulan), tetapi hasil tiap panggilan lewat konteks model, tidak bisa langsung ke berkas: belum ditarik, ditanyakan
     ke user (CP19).
+- **Langkah 1: jawaban galeri tiang dan aturan tiang baru (2026-12-15, diuji penyusunnya saja).** Jawaban user apa adanya:
+  `P1 p01=Y p02=S p03=Y p04=N p05=S p06=Y p07=Y p08=N p09=Y p10=Y p11=S p12=Y p13=Y p14=Y p15=S p16=N p17=N p18=Y p19=N p20=R
+  p21=R p22=R p23=R p24=S p25=N p26=N p27=S p28=N p29=Y p30=N p31=N p32=Y p33=R p34=N p35=R p36=N` (12 Ya, 12 Bukan, 6
+  "tiang ada, awal salah", 6 Ragu). Dengan gambar p04, p08, p19, p26, p28, p36 dan kata user: "banyak yang harusnya 'flag'
+  tapi di considered tiang" (kenaikan sesudah penurunan yang lebih besar = "harusnya tiang turun (flag turun)", dan
+  sebaliknya).
+  - Yang membedakan Ya dari Bukan (median): gerak berlawanan sebelum tiang, dalam tiang (60 bar: 1,0 lawan 2,0; 20 bar:
+    0,6 lawan 1,2); besar tiang (7,6 lawan 3,9 ATR); lama (23,5 lawan 7 bar); ADX 7 di ujung tiang (60 lawan 31). Kecuraman
+    dan efisiensi TIDAK: tiang yang diterima lebih landai dan kurang lurus (efisiensi 0,58 lawan 0,92).
+  - Aturan baru di `pole.ts` (`priorMove`, cek `pole_is_not_a_correction`): gerak berlawanan dalam bar sebelum awal tiang
+    (dua kali lama tiang, minimal `priorMoveBars` 20) paling besar `maxPriorMove` tiang. Direkam sebagai
+    `pole_prior_move`. Profil `FLAG_V0` kini mengikuti mata user: `minPoleAtr` 4,5, `maxPoleBars` 35, `minPoleEff` 0,4,
+    `maxPriorMove` 1,5 (di 36 gambar: 12 dari 12 Ya dipertahankan, 9 dari 12 Bukan dibuang; pada sampel yang sama dengan
+    yang dipakai memilih nilainya). Longgar: 3,5 dan 2.
+  - Tes 45 dari 45 (1 baru: pantulan sesudah penurunan lebih besar bukan tiang; terbukti menjadi tiang bila aturannya
+    dicabut). `replay --probe 100` (v0): 8.946 potongan lulus. Set latihan, v0, breakout: flag ketat 892 + 930, flag 72 +
+    84, pennant 72 + 114; longgar: 2.469 + 2.652, 290 + 382, 209 + 267.
+  - Belum: jawaban "S" (titik awal salah, 6 gambar: tiang pendek 2-9 bar) belum punya aturan; set data besar dan studi
+    filter belum diulang dengan aturan tiang baru.
 - **Alur empat langkah user di data IDX yang diperluas (2026-12-15, CP19 A; `fingerprint_filter.py`; set latihan saja).**
   Aturan = satu angka sidik jari dan satu sisi satu potongan (desil periode bangun), dinilai dari kelebihannya atas p0;
   filter = aturan terbaik lalu paling banyak dua lagi, semuanya dipilih di periode bangun saja; lalu dibaca di periode

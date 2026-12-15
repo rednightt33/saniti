@@ -6,7 +6,16 @@ import { maxOver, mean, num, position52w, ratio, squeeze, viewPctb, viewRsi, typ
 import type { Pivot } from './pivots.ts';
 import type { Check } from './types.ts';
 
-export interface Pole { l0: Pivot; h1: Pivot; P: number; poleBars: number; atrRef: number; eff: number; skips: number; checks: Check[] }
+export interface Pole { l0: Pivot; h1: Pivot; P: number; poleBars: number; atrRef: number; eff: number; skips: number; prior: number; checks: Check[] }
+/** The move against the pole just before it, in poles: the highest high of the bars before the pole's start (twice the
+    pole's bars, at least priorMoveBars) above that start. Above 1 the "pole" only wins back part of a larger fall: it
+    is that fall's own correction (the other side's flag), not a pole (the user 2026-12-15, the pole gallery:
+    "banyak yang harusnya flag tapi di considered tiang"). */
+export function priorMove(v: View, l0x: number, l0p: number, poleBars: number, P: number, minBars: number): number {
+  let top = -Infinity;
+  for(let x = Math.max(0, l0x - Math.max(minBars, 2 * poleBars)); x < l0x; x++) top = Math.max(top, v.hi[x]);
+  return top === -Infinity ? 0 : Math.max(0, top - l0p) / P;
+}
 /** The pole that ends at the swing high `sw[hi]`: it starts at the swing low before it, or further back over at most
     maxPoleSkips shallow pauses of the same scale (a pause is shallow up to maxPolePause of the pole so far). Its three
     checks (height in ATR, bars, efficiency) are returned, passed or not. */
@@ -26,8 +35,10 @@ export function findPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { r
   let path = 0;
   for(let x = l0.index + 1; x <= h1.index; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
   const eff = path > 0 ? Math.abs(v.cl[h1.index] - v.cl[l0.index]) / path : 0;
-  return { l0, h1, P, poleBars, atrRef: a, eff, skips: (hi - 1 - s) / 2, checks: [
-    check('pole_atr', P / a, '>=', config.minPoleAtr), check('pole_bars', poleBars, '<=', config.maxPoleBars), check('pole_efficiency', eff, '>=', config.minPoleEff)] };
+  const prior = priorMove(v, l0.index, l0.price, poleBars, P, config.priorMoveBars);
+  return { l0, h1, P, poleBars, atrRef: a, eff, skips: (hi - 1 - s) / 2, prior, checks: [
+    check('pole_atr', P / a, '>=', config.minPoleAtr), check('pole_bars', poleBars, '<=', config.maxPoleBars), check('pole_efficiency', eff, '>=', config.minPoleEff),
+    check('pole_is_not_a_correction', prior, '<=', config.maxPriorMove)] };
 }
 
 /** How each indicator moves through the three phases of a pole pattern (the user 2026-12-14, a table of what a textbook
@@ -91,7 +102,7 @@ export function poleFingerprint(c: Cand, v: View, f: Feats, ref: number, l0: Poi
        units that do not: ATR per bar (pole_speed), percent per bar, and pole_speed as an angle on the convention that
        one ATR per bar is 45 degrees */
     pole_speed: P / atrRef / poleBars, pole_pct_per_bar: P / Math.abs(l0.p) / poleBars, pole_angle_deg: Math.atan(P / atrRef / poleBars) * 180 / Math.PI, pole_r2: r2,
-    pole_wick_share: wick / P, pole_prominence: prior > 0 ? P / prior : null, pole_skips: c.data.skips, pole_gap_share: gap / P, pole_still_bars: stillPole,
+    pole_prior_move: c.data.prior ?? null, pole_wick_share: wick / P, pole_prominence: prior > 0 ? P / prior : null, pole_skips: c.data.skips, pole_gap_share: gap / P, pole_still_bars: stillPole,
     /* the consolidation against the pole: its length, and how much of the pole it gives back */
     consolidation_bars: ref - h1.x, duration_ratio: (ref - h1.x) / poleBars, rollback: low === null ? null : (h1.p - low) / P,
     bb_pctb_pole_max: maxOver(l0.x, h1.x, x => viewPctb(f, d, x)), bb_pctb_pole_end: viewPctb(f, d, h1.x),
