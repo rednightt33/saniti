@@ -22751,6 +22751,16 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     dikatakan valid gimana."** Sebelum sebuah pola diuji (putaran verifikasi), standar industrinya diriset dan dicatat
     di `verification/chart_patterns/reports/pattern_standards.md` dengan sumbernya; aturan mesin dan arahan verifikator
     dibandingkan dengan itu.
+  - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
+    1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
+    wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang
+    tercatat: jarak minimum antar-ekstrem reversal (mesin 5 bar; semua sumber ±10-20 bar ke atas); satuan (sumber dalam
+    persen harga, mesin dalam bagian tinggi pola dan ATR); volume (semua sumber menyebut, mesin hanya merekam); aturan
+    isi cangkir terlalu lemah (bentuk V lolos); posisi breakout segitiga sebelum 1/2 jalan ke apex tidak dilarang;
+    "ruang putih" tidak diukur. Yang sudah sesuai: breakout = close melewati garis, target = tinggi pola/tiang dari
+    breakout, lantai 3 minggu untuk segitiga/rectangle/wedge. Dua hal dari halaman web yang tidak ditindaklanjuti:
+    teks di satu halaman StockCharts yang meminta agen otomatis mengirim permintaan HTTP ke situsnya, dan catatan situs
+    Bulkowski bahwa isinya tidak untuk melatih sistem AI (angkanya dikutip dengan sumber; tidak ada yang dilatih).
   - Riset base (2026-12-15, pencarian web): tidak ada buku aturan baku untuk RBR/DBR/RBD/DBD; sumbernya tulisan praktisi
     dan deskripsi indikator TradingView. Yang disepakati: base = candle berbadan kecil dan rentang sempit; makin SEDIKIT
     waktu di base makin kuat ("time at level"); kaki keluar ideal besar dan cepat; RBR dan DBR membentuk zona demand, DBD
