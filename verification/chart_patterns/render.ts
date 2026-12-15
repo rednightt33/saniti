@@ -9,7 +9,9 @@ import type { Stock } from './replay.ts';
 
 export interface RenderOptions { lines: boolean; hideAfter: number; before?: number; after?: number; width?: number; height?: number; labels?: boolean; title?: string;
   /** the "formed" picture: the target and the invalidation level drawn from the breakout bar on (only with bars after it shown) */
-  levels?: boolean }
+  levels?: boolean;
+  /** extra lines over the candles (Bollinger bands): one value a bar, null where there is none; they do not set the price range */
+  bands?: ArrayLike<number | null>[] }
 export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
   const W = o.width ?? 720, H = o.height ?? 420, padL = 8, padR = 8, padT = o.title ? 26 : 8, padB = 8;
   const start = p.anchors[0].index, last = Math.min(o.hideAfter, s.C.length - 1);
@@ -29,6 +31,11 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
     const up = s.C[i] >= s.O[i], c = up ? '#089981' : '#f23645', x = X(i);
     g += `<line x1="${f(x)}" x2="${f(x)}" y1="${f(Y(s.H[i]))}" y2="${f(Y(s.L[i]))}" stroke="${c}"/>`
       + `<rect x="${f(x - cw / 2)}" y="${f(Y(Math.max(s.O[i], s.C[i])))}" width="${f(cw)}" height="${f(Math.max(1, Math.abs(Y(s.O[i]) - Y(s.C[i]))))}" fill="${c}"/>`;
+  }
+  for(const band of o.bands ?? []){
+    let d = '';
+    for(let i = i0; i <= last; i++){ const w = band[i]; if(w === null || w === undefined || !(w > lo && w < hi)) { d += ' '; continue } d += `${d.endsWith(' ') || !d ? 'M' : 'L'}${f(X(i))} ${f(Y(w))}` }
+    g += `<path d="${d}" fill="none" stroke="#f5a623" stroke-width="1.2"/>`;
   }
   if(o.lines){
     const end = Math.min(last, p.times.confirmed ?? last);

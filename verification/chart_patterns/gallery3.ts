@@ -25,6 +25,13 @@
      profile, training set of the dataset in CP_DATASET, that the strict profile refuses for ONE of three limits only:
      depth under 5 ATR, fill under 0.5, handle longer than half the cup; 4 of each. Answers "C3D d01=Y ..." on the
      daily set and "C3H h01=Y ..." on the 1-hour set.
+   --kind bbpole (the user 2026-12-15, CP28 and CP29: "Bollinger ... tools tambahan untuk mendeteksi potensial yang
+     mungkin saat ini terlewat"; "Ukur dan galeri dulu"): moves that close outside the Bollinger band (20, 2). A band
+     run = closes outside one band, each at most 2 bars after the one before, at least 2 of them; its move = from the
+     lowest low of the 10 bars before the first such close to the highest high up to the bar after the last (mirrored
+     for the lower band). Counted against the poles the engine reports (scanPoles, strict and loose profile; "found" =
+     a pole of that side covers at least half of the move's bars) and 18 of the moves the strict profile misses are
+     drawn, 3 thirds of size x 2 sides x 3, with the bands. Training set. Answers "B1 b01=Y ...".
    --kind pstart (the user 2026-12-15: "Lanjut titik awal tiang"): where a pole starts. The six poles the user marked
      "tiang ada, titik awal salah" in the pole gallery (found again by date) and six more short poles (up to 9 bars) of
      the loose profile, each drawn up to three times with a different start: A the engine's; B the lowest low of the
@@ -39,7 +46,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns, scanPoles } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { rng } from './items.ts';
 import { renderSvg } from './render.ts';
 import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
@@ -47,7 +54,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), kind = opt('--kind');
-if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart --out <file.html>');
+if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const stocks = new Map<string, Stock>(), stock = (t: string) => { if(!stocks.has(t)) stocks.set(t, load(t)); return stocks.get(t)! };
 const r = rng(seed), picked: any[] = [], cells: any[][] = [];
@@ -93,6 +100,46 @@ if(kind === 'cup'){
   }
   poolSize = pool.length;
   for(let n = 0; n < 6 && pool.length; n++) picked.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+} else if(kind === 'bbpole'){
+  const moves: any[] = [], tally = { runs: 0, v0: 0, loose_only: 0, missed: 0 };
+  for(const { ticker } of manifest.tickers){
+    const st = stock(ticker), n = st.C.length, up: (number | null)[] = new Array(n).fill(null), dn: (number | null)[] = new Array(n).fill(null), atr: number[] = new Array(n).fill(NaN);
+    let sum = 0, sq = 0, tr = 0;
+    for(let i = 0; i < n; i++){
+      sum += st.C[i]; sq += st.C[i] ** 2; if(i >= 20){ sum -= st.C[i - 20]; sq -= st.C[i - 20] ** 2 }
+      if(i >= 19){ const m = sum / 20, sd = Math.sqrt(Math.max(0, sq / 20 - m * m)); up[i] = m + 2 * sd; dn[i] = m - 2 * sd }
+      const r1 = i ? Math.max(st.H[i] - st.L[i], Math.abs(st.H[i] - st.C[i - 1]), Math.abs(st.L[i] - st.C[i - 1])) : st.H[i] - st.L[i];
+      tr += r1; if(i >= 14) tr -= i - 14 ? Math.max(st.H[i - 14] - st.L[i - 14], Math.abs(st.H[i - 14] - st.C[i - 15]), Math.abs(st.L[i - 14] - st.C[i - 15])) : st.H[0] - st.L[0];
+      atr[i] = i >= 13 ? tr / 14 : NaN;
+    }
+    const lastTrain = st.T.findIndex(t => t >= manifest.split.test_from), stop = (lastTrain < 0 ? n : lastTrain) - 30;   // the final-test set stays locked
+    const P0 = scanPoles(st, FLAG_V0), P1 = scanPoles(st, FLAG_V0_LOOSE);
+    for(const d of [1, -1]){
+      const out = (i: number) => up[i] !== null && (d === 1 ? st.C[i] > up[i]! : st.C[i] < dn[i]!);
+      for(let i = 20; i < stop; i++){
+        if(!out(i)) continue;
+        let last = i, cnt = 1;
+        for(let x = i + 1; x < stop && x - last <= 2; x++) if(out(x)) { last = x; cnt++ }
+        const first = i; i = last;
+        if(cnt < 2) continue;
+        let s0 = first, e = first;
+        for(let x = Math.max(0, first - 10); x <= first; x++) if(d === 1 ? st.L[x] < st.L[s0] : st.H[x] > st.H[s0]) s0 = x;
+        for(let x = first; x <= Math.min(stop - 1, last + 1); x++) if(d === 1 ? st.H[x] > st.H[e] : st.L[x] < st.L[e]) e = x;
+        if(e <= s0 || !(atr[s0] > 0)) continue;
+        const covers = (P: any[]) => P.some(q => q.dir === d && Math.min(q.end, e) - Math.max(q.start, s0) >= 0.5 * (e - s0));
+        const by = covers(P0) ? 'v0' : covers(P1) ? 'loose_only' : 'missed', h = Math.abs((d === 1 ? st.H[e] - st.L[s0] : st.L[e] - st.H[s0])) / atr[s0];
+        tally.runs++; (tally as any)[by]++;
+        const a = { role: 'pole_start', index: s0, price: d === 1 ? st.L[s0] : st.H[s0], kind: 'L', knownAt: s0 }, b = { role: 'pole_end', index: e, price: d === 1 ? st.H[e] : st.L[e], kind: 'H', knownAt: e };
+        if(by !== 'v0') moves.push({ ticker, type: d === 1 ? 'pole_up' : 'pole_down', id: `bb:${st.T[s0]}:${st.T[e]}`, dir: d, anchors: [a, b], lines: [{ role: 'pole', a, b, slope: (b.price - a.price) / (e - s0) }], times: { confirmed: null }, levels: {}, e, bands: [up, dn],
+          k: { found_by: by, closes_outside: cnt, move_bars: e - s0, move_atr: h } });
+      }
+    }
+  }
+  poolSize = moves.length;
+  console.error(JSON.stringify({ band_runs: tally, sizes_missed_atr: (() => { const z = moves.map(m => m.k.move_atr).sort((a, b) => a - b); return [z[Math.floor(z.length / 4)], z[Math.floor(z.length / 2)], z[Math.floor(3 * z.length / 4)]].map(v => +v.toFixed(1)) })() }));
+  const z = moves.map(m => m.k.move_atr).sort((a, b) => a - b), q1 = z[Math.floor(z.length / 3)], q2 = z[Math.floor(2 * z.length / 3)];
+  for(const d of [1, -1]) for(let c = 0; c < 3; c++) cells.push(moves.filter(m => m.dir === d && (m.k.move_atr < q1 ? 0 : m.k.move_atr < q2 ? 1 : 2) === c));
+  for(const cell of cells) for(let n = 0; n < 3 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
 } else if(kind === 'cup3'){
   /* scanned here, cups only (the 1-hour set's whole candidates file is too large to write) */
   const k0 = FLAG_V0.cup, config = { ...FLAG_V0_LOOSE, families: ['cup'] }, pool: any[] = [];
@@ -181,7 +228,7 @@ if(kind === 'cup'){
 }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
 const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', pole_up: 'tiang naik', pole_down: 'tiang turun', cup_breakout: 'Cup Breakout', cup_short_handle: 'Cup, Short Handle', inverted_cup_short_handle: 'Inverted Cup, Short Handle', inverted_cup_breakout: 'Inverted Cup Breakout', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
-const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' ? 's' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
+const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' ? 's' : kind === 'bbpole' ? 'b' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
 picked.forEach((p, i) => {
   if(kind === 'pstart'){
     const st = stock(p.ticker), c = p.c, opts = [['A', c.A], ...(c.B !== c.A ? [['B', c.B]] : []), ...(c.C !== c.A && c.C !== c.B ? [['C', c.C]] : [])] as [string, number][];
@@ -189,7 +236,8 @@ picked.forEach((p, i) => {
     shots.push(opts.map(([nm, x]) => { const a = { role: 'pole_start', index: x, price: c.px(x), kind: 'L', knownAt: x }, b = { role: 'pole_end', index: p.e, price: c.end, kind: 'H', knownAt: p.e };
       const fake: any = { anchors: [a, b], lines: [{ role: 'pole', a, b, slope: (b.price - a.price) / (b.index - a.index) }], times: { confirmed: null }, levels: {} };
       return `<div style="font:600 15px Inter,system-ui,sans-serif;line-height:1.6;padding:6px 8px 0">Pilihan ${nm}${nm === 'A' ? ' (mesin sekarang)' : ''}</div>` + renderSvg(st, fake, { lines: true, hideAfter: p.e + 3, before: 30 + (x - first), after: 4, width: 640, height: 250 }) }).join(''));
-  } else
+  } else if(kind === 'bbpole') shots.push(renderSvg(stock(p.ticker), p, { lines: true, hideAfter: p.e + 3, before: 45, after: 4, width: 640, height: 380, bands: p.bands }));
+  else
   shots.push(renderSvg(stock(p.ticker), p, { lines: true, hideAfter: p.times.confirmed, after: 8, width: 640, height: 380 }));
   key.push({ id: letter + String(i + 1).padStart(2, '0'), ticker: p.ticker, type: p.type, patternId: p.id, ...p.k });
 });
@@ -212,6 +260,9 @@ const TXT = kind === 'cup'
   : kind === 'pstart' ? { title: 'Galeri titik awal tiang', tag: 'S1', q: 'Garis biru putus-putus = tiang. Pilihan mana yang titik AWAL tiangnya benar?',
       lead: 'Chart yang sama digambar dua atau tiga kali, masing-masing dengan titik awal tiang yang berbeda; ujung tiangnya sama. Bila tidak ada yang benar, pilih "Tidak ada" dan tulis di kotak catatan di mana seharusnya (atau kirim screenshot yang Anda coret).',
       btn: [['A', 'A'], ['B', 'B'], ['C', 'C (bila ada)'], ['X', 'Tidak ada']] }
+  : kind === 'bbpole' ? { title: 'Galeri tiang lewat Bollinger Band', tag: 'B1', q: 'Apakah gerak yang ditandai garis biru ini layak disebut tiang?',
+      lead: 'Gerak yang ditutup di luar pita Bollinger (garis oranye, 20 candle, 2 simpangan baku) minimal dua kali, dan TIDAK ditemukan mesin profil ketat sekarang. Garis biru putus-putus = gerak yang akan dianggap tiang. Chart berhenti 3 candle sesudah ujungnya. Pilih "Awal/ujung salah" bila tiangnya ada tetapi titiknya keliru.',
+      btn: [['Y', 'Ya, tiang'], ['N', 'Bukan tiang'], ['S', 'Awal/ujung salah'], ['R', 'Ragu']] }
   : kind === 'cup3' ? { title: `Galeri batas cup (${intraday ? '1 jam' : 'harian'})`, tag: intraday ? 'C3H' : 'C3D', q: 'Lihat SELURUH polanya: apakah ini cup yang layak dilaporkan?',
       lead: 'Cup yang sekarang DITOLAK profil ketat oleh satu batas saja: terlalu dangkal, isi mangkuk kurang (dasar berupa tusukan), atau pegangan lebih panjang dari setengah mangkuk. Garis biru putus-putus = bibir kiri, dasar, bibir kanan, titik terendah pegangan; garis hitam = bibir kanan yang ditembus; segitiga ungu = candle breakout. Bila bukan, tulis alasannya.',
       btn: [['Y', 'Ya, cup'], ['N', 'Bukan cup'], ['R', 'Ragu']] }
