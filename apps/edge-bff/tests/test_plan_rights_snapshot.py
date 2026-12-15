@@ -15,10 +15,12 @@ import psycopg
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import access_matrix_doc as doc  # noqa: E402
+from conftest import rights_changed  # noqa: E402
 
 
 def test_the_snapshot_is_what_the_migrations_leave(database):
-    with psycopg.connect(database, autocommit=True) as c:
+    # with the rights changes the shared test database leaves out (conftest.RIGHTS_CHANGES), undone afterwards
+    with psycopg.connect(database, autocommit=True) as c, rights_changed(c):
         now = doc.snapshot_text(doc.snapshot(c))
     if os.environ.get('EDGE_WRITE_PLAN_RIGHTS') == '1':
         doc.SNAPSHOT.write_text(now)

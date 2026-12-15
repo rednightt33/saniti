@@ -45,6 +45,11 @@
    "kind": "flag",
    "unit": null
   },
+  "backtest.teaser": {
+   "display_name": "Backtest locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "backtest.timeframe": {
    "display_name": "Backtest timeframes",
    "kind": "items",
@@ -60,6 +65,11 @@
    "kind": "items",
    "unit": null
   },
+  "broker_pnl.teaser": {
+   "display_name": "Broker P&L locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "broker_pnl.view": {
    "display_name": "Broker P&L",
    "kind": "flag",
@@ -70,8 +80,18 @@
    "kind": "flag",
    "unit": null
   },
+  "corp_actions.teaser": {
+   "display_name": "Corporate Actions locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "corp_actions.view": {
    "display_name": "Corporate Actions",
+   "kind": "flag",
+   "unit": null
+  },
+  "leaderboard.teaser": {
+   "display_name": "Leaderboard locked card",
    "kind": "flag",
    "unit": null
   },
@@ -95,6 +115,11 @@
    "kind": "items",
    "unit": null
   },
+  "monitor.teaser": {
+   "display_name": "Monitor locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "monitor.view": {
    "display_name": "Monitor",
    "kind": "flag",
@@ -105,6 +130,11 @@
    "kind": "flag",
    "unit": null
   },
+  "overview.teaser": {
+   "display_name": "Market Overview locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "overview.view": {
    "display_name": "Market Overview",
    "kind": "flag",
@@ -112,6 +142,11 @@
   },
   "radar.example": {
    "display_name": "Radar example",
+   "kind": "flag",
+   "unit": null
+  },
+  "radar.teaser": {
+   "display_name": "Radar locked card",
    "kind": "flag",
    "unit": null
   },
@@ -155,6 +190,11 @@
    "kind": "limit",
    "unit": "saved items"
   },
+  "screener.teaser": {
+   "display_name": "Screener locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "screener.timeframe": {
    "display_name": "Screener timeframes",
    "kind": "items",
@@ -167,6 +207,11 @@
   },
   "sector.example": {
    "display_name": "Sector Analysis example",
+   "kind": "flag",
+   "unit": null
+  },
+  "sector.teaser": {
+   "display_name": "Sector Analysis locked card",
    "kind": "flag",
    "unit": null
   },
@@ -255,6 +300,11 @@
    "kind": "limit",
    "unit": "presets"
   },
+  "terminal.teaser": {
+   "display_name": "Terminal locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "terminal.tickers": {
    "display_name": "Terminal tickers",
    "kind": "list",
@@ -295,6 +345,11 @@
    "kind": "limit",
    "unit": "tickers"
   },
+  "watchlist.teaser": {
+   "display_name": "Watchlist locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "watchlist.view": {
    "display_name": "Watchlist",
    "kind": "flag",
@@ -333,7 +388,9 @@
    "*": true
   },
   "free": {
-   "backtest.example": true,
+   "broker_pnl.teaser": true,
+   "corp_actions.teaser": true,
+   "leaderboard.teaser": true,
    "monitor.example": true,
    "overview.example": true,
    "radar.example": true,
@@ -360,7 +417,9 @@
    "watchlist.example": true
   },
   "guest": {
-   "backtest.example": true,
+   "broker_pnl.teaser": true,
+   "corp_actions.teaser": true,
+   "leaderboard.teaser": true,
    "overview.example": true,
    "radar.example": true,
    "screener.example": true,
@@ -381,14 +440,7 @@
    "watchlist.example": true
   },
   "paid": {
-   "backtest.candle_pattern": {
-    "stages": [
-     "released"
-    ]
-   },
-   "backtest.queued_jobs": 3,
-   "backtest.run": true,
-   "backtest.view": true,
+   "broker_pnl.teaser": true,
    "corp_actions.view": true,
    "monitor.example": true,
    "overview.view": true,

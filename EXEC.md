@@ -22941,6 +22941,20 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 3. Hak akses: tahap tab "admin saja di live" (Backtest), Leaderboard menurut tabel, Overview dan Sector tampilan depan
    saja lewat satu mekanisme klik bersama halaman contoh, hak Free (dataset `intraday` BBCA, multi-chart, harga live BBCA)
    lewat migrasi paket; tahap berikutnya Terminal (data broker BBCA) di balik sakelar yang mati.
+   (user 2026-12-15: "Mulai bangun. Saya akan away for few hours." Dibangun di branch, diuji pembuatnya saja, belum
+   di-deploy dan migrasinya belum diterapkan di database mana pun:
+   (a) keadaan tab, satu aturan untuk server dan shell: yang pertama dipegang dari `<tab>.view` (terbuka),
+   `<tab>.example` (contoh), `<tab>.teaser` (ada di menu, halaman terkunci), selain itu tab tidak ada
+   (`app/principal.py` `tab_state`, `static/edge-client.js` `Edge.tabState`, migrasi `20261215_051`);
+   (b) Backtest hanya admin: migrasi `20261215_052` menghapus setiap hak `backtest.*` dari paket tanpa `*`; diterapkan
+   bersama promosi `live` (`LIVE_PROMOTION.md` bagian 7);
+   (c) Leaderboard: `leaderboard.teaser` untuk pengunjung dan paket default, tidak ada untuk Paid dan admin di live;
+   (d) Overview dan Sector: tampilan depan lewat `coverOnly` (`shared/example-view.ts`), hover tetap, setiap klik
+   membuka kotak Sign in atau kotak upgrade.
+   Sisa langkah 3, belum dibangun: hak Free di Terminal (intraday BBCA, multi-chart, harga live BBCA), pengukuran klik
+   Terminal di luar hak di browser, tahap berikutnya Terminal di balik sakelar mati.
+   Nilai rancangan yang dipakai, boleh diubah user: "halaman login atau paywall" = kotak Sign in dan kotak upgrade yang
+   sudah ada; Corporate Actions dan Broker P&L tetap tampil terkunci di menu seperti sekarang.)
 4. Harga live ke live: tahap 2 EXEC-IDX-REDIS-PILOT. Multi-chart ke live: langkah 1.6 EXEC-TERMINAL-MULTICHART.
 5. Notifikasi registrasi: saat pendaftaran terverifikasi, Telegram dan email Resend ke alamat admin, per pendaftaran dan
    ringkasan harian. (user 2026-12-15: "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch"; dibangun di branch,

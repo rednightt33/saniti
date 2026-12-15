@@ -51,7 +51,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | Modul (tab) | Tidak login (paket `guest`) | Login tanpa langganan (paket `free`) | Paid (paket `paid`) | Admin (paket `admin`) |
 |---|---|---|---|---|
 | Terminal (`terminal`) | terbatas (Terminal data sets: price; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
-| Backtest (`backtest`) | contoh | contoh | penuh | penuh |
+| Backtest (`backtest`) | tidak ada | tidak ada | tidak ada | penuh |
 | Screener (`screener`) | contoh | contoh | penuh | penuh |
 | Watchlist (`watchlist`) | contoh | contoh | penuh | penuh |
 | Radar (`radar`) | contoh | contoh | penuh | penuh |
@@ -60,23 +60,21 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | Sector Analysis (`sector`) | contoh | contoh | penuh | penuh |
 | Corporate Actions (`corp_actions`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | Broker P&L (`broker_pnl`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | terkunci (kotak upgrade) | penuh |
-| Leaderboard (`leaderboard`) | tersembunyi (hanya beta) | tersembunyi (hanya beta) | tersembunyi (hanya beta) | tersembunyi (hanya beta) |
-| admin (`admin`) | tersembunyi (hanya beta) | tersembunyi (hanya beta) | tersembunyi (hanya beta) | tersembunyi (hanya beta) |
-| Monitor (`monitor`) | tersembunyi (hanya beta) | tersembunyi (hanya beta) | tersembunyi (hanya beta) | tersembunyi (hanya beta) |
+| Leaderboard (`leaderboard`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | tidak ada (hanya beta) | tidak ada (hanya beta) |
+| admin (`admin`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
+| Monitor (`monitor`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 
-"penuh": paket memegang `<tab>.view` (admin: `*`). "terbatas": `<tab>.view` dengan hak yang menyebut isinya satu per satu. "contoh": `<tab>.example`. "terkunci": tab rilis tetapi paket tidak memegang keduanya. Admin tidak memegang tab hanya-beta maupun item tahap lab di situs live.
+Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang dari `<tab>.view` ("penuh"; "terbatas" bila ada hak yang menyebut isinya satu per satu; admin lewat `*`), `<tab>.example` ("contoh") dan `<tab>.teaser` ("terkunci": tab tetap di menu dan membuka kartu Sign in atau kotak upgrade). Tidak memegang satu pun: "tidak ada", tab hilang dari menu dan alamatnya. Halaman hanya-beta dan tab tahap lab tidak pernah dibuka di live, juga untuk admin.
 
 ### Setiap hak yang dipegang sebuah paket
 
 | Hak | Arti singkat | `guest` | `free` | `paid` | `admin` |
 |---|---|---|---|---|---|
 | `*` | Everything | - | - | - | ya |
-| `backtest.candle_pattern` | Backtest candle patterns | - | - | tahap released | - |
-| `backtest.example` | Backtest example | ya | ya | - | - |
-| `backtest.queued_jobs` | Queued backtests (backtests) | - | - | 3 | - |
-| `backtest.run` | Run backtests | - | - | ya | - |
-| `backtest.view` | Backtest | - | - | ya | - |
+| `broker_pnl.teaser` | Broker P&L locked card | ya | ya | ya | - |
+| `corp_actions.teaser` | Corporate Actions locked card | ya | ya | - | - |
 | `corp_actions.view` | Corporate Actions | - | - | ya | - |
+| `leaderboard.teaser` | Leaderboard locked card | ya | ya | - | - |
 | `monitor.example` | Monitor example | - | ya | ya | - |
 | `overview.example` | Market Overview example | ya | ya | - | - |
 | `overview.view` | Market Overview | - | - | ya | - |
@@ -116,7 +114,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | `watchlist.per_list` | Tickers per watchlist (tickers) | - | - | 50 | - |
 | `watchlist.view` | Watchlist | - | - | ya | - |
 
-Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.timeframe`, `broker_pnl.criterion`, `broker_pnl.view`, `broker_pnl_lab.custom`, `leaderboard.view`, `monitor.chat`, `monitor.model`, `monitor.view`, `screener.max_timeframes`, `screener.timeframe`, `terminal.example`.
+Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl.criterion`, `broker_pnl.view`, `broker_pnl_lab.custom`, `leaderboard.view`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
 
 <!-- access-matrix:end -->
 
@@ -129,12 +127,24 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal, Paid | tanpa harga live dan multi-chart (keduanya tahap lab) | harga live dan multi-chart di semua ticker (user: "Y") | langkah 3 dan 4, SY2b |
 | Terminal, klik di luar hak | tidak ada satu aturan bersama; perilaku per kontrol belum diukur di browser | setiap klik di luar hak membuka halaman login atau paywall | langkah 3 (diukur dulu, lalu satu penjaga klik bersama) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | langkah 3 (sakelar mati) |
-| Overview, Sector Analysis | contoh: filter dan tab berjalan | hanya tampilan depan, setiap klik membuka login atau paywall | langkah 3 |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
-| Backtest | contoh untuk tidak login dan Free, penuh untuk Paid | hanya admin; hilang sepenuhnya untuk yang lain (user: "Fully gone") | langkah 3 |
-| Leaderboard | tersembunyi untuk semua (hanya beta) | kartu Sign in dan kotak upgrade untuk tidak login dan Free; tersembunyi untuk Paid dan admin | langkah 3 |
 
 Baris yang tidak ada di tabel ini sudah sama.
+
+### Sudah sama di kode commit ini, belum di situs live
+
+Bagian 2 dibaca dari kode dan migrasi commit ini. Tiga hal di bawah baru berlaku di situs live sesudah migrasinya
+diterapkan dan `live` dipindahkan (keduanya dengan konfirmasi user, `LIVE_PROMOTION.md`); sampai saat itu situs live masih
+seperti kolom "Sebelumnya".
+
+| Modul | Sebelumnya (situs live sekarang) | Di kode commit ini | Berlaku sesudah |
+|---|---|---|---|
+| Overview, Sector Analysis | contoh: filter dan tab berjalan | hanya tampilan depan; hover tetap, setiap klik membuka kotak Sign in (tidak login) atau kotak upgrade (Free) | promosi `live` |
+| Backtest | contoh untuk tidak login dan Free, penuh untuk Paid | hanya admin; tidak ada di menu dan alamatnya dialihkan untuk yang lain | migrasi `20261215_052`, diterapkan bersama promosi `live` |
+| Leaderboard | tersembunyi untuk semua (hanya beta) | kartu Sign in (tidak login) dan kotak upgrade (Free); tidak ada untuk Paid dan admin | migrasi `20261215_051` lalu promosi `live` |
+
+"Halaman login atau paywall" di tabel user dibangun sebagai kotak Sign in dan kotak upgrade yang sudah ada (belum ada
+halaman paywall tersendiri); ini asumsi yang disampaikan ke user.
 
 ## 4. Cara memperbarui
 

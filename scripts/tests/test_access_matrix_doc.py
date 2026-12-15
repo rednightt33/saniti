@@ -38,6 +38,8 @@ def test_a_new_plan_a_new_tab_and_a_changed_right_appear_without_a_code_change(m
     data['capabilities']['macro.example'] = {'kind': 'flag', 'unit': None, 'display_name': 'Macro example'}
     data['rights']['pro'] = {'macro.view': True}
     data['rights']['free']['macro.example'] = True
+    data['capabilities']['macro.teaser'] = {'kind': 'flag', 'unit': None, 'display_name': 'Macro locked card'}
+    data['rights']['paid']['macro.teaser'] = True
     tabs = tabs + [{'id': 'macro', 'stage': 'released'}, {'id': 'crypto', 'stage': 'lab'}]
     monkeypatch.setattr(doc, 'sources', lambda: (data, tabs, beta_only))
     text = doc.section()
@@ -45,17 +47,17 @@ def test_a_new_plan_a_new_tab_and_a_changed_right_appear_without_a_code_change(m
     cells = [c.strip() for c in row.strip('|').split('|')]
     head = [c.strip() for c in next(line for line in text.splitlines() if line.startswith('| Modul')).strip('|').split('|')]
     got = dict(zip(head, cells))
-    assert got['Tidak login (paket `guest`)'] == 'terkunci (kartu Sign in)'
+    assert got['Tidak login (paket `guest`)'] == 'tidak ada'
     assert got['Login tanpa langganan (paket `free`)'] == 'contoh'
     assert got['Pro (paket `pro`)'] == 'penuh' and got['Paid (paket `paid`)'] == 'terkunci (kotak upgrade)'
     assert got['Admin (paket `admin`)'] == 'penuh'
-    assert '| crypto (`crypto`) | tersembunyi (tahap lab) |' in text
+    assert '| crypto (`crypto`) | tidak ada (tahap lab) |' in text
     assert doc.problems(doc.DOC.read_text()) and '--write' in doc.problems(doc.DOC.read_text())[0]
 
 
-def test_a_page_only_the_beta_serves_is_hidden_for_the_admin_too():
+def test_a_page_only_the_beta_serves_is_opened_for_nobody_the_admin_included():
     data, tabs, beta_only = doc.sources()
     text = doc.written(doc.DOC.read_text())
     for tab in beta_only:
         row = next(line for line in text.splitlines() if f'(`{tab}`) |' in line)
-        assert row.count('tersembunyi (hanya beta)') == len(data['plans']), row
+        assert 'penuh' not in row and 'contoh' not in row and 'terbatas' not in row, row

@@ -334,7 +334,8 @@ def test_every_seed_capability_has_a_plain_meaning(store):
     # the 41 of 20261117_003, the 7 of Phase 3a (20261117_004), less the 4 families of the 3b follow-up (20261118_001),
     # plus the 4 Terminal quotas of Phase 3c (20261118_002), support.send of Phase 4 (20261122_001) and Sector Analysis's
     # sector.view and sector.example (20261126_050)
-    assert len(rows) == 60                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
+    # + one '<tab>.teaser' for each of the 11 tabs with a view (20261215_051, EXEC-SYNC-15DES step 3)
+    assert len(rows) == 71                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
     # (+ broker_pnl.view and broker_pnl_lab.custom, 20261206_050, EXEC-BROKER-PNL P4; + its items family
     # broker_pnl.criterion, the Accumulation criteria, the user 2026-12-05; + leaderboard.view, 20261207_050,
     # EXEC-LEADERBOARD; + the items families backtest.timeframe and screener.timeframe, 20261207_051,

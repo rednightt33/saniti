@@ -84,25 +84,27 @@ def columns(data):
 
 
 def cell(tab, stage, plan, rights, capabilities, beta_only):
-    """What one plan gets of one tab on the live site."""
-    if tab in beta_only:
-        return 'tersembunyi (hanya beta)'
-    if stage != 'released':
-        return 'tersembunyi (tahap lab)'
+    """What one plan gets of one tab on the live site: the rule of apps/edge-bff/app/principal.py tab_state (the first of
+    view, example and teaser it holds; none: the tab is absent), with the live site's masks (a beta-only page and a lab
+    tab are never opened there, '*' included; a teaser of a released tab is shown even for a beta-only page)."""
+    everything = EVERYTHING in rights
     held = sorted(k.split('.', 1)[1] for k, v in rights.items()
                   if k.split('.', 1)[0] == tab and '.' in k and capabilities.get(k, {}).get('kind') == 'flag' and v is True)
-    if EVERYTHING in rights:
+    if f'{tab}.view' not in capabilities and stage == 'released' and tab not in beta_only:     # a tab without a page of its own: the flags it holds
+        return 'penuh' if everything else 'ya (' + ', '.join(held) + ')' if held else 'tidak'
+    served = stage == 'released' and tab not in beta_only
+    if served and everything:
         return 'penuh'
-    if 'view' in held:
+    if served and 'view' in held:
         # a right of the tab that names its items one by one (a list, or {"ids": [...]}) narrows the page to them
         narrow = [f"{capabilities[k]['display_name']}: {shown(v)}" for k, v in sorted(rights.items())
                   if k.split('.', 1)[0] == tab and (isinstance(v, list) or isinstance(v, dict) and 'ids' in v)]
         return 'terbatas (' + '; '.join(narrow) + ')' if narrow else 'penuh'
-    if 'example' in held:
+    if served and 'example' in held:
         return 'contoh'
-    if f'{tab}.view' not in capabilities:            # a tab without a page of its own: the flags it holds
-        return 'ya (' + ', '.join(held) + ')' if held else 'tidak'
-    return 'terkunci (kartu Sign in)' if plan['for_guests'] else 'terkunci (kotak upgrade)'
+    if stage == 'released' and 'teaser' in held and not everything:
+        return 'terkunci (kartu Sign in)' if plan['for_guests'] else 'terkunci (kotak upgrade)'
+    return 'tidak ada' + (' (hanya beta)' if tab in beta_only else ' (tahap lab)' if stage != 'released' else '')
 
 
 def shown(value):
@@ -136,8 +138,11 @@ def section():
     for tab in stages:
         lines.append(f'| {name(tab)} (`{tab}`) | ' + ' | '.join(
             cell(tab, stages[tab], p, data['rights'][key], caps, beta_only) for key, _, p in cols) + ' |')
-    lines += ['', '"penuh": paket memegang `<tab>.view` (admin: `*`). "terbatas": `<tab>.view` dengan hak yang '
-              'menyebut isinya satu per satu. "contoh": `<tab>.example`. "terkunci": tab rilis tetapi paket tidak memegang keduanya. Admin tidak memegang tab hanya-beta maupun item tahap lab di situs live.',
+    lines += ['', 'Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang dari `<tab>.view` ("penuh"; '
+              '"terbatas" bila ada hak yang menyebut isinya satu per satu; admin lewat `*`), `<tab>.example` ("contoh") dan '
+              '`<tab>.teaser` ("terkunci": tab tetap di menu dan membuka kartu Sign in atau kotak upgrade). Tidak memegang '
+              'satu pun: "tidak ada", tab hilang dari menu dan alamatnya. Halaman hanya-beta dan tab tahap lab tidak pernah '
+              'dibuka di live, juga untuk admin.',
               '', '### Setiap hak yang dipegang sebuah paket', '',
               '| Hak | Arti singkat | ' + ' | '.join(f'`{key}`' for key, _, _ in cols) + ' |', '|---|---|' + '---|' * len(cols)]
     held = sorted({k for r in data['rights'].values() for k in r})

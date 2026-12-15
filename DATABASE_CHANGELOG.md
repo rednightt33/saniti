@@ -1,5 +1,35 @@
 # Database changelog
 
+## 2026-12-15 — EDGE plans: a tab's lock page becomes a right, the Backtest for the admin only (EXEC-SYNC-15DES step 3) — WRITTEN, NOT APPLIED
+
+The user 2026-12-15: the access table per kind of user; Backtest "Remove kecuali tuk admin." and, for Paid, Free and
+visitors, "Fully gone"; Leaderboard "No, maksudnya follow my table" (a card for a visitor and Free, hidden for Paid and
+the admin); "Mulai bangun."
+
+- **Migrations (session branch only, applied to no shared database, 2026-12-15):**
+  - `20261215_051_edge_bff_tab_teasers.sql`, expand only: one flag `<tab>.teaser` for each of the 11 tabs with a
+    `<tab>.view` (derived from the catalog, not listed); plan rows that keep today's lock pages (guest and free:
+    `corp_actions.teaser`, `broker_pnl.teaser`; paid: `broker_pnl.teaser`) and add the Leaderboard's card
+    (`leaderboard.teaser` for the guest plan and the default plan); the description of `overview.example` and
+    `sector.example` (both are covers now). The older edge-bff on the live site does not read the new keys: nothing
+    changes there until the code of this commit runs.
+  - `20261215_052_edge_bff_backtest_admin_only.sql`, **a rights change, not expand only**: every `backtest.*` row of a
+    plan without `*` is deleted (guest and free `backtest.example`; paid `backtest.view`, `backtest.run`,
+    `backtest.queued_jobs`, `backtest.candle_pattern`). The capabilities, every account's own override and every stored
+    backtest stay. It takes effect on the next request of whichever edge-bff reads the database (the older live code
+    would show the Backtest's lock page to everyone but the admin), so it is applied **with the live promotion**
+    (EXEC-SYNC-15DES step 7), on the user's go.
+- **What reads them:** `apps/edge-bff/app/principal.py` (`tab_state`, `beta_only`, `live_view`) and the shell
+  (`static/edge-client.js` `Edge.tabState`): view opens, example shows the example, teaser keeps the rail entry and the
+  lock page, none: the tab is absent. Not public data tables: no `Table_Catalog` row (schema `edge_bff`).
+- **Verified so far:** on a disposable Postgres 16 only: `apps/edge-bff/tests/test_tab_states.py` (each plan against its
+  own rows on both sites; 052 applied, checked and taken back by its own rollback block; both refuse a second run),
+  `tests/test_plan_rights_snapshot.py` (`verification/records/plan_rights.json`, the source of `ACCESS_MATRIX.md`,
+  holds the rows after both migrations). The shared test database of the other tests leaves 052 out
+  (`tests/conftest.py` `RIGHTS_CHANGES`): they test the mechanics with a paid account that runs a backtest.
+- **Rollback:** the commented block at the end of each file (052 first, then 051 after edge-bff runs code that shows
+  the lock page of every released tab again).
+
 ## 2026-12-15 — EDGE: notices to the admins, table `edge_bff.admin_notices` (EXEC-SYNC-15DES step 5) — WRITTEN, NOT APPLIED
 
 The user 2026-12-15: "Kirimkan juga ke email saya juga, kita sudah pakai service resend, utilize itu saja"; "Both - agree

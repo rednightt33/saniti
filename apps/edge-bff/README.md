@@ -339,8 +339,9 @@ contract `verification/sector_analysis/CONTRACT.md`). The gateway and the shell 
 - **Example (decision J):** `app/examples.py` `SectorLatest`, as the Overview's: the live publication's opening view on
   its newest day (`sector-meta` with that one date, `sector-series` up to it, that day's file), each file cut to the
   contract's fields; the older days and every `sector-stocks-<index>` stay with `sector.view`. The shell opens it as
-  every example (`ExampleTabPage`, `?example=1`); the page keeps its five tabs switchable and locks every other control
-  with `lockOnly` (`shared/example-view.ts`), whose click asks for the Overview example's sign-in or upgrade box.
+  every example (`ExampleTabPage`, `?example=1`); the page is a cover since EXEC-SYNC-15DES step 3 (the user 2026-12-15;
+  `coverOnly`, `shared/example-view.ts`): every press asks for the sign-in or upgrade box, hover and scrolling stay
+  (until then its five tabs switched and `lockOnly` locked every other control).
 
 Tests: `tests/test_sector.py` (routes, refusals, names, plans, the release, the example, the rail, the phone menu and the
 visitor's example in Chromium), terminal-api `tests/test_api.py` (`/sector`).
@@ -975,8 +976,9 @@ that is not pending (`users_email_one_account`).
 
 Tabs a principal cannot open (3e, CONTRACT.md 8b):
 
-- Every tab the site offers stays in the rail.
-- A tab without `<tab>.view` (`*` opens every tab) shows `LockedTabPage` (`static/edge-app.js`) instead of its app.
+- Since EXEC-SYNC-15DES step 3 (2026-12-15) the rail and the page follow the plan's rows, section "What a principal sees
+  of a tab": a tab stays in the rail only for a principal that opens it, sees its example or holds its teaser.
+- A tab held by its teaser only shows `LockedTabPage` (`static/edge-app.js`) instead of its app.
   - A visitor is asked to sign in.
   - An account gets the plan words: Coming soon and the contact of `EDGE_UPGRADE_CONTACT`.
   - The words are `EdgeLabels.locked`.
@@ -1263,6 +1265,33 @@ langsung ke admin dan telegram dan ke email pribadi saya"; "hanya yang login ...
   and, once sent, the ticket's number, issue type and subject; the focus returns to the mailbox.
   `tests/test_support_browser.py`: the visitor, the account with its images, the reasons, the limit, the layout, the
   phone at 390 and 360 px.
+
+## What a principal sees of a tab (EXEC-SYNC-15DES step 3, 2026-12-15)
+
+The user's access table per kind of user (`ACCESS_MATRIX.md`). One rule for every tab and every plan, decided by the
+plan's rows (migration `20261215_051`), never by a list in the code:
+
+| The first the principal holds | It sees |
+|---|---|
+| `<tab>.view` (`*` holds it for every tab its site serves) | the tab's page |
+| `<tab>.example` | the tab's stored example (`ExampleTabPage`) |
+| `<tab>.teaser` | the rail entry and the lock page (`LockedTabPage`: the card "Sign in" for a visitor, the upgrade box for an account) |
+| none of them | nothing: no rail entry, no page; its address shows the landing page (a visitor: the Terminal) |
+
+- The server's rule is `principal.tab_state`; the shell's is `Edge.tabState` (`static/edge-client.js`), read by the rail
+  (`navShown`), the pages menu, the `edge-nav` listener and both page choices of `App()` (`static/edge-app.js`). A
+  visitor's access comes from `GET /api/v1/auth/guest` (`Edge.visitorAccess`), read once where the site has visitors.
+- `*` is never a teaser (`principal.live_view`): the admin opens the tabs its site serves and is shown no card for the
+  rest. A teaser of a tab the release file lists as released is held on the live site even when the page stays on the
+  beta (`principal.beta_only`): the Leaderboard's card for a visitor and Free, while `auth/config` `hidden_tabs` still
+  says the site serves no Leaderboard page.
+- A new tab's migration adds its teaser by the statement of `20261215_051`; `tests/test_tab_states.py` fails for a tab
+  with a view and no teaser, and compares every plan with its own rows on both sites.
+- The examples of the Market Overview and the Sector Analysis are covers (`shared/example-view.ts` `coverOnly`; the
+  user: "Hanya cover depan, klik apapun ... paywall/login page - hover state tetap aktif"): every press asks for the
+  shell's box, hover and scrolling stay. The Radar, Screener and Watchlist examples stay view-only (`viewOnly`).
+- The Backtest is the admin's only after `20261215_052` (a rights change applied with the live promotion): absent for
+  every other plan.
 
 ## Notices to the admins (EXEC-SYNC-15DES step 5, 2026-12-15)
 

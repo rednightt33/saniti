@@ -62,6 +62,7 @@ def pytest_report_collectionfinish(config, start_path, items):
 
 @pytest.fixture(scope='session')
 def database():
+    """Every edge_bff migration but RIGHTS_CHANGES (below)."""
     admin=os.environ.get('EDGE_TEST_POSTGRES_URL','')
     if not admin: pytest.skip('EDGE_TEST_POSTGRES_URL requires a disposable Postgres')
     name='edge_test_'+uuid.uuid4().hex[:12];p=urlsplit(admin);url=urlunsplit((p.scheme,p.netloc,'/'+name,p.query,p.fragment))
@@ -132,6 +133,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261214_003_edge_bff_terminal_layouts_grid.sql').read_text())
             # EXEC-SYNC-15DES: the admins' notices of account events (a registration, the day's registrations)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_050_edge_bff_admin_notices.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_051_edge_bff_tab_teasers.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
@@ -265,3 +267,29 @@ def built_pages(request, monkeypatch):
             build = builds.get(value.name)
             if build and not (value / 'index.html').is_file() and (build / 'index.html').is_file():
                 monkeypatch.setattr(main, name, build)
+
+
+# EXEC-SYNC-15DES step 3: migrations that take a right away from a seed plan. The tests of the mechanics (a paid account
+# runs a backtest, a plan change reaches a queued job) keep the seed plans, so these are not applied to the shared test
+# database; a test of such a migration, and the plan snapshot of ACCESS_MATRIX.md, apply them with `rights_changed` in a
+# transaction that is rolled back.
+RIGHTS_CHANGES = ('20261215_052_edge_bff_backtest_admin_only.sql',)
+
+
+class rights_changed:
+    """`with rights_changed(connection):` every RIGHTS_CHANGES migration applied on the connection, undone on leaving."""
+
+    def __init__(self, connection, names=RIGHTS_CHANGES):
+        self.c, self.names = connection, names
+
+    def __enter__(self):
+        folder = Path(__file__).resolve().parents[3] / 'database/migrations'
+        self.c.execute('BEGIN')
+        for name in self.names:
+            body = '\n'.join(line for line in (folder / name).read_text().splitlines() if line.strip() not in ('BEGIN;', 'COMMIT;'))
+            self.c.execute(body)
+        return self.c
+
+    def __exit__(self, *exc):
+        self.c.execute('ROLLBACK')
+        return False
