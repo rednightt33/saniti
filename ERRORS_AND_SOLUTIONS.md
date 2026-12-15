@@ -10902,6 +10902,38 @@ in its staleness check.
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
 
+### M769 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed on the branch, B3; not uploaded)
+
+- **Symptom:** found by the B3 rehearsal on a local PostgreSQL 16 (EXEC-STOCKBIT-DAILY-SPEED B3, report
+  `verification/stockbit_daily_speed/b3/`): the second entity of a run that re-reads history (`feature6_full_history`,
+  a board traded in the window but never stored) stops with "members raw/Feature 05 mismatch".
+- **Root cause (VERIFIED in the code and on the fixture):** `scripts/backfill_index_entities.py` `CHECK_COLLAPSED` reads
+  `hist_universe` for the month without restricting it to the entities of the call, so the first entity's rows count
+  as extra for the second.
+- **General class:** a check over a session-wide temporary table that holds several units' rows must filter by the unit
+  it checks; the same shape exists wherever a staging table is shared across a loop (the INDEX scripts' other checks
+  filter by ticker).
+- **Solution:** the check filters `hist_universe` by the entities of the call (B3 commit, see the ledger row
+  `errors/M769`). Tested by its author only, on the local fixture. Status: fixed on the branch, not uploaded.
+- **Lesson:** a shared staging table in a loop needs the unit's key in every check that reads it.
+
+### M770 — Today's INDEX path stops when a symbol-level correction of a warm-up date keeps the all-symbol totals: the IHSG totals plan (`INDEX_DUE`) does not see it, and the accepted-sample check fails (2026-12-15; open until B3 ON)
+
+- **Symptom (local PostgreSQL 16, B3 rehearsal):** a raw correction on a warm-up date that moves value between symbols
+  but keeps the all-symbol totals, then a round without `--since`: the entity script fails with `Accepted sample drift
+  F2/net_lots_20d: 114145 vs 114152`. Not seen on dev so far.
+- **Root cause (VERIFIED on the fixture):** `refresh.PER_DATE_TEMPLATE` compares all-symbol totals with the IHSG INDEX
+  rows; an entity holds a subset of symbols, so a correction that keeps the totals is invisible to the plan, while the
+  re-staged warm-up already holds it and differs from the stored sample.
+- **General class:** a change detector on an aggregate misses changes that cancel inside the aggregate; every derived
+  table of a subset (entities, sectors, future baskets) needs a per-date change stamp, not a totals comparison.
+- **Solution (B3, UD270):** the new path keys staleness on `broker_summary_date_quality.checked_at` per date (stamped by
+  every write statement on `IDX_Broker_Summary`): a warm-up date whose stamp changed is re-staged from raw. Not covered by
+  that stamp: TRUNCATE, an UPDATE that moves a row's date (only the new date is stamped), sessions with triggers off;
+  proposed guard: the round's weekly full plan runs the INDEX with `INDEX_FULL=1`. Status: open on the live path until
+  B3 runs in ON; recorded in EXEC.md EXEC-STOCKBIT-DAILY-SPEED.
+- **Lesson:** detect change per unit and date from a write stamp, not from totals.
+
 ### M755 — Railway redeploys the market Postgres by itself ("vuln-remediation") and cuts every connection; the Stockbit round of 2026-12-13 20:27 WIB stopped after 4 of 24 dates (2026-12-13; open; numbered M665 until the merge of `main` `00516bf2` on 2026-12-15)
 
 - **Symptom:** round `e604ce5d` (EXEC-STOCKBIT-ACTIVITY) committed 2026-11-10 … 11-13, fetched 11-16, then failed at
