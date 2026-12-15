@@ -17268,6 +17268,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD303 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: no table of auto-reject limits (ARA/ARB) exists, so a limit-like day is a stand-in rule (a move of 6.5 % or more closing at its high or low) left out of the correlations. Keep the stand-in, or source a limit table first | 2026-12-15 in the chat with context | nothing (built with the stand-in) | before EDGE algo leaves lab |
   | UD304 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: when a broker round rewrites older dates, the daily step does not recompute EDGE algo for them (as the broker files work today); a recompute runs in the broker-range or manual mode. Keep, or have the daily step read each round's changed dates | 2026-12-15 in the chat with context | nothing | before EDGE algo leaves lab |
   | UD305 | (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: the three tables are catalogued as Derived and not exposed to the AI (no Feature_Catalog onboarding); the Style switch window's foot calls it a description, not a signal (UD275's neutral wording). Keep both, or onboard the tables for the AI later and other words | 2026-12-15 in the chat with context | nothing | when convenient |
+  | UD306 | (asked 2026-12-15 with context) EXEC-FL-SD-REF: the Screener holds 60 sessions of broker data, so its SD band conditions open with a look-back of 59 (not 120); the Backtest page uses the Screener's catalog and also opens at 59 (it sends the number, so it runs what it shows; the user can type 120). Keep, or make the Backtest open at 120 (a catalog of its own) | 2026-12-15 in the chat with context | nothing (built) | when convenient |
+  | UD307 | (asked 2026-12-15 with context) EXEC-FL-SD-REF: besides what the user listed (above the Average line, above the Percentile line, outside the SD band), S6 added the natural pairs "Below the Average line", "Below the Percentile line" and "Above/Below the SD band". Keep them, or remove the extra ones (one line) | 2026-12-15 in the chat with context | nothing (built) | before EXEC-FL-SD-REF reaches the beta |
+  | UD308 | (asked 2026-12-15 with context) ERRORS M784: the Backtest card shows FL08, FL09, FL21 at 59 sessions and FL37 at 40 (the Screener's cap) but the run computes 250. Make the run use the shown number (saved Backtest results at those defaults change), or show 250 on the Backtest card | 2026-12-15 in the chat with context | M784 | when convenient |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -23285,7 +23288,8 @@ broker (di luar lingkup S4); diusulkan masuk gelombang 2 bersama S6 (Screener), 
 tanpa memotong kotak teks pada kotak gulir induknya, jadi baris yang sudah tergulir keluar dari kotak gulir dihitung
 menimpa apa pun di sampingnya (jendela saham Broker P&L: 59 baris seperti itu di 1440, tidak ada yang terlihat). Arah:
 potong tiap kotak teks dengan kotak klien induk yang `overflow`-nya bukan visible sebelum dibandingkan (seperti KS-01
-membaca `clipsX`/`clipsY`). Kelas KS-29 (cek yang tidak memegang yang diklaimnya). Belum dikerjakan.
+membaca `clipsX`/`clipsY`). Kelas KS-29 (cek yang tidak memegang yang diklaimnya). Belum dikerjakan. Temuan serupa dari S6 (2026-12-15): probe membaca baris tersembunyi teks
+`-webkit-line-clamp` (ringkasan kartu Screener `.msum`) sebagai teks yang menimpa baris di bawahnya.
 
 **R25 (ditemukan subagent S1 dengan probe KNOWN SLOP, 2026-12-15):** sekitar sepuluh garis fokus keyboard di Terminal
 masih biru (`terminal.css`: `.im-nav button`, `.im-row`, `.fdm-fold`, `.fdm-pt .dot`, `.ind-move button`, `.legend-fold`,
@@ -23361,6 +23365,26 @@ luar pita SD" (sekarang Reference line hanya di Terminal).
   "Pertahankan pita FL34"): pita STD band miliknya sendiri (pilihan Display, `calc/flow.ts` `pastBand`) tetap seperti
   sekarang. Untuk eksekusi: apakah FL34 juga mendapat pilihan Reference line "Standard deviation" atau dikecualikan
   ditanyakan saat rencana eksekusi.
+
+**Dikerjakan 2026-12-15 oleh subagent S6 (gelombang 2), digabung ke branch sesi; diuji oleh pembuatnya saja:** `54b60b7d4`,
+`68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041`.
+- Satu rumus di `apps/edge-bff/terminal/src/calc/flow.ts` (`refRead`) dipakai Terminal, Screener dan Backtest; pilihan
+  Standard deviation memakai `pastBand` dengan k atas n nilai sebelum candle; bawaan 1 SD dan 120 sesi; pita FL34 sendiri
+  tidak berubah sedikit pun. Pilihannya diturunkan dari parameter `ref` di registry (28 indikator), satu bendera
+  `REF_NO_SD` bisa mengecualikan indikator.
+- Terminal: dua garis satu warna `+1 SD (120)` / `−1 SD (120)`; kontras untuk nilai di atas garis atas dan di bawah garis
+  bawah ("Contrast colour outside the band"); tab Style menyebut Inside/Outside.
+- Screener dan Backtest: per seri "Above/Below the Average line", "Above/Below the Percentile line", "Above/Below/Outside
+  the SD band"; tiap syarat memasang garisnya sendiri dan hanya menampilkan angka garis itu; look-back dikirim bersama
+  syarat, jadi Backtest menghitung angka yang tampil di kartu. Syarat Flow tanpa garis tetap bentuk dan hash lamanya.
+  Gerbang look-ahead sekarang benar-benar menguji angka garis referensi (ERRORS M783). Registry Screener dibangun ulang;
+  catatan tripwire Screener dan worker dibuat dengan keputusan ini.
+- Pemeriksaan: Terminal 1.680, Screener core dan halaman, Backtest 140, gerbang backtest-worker 67, screener-worker 192
+  (2 tes batas heap yang memang gagal di container ini), registry dan berkas generator 10/10, tripwire OK, look_check11
+  penuh lulus; uji mutasi: pita yang membaca t+1 gagal di gerbang, kontras satu sisi gagal di look check.
+- Terbuka (register): UD299 (FL34 juga mendapat pilihan baru), UD306 (look-back SD di Backtest dibuka di 59, batas
+  Screener 60 sesi), UD307 (syarat "Below ..." dan "Above/Below the SD band" tambahan di luar daftar user), UD308 (ERRORS
+  M784: kartu Backtest menampilkan baseline 59/40 untuk FL08, FL09, FL21, FL37 tetapi run memakai 250).
 
 ## EXEC-EDGE-ALGO-FLOW — mode "EDGE algo" di Flow Timeline (dibangun 2026-12-15 oleh subagent S7, gelombang 2; belum diterapkan atau di-deploy)
 

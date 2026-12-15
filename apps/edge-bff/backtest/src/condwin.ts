@@ -19,6 +19,7 @@ import { CATALOG, REG_BY, catOf, condReady, mkReg, regMedian, switchedOn, within
 import type { Card, TestCard } from './api/types.ts';
 import type { LegacyCard, RegCard } from './core/catalog.ts';
 import { OP_CHOICE, SC, entryOf, mkTest, opWords, refusalOf, type Entry } from './grammar.ts';
+import { shownParams, withPins } from '../../screener/src/entries.ts';
 import { listOf, LIST_SEP } from '../../screener/src/entries.ts';
 import { rowSearch, searchIds } from './cwsearch.ts';
 import { listProblem } from '../../shared/broker-entries.ts';
@@ -70,9 +71,12 @@ function rows(): Row[] {
   for (const e of SC.entries) {
     const why = refusalOf(e), base = { n: e.label, c: e.key, ds: e.desc, g: groupOf(e.group), e };
     if (why) { out.push({ ...base, kind: 'na', na: why, opts: [] }); continue }
-    const opts: Opt[] = e.opts.length ? e.opts.map(o => [o.key, o.label, !o.disabled]) : e.ops ? [[OP_CHOICE, opWords(e, mkTest(e, 'probe')), true]] : [];
+    // EXEC-FL-SD-REF: a Reference line's conditions (`pin`) are listed too; an entry with no condition of its own still
+    // offers its operator (FL01's lots per transaction)
+    const own = e.opts.some(o => !o.pin), ref: Opt[] = e.opts.filter(o => o.pin).map(o => [o.key, o.label, !o.disabled]);
+    const opts: Opt[] = own ? e.opts.map(o => [o.key, o.label, !o.disabled]) : e.ops ? [[OP_CHOICE, opWords(e, mkTest(e, 'probe')), true], ...ref] : ref;
     const reg = e.kind === 'indicator' && !!REG_BY[e.key] && e.opts.some(o => cwMap(e.key, o));
-    out.push({ ...base, kind: reg ? 'reg' : 'test', opts, cs: e.opts.length ? e.def.opt : OP_CHOICE });
+    out.push({ ...base, kind: reg ? 'reg' : 'test', opts, cs: own ? e.def.opt : e.ops ? OP_CHOICE : ref[0]?.[0] ?? '' });
   }
   CW.drafts.entry.clear(); CW.drafts.exit.clear();
   return CW.rows = out;
@@ -110,7 +114,8 @@ function fields(c: Card): Field[] {
   if (c.type === 'test') {
     const e = entryOf(c);
     if (!e) return [];
-    const o = e.opts.find(x => x.key === c.sc.opt), out: Field[] = e.params.map(p => {
+    // EXEC-FL-SD-REF: the Screener's fields of the card (not the Reference line its condition sets, nor a line not chosen)
+    const o = e.opts.find(x => x.key === c.sc.opt), out: Field[] = shownParams(e, c.sc.params).map(p => {
       const v = c.sc.params[p.key], base = { k: 's.' + p.key, l: p.label || p.key, v, def: p.default };
       if (p.type === 'enum' && p.options) return { ...base, t: 'enum' as const, opt: p.options.map(x => [x, p.option_labels?.[x] ?? x] as [string, string]) };
       if (p.type === 'boolean') return { ...base, t: 'bool' as const };
@@ -171,7 +176,8 @@ function withChoice(c: Card, cs: string): Card {
   next.on = c.on;
   if (next.type === 'reg' && c.type === 'reg') { next.p = { ...c.p }; if (next.rhs.t === 'val' && c.rhs.t === 'val') next.rhs = { t: 'val', v: c.rhs.v } }
   // a category choice belongs to its condition: the new one's default, never the old one's keys
-  if (next.type === 'test' && c.type === 'test' && cs !== OP_CHOICE) { const sc = { ...c.sc, opt: cs }; if (next.sc.pick !== undefined) sc.pick = next.sc.pick; else delete sc.pick; next.sc = sc }
+  // EXEC-FL-SD-REF: and the parameters it pins (a Reference line condition sets its line, entries.ts withPins)
+  if (next.type === 'test' && c.type === 'test' && cs !== OP_CHOICE) { const sc = { ...c.sc, opt: cs, params: r.e ? withPins(r.e, c.sc.params, cs) : c.sc.params }; if (next.sc.pick !== undefined) sc.pick = next.sc.pick; else delete sc.pick; next.sc = sc }
   return next;
 }
 const replaceIn = (c: Card, next: Card) => { for (const L of [S.conds, S.exitConds]) { const k = L.indexOf(c); if (k >= 0) L[k] = next } };

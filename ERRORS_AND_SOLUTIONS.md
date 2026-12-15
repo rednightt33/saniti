@@ -8980,6 +8980,25 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M784 — Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; open, the user's decision UD308)
+
+- **Symptom:** the Backtest page shows the baseline of FL08, FL09, FL21 (59 sessions) and FL37 (40) capped to the Screener's 60-session window (rule K1), but at that default it leaves the number out of the request, so the Backtest worker, which reads the whole history without the cap, computes the registry's 250: the card says 59, the run reads 250.
+- **Root cause (VERIFIED):** the Backtest page uses the Screener's catalog (whose numbers are capped to the window it holds) and sends a parameter only when it differs from the default it shows; `resolveFlowParams` with the Screener window gives 59/59/59/40, left out over the whole history 250/250/250/250 (S6's script `baseline_check.mjs` in the session's scratch folder).
+- **Class:** the number shown differs from the number computed (KS-21, KS-23).
+- **Solution:** none yet. The new Reference line numbers of EXEC-FL-SD-REF avoid it (stated in the request while their line is chosen). Fixing the four changes what saved Backtest tests compute at those defaults (from 250 to the shown number, or the card shows 250): the user's decision (register UD308).
+- **Status:** open; owner row EXEC-FL-SD-REF (UD308).
+- **Lesson for new data:** none. Lesson for the work: a page that shows a default the worker does not use states the number in the request.
+
+### M783 — Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off, so the gate tested nothing about it (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; fixed in `68ce81f8a` on the branch; tested by its author only)
+
+- **Symptom:** `apps/backtest-worker/tests/lookahead.test.ts` "Flow FL01-FL52 with every option" varied the Reference line's look-backs (Average, Percentile, since UD186; the new Standard deviation) one key at a time with the Reference line Off, so no reference value was ever computed under the gate; with the new choice the coverage check failed for every `_out` output (it was right to: the gate could not see them).
+- **Root cause (VERIFIED):** `numericVariants` made single-key variants; a parameter with `when` (shown only with another parameter's choice) needs that choice made to have any effect.
+- **Class:** a test that does not hold what it claims (KS-29).
+- **Solution:** such a number is varied with its choice made, derived from the registry's `when` (no list of ids).
+- **Checks:** the gate passes; a planted read of t+1 in the band (`pastBand([...x.slice(1), null])`) fails it for 26 indicators.
+- **Status:** fixed in `68ce81f8a` on the branch; tested by its author only; RECHECK row `errors/M783`.
+- **Lesson for new data:** none. Lesson for the work: a gate that varies parameters reads each parameter's `when` and makes the choice that shows it.
+
 ### M782 — Screener smoke `f4_timeframes.mjs`: a card sometimes offers no timeframe after the base moves to 15m (found 2026-12-15 by CI, Backtest page smoke run of `0277b3075`, job 152800843594; open)
 
 - **Symptom:** step 2 of `apps/edge-bff/screener/tests/smoke/f4_timeframes.mjs`: after the Golden preset opens and the base choice moves to 15m, `#cardC [data-ctf]` did not appear within 15 s (`locator.getAttribute: Timeout 15000ms exceeded`).
@@ -10146,6 +10165,14 @@ in its staleness check.
   ran S4's own screener-worker test (`flow.test.ts`), not the whole suite. Fixed in `1cf69e470` (each pointer to its
   symbol's new line); the pointer test passes, the suite 192 of 194 here (the two heap-limit tests, as on main). The lesson
   holds for merges too: a merge that touches a file the guide cites runs the whole screener-worker suite before its push.
+- **Recurred again 2026-12-15 (wave 2):** the merge of S7 (EDGE algo, `9e7070248`) added lines to
+  `apps/terminal-publisher/publisher.py`, `apps/terminal-api/app/main.py` and `apps/edge-bff/terminal/src/main.ts`, and 40
+  pointers of the guide moved. The wave-2 rules named only the Screener core and generator, `apps/screener-worker/src` and
+  the Backtest core as cited files, and the merge of S7 ran the suites of the files it changed, not the screener-worker
+  suite. Found before CI by the screener-worker suite run for the S6 merge; each pointer moved through the diff's line map
+  to its symbol's new line in the S6 merge commit (the next commit after `9e7070248`); the pointer test passes. The cited
+  files are every file the guide names with a line (`apps/screener-worker/tests/doc-pointers.ts` lists them), not a fixed
+  list: any merge or commit that changes one runs the pointer test.
 - **Status:** fixed, on the beta since 2026-12-15 (`fb031b65`), tested by its author only; the recurrence of 2026-12-15
   fixed in `1cf69e470` on the branch (a documentation fix, guarded by the pointer test).
 

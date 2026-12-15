@@ -466,10 +466,12 @@ function impliedCost(ctx: FlowContext, p: FlowParams, noPos?: number[]): Series 
 export const lagOf = (p: FlowParams) => p.lag === 'window' ? int(p.window, 1) : int(p.lag, 1);
 export const changeOf = (x: Series, lag: number): Series => x.map((v, t) => t - lag < 0 || v === null || x[t - lag] === null ? null : v - (x[t - lag] as number));
 /* UD185 (the user 2026-12-10: R8 on FL34, "B": the sessions before each day; the look-back in the settings): the band of
-   a series' mean ± 1 standard deviation (population) over the `n` values before t (t itself not included, so a day is
-   read against its own past only); missing unless all n are present. `band` says where the value is: 0 outside and
-   >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0 (the bar's colour: solid outside, faded inside). */
-export function pastBand(x: Series, n: number): { upper: Series; lower: Series; band: Series } {
+   a series' mean ± k standard deviations (population; k = 1 for FL34's band) over the `n` values before t (t itself not
+   included, so a day is read against its own past only); missing unless all n are present. `band` says where the value
+   is: 0 outside and >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0 (the bar's colour: solid outside, faded
+   inside). EXEC-FL-SD-REF (the user 2026-12-15): the Reference line "Standard deviation" is this band with the user's k
+   and look-back (refRead below), so FL34's band and the reference band are one formula. */
+export function pastBand(x: Series, n: number, k = 1): { upper: Series; lower: Series; band: Series } {
   const upper = series(x.length), lower = series(x.length), band = series(x.length);
   if (!(n >= 2)) return { upper, lower, band };
   let run = 0;
@@ -477,7 +479,7 @@ export function pastBand(x: Series, n: number): { upper: Series; lower: Series; 
     if (run >= n) {
       let s = 0, q = 0;
       for (let k = t - n; k < t; k++) { const v = x[k] as number; s += v; q += v * v }
-      const m = s / n, sd = Math.sqrt(Math.max(0, q / n - m * m)), v = x[t];
+      const m = s / n, sd = k * Math.sqrt(Math.max(0, q / n - m * m)), v = x[t];
       upper[t] = m + sd; lower[t] = m - sd;
       /* CHK1210-A2-7: a tolerance of the float sums (a constant series is inside its zero-width band, not outside) */
       const eps = 1e-9 * Math.max(1, Math.abs(m));
@@ -990,12 +992,14 @@ const DEFAULTS: Record<string, FlowParams> = Object.fromEntries((REG as any).ind
   [r.id, Object.fromEntries(r.params.filter((q: any) => q.default !== undefined && q.kind !== 'button' && q.kind !== 'fixed').map((q: any) => [q.key, q.default]))]));
 export const flowDefaults = (id: string): FlowParams => structuredClone(DEFAULTS[id] || {});
 
-/** Run one indicator; an unknown id answers no output. */
+/** Run one indicator; an unknown id answers no output. EXEC-FL-SD-REF: an indicator with a Reference line chosen also
+    answers where each of its series is against that line (withRefTests), the outputs the Screener and the Backtest test. */
 export function computeFlow(id: string, ctx: FlowContext, params: FlowParams): FlowOut {
   const fn = FLOW[id];
   if (!fn) return {};
   const given = Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== undefined));
-  return fn(ctx, { ...flowDefaults(id), ...given });
+  const p = { ...flowDefaults(id), ...given };
+  return withRefTests(id, fn(ctx, p), p);
 }
 
 /* ---- EXEC-TERMINAL-REFINE R7 (UD279 A, the user 2026-12-15: "Misalkan user klik top N 3, rank top by N ... Maka bisa
@@ -1052,4 +1056,99 @@ export function flowFacts(id: string, rule: FactsRule | string, ctx: FlowContext
   if (rule === 'both_sides') return { buy:names(cohort(g, R, sideParams(p, 'buy'), a, t)), sell:names(cohort(g, R, sideParams(p, 'sell'), a, t)) };
   if (rule === 'frozen') return { codes:names(frozen(ctx, p, g, anchorAt(ctx, p.anchor))) };
   return { codes:names(cohort(g, R, rule === 'sided' || rule === 'sided_day' ? sideParams(p, side) : p, a, t)) };
+}
+
+/* ==========================================================================
+   The reference line of a Flow indicator (UD186, the user 2026-12-10; EXEC-FL-SD-REF, the user 2026-12-15): every
+   indicator whose registry entry has the parameter `ref` (scripts/build_flow_registry.py ref_params; 28 today), one
+   formula for the Terminal's line and colour (data/refLine.ts), the Screener and the Backtest (computeFlow above).
+   - Average: the mean of the last n values up to the candle, the candle included, only where all n exist (a gap starts
+     it again): meanOfLast, the rule FL14's 10-day line had.
+   - Percentile: the q-th percentile of the last n values up to the candle (linear interpolation between the closest
+     ranks, Excel PERCENTILE.INC), only where all n exist.
+   - Standard deviation (EXEC-FL-SD-REF, UD282: "Pakai 1 SD 120 sesi"; the candle itself is not counted, the user: "tidak"):
+     two lines, the mean ± k standard deviations (population) of the n values BEFORE the candle, only where all n exist:
+     pastBand, FL34's band with the user's k.
+   Every line reads the candle and the ones before it, never a later one (the Backtest's look-ahead gate computes every
+   choice through computeFlow: apps/backtest-worker/tests/lookahead.test.ts).
+   ========================================================================== */
+export interface RefChoice { kind: 'avg' | 'pctl' | 'sd'; n: number; q: number; k?: number }
+
+/** the reference line chosen in p (`ref`; `ref_avg`; `ref_pct` over `ref_window`; `ref_sd` over `ref_sd_len`), or null when
+    it is off; a number outside its rule takes the registry's default */
+export function refOf(p: any): RefChoice | null {
+  const k = p?.ref;
+  if (k === 'avg') { const n = Math.floor(Number(p.ref_avg)); return { kind:'avg', n:n >= 2 ? n : 20, q:0 } }
+  if (k === 'pctl') { const n = Math.floor(Number(p.ref_window)), q = Number(p.ref_pct); return { kind:'pctl', n:n >= 2 ? n : 40, q:q > 0 && q < 100 ? q : 90 } }
+  if (k === 'sd') { const n = Math.floor(Number(p.ref_sd_len)), s = Number(p.ref_sd); return { kind:'sd', n:n >= 2 ? n : 120, q:0, k:s > 0 && Number.isFinite(s) ? s : 1 } }
+  return null;
+}
+
+/** the q-th percentile of the last n values up to t, t included; missing unless all n are present */
+export function percentileOfLast(x: Series, n: number, q: number): Series {
+  const out: Series = new Array(x.length).fill(null);
+  if (!(n >= 1) || !(q >= 0 && q <= 100)) return out;
+  /* CHK1210-A4-8: the window kept sorted as it moves (one value out, one in, each placed by a binary search), not sorted
+     again at every candle: 60,000 intraday candles at n = 250 took 2.5 s */
+  const h = (n - 1) * q / 100, lo = Math.floor(h), w: number[] = [];
+  const at = (v: number) => { let a = 0, b = w.length; while (a < b) { const m = (a + b) >> 1; if (w[m] < v) a = m + 1; else b = m } return a };
+  for (let t = 0; t < x.length; t++) {
+    const v = x[t];
+    if (v === null) { w.length = 0; continue }            // a gap starts the window again
+    if (w.length === n) w.splice(at(x[t - n] as number), 1);
+    w.splice(at(v), 0, v);
+    if (w.length === n) out[t] = lo + 1 < n ? w[lo] + (h - lo) * (w[lo + 1] - w[lo]) : w[lo];
+  }
+  return out;
+}
+
+/** A series read against its reference line: the line (a band's upper line), a band's lower line, and per candle whether
+    the value is above the line (a band: above its upper line), below it (a band: below its lower line) and, for a band,
+    outside it on either side: 1 or 0, null where the value or the line is missing (the line's first n candles). A band
+    decides outside as FL34's does (pastBand's tolerance: a constant series is inside its zero-width band). */
+export interface RefRead { line: Series; lower: Series | null; above: Series; below: Series; out: Series | null }
+export function refRead(x: Series, c: RefChoice): RefRead {
+  if (c.kind === 'sd') {
+    const { upper, lower, band } = pastBand(x, c.n, c.k ?? 1), N = x.length;
+    const above = series(N), below = series(N), out = series(N);
+    for (let t = 0; t < N; t++) {
+      const v = x[t], b = band[t];
+      if (v === null || b === null) continue;
+      const outside = b < 2, high = outside && v > ((upper[t] as number) + (lower[t] as number)) / 2;
+      out[t] = outside ? 1 : 0; above[t] = high ? 1 : 0; below[t] = outside && !high ? 1 : 0;
+    }
+    return { line:upper, lower, above, below, out };
+  }
+  const line = c.kind === 'avg' ? meanOfLast(x, c.n) : percentileOfLast(x, c.n, c.q);
+  const side = (f: (v: number, l: number) => boolean): Series => x.map((v, t) => v === null || line[t] === null ? null : f(v, line[t] as number) ? 1 : 0);
+  return { line, lower:null, above:side((v, l) => v > l), below:side((v, l) => v < l), out:null };
+}
+
+/** the outputs a reference line is drawn for: the indicator's own series, not its helper lines */
+export const REF_SKIP: ReadonlySet<string> = new Set(['change', 'upper', 'lower', 'band', 'zero']);
+/** a parameter of the reference line (the choice `ref` and every number shown only with one of its choices): it changes
+    no value of the indicator's own series, only the reference tests computeFlow adds (the Screener's probes skip it) */
+export const isRefParam = (q: { key: string; when?: Record<string, unknown> }): boolean => q.key === 'ref' || (!!q.when && 'ref' in q.when);
+/** where a series is against its reference line, as the outputs computeFlow adds (`<series>_<test>`): above the line (a
+    band: its upper line), below it (a band: its lower line), outside a band on either side (a band only) */
+export const REF_TESTS = ['above', 'below', 'out'] as const;
+export type RefTest = typeof REF_TESTS[number];
+/* derived from the registry, never a list of ids: every indicator with the parameter `ref`, each of its own series */
+const REF_KEYS: Record<string, string[]> = Object.fromEntries((REG as any).indicators.filter((r: any) => r.params.some((q: any) => q.key === 'ref'))
+  .map((r: any) => [r.id, r.outputs.filter((k: string) => !REF_SKIP.has(k))]));
+/** the series of indicator `id` a reference line is drawn for (none without the parameter `ref`) */
+export const refKeysOf = (id: string): readonly string[] => REF_KEYS[id] || [];
+
+/** computeFlow's answer with, when a reference line is chosen, `<k>_above`, `<k>_below` and (a band) `<k>_out` for every
+    series k the line is drawn for (refRead) */
+function withRefTests(id: string, out: FlowOut, p: FlowParams): FlowOut {
+  const keys = REF_KEYS[id], c = keys && refOf(p);
+  if (!c) return out;
+  for (const k of keys) {
+    const x = out[k]; if (!Array.isArray(x)) continue;
+    const r = refRead(x, c);
+    out[k + '_above'] = r.above; out[k + '_below'] = r.below;
+    if (r.out) out[k + '_out'] = r.out;
+  }
+  return out;
 }

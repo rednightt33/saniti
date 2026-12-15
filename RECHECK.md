@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 87 item
+## Fitur baru menunggu cek pertama: 90 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -112,8 +112,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | EDGE algo: langkah publisher | `feature/edge-algo-publisher` | the publisher's EDGE algo step and its two file parts | `7094c6e1f` | branch |
 | EDGE algo: terminal-api /bundle | `feature/edge-algo-terminal-api` | /bundle answers the EDGE algo parts with algo: true | `c7205188c` | branch |
 | EDGE algo: tombol dan garis di Terminal (lab) | `feature/edge-algo-terminal` | the lab Terminal's EDGE algo button, pop, lines and Members window | `73003cef8` | branch |
+| Terminal: garis referensi Standard deviation | `feature/sdref-terminal` | the Standard deviation Reference line in the Terminal | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | branch |
+| Screener: syarat garis Average, Percentile dan pita SD | `feature/sdref-screener` | Reference line conditions in the Screener | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | branch |
+| Backtest: syarat garis referensi | `feature/sdref-backtest` | Reference line conditions in the Backtest | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | branch |
 
-## Menunggu uji ulang: 677 item
+## Menunggu uji ulang: 678 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -268,6 +271,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick) | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: catatan FL19/FL20 tanpa posisi bersih | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
 | Terminal: label daftar tumbuh 4 + 3 | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Gerbang look-ahead: parameter dengan when | EXEC-FL-SD-REF | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1691,11 +1695,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M781` | a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2 | `37cbb3620` | branch | M781 | 0 |
 
+### Gerbang look-ahead: parameter dengan when (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M783` | the look-ahead gate varied a 'when' number with its choice off | `68ce81f8a` | branch | M783 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 677 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 678 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1703,9 +1713,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 87 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 90 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1138** |
+| **Total** | | **1142** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

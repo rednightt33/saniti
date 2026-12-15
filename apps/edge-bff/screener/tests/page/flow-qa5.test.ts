@@ -204,7 +204,7 @@ describe('words of the flow fields (item 3; 20-question test, items D and E)', (
     expect(optionText(lists[0][1], 'YP,AK')).toBe('YP + AK');
   });
   it('a row added with an operator names the operator\'s rule in its toast', () => {
-    const e = flows().find(x => x.opts.length && seriesList(x).some(s => s.drawn))!;
+    const e = flows().find(x => x.opts.some(o => !o.pin) && seriesList(x).some(s => s.drawn))!;   // a condition of its own (EXEC-FL-SD-REF: not a Reference line's)
     setOpt(e, OP_OPT);
     const r = addItem(listItems('', ALL, 'group').find(it => it.key === e.key)!);
     expect(r.ok).toBe(true);
@@ -212,7 +212,7 @@ describe('words of the flow fields (item 3; 20-question test, items D and E)', (
     expect(r.message).not.toMatch(/·\s*$/);
     expect(r.message.slice(`${e.label} added · `.length)).toBe(condText(e, S.cards[0]).split(': ').slice(1).join(': '));
     // a row with its own condition names that condition
-    const f = flows().find(x => x !== e && x.opts.length)!;
+    const f = flows().find(x => x !== e && x.opts.some(o => !o.pin))!;
     expect(addItem(listItems('', ALL, 'group').find(it => it.key === f.key)!).message).toBe(`${f.label} added · ${f.opts.find(o => o.key === ruleOf(f).opt)!.label}`);
   });
 });
@@ -251,7 +251,7 @@ describe('the close against a flow price level (20-question test, item C)', () =
     expect(levelAtFlowDate(newCard(e, [], { op }), e)).toBe(true);
     // other cards say nothing of it
     expect(levelAtFlowDate(newCard(e, [], { op: withMeasure(e.ops!, e, defaultOp(e.ops!, e, s.key), measuresFor(e.ops!, e, s.key).find(m => !m.second)!.fn) }), e)).toBe(false);
-    const k = flows().find(x => !levels().includes(x) && x.opts.length)!;
+    const k = flows().find(x => !levels().includes(x) && x.opts.some(o => !o.pin))!;
     expect(levelAtFlowDate(newCard(k, []), k)).toBe(false);
   });
   it('the fixture runs it at each stock\'s broker data date', async () => {

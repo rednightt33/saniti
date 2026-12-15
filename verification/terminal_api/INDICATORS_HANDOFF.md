@@ -410,7 +410,8 @@ Bagian ini menambah, bukan mengganti. Rincian keputusan: `EXEC.md`, EXEC-FLOW-NE
   dari kepala (`[data-drag]`), menyimpan posisi di `style.box`, dan menjalankan `data-broker` (tambah ke Broker Inventory)
   serta `data-act="view|pick"` (periode di tampilan / pilih di chart). Dicek di `look_check11.mjs`.
 - **Khusus Terminal** (user 2026-11-08 "A"): `terminal_only` pada indikator (FL49–FL52) atau parameter garis (dulu FL14 `avg`,
-  yang juga tercatat di `terminal_only_outputs`; sejak UD186 garis referensi `ref*`) membuat Screener melewatinya (`build-screener-registry.mjs`
+  yang juga tercatat di `terminal_only_outputs`; sejak UD186 garis referensi `ref*` sampai EXEC-FL-SD-REF 2026-12-15, yang
+  menjadikan pilihan garis dan angkanya syarat Screener dan Backtest; kini hanya `plot` dan `ref_color`) membuat Screener melewatinya (`build-screener-registry.mjs`
   `flowEntries`/`entryParams`). Indikator flow baru yang belum diputuskan untuk Screener diberi tanda ini; tanpa tanda dan
   tanpa baris di `flow-kinds.json`, pembuatan daftar Screener berhenti (disengaja).
 - **2026-11-08, sesudah go:** `def.endLabels` (FL51, FL52) menulis kode broker di ujung garis (primitive `EndLabels`,

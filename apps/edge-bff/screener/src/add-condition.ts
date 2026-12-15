@@ -20,7 +20,7 @@ import type { ConditionDef, ParamValue, SavedItem } from './core/contract.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
 import { ctx, entryOf, S, ui } from './state.ts';
-import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, type Entry, type EntryParam, type Opt } from './entries.ts';
+import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
 import { searchIndex, searchRank } from '../../shared/indicator-search.ts';
 import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
@@ -52,7 +52,7 @@ export function ruleOf(e: Entry): Rule {
   if (!r) {
     r = { opt:e.def.opt, value:e.def.value, value2:e.def.value2, within:e.def.within, params:defaultParams(e) as Params };
     // an indicator with no condition of its own (a flow output of lots per transaction, P5c) opens on the operator
-    if (!e.opts.some(o => !o.disabled) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }
+    if (!e.opts.some(o => !o.disabled && !o.pin) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }   // a Reference line condition is not its own (EXEC-FL-SD-REF)
     RULE.set(e.key, r);
   }
   return r;
@@ -114,7 +114,7 @@ export interface AddItem {
       keduanya"): shown only while the list is browsed by group, never in a search, On the screen or a sort by name */
   copy?: true;
 }
-const paramsText = (e: Entry) => e.params.length ? e.params.map(p => `${p.label || p.key} ${optionText(p, p.default)}`).join(' · ') : 'No parameters';
+const paramsText = (e: Entry) => { const ps = shownParams(e, defaultParams(e)); return ps.length ? ps.map(p => `${p.label || p.key} ${optionText(p, p.default)}`).join(' · ') : 'No parameters' };
 /** a saved metric's card: its own test on its catalog entry (null when the entry is not in this catalog) */
 function metricCard(m: SavedItem): { c: Card; e: Entry | null } | null {
   const test = (m.definition as { test?: unknown }).test; if (!test) return null;
@@ -299,8 +299,10 @@ function boxesOf(e: Entry, i: number): Box[] {
   const words = (B: Box[]) => B.map(b => ({ ...b, name:tw(b.name), def:tw(b.def), unit:tw(b.unit), ...(b.hint !== undefined ? { hint:tw(b.hint) } : {}) }));
   const d2 = !r.op && twoLines(o) ? newCard(e, [], { opt:r.opt }).second : null;
   // a list's checkbox group is a group of its own labels, never inside one label (a label names one control)
-  for (const p of e.params) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
-  if (d2) for (const p of e.params) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
+  // EXEC-FL-SD-REF: the fields the card shows (entries.ts shownParams: not the Reference line a condition sets, nor a number
+  // of a line that is not chosen)
+  for (const p of shownParams(e, c.params)) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
+  if (d2) for (const p of shownParams(e, c.second)) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
   // EXEC-MULTI-TIMEFRAME F4: lengths count the bars of the row's timeframe (sessions on daily)
   const wu = withinUnit(cardTf(c));
   if (r.op && e.ops) { out.push(...opBoxes(e, r.op, i, er, c.params as Params, wu, tw)); return words(out) }
@@ -325,7 +327,7 @@ function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, p
   const numIn = (f: string, label: string, v: number | '', attrs = '') => `<input class="inp" type="number" step="any" ${attrs} data-ao="${f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(tw(label))} for ${esc(e.label)}"${bad('o.' + f)}>`;
   // the lines the setup draws (a flow indicator's Buy and Sell follow its Side), and the one chosen
   const outs = seriesList(e, params).filter(x => x.drawn || x.key === op.output);
-  if (seriesList(e, params).length > 1) out.push({ name:'Line', control:sel('output', 'Line', outs.map(x => ({ v:x.key, t:x.label })), op.output), unit:'', def:'', changed:false, thr:true, hint:'' });
+  if (seriesList(e, params).filter(x => !x.ref).length > 1) out.push({ name:'Line', control:sel('output', 'Line', outs.map(x => ({ v:x.key, t:x.label })), op.output), unit:'', def:'', changed:false, thr:true, hint:'' });
   // a pattern's 0/1 signal takes no measure (OPERATORS.md section 4, type F): no Measure box with one choice in it
   const signal = isSignal(e);
   if (!signal) out.push({ name:'Measure', control:sel('measure', 'Measure', [...(plainOffered(ops, e, op.output, params) ? [{ v:'none', t:'The value itself' }] : []), ...measuresFor(ops, e, op.output, params).map(x => ({ v:x.fn, t:x.label }))], op.measure, m?.help), unit:'', def:'', changed:false, thr:true, hint:'' });

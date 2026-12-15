@@ -1055,8 +1055,13 @@ EXTRA_PARAMS = {
 # jadi grey saja"): each listed indicator has a reference line, Off, an Average of the last N sessions or a rolling
 # Percentile (its percentile and its sessions), and a contrast colour for the bars (or the line) above it. BAR_DEFAULT are
 # the indicators the table marks Bar Y: drawn as bars by default, with a Plot choice to draw a line; the others keep the
-# chart type they have. The line and the colour are the Terminal's only (terminal_only: the Screener keeps them as they
-# are). The ids are the user's own table ("Share volume" FL07, "Share transactions" FL04, confirmed 2026-12-10).
+# chart type they have. The ids are the user's own table ("Share volume" FL07, "Share transactions" FL04, confirmed 2026-12-10).
+# EXEC-FL-SD-REF (the user 2026-12-15): a third choice, Standard deviation, two lines at the mean ± k standard deviations
+# of the n values before the candle (UD282: "Pakai 1 SD 120 sesi"; the candle not counted, "tidak"), the contrast on both
+# sides ("atas bawah"), for every indicator with the reference line (derived here, so a new one gets it too); and the
+# Screener and the Backtest test the lines ("ya, termasuk diatas percentile dan average line juga"): the choice and its
+# numbers are no longer Terminal-only (calc/flow.ts computeFlow answers `<series>_above`, `_below`, `_out`); the Plot
+# choice and the contrast colour only draw, so they stay the Terminal's (terminal_only: the Screener skips them).
 BAR_DEFAULT = {'FL07', 'FL04', 'FL01', 'FL02', 'FL03', 'FL06', 'FL08', 'FL32', 'FL40', 'FL13', 'FL15', 'FL16', 'FL38', 'FL24', 'FL48',
                'FL37', 'FL47', 'FL46'}
 REF_LINE = BAR_DEFAULT | {'FL33', 'FL10', 'FL14', 'FL25', 'FL11', 'FL21', 'FL41', 'FL22', 'FL28', 'FL34'}
@@ -1064,6 +1069,15 @@ REF_AVG_DEFAULT = {'FL14': 10}
 # CHK1210-A4-5: a reference line that took the place of an indicator's own on/off line (UD186 "A": FL14's 10-day average):
 # a layout saved with that line on opens with the reference line on that choice, its colour kept (Terminal dropStale)
 REF_REPLACES = {'FL14': {'from': 'avg', 'value': 'avg'}}
+# EXEC-FL-SD-REF: the one flag that keeps the Standard deviation choice off an indicator's reference line (empty: every
+# indicator with the reference line has it, FL34 included, whose own STD band stays as it is, UD282 "Pertahankan pita FL34").
+# Whether FL34 keeps both is the open question of EXEC-FL-SD-REF; an id put here loses the choice everywhere (the Terminal,
+# the Screener and the Backtest read it from this parameter's options).
+REF_NO_SD = set()
+# the words of each reference line in a Screener or Backtest condition ("Above the Average line", "Outside the SD band"),
+# and the choices that are a band (two lines: above its upper line, below its lower line, outside it on either side)
+REF_LINE_WORDS = {'avg': 'Average line', 'pctl': 'Percentile line', 'sd': 'SD band'}
+REF_BANDS = ['sd']
 
 
 def ref_params(fid, ps):
@@ -1072,19 +1086,27 @@ def ref_params(fid, ps):
     if fid in BAR_DEFAULT and not any(q['key'] == 'plot' for q in ps):
         out.append({'key': 'plot', 'label': 'Plot', 'status': 'DECIDED', 'kind': 'select', 'options': [['hist', 'Histogram'], ['line', 'Line']],
                     'default': 'hist', 'terminal_only': True})
-    on = {'ref': ['avg', 'pctl']}
+    options = [['off', 'Off'], ['avg', 'Average'], ['pctl', 'Percentile']] + ([] if fid in REF_NO_SD else [['sd', 'Standard deviation']])
+    chosen = [o[0] for o in options if o[0] != 'off']
+    bands = [b for b in REF_BANDS if b in chosen]
     return out + [
         {'key': 'ref', 'label': 'Reference line', 'status': 'DECIDED', 'kind': 'select',
-         'options': [['off', 'Off'], ['avg', 'Average'], ['pctl', 'Percentile']], 'default': 'off', 'terminal_only': True,
+         'options': options, 'default': 'off', 'lines': {k: REF_LINE_WORDS[k] for k in chosen}, **({'bands': bands} if bands else {}),
          **({'replaces': REF_REPLACES[fid]} if fid in REF_REPLACES else {})},
         {'key': 'ref_avg', 'label': 'Average of the last (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': REF_AVG_DEFAULT.get(fid, 20),
-         'min': 2, 'max': 250, 'terminal_only': True, 'when': {'ref': ['avg']}},
+         'min': 2, 'max': 250, 'when': {'ref': ['avg']}},
         {'key': 'ref_pct', 'label': 'Percentile', 'status': 'DECIDED', 'kind': 'num', 'default': 90, 'min': 1, 'max': 99,
-         'terminal_only': True, 'when': {'ref': ['pctl']}},
+         'when': {'ref': ['pctl']}},
         {'key': 'ref_window', 'label': 'Percentile over the last (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': 40,
-         'min': 5, 'max': 250, 'terminal_only': True, 'when': {'ref': ['pctl']}},
+         'min': 5, 'max': 250, 'when': {'ref': ['pctl']}},
+    ] + ([
+        {'key': 'ref_sd', 'label': 'Standard deviations', 'status': 'DECIDED', 'kind': 'num', 'default': 1, 'min': 0.5, 'max': 5,
+         'when': {'ref': ['sd']}},
+        {'key': 'ref_sd_len', 'label': 'SD over the last (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': 120,
+         'min': 5, 'max': 250, 'when': {'ref': ['sd']}},
+    ] if 'sd' in chosen else []) + [
         {'key': 'ref_color', 'label': 'Contrast colour above the line', 'status': 'DECIDED', 'kind': 'bool', 'default': False,
-         'terminal_only': True, 'when': on},
+         'terminal_only': True, 'when': {'ref': chosen}, **({'label_by': {'ref': {b: 'Contrast colour outside the band' for b in bands}}} if bands else {})},
     ]
 
 

@@ -29840,6 +29840,112 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
    "from": "feature"
+  },
+  {
+   "key": "feature/sdref-terminal",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Terminal: garis referensi Standard deviation",
+   "run": "",
+   "finding_id": "SDREF-T1",
+   "title": "the Standard deviation Reference line in the Terminal",
+   "finding": "Every Flow indicator with the Reference line (28) offers Standard deviation; with it, two lines '+k SD (n)' / '−k SD (n)' in one colour; the band at candle t reads the n values BEFORE t (not t); defaults 1 SD and 120 sessions; k and n change the lines; nothing drawn for the first n candles and after a gap until n values again; with 'Contrast colour outside the band' every candle above the upper line AND below the lower line takes the contrast colour, inside grey; the Style tab names 'Inside the band' / 'Outside the band'; FL34's own STD band (Display) unchanged; Average and Percentile unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Terminal suite 1,680 (ref_line.test.ts 7 new); look_check11 block 9/9 at 1440, 1152, phone and the full check PASS; a one-sided contrast mutation fails it",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/sdref-screener",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Screener: syarat garis Average, Percentile dan pita SD",
+   "run": "",
+   "finding_id": "SDREF-S1",
+   "title": "Reference line conditions in the Screener",
+   "finding": "Each Flow indicator with the Reference line offers 'Above/Below the Average line', 'Above/Below the Percentile line', 'Above/Below/Outside the SD band' (per series for Buy/Sell indicators); each sets the line, shows only its own numbers, its cell reads Yes/No and equals the Terminal's at the stock's broker date; a line that does not fit the 60 sessions held is shown not offered with why; a condition without a line hashes as before; FL34's are n/a.",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Screener core and page tests (flow-ref 8 + 5 new; 1,857 passed in the full page/core run, the one failure fixed and its files re-run 47/47); registry check current",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/sdref-backtest",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: syarat garis referensi",
+   "run": "",
+   "finding_id": "SDREF-B1",
+   "title": "Reference line conditions in the Backtest",
+   "finding": "The Backtest's condition window lists the same Reference line conditions, the card shows the line's numbers, the run reads them on day t from data up to t (the look-ahead gate), and the number shown is the number run (the SD look-back stated in the request).",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Backtest page 140; backtest-worker gate and grammar tests 67; a planted t+1 read fails the gate for 26 indicators",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M783",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Gerbang look-ahead: parameter dengan when",
+   "run": "",
+   "finding_id": "M783",
+   "title": "the look-ahead gate varied a 'when' number with its choice off",
+   "finding": "lookahead.test.ts varied the Reference line's look-backs with the Reference line Off, so no reference value was computed under the gate (numericVariants single-key variants).",
+   "errors": [
+    "M783"
+   ],
+   "fix_commits": [
+    "68ce81f8a"
+   ],
+   "fix_note": "such a number is varied with its choice made, derived from the registry's when",
+   "runs_on": "branch",
+   "author_test": "the gate passes; a planted t+1 read in the band fails it for 26 indicators",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Plant a read of t+1 in any Reference line choice (Average, Percentile, SD): the gate fails. Look for other parameters with when that the gate varies alone.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M783",
+   "from": "fix"
   }
  ]
 }
