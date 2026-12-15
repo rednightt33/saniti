@@ -22848,5 +22848,14 @@ Kompilasi JIT yang mahal (1,5-1,8 s di F02, 0,3 s di F06) terjadi pada saham bes
 ambang optimasi JIT. Perkiraan hemat round harian: Feature 02 sekitar 14-26% (5-8 menit dari sekitar 33), Feature 06
 sekitar separuh (sekitar 1 menit). P1 menjadi: `ALTER FUNCTION ... SET jit = off` untuk F02, F06 dan F03.
 
-**P0 bagian Stockbit belum jalan:** token `STOCKBIT_TOKEN` di stockbit-updater kedaluwarsa 2026-12-14 10:38 UTC (dibaca
-di memori, tidak ditampilkan). Uji bersamaan menunggu token baru dari user.
+**Hasil P0 bagian Stockbit (2026-12-15 09:33-09:58 UTC, token baru dari user, dari kontainer sesi, hanya membaca dari
+Stockbit, tidak ada yang ditulis):** `STOCKBIT_TOKEN` di stockbit-updater kedaluwarsa 2026-12-14 10:38 UTC; round
+berikutnya juga butuh token baru.
+
+| Uji | Tarik broker satu tanggal (672 filter, 2 sekaligus) | Event: corporate action + daftar ticker insider (3 sekaligus) |
+|---|---|---|
+| Sendiri | 2026-12-11: 250,7 detik, 674 permintaan, 0 jawaban kosong, 21.003 baris | 492,6 detik, 2.514 permintaan, corporate action 21.045 baris, 969 ticker insider, 0 gagal |
+| Bersamaan | 2026-12-10: 214,7 detik, 674 permintaan, 0 jawaban kosong, 21.175 baris | 472,6 detik, 2.514 permintaan, hasil sama, 0 gagal |
+
+Lulus: berjalan bersamaan dengan token yang sama tidak menimbulkan jawaban kosong, penolakan atau perlambatan. P2 boleh
+dibangun seperti rencananya. Token disimpan sementara di folder sesi (mode 600) dan dihapus sesudah uji.
