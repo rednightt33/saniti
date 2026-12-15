@@ -534,9 +534,18 @@ def open_connection():
     return c
 
 
-def lock(db, ticker):
-    if not db.execute('SELECT pg_try_advisory_lock(hashtextextended(%s,0)) AS ok', ('index-bulk:' + ticker,)).fetchone()['ok']:
-        raise RuntimeError(f'Another INDEX writer is active for {ticker}')
+def lock(db, ticker, wait=0.0):
+    """The entity's advisory lock on this session. wait: seconds to keep trying (the main session takes an entity back
+    from a worker whose session may still be closing)."""
+    deadline = time.monotonic() + wait
+    while not db.execute('SELECT pg_try_advisory_lock(hashtextextended(%s,0)) AS ok', ('index-bulk:' + ticker,)).fetchone()['ok']:
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f'Another INDEX writer is active for {ticker}')
+        time.sleep(0.2)
+
+
+def unlock(db, ticker):
+    db.execute('SELECT pg_advisory_unlock(hashtextextended(%s,0))', ('index-bulk:' + ticker,))
 
 
 def stage_stored(e, p, apply, snapshot, connect, check=None):
@@ -545,27 +554,37 @@ def stage_stored(e, p, apply, snapshot, connect, check=None):
     ticker, from_date, window_first = e['ticker'], e['from_date'], e['window_first']
     with connect() as w:
         lock(w, ticker)
-        with w.transaction():
-            w.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
-            b.snapshot_stamps(w)
-            # the plan again in the snapshot the rows are read in: a write since the plan sends the entity to the raw path
-            again = plan_warm(w, dict(e, mode='continue'))
-            if (again['warm'], again['from_date'], again['window_first']) != ('stored', from_date, window_first):
-                raise NeedsRaw('the plan changed before staging: ' + again['reason'])
-            stage_members(w, [ticker])
-            create_read_tables(w)
-            names = sql.SQL(',').join(map(sql.Identifier, b.cols(w, b.BASE[5])))
-            brokers = w.execute(sql.SQL('INSERT INTO bulk5_all ({}) SELECT {} FROM public.{} WHERE ticker=%s AND trade_date>=%s AND trade_date<%s').format(
-                names, names, sql.Identifier(b.BASE[5] + '_INDEX')), (ticker, window_first, from_date)).rowcount
-            collapsed = b.load_collapsed(w, 'hist6', ticker, window_first, from_date)
-            emit('warmup_from_stored_rows', ticker=ticker, first=window_first, before=from_date, broker_rows=brokers,
-                 collapsed_rows=collapsed)
-            read_months(w, from_date, p['last'], [ticker], [ticker], window_first)
-            staged = stage_entity(w, e, window_first, from_date, 'continue', p['first'], window_first, warm_from=from_date)
-        if check is not None:  # SHADOW: the dry run's rows against the public rows, on this session
-            return check(w, e)
-        if apply:
-            b.apply_chunks(w, ticker, snapshot, from_date=from_date, features=features_of(e), all_features=True, catalog=False)
+        try:
+            return stage_stored_locked(w, e, p, apply, snapshot, check)
+        finally:
+            if not w.closed and not w.broken:
+                unlock(w, ticker)
+
+
+def stage_stored_locked(w, e, p, apply, snapshot, check=None):
+    """stage_stored's work on the worker's session, which holds the entity's lock."""
+    ticker, from_date, window_first = e['ticker'], e['from_date'], e['window_first']
+    with w.transaction():
+        w.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+        b.snapshot_stamps(w)
+        # the plan again in the snapshot the rows are read in: a write since the plan sends the entity to the raw path
+        again = plan_warm(w, dict(e, mode='continue'))
+        if (again['warm'], again['from_date'], again['window_first']) != ('stored', from_date, window_first):
+            raise NeedsRaw('the plan changed before staging: ' + again['reason'])
+        stage_members(w, [ticker])
+        create_read_tables(w)
+        names = sql.SQL(',').join(map(sql.Identifier, b.cols(w, b.BASE[5])))
+        brokers = w.execute(sql.SQL('INSERT INTO bulk5_all ({}) SELECT {} FROM public.{} WHERE ticker=%s AND trade_date>=%s AND trade_date<%s').format(
+            names, names, sql.Identifier(b.BASE[5] + '_INDEX')), (ticker, window_first, from_date)).rowcount
+        collapsed = b.load_collapsed(w, 'hist6', ticker, window_first, from_date)
+        emit('warmup_from_stored_rows', ticker=ticker, first=window_first, before=from_date, broker_rows=brokers,
+             collapsed_rows=collapsed)
+        read_months(w, from_date, p['last'], [ticker], [ticker], window_first)
+        staged = stage_entity(w, e, window_first, from_date, 'continue', p['first'], window_first, warm_from=from_date)
+    if check is not None:  # SHADOW: the dry run's rows against the public rows, on this session
+        return check(w, e)
+    if apply:
+        b.apply_chunks(w, ticker, snapshot, from_date=from_date, features=features_of(e), all_features=True, catalog=False)
     return staged if apply else {}
 
 
@@ -663,10 +682,10 @@ def shadow_entities(db, plans, p, batch, connections, connect):
         raw = [e for e in ents if e['warm'] != 'stored']
         if stored:
             for e in stored:  # each worker takes the entity's lock on its own session
-                db.execute('SELECT pg_advisory_unlock(hashtextextended(%s,0))', ('index-bulk:' + e['ticker'],))
+                unlock(db, e['ticker'])
             done, back = run_stored(stored, p, False, None, connections, connect, check=check, results=results)
             for e in stored:
-                lock(db, e['ticker'])
+                lock(db, e['ticker'], wait=15)
             raw += back
         if raw:
             run_raw(db, sorted(raw, key=lambda e: e['ticker']), p, False, batch, None, check=check, results=results)
@@ -714,11 +733,11 @@ def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapsho
         written, window_first, back = {}, p['window_first'], []
         if stored:
             for e in stored:  # each worker takes the entity's lock on its own session
-                db.execute('SELECT pg_advisory_unlock(hashtextextended(%s,0))', ('index-bulk:' + e['ticker'],))
+                unlock(db, e['ticker'])
             done, back = run_stored(stored, p, apply, snapshot, connections, connect)
             written.update(done)
             for e in back:
-                lock(db, e['ticker'])
+                lock(db, e['ticker'], wait=15)
             raw += back
             if not raw:
                 window_first = min(e['window_first'] for e in stored)
