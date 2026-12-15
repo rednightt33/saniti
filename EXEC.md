@@ -17250,6 +17250,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD285 | (defaults named with the wave 1 go (2026-12-15); wave 2 and its database writes still wait for their own go) (asked 2026-12-15 with context) EDGE-ALGO-FLOW: writes on the dev database (a members table and its SQL function, a forward migration), a publisher step, the large test as a declared job reading about 47 million rows, and the gates (at least 120 sessions of broker history and 3 qualifying members, else "not available") | 2026-12-15 in the chat with context | S7 | before wave 2 |
   | UD286 | (answered 2026-12-15 with the wave 1 go: S2 uses the draft as it stands; the user reviews it on the beta) (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: S2 uses the sub-agent's text draft as it stands (the user reviews it on the beta) or waits for the user's review first | 2026-12-15 in the chat with context | S2 | before S2 starts |
   | UD287 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R9: the Broker P&L stock window's broker menu (`broker_pnl/src/controls.ts` `openPicker`: "Brokers", "Add to the layers") lists broker-sides ("BK-D", coloured by side) with "Domestic · 1.2K lots held"; should it also take option 1 (class dot, code with the side letter, grey name; lots held in the hover or a second grey line) or keep its broker-side rows because a layer is a broker-side | 2026-12-15 in the chat with context | that menu (R9's last part) | before wave 2 is merged |
+  | UD288 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R14: the Sector Analysis Rotation map card (Rotation tab) draws the chosen sector's head 9 px in its quadrant colour with the small ink dot inside and its name bold, the mark R14 removed from the Momentum card; but the user set on 2026-12-13 that the Rotation map window keeps its card's own selected state (quadrant colours, chosen sector large and bold, others faded). A: as Momentum (commit `57094a605`, held); B: the card as its window (large coloured head, bold, no ink dot, no guides or chips); C: as it is | 2026-12-15 in the chat with context | `57094a605` (the Rotation map part of R14) | before the next edge-bff deploy |
+  | UD289 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R13: `CHART_INTERACTIONS.md` C3 says a chart whose plain drag picks a range also moves with Shift + drag and shows a thin scrollbar; the Leaderboard rank chart now moves with Shift + wheel (asked), not with Shift + drag and without the scrollbar (not asked). Build them too, or leave as is | 2026-12-15 in the chat with context | nothing (the asked part is built) | when convenient |
+  | UD290 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R16: in the Broker P&L stock window the pressed button reads "Show both" (the chart beside the tables never hides, so "Show chart" would be wrong), and the enlarged table stays while the page is open (as the tables' folds do), while a Sector window returns to normal when opened again. Keep both, or other words and a reset on reopening | 2026-12-15 in the chat with context | nothing (built as described) | before the next edge-bff deploy |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -23104,6 +23107,22 @@ refine"; kata-kata di bawah adalah tulisan user pada screenshotnya).**
 - **R15. Broker P&L, tabel Stocks: garis atas kepala tabel seperti Radar.** "top border grid di stocks table module broker
   PNL agar sama seperti table radar" dan "2 mengikuti 1 in terms of column top border" (1 = tabel Candidates Radar dengan
   garis di atas kepala kolom; 2 = tabel Stocks Broker P&L tanpa garis itu).
+- **Dikerjakan 2026-12-15 oleh subagent S3 (gelombang 1), di branch sesi; diuji oleh pembuatnya saja; baris ledger
+  `to_check` per item:**
+  - R11 (`7b1728ea2`): kepala Candidates yang menempel berdiri sejauh padding atas halaman (20 px desktop, 16 px ponsel),
+    sejajar kartu pratinjau; ruang dan sudut bulatnya menutupi baris yang lewat di bawahnya. `feature/r11-radar-stuck-head`.
+  - R12 (`7b1728ea2`): kartu terpilih tanpa garis hitam, hanya bayangan lembut (juga saat hover).
+    `feature/r12-radar-card-selected`.
+  - R13 (`3fa71824a`): Shift + scroll dan geser samping trackpad menggeser grafik peringkat dengan lebar tetap (ERRORS
+    M772: grafik itu punya penangan roda sendiri tanpa cabang Shift). `feature/r13-rank-chart-shift-wheel`. Tidak
+    dibangun karena tidak diminta: Shift + seret dan scrollbar tipis C3 (register UD289).
+  - R14 (`52c23d4ff`): kartu Momentum dan stock momentum quadrant: titik terpilih satu titik tinta seukuran titiknya, tanpa
+    cincin warna, halo atau nama tebal, seperti "Net foreign vs price" (grafik f4 Leaderboard; Broker P&L tidak punya
+    grafik bernama itu) (ERRORS M773). `feature/r14-sector-selected-dot`. Kartu Rotation map ditahan (`57094a605`,
+    tidak ikut digabung) karena pengecualian user 2026-12-13 untuk jendela Rotation map (register UD288).
+  - R15 (`e782d0fb5`, `15fd10aed`): garis 1 px di atas kepala kolom tabel Stocks, tetap saat digulir ke bawah dan ke
+    samping; versi pertama (garis pada kotak gulir) memotong baris terakhir 1 px di 390/360, ditangkap probe KNOWN SLOP dan
+    diganti garis inset sebelum digabung. `feature/r15-bpnl-stocks-rule`.
 
 **R16. Broker P&L, jendela saham: perbesar kedua tabel.** Tulisan user pada screenshot 2026-12-15 (jendela "ASII · PT Astra
 International Tbk", kotak merah di dua tabel kanan "Broker P&L in ASII" dan "Brokers × last 10 sessions"): "tambahkan fitur
@@ -23116,6 +23135,12 @@ analysis. Overview -> market map > sub panel."
 - Jendela Broker P&L: `apps/edge-bff/broker_pnl/src/windows.ts`, teks di `words.ts` baris 189-190. Detail untuk eksekusi:
   di jendela ini dua tabel bertumpuk di kanan, jadi tiap tabel punya tombolnya sendiri; perilaku persisnya (tabel itu
   mengisi panel kanan, atau seluruh jendela termasuk grafik kiri) direproduksi dari jendela market map sebelum dibangun.
+- Dikerjakan 2026-12-15 oleh subagent S3 (gelombang 1), `e782d0fb5` dan `15fd10aed`, di branch sesi: tiap tabel punya
+  "Enlarge table"; ditekan, tabel itu mengisi panel kanan, tabel lainnya terlipat ke judulnya, grafik kiri tetap; tulisan
+  tombol menjadi "Show both" (bukan "Show chart", karena grafik di jendela ini tidak pernah disembunyikan), lebar tombol
+  tetap; kepala tabel seperti jendela Sector (judul dan alat satu baris). Diuji oleh pembuatnya saja;
+  `feature/r16-bpnl-enlarge-tables`. Terbuka (register UD290): kata "Show both", dan keadaan diperbesar yang bertahan
+  selama halaman terbuka (seperti lipatan tabel yang ada), sedangkan jendela Sector kembali normal saat dibuka lagi.
 
 **R17. Leaderboard: perbesar tabel di jendela yang punya grafik di atas tabel.** Kata-kata user 2026-12-15: "Masukan exec refine
 lagi . module leader board yang ada table di dalamnya tapi diatasnya ada chart, spt ss terlampir, tambahkan fitur enlarge
@@ -23124,6 +23149,12 @@ table seperti yang ada di sector analysis." Contoh pada screenshot: jendela "Top
 `panels.ts`, teks `words.ts` (baris 268 `dist`); belum ada tombol enlarge di modul ini (dibaca 2026-12-15). Rujukan
 perilaku sama dengan R16 (`sector/src/xv.ts`: "Enlarge table" memberi tabel seluruh panel kanan, lalu "Show chart").
 Inventaris semua jendela Leaderboard dengan grafik di atas tabel dibuat saat eksekusi.
+- Dikerjakan 2026-12-15 oleh subagent S3 (gelombang 1), `3fa71824a`, di branch sesi: tujuh jendela peringkat (f1, f2, f3,
+  f5, f6, p4, b2: grafik "Whole universe in rank order" di atas tabel) mendapat "Enlarge table" / "Show chart" seperti
+  rujukan Sector (tidak bertahan setelah jendela ditutup); jendela lain (grafik di samping tabel) tanpa tombol. Diuji oleh
+  pembuatnya saja; `feature/r17-lb-enlarge-table`.
+- Ditemukan, sudah ada sebelumnya (R24 di bawah): tabel jendela Leaderboard dan jendela saham Broker P&L memotong baris
+  terakhirnya di kaki jendela (KS-03).
 
 **Draf kalimat R7 (2026-12-15).** Subagent penulis (satu agen, hanya draf di scratchpad) menulis 57 indikator: baris daftar
 (paling panjang 91 huruf), definisi paling banyak 3 kalimat, 122 templat "Arti angka ini" (per Broker scope); pemeriksaan
@@ -23171,12 +23202,28 @@ backtest indicator search ya."
   bertumpuk pada 390 dan 360 px.
 - User 2026-12-15: "masukkan R19-R21 ke exec refine juga": ketiganya masuk eksekusi gelombang 1; R19 dan R20 diberikan ke
   S1 (Terminal), R21 ke S3, hari yang sama.
+- R21 dikerjakan 2026-12-15 oleh subagent S3, `547bb821d`: kolom signal matrix paling sempit selebar kata kepalanya,
+  kolom saham mengalah dulu, gulir sendiri sebagai jalan terakhir; disalin ke lima salinan `edge-canonical.css` halaman;
+  probe pada showcase 0 baris gagal (sebelumnya 3) (ERRORS M771). `feature/r21-signal-matrix`. Sisa: salinan design
+  system di claude.ai dibangun ulang dan diterbitkan bersama penerbitan design system berikutnya (README langkah 3-4,
+  EXEC-DESIGN-SYSTEM).
 
 **R22 (ditemukan subagent S4, 2026-12-15, dibaca di kode):** pilihan ganda parameter Flow di Screener (papan, tipe
 investor) memakai kotak centang biru bawaan browser: `apps/edge-bff/screener/src/styles/screener.css:1640`
 `.msel .mopt input{accent-color:var(--blue)}`. Kelas KS-06 (kotak centang design system berwarna tinta,
 `spec-v1.2.css:140`); jenis yang sama dengan temuan user 2026-12-15 pada mockup R7. Belum dikerjakan: bukan menu tambah
 broker (di luar lingkup S4); diusulkan masuk gelombang 2 bersama S6 (Screener), menunggu kata user.
+
+**R23 (ditemukan subagent S3, 2026-12-15):** probe KNOWN SLOP (`docs/known-slop/probe/`) memeriksa teks bertumpuk (KS-08)
+tanpa memotong kotak teks pada kotak gulir induknya, jadi baris yang sudah tergulir keluar dari kotak gulir dihitung
+menimpa apa pun di sampingnya (jendela saham Broker P&L: 59 baris seperti itu di 1440, tidak ada yang terlihat). Arah:
+potong tiap kotak teks dengan kotak klien induk yang `overflow`-nya bukan visible sebelum dibandingkan (seperti KS-01
+membaca `clipsX`/`clipsY`). Kelas KS-29 (cek yang tidak memegang yang diklaimnya). Belum dikerjakan.
+
+**R24 (ditemukan subagent S3, 2026-12-15, sudah ada sebelum gelombang 1):** tabel di jendela Leaderboard dan dua tabel di
+jendela saham Broker P&L memotong baris terakhirnya di kaki jendela (`UI_TABLES_LAYOUT.md` bagian 5 mencatat tabel-tabel
+ini "not measured"; aturan T2 baris utuh). Kelas KS-03. Belum dikerjakan; diusulkan masuk audit halaman EXEC-UD188-PANELS
+atau gelombang 2, menunggu kata user.
 
 ## EXEC-FL-SD-REF — garis referensi "Standard deviation" di indikator FL (dibuka user 2026-12-15; tahap mengumpulkan, belum dijalankan)
 

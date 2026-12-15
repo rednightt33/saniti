@@ -29190,6 +29190,198 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M770",
    "from": "fix"
+  },
+  {
+   "key": "feature/r11-radar-stuck-head",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Radar: ruang di atas kepala tabel Candidates (R11)",
+   "run": "",
+   "finding_id": "R11",
+   "title": "room above the stuck Candidates head",
+   "finding": "Radar filter page: scroll the Candidates table until its head sticks; the head stands the page's top padding below the top (20 px desktop, 16 px phone), level with the preview card at desktop; no row or card border shows in that room or beside the head's rounded top corners; light and dark; Table and Cards views.",
+   "errors": [],
+   "fix_commits": [
+    "7b1728ea2"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "radar view.mjs frozen-head step (1440, 1152, 390) fails on the old code; view.mjs 29/29, check3.mjs 35/35, vitest, tsc",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r12-radar-card-selected",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Radar: kartu terpilih dengan bayangan lembut (R12)",
+   "run": "",
+   "finding_id": "R12",
+   "title": "the selected Radar card: a soft shadow, no black ring",
+   "finding": "Radar Cards view: the selected candidate card has no black ring and no border line, only a soft shadow, also under the pointer; other cards unchanged; light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "7b1728ea2"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "radar view.mjs R12 (light, dark; at rest and under the pointer) fails on the old code",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r13-rank-chart-shift-wheel",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Leaderboard: Shift + scroll di grafik peringkat (R13)",
+   "run": "",
+   "finding_id": "R13",
+   "title": "Shift + wheel moves the rank chart along the ranks",
+   "finding": "Leaderboard rank windows (e.g. Foreign buy ÷ sell): zoom the 'Whole universe in rank order' chart with the wheel, then Shift + wheel and a trackpad sideways swipe move along the ranks with the span kept; at the whole universe nothing moves; the plain wheel still zooms (ERRORS M772).",
+   "errors": [
+    "M772"
+   ],
+   "fix_commits": [
+    "3fa71824a"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs R13 fails on the old code; leaderboard vitest 97",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r14-sector-selected-dot",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Sector Analysis: titik terpilih di scatter kartu (R14)",
+   "run": "",
+   "finding_id": "R14",
+   "title": "the selected dot of the Sector card scatters as the Leaderboard's Net foreign vs price",
+   "finding": "Sector Analysis cards Momentum and stock momentum quadrant: the selected dot is one ink dot at its own size, no coloured ring, halo or larger dot, its name not bold, guides and chips as the Leaderboard's Net foreign vs price; 1440, 1152, 390, 360 (ERRORS M773). The Rotation map card is held for the user (UD288) and not in this merge.",
+   "errors": [
+    "M773"
+   ],
+   "fix_commits": [
+    "52c23d4ff"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "sector zoom_hover R14 at 1440/1152/390/360 fails on the old code; select_hover, check1, check2, round2, v11 pass; vitest 164",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r15-bpnl-stocks-rule",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Broker P&L: garis atas kepala tabel Stocks (R15)",
+   "run": "",
+   "finding_id": "R15",
+   "title": "a rule over the Stocks table's column heads, as the Radar's",
+   "finding": "Broker P&L Stocks table: a straight 1 px rule across the card above the column heads, staying above them while the table scrolls down and sideways; the card's rows not cut by it at 390/360; light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "e782d0fb5",
+    "15fd10aed"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_pnl check.mjs R15 (1440, 1152, 390 × light, dark); KNOWN SLOP probe on the Stocks card equals the base",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r16-bpnl-enlarge-tables",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Broker P&L: perbesar tabel di jendela saham (R16)",
+   "run": "",
+   "finding_id": "R16",
+   "title": "Enlarge table on the stock window's two tables",
+   "finding": "Broker P&L stock window: each of the two tables has 'Enlarge table'; pressed it fills the right panel, the other folds to its title, the chart stays; 'Show both' restores; the button keeps one width; each head has its title and tools on one row and its line under them whole at 1152+.",
+   "errors": [],
+   "fix_commits": [
+    "e782d0fb5",
+    "15fd10aed"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_pnl check.mjs R16 (1440, 1152, 390); 60 broker_pnl steps pass after 15fd10aed",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r17-lb-enlarge-table",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Leaderboard: perbesar tabel di jendela peringkat (R17)",
+   "run": "",
+   "finding_id": "R17",
+   "title": "Enlarge table in the Leaderboard windows with a chart above a table",
+   "finding": "Leaderboard rank windows f1, f2, f3, f5, f6, p4, b2: 'Enlarge table' gives the table the right panel, 'Show chart' brings the chart back, the left panel unchanged, kept across a control redraw, not kept after the window closes; no button in the other windows.",
+   "errors": [],
+   "fix_commits": [
+    "3fa71824a"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs R17 at 1440, 1152, 390 fails on the old code",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r21-signal-matrix",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Design system: kepala kolom signal matrix (R21)",
+   "run": "",
+   "finding_id": "R21",
+   "title": "the signal matrix's column heads never run into each other",
+   "finding": "Design system showcase (.claude/skills/edge-design-system/assets/showcase.html): the signal matrix's heads never run into each other or past their cells at 1440, 1152, 390, 360 (light, dark); no sideways scroll of the matrix or the page at 360; the KNOWN SLOP probe on the showcase has no failing row (ERRORS M771).",
+   "errors": [
+    "M771"
+   ],
+   "fix_commits": [
+    "547bb821d"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "KNOWN SLOP probe on the showcase 0 failing (was 3); probe self-test; test_known_slop.py; vitest of the 5 copy pages",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
   }
  ]
 }

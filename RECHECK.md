@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 64 item
+## Fitur baru menunggu cek pertama: 72 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -89,6 +89,14 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pencarian indikator (Terminal, Screener, Backtest; R18) | `feature/r18-indicator-search` | one indicator search: abbreviations, initials, word starts, one typing slip | `05f4c9f98`, `8603bd064` | branch |
 | Tab baru: logo emiten di Recently opened (R8) | `feature/r8-recent-logos` | issuer logos on the new tab's Recently opened chips | `e968e9b4d` | branch |
 | Menu tambah broker: satu tampilan baris (R9) | `feature/r9-broker-rows` | one look for broker rows in every add-broker menu (option 1) | `8603bd064`, `8c641dc57` | branch |
+| Radar: ruang di atas kepala tabel Candidates (R11) | `feature/r11-radar-stuck-head` | room above the stuck Candidates head | `7b1728ea2` | branch |
+| Radar: kartu terpilih dengan bayangan lembut (R12) | `feature/r12-radar-card-selected` | the selected Radar card: a soft shadow, no black ring | `7b1728ea2` | branch |
+| Leaderboard: Shift + scroll di grafik peringkat (R13) | `feature/r13-rank-chart-shift-wheel` | Shift + wheel moves the rank chart along the ranks | `3fa71824a` | branch |
+| Sector Analysis: titik terpilih di scatter kartu (R14) | `feature/r14-sector-selected-dot` | the selected dot of the Sector card scatters as the Leaderboard's Net foreign vs price | `52c23d4ff` | branch |
+| Broker P&L: garis atas kepala tabel Stocks (R15) | `feature/r15-bpnl-stocks-rule` | a rule over the Stocks table's column heads, as the Radar's | `e782d0fb5`, `15fd10aed` | branch |
+| Broker P&L: perbesar tabel di jendela saham (R16) | `feature/r16-bpnl-enlarge-tables` | Enlarge table on the stock window's two tables | `e782d0fb5`, `15fd10aed` | branch |
+| Leaderboard: perbesar tabel di jendela peringkat (R17) | `feature/r17-lb-enlarge-table` | Enlarge table in the Leaderboard windows with a chart above a table | `3fa71824a` | branch |
+| Design system: kepala kolom signal matrix (R21) | `feature/r21-signal-matrix` | the signal matrix's column heads never run into each other | `547bb821d` | branch |
 
 ## Menunggu uji ulang: 673 item
 
@@ -1652,9 +1660,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 72 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1111** |
+| **Total** | | **1119** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

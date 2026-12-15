@@ -90,7 +90,7 @@ names what to measure.
   whole number of rows; the list's own borders are counted as row room.
 - **Detect (measured).** Probe row `last-row-cut` (every scroll box with rows: the bottom of the last row in view against
   the box's bottom, ±0.5 px, `UI_TABLES_LAYOUT.md` T2). `apps/edge-bff/sector/tests/look/windows.mjs` XW-2/XW-3.
-- **Examples.** M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
+- **Examples.** a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
   `check/C1207/C1207-J04` (the Loaders box on a shorter window). Also found by the user: M628 (Loaders box, 2 of 3 sellers
   shown), M612 (the broker picker of a settings dialog, two rows visible).
 - **Code.** M692, `apps/edge-bff/sector/src/xv.ts:384` `t.fitRows` (rows grow at most 1.5 times to whole rows after each
@@ -162,7 +162,7 @@ names what to measure.
   `check/C1207/C1207-D06` (dark theme dots), `C1207-J05` (the Terminal has no dark theme). Also found by the user: the blue
   border of the "EDGE algo" button and the native blue checkbox in the R7 mockup (EXEC-TERMINAL-REFINE, 2026-12-15: "masukan
   soal temuan warna ini ke slop MD nanti"), M570 (the Backtest and Screener drew a field with their own blue or grey line),
-  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M770 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
+  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M770 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M773 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
 - **Code.** M768, `apps/edge-bff/terminal/src/styles/terminal.css:1898` (fix `e5ddf77f`):
   ```css
   /* before */ .btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}   /* plus the page's outline */
@@ -184,7 +184,7 @@ names what to measure.
 - **Detect (measured).** `apps/edge-bff/tests/test_ui_consistency.py` (a page's own number formats, sort rule or window
   frame refused), `apps/edge-bff/tests/test_touch_words.py`; for a new control, compare its computed size, radius, font and
   states with the shared one's on the same page (M768's checkers measured row 34 px against 32, radius 10 against 8).
-- **Examples.** M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
+- **Examples.** M772 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
   code), M699 (B-11, H-09: one thing named two ways; H-07 an ASCII hyphen for a minus), M576, M578 (mouse words on a touch
   screen, UD81), M568 (a repeated badge name); ledger `check/C1207/C1207-D09`, `C1207-E02`, `agents_20261215-mcap/E-05`.
   Also found by the user: M657 (the pages showed the same thing in different ways: sort marks, selected states, windows,
@@ -204,7 +204,7 @@ names what to measure.
 - **Detect (measured).** Probe row `text-over-text` (text boxes of two elements that overlap by more than 2 px).
   `verification/terminal_api/terminal_look/countdown_box_check.mjs` (the live label), the Sector check scripts (0 names on
   a dot over 11 sectors at four widths, M578).
-- **Examples.** M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
+- **Examples.** M771 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
   labels over the live box), M767 (A9-09 the fold chevron over the axis's top label), M699 (B-01 tooltip behind the window,
   A-04 the selected tile under its neighbours' shadow), M578 (quadrant names on a dot on phones), M576 (44 px touch areas
   overlapping), M580 class 3, M408 (U1 the Loaders box under the pane separators); ledger `check/C1207/C1207-D08`,
@@ -412,7 +412,7 @@ names what to measure.
   fixes", rule 1: done means every part).
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
-- **Examples.** M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
+- **Examples.** M772 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
   ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`.
 
 ## E. Access, accounts and services
@@ -469,7 +469,7 @@ names what to measure.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
   a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
+- **Examples.** M773 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
   index.
 
@@ -664,6 +664,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M767 | Terminal multi-chart cells: the legend cut hard at a cell's edge and the fold chevron over a narrow axis's top… | KS-01, KS-08 |
 | M768 | box A, the By type control and the Screener picker: look, words and keys apart from the Terminal and the desig… | KS-01, KS-06, KS-07, KS-10 |
 | M770 | the shared Brokers window's search field showed the grey keyboard focus ring (Broker P&L, Leaderboard) | KS-06 |
+| M771 | design system signal matrix: column heads drawn over each other at 390 and 360 px | KS-01, KS-08 |
+| M772 | Leaderboard rank chart: Shift + wheel zoomed instead of moving along the ranks | KS-07, KS-24 |
+| M773 | Sector Analysis card scatters: an extra coloured ring, halo and bold name under the selected ink dot | KS-06, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

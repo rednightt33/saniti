@@ -8980,6 +8980,36 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M773 — Sector Analysis card scatters: an extra coloured ring, halo and bold name under the selected ink dot (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R14; Momentum and stock momentum quadrant fixed in `52c23d4ff` on the branch; the Rotation map card held for the user, UD288; tested by its author only)
+
+- **Symptom:** the user 2026-12-15: "sector analysis tidak boleh ada kotak merahnya Ketika selected state - harus sama seperti modul broker PNL Net foreign vs price". Measured by the wave-1 sub-agent S3: the Momentum card drew an 8 px coloured dot under the 5 px ink dot and the name bold (700); the stock momentum quadrant card a halo (r+10 at 18 %), a larger coloured dot (r+3) and a bold 12 px name; the Rotation map card a 9 px coloured head and a bold name. The chart the user names is the Leaderboard's "Net foreign vs price" (f4: one ink dot at the dot's own size, guides stopping at it, two axis chips, the name as the others').
+- **Root cause (VERIFIED):** when the shared selected mark (opsi 2, `sector/src/scat.ts`: an ink dot over the selection) was added to the cards, the cards' older selected look stayed (`cards/ov.ts`, `cards/rot.ts`), so both marks drew. The look check (`sector/tests/look/zoom_hover.mjs` C6a step) read only the ink dot's fill, the guides and the chips, never what lay under or around it.
+- **Class:** a new selection mark added without removing the old one, and a check that tests the new mark's presence, not the old one's absence (KS-06, KS-29).
+- **Solution:** one mark, ink at the point's own size, on its item's place; names as the others' (`scat.ts` `sel()` gives the point's radius and place; `cards/ov.ts`, `cards/rot.ts`). The check now fails on anything drawn under or around the ink dot and on a bold name (R14 step at 1440, 1152, 390, 360; it fails on the old code). The Rotation map card (`57094a605`) is held: the user set an exception for the Rotation map window on 2026-12-13 (its card's own selected state: quadrant colours, the chosen sector large and bold), so the card waits for the user's answer (register UD288); the merge into the session branch leaves that commit's change out.
+- **Checks:** zoom_hover R14 (9/9 with the Rotation map at S3's head), select_hover, check1, check2, round2, v11; Sector vitest 164.
+- **Status:** Momentum and stock momentum quadrant fixed in `52c23d4ff` on the branch; Rotation map open (UD288, owner row EXEC-TERMINAL-REFINE R14); tested by its author only; RECHECK row `feature/r14-sector-selected-dot`.
+- **Lesson for new data:** none. Lesson for the work: when a shared mark replaces a page's own, the change removes the old mark in the same commit and its check asserts the old one is gone.
+
+### M772 — Leaderboard rank chart: Shift + wheel zoomed instead of moving along the ranks (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R13; fixed in `3fa71824a` on the branch; tested by its author only)
+
+- **Symptom:** the user 2026-12-15 on "Whole universe in rank order": "shift + scroll = horizontal scroll". Measured by S3: Shift + wheel turned ranks 121-181 into 101-251 (a zoom out); a trackpad sideways swipe zoomed too.
+- **Root cause (VERIFIED):** `apps/edge-bff/leaderboard/src/charts.ts` `drawDist` keeps its own wheel handler (written for the glide of UI-ENHANCE-BATCH 1) and never had the Shift branch (C2) that the page's other zooming charts take from the shared module (`dateZoom`, `scatterZoom`); `wheelZoom` also reads `deltaX`, so a sideways swipe zoomed.
+- **Class:** a chart with its own gesture code outside the shared module misses a rule the module carries (KS-07, KS-24).
+- **Solution:** Shift + wheel or a dominant `deltaX` moves along the ranks by `wheelPx(e) * span / plot width`, clamped with `clampWin` (both from `shared/chart-zoom.ts`), the span kept, through the chart's own glide. Shift + drag and the thin scrollbar of `CHART_INTERACTIONS.md` C3 were not asked and are not built (asked, register UD289).
+- **Checks:** `leaderboard/tests/look/check.mjs` R13 (the whole universe: nothing moves; zoomed: moves with the span kept; a sideways swipe moves back); fails on the old code.
+- **Status:** fixed in `3fa71824a` on the branch; tested by its author only; RECHECK row `feature/r13-rank-chart-shift-wheel`.
+- **Lesson for new data:** none. Lesson for the work: a chart that keeps its own wheel passes the same C2 steps as the module's charts; the look check of every zooming chart includes Shift + wheel.
+
+### M771 — design system signal matrix: column heads drawn over each other at 390 and 360 px (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R21; fixed in `547bb821d` on the branch; tested by its author only)
+
+- **Symptom:** `docs/known-slop/probe/slop_probe.mjs` on `.claude/skills/edge-design-system/assets/showcase.html`: 3 failing rows, KS-08: at 390 "Momentum" 2.2 px into "Foreign"; at 360 "Technical" 3.9 px into "Momentum" and "Momentum" 11.2 px into "Foreign".
+- **Root cause (VERIFIED):** `edge-canonical.css` `.mx` sized its columns `minmax(0,1fr)`, so a column could be narrower than its head's single word.
+- **Class:** a grid or flex track holding unbreakable text with a minimum of 0 and no scroll or wrap behind it (KS-08, KS-01).
+- **Solution:** signal columns `minmax(min-content,1fr)`, the stock column `minmax(max-content,72px)` (gives way first), `overflow-x:auto` as the last resort; the showcase's phone rule (2 px gaps, the stock column at its ticker's width) fits five families at 360 without a scroll. Copied into the five page copies of `edge-canonical.css` (admin, broker_pnl, corp_actions, leaderboard, sector; no page uses `.mx`); `reference/patterns.md` rule written. 1440 and 1152 unchanged.
+- **Checks:** the probe on the showcase: 0 failing at 1440, 1152, 390, 360, light and dark; probe self-test, `scripts/tests/test_known_slop.py`; vitest of the five copy pages.
+- **Status:** fixed in `547bb821d` on the branch; the claude.ai copy of the design system not yet rebuilt (README steps 3-4, with the next design-system publish); tested by its author only; RECHECK row `feature/r21-signal-matrix`.
+- **Lesson for new data:** none. Lesson for the work: a track that holds words never takes a minimum of 0 without a scroll or a wrap behind it.
+
 ### M770 — the shared Brokers window's search field showed the grey keyboard focus ring (Broker P&L, Leaderboard) (found 2026-12-15 by the wave-1 sub-agent S4 while measuring EXEC-TERMINAL-REFINE R9; fixed in `8603bd064` on the branch; tested by its author only)
 
 - **Symptom:** in the shared "Brokers" window (`apps/edge-bff/shared/broker-picker.ts`, opened from Broker P&L and the Leaderboard), the search field drew a 2 px grey outline when it took the focus, beside the field's own soft shadow (seen in S4's harness at 390 px).

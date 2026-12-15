@@ -35,7 +35,7 @@ body{padding:var(--s-9) var(--s-10) 64px}
 .swatch div{border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;font-size:var(--fs-xs)}
 .swatch span{display:block;height:36px}
 .swatch code{display:block;padding:var(--s-3) var(--s-4);background:none}
-@media (max-width:640px){.side{width:100%}.mx{min-width:0;font-size:var(--fs-2xs)}.win .tbl-wrap,.win-b{overflow-x:auto}body{padding:var(--s-8) var(--s-8) 48px}.tm{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.side{width:100%}.mx{min-width:0;font-size:var(--fs-2xs);column-gap:var(--s-1);grid-template-columns:max-content repeat(var(--mx-cols,5),minmax(min-content,1fr))}.mx .sym{padding-right:var(--s-2)}.win .tbl-wrap,.win-b{overflow-x:auto}body{padding:var(--s-8) var(--s-8) 48px}.tm{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>

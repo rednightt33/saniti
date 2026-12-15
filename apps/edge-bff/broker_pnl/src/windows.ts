@@ -535,7 +535,10 @@ function stockMxWire(el: WinEl) {
   }));
 }
 /** the dividers of the stock window: between the two tables (drag, arrows, double-click 50/50) and before the tables
-    column (drag, arrows, double-click 695 px); each table collapses to its title */
+    column (drag, arrows, double-click 695 px); each table collapses to its title, and its "Enlarge table" gives it the whole
+    right panel (EXEC-TERMINAL-REFINE R16, the user 2026-12-15: "tambahkan fitur untuk enlarge table on both of these table",
+    "refer saja ke sub panel di sector analysis"): the other table folds to its title, the chart at the left stays; the button
+    then reads "Show both" and gives both their places back. It is the folds' state (kept as they are kept) */
 function splitters(el: WinEl, c: HTMLElement) {
   const drag = (hd: HTMLElement, mv: (ev: PointerEvent) => void, end?: () => void) => hd.addEventListener('pointerdown', e => {
     if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); hd.classList.add('drag'); document.body.classList.add('fw-drag');
@@ -549,9 +552,15 @@ function splitters(el: WinEl, c: HTMLElement) {
   let ra: DOMRect, tot = 0; sp.addEventListener('pointerdown', () => { ra = a.getBoundingClientRect(); tot = ra.height + b.getBoundingClientRect().height }, true);
   drag(sp, ev => set((ev.clientY - ra.top) / tot));
   sp.ondblclick = () => set(0.5); sp.onkeydown = e => { if (e.key === 'ArrowUp') { e.preventDefault(); set(FWSPLIT - 0.05) } if (e.key === 'ArrowDown') { e.preventDefault(); set(FWSPLIT + 0.05) } };
-  const secs = [a, b], ks = ['L', 'M'];
-  const apply = () => { const any = FWSEC.L || FWSEC.M; secs.forEach((x, i) => { const cc = FWSEC[ks[i]], bt = $('.fw-cx', x) as HTMLElement; x.classList.toggle('cx', cc); bt.setAttribute('aria-expanded', String(!cc)); bt.title = cc ? W.stock.expandT : W.stock.collapse; bt.setAttribute('aria-label', bt.title) }); sp.hidden = any; if (any) secs.forEach((x, i) => (x.style.flex = FWSEC[ks[i]] ? '0 0 auto' : '1 1 0')); else set(FWSPLIT) };
+  const secs = [a, b], ks = ['L', 'M'], solo = (i: number) => !FWSEC[ks[i]] && FWSEC[ks[1 - i]];
+  const apply = () => { const any = FWSEC.L || FWSEC.M; secs.forEach((x, i) => { const cc = FWSEC[ks[i]], bt = $('.fw-cx', x) as HTMLElement | null, bg = $('.fw-big', x) as HTMLElement | null;
+    if (bt) { x.classList.toggle('cx', cc); bt.setAttribute('aria-expanded', String(!cc)); bt.title = cc ? W.stock.expandT : W.stock.collapse; bt.setAttribute('aria-label', bt.title) }
+    if (bg) { bg.classList.toggle('on2', solo(i)); bg.setAttribute('aria-pressed', String(solo(i))) } }); sp.hidden = any; if (any) secs.forEach((x, i) => (x.style.flex = FWSEC[ks[i]] ? '0 0 auto' : '1 1 0')); else set(FWSPLIT) };
   secs.forEach((x, i) => { const tt = $('.fw-dt b', x); if (!tt) return; const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'fw-cx'; bt.innerHTML = '<i>▾</i>'; tt.prepend(bt); bt.onclick = e => { e.stopPropagation(); FWSEC[ks[i]] = !FWSEC[ks[i]]; apply() } });
+  secs.forEach((x, i) => { const tl = $('.fw-dtools', x); if (!tl) return; const bg = document.createElement('button'); bg.type = 'button'; bg.className = 'btn sm fw-big'; bg.id = 'fw-big-' + ks[i];
+    // both words in the button, one shown: it keeps the width of the longer, so a press moves nothing beside it
+    bg.innerHTML = `<span class="w1">${W.stock.enlarge}</span><span class="w2">${W.stock.both}</span>`; tl.appendChild(bg);
+    bg.onclick = e => { e.stopPropagation(); if (solo(i)) FWSEC.L = FWSEC.M = false; else { FWSEC[ks[i]] = false; FWSEC[ks[1 - i]] = true } apply() } });
   apply();
   if (innerWidth < 760) return;
   const vs = document.createElement('div'); vs.className = 'fw-vsplit'; vs.setAttribute('role', 'separator'); vs.setAttribute('aria-orientation', 'vertical'); vs.setAttribute('aria-label', W.stock.vsplit); vs.tabIndex = 0; vs.title = W.stock.splitTip; rr.style.position = 'relative'; rr.appendChild(vs);

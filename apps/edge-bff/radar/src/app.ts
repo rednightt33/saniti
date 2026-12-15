@@ -347,7 +347,11 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     // the column heads: a copy hangs under the sticky Candidates head once the table's own heads scrolled under it
     { const ch = $('.ct-head', view) as HTMLElement | null, ct = $('.ct', view) as HTMLElement | null;
       if (ch && ct) { const set = () => ct.style.setProperty('--cth', ch.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(ch);
-        ch.style.top = -(parseFloat(getComputedStyle(view).paddingTop) || 0) + 'px';   // the page's top padding: no row shows above the head
+        /* EXEC-TERMINAL-REFINE R11 (the user 2026-12-15: "kasih a bit padding ... Ketika scroll header tablenya sudah sampai
+           bawah"): stuck, the head keeps the page's top padding above it, level with the preview card beside it (both stick at
+           top 0 of the padded page box); the room above it is painted the page's colour (radar.css .ct-head.stuck::before),
+           so no row shows there, and the head is drawn as the card's top (its border and rounded corners) */
+        ch.style.top = ''; ch.style.setProperty('--ct-room', (parseFloat(getComputedStyle(view).paddingTop) || 0) + 'px');
         const tb = $('#tb', view) as HTMLTableElement | null, wrap = tb?.parentElement as HTMLElement | undefined;
         const cd = $('.conds', view) as HTMLElement | null; if (cd && cd.parentElement !== ch) ch.appendChild(cd);   // the same head stuck or not
         let box = ch.querySelector('.sth') as HTMLElement | null;

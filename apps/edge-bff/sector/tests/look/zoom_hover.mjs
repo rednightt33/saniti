@@ -342,6 +342,41 @@ await step('C15 smooth glide, throw and Ctrl box; C6a opsi 2 on the Sector scatt
   if (bad.length) throw new Error(bad.join('; '));
 });
 
+/* EXEC-TERMINAL-REFINE R14 (the user 2026-12-15: "sector analysis tidak boleh ada kotak merahnya Ketika selected state - harus
+   sama seperti modul broker PNL Net foreign vs price", the Leaderboard's chart of that name): the selected dot of each card
+   scatter is drawn once, in ink at its own size, on its item's place, with nothing larger, no halo and no ring under or around
+   it; the dashed guides stop at it and the two chips hold its values; its name is no bolder than the others' */
+const SCAT = [['ov', 'Momentum', '[data-card=mmCard] .ovx-cv', '.ovx-dot'], ['rot', 'stock momentum quadrant', '[data-card=rotC] .qdp', 'g.dt']];
+for (const w of [1440, 1152, 390, 360]) await step(`R14 the card scatters' selected dot is ink at its own size, nothing around it, guides and chips on it (${w})`, async () => {
+  await open(w); const bad = [];
+  for (const [t, name, box, tg] of SCAT) {
+    await tab(t); await page.locator(box).evaluate(e => e.scrollIntoView({ block: 'center' })); await settle(150);
+    const tgts = await page.locator(`${box} > svg ${tg}`).count(); if (tgts < 3) { bad.push(`${name}: ${tgts} dots`); continue }
+    const c = page.locator(`${box} > svg ${tg}`).nth(2), id = await c.evaluate(g => g.dataset.n || g.dataset.t), b = await c.locator('circle').last().boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await settle(250); await page.mouse.move(2, 2); await settle(150);
+    const m = await page.evaluate(([box, tg, id]) => {
+      const h = document.querySelector(box), D = h.__drawn, s = h.querySelector(':scope > svg'); if (!D || !s) return { err: 'no drawing' };
+      const sel = D.dots.filter(d => d.tag === 'selo'); if (sel.length !== 1) return { err: `${sel.length} ink dots` };
+      const o = sel[0], ov = s.getBoundingClientRect(), cv = h.querySelector('canvas').getBoundingClientRect();
+      const g = [...s.querySelectorAll(tg)].find(x => (x.dataset.n || x.dataset.t) === id), cr = g?.querySelector('circle')?.getBoundingClientRect();
+      const ox = cv.left + o.x, oy = cv.top + o.y, off = cr ? Math.hypot(cr.left + cr.width / 2 - ox, cr.top + cr.height / 2 - oy) : 99;
+      const around = D.dots.filter(d => d !== o && Math.hypot(d.x - o.x, d.y - o.y) < 1.5 && d.r >= 2.6).map(d => `${d.tag || 'dot'} r${d.r.toFixed(1)}`);
+      const lab = (D.texts || []).filter(x => /\b(dl|lb)\b/.test(x.tag || '')).map(x => x.font || ''), bold = lab.filter(f => /^(7\d\d|bold)\b/.test(f)).length;
+      const ax = s.querySelector(':scope > g.axh'), ls = ax ? [...ax.querySelectorAll('line')].filter(l => l.style.display !== 'none' && l.getAttribute('visibility') !== 'hidden').map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k))) : [];
+      const px = ox - ov.left, py = oy - ov.top, stop = ls.length === 2 && ls.every(l => (Math.abs(l[2] - px) < 0.8 && Math.abs(l[3] - py) < 0.8) || (Math.abs(l[0] - px) < 0.8 && Math.abs(l[1] - py) < 0.8));
+      return { fill: o.fill, r: o.r, off, around, bold, stop, chips: ax ? ax.querySelectorAll('text').length : 0 };
+    }, [box, tg, id]);
+    if (m.err) { bad.push(`${name}: ${m.err}`); continue }
+    if (m.fill !== 'var(--text)') bad.push(`${name}: the selected dot is ${m.fill}, not ink`);
+    if (m.off > 1.5) bad.push(`${name}: the ink dot is ${m.off.toFixed(1)} px off its item's place`);
+    if (m.around.length) bad.push(`${name}: drawn under or around the selected dot: ${m.around.join(', ')}`);
+    if (m.bold) bad.push(`${name}: ${m.bold} bold names (the selected name as the others')`);
+    if (!m.stop || m.chips !== 2) bad.push(`${name}: guides ${m.stop ? 'stop' : 'do not stop'} at the dot, ${m.chips} chips`);
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await settle(200);     // clear the pick
+  }
+  must(!bad.length, bad.join('; '));
+});
+
 await browser.close(); local?.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log('\nFAILED:\n' + fails.join('\n')); process.exit(1) }

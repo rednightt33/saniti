@@ -25,7 +25,7 @@ import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 /** the open window's own state (sp-net, sp-cons, b4, b5: their own pick and filters; p1, b1: the day picked on the chart or
     in the table) */
-export const WS = { id: '', sec: 'all', who: { ...S.who } as Who, sortK: 'b20', sortSet: '', sel: null as string | null, range: null as [number, number] | null, wsec: null as string | null, day: null as string | null };
+export const WS = { id: '', sec: 'all', who: { ...S.who } as Who, sortK: 'b20', sortSet: '', sel: null as string | null, range: null as [number, number] | null, wsec: null as string | null, day: null as string | null, big: false };
 let win: ExpandWindow | null = null;
 
 export function isOpen() { return !!S.win }
@@ -60,7 +60,7 @@ export function openWin(id: string, from?: HTMLElement | null, sec?: string) {
   const w = openExpandWindow({ title: p.title(), cls: `fw fw-${id}`, width: 1400, height: 860, from: from ?? (document.activeElement as HTMLElement | null),
     keepEsc: '.pk, .bpk, input[type="search"]:not(:placeholder-shown)', closeLabel: W.close, onClose: () => { if (win === w) closed() }, onResize: () => drawWin(true) });
   win = w;
-  S.win = id; Object.assign(WS, { id, sec: 'all', who: { ...S.who, sel: [...S.who.sel] }, sortK: 'b20', sortSet: '', sel: S.sel, range: null, wsec: sec ?? null, day: null });
+  S.win = id; Object.assign(WS, { id, sec: 'all', who: { ...S.who, sel: [...S.who.sel] }, sortK: 'b20', sortSet: '', sel: S.sel, range: null, wsec: sec ?? null, day: null, big: false });
   w.el.dataset.p = id;
   w.body.innerHTML = '<div class="fw-k"></div><div class="fw-c"><div class="fw-l"></div><div class="fw-r"></div></div><div class="fw-f"></div>';
   document.body.classList.add('fw-on');
@@ -137,7 +137,12 @@ function rankWin(p: P.Panel, l: HTMLElement, r: HTMLElement) {
   const [a, b] = P.splitItems(p, items, 20), listed = new Set([...a, ...b].map(x => x.s.t));
   const all = items.map(x => ({ t: x.s.t, v: p.rank!.dist(x) })).filter(x => fin(x.v)).sort((x, y) => y.v - x.v);
   const pos = all.filter(x => x.v > (p.rank!.split === 'ratio' ? 0 : 0)).length, neg = all.filter(x => x.v < 0).length;
-  r.innerHTML = `<div class="fw-dist"><div class="fw-dt"><b>${esc(W.dist.title)}</b><span>${esc(W.dist.sub(all.length, W.bar.gate[S.gate]))}${p.rank!.counts[0] ? ' · ' + esc(W.dist.counts(pos, all.length - pos - neg, neg, p.rank!.counts[0], p.rank!.counts[1])) : ''}</span></div><div class="dist" title="${esc(W.dist.drag)}"></div></div><div class="fw-tt"><div><b class="fw-tn"></b><span class="fw-ts"></span></div>${search('w:' + p.id)}</div><div class="fw-tab"></div>`;
+  /* EXEC-TERMINAL-REFINE R17 (the user 2026-12-15: "tambahkan fitur enlarge table seperti yang ada di sector analysis"): the
+     table takes the whole right panel and the button reads "Show chart" (the Sector windows' "Enlarge table", sector/src/xv.ts);
+     the left panel stays; kept while the window is open (its redraws), not after it closes. The chart is drawn when shown */
+  r.classList.toggle('tfull', WS.big);
+  r.innerHTML = `${WS.big ? '' : `<div class="fw-dist"><div class="fw-dt"><b>${esc(W.dist.title)}</b><span>${esc(W.dist.sub(all.length, W.bar.gate[S.gate]))}${p.rank!.counts[0] ? ' · ' + esc(W.dist.counts(pos, all.length - pos - neg, neg, p.rank!.counts[0], p.rank!.counts[1])) : ''}</span></div><div class="dist" title="${esc(W.dist.drag)}"></div></div>`}<div class="fw-tt"><div><b class="fw-tn"></b><span class="fw-ts"></span></div><div class="fw-tools">${search('w:' + p.id)}<button type="button" class="btn sm fw-big" id="fw-big" data-big aria-pressed="${WS.big}">${esc(WS.big ? W.win.showChart : W.win.enlarge)}</button></div></div><div class="fw-tab"></div>`;
+  ($('[data-big]', r) as HTMLButtonElement).onclick = () => { WS.big = !WS.big; drawWin() };
   const byT = new Map(items.map(x => [x.s.t, x]));
   // a search reads every stock of the chart above, not only the 20 + 20 listed (C1207-D11: a plotted stock was not found)
   const q = () => (S.q.get('w:' + p.id) ?? '').trim();
@@ -145,7 +150,7 @@ function rankWin(p: P.Panel, l: HTMLElement, r: HTMLElement) {
   const head = () => { ($('.fw-tn', r) as HTMLElement).textContent = WS.range ? W.dist.range(WS.range[1] - WS.range[0] + 1, all[WS.range[0]].t, all[WS.range[1]].t) : q() ? W.dist.found(q()) : `${p.rank!.sideHead[0]} and ${p.rank!.sideHead[1].toLowerCase()}`; ($('.fw-ts', r) as HTMLElement).innerHTML = WS.range ? `<button type="button" class="lnk" data-clrr>${esc(W.dist.clear)}</button>` : esc(q() ? W.dist.foundSub : `20 per side · ${C.wLabel(w)}`) };
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + p.id, cols: p.rank!.cols(w), rows: rowsFor(), key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'v', dir: p.rank!.split === 'sign' ? -1 : -1 }] }, pick);
   head();
-  drawDist($('.dist', r) as HTMLElement, { rows: all, listed, fmt: p.rank!.distFmt, log: p.rank!.distLog, sel: () => S.sel, pick, range: (x, y) => { WS.range = [x, y]; tv.update(rowsFor()); head() } });
+  if (!WS.big) drawDist($('.dist', r) as HTMLElement, { rows: all, listed, fmt: p.rank!.distFmt, log: p.rank!.distLog, sel: () => S.sel, pick, range: (x, y) => { WS.range = [x, y]; tv.update(rowsFor()); head() } });
   r.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-clrr]')) { WS.range = null; tv.update(rowsFor()); head() } });
   bindSearch(r, 'w:' + p.id, () => { tv.update(rowsFor()); head() });
   const ex = items[0] && p.ex ? p.ex(items.slice().sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0]) : '';
