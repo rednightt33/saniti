@@ -70,6 +70,7 @@ import type { ActionRow } from '../../edge-bff/screener/src/core/universe.ts';
 import type { TickerReference } from '../../backtest-worker/src/terminal.ts';
 import { brokerFlowData, brokerRowsOf, brokerWindowOf, buildBrokerStore } from './broker.ts';
 import { readsFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { readsFrames } from '../../edge-bff/backtest/src/core/registry.ts';
 import type { FlowBindContext, TickerFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowOut } from '../../edge-bff/terminal/src/calc/flow.ts';
 import type { BrokerDay, BrokerRows, BrokerStats, BrokerStore } from './broker.ts';
@@ -339,7 +340,9 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   const seen = new Set<string>(), list: { ref: MetricRef; key: string }[] = [], skipped: BuildStats['skipped'] = [];
   const opts = { capBudgetMs: input.capBudgetMs, index: ihsg };
   // a flow series is never pinned: the pre-warm's views carry no broker rows (P5a; it is computed on request)
-  const add = (r: ResolvedSeries) => { if (readsFlow(r)) return; const key = seriesKey(dv, r); if (!seen.has(key)) { seen.add(key); list.push({ ref: r.ref, key }) } };
+  // EXEC-ALPHA-SMI-MTF: nor a series whose formula reads other timeframes (the snapshot holds daily bars only; it is
+  // computed on request with the frames it reads, run.ts withFrames)
+  const add = (r: ResolvedSeries) => { if (readsFlow(r) || readsFrames(r.ref)) return; const key = seriesKey(dv, r); if (!seen.has(key)) { seen.add(key); list.push({ ref: r.ref, key }) } };
   for (const ind of INDICATORS) {
     const params = startParams(ind, opts);
     for (const o of ind.outputs) add(resolveSeries({ kind: 'indicator', indicator: ind.id, params, output: o.key }, `start.${ind.id}.${o.key}`, opts));
