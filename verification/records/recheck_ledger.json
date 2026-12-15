@@ -29046,6 +29046,31 @@
     "5f95a6bb"
    ],
    "evidence": "ERRORS M767; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "24080380"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M769",
+   "finding_id": "M769",
+   "title": "CI red on main 3fae4d05: the Terminal's page-state guard did not know --mc-w",
+   "finding": "The job edge-bff-pages failed on main 3fae4d05 (run 49535012198): tests/data/life.test.ts \"decides every state the page puts on <html>\" received --mc-w (written by app/grid/coordinator.ts place since the fix of M767) beside the states it lists.",
+   "errors": [
+    "M769"
+   ],
+   "fix_note": "--mc-w added to the test's REBUILT list (set again by the new life's grid); no page code changed",
+   "author_test": "vitest tests/data/life.test.ts 5 of 5; the rebuild read from startGrid and place, not measured in a browser",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
   }
  ]
 }

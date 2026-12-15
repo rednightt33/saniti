@@ -22872,3 +22872,84 @@ life global).
     menolong. Ditanyakan ke user (UD271).
   - Jalur watch screener-worker tidak memuat `apps/edge-bff/shared/broker-entries.ts`: deploy kali ini tetap jalan (calc
     ikut berubah), tetapi perubahan file itu saja nanti tidak men-deploy worker. Ditanyakan ke user (UD272).
+
+## EXEC-SYNC-15DES — `live` disinkronkan dengan `main`, hak akses per jenis pengguna, notifikasi registrasi (nama dari user 2026-12-15; langkah 1 dan 2 berjalan di branch sesi; setiap deploy dengan konfirmasi sendiri)
+
+**Keadaan yang diperiksa 2026-12-15.** `live` di `37ef9a05` (6 Des), beta menjalankan `3fae4d05`: 720 commit, maju lurus
+(`scripts/live_diff.py --sites`), 17 migrasi, tab baru `leaderboard`, 12 item lab. CI `3fae4d05` merah pada satu tes
+(ERRORS M769, diperbaiki di `24080380`, di branch). Halaman live memakai cara muat lama: skrip `no-store` tanpa nama
+ber-hash, tanpa petunjuk muat; reload `/terminal` sebagai pengunjung 27 permintaan dan 205 KB (beta 9-20 KB,
+`PAGE_LOAD_ARCHITECTURE.md` bagian 6). Registrasi tidak memberi tahu admin (`apps/edge-bff/app/auth_flows.py`); live
+dalam mode pra-peluncuran (`registration:false`). Hak paket dibaca dari migrasi (`20261117_003` sampai `20261210_050`):
+peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lewat halaman admin tidak terbaca.
+
+**Kata user 2026-12-15.**
+- "saya mau sync it tapi ensure user tetap dapat fitur sesuai haknya masing2."
+- Cara muat baru: "Ok apply juga perbaikan ini ke live". Uji beban 10.000 pengguna: "Sesudah".
+- Notifikasi registrasi: "Kirimkan juga ke email saya juga, kita sudah pakai service resend, utilize itu saja"; per
+  pendaftaran dan ringkasan harian: "Both - agree alamat admin".
+- Tes CI merah: "Ok"; lalu "coba rekap dulu dan confirm sebelom jalanin apapun, termasuk test CI merah"; dijalankan
+  sesudah pertanyaan rekap dijawab.
+- Tabel hak akses: "kalau bisa ini terus kita simpan dan perlu diupdate agar kita tahu hak akses setiap paket ada apa saja."
+- Terminal: "Kita pakai as is (kondisi di live) tapi Ini nextnya, tapi disiapkan sampai port dibuka: Tampil dengan data
+  broker BBCA ... user allowed to click yang saya SS untuk buka statistics dan broker summary" (kotak hitam: Statistics dan
+  Broker activity); pemicunya: "Sampai saya kasih go nanti".
+- Overview dan Sector lebih sempit: "OK". Backtest: "Remove kecuali tuk admin." Leaderboard: "No, maksudnya follow my
+  table". Homepage: "OK" (tetap tidak ada di live).
+- Harga live BBCA: "BBCA juga sudah pakai harga live ya berarti di terminal, apabila itu jam bursa"; atas pilihan "harga
+  live BBCA dinyalakan pada sync ini; sync menunggu rilis fitur harga live": "yang ini."
+- Free: "untuk free boleh pilih timeframe dan layout", diluruskan: "bukan layout, tapi multi window seperti SS"
+  (multi-chart, sampai 4 chart), "INtraday juga."
+
+**Hak akses yang dituju di live** (menggantikan keadaan sekarang; dokumen hidupnya `ACCESS_MATRIX.md`, langkah 6).
+
+| Modul | Tidak login | Login Free | Paid | Admin |
+|---|---|---|---|---|
+| Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
+| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga live, intraday, multi-chart: SY1 | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live, multi-chart: SY2 | semua yang rilis |
+| Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
+| Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
+| Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
+| Radar, Screener | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh (Screener 50 screen tersimpan) | penuh |
+| Backtest | tidak ada | tidak ada | tidak ada | penuh |
+| Corporate Actions | kartu Sign in | kotak upgrade | penuh | penuh |
+| Broker P&L | kartu Sign in | kotak upgrade | terkunci (belum ada paket) | terbuka |
+| Leaderboard | kartu Sign in | kotak upgrade | tersembunyi | tersembunyi |
+| Monitor, Admin | tersembunyi | tersembunyi | tersembunyi | tersembunyi (hanya beta) |
+| Contact support | tidak | ya | ya | ya |
+| Indikator lab, timeframe intraday Screener dan Backtest | tidak | tidak | tidak | tidak |
+
+**Pertentangan dengan keputusan lama, disampaikan ke user 2026-12-15.**
+- Harga live, multi-chart dan intraday untuk Free menggantikan baris tabel user sendiri ("harga live, multi-chart: tidak")
+  dan tahap lab ketiganya. Harga live di live adalah tahap 2 EXEC-IDX-REDIS-PILOT (uji beban koneksi, batas aliran per
+  akun, D-3 tamu tanpa akun dan aturan BEI, D-4 replika kedua, lab → preview → released); multi-chart butuh langkah 1.6
+  EXEC-TERMINAL-MULTICHART (`terminal.multichart`, `terminal.charts_max`). Karena user memilih harga live pada sync ini,
+  `live` baru dipindah sesudah semuanya siap; keputusan "uji beban sesudah sync" berlaku untuk uji 10.000 pengguna, uji
+  koneksi harga live tetap sebelum rilisnya.
+- Leaderboard: kunci `principal.BETA_ONLY_PAGES` (user 2026-12-07: "cukup di beta dulu") diganti kartu untuk pengunjung dan
+  Free, sedangkan tidak ada paket yang membukanya.
+- Backtest dicabut dari Paid, yang memegangnya sejak `20261117_003`; backtest tersimpan tetap di database.
+- Overview dan Sector untuk pengunjung dan Free menjadi lebih sempit dari contoh yang sekarang (filter dan tab jalan).
+
+**Langkah.**
+1. Catatan ini. (selesai 2026-12-15)
+2. Tes CI merah: ERRORS M769, `24080380`, di branch; diuji pembuatnya saja. (selesai di branch)
+3. Hak akses: tahap tab "admin saja di live" (Backtest), Leaderboard menurut tabel, Overview dan Sector tampilan depan
+   saja lewat satu mekanisme klik bersama halaman contoh, hak Free (dataset `intraday` BBCA, multi-chart, harga live BBCA)
+   lewat migrasi paket; tahap berikutnya Terminal (data broker BBCA) di balik sakelar yang mati.
+4. Harga live ke live: tahap 2 EXEC-IDX-REDIS-PILOT. Multi-chart ke live: langkah 1.6 EXEC-TERMINAL-MULTICHART.
+5. Notifikasi registrasi: saat pendaftaran terverifikasi, Telegram dan email Resend ke alamat admin, per pendaftaran dan
+   ringkasan harian.
+6. `ACCESS_MATRIX.md`: kolom paket diturunkan dari data paket dan `catalog/releases.json`, dijaga tes; dirujuk dari
+   `AGENTS.md`.
+7. Push `main` (beta) dengan konfirmasi user; promosi `live` menurut `LIVE_PROMOTION.md` dengan konfirmasi user; uji asap.
+8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
+
+**Pertanyaan terbuka (ditanyakan ke user 2026-12-15 dengan konteks).**
+
+| Id | Pertanyaan | Menahan | Dibutuhkan |
+|---|---|---|---|
+| SY1 | Pengunjung tanpa login ikut mendapat harga live, intraday dan multi-chart BBCA seperti Free, atau tetap harga penutupan D/W/M satu chart? Rencana pilot mencatat aturan BEI: data berjeda sampai 10 menit dihitung real-time dan hanya untuk pengguna login (D-3) | langkah 3 dan 4 | sebelum langkah 3 |
+| SY2 | Paid ikut mendapat harga live dan multi-chart di semua ticker pada sync ini? Berapa chart paling banyak per paket (layar beta: sampai 4)? | langkah 3 dan 4 | sebelum langkah 3 |
+| SY3 | Putaran cek agen lain untuk 60 fitur baru dan perbaikan yang diuji pembuatnya saja (RECHECK.md) sebelum promosi, dengan model dan tingkat berpikir pilihan user, atau promosi dulu? | langkah 7 | sebelum langkah 7 |
+| SY4 | Backtest untuk Paid, Free dan pengunjung: hilang dari menu, atau tampil dengan kartu terkunci? (bacaan sekarang: hilang dari menu) | langkah 3 | sebelum langkah 3 |

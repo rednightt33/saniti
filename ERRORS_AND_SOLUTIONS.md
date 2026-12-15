@@ -8980,6 +8980,28 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M769 — CI red on `main` `3fae4d05`: the Terminal's page-state guard did not know `--mc-w` (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `24080380`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the job edge-bff-pages failed on `3fae4d05` and on `9938ff02` (runs 49535012198 and 49535006365): 1 of
+  1,557 Terminal tests, `tests/data/life.test.ts` "decides every state the page puts on <html>", received `--mc-w` beside
+  the eleven states it lists. The beta runs `3fae4d05`; `live` may not move to a commit whose CI is red
+  (`LIVE_PROMOTION.md` principle 2). No ERRORS entry named it before the live sync was asked.
+- **Root cause (VERIFIED):** the fix of M767 (`e5ddf77f`) writes chart 1's cell width on `<html>`
+  (`apps/edge-bff/terminal/src/app/grid/coordinator.ts:124`). The guard scans every source file for a state put on
+  `<html>` and holds each to a decision, rebuilt or carried; the new state had none. The guard worked as built: it was
+  not run before the push, and its red run on `main` was not read to its end.
+- **Class:** a guard that reads every source file is not among the tests "relevant" to one fix, so a targeted run misses
+  it; the same as the guide pointer tests of M729 and the lesson above M768's group (register UD227: the guards whose
+  inputs a diff touches run by themselves before a push). Other guards of the kind: `test_live_switch.py`,
+  `test_3f_public_bundles.py`, `test_storage_registry.py`.
+- **Solution:** `--mc-w` decided as rebuilt: a new life starts the grid again (`startGrid`) with an empty key, so its
+  first `place()` writes the width again, as after a reload; the test's list says so. No page code changed. The general
+  fix stays UD227 (not answered).
+- **Status:** `24080380` on the session branch `claude/blissful-noether-8k4zho`, not deployed; `life.test.ts` 5 of 5
+  pass; tested by its author only; RECHECK row `errors/M769`. That the width is right after a timeframe switch in a
+  multi-chart Terminal was read from the code, not measured in a browser.
+- **Lesson for new data:** none.
+
 ### M768 — box A, the By type control and the Screener picker: look, words and keys apart from the Terminal and the design system (found 2026-12-15 by check round agents_20261215-flupdate-r1, A10-02..10, A6-01, A6-03..05, A5-03, A5-04, A9-05, A9-06, A3-02, A8-02; fixed in `e5ddf77f` (and `5f95a6bb`), on the beta since 2026-12-15 (`3fae4d05`); tested by its author only)
 
 - **Symptom:** A10-02 (box A search squashed to 17 px, black text, a double focus ring), A10-03 (the Screener search squashed), A10-04 (the F/D segment unlike the dialog's pill), A10-05 ("Both" in the pickers, "F+D" elsewhere), A10-06 (By type on as an ink fill and "N chosen"), A10-07 (the greyed filters' reason never shown), A10-08 (row 34 px, a text x, radius 10, the placeholder), A10-09 and A10-10 (the Screener segment hand-rolled, the note's colours fixed, names cut, the domicile tag beside the type), A6-01 (Enter added a different broker for 29 of 108 codes), A6-03 (22-24 px touch targets), A6-04 (Select all reset chosen types), A6-05 (focus lost, Enter added nothing), A5-03, A9-05 (the group words cut), A5-04 (a ticked row grew), A9-06 (the Screener button past a 360 px screen), A3-02 (FL23/FL52 lines named "AK:F"), A8-02 (the countdown never showed 00:00).
