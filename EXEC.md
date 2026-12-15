@@ -17186,9 +17186,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD258 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD256) (renumbered 2026-12-14 at the merge of `main` `80f1289a`: was UD254) (answered 2026-12-14: "252 B once semua done": option B) EXEC-ALPHA-SMI-MTF: beta deploys. (A) one per phase (Terminal first, then Backtest, then Screener), each with its own confirmation; (B) one deploy when all phases are built | 2026-12-14 with context | the first beta deploy | before F1 ends |
   | UD259 | (renumbered 2026-12-14 at the merge of `main` `42c6034c`: was UD257) (open) ERRORS M714, EXEC-ALPHA-SMI-MTF: the CI time of the Screener registry check (two generator runs at once, each limited to 1,500 s). After the fixes of M714 the two took 735 s and 706 s in CI (run 49378582367; 596 s before I67, 1,456 s after it before the fixes), and it grows with every indicator. (A) leave it and watch each CI run; (B) compute the SMI window of Alpha SMI Multitimeframe with a monotonic deque (same values, about a third of an I67 call less): its `k_length` drops from cost class O(N·n) to O(N), which removes the Screener's cap on that parameter and needs a reviewed reason in `screener-overlay.json` `cost_reviews` (the user approved the last one, 2026-11-02); (C) raise the check's time limit | 2026-12-14 with context | a margin for the registry check in CI | before the next indicator joins the registry |
   | UD260 | (answered 2026-12-15: "Opsi A alright...") (asked 2026-12-15 with context) EXEC-FL-UPDATE: how a chosen broker carries its investor type in the settings: (A) each broker in the list gets Foreign, Domestic or Both, the Investor type row stays for Top N; (B) the broker list is chosen twice, once per investor type (a Foreign list and a Domestic list) | 2026-12-15 in the chat with context | the broker picker of 30 FL indicators and the Flow Timeline | before EXEC-FL-UPDATE is built |
-  | UD261 | (asked 2026-12-15 with context; the list corrected 2026-12-15 from the code: the totals that follow the Investor type row are those of FL03, FL04, FL05, FL13, FL14, FL38, FL09 through FL03/FL05, and FL07, FL11, FL21 when their denominator is set to the filter; FL36, FL41 and FL07/FL11/FL21 by default divide by the whole board, both types) EXEC-FL-UPDATE: the denominator of share-type indicators when the chosen brokers mix investor types: (A) the whole market on the board, both investor types; (B) only the investor types that appear among the chosen brokers; (C) the Investor type row decides it, as now | 2026-12-15 in the chat with context | the figures of those indicators | before EXEC-FL-UPDATE is built |
+  | UD261 | (answered 2026-12-15: "Ok siapkan implementation plan" to the recommendation B) (asked 2026-12-15 with context; the list corrected 2026-12-15 from the code: the totals that follow the Investor type row are those of FL03, FL04, FL05, FL13, FL14, FL38, FL09 through FL03/FL05, and FL07, FL11, FL21 when their denominator is set to the filter; FL36, FL41 and FL07/FL11/FL21 by default divide by the whole board, both types) EXEC-FL-UPDATE: the denominator of share-type indicators when the chosen brokers mix investor types: (A) the whole market on the board, both investor types; (B) only the investor types that appear among the chosen brokers; (C) the Investor type row decides it, as now | 2026-12-15 in the chat with context | the figures of those indicators | before EXEC-FL-UPDATE is built |
   | UD262 | (answered 2026-12-15: "UD262 - A catat dulu") (asked 2026-12-15 with context) EXEC-FL-UPDATE: where the change goes: (A) Terminal, Flow Timeline, Backtest and Screener together (they share one formula and one registry); (B) the Terminal and Flow Timeline first, Backtest and Screener later | 2026-12-15 in the chat with context | the scope of the change | before EXEC-FL-UPDATE is built |
-  | UD263 | (asked 2026-12-15 with context) EXEC-FL-UPDATE: whether Broker Inventory (FL23, FL52: one line per broker) and the class lists (FL34, FL56, FL57: Institutional/Retail) also take an investor type per broker | 2026-12-15 in the chat with context | five more indicators | before EXEC-FL-UPDATE is built |
+  | UD263 | (answered 2026-12-15: "Ok siapkan implementation plan" to the recommendation: FL23/FL52 take box A, FL34/FL56 stay, FL57 box A for its list only) (asked 2026-12-15 with context) EXEC-FL-UPDATE: whether Broker Inventory (FL23, FL52: one line per broker) and the class lists (FL34, FL56, FL57: Institutional/Retail) also take an investor type per broker | 2026-12-15 in the chat with context | five more indicators | before EXEC-FL-UPDATE is built |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -22673,4 +22673,46 @@ life global).
      FL34 dan FL56 tetap (daftar kelas dan baris Investor type, kelompok sudah ada di box A); FL57 box A hanya untuk pilihan
      "broker pilihan" (list).
   7. Top N tidak berubah di semua indikator.
-- **Status:** diperiksa 2026-12-15; rekomendasi ditanyakan ke user; menunggu jawaban dan go eksekusi.
+- **Rekomendasi disetujui** (user 2026-12-15: "Ok siapkan implementation plan"): UD261 = B, UD263 seperti rekomendasi,
+  butir 1-7 di atas. Persetujuan rencana bukan go eksekusi (AGENTS.md "Plans").
+- **Rencana implementasi (disiapkan 2026-12-15):**
+  - **F0 Kontrak data.** Satu daftar broker (`kind: brokers`) menerima tiga bentuk isi: `AK` (bentuk lama: mengikuti baris
+    Investor type, setting lama tetap sama), `AK:F`, `AK:D`, `AK:FD` (broker dengan jenisnya), dan kelompok `@inst:F|D|FD`,
+    `@retail:F|D|FD` (daftar kelasnya dari klasifikasi broker terkini, sama dengan FL34; isinya tidak ditampilkan). Broker
+    satuan dan kelompok tidak boleh dicampur (UI menghapus yang lain; validasi menolak campuran dengan pesan yang menyebut
+    field-nya). Satu modul bersama `terminal/src/calc/brokerPick.ts`: baca, periksa, label ("AK F", "Retail-heavy D"),
+    ubah bentuk lama ke bentuk baru saat jendela dibuka (`AK` + Investor type {Foreign} = `AK:F`), sehingga angkanya sama.
+    Terminal, Flow Timeline, Backtest worker, Screener worker dan halaman Screener/Backtest membaca modul yang sama.
+  - **F1 Rumus (`calc/flow.ts`).** `cohort` menjadi daftar anggota {broker, jenis}; jumlah tiap anggota diambil dari grid
+    jenisnya sendiri (grid per jenis investor sudah ada di cache, paling banyak tiga: F, D, F+D, per papan). Pembagi
+    kelompok 3 (UD261 B): grid jenis-jenis yang muncul di pilihan. Konsentrasi FL13, FL14, FL38: satu anggota = satu
+    peserta. FL46: pembilang dan penyebut masing-masing. FL23 dan FL52: satu garis per anggota. FL57: daftar pilihannya.
+    Top N, FL34 dan FL56 tidak berubah.
+  - **F2 Registry.** `scripts/build_flow_registry.py`: parameter `brokers` diberi tanda `typed`, teks bantuan diperbarui;
+    `flowRegistry.json` dibangun ulang dengan generatornya (aturan berkas generated).
+  - **F3 Jendela setting Terminal.** Komponen box A (`app/brokerTypePicker.ts`) dengan gaya Terminal: daftar broker dengan
+    F / D / Both, "+ Add broker" dengan bagian Groups, pesan saat kelompok menghapus broker satuan (dan sebaliknya). Dipakai
+    di baris Brokers = Selected (30 indikator; FL46 dua kali), FL23/FL52, FL57. Baris Investor type disembunyikan saat
+    Selected dan tetap untuk Top N. Baris legend menulis "AK F, BK D".
+  - **F4 Flow Timeline.** Tombol "By type" membuka box A; selama berisi, filter Broker dan Investor abu-abu "by type",
+    Board tetap, Clear mengembalikan filter lama; disimpan di `ml.flow.filters` (layout) dengan bentuk baru.
+  - **F5 Backtest dan Screener.** `backtest-worker/src/grammar.ts` (`namedLists`: kode dibaca tanpa jenisnya untuk baris
+    pertamanya; kelompok diurai), validasi Screener/Backtest (`screener/src/core/flowmetrics.ts`, `param-fields.ts`,
+    `forms.ts`, `format.ts`, `entries.ts`, `screener-worker/src/refresh.ts`): pemilih broker yang sama, pesan penolakan
+    dengan empat syarat gerbang (aturan, cara lolos, contoh benar dan salah, pesan yang menunjuk tempat).
+  - **F6 Label harga live.** Buat ulang chart dengan sumbu harga di kiri dan ukur pikselnya (dugaan: kotak penyatu
+    `app/liveBar.ts` CloseLabel `back` salah tempat di sumbu kiri); perbaiki di lapisan itu untuk kedua sisi; langkah baru di
+    `look_check11.mjs` (sumbu kiri dan kanan); ERRORS baru dengan akar masalah yang terbukti.
+  - **F7 Uji.** Unit: modul `brokerPick` (bentuk, label, campuran ditolak, ubah bentuk lama); kesetaraan: setiap indikator
+    dari 35 dengan setting lama dan bentuk barunya memberi angka sama persis; kasus baru (AK F + BK D, kelompok) lawan
+    hitungan langsung dari baris broker; pembagi UD261 B; HHI; FL46. Gerbang look-ahead: daftar berjenis dan kelompok masuk
+    ke semua opsi Flow. Browser: jendela setting (look_check11, langkah baru untuk box A), Flow Timeline, multi-chart,
+    halaman Screener dan Backtest. Cek data nyata look-ahead (`verification/backtest/lookahead/README.md`) karena yang
+    dibaca Backtest berubah. Tes dokumen repo (formulas doc, penunjuk SCREENER_ONBOARDING) sebelum push (pelajaran M715).
+  - **F8 Dokumen.** Teks indikator (registry/spesifikasi), `SCREENER_ONBOARDING.md`, `apps/edge-bff/backtest/CONTRACT.md`,
+    `CHART_INTERACTIONS.md`/`UI_TABLES_LAYOUT.md` bila aturan tampilan bertambah, ERRORS, RECHECK (baris fitur `to_check`),
+    EXEC.
+  - **F9 Deploy.** Beta dulu dengan konfirmasi user (push `main`: edge-bff, screener-worker; upload backtest-worker), CI
+    dibaca sampai selesai; situs live hanya atas permintaan user (`LIVE_PROMOTION.md`).
+  - Urutan: F0 → F1 → F2 → F3/F4/F5 → F6 → F7 → F8 → F9. Cek ulang oleh agen lain hanya dengan persetujuan user (aturan 8).
+- **Status:** rencana siap 2026-12-15; menunggu go eksekusi.
