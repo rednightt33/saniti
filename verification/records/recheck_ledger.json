@@ -26532,7 +26532,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26565,7 +26565,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26598,7 +26598,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26631,7 +26631,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26665,7 +26665,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -26699,7 +26699,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -26732,7 +26732,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26765,7 +26765,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -26799,7 +26799,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26832,7 +26832,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26865,7 +26865,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26900,7 +26900,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -26934,7 +26934,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-STOCHASTIC",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC)",
    "fix_commits": [
@@ -26968,7 +26968,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27002,7 +27002,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27035,7 +27035,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27069,7 +27069,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27103,7 +27103,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27138,7 +27138,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27171,7 +27171,7 @@
    "tested_out_by": "agents_20261215-beta",
    "status": "fixed",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27205,7 +27205,7 @@
    "tested_out_by": "none",
    "status": "partly",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27230,7 +27230,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27276,7 +27276,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27301,7 +27301,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27395,7 +27395,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27441,7 +27441,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27466,7 +27466,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27491,7 +27491,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27516,7 +27516,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27541,7 +27541,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27635,7 +27635,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
@@ -27681,7 +27681,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [

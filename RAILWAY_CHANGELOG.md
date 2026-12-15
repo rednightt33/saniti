@@ -1,5 +1,37 @@
 # Railway changelog
 
+## 2026-12-15 — The beta on `00516bf2`: UD259-UD262 and the fixes of re-check round rc1215b (ERRORS M730-M750); backtest-worker uploaded and screener-worker built from the same commit; released indicators I14, I15, I54-I60 change value on the live Screener and Backtest too
+
+- **The user's words (2026-12-15):** "Apabila tidak ada yg perlu saya confirm, deploy." (with the order to fix UD259-UD262
+  and run re-check round rc1215b), then "ok" to "Apakah saya boleh memajukan `main` ke branch ini dan mengunggah
+  backtest-worker sekarang, dengan konsekuensi nilai indikator rilis di Screener dan Backtest live ikut berubah?" (asked
+  with context: screener-worker and backtest-worker serve the beta and the live site, so the released values of Stochastic
+  RSI (I14), Stochastic Oscillator (I15) and the Alpha ports I54-I60 change there; the live site's edge-bff untouched).
+- **Before:** `main` `94af1dcf` (the beta's edge-bff `f8b79f9f`, commit `b65aada9`); backtest-worker `27db6183` (from
+  `fb031b65`); screener-worker `d2bd941a` (`b65aada9`); no deployment waiting or building. `main` merged into the session
+  branch first (`00516bf2`: ERRORS M729 and its ledger row taken as `main` wrote them; pointer test 2/2, tripwire OK, record
+  tests 20/20).
+- **What moved:** M730-M736 and M749 (check round rc1215), M737 and M748 (the guide's pointers), M738-M742 (UD260, UD261:
+  exact constant windows, Pine's tolerance in the released ports, the EMA step, KAMA's second sum, Alpha Extract's
+  baseline), M743 (UD259: SMI window as deques), M744-M747 (rc1215b: KAMA's ta.sma, the decile's start, exact built-in
+  crossovers, the guide host and the market-bars retry), M750 and records; both registries rebuilt; the Backtest golden
+  (46 I14/I15 digests) and the Screener golden grammar (21 forms) re-recorded as approved changes.
+- **Order:**
+  1. **backtest-worker `52fe5a2c`** SUCCESS 06:32 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 00516bf2` of its Dockerfile's COPY paths with the Dockerfile at the root (83 files); start line
+     `engine_version="5703dc5801925271"`, `registry_version="1ad987acb792159a"`, the values the commit computes (tripwire).
+     Rollback: `27db6183`.
+  2. **`main` `94af1dcf` → `00516bf2`** (fast-forward, 06:33 UTC): **`edge-bff` (the beta) `cb45cd2c`** SUCCESS (rollback
+     `f8b79f9f`) and **screener-worker `244c5664`** SUCCESS 06:34 UTC (rollback `d2bd941a`). Every other service SKIPPED
+     (edge-bff-live deploys from `live` only).
+- **Checks (after):** the beta `/version` `00516bf2`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200;
+  screener-worker's refresh read `price`, `actions`, `mcap` and 60 broker days, 862 stocks, `market_cap=820`,
+  `unusable=[]`, no `REFRESH_FAILED` (two Ichimoku presets skipped, as before: Ichimoku is not released).
+- **What the live site sees:** its pages unchanged (`37ef9a05`); the shared workers compute I14, I15 and I54-I60 with the
+  fixes (TradingView's values on flat prices with decimals, KAMA, Alpha Volatile's decile, Alpha Extract), so a live
+  Screener result or Backtest of those indicators can differ from yesterday's on the affected bars.
+- **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
+
 ## 2026-12-15 — `main` `b65aada9` → `d90446ac` with no deployment: the SCREENER_ONBOARDING.md pointers (ERRORS M729) and records
 
 - **The user's go (2026-12-15):** the permission for `git push origin HEAD:main` (one run), after the report that the
