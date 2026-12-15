@@ -22799,6 +22799,25 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     24 base set latihan dari profil longgar (4 kelas lama base terhadap kaki × 3 kelas tinggi base terhadap kaki × 2),
     dipotong di bar breakout; jawaban Y / N / S (terlalu pendek) / T (tidak datar) / R, satu salinan (`B1 bNN=…`); kunci di
     `out/base_gallery/key.json`. Dikirim; aturan base disetel dari jawabannya.
+  - **Jawaban galeri base (2026-12-15), apa adanya:** `B1 b01=S b02=S b03=S b04=T b05=S b06=N b07=Y b08=N b09=S b10=S b11=N
+    b12=Y b13=N b14=R b15=N b16=N b17=R b18=Y b19=S b20=S b21=Y b22=Y b23=N b24=S` (5 Ya, 9 terlalu pendek, 1 tidak datar, 7
+    Bukan, 2 Ragu). Kelima base yang diterima berpanjang 11, 12, 14, 28, 28 bar (0,44-2,2 kali lama kaki); yang lain
+    kebanyakan 2-10 bar. Tinggi base tidak menentukan (satu yang diterima setinggi 0,55 kaki). Aturan baru `BASE_V0`:
+    `minBaseBars` 11 (tadinya 3), `maxBaseBars` 30 (tadinya 20), `maxBaseToLeg` 2,5 (tadinya 2). Di 24 gambar: 5 dari 5 Ya
+    dipertahankan, 16 dari 19 lainnya dibuang (pada sampel yang sama dengan yang dipakai memilih nilainya; lima contoh Ya
+    itu sedikit). Tes 54 dari 54 (1 baru: base 8 bar bukan base di profil, base 12 bar ya). Belum dijalankan ulang di data
+    latih; diuji penyusunnya saja.
+  - **Pertanyaan user (2026-12-15, dengan sketsa gelombang A turun / B naik: kaki, lalu garis merah = koreksi, lalu kaki
+    lanjutan): "biasa bentuk wave pergerakan harga adalah seperti terlampir... di garis merah a lot can happen, pattern
+    flag, triangle, dll. kita sudah bisa berhasil detect pole, karna ini adalah pintu masuk patternnya... apakah engine
+    sudah enough to detect this kind of patterns regardless what happen di garis merah?"** Jawaban terukur (`after_pole`,
+    harian 300 saham, v0, set latihan): 9.533 dari 15.458 tiang (62%) berlanjut melewati ujung tiang dalam 60 bar; mesin
+    memberi sinyal pola (flag ketat 33%, base 33%, pennant 4%, flag 3%) pada 52% di antaranya, 48% tanpa sinyal apa pun.
+    Lanjutan sesudah 1-3 bar (7%, tiang yang hanya berjalan terus): 0%; 4-10 bar: 64%; 11-20 bar: 59%; 21-60 bar: 43%.
+    Median koreksi sebelum lanjut 12 bar dan 0,40 tiang (p90: 38 bar, 0,78 tiang). Jadi BELUM: tiap pola bernama punya
+    batas bentuk koreksinya sendiri, dan koreksi yang lebih dalam atau lebih lama dari batas itu tidak punya tipe.
+    Usulan ke user (belum ada go): satu tipe induk "gelombang lanjutan" (tiang, koreksi apa pun yang tidak menghapus
+    tiang, close melewati ujung tiang), dengan pola bernama di dalam koreksinya sebagai label anak.
   - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
     1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
     wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang

@@ -17,7 +17,9 @@ function path(from: number, legs: [number, number][]): number[] {
   let p = from; for(const [to, n] of legs){ const s = (to - p) / n; for(let i = 1; i <= n; i++) c.push(p + s * i); p = to }
   return c;
 }
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['base'] };
+/* the fixtures' bases are 8 bars long: the rules are tested with the base's least length at 3; the profile's own
+   least length (11 bars, from the user's gallery) is tested on its own below */
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, minBaseBars: 3 } };
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags, p.checks.filter(c => !c.pass).map(c => c.rule)]));
 /* a rally of 30, a shallow base of eight bars under its top, a close above the top */
@@ -58,6 +60,14 @@ test('no base pattern: a base that gives back too much, a leg that goes on at on
   const quick = fromCloses(path(141, [[140, 10], [141, 10], [144, 4], [110, 8], [136, 6]]));                       // a V: no base under the rally
   assert.equal(confirmed(scanPatterns(quick, ONLY)).filter(p => p.type === 'drop_base_rally').length, 0, show(scanPatterns(quick, ONLY)));
   assert.equal(confirmed(scanPatterns(quick, { ...ONLY, base: { ...ONLY.base, maxBaseEff: 1 } })).filter(p => p.type === 'drop_base_rally').length, 1);
+});
+
+test('the profile\'s base is at least 11 bars long: the 8-bar base of the fixtures is none under it, a 12-bar one is', () => {
+  const V0: PatternConfig = { ...FLAG_V0, families: ['base'] };
+  assert.equal(confirmed(scanPatterns(fromCloses(RBR), V0)).filter(p => p.type === 'rally_base_rally').length, 0);
+  const long = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 8], [126, 3], [127.5, 3], [126, 3], [127.5, 3], [146, 6]]));
+  const f = confirmed(scanPatterns(long, V0)).filter(p => p.type === 'rally_base_rally');
+  assert.equal(f.length, 1); assert.ok((f[0].fingerprint.base_bars as number) >= 11);
 });
 
 test('causal: a scan of the bars so far gives what the full scan fixes by then, at every cut', () => {

@@ -19,9 +19,9 @@ import { DATA_DIR, load } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out', 'after_pole');
 const opt = (name: string, d: string) => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
-const base = opt('--profile', 'v0') === 'loose' ? FLAG_V0_LOOSE : FLAG_V0, config = { ...base, families: ['flag', 'tight_flag'] };
+const base = opt('--profile', 'v0') === 'loose' ? FLAG_V0_LOOSE : FLAG_V0, config = { ...base, families: ['flag', 'tight_flag', 'base'] };
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8')), testFrom: string = manifest.split.test_from;
-const famOf = (t: string) => t.includes('tight') ? 'tight_flag' : t.includes('pennant') ? 'pennant' : 'flag';
+const famOf = (t: string) => t.includes('tight') ? 'tight_flag' : t.includes('pennant') ? 'pennant' : t.includes('base') ? 'base' : 'flag';
 const rows: any[] = [];
 for(const { ticker } of manifest.tickers){
   const s = load(ticker); if(s.dropped) continue;
@@ -40,7 +40,9 @@ for(const { ticker } of manifest.tickers){
     }
     const fams: Record<string, { bars: number; stage: string }> = {};
     for(const p of byPole.get(`${d}|${pole.end}`) ?? []){ const f = famOf(p.type), b = (p.times.confirmed as number) - pole.end; if(!fams[f] || b < fams[f].bars) fams[f] = { bars: b, stage: p.stage } }
-    for(const [f, v] of Object.entries(fams)) if(v.bars <= at) { first = f; at = v.bars }
+    /* the base family is recorded (fams.base: a continuation breakout on this pole) but is not a "first thing": its
+       breakout IS the close beyond the pole's end */
+    for(const [f, v] of Object.entries(fams)) if(f !== 'base' && v.bars <= at) { first = f; at = v.bars }
     /* how the whole thing resolved (the user 2026-12-15, "Go with A dulu": the collapsed half split): within
        maxOutcomeBars after the pole's end, the first close beyond the pole's END (the move goes on: rally-base-rally for a
        pole up, drop-base-drop for a pole down) or beyond the pole's START (the pole is undone: rally-base-drop,

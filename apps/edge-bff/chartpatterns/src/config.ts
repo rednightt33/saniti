@@ -138,7 +138,10 @@ export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr:
 export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.2, minFill: 0.5, minPriorAdvance: 0.3, minHandleDepth: 0.05, maxHandleDepth: 0.6, maxHandleRatio: 0.6 };
 export const TIGHT_V0: TightFlagConfig = { minPullbackBars: 3, minRollback: 0.15, minAnchorSpan: 0.4 };
 export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback: 0.1, minAnchorSpan: 0.3 };
-export const BASE_V0: BaseConfig = { minBaseBars: 3, maxBaseBars: 20, maxBaseToLeg: 2, maxDepth: 0.5, maxBaseEff: 0.6 };
+/* the base as the user judged it on 24 pictures (2026-12-15): every base he accepted has at least 11 bars (11 to 28;
+   0.44 to 2.2 times the leg's bars), most he refused are shorter; the base's height did not decide (one accepted base
+   is 0.55 of the leg high). In sample: 5 of 5 accepted kept, 16 of 19 others dropped */
+export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 30, maxBaseToLeg: 2.5, maxDepth: 0.5, maxBaseEff: 0.6 };
 export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 30, maxBaseToLeg: 3, maxDepth: 0.62, maxBaseEff: 0.8 };
 export const FLAG_V0: FlagConfig = {
   profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, scales: [2, 3, 5, 8], atrLength: 14,
