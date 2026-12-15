@@ -16225,6 +16225,11 @@ in its staleness check.
   `requestAnimationFrame`), which can land after the test focused "Remove bookmark", so Enter acts on another control
   (the class of M611: a focus moved a frame late). Check that would confirm it: read `document.activeElement` just before
   the Enter over repeated runs, or delay that frame on purpose.
+- **Recurred 2026-12-15:** CI on the session branch at `b949a4d6` (run 49649654909, job 152918862872, edge-bff "Backend
+  tests", 1 failed, 1,523 passed): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[360-800]` after
+  its two reruns (a 5 s wait on the phone history). Waves 1 and 2 of EXEC-TERMINAL-REFINE changed nothing the test reads
+  between `b1836463` (green) and `b949a4d6` (no file under `apps/edge-bff/static`, `app`, `shared` or `tests`); the re-run of
+  the failed job (attempt 2) passed. Root cause still OPEN, as above.
 
 ### M509 — CI: edge-bff's suite never ran in GitHub after the fix round, because the runner's OS moved past the pinned Playwright (2026-11-19/20; FIXED in CI, verified by the next run)
 
