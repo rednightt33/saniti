@@ -1,6 +1,6 @@
 # Railway changelog
 
-## 2026-12-15 — Postgres CPU limit raised from 1 to 4 vCPU by the user in the dashboard (temporary test, STOCKBIT-DAILY-SPEED step 5); `.railway/railway.ts` still says `cpu: 1`
+## 2026-12-15 — Postgres CPU limit raised from 1 to 4 vCPU by the user in the dashboard (STOCKBIT-DAILY-SPEED step 5 test), then kept
 
 - **Who and why:** the user, in the Railway dashboard, after ERRORS M674 (the limit script refuses from an agent session;
   UD233 option A): "Sudah saya ubah, coba cek." (2026-12-15). The test asked for 2 vCPU ("Oke, jalankan uji 2 vCPU
@@ -12,8 +12,10 @@
   at 1 / 2 / 4 calls at once: function as it runs (JIT on) 2.21 / 1.10 / 0.63; JIT off 1.78 / 0.95 / 0.50; the dropped
   step-1 prototype with JIT off 0.70 / 0.39 / 0.22. CPU peak 2.21 vCPU; memory peak 0.47 GB of 2 GB. On 1 vCPU the same
   test gave 1.74 / 1.57 / 1.65 (JIT off).
-- **Open:** keep 4, set 2, or back to 1 (asked); `.railway/railway.ts` follows the decision (`railway config pull
-  --force` and `config plan` then), until then it differs from the live limit.
+- **Kept (the user, 2026-12-15: "Biarkan 4 vCPU"):** `.railway/railway.ts` set to `cpu: 4` (`f37f87a8c`); `railway
+  config plan` then shows no Postgres change. The same plan showed broker-pnl-worker and its cache volume as "to
+  destroy" (ERRORS M675): both added to the file's resources list, plan now 0 to destroy. Its 4 remaining changes are
+  the IDX Redis pilot's, left to that execution. Nothing applied.
 
 ## 2026-12-13 — stockbit-updater broker-first (`9d36769c`) and the broker round of 2026-11-10 … 12-11; terminal-publisher from `main` `4b3f1fa7` (`5e0f77c0`); a verify run of the published files; the live site's own code unchanged
 

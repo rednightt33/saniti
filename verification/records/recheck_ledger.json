@@ -22320,6 +22320,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M663",
    "tested_out_by": "",
    "from": "fix"
+  },
+  {
+   "key": "errors/M675",
+   "execution": "EXEC-WAKE-FIXES",
+   "area": "Railway config",
+   "run": "",
+   "finding_id": "M675",
+   "title": "railway.ts left broker-pnl-worker and its cache volume out of its resources list; a config apply would have deleted them",
+   "finding": "ERRORS M675 symptom: railway config plan (2026-12-15) showed \"2 to destroy: Delete service broker-pnl-worker, Delete volume broker-pnl-worker-cache\". Check: the plan shows nothing to destroy, every declared resource is listed, and the new test fails when one is left out.",
+   "errors": [
+    "M675"
+   ],
+   "fix_commits": [
+    "f37f87a8c"
+   ],
+   "fix_note": ".railway/railway.ts resources list; scripts/tests/test_railway_ts_patterns.py test_every_declared_resource_is_in_the_resources_list",
+   "runs_on": "branch",
+   "author_test": "By its author only: railway config plan read 0 to destroy after the fix (2 before); the new test passes, and its check finds the two names on the old file. Nothing applied.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce with railway config plan on the old file; look for other files where a declared resource must also be listed (other Railway configs, railway.json).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M675",
+   "tested_out_by": "",
+   "from": "fix"
   }
  ]
 }

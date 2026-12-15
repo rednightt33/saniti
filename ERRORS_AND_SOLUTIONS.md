@@ -8980,6 +8980,22 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M675 — `.railway/railway.ts` left broker-pnl-worker and its cache volume out of its resources list, so `railway config apply` would have deleted them (2026-12-15; found while matching the file to the user's 4 vCPU; fixed in `f37f87a8c`, not applied (a file and a test only); tested by its author only)
+
+- **Symptom:** `railway config plan` on 2026-12-15 showed "Plan: 0 to add, 4 to change, 2 to destroy: Delete service
+  broker-pnl-worker, Delete volume broker-pnl-worker-cache". Nothing was applied.
+- **Verified root cause:** the file declares `brokerPnlWorker` (EXEC-BROKER-PNL BP-SVC) and `brokerPnlWorkerCache`
+  (UD207, EXEC-WAKE-FIXES) but its `resources: [...]` list never named them (`git log -G` finds no version that did);
+  Railway's config reads a declared resource missing from that list as one to remove. No test compared the two.
+- **General class:** a resource added to `railway.ts` by hand in one place but not the other; any new service, volume or
+  database has the same risk, and a config apply (the limit scripts run one) would delete it with its data.
+- **Solution:** both added to the list (`f37f87a8c`); `scripts/tests/test_railway_ts_patterns.py`
+  `test_every_declared_resource_is_in_the_resources_list` fails when a `const X = service|volume|database|bucket(` is
+  not listed (it finds the two on the old file). After the fix the plan shows 0 to destroy; its 4 remaining changes are
+  the IDX Redis pilot's (Redis volume attachment, idx-redis-worker builder and restart policy, the Redis volume size),
+  left to that execution. `set_postgres_memory.py` was safe meanwhile: it applies only a plan of exactly its one change.
+- **Lesson for new data:** none (operations).
+
 ### M674 — `scripts/set_postgres_memory.py --apply` cannot run any more: the eviction cron always falls in its 45-minute margin, and an agent session cannot read the other sessions (2026-12-14; found when the user asked for a temporary 2 vCPU test; OPEN, asked as UD233)
 
 - **Symptom:** the user asked for a temporary 2 vCPU test of Postgres ("Oke, jalankan uji 2 vCPU sementara sekarang").

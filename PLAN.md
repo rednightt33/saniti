@@ -41,10 +41,12 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 **Di-drop untuk sekarang (kata user):** langkah 1, Feature 02 hanya menghitung baris yang disimpan (prototipe identik
 untuk 30 saham satu tanggal; banyak tanggal belum terbukti).
 
-**Pertanyaan terbuka:** berapa round SHADOW yang sama sebelum BOUNDED (langkah 4); biaya dan waktu menaikkan CPU
-(langkah 5: perubahan batas me-restart Postgres, butuh konfirmasi deploy tersendiri); rencana eksekusi dan "go" sebelum
-membangun. Jalur perubahan batas Postgres saat ini menolak dari sesi agent (ERRORS M674, UD233), jadi uji 2 vCPU
-menunggu jawaban UD233.
+**Pertanyaan terbuka:** berapa round SHADOW yang sama sebelum BOUNDED (langkah 4); rencana eksekusi dan "go" sebelum
+membangun. Jalur perubahan batas Postgres menolak dari sesi agent (ERRORS M674); untuk uji ini user mengubah CPU sendiri di
+dashboard (UD233 opsi A, 2026-12-15: "Sudah saya ubah, coba cek."), menjadi 4 vCPU. **Langkah 5 diputuskan:** "Biarkan 4
+vCPU" (user 2026-12-15); Feature 02 empat saham sekaligus 0,63 detik per saham, satu per satu 2,21 (RAILWAY_CHANGELOG
+2026-12-15). Yang tersisa dari langkah 5: membangun langkah paralel (poin B dan loop per saham) supaya CPU itu terpakai;
+perbaikan jalur perubahan batas (M674) tetap terbuka.
 
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 
