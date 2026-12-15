@@ -22893,3 +22893,15 @@ dipakai bila lulus 0 beda pada setiap langkah:
 5. pengecekan jumlah baris dan rekonsiliasi yang ada tetap dipakai.
 Langkah 1 dan 2 (hanya membaca) dijalankan sekarang; 3 dan 4 menulis ke tabel bayangan dan menunggu keputusan UD269-UD272
 serta konfirmasi. Catatan: batas 30 detik pgweb bisa dinaikkan per kueri (`SET statement_timeout`, diuji 40 detik).
+
+Hasil langkah 1 dan 2 (2026-12-15 13:26-14:50 UTC, hanya membaca, `verification/stockbit_daily_speed/gate/GATE.md`):
+LULUS, 0 baris beda di setiap perbandingan yang dijalankan (lebih dari 2,5 juta baris; F02 dan F06 final vs tersimpan
+pada 1/5/24 tanggal untuk 861/884/894 saham dan seluruh riwayat 21 saham muda + 12 saham matang; 62 kasus per fitur vs
+kueri fungsi yang berjalan; F03 dari baris F02 baru; F05, F03, ukuran Radar; satu batch vs satu per satu; INDEX F02, F03,
+F05, F06 untuk 77 entitas pada 1 dan 24 tanggal; nilai desimal sama sampai bit terakhir). Diperiksa ulang oleh agen utama
+dari `gate1.jsonl` (394 pernyataan) dan `gate2.jsonl` (setiap entitas punya perbandingan berhasil di kedua rentang).
+Belum tercakup (bagian 4 GATE.md): INDEX Feature 01 dan 04 (jalur harga, tidak diubah usulan; padahal langkah 2 di atas
+menyebutnya, jadi masuk round bayangan langkah 4); Radar Gate/Result (butuh tabel sementara, langkah 3); ukuran Radar
+hanya 72 kasus; tabel internal baris INDEX ringkas belum ada (aturan agregasi ulang bila data mentah berubah belum
+dibangun); pemanasan dari baris INDEX tersimpan yang basi (penjaga untuk 76 entitas belum ada); proses menulis, kunci dan
+urutan tunggu runner belum diuji (langkah 3 dan 4); pemeriksaan Python skrip INDEX belum dijalankan pada jalur baru.
