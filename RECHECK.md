@@ -220,21 +220,21 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF) | EXEC-ALPHA-SMI-MTF | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) | EXEC-ALPHA-STOCHASTIC, EXEC-ALPHA-SMI-MTF | 2 | 0 | 2 | 0 | 0 | 0 |
 | Tabel dengan sort (T9, sembilan halaman) | EXEC-UI-CONSISTENCY | 2 | 0 | 2 | 0 | 0 | 0 |
-| Market cap: riwayat jumlah saham yang salah sesudah split/bonus (ERRORS M724) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI: suite market-python-sandbox tidak dijalankan (ERRORS M726) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener worker: file opsional rusak menahan refresh (ERRORS M719) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Sector/Screener: alasan pilihan nonaktif hanya di tooltip (MC22 a) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener: format angka market cap beda dengan halaman lain (MC22 c) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener worker: file opsional yang gagal dibaca menahan refresh (ERRORS M719 bagian 2) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener: field yang ditolak merebut fokus dari field berikutnya (ERRORS M720) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener: pembulatan compact() pada nilai seri dan unit xfmt() (ERRORS M721) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Publisher: stempel bergantung pada search_path sesi (ERRORS M717) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Publisher: panggilan bertanda kutip dan BEGIN ATOMIC tidak terlihat (ERRORS M717) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI: job market-python-sandbox merah di runner non-root (ERRORS M726) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Market cap: sisa SGER dan kuartal benar yang ikut ditandai (ERRORS M724) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI: penjaga menerima bentuk -mfoo, --collect-only, \|\| true, echo (ERRORS M726) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Harga harian: satu nilai kutipan bukan mapping menggagalkan semua market cap hari itu (ERRORS M725) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
-| Harga harian: alasan dihitung dua kali untuk riwayat rusak (ERRORS M725) | EXEC-MCAP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Market cap: riwayat jumlah saham yang salah sesudah split/bonus (ERRORS M724) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: suite market-python-sandbox tidak dijalankan (ERRORS M726) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener worker: file opsional rusak menahan refresh (ERRORS M719) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector/Screener: alasan pilihan nonaktif hanya di tooltip (MC22 a) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: format angka market cap beda dengan halaman lain (MC22 c) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener worker: file opsional yang gagal dibaca menahan refresh (ERRORS M719 bagian 2) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: field yang ditolak merebut fokus dari field berikutnya (ERRORS M720) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: pembulatan compact() pada nilai seri dan unit xfmt() (ERRORS M721) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Publisher: stempel bergantung pada search_path sesi (ERRORS M717) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Publisher: panggilan bertanda kutip dan BEGIN ATOMIC tidak terlihat (ERRORS M717) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: job market-python-sandbox merah di runner non-root (ERRORS M726) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Market cap: sisa SGER dan kuartal benar yang ikut ditandai (ERRORS M724) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: penjaga menerima bentuk -mfoo, --collect-only, \|\| true, echo (ERRORS M726) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Harga harian: satu nilai kutipan bukan mapping menggagalkan semua market cap hari itu (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
+| Harga harian: alasan dihitung dua kali untuk riwayat rusak (ERRORS M725) | EXEC-MCAP | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1441,91 +1441,91 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap/A-01` | A single wrong share-count period of 15-50 % (or exactly 50 %) is not rejected, so market cap halves for a quarter after a 2:1 split (ALDO, ASDM, SONA) or a bonus (SGER) | `69c5df5b`, `1681dc33`, `e0ef1023` | branch | M724 | 1 |
+| `agents_20261215-mcap/A-01` | A single wrong share-count period of 15-50 % (or exactly 50 %) is not rejected, so market cap halves for a quarter after a 2:1 split (ALDO, ASDM, SONA) or a bonus (SGER) | `69c5df5b`, `1681dc33`, `e0ef1023` | beta | M724 | 1 |
 
 ### CI: suite market-python-sandbox tidak dijalankan (ERRORS M726) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap/A-04` | The Python-folder guard counts market-python-sandbox as run although CI runs only 2 of its 60 test files (the generated_file-marked ones) | `69c5df5b`, `32e2b775`, `1681dc33` | branch | M726 | 1 |
+| `agents_20261215-mcap/A-04` | The Python-folder guard counts market-python-sandbox as run although CI runs only 2 of its 60 test files (the generated_file-marked ones) | `69c5df5b`, `32e2b775`, `1681dc33` | beta | M726 | 1 |
 
 ### Screener worker: file opsional rusak menahan refresh (ERRORS M719) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap/D-02` | An indexed but invalid optional mcap file fails the whole refresh: the Screener keeps the older snapshot (no new prices) until the publisher is fixed | `69c5df5b`, `2edc3278` | branch | M719 | 1 |
+| `agents_20261215-mcap/D-02` | An indexed but invalid optional mcap file fails the whole refresh: the Screener keeps the older snapshot (no new prices) until the publisher is fixed | `69c5df5b`, `2edc3278` | beta | M719 | 1 |
 
 ### Sector/Screener: alasan pilihan nonaktif hanya di tooltip (MC22 a) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap/E-03` | The reason a disabled 'Value traded' choice gives is only in a title tooltip: not reachable by keyboard or on a phone | `737d3fb9`, `cafb42f7` | branch | - | 0 |
+| `agents_20261215-mcap/E-03` | The reason a disabled 'Value traded' choice gives is only in a title tooltip: not reachable by keyboard or on a phone | `737d3fb9`, `cafb42f7` | beta | - | 0 |
 
 ### Screener: format angka market cap beda dengan halaman lain (MC22 c) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap/E-05` | The Screener writes a market cap as '4.60T', '63.6T', '317T', '5,131T' (three significant digits), the Sector and Overview as 'Rp 4.60T', 'Rp 317.00T' (shared rp(), two decimals at T) | `737d3fb9` | branch | - | 0 |
+| `agents_20261215-mcap/E-05` | The Screener writes a market cap as '4.60T', '63.6T', '317T', '5,131T' (three significant digits), the Sector and Overview as 'Rp 4.60T', 'Rp 317.00T' (shared rp(), two decimals at T) | `737d3fb9` | beta | - | 0 |
 
 ### Screener worker: file opsional yang gagal dibaca menahan refresh (ERRORS M719 bagian 2) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R1-N1` | Optional mcap file: file-level failures (over max_file_bytes, undecodable, sha mismatch, download error) still abandon the whole refresh | `2edc3278` | branch | M719 | 0 |
+| `agents_20261215-mcap-r1/R1-N1` | Optional mcap file: file-level failures (over max_file_bytes, undecodable, sha mismatch, download error) still abandon the whole refresh | `2edc3278` | beta | M719 | 0 |
 
 ### Screener: field yang ditolak merebut fokus dari field berikutnya (ERRORS M720) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R2-N1` | A refused Min takes the focus back, so the Max typed next lands in the Min field | `737d3fb9` | branch | M720 | 0 |
+| `agents_20261215-mcap-r1/R2-N1` | A refused Min takes the focus back, so the Max typed next lands in the Min field | `737d3fb9` | beta | M720 | 0 |
 
 ### Screener: pembulatan compact() pada nilai seri dan unit xfmt() (ERRORS M721) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R2-N2` | compact() shows too many decimals at an exact tie (9.995 of a unit); xfmt() still picks the unit before rounding | `737d3fb9` | branch | M721 | 0 |
+| `agents_20261215-mcap-r1/R2-N2` | compact() shows too many decimals at an exact tie (9.995 of a unit); xfmt() still picks the unit before rounding | `737d3fb9` | beta | M721 | 0 |
 
 ### Publisher: stempel bergantung pada search_path sesi (ERRORS M717) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R3-N1` | Stamp value depends on the session's search_path (regprocedure text) | `7949ba2b` | branch | M717 | 0 |
+| `agents_20261215-mcap-r1/R3-N1` | Stamp value depends on the session's search_path (regprocedure text) | `7949ba2b` | beta | M717 | 0 |
 
 ### Publisher: panggilan bertanda kutip dan BEGIN ATOMIC tidak terlihat (ERRORS M717) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R3-N2` | Closure misses quoted-identifier calls, dynamic SQL and BEGIN ATOMIC bodies | `7949ba2b`, `2edc3278` | branch | M717 | 0 |
+| `agents_20261215-mcap-r1/R3-N2` | Closure misses quoted-identifier calls, dynamic SQL and BEGIN ATOMIC bodies | `7949ba2b`, `2edc3278` | beta | M717 | 0 |
 
 ### CI: job market-python-sandbox merah di runner non-root (ERRORS M726) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R5-N1` | The new CI job market-python-sandbox fails on its first run: 82 errors, PermissionError on /srv/sandbox-tests | `1681dc33` | branch | M726 | 0 |
+| `agents_20261215-mcap-r1/R5-N1` | The new CI job market-python-sandbox fails on its first run: 82 errors, PermissionError on /srv/sandbox-tests | `1681dc33` | beta | M726 | 0 |
 
 ### Market cap: sisa SGER dan kuartal benar yang ikut ditandai (ERRORS M724) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R5-N2` | History spike rule leaves SGER's 2022-12-31 and 2023-03-31 quarters (7.4 bn, half the true count) in force and empties the right 2022-09-30 quarter | `1681dc33`, `e0ef1023` | branch | M724 | 0 |
+| `agents_20261215-mcap-r1/R5-N2` | History spike rule leaves SGER's 2022-12-31 and 2023-03-31 quarters (7.4 bn, half the true count) in force and empties the right 2022-09-30 quarter | `1681dc33`, `e0ef1023` | beta | M724 | 0 |
 
 ### CI: penjaga menerima bentuk -mfoo, --collect-only, || true, echo (ERRORS M726) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R5-N3` | The coverage guard still passes some commands that do not run the suite | `1681dc33` | branch | M726 | 0 |
+| `agents_20261215-mcap-r1/R5-N3` | The coverage guard still passes some commands that do not run the suite | `1681dc33` | beta | M726 | 0 |
 
 ### Harga harian: satu nilai kutipan bukan mapping menggagalkan semua market cap hari itu (ERRORS M725) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R5-N4` | One non-mapping quote value for one symbol discards the whole day's market step | `1681dc33` | branch | M725 | 0 |
+| `agents_20261215-mcap-r1/R5-N4` | One non-mapping quote value for one symbol discards the whole day's market step | `1681dc33` | beta | M725 | 0 |
 
 ### Harga harian: alasan dihitung dua kali untuk riwayat rusak (ERRORS M725) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261215-mcap-r1/R5-N5` | attach_market_values reasons double count stocks with bad history | `1681dc33` | branch | M725 | 0 |
+| `agents_20261215-mcap-r1/R5-N5` | attach_market_values reasons double count stocks with bad history | `1681dc33` | beta | M725 | 0 |
 
 ## Hitungan per status
 

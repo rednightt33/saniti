@@ -9006,7 +9006,7 @@ in its staleness check.
 - **Status:** OPEN; outside the EXEC-MCAP check's scope (the user's order: what EXEC-MCAP shipped), so not fixed in this
   round. PLAN.md "Sector windows: whole rows at 390 px" holds it with its trigger.
 
-### M726 — The CI coverage guard counted `market-python-sandbox` as run while CI ran 2 of its 60 test files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-04`; fixed in `69c5df5b` on the branch, not deployed (CI only); tested by its author only)
+### M726 — The CI coverage guard counted `market-python-sandbox` as run while CI ran 2 of its 60 test files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-04`; fixed in `69c5df5b`, `32e2b775`, `1681dc33`, on the beta since 2026-12-15 (`b65aada9`) (CI only); re-check partly, its rest tested by its author only)
 
 - **Symptom:** `apps/edge-bff/tests/test_cdb_ci_coverage.py::test_every_python_service_with_tests_is_run_by_a_workflow`
   passed (M678's fix), but the only workflow step in `apps/market-python-sandbox` was `generated-files.yml`
@@ -9044,7 +9044,7 @@ in its staleness check.
   entry, not a reason to drop the job.
 - **Lesson:** a guard that a suite runs checks what is selected, not that the runner's name appears.
 
-### M725 — One malformed TradingView value would stop the whole daily price run: `attach_market_values` guarded the fetch, not the parsing (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-02`; fixed in `69c5df5b` on the branch, not deployed (idx-price-cron deploys from `main`); tested by its author only)
+### M725 — One malformed TradingView value would stop the whole daily price run: `attach_market_values` guarded the fetch, not the parsing (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-02`; fixed in `69c5df5b`, on the beta since 2026-12-15 (`b65aada9`) (idx-price-cron and its recovery run); re-check fixed; R5-N4, R5-N5 in `1681dc33` tested by their author only)
 
 - **Symptom (reproduced, no production failure seen):** with the fetch stubbed, a share count of 1e30 or a float of
   1e300 raised `decimal.InvalidOperation`, a close time or period end of ±1e20 `OverflowError`, a scalar where a list is
@@ -9067,7 +9067,7 @@ in its staleness check.
   tested by its author only (RECHECK row `agents_20261215-mcap/A-02`).
 - **Lesson:** "never raises" is a property of the whole function, tested with bad input, not of its first call.
 
-### M724 — Market cap history: a wrong share-count period of 10-50 % (and exactly 50 %) between agreeing neighbours was kept, so market cap halved for a quarter after a split or bonus (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-01`; the job fixed in `69c5df5b` on the branch; the stored history not rewritten yet (MC18); tested by its author only)
+### M724 — Market cap history: a wrong share-count period of 10-50 % (and exactly 50 %) between agreeing neighbours was kept, so market cap halved for a quarter after a split or bonus (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/A-01`; the job fixed in `69c5df5b`, `1681dc33`, `e0ef1023`, on the beta since 2026-12-15 (`b65aada9`) (a job, not a service); the history rewritten on dev 2026-12-15 (MC18); re-check partly, its rest tested by its author only)
 
 - **Symptom:** ALDO (split ex 2024-07-08): market cap Rp 1,161 T on 2024-09-27, Rp 0,624 T on 2024-09-30 with the close
   +7.4%, halved until 2024-12-30. ASDM 2023-12-28 → 2024-01-02 Rp 179 → 92 M, back to 189 M on 2024-04-01. SONA doubled on
@@ -9102,7 +9102,7 @@ in its staleness check.
 - **Lesson:** a spike rule tuned on one example (BNII, ×0.06) misses the common case (a split, ×0.5); tune it on the
   mechanism (a run that comes back), not on the size of the first example.
 
-### M723 — The Overview map draws 808 of the 820 stocks that have a size: a stock without a Feature 01 row that day has no tile, while OVERVIEW_FORMULAS.md said it keeps one (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-03`; the document fixed in `69c5df5b` on the branch; tested by its author only)
+### M723 — The Overview map draws 808 of the 820 stocks that have a size: a stock without a Feature 01 row that day has no tile, while OVERVIEW_FORMULAS.md said it keeps one (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-03`; the document fixed in `69c5df5b`, on the beta since 2026-12-15 (`b65aada9`); re-check fixed)
 
 - **Symptom:** OVERVIEW_FORMULAS.md section 7 said a stock that did not trade keeps its size. On 2026-12-14
   `overview_stock_size` sizes 820 stocks; the day file holds 808 of them: AKKU, AMFG, BTPN, FIRE, MORA, MPRO, NICK, SFAN,
@@ -9115,7 +9115,7 @@ in its staleness check.
 - **Re-check `agents_20261215-mcap-r1` (R4): fixed** (820 sized, the 12 without a Feature 01 row named and equal on dev).
 - **Status:** document FIXED in `69c5df5b`; tested by its author only (RECHECK row `agents_20261215-mcap/C-03`).
 
-### M722 — Documents and catalog texts still named the traded-value weights, and the premise that DOSS has no TradingView share count was wrong (found 2026-12-15 by the EXEC-MCAP check round, findings `agents_20261215-mcap/B-01`, `B-03`, `C-02`, `A-03`; fixed in `69c5df5b` on the branch and migration `20261215_002` on dev; tested by its author only)
+### M722 — Documents and catalog texts still named the traded-value weights, and the premise that DOSS has no TradingView share count was wrong (found 2026-12-15 by the EXEC-MCAP check round, findings `agents_20261215-mcap/B-01`, `B-03`, `C-02`, `A-03`; fixed in `69c5df5b`, on the beta since 2026-12-15 (`b65aada9`), and migration `20261215_002` on dev; re-check fixed)
 
 - **Symptom:** SECTOR_FORMULAS.md said in its source list that `feature_08_weight` "today" is the 20-session traded value
   (lines 13-15), wrote `raw_weight` in "Rp per day", the 8.8 basket and the official-index comparison "traded value", and
@@ -9143,7 +9143,7 @@ in its staleness check.
 - **Lesson:** when a basis changes, grep every document and catalog row for the old name and its words, not only the
   sections the change wrote.
 
-### M721 — Screener market cap: a filter bound under 0.01T read "0.00T" and the compact numbers kept the unit of the unrounded value ("1000B") (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-06`; fixed in `69c5df5b` on the branch, not deployed; tested by its author only)
+### M721 — Screener market cap: a filter bound under 0.01T read "0.00T" and the compact numbers kept the unit of the unrounded value ("1000B") (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-06`; fixed in `69c5df5b`, on the beta since 2026-12-15 (`b65aada9`); re-check fixed; R2-N2 in `737d3fb9` tested by its author only)
 
 - **Symptom:** a Min of 0.0005T showed "> 0.00T"; a value of Rp 999.6 B wrote "1000B" in the column; typed bounds
   carried float noise (1.1 × 1000).
@@ -9160,7 +9160,7 @@ in its staleness check.
 - **Status:** FIXED in `69c5df5b` on the branch; deploys with the next `main` push; tested by its author only (RECHECK row
   `agents_20261215-mcap/D-06`).
 
-### M720 — Screener market cap: the Min and Max fields could disagree with the range applied (found 2026-12-15 by the EXEC-MCAP check round, findings `agents_20261215-mcap/D-03` and `E-01`; fixed in `69c5df5b` on the branch, not deployed; tested by its author only)
+### M720 — Screener market cap: the Min and Max fields could disagree with the range applied (found 2026-12-15 by the EXEC-MCAP check round, findings `agents_20261215-mcap/D-03` and `E-01`; fixed in `69c5df5b`, on the beta since 2026-12-15 (`b65aada9`); re-check fixed; R2-N1 in `737d3fb9` tested by its author only)
 
 - **Symptom:** from Big (50-200T), a Min of 300 is refused (above the Max); a Max of 400 typed next applied 50-400T while
   the Min field still read 300 and stayed invalid (D-03). From Small (1-10T), Min 100 then Max 300: the fields read 100
@@ -9186,7 +9186,7 @@ in its staleness check.
 - **Status:** FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK rows `agents_20261215-mcap/D-03`, `E-01`,
   `E-04`).
 
-### M719 — screener-worker: an invalid optional file (the market-cap file) stalled the refresh instead of being left out (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-02`; fixed in `69c5df5b` on the branch, not deployed (screener-worker deploys from `main`, beta and live); tested by its author only)
+### M719 — screener-worker: an invalid optional file (the market-cap file) stalled the refresh instead of being left out (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-02`; fixed in `69c5df5b`, `2edc3278`, on the beta since 2026-12-15 (`b65aada9`) (screener-worker serves the live site too); re-check partly, its rest tested by its author only)
 
 - **Symptom:** a publication whose `mcap` file holds an invalid value (a negative market cap) failed the snapshot build,
   so the worker kept serving the older publication; the newer prices did not reach the Screener.
@@ -9203,7 +9203,7 @@ in its staleness check.
   cases and the required-file case (`tests/availability.test.ts`).
 - **Status:** FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK row `agents_20261215-mcap/D-02`).
 
-### M718 — screener-worker: a rebuild with the same snapshot id retired the snapshot in use, so every Screener run answered 500 (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-01`; fixed in `69c5df5b` on the branch, not deployed: the worker of beta and live (`27ae037b`) still has it; tested by its author only)
+### M718 — screener-worker: a rebuild with the same snapshot id retired the snapshot in use, so every Screener run answered 500 (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-01`; fixed in `69c5df5b`, on the beta since 2026-12-15 (`b65aada9`) (screener-worker `d2bd941a` serves the live site too); re-check fixed)
 
 - **Symptom (reproduced):** a publication that changed only the free float (or any file outside the old snapshot id)
   built a snapshot with the same `sid`; the swap retired the previous snapshot, whose `sid` was the one now in use, and
@@ -9221,7 +9221,7 @@ in its staleness check.
   confirmation); tested by its author only (RECHECK row `agents_20261215-mcap/D-01`).
 - **Lesson:** an identity used to release resources covers every input of what it names.
 
-### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b` on the branch, not deployed (terminal-publisher is a CLI upload); tested by its author only)
+### M717 — The publisher's stamps fingerprinted a database function by its own body only, so a change inside a function it calls (stock_market_cap) would not rebuild the carried files (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/C-01`; fixed in `69c5df5b`, `7949ba2b`, `2edc3278`, in `main` since 2026-12-15 (`b65aada9`) but not uploaded (terminal-publisher is a CLI upload, MC21 part 2); re-check fixed; R3-N1, R3-N2 tested by their author only)
 
 - **Symptom (latent, no wrong file today):** `overview_stock_size` and `feature_08_weight` became one-line wrappers of
   `stock_market_cap` (migrations `20261214_004/005`); the Overview stamp and the Sector `weight_fn` hashed only the
@@ -9250,7 +9250,7 @@ in its staleness check.
   code and the stamps change; Broker P&L runs `refresh_feature_09`, 1-2 minutes).
 - **Lesson:** a key that says "this input changed" is derived from the input's own dependencies, never listed by hand.
 
-### M716 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; fixed in `fd9e8f05` on the branch, not deployed (a local check: nothing deploys it); tested by its author only; MC17 A; numbered M715 until the merge of `main` `973d7efd` on 2026-12-15)
+### M716 — The Backtest tripwire has no approval path for a Screener core change, so every such change fails it and sessions re-recorded the indicator release record instead (found 2026-12-15 at the merge of `main` `fb031b65` before the EXEC-MCAP push; fixed in `fd9e8f05`, on the beta since 2026-12-15 (`b65aada9`) (a local check: nothing deploys it); re-check fixed; MC17 A; numbered M715 until the merge of `main` `973d7efd` on 2026-12-15)
 
 - **Symptom:** `npm run tripwire` (apps/edge-bff/screener) failed after EXEC-MCAP M5-4 on the merged tree: "engine_version
   fbc5c4564a3b5393 differs from origin/main's dd73122655a9c69e ... record the release again with --record-release",

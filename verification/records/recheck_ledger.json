@@ -25573,7 +25573,7 @@
    ],
    "tested_out_by": "agents_20261215-mcap-r1 (R5, Sonnet 5.5 medium)",
    "execution": "EXEC-MCAP",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M716",
    "status": "fixed",
    "from": "fix",
@@ -25609,7 +25609,7 @@
     "e0ef1023"
    ],
    "fix_note": "verification/mcap/m3_history_job.py share_spikes (runs of up to 4 ends, SPIKE_RULES, today's count) and the dry run's changed/emptied counts; test_m3_history_job.py; the stored history unchanged (MC18)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "python3 -m pytest verification/mcap/test_m3_history_job.py: 9 pass; dry runs a01_dryrun.log (29 stocks) and a01_fulldry.log (862 stocks, 5,574 values would empty)",
    "status": "waiting",
    "open_row": "",
@@ -25642,7 +25642,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/idx-price-cron/price_update.py attach_market_values (each stock's parsing guarded: bad_value, bad_history); test_price_mcap.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "python3 -m pytest apps/idx-price-cron: 59 pass, 11 skipped; the new test fails 8 checks on the old code",
    "status": "fixed",
    "open_row": "",
@@ -25675,7 +25675,7 @@
     "69c5df5b"
    ],
    "fix_note": "SECTOR_FORMULAS.md section 3 and 6, EXEC.md EXEC-MCAP note, DATABASE_CHANGELOG correction, Feature_Catalog texts (migration 20261215_002)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "migration 20261215_002 DRYRUN and APPLY read back (cat_apply.log); doc tests pass",
    "status": "fixed",
    "open_row": "",
@@ -25710,7 +25710,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/edge-bff/tests/test_cdb_ci_coverage.py (pytest_selections, python_test_files, a new test); .github/workflows/backend-tests.yml job market-python-sandbox; apps/market-python-sandbox/tests/conftest.py (the service log reaches caplog); open part MC23 (root-only tests in CI)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_cdb_ci_coverage.py: 7 pass (the old guard passed with the gap; the new one named the 60 files before the job was added); the sandbox suite as root in a clean venv: 927 passed, 2 failed (sandbox_suite.log), after 32e2b775 929 passed (sandbox_suite_after_fix.log)",
    "status": "waiting",
    "open_row": "",
@@ -25743,7 +25743,7 @@
     "69c5df5b"
    ],
    "fix_note": "SECTOR_FORMULAS.md sections 1, 3, 6, 7, 8.8, 9; verification/sector_analysis/CONTRACT.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "scripts/tests/test_sector_formulas_doc.py pass; the figures from docs_probe.log",
    "status": "fixed",
    "open_row": "",
@@ -25776,7 +25776,7 @@
     "69c5df5b"
    ],
    "fix_note": "database/migrations/20261215_002_feature_08_catalog_text.sql (applied on dev)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "DRYRUN and APPLY with readback (cat_dryrun.log, cat_apply.log); audit_feature_catalog_semantics.py",
    "status": "fixed",
    "open_row": "",
@@ -25809,7 +25809,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/terminal-publisher/fnstamp.py; overview.py, sector.py, leaderboard.py, broker_pnl.py stamps; FP_PRICE_SQL market_cap; Dockerfile; tests test_fnstamp.py, the Dockerfile and schema tests; four formula documents",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "publisher tests 142 pass with a throwaway Postgres (test_fnstamp.py: a change two calls down changes the stamp); the stamps run on dev (c01_sql.log)",
    "status": "fixed",
    "open_row": "",
@@ -25842,7 +25842,7 @@
     "69c5df5b"
    ],
    "fix_note": "SECTOR_FORMULAS.md section 7 table (weight, value_20d rows), 8.8, 6; CONTRACT.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "scripts/tests/test_sector_formulas_doc.py pass; BBCA 25 Nov from docs_probe.log",
    "status": "fixed",
    "open_row": "",
@@ -25875,7 +25875,7 @@
     "69c5df5b"
    ],
    "fix_note": "OVERVIEW_FORMULAS.md section 7",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "scripts/tests/test_overview_formulas_doc.py pass",
    "status": "fixed",
    "open_row": "",
@@ -25908,7 +25908,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/screener-worker/src/snapshot.ts (sid with the files' sha256), thread.ts (fileShas), server.ts (swap, retire guard); tests availability.test.ts, snapshot.test.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "screener-worker npm test: 181 of 183 pass (the 2 heap tests fail here at HEAD and at 37ef9a05 alike); D's repro scripts: a new sid, 200 after the retire",
    "status": "fixed",
    "open_row": "",
@@ -25942,7 +25942,7 @@
     "2edc3278"
    ],
    "fix_note": "apps/screener-worker/src/snapshot.ts (unusable), server.ts (usableFiles); tests",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "availability.test.ts D-02 test pass",
    "status": "waiting",
    "open_row": "",
@@ -25975,7 +25975,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/edge-bff/screener/src/universe-ui.ts (the pair as typed, the fields follow the range applied); tests/smoke/m54_market_cap.mjs",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "npx vitest run tests/page: 1131 pass; tsc; the smoke passes and fails on the old code",
    "status": "fixed",
    "open_row": "",
@@ -26008,7 +26008,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/edge-bff/screener/src/format.ts compact(); src/cap-filter.ts (toT, toB, tn); tests/page/market-cap.test.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "npx vitest run tests/page: 1131 pass (values.test.ts expectations kept)",
    "status": "fixed",
    "open_row": "",
@@ -26041,7 +26041,7 @@
     "69c5df5b"
    ],
    "fix_note": "as D-03",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "as D-03",
    "status": "fixed",
    "open_row": "",
@@ -26074,7 +26074,7 @@
     "69c5df5b"
    ],
    "fix_note": "apps/edge-bff/screener/src/extra-columns.ts LOCAL_COLUMNS short, localHeader; results.ts; layout/columns.ts; the smoke searches \"mkt\"",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the smoke passes; tsc",
    "status": "fixed",
    "open_row": "",
@@ -26173,7 +26173,7 @@
     "cafb42f7"
    ],
    "fix_note": "apps/edge-bff/sector/src/xv.ts seg (a disabled choice's reason as visible text), sector.css; apps/edge-bff/screener/src/dialogs.ts (menu), results.ts (bulk bar), screener.css (MC22, the user 2026-12-15)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "sector vitest 164 pass (tests/xv.test.ts), tests/look/windows.mjs; screener tests/page, smoke",
    "status": "waiting",
    "open_row": "",
@@ -26196,7 +26196,7 @@
     "737d3fb9"
    ],
    "fix_note": "apps/edge-bff/screener/src/format.ts capText (shared rp), results.ts, preview.ts; the m54 smoke reads \"Rp 317.00T\" (MC22, the user 2026-12-15)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "npx vitest run tests/page; node tests/smoke/m54_market_cap.mjs",
    "status": "waiting",
    "open_row": "",
@@ -26221,7 +26221,7 @@
     "2edc3278"
    ],
    "fix_note": "apps/screener-worker/src/refresh.ts (an optional file over the cap left out), thread.ts (one it cannot read left out), snapshot.ts (unreadable); tests/availability.test.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "screener-worker availability, snapshot and refresh tests: 34 pass (the four file-level cases and a required file over the cap)",
    "status": "waiting",
    "open_row": "",
@@ -26246,7 +26246,7 @@
     "737d3fb9"
    ],
    "fix_note": "apps/edge-bff/screener/src/refuse.ts, universe-ui.ts, builder.ts; the m54 smoke types Min, Tab, Max",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tsc; npx vitest run tests/page; node tests/smoke/m54_market_cap.mjs",
    "status": "waiting",
    "open_row": "",
@@ -26271,7 +26271,7 @@
     "737d3fb9"
    ],
    "fix_note": "apps/edge-bff/screener/src/format.ts compact (the value rounded once), xfmt (the unit after rounding); tests/page/market-cap.test.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "npx vitest run tests/page",
    "status": "waiting",
    "open_row": "",
@@ -26296,7 +26296,7 @@
     "7949ba2b"
    ],
    "fix_note": "apps/terminal-publisher/fnstamp.py (public.name(identity arguments)); tests/test_fnstamp.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "publisher tests with a throwaway Postgres; dev probes fnstamp3.log",
    "status": "waiting",
    "open_row": "",
@@ -26322,7 +26322,7 @@
     "2edc3278"
    ],
    "fix_note": "apps/terminal-publisher/fnstamp.py (quoted names, pg_depend, prosqlbody); tests/test_fnstamp.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "publisher tests with a throwaway Postgres; dev probes fnstamp3.log (9-63 ms)",
    "status": "waiting",
    "open_row": "",
@@ -26347,7 +26347,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/market-python-sandbox/tests/conftest.py (a test folder under the temp directory unless root)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the sandbox suite as a non-root user: 665 passed, 264 skipped (sandbox_suite_nonroot_after_fix.log)",
    "status": "waiting",
    "open_row": "",
@@ -26373,7 +26373,7 @@
     "e0ef1023"
    ],
    "fix_note": "verification/mcap/m3_history_job.py share_spikes (walked back from today's basis, a run that comes back); tests; MC18 written with it",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "verification/mcap/test_m3_history_job.py 9 pass; the rule on the stored series of 17 stocks (series.log); dry run a01_fulldry3.log",
    "status": "waiting",
    "open_row": "",
@@ -26398,7 +26398,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/edge-bff/tests/test_cdb_ci_coverage.py picks_a_part, runs_for_real",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_cdb_ci_coverage.py 7 pass",
    "status": "waiting",
    "open_row": "",
@@ -26423,7 +26423,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/idx-price-cron/price_update.py fetch_quotes; test_price_mcap.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "idx-price-cron tests 60 pass; the new test fails on the old code",
    "status": "waiting",
    "open_row": "",
@@ -26448,7 +26448,7 @@
     "1681dc33"
    ],
    "fix_note": "apps/idx-price-cron/price_update.py attach_market_values count",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_price_mcap.py",
    "status": "waiting",
    "open_row": "",

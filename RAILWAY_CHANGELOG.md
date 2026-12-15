@@ -1,5 +1,28 @@
 # Railway changelog
 
+## 2026-12-15 — The beta on `b65aada9`: the EXEC-MCAP check round and its re-check (`agents_20261215-mcap-r1`), MC18's job, MC22; screener-worker (beta and live), idx-price-cron, idx-price-recovery-cron and market-python-sandbox redeployed
+
+- **The user's words (2026-12-15):** "Baru setelah itu, jika tidak ada yang perlu di confirm, deploy ke main" (after the
+  re-check, its validation and fixes), and to the question naming market-python-sandbox, which the first question had not:
+  "Ikut restart".
+- **Before:** `main` `24198b88`; the beta on `24198b88` (edge-bff `b32ea9d5`); screener-worker `27ae037b`; no deployment
+  waiting or building; no user run active (`edge_bff.jobs` none QUEUED/RUNNING/RECOVERING, `AI_conversation_turn`
+  RUNNING 0; `verification/mcap/recheck_20261215/main/active_runs.log`, 04:41 UTC).
+- **What moved:** the check round's fixes (ERRORS M717-M726), the re-check's (M716-M726 re-check lines, R1-N1 to R5-N5),
+  MC22 (the Sector page's visible reasons and "weight (market cap)", the Screener's visible reasons, "Market cap" and
+  "Rp 715.00T"), the CI guard and its market-python-sandbox job, migration `20261215_002` (applied on dev before) and
+  records. The publisher's code (fnstamp, the weight label "market cap") is in `main` but not uploaded (MC21 part 2).
+- **Order:** **`main` `24198b88` → `b65aada9`** (fast-forward, 04:41:58 UTC): **`edge-bff` (the beta) `f8b79f9f`** SUCCESS
+  (rollback `b32ea9d5`), **screener-worker `d2bd941a`** SUCCESS (rollback `27ae037b`), **idx-price-cron `a44a28ea`** and
+  **idx-price-recovery-cron `6b23b809`** SUCCESS (the next daily run reads the new code), **market-python-sandbox
+  `71d9a3e5`** SUCCESS (its tests only changed: a restart). market-ai-orc SKIPPED (no change); edge-bff-live deploys from
+  `live` (unchanged).
+- **Checks:** the beta `/version` `b65aada9`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200; screener-
+  worker's refresh read `price`, `actions`, `mcap`, 862 stocks, `market_cap=820`, `unusable=[]`, no `REFRESH_FAILED`;
+  the sandbox `/ready` 200 after "Application startup complete". CI of `b65aada9`: read to its end below.
+- **What the live site sees:** its pages unchanged (`37ef9a05`); the shared screener-worker no longer answers 500 after a
+  rebuild with the same identity (M718) and keeps serving newer prices when the market-cap file is bad (M719).
+
 ## 2026-12-15 — The beta on `24198b88`: EXEC-MCAP M5-3 and M5-4 (the Screener's market cap, the Sector page's Value traded), MC9's CI jobs; screener-worker reads the `mcap` file (it serves the live site too)
 
 - **The user's words (2026-12-15):** "MC15 A / MC16 push to main" (to MC16 asked with context: pushing `main` deploys
