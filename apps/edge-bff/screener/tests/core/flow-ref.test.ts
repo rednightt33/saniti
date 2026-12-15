@@ -98,6 +98,8 @@ describe('refusals and the loaded window', () => {
     expect(indicatorDepth(FLOW_BY_ID.FL07, 'value_above', at('avg'))).toBe(20);          // the candle among its 20
     expect(refDepths(FLOW_BY_ID.FL07, 60)).toEqual({ avg:20, pctl:40, sd:60 });
     expect(refDepths(FLOW_BY_ID.FL23, 60)).toBeNull();
+    // a Sell line's test left out is capped on the Sell line (its own window)
+    expect(resolveFlowParams(FLOW_BY_ID.FL03, { ref:'sd', side:'sell' }, 'f', 60, 'sell_above').ref_sd_len).toBe(resolveFlowParams(FLOW_BY_ID.FL03, { ref:'sd' }, 'f', 60, 'buy_above').ref_sd_len);
     const bind = (test: Test) => code(() => bindCondition({ id:'a', enabled:true, test }, 'definition.conditions[0]', { ...OPTS, withinMax:WITHIN_MAX, flow:FLOW_CTX }));
     const t = (params: Record<string, unknown>): Test => ({ kind:'value', metric:{ kind:'flow', metric:'FL07', output:'value_out', params } as never, op:'gt', value:0.5 });
     expect(bind(t({ ref:'sd' }))).toBeNull();

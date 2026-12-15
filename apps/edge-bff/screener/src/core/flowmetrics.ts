@@ -192,7 +192,8 @@ export function resolveFlowParams(e: FlowRegistryEntry, given: unknown, field: s
      Screener's 60 sessions a Standard deviation of a one-session series over 59, over the whole history (the Backtest)
      the registry's (UD282: 120). The page states the numbers of the chosen line (forms.ts flowRef), so a card computes
      the number it shows. */
-  const test = e.outputs.find(o => o.ref), line = specs.find(p => p.key === 'ref');
+  // (the test read, or the first one: a Sell line's test is capped on the Sell line)
+  const test = e.outputs.find(o => o.ref && o.key === output) ?? e.outputs.find(o => o.ref), line = specs.find(p => p.key === 'ref');
   for (const p of specs) {
     const choice = p.when?.ref;
     if (!choice) continue;
