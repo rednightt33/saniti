@@ -22925,6 +22925,27 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     dikeluarkan (hampir semua pola arah turun di bawah acak dan arah naik di atasnya: belum dipisahkan dari drift itu);
     23-25% breakout tidak mencapai target maupun invalidation dan tidak masuk hitungan tercapai. Tidak ada aturan yang
     diubah dari angka ini.
+  - **Tren pasar dipisahkan (user 2026-12-15: "Pisahkan tren pasar").** `measure_matched.py`: tiap breakout mendapat 20
+    masuk acak yang sepadan (arah, target, batas rugi dan jendela 60 bar yang sama), ditarik dua cara: `market` = candle
+    yang SAMA di saham LAIN (jarak dalam ATR saham itu; pengendali tren pasar) dan `stock` = saham yang sama, jauh dari
+    pola (jendelanya tidak menyentuh pola). Tabel lengkap `reports/measure_matched.md`. Percobaan pertama (`near`: saham
+    yang sama dalam 120 bar di sekitar breakout) BIAS dan dibuang: bar sebelum breakout memuat tiang pola itu sendiri,
+    gerakan yang dipilih dengan melihat ke belakang (semua pola sesudah reli jatuh 5-12 poin di bawahnya).
+    Selisih tercapai terhadap masuk sepadan, poin persen, harian / 4 jam / 1 jam; `market` lalu `stock`:
+    - rectangle_down +9,7 / +6,6 / +10,8 dan +10,7 / +11,1 / +11,5 (tanda + di keenamnya);
+    - continuation_down +3,3 / +2,4 / +3,1 dan +6,9 / +8,8 / +5,1 (+ di keenamnya);
+    - drop_base_drop +4,5 / +0,8 / +5,4 dan +7,7 / +6,4 / +7,2;
+    - continuation_up +1,0 / +1,0 / +2,4 dan +3,1 / +2,5 / +3,7 (dari +7,4 / +6,2 / +4,3 terhadap acak tanpa drift:
+      sebagian besar selisih lama adalah drift); hasil rata-rata di atas sepadan +1,29% / +0,66% / +0,31% (`market`);
+    - rectangle_up +0,2 / +4,5 / +5,7 dan +0,1 / +4,9 / +7,1; bearish_tight_flag +1,9 / +1,0 / +0,8 dan +3,8 / +2,6 /
+      +2,1; descending_triangle_down +7,1 / +6,6 / -1,4;
+    - tanpa selisih yang stabil: rally_base_rally (+0,5 / -2,7 / -0,8), bullish_tight_flag, flag dan pennant, wedge
+      (rising_wedge yang "di bawah acak" tadi kini sekitar nol: itu drift), head and shoulders, triangle lain,
+      double_bottom (-9,9 / +5,1 / +5,9); cup: contoh terlalu sedikit.
+    - semua pola digabung: +1,2 / +0,8 / +1,6 (`market`), +3,3 / +3,3 / +3,0 (`stock`).
+    Batas: in-sample; saham dan tahun beririsan antar dataset; banyak tipe dibaca berkali-kali; 20 masuk sepadan per
+    breakout (acak, benih 11). Belum dijelaskan mengapa pola arah turun unggul sesudah drift dikeluarkan. Tidak ada
+    aturan yang diubah.
   - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
     1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
     wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang
