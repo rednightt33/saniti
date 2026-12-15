@@ -1575,3 +1575,18 @@ menurut AGENTS.md (job yang dideklarasikan, cache Postgres dibuang sesudahnya).
 
 **Pertanyaan ke user:** UD274 (di mana perhitungannya), UD275 (bangun dulu atau uji dulu), UD276 (apa yang digambar);
 register EXEC.md.
+
+**Arahan user 2026-12-15 (sesudah usulan):** "a1-a3 + a5 / ini akan menambah line flow timeline. ada toggle mau tambah
+edge algo atau tidak, jika toggle on maka ada opsi ke 4 tersebut. ini masih draft, saya perlu liat dulu how it looks like
+on front end linenya gimana", lalu bertanya "ini sifatnya auto atau gimana? misal, kalkulasi hanya di hitung saat chart
+dilihat?", "bagaimana pop up box ketika user mau liat detailnya? sama spt pop up broker inventory?" dan "UD274 opsi A atau
+simply just harga masuk, then ada job yg masuk? apakah perlu worker pnl juga?". Algoritma terpilih: A1, A2, A3, A5;
+garisnya ditambahkan ke Flow Timeline (Default tetap), lewat satu toggle EDGE algo yang membuka empat pilihan itu.
+Mockup HTML dibuat 2026-12-15 dari halaman Terminal yang asli (struktur dan stylesheet hasil build, data nyata BUMI, ANTM,
+BBRI papan Regular sampai 2026-12-11; berkas di scratchpad sesi, tidak masuk Git): tombol "EDGE algo" sesudah By type,
+pop dengan saklar dan empat pilihan, garis EDGE pada skala sendiri (garis kumulatif Default menjadi abu-abu tipis,
+batang tetap Default), nilai tiap garis di legenda pada titik kursor, dan jendela "Members" berbingkai jendela Broker
+inventory (tab Followers, Absorbers, Style switch; tabel anggota tanpa tombol x atau +, karena anggota dipilih aturan).
+Yang terlihat di mockup: kecocokan 120 sesi terakhir followers lawan Foreign BUMI 0,50 lawan 0,29, ANTM 0,50 lawan 0,49,
+BBRI 0,52 lawan 0,50; A5 hanya satu episode sejak 2024 (BBRI, Feb 2025, ZP sisi Foreign, 3 sesi). Masih menunggu:
+tanggapan user atas tampilan, UD274 dan UD275.
