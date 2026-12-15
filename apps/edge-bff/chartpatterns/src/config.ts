@@ -82,6 +82,8 @@ export interface FlagConfig {
   cup: CupConfig;
   tight: TightFlagConfig;
   base: BaseConfig;
+  /** the continuation wave (wave.ts): the correction lasts minBars to maxBars; its low stays above the pole's start */
+  wave: { minBars: number; maxBars: number };
   /** pivot scales: a pivot at scale s is the extreme of s bars on its left and s on its right, known s bars later */
   scales: number[];
   atrLength: number;
@@ -144,7 +146,7 @@ export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback
 export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 30, maxBaseToLeg: 2.5, maxDepth: 0.5, maxBaseEff: 0.6 };
 export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 30, maxBaseToLeg: 3, maxDepth: 0.62, maxBaseEff: 0.8 };
 export const FLAG_V0: FlagConfig = {
-  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, scales: [2, 3, 5, 8], atrLength: 14,
+  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60 }, scales: [2, 3, 5, 8], atrLength: 14,
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
@@ -177,7 +179,7 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['pennantMinConverge', 0, 5, false], ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
   ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
 ];
-export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base'];
+export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave'];
 const TIGHT_RULES: [keyof TightFlagConfig, number, number, boolean][] = [
   ['minPullbackBars', 1, 500, true], ['minRollback', 0, 1, false], ['minAnchorSpan', 0, 1, false],
 ];
@@ -219,6 +221,7 @@ export function configProblems(c: FlagConfig): string[] {
     const v = c?.base?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`base.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
+  for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
   for(const [k, lo, hi, int] of TIGHT_RULES){
     const v = c?.tight?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`tight.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);

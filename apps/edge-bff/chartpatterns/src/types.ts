@@ -10,7 +10,9 @@ export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'bullish_pennant',
   'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge',
   'cup_and_handle', 'inverted_cup_and_handle',
   /* the base family: a leg, a base, a breakout that goes on (rally-base-rally, drop-base-drop) or undoes the leg */
-  'rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop'] as const;
+  'rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop',
+  /* the continuation wave: a pole, a correction of any shape, a close beyond the pole's end */
+  'continuation_up', 'continuation_down'] as const;
 export type PatternType = typeof PATTERN_TYPES[number];
 
 export interface Anchor {
@@ -45,7 +47,9 @@ export interface Pattern {
   duplicateOf: string | null;
   /** `textbook`: a confirmed flag or pennant that also meets the strict standard (config `textbook`; the user
       2026-12-15, CP18 A and C: every flag is shown, the strict ones carry this mark) */
-  flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string; textbook?: boolean };
+  flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string; textbook?: boolean;
+    /** a confirmed continuation wave: the types of the other patterns confirmed inside its correction, same direction */
+    inside?: string[] };
 }
 export type EventType = 'seen' | 'stage' | 'confirmed' | 'outcome' | 'dead';
 export interface PatternEvent { t: number; id: string; type: EventType; stage: Stage | 'pending' | 'dead'; detail?: string }

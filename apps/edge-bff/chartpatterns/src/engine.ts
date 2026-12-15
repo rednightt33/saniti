@@ -10,13 +10,22 @@ import { cup } from './cup.ts';
 import { flag } from './flag.ts';
 import { reversal } from './reversal.ts';
 import { tightFlag } from './tightflag.ts';
+import { wave } from './wave.ts';
 import { PATTERN_TYPES, type PatternType, type ScanResult } from './types.ts';
 
 export { ENGINE_VERSION };
-const DETECTORS: Record<string, Detector> = { flag, tight_flag: tightFlag, reversal, consolidation, cup, base };
+const DETECTORS: Record<string, Detector> = { flag, tight_flag: tightFlag, reversal, consolidation, cup, base, wave };
 /** Scan one stock's bars of one timeframe for the profile's pattern families (core.ts `scan`). */
 export function scanPatterns(bars: Bars, config: PatternConfig): ScanResult {
-  return scan(bars, config, (config?.families ?? []).filter(f => DETECTORS[f]).map(f => DETECTORS[f]));
+  const r = scan(bars, config, (config?.families ?? []).filter(f => DETECTORS[f]).map(f => DETECTORS[f]));
+  /* what happened inside a continuation wave's correction: the other patterns of its direction whose breakout was
+     confirmed after the pole's end and no later than the wave's own (so the list is fixed when the wave is confirmed) */
+  for(const w of r.patterns) if(w.type.startsWith('continuation') && w.times.confirmed !== null){
+    const from = w.anchors[1].index, to = w.times.confirmed;
+    w.flags.inside = [...new Set(r.patterns.filter(p => p !== w && p.dir === w.dir && !p.type.startsWith('continuation') && p.times.confirmed !== null
+      && p.times.confirmed > from && p.times.confirmed <= to && p.times.start >= w.anchors[0].index).map(p => p.type))].sort();
+  }
+  return r;
 }
 /** The Screener's and the Backtest's view: per pattern type, 1 on the bar its breakout was confirmed (never earlier);
     a pattern hidden as a duplicate of another of its group does not fire a second time. Every type has its series. */

@@ -25649,6 +25649,27 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (keluarga base); apps/edge-bff/chartpatterns/tests/base.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-wave",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: gelombang lanjutan (tiang, koreksi apa pun, lanjut)",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-WAVE",
+   "title": "The continuation wave (wave.ts) and flags.inside (engine.ts)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, gelombang lanjutan; the one code review at the end, CP14): (1) look-ahead: the line is the pole's end (a pivot's level), the gates read bars up to u, flags.inside lists only patterns confirmed no later than the wave's own breakout, knownBy on real bars; (2) the rules as wave.ts states them: the flags' pole and checks, the correction's least and most bars, its low above the pole's start, a close beyond the pole's end; target = that level + the pole, invalidation = the correction's low; the mirror; one signal per pole end; (3) flags.inside: same direction, breakout after the pole's end, start not before the pole's start.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "apps/edge-bff/chartpatterns/src/wave.ts, engine.ts, config.ts, types.ts; tests/wave.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 57 of 57 (3 new in wave.test.ts); replay --probe 60 on idx_1d_300 (v0): 5,138 cuts pass, no level at or below zero",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (gelombang lanjutan); apps/edge-bff/chartpatterns/tests/wave.test.ts",
+   "from": "feature"
   }
  ]
 }

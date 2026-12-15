@@ -14,6 +14,7 @@ engine that changes every round must not move the version of the live Backtest a
 | `src/pole.ts` | the pole shared by the flags: the search for its start and its fingerprint (steepness, straightness, ADX 7 and 14, the consolidation against it) |
 | `src/base.ts` | Rally-Base-Rally, Drop-Base-Drop, Drop-Base-Rally, Rally-Base-Drop: a leg (a pole), a sideways base, a breakout that goes on or undoes the leg |
 | `src/poles.ts` | `scanPoles`: the pole as an event of its own |
+| `src/wave.ts` | Continuation wave (up, down): a pole, a correction of any shape that holds above the pole's start, a close beyond the pole's end; `flags.inside` names the patterns confirmed in the correction |
 | `src/reversal.ts` | Double Bottom / Top, Triple Bottom / Top, Inverse Head and Shoulders / Head and Shoulders |
 | `src/consolidation.ts` | Triangle (ascending, descending, symmetrical), Rectangle, Falling Wedge, Rising Wedge: two lines through swing points, five-point and four-point forms; a shape that breaks either way has an `_up` and a `_down` type |
 | `src/cup.ts` | Cup and Handle, Inverted Cup and Handle: two lips at one level, the lowest low between them, a handle |
