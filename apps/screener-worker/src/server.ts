@@ -347,7 +347,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       const st = out.stats;
       return { entries: out.entries, stats: { download_ms: out.download_ms, decode_ms: out.decode_ms, downloaded_bytes: out.download_bytes, tickers: st.tickers, stocks: st.stocks,
         bars: st.bars, dropped_rows: st.dropped, no_price: st.no_price, actions: st.actions, pinned_series: st.series,
-        pinned_skipped: st.skipped.length, pinned_skipped_first: st.skipped.slice(0, 3), broker_days: { ...st.broker } } };
+        pinned_skipped: st.skipped.length, pinned_skipped_first: st.skipped.slice(0, 3), broker_days: { ...st.broker }, market_cap: st.market_cap } };   // market_cap: EXEC-MCAP M5-4
     },
     async complete(input) {
       if (!staged || !builder) throw new Error('complete: nothing staged');

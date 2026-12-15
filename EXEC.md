@@ -8363,6 +8363,12 @@ deploy dan perubahan yang terlihat di situs live ditanya tersendiri.
   `mcap` 820 saham; dibaca dari lognya). Temuan: Consumer Electronics (satu
   anggota, DOSS, tanpa jumlah saham di TradingView) tidak punya level indeks sejak 2025 (MC15). DATABASE_CHANGELOG
   2026-12-15.
+- **Beta di `24198b88` (2026-12-15, user: "MC15 A / MC16 push to main"):** edge-bff `b32ea9d5` dan screener-worker
+  `27ae037b` SUCCESS; worker membaca file `mcap` (3 file, 862 saham). Screener beta: filter Market Cap, kelompok, kolom,
+  urutan, CSV; Sector beta: Value traded. Live (`37ef9a05`): Metric filters menawarkan Market cap lewat worker bersama.
+  Sisa: (a) baris log `refresh` worker belum mencatat jumlah saham bermarket cap (diperbaiki di branch, satu baris
+  `server.ts`; pemicu: push `main` berikutnya; pemilik: agen EXEC-MCAP); (b) M5-5 (onboarding AI market cap/free float)
+  menunggu permintaan user; (c) MC17 (tripwire, ERRORS M716).
 - **Push `main` (MC14 bagian 2) ditahan untuk koreksi:** jawaban MC14 ditulis dengan "market cap di Screener live baru
   terlihat saat `live` dipindahkan". Itu tidak tepat: halaman Screener live (`37ef9a05`) mengambil ketersediaan metrik
   dari screener-worker bersama, jadi sesudah worker baru dan file `mcap`, "Market cap" menjadi pilihan aktif di Metric
