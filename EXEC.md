@@ -22761,6 +22761,22 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     `pattern_standards.md`, standar = mata user (10 gambar flag putaran 1 dengan jawaban user sebagai kalibrasi), dan
     kolom `textbook` terpisah. Sampel user: `gallery2.py`, 90 gambar (3 per tipe + 6 jebakan), satu jawaban per gambar
     (`R2 wNNN=Y/N/R`), kunci di `out/round2/user_sample_key.json`.
+  - **Jawaban user untuk galeri putaran 2 (2026-12-15), apa adanya:** `R2 w117=Y w009=Y w709=Y w010=Y w280=Y w343=Y w028=R
+    w445=Y w477=Y w252=R w219=R w478=R w318=Y w119=R w157=R w138=R w402=N w722=R w372=Y w389=Y w143=R w572=Y w622=Y w474=Y w740=Y
+    w383=Y w391=R w494=N w341=R w564=Y w659=Y w258=R w241=Y w731=Y w360=Y w667=R w205=R w735=Y w283=Y w277=Y w120=Y w291=Y w085=R
+    w145=R w096=Y w016=Y w147=Y w526=N w171=N w183=N w569=Y w313=R w695=R w178=Y w451=Y w340=Y w460=N w308=N w701=N w025=N w730=N
+    w352=Y w575=Y w410=Y w197=R w571=Y w237=R w715=Y w039=Y w602=Y w620=R w214=Y w202=Y w152=Y w057=Y w691=Y w530=Y w461=R w182=Y
+    w049=Y w348=Y w710=R w136=Y w488=Y w718=Y w172=Y w276=N w401=Y w522=Y w414=Y`. Kata user: "untuk base kebanyakan di remark
+    as ragu karena base terlalu pendek" dan "ideally ukuran base berapa dari tiang/ pole?" (dengan sketsa: base mendatar
+    yang kira-kira sepanjang tiang), dan pada satu Triple Bottom: "harusnya double bottom" (lembah tengah lebih tinggi).
+    - 84 kandidat: 56 Ya (67%), 22 Ragu, 6 Bukan. 6 jebakan: 5 Bukan, 1 Ragu (tidak ada yang diterima).
+    - Per kelompok (Ya dari kandidat): double 6/6, head and shoulders 6/6, pennant 6/6, wedge 6/6, segitiga 16/18, flag 5/6,
+      flag ketat 5/6, rectangle 4/6; LEMAH: base 0/12 (semua Ragu), triple 1/6, cup 1/6.
+    - Base yang diragukan: 3-13 bar, 0,11-0,93 lama kaki (median semua base mesin: 6 bar, 0,45 kaki); juga yang panjangnya
+      hampir sama dengan kaki tetap Ragu bila tidak datar (tinggi base 0,31-0,65 kaki). Jadi "terlalu pendek" dan "tidak
+      datar" belum bisa dipisah dari sampel ini (tidak ada base yang dijawab Ya).
+    - Verifikator lawan user (sementara, 28 dari 32 agent): lebih ketat dari user di wedge (20% layak) dan segitiga (41%),
+      lebih longgar di base (68% layak).
   - Riset standar selesai (2026-12-15, tiga sub-agent riset web + pencarian sesi utama): `pattern_standards.md` bagian
     1 (flag, pennant, high tight flag), 2 (double/triple, head and shoulders, cup and handle), 3 (triangle, rectangle,
     wedge), 4 (base), 5 (ringkasan lintas pola), masing-masing dengan tabel "terhadap mesin sekarang". Celah yang
