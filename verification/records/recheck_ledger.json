@@ -29074,6 +29074,31 @@
   },
   {
    "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "08d58a68"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M770",
+   "finding_id": "M770",
+   "title": "CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two main.py files",
+   "finding": "The job screener-worker failed on a1089698 and 8dcdb974: tests/onboarding_pointers.test.ts, 5 line pointers of SCREENER_ONBOARDING.md into apps/edge-bff/app/main.py and 2 into apps/terminal-api/app/main.py no longer on the cited symbol's line.",
+   "errors": [
+    "M770"
+   ],
+   "fix_note": "SCREENER_ONBOARDING.md",
+   "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts 2 of 2 pass",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
    "errors": [],
    "status": "to_check",
    "open_row": "",
@@ -29138,6 +29163,31 @@
    "fix_note": "database/migrations/20261215_051 and _052, apps/edge-bff/app/principal.py, static/edge-client.js, static/edge-app.js, shared/example-view.ts, overview and sector apps, ACCESS_MATRIX.md",
    "runs_on": "branch",
    "author_test": "tests/test_tab_states.py 11, tests/test_tab_states_browser.py 1 (visitor, Free, Paid in Chromium; not the admin, not a phone width), the rewritten Overview tests of tests/test_3e_example_browser.py, sector and overview vitest green; 84 passed in the plan and browser files, 12 skipped (the Radar page not built locally). Not tested: the migrations on the shared database, the older live commit against 051, the Backtest's data routes for a Paid account after 052, the Sector cover in a browser.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [
+    "M771"
+   ],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-intraday-cut",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: intraday untuk paket berbatas riwayat (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3e",
+   "title": "Intraday bars cut to a plan's history window; the default plan gains intraday",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 part e (the user 2026-12-15: a Free account opens the intraday timeframes of BBCA; a visitor does not). With terminal-api and edge-bff of the commit and migration 20261215_053 applied: (1) as a Free account in a browser, each intraday timeframe the ticker has draws, its first bar is inside the plan's last 730 days counted from the series' last bar and no request of the page reaches a published intraday file or a presigned URL (only /cut); switching timeframes and reloading keeps working and the cached copy is reused; (2) a visitor and a Free account before 053 still meet the lock box on an intraday timeframe; a Paid account still gets the published files; (3) the bar either side of the window's start is kept or dropped by its day on the exchange's clock, for a real series of the bucket (not a fixture), and the cut's size and build time for 730 days of the smallest timeframe stay inside terminal-api's limits (memory, the 64 MB relay cap of edge-bff, the request timeout, the cut cache); (4) the quotas and the audit row count a cut once; a wrong sha256, a missing or extra timeframe and a ticker outside the plan are refused in the contract's shape; (5) a series whose manifest entry lacks its clock or last bar is locked, never served whole; (6) /manifest and /state answer a capped owner as the README says and nothing that read the old lock (the Backtest's published-data check, the Screener) breaks; (7) the same mechanism elsewhere: any other route that serves intraday bars to a capped plan (live prices, the Backtest worker's reads) keeps the window.",
+   "fix_commits": [
+    "08d58a68"
+   ],
+   "fix_note": "apps/terminal-api/app/cut.py and main.py, apps/edge-bff/app/terminal_access.py, database/migrations/20261215_053",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-api/tests/test_phase3c.py 46 (suite 214), apps/edge-bff/tests/test_terminal_access.py and tests/test_tab_states.py green. Not tested: a real intraday file of the bucket (size, build time), the Terminal page in a browser on an intraday timeframe as a Free account, the migration on the shared database.",
    "recheck_action": "",
    "evidence": ""
   }

@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M771 — A plan with a history limit could never read intraday bars, whatever its data sets (found 2026-12-15 in EXEC-SYNC-15DES step 3; fixed on the branch, not deployed; tested by its author only)
+### M771 — A plan with a history limit could never read intraday bars, whatever its data sets (found 2026-12-15 in EXEC-SYNC-15DES step 3; fixed in `08d58a68`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user's access table gives a Free account the intraday timeframes of BBCA. Adding `intraday` to the
   plan's `terminal.dataset` would have changed nothing: `/bundle` answered the timeframe `{locked, capability
@@ -9009,13 +9009,13 @@ in its staleness check.
   with `timeframe`, refused before terminal-api without the data set); `tests/test_tab_states.py` (the plan rows after
   053). Not tested: a real intraday file of the bucket (its size and build time for 730 days of 5-minute bars), the
   Terminal page in a browser on an intraday timeframe as a Free account.
-- **Status:** on the session branch `claude/blissful-noether-8k4zho`, not deployed; migration 053 written, not applied;
+- **Status:** `08d58a68` on the session branch `claude/blissful-noether-8k4zho`, not deployed; migration 053 written, not applied;
   tested by its author only; RECHECK row `feature/exec-sync-15des-intraday-cut`.
 - **Lesson for new data (Part D):** a series a capped plan may read needs a date rule the cut can derive from its
   manifest entry (its date column, how a value gives the day, its last day). A new kind of series (cross-asset, macro)
   states these in its manifest, or it stays locked under a history limit.
 
-### M770 — CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two `main.py` files (found 2026-12-15 in EXEC-SYNC-15DES; fixed on the branch, not deployed; tested by its author only)
+### M770 — CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two `main.py` files (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `08d58a68`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the job screener-worker failed on `a1089698` and `8dcdb974` (check runs 152751151992, 152782755823):
   `tests/onboarding_pointers.test.ts`, 5 pointers into `apps/edge-bff/app/main.py` one or eleven lines off (and 2 into
@@ -9026,8 +9026,8 @@ in its staleness check.
   answered).
 - **Solution:** the seven pointers updated to the lines the symbols are on now; the guard run before this commit. The
   general fix stays UD227.
-- **Status:** fixed on the session branch, not deployed; `onboarding_pointers.test.ts` 2 of 2 pass; tested by its author
-  only.
+- **Status:** `08d58a68` on the session branch, not deployed; `onboarding_pointers.test.ts` 2 of 2 pass; tested by its
+  author only; RECHECK row `errors/M770`.
 - **Lesson for new data:** none.
 
 ### M769 — CI red on `main` `3fae4d05`: the Terminal's page-state guard did not know `--mc-w` (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `24080380`, on the branch, not deployed; tested by its author only)

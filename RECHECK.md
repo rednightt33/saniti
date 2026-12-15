@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 63 item
+## Fitur baru menunggu cek pertama: 64 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -88,8 +88,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Akun: notifikasi registrasi ke admin (EXEC-SYNC-15DES) | `feature/exec-sync-15des-registration-notice` | A verified registration tells the admins by email and Telegram, at once and as a daily summary | `18b4560f` | branch |
 | Hak akses: ACCESS_MATRIX.md (EXEC-SYNC-15DES) | `feature/exec-sync-15des-access-matrix` | ACCESS_MATRIX.md: the rights per kind of user, generated from the plan data and guarded | `18b4560f` | branch |
 | Hak akses: keadaan tab per jenis pengguna (EXEC-SYNC-15DES) | `feature/exec-sync-15des-tab-states` | Tab states: Backtest for the admin only, the Leaderboard's card, Overview and Sector as covers | `1afda0bf` | branch |
+| Hak akses: intraday untuk paket berbatas riwayat (EXEC-SYNC-15DES) | `feature/exec-sync-15des-intraday-cut` | Intraday bars cut to a plan's history window; the default plan gains intraday | `08d58a68` | branch |
 
-## Menunggu uji ulang: 672 item
+## Menunggu uji ulang: 673 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -238,7 +239,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 47 | 0 | 0 | 0 |
-| Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 2 | 0 | 0 | 2 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1626,17 +1627,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261215-flupdate-r1/A9-08` | Multi-chart grid (lab), two charts side by side at 1152 and 1024: the right cell's legend row is cut hard by the cell (no ellipsis) and the OHLC change is hidde | `e5ddf77f`, `5f95a6bb` | beta | M767 | 0 |
 | `agents_20261215-flupdate-r1/A9-09` | Multi-chart cell: the pane fold chevron covers the last digits of the top axis label ('150.0' shows as '150', '40.0%' as '40.0') | `e5ddf77f`, `5f95a6bb` | beta | M767 | 0 |
 
-### Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES) (1)
+### Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M769` | CI red on main 3fae4d05: the Terminal's page-state guard did not know --mc-w | `24080380` | branch | M769 | 0 |
+| `errors/M770` | CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two main.py files | `08d58a68` | branch | M770 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 672 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 673 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1644,9 +1646,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 63 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1109** |
+| **Total** | | **1111** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
