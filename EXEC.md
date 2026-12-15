@@ -22963,3 +22963,9 @@ siap; tidak ada yang ditulis):** tanggal 14 dan 15 Desember, 875 saham.
   daftar saham selesai di samping, sebelum Feature 02 selesai (P2 bekerja); indeks IHSG 441,4 detik; entitas 2.466,5 detik;
   Radar 137,2 detik.
 - Menunggu: round bayangan berikutnya (gerbang: satu atau beberapa round 0 beda) lalu keputusan user untuk mode ON; B3.
+
+**B3, keputusan user 2026-12-15 atas `apply_chunks(replace=True)`:** "Ok hapus otomatis", lalu "dan arsip" (pilihan A
+dengan arsip: entitas yang dihitung ulang penuh karena riwayat anggotanya berubah mundur menghapus baris tersimpan yang tidak
+lagi dihasilkan; sebelum dihapus baris itu disalin ke `migration_archive.index_feature_rows`, jumlahnya dicatat di laporan
+round). Di mode SHADOW hanya dilaporkan ("akan menghapus N baris"). B3 juga mendapat saklar `INDEX_STAGE_MODE`
+OFF/SHADOW/ON (celah review: kode B3 semula aktif sendiri begitu migration 030 diterapkan, melewati gerbang).
