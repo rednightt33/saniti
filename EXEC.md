@@ -22810,4 +22810,5 @@ life global).
   - **F9 Deploy.** Beta dulu dengan konfirmasi user (push `main`: edge-bff, screener-worker; upload backtest-worker), CI
     dibaca sampai selesai; situs live hanya atas permintaan user (`LIVE_PROMOTION.md`).
   - Urutan: F0 → F1 → F2 → F3/F4/F5 → F6 → F7 → F8 → F9. Cek ulang oleh agen lain hanya dengan persetujuan user (aturan 8).
-- **Status:** rencana siap 2026-12-15; menunggu go eksekusi.
+- **Go eksekusi** (user 2026-12-15: "Go eksekusi"), di cabang sesi; deploy beta tetap menunggu konfirmasi user.
+- **Status:** dikerjakan sejak 2026-12-15.

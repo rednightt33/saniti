@@ -16,6 +16,7 @@
 import REG from '../data/flowRegistry.json' with { type: 'json' };
 import { fdQuadrant, fdShown } from './fd';
 import { InvPick, LIST_MAX, closeReturn } from './invPick';
+import { GROUPS, TYPE_INVESTORS, parseEntry, parseList, typedInvestors, type PickEntry } from './brokerPick';
 
 export type Num = number | null;
 export type Series = Num[];
@@ -89,6 +90,10 @@ interface Grid {
   tot: Partial<Record<Col, Float64Array>>;       // all brokers prefix: [t + 1]
   totLo: Partial<Record<Col, Float64Array>>;
   cohorts: Map<string, Map<number, number[]>>;   // cohorts by rule, then by window (cohort)
+  /* EXEC-FL-UPDATE: the boards and investors it was built for, and the grids of one investor type on the same boards
+     (a member of a typed list reads its own type: memberGrid) */
+  boards: readonly string[] | null; investors: string[];
+  subs: (Grid | undefined)[];
 }
 /* a few filters per ticker are in use at once (up to about 15 MB each on the largest tickers, only the measures an
    indicator reads are built): the last GRIDS are kept */
@@ -121,7 +126,8 @@ function grid(R: FlowRows, boards: readonly string[] | null, investors: readonly
   const okB = [0, 1, 2].map(x => bs.has(x)), okI = [0, 1].map(x => is.has(x)), keep = new Int32Array(R.n);
   let n = 0;
   for (let k = 0; k < R.n; k++) if (okB[R.brd[k]] && okI[R.inv[k]]) keep[n++] = k;
-  const g: Grid = { R, B:R.brokers.length, N:R.N, keep:keep.slice(0, n), pre:{}, lo:{}, tot:{}, totLo:{}, cohorts:new Map() };
+  const g: Grid = { R, B:R.brokers.length, N:R.N, keep:keep.slice(0, n), pre:{}, lo:{}, tot:{}, totLo:{}, cohorts:new Map(),
+    boards, investors:INVESTORS.filter((_, i) => is.has(i)), subs:[] };
   per.set(key, g);
   while (per.size > GRIDS) per.delete(per.keys().next().value!);
   return g;
@@ -144,8 +150,19 @@ function build(g: Grid, m: Col): Float64Array {
   g.pre[m] = arr; g.tot[m] = t2; g.lo[m] = lo; g.totLo[m] = totLo;
   return arr;
 }
-/** sum of measure m of broker b over candles a..t (inclusive) */
-const bw = (g: Grid, m: Col, b: number, a: number, t: number) => {
+/* EXEC-FL-UPDATE F1 (UD267 = A, UD268 = B): a member of a typed broker list ("AK:F") reads only the trades of its own
+   investor type. Its grid is the indicator's grid (whose investors are the types the list holds, the market totals'
+   too) when the member holds all of them, else the grid of its one type on the same boards. A member is one number: the
+   broker's index, plus B x k for the grid of investor k + 1 (k = 0 Foreign, 1 Domestic), so a cohort stays a list of
+   numbers and every sum over it (cw, cc, cmiss, hhi, netOf) reads each member from its own grid. */
+const memberCode = (g: Grid, b: number, type: readonly string[]) =>
+  type.length === g.investors.length ? b : b + g.B * (1 + INVESTORS.indexOf(type[0] as typeof INVESTORS[number]));
+function memberGrid(g: Grid, k: number): Grid {
+  return g.subs[k] ??= grid(g.R, g.boards, [INVESTORS[k - 1]]);
+}
+/** sum of measure m of broker b (or a typed list's member) over candles a..t (inclusive) */
+const bw = (g: Grid, m: Col, b: number, a: number, t: number): number => {
+  if (b >= g.B) return bw(memberGrid(g, Math.floor(b / g.B)), m, b % g.B, a, t);
   const o = b * (g.N + 1), hi = g.pre[m] ?? build(g, m);
   return diff(hi, g.lo[m], o + t + 1, o + a);
 };
@@ -226,12 +243,32 @@ function cohort(g: Grid, R: FlowRows, p: FlowParams, a: number, t: number): numb
   const at = sel ? -1 : a * (g.N + 1) + t;
   let C = memo.get(at);
   if (C === undefined) {
-    if (sel) { const want = new Set<string>(p.brokers || []); C = R.brokers.map((b, k) => want.has(b) ? k : -1).filter(k => k >= 0) }
+    if (sel) C = selectedMembers(g, R, p.brokers);
     else C = topBrokers(g, R, a, t, int(p.top, 3), p.rank || 'net_buy');
     memo.set(at, C);
   }
   return C;
 }
+/** The members of a chosen broker list in grid g: a legacy list (codes only) the brokers' indices, as before; a typed list
+    each broker, or each broker of a group's classification, with its investor type (memberCode). A broker the rows do not
+    have is no member (as before). */
+function selectedMembers(g: Grid, R: FlowRows, list: unknown): number[] {
+  const at = new Map(R.brokers.map((b, k) => [b, k])), out: number[] = [], seen = new Set<number>();
+  const add = (code: string, e: PickEntry) => {
+    const b = at.get(code); if (b === undefined) return;
+    const m = e.type === null ? b : memberCode(g, b, TYPE_INVESTORS[e.type]);
+    if (!seen.has(m)) { seen.add(m); out.push(m) }
+  };
+  for (const e of parseList(list)) {
+    if (e.group) for (const code of Object.keys(ctxClass)) { if (ctxClass[code] === GROUPS[e.group].cls) add(code, e) }
+    else add(e.code!, e);
+  }
+  return out.sort((x, y) => x - y);
+}
+/** the broker list an indicator's grid follows: the chosen brokers of a Selected scope, a list with no scope (FL23,
+    FL52), FL57's chosen list */
+const listOf = (p: FlowParams): unknown =>
+  p.scope === 'selected' ? p.brokers : p.scope === undefined && Array.isArray(p.brokers) ? p.brokers : p.group === 'list' ? p.list : undefined;
 /** sum of measure m over the cohort and window */
 const cw = (g: Grid, C: number[] | null, m: Measure, a: number, t: number) => C ? C.reduce((s, b) => s + bw(g, m, b, a, t), 0) : aw(g, m, a, t);
 /** the cohort's rows in the window lack transaction counts */
@@ -241,7 +278,12 @@ const cc = (g: Grid, C: number[] | null, m: Measure, k: number) => C ? C.reduce(
 
 const boardOnly = (p: FlowParams) => grid0(p, true);
 let ctxRows: FlowRows;                                    // set by each call (the functions below are synchronous)
-function grid0(p: FlowParams, boardsOnly = false) { return grid(ctxRows, p.boards ?? null, boardsOnly ? null : p.investors ?? null) }
+let ctxClass: Record<string, string> = {};                // the call's broker classification (a typed list's groups)
+/** the grid of p's boards and investors; with a typed broker list (EXEC-FL-UPDATE, UD268 = B) the investors are the types
+    the list holds, not the Investor type row */
+function grid0(p: FlowParams, boardsOnly = false) {
+  return grid(ctxRows, p.boards ?? null, boardsOnly ? null : typedInvestors(listOf(p)) ?? p.investors ?? null);
+}
 
 /** For every candle: fn(window start, candle) when the window is valid, else null. */
 function each(R: FlowRows, W: number, fn: (a: number, t: number) => Num): Series {
@@ -654,14 +696,17 @@ export const FLOW: Record<string, Fn> = {
   FL23:(c, p) => {
     const R = c.rows, g = grid0(p), brokers = resolveBrokers(c, p.brokers, () => p.brokers === 'auto_c' ? autoInventoryBrokers(c, p) : defaultInventoryBrokers(R)).slice(0, LIST_MAX);   // at most 7 lines (EXEC-TERMINAL-INV-UI: was 5)
     const s = anchorAt(c, p.start), value = p.unit === 'value', daily = p.view === 'daily', out: FlowOut = {};
-    const lines = brokers.map(code => {
-      const b = R.brokers.indexOf(code), o = series(R.N); let acc = 0;
+    /* EXEC-FL-UPDATE (UD270): a line per entry of the list, a typed one ("AK:F", "@inst:D") on its own investor type, a
+       group the sum of its brokers; a legacy code as before (a broker the rows do not have draws 0) */
+    const lines = brokers.map(entry => {
+      const M = parseEntry(entry) ? selectedMembers(g, R, [entry]) : [], o = series(R.N); let acc = 0;
       for (let k = s; k < R.N; k++) {
         if (!R.has[k]) continue;
-        const d = b < 0 ? 0 : value ? bw(g, 'bv', b, k, k) - bw(g, 'sv', b, k, k) : bw(g, 'bl', b, k, k) - bw(g, 'sl', b, k, k);
+        let d = 0;
+        for (const b of M) d += value ? bw(g, 'bv', b, k, k) - bw(g, 'sv', b, k, k) : bw(g, 'bl', b, k, k) - bw(g, 'sl', b, k, k);
         acc += d; o[k] = daily ? d : acc;
       }
-      out[code] = o;
+      out[entry] = o;
       return o;
     });
     if (p.total) out.total = series(R.N).map((_, k) => lines.length && lines.every(l => l[k] !== null) ? lines.reduce((x, l) => x + (l[k] as number), 0) : null);
@@ -810,7 +855,8 @@ export const FLOW: Record<string, Fn> = {
       const C = cohort(g, R, p, a, t);
       if (C && !C.length) return null;          // no member: no value (as FL13); a member with net <= 0 adds 0
       let s = 0;
-      for (const b of C ?? nets.keys()) if (nets[b] > 0) s += (nets[b] / all) ** 2;
+      /* a typed list's member (EXEC-FL-UPDATE) is one participant: its net on its own investor type */
+      for (const b of C ?? nets.keys()) { const x = b < g.B ? nets[b] : netOf(g, p, b, a, t); if (x > 0) s += (x / all) ** 2 }
       return s;
     }) };
   },
@@ -904,7 +950,7 @@ export const FLOW: Record<string, Fn> = {
   FL52:(c, p) => FLOW.FL23(c, { ...p, brokers:Array.isArray(p.brokers) ? p.brokers : defaultInventoryBrokers(c.rows), view:'cum', total:false }),
 };
 
-for (const id of Object.keys(FLOW)) { const fn = FLOW[id]; FLOW[id] = (c, p) => { ctxRows = c.rows; return fn(c, p) } }
+for (const id of Object.keys(FLOW)) { const fn = FLOW[id]; FLOW[id] = (c, p) => { ctxRows = c.rows; ctxClass = c.classification || {}; return fn(c, p) } }
 
 /* EXEC-MU-ACCOUNTS step 3 of the user's sequence of 2026-11-23 (the lab Flow indicator's registration point;
    INDICATOR_BETA_TO_LIVE.md "A lab Flow indicator"): a lab Flow indicator's formula is not written in FLOW above, which
@@ -917,7 +963,7 @@ export type FlowFn = Fn;
 export function registerFlow(id: string, fn: FlowFn): void {
   if (!/^FL\d{2,}$/.test(id)) throw new Error(`registerFlow: ${JSON.stringify(id)} is not a Flow indicator id (FLnn)`);
   if (Object.prototype.hasOwnProperty.call(FLOW, id)) throw new Error(`registerFlow: ${id} already has a formula`);
-  FLOW[id] = (c, p) => { ctxRows = c.rows; return fn(c, p) };
+  FLOW[id] = (c, p) => { ctxRows = c.rows; ctxClass = c.classification || {}; return fn(c, p) };
 }
 /** The building blocks the formulas above are made of, for a lab formula (src/lab/index.ts): the call's broker grid
     (grid0 reads the rows of the call registerFlow wraps), the window, the Top-N cohort and its sums, the ratio and null
@@ -930,10 +976,12 @@ const cohortCopy = (...a: Parameters<typeof cohort>) => { const C = cohort(...a)
 export const flowKit = { grid0, boardOnly, each, sided, mirrored, cohort:cohortCopy, cw, cmiss, cc, bw, aw, div, W, win, series, int,
   firstData, lastData, topBrokers, topOf, netOf, distance, percentile, zscore, meanSd, changeOf, lagOf, pastBand,
   /* EXEC-ALPHA-INDICATORS (2026-12-06): a broker list as FL34 reads it (a list, or a classification token) */
-  resolveBrokers, classBrokers } as const;
+  resolveBrokers, classBrokers,
+  /* EXEC-FL-UPDATE: the members of a chosen list in a grid (a typed list's brokers each on its own investor type) */
+  selected:(g: Grid, R: FlowRows, list: unknown) => selectedMembers(g, R, list) } as const;
 /** lots per transaction of p's cohort on one side, the cohort ranked exactly as p says (no side rule): the series FL08 and
     FL09 rank, read by their cards for the history */
-export function transactionSize(ctx: FlowContext, p: FlowParams, side: 'buy' | 'sell'): Series { ctxRows = ctx.rows; return sizeLot(ctx, p, side) }
+export function transactionSize(ctx: FlowContext, p: FlowParams, side: 'buy' | 'sell'): Series { ctxRows = ctx.rows; ctxClass = ctx.classification || {}; return sizeLot(ctx, p, side) }
 
 /* A parameter the caller leaves out takes the agreed default of the registry (FLOW_INDICATORS_SPEC.xlsx, Parameter_Terminal),
    never a fallback written in a function: FL26 without `scope` read 'all' in one place and 'topn' in another (Reviewer A,
