@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-15 — The beta on `3fae4d05`: the fixes of check round agents_20261215-flupdate-r1 (ERRORS M756-M768); backtest-worker uploaded
+
+- **The user's go (2026-12-15):** "Setelah itu assign 10 sonnet 5,5, tingkat berpikir medium ... Setiap temuan kamu validasi
+  ulang dan kamu akan memperbaikinya. Setelah itu apabila tidak perlu konfirmasi dari saya atau pertanyaan atau klarifikasi,
+  feel free to deploy lagi." No fix needed the user's decision (UD273, the railway.ts drift, is apart from this deploy).
+- **Before:** `main` `1d895b55`; edge-bff (the beta) `46c4bcb8`, screener-worker `e0ea634e` (SLEEPING), backtest-worker
+  `800c437d` (SLEEPING, engine `a55d627c37da6bdd`); no deployment waiting or building. screener-worker's watch paths gained
+  `terminal/src/data/flowRegistry.json` and `shared/broker-entries.ts` earlier the same day (UD272 A, `update-service`, ERRORS
+  M756; no redeploy).
+- **Order:**
+  1. **backtest-worker `0ea8e46b`** SUCCESS: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive f134ed34` of its Dockerfile's COPY paths with the Dockerfile at its path and at the root (84 files); the
+     Backtest look-ahead gate green on exactly that commit (run `49531509693`); start line `engine_version="66718cf389a72494"`,
+     the value the commit computes (tripwire). Rollback: `800c437d`.
+  2. **`main` `1d895b55` → `f134ed34`** (fast-forward, 11:54:30 UTC): **`edge-bff` (the beta) `f59f5a70`** SUCCESS (rollback `46c4bcb8`),
+     **screener-worker `d8e885ac`** SUCCESS (rollback `e0ea634e`).
+  3. **`main` `f134ed34` → `3fae4d05`** (fast-forward, 12:00:15 UTC; two Screener picker rules measured wrong on the beta,
+     A9-06 and A5-04): **`edge-bff` (the beta) `1ea91705`** SUCCESS (rollback `f59f5a70`); screener-worker SKIPPED (no watched path).
+- **Checks (after):** the beta `/version` `f134ed34` then `3fae4d05`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready`
+  200. On the beta as the owner (read-only; previews and Screener runs only): the Backtest takes typed lists (AK:F+BK:D 33
+  signals; typed F = legacy F 18, typed D = legacy D 55) and refuses each bad list with its rule (A2-01); the Screener refuses
+  ZZZZ and QQ (A2-02); the Screener picker keeps AK:F and AD:D on Select all (A6-04), adds AK on Enter and keeps the focus
+  (A6-05), a 32 px search, 38 px rows, its button inside a 360 px screen (A9-06). The Terminal's fixes were measured on the
+  stand-in with the same build (`flupdate_check.mjs`, `look_check11.mjs`, `multichart_check.mjs`, `countdown_box_check.mjs`).
+- **CI:** `f134ed34` on `main`: edge-bff image builds, Backtest page smoke, Record statuses green; the look-ahead gate,
+  Backend tests and Generated files cancelled by the next push (green on the branch run of the same commit: gate
+  `49531509693`); `3fae4d05`: read to its end after the push (reported to the user).
+- **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
+
 ## 2026-12-15 — The beta on `1d895b55`: EXEC-FL-UPDATE (a broker per investor type in the FL indicators and the Flow Timeline, ERRORS M751 live label), ERRORS M754 and M755; backtest-worker uploaded, screener-worker
 
 - **The user's go (2026-12-15):** "Deploy ke beta" (to the question naming the push of `main` to `1d895b55` for edge-bff and

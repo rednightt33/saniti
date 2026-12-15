@@ -22860,6 +22860,10 @@ life global).
     permintaan user). Uji penulis: `flupdate_check.mjs` (baru), `look_check11.mjs`, `multichart_check.mjs`,
     `countdown_box_check.mjs` 7 dari 7; tes Terminal 1514, Screener halaman 1168, Backtest halaman 134, worker Backtest
     321/322 dan Screener 192/194 (tes heap, M594); tripwire direkam ulang. Diuji penulisnya saja; 47 baris RECHECK `waiting`.
+  - **Di beta (2026-12-15, izin user "feel free to deploy lagi"):** backtest-worker `0ea8e46b` (dari `f134ed34`, gerbang
+    hijau), `main` → `f134ed34` (edge-bff `f59f5a70`, screener-worker `d8e885ac`), lalu `main` → `3fae4d05` (edge-bff `1ea91705`:
+    dua aturan picker Screener yang di beta masih terukur salah, A9-06 dan A5-04). Diperiksa di beta: Backtest dan Screener
+    (A2-01, A2-02), picker Screener (A6-04, A6-05, A9-06, A5-04). RAILWAY_CHANGELOG.
   - **Butir terbuka (aturan 1):** M764 SEMENTARA: aturan "daftar mana yang membawa jenis" disalin di
     `app/flowIndicators.ts`; pemilik: sesi EXEC-FL-UPDATE; pemicu: perubahan `calc/flow.ts` berikutnya (yang membangun ulang
     registry Screener): aturannya pindah ke `shared/broker-entries.ts` dan dibaca keduanya, salinannya dihapus bersama tesnya.

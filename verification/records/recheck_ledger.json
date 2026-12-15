@@ -27803,7 +27803,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "d60e3ef8"
    ],
@@ -27840,7 +27840,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27866,7 +27866,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27892,7 +27892,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27918,7 +27918,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27944,7 +27944,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27970,7 +27970,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -27996,7 +27996,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28022,7 +28022,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28048,7 +28048,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28074,7 +28074,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28100,7 +28100,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28126,7 +28126,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28152,7 +28152,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28178,7 +28178,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28204,7 +28204,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28230,7 +28230,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28256,7 +28256,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28282,7 +28282,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28308,7 +28308,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28334,7 +28334,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28360,7 +28360,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28386,7 +28386,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28412,7 +28412,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28438,7 +28438,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28464,7 +28464,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28490,7 +28490,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28517,7 +28517,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28543,7 +28543,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28569,7 +28569,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28595,7 +28595,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28621,7 +28621,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28647,7 +28647,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28673,7 +28673,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28699,7 +28699,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28725,7 +28725,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28751,7 +28751,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28777,7 +28777,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28804,7 +28804,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28830,7 +28830,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28856,7 +28856,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28882,7 +28882,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28908,7 +28908,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28934,7 +28934,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28960,7 +28960,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -28986,7 +28986,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -29012,7 +29012,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -29038,7 +29038,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
