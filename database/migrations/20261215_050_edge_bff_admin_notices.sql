@@ -55,7 +55,7 @@ CREATE TABLE edge_bff.admin_notices (
 -- the summaries not accepted yet, oldest first (the retry turn)
 CREATE INDEX admin_notices_undelivered ON edge_bff.admin_notices(notice_id) WHERE telegram_sent_at IS NULL;
 -- a row of an account is removed with it (the foreign key's own lookup)
-CREATE INDEX admin_notices_user ON edge_bff.admin_notices(user_id) WHERE user_id IS NOT NULL;
+CREATE INDEX admin_notices_user ON edge_bff.admin_notices(user_id);
 COMMENT ON TABLE edge_bff.admin_notices IS
     'EXEC-SYNC-15DES (the user, 2026-12-15): one thing the admins are told about an account, such as a registration or '
     'the day''s registrations (apps/edge-bff/app/notices.py). Emailed to the admins (email_outbox, purpose notice) and '

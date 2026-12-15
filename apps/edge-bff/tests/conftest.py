@@ -140,6 +140,33 @@ def database():
         with psycopg.connect(admin,autocommit=True) as c:
             c.execute(f'DROP DATABASE "{name}" WITH (FORCE)');c.execute('DROP ROLE edge_bff_runtime')
 
+PLAN_ROWS = """SELECT 'plan' AS kind, plan_key AS a, '' AS b, concat(is_default, for_guests) AS c FROM edge_bff.plans
+    UNION ALL SELECT 'capability', capability_key, '', kind FROM edge_bff.capabilities
+    UNION ALL SELECT 'right', plan_key, capability_key, value::text FROM edge_bff.plan_capabilities ORDER BY 1, 2, 3"""
+
+
+@pytest.fixture(autouse=True)
+def plan_rows_kept(request):
+    """ERRORS M772: the plans, the capabilities and each plan's rights are one shared state of the session's database,
+    and tests read them as "what the migrations leave" (the snapshot of ACCESS_MATRIX.md, the tab states). A test that
+    changes them gives them back as it found them; this fails the test that does not, by name, instead of a later
+    test in another file."""
+    if 'database' not in request.fixturenames:
+        yield
+        return
+    url = request.getfixturevalue('database')
+    with psycopg.connect(url, autocommit=True) as c:
+        before = c.execute(PLAN_ROWS).fetchall()
+    yield
+    with psycopg.connect(url, autocommit=True) as c:
+        after = c.execute(PLAN_ROWS).fetchall()
+    if after != before:
+        gone, new = sorted(set(before) - set(after)), sorted(set(after) - set(before))
+        pytest.fail(f'this test left the plan rows changed (kind, plan or key, capability, value): removed or replaced '
+                    f'{gone[:8]}, added {new[:8]}. Give back exactly the rows the test changed (never a DELETE by a '
+                    'pattern that also takes rows it did not add).', pytrace=False)
+
+
 @pytest.fixture
 def store(database):
     # EXEC-SCREENER (migration 20261028_001): with the saved screener items and the watchlist; EXEC-MU-ACCOUNTS: and the
