@@ -1555,5 +1555,7 @@ dependensi indeks"). Read-only through pgweb; nothing written. Scripts and plans
   calls at once: 2.21 / 1.10 / 0.63 s a ticker as the function runs now (JIT on), 1.78 / 0.95 / 0.50 with JIT off;
   nearly linear, so with more CPU the parallel steps of the plan (B1-B4, per-ticker loops) do pay. Memory peak 0.47 GB.
   Estimated Feature 02 of a one-date round with 4 calls at once: about 9 min (JIT on) or 7.5 min (JIT off), from 33.
-- **Not measured yet:** whether the JIT also costs the other per-ticker and per-date calls (Feature 06, 07, 03, the
-  INDEX steps); check with EXPLAIN ANALYZE of their statements, JIT on and off.
+- **JIT of the other calls (2026-12-15, EXEC-STOCKBIT-DAILY-SPEED P0):** Feature 06 per ticker halves without JIT
+  (2.87 -> 1.44 s for 12 tickers; the JIT fires on large tickers, 0.26-0.37 s); Feature 03 per date 165 -> 126 ms;
+  Feature 05 and the Radar per ticker never trigger the JIT. Feature 02 on 12 tickers 28.7 -> 21.1 s (-26%; 1.5-1.8 s of
+  JIT on large tickers). The INDEX steps (scripts, not functions) are not measured.

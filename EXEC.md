@@ -22827,3 +22827,26 @@ hingga sekitar 13 menit. Angka sungguhannya dari round harian sesudah upload.
 
 **Di luar lingkup (kata user):** langkah 1 (Feature 02 hanya menghitung baris yang disimpan), langkah 4 (BOUNDED; tetap
 SHADOW), langkah hitung paralel (4 vCPU sudah terpasang, tetap dipakai pengguna dan publisher).
+
+
+**Go P0, user 2026-12-15:** "Go, mulai P0 untuk langkah 2 dan 3". P0 hanya membaca; P1 dan P2 dibangun sesudah hasil P0
+dilaporkan.
+
+**Hasil P0 bagian JIT (2026-12-15, hanya membaca lewat pgweb, isi kueri fungsi dengan EXPLAIN ANALYZE, JIT nyala lalu
+mati, waktu terbaik dari dua kali, tanggal 2026-12-11, 12 saham contoh yang sama untuk F02, F06 dan Radar):**
+
+| Fungsi (dipanggil) | JIT nyala | JIT mati | Waktu kompilasi JIT | Keputusan P1 |
+|---|---|---|---|---|
+| `refresh_feature_02` (per saham, 894) | 28,7 s / 12 saham | 21,1 s | 70-95 ms; 1,5-1,8 s pada saham besar | matikan JIT |
+| `refresh_feature_06` (per saham) | 2,87 s / 12 saham | 1,44 s | 0 pada saham kecil; 260-365 ms pada saham besar | matikan JIT |
+| `refresh_feature_03_stock_broker_daily` (per tanggal) | 165 ms | 126 ms | 28 ms | matikan JIT (kecil, sekali per tanggal) |
+| `refresh_feature_05` (per tanggal) | 65 ms | 65 ms | tidak terpicu | biarkan |
+| `refresh_feature_07` Radar (per saham) | 33-56 ms | 31-53 ms | tidak terpicu | biarkan |
+| `refresh_feature_07_day` (per tanggal) | tidak diukur: banyak pernyataan dan perulangan | | | biarkan (sekali per tanggal) |
+
+Kompilasi JIT yang mahal (1,5-1,8 s di F02, 0,3 s di F06) terjadi pada saham besar, saat perkiraan biaya kueri melewati
+ambang optimasi JIT. Perkiraan hemat round harian: Feature 02 sekitar 14-26% (5-8 menit dari sekitar 33), Feature 06
+sekitar separuh (sekitar 1 menit). P1 menjadi: `ALTER FUNCTION ... SET jit = off` untuk F02, F06 dan F03.
+
+**P0 bagian Stockbit belum jalan:** token `STOCKBIT_TOKEN` di stockbit-updater kedaluwarsa 2026-12-14 10:38 UTC (dibaca
+di memori, tidak ditampilkan). Uji bersamaan menunggu token baru dari user.
