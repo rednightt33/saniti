@@ -29071,6 +29071,52 @@
    "author_test": "vitest tests/data/life.test.ts 5 of 5; the rebuild read from startGrid and place, not measured in a browser",
    "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-registration-notice",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Akun: notifikasi registrasi ke admin (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-5",
+   "title": "A verified registration tells the admins by email and Telegram, at once and as a daily summary",
+   "finding": "A checker checks EXEC-SYNC-15DES step 5 (the user 2026-12-15): when a registration's email is verified, exactly one notice is written (a repeated verification writes none), one email per active admin account with an address is queued in the same transaction (name, address, phone number, time in WIB, site) and a Telegram summary with the username only reaches telegram-monitor's source EDGE_Account after the commit; a failure of the notice never stops the registration; a summary not answered 200 is sent again at most 5 times within a day; the day's summary is written once after 08:50 WIB for the previous Jakarta day, by one instance only when two run, and not for a day without a registration; telegram-monitor refuses the source with the general notify secret, refuses any field outside the fixed shape and sends one message per notice; rows older than 90 days are deleted; an account deleted before the summary is counted as deleted, and no personal data reaches Telegram or a log.",
+   "fix_commits": [
+    "18b4560f"
+   ],
+   "fix_note": "apps/edge-bff/app/notices.py, email_texts.py, auth_flows.py, store.py, main.py; migration 20261215_050 (not applied); apps/telegram-monitor/telegram_monitor.py; scripts/provision_edge_bff_login.py",
+   "runs_on": "branch",
+   "author_test": "tests/test_notices.py 10, test_auth_flows.py and test_edge.py green on a disposable Postgres 16; telegram-monitor 63; no real email or Telegram message was sent and the migration ran on no shared database",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-access-matrix",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: ACCESS_MATRIX.md (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-6",
+   "title": "ACCESS_MATRIX.md: the rights per kind of user, generated from the plan data and guarded",
+   "finding": "A checker checks EXEC-SYNC-15DES step 6 (the user 2026-12-15): section 2 of ACCESS_MATRIX.md equals what a real visitor, a Free account, a Paid account and the admin get on the live site from the same commit (each tab's cell against the shell's rail and the page's answer; each limit against the server's refusal), verification/records/plan_rights.json equals the plan rows of the deployed database (a change made on the admin page is not in the file), section 1 equals the user's words of 2026-12-15 in EXEC.md, and section 3 lists every difference between the two (none missing, none already closed); a new plan, tab or capability appears without a change of the script.",
+   "fix_commits": [
+    "18b4560f"
+   ],
+   "fix_note": "scripts/access_matrix_doc.py, verification/records/plan_rights.json, ACCESS_MATRIX.md, AGENTS.md",
+   "runs_on": "branch",
+   "author_test": "scripts/tests/test_access_matrix_doc.py 4 and tests/test_plan_rights_snapshot.py green; the cells were not compared with a browser session of each kind of user, nor the snapshot with the deployed database (pgweb may not read the plan tables)",
+   "recheck_action": "",
+   "evidence": ""
   }
  ]
 }
