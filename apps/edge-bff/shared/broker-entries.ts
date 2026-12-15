@@ -128,6 +128,12 @@ export function entryLabel(x: unknown): string {
   const name = e.group ? GROUPS[e.group].label : String(e.code);
   return e.type ? `${name} ${TYPE_WORD[e.type]}` : name;
 }
+/** The broker list a Flow indicator's figures follow, from its parameters: the chosen brokers of a Selected scope, a list
+    with no scope (FL23, FL52), FL57's chosen list (group 'list'); undefined for every other choice. calc/flow.ts builds
+    the grid on its types (typedInvestors) and the Terminal's title names them by it: one rule for both (ERRORS M764, its
+    copy in app/flowIndicators.ts moved here with the next change of calc/flow.ts, EXEC-TERMINAL-REFINE R7). */
+export const listOfParams = (p: Record<string, any>): unknown =>
+  p.scope === 'selected' ? p.brokers : p.scope === undefined && Array.isArray(p.brokers) ? p.brokers : p.group === 'list' ? p.list : undefined;
 /** the codes a list names (no groups), for the data a caller must load or check (a broker's first row) */
 export const codesOf = (list: unknown) => parseList(list).flatMap(e => e.code !== undefined ? [e.code] : []);
 /** an entry with its code replaced (the Backtest's stretches put a code no row has for a broker not trading yet) */

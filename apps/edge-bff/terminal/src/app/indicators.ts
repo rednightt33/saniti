@@ -1638,7 +1638,8 @@ export function initIndicators(ctx: Ctx) {
     let tab = 'Inputs';
     back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(def.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
-        ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>` : ''}
+        ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>${def.reg.note ? `<p class="idlg-note">${esc(def.reg.note)}</p>` : ''}` : ''}
+        ${def.meaning ? `<div class="idlg-mean"><button type="button" class="idlg-mean-tog" aria-expanded="true" aria-controls="idlg-mean-box"><span>Arti angka ini</span><small></small><i class="chev" aria-hidden="true"></i></button><div class="idlg-mean-box" id="idlg-mean-box" role="region" aria-label="Arti angka ini" aria-live="polite"></div></div>` : ''}
         <div class="idlg-tabs" role="tablist">${['Inputs', 'Style'].map(t => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
         <div class="idlg-body"></div>
         <div class="idlg-err" role="alert" hidden></div>
@@ -1648,7 +1649,22 @@ export function initIndicators(ctx: Ctx) {
     const body = back.querySelector('.idlg-body'), errBox = back.querySelector('.idlg-err'), dlg = back.querySelector('.idlg');
     dlg.classList.toggle('idlg-flow', !!def.flow);
     const check = () => { const m = def.validate ? def.validate(inst.params) : ''; errBox.textContent = m; errBox.hidden = !m; return !m };
-    const live = needsRecompute => { if(!needsRecompute) return refresh(inst); if(check()) recompute(inst) };
+    /* EXEC-TERMINAL-REFINE R7 (UD279 A): "Arti angka ini" follows the choices as they change (after each computation); its
+       row folds the box, open each time the dialog opens */
+    const meanBox = back.querySelector('.idlg-mean-box') as HTMLElement | null, meanTog = back.querySelector('.idlg-mean-tog') as HTMLElement | null;
+    const paintMeaning = () => {
+      if(!meanBox || !def.meaning) return;
+      let m: { head: string; paras: string[]; empty: string };
+      try { m = def.meaning(inst.params, inst.raw, (k: string) => inst.style?.out?.[k]?.on !== false && !(inst.parts || []).some(pt => pt.o.k === k && pt.o.hidden)) }
+      catch(e) { console.error('Terminal: the meaning of the settings could not be written', e); m = { head:'', paras:[], empty:'' } }
+      const h = m.paras.length ? m.paras.map(x => `<p>${x}</p>`).join('') : `<p>${esc(m.empty)}</p>`;
+      if((meanBox as any)._h !== h) { meanBox.innerHTML = h; (meanBox as any)._h = h }
+      const sm = meanTog?.querySelector('small'); if(sm && sm.textContent !== m.head) sm.textContent = m.head;
+    };
+    if(meanTog && meanBox) meanTog.onclick = () => { const open = meanTog.getAttribute('aria-expanded') !== 'true'; meanTog.setAttribute('aria-expanded', String(open)); meanBox.hidden = !open };
+    /* a switch of the Style tab (a change line shown or hidden) redraws without live(): the sentences follow it too */
+    back.onchange = () => { if(meanBox) queueMicrotask(paintMeaning) };
+    const live = needsRecompute => { if(!needsRecompute) { refresh(inst); paintMeaning(); return } if(check()) { recompute(inst); paintMeaning() } };
     const row = (label, ctl, hint?, cls = '') => { const l = document.createElement('label'); l.className = 'idlg-row' + cls; const s = document.createElement('span'); s.textContent = label; if(hint) s.title = hint; l.append(s, ctl); return l };
     const numInput = (f, store_, recomputes, isInt) => {
       /* UD185 (the user 2026-12-10, FL57's "Minimum net lots": "harusnya ada 100.000 decimals right?"): a Flow indicator's
@@ -1970,11 +1986,11 @@ export function initIndicators(ctx: Ctx) {
       else if(a && a.dataset.act === 'reset') {
         inst.params = defaults(def.inputs);
         inst.style = def.multi ? regStyle(def, inst.base) : { ...defaults(def.style), ...(def.style.some(f => f.key === 'color' && f.def !== undefined) ? {} : { color:PALETTE[0] }) };
-        recompute(inst); paint();
+        recompute(inst); paint(); paintMeaning();
       }
     };
     document.addEventListener('keydown', onKey, true);
-    openFor = inst; back.hidden = false; paint();
+    openFor = inst; back.hidden = false; paint(); paintMeaning();
     /* EXEC-FL-UPDATE: box A's first broker choice is a first field too (the scope's pill above it stays in view) */
     ([...body.querySelectorAll('input:not([type=checkbox]),select,.fl-btn,.btp-seg button.on,.btp-add')].find((x: any) => x.offsetParent) as any || back.querySelector('.idlg-btn.pri')).focus();
   }

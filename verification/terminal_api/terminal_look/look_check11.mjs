@@ -783,6 +783,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   check(`B7 Brokers row (${nm}): one row named Brokers, Top N | Selected with Selected on, the name on the pill's line, box A under it to the pill's right edge, a row per broker with its type, no Investor type row`,
     U.row.name === 'Brokers' && U.row.words.join('|') === 'Top N|Selected' && U.row.on === 'Selected' && Math.abs(U.row.dy) <= 1 && U.row.under > 0 && Math.abs(U.row.right) <= 1
     && U.row.rows.map(x => x.split(' ')[0]).join() === 'AK,CC,HP,NI,OD' && U.row.rows.every(x => / (F|D|F\+D)$/.test(x)) && U.row.oneLine && !U.row.investorRow && !U.row.scopeSelect, U.row);
+  await p.locator('.idlg-seg button.active').scrollIntoViewIfNeeded();   // EXEC-TERMINAL-REFINE R7: the "Arti angka ini" box above the fields can push it down a short dialog's body
   U.row.ink = await inkIn(p, await p.locator('.idlg-seg button.active').boundingBox());
   /* UD271 A (the user 2026-12-15, "both A"): the text's middle within 1 px of the pill's (|above - below| <= 2), as the
      Price | Return pill: Inter's ink lands 0.5-0.85 px apart with the pill's place on a 2x or 3x screen (9.7 / 8.3 at 3x
@@ -842,6 +843,50 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   R['ref_' + nm] = F;
   check(`FL01 settings (${nm}): Reference line Percentile shows its two fields and the contrast switch (knob in the middle), one line each`,
     F.names.join() === 'Reference line,Percentile,Percentile over the last (sessions),Contrast colour above the line' && F.knob !== null && Math.abs(F.knob) <= 0.5 && F.oneLine, F);
+  await ctx.close();
+}
+/* EXEC-TERMINAL-REFINE R7 (UD279 A, UD281 A; AGENTS.md "EDGE Terminal look": a new heading and control): a Flow
+   indicator's settings (FL02: Rupiah, needs the transaction counts) show the definition, its frequency note small under it,
+   then the "Arti angka ini" row, open when the dialog opens: its text on the definition's column, its ink (title, date,
+   chevron) in the middle of its band, the box under it as wide as the definition, nothing cut or outside the dialog, no
+   blue; the sentence starts with the value in bold and names Top N's brokers; the row folds the box and opens it again;
+   the old "Kelompok bawaan ..." sentence is gone. The indicator list (Add indicator) shows each Flow indicator's line whole:
+   one line on a desktop, wrapped, never cut, on a phone. */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('mean ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL02"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-mean-tog', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(400);
+  const M = await p.evaluate(() => {
+    const d = document.querySelector('.idlg'), info = d?.querySelector('.idlg-info'), note = d?.querySelector('.idlg-note'), tog = d?.querySelector('.idlg-mean-tog'), box = d?.querySelector('.idlg-mean-box');
+    if (!tog || !box || !info) return null;
+    const start = el => { const rg = document.createRange(); rg.selectNodeContents(el); const r = [...rg.getClientRects()][0]; return r ? +r.left.toFixed(1) : null };
+    const R = e => e.getBoundingClientRect(), dr = R(d), ir = R(info), br = R(box), sm = tog.querySelector('small'), cs = getComputedStyle(box), ts = getComputedStyle(tog);
+    const blue = c => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(c); return !!m && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
+    return { open:tog.getAttribute('aria-expanded'), shown:!box.hidden && box.offsetHeight > 0, infoStart:start(info), togStart:start(tog.querySelector('span')),
+      boxLeft:+br.left.toFixed(1), infoLeft:+ir.left.toFixed(1), boxRight:+br.right.toFixed(1), infoRight:+ir.right.toFixed(1), inside:br.right <= dr.right && br.left >= dr.left,
+      cut:sm.scrollWidth > sm.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1, blue:[cs.backgroundColor, cs.borderTopColor, ts.color].some(blue),
+      note:note?.textContent || '', bold:box.querySelector('p > b:first-child')?.textContent || '', text:box.textContent, old:/Kelompok bawaan/.test(d.textContent), head:sm.textContent };
+  });
+  /* the row's text starts at its left edge: read with 6 px of the dialog's white before it (inkIn reads the background there) */
+  const tb = M ? await p.locator('.idlg .idlg-mean-tog').boundingBox() : null, band = tb ? await inkIn(p, { x:tb.x - 6, y:tb.y, width:tb.width + 6, height:tb.height }) : null;
+  await p.click('.idlg .idlg-mean-tog'); await p.waitForTimeout(150);
+  const shut = await p.evaluate(() => ({ open:document.querySelector('.idlg-mean-tog')?.getAttribute('aria-expanded'), hidden:document.querySelector('.idlg-mean-box')?.hidden }));
+  await p.click('.idlg .idlg-mean-tog'); await p.waitForTimeout(150);
+  const again = await p.evaluate(() => !document.querySelector('.idlg-mean-box')?.hidden);
+  R['mean_' + nm] = { ...M, band, shut, again };
+  if (nm !== 'd1152') await p.screenshot({ path:`${SP}/look11_mean_${nm}.png`, clip:await p.locator('.idlg').boundingBox() });
+  check(`FL02 settings (${nm}): "Arti angka ini" open, on the definition's column, its ink in the middle of its band, the box as wide as the definition, nothing cut, no blue; the value first in bold; folds and opens; no "Kelompok bawaan"`,
+    !!M && M.open === 'true' && M.shown && Math.abs(M.togStart - M.infoStart) <= 1 && Math.abs(M.boxLeft - M.infoLeft) <= 1 && Math.abs(M.boxRight - M.infoRight) <= 1 && M.inside && !M.cut && !M.blue
+      && /^Rp [\d.]+[KMBT]$/.test(M.bold) && M.text.startsWith(M.bold + ' artinya') && /3 broker dengan net buy terbesar hari itu \(\w+, \w+ dan \w+\)/.test(M.text) && /frekuensi/.test(M.note) && /^BBRI · data broker sampai \d\d \w{3} \d{4}$/.test(M.head)
+      && !M.old && !!band && Math.abs(band.above - band.below) <= 1 && shut.open === 'false' && shut.hidden === true && again, R['mean_' + nm]);
+  await p.click('.idlg [data-act="cancel"]').catch(() => {}); await p.waitForTimeout(200);
+  /* the indicator list: every Flow row's line whole (one line on a desktop) */
+  await p.click('#indBtn'); await p.waitForSelector('#indMenu:not([hidden])'); await p.click('#indMenu [data-g="all"]'); await p.waitForTimeout(300);
+  const L = await p.evaluate(() => [...document.querySelectorAll('.im-row[data-id^="FL"] .pa')].map(e => { const lh = parseFloat(getComputedStyle(e).lineHeight) || 16;
+    return { id:e.closest('.im-row').dataset.id, whole:e.classList.contains('whole'), cut:e.scrollWidth > e.clientWidth + 1, lines:Math.round(e.getBoundingClientRect().height / lh), n:e.textContent.length } }));
+  R['list_' + nm] = { rows:L.length, bad:L.filter(x => !x.whole || x.cut || (nm !== 'phone' && x.lines > 1) || x.n > 95) };
+  check(`Indicator list (${nm}): every Flow indicator's line whole (at most 95 characters${nm === 'phone' ? '' : ', one line'})`, L.length > 40 && R['list_' + nm].bad.length === 0, R['list_' + nm]);
   await ctx.close();
 }
 /* UD185 (the user 2026-12-10, "Opsi 2 bangun di branch"; AGENTS.md "EDGE Terminal look": a new switch and control row):

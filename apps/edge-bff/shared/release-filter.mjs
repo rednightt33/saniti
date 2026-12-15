@@ -35,6 +35,9 @@ const asList = (key) => ({ list: d => d[key], put: (d, l) => ({ ...d, [key]: l }
 export const REGISTRIES = [
   { file: 'terminal/src/data/indRegistry.json', kind: 'indicator', list: d => d, put: (d, l) => l },
   { file: 'terminal/src/data/flowRegistry.json', kind: 'flow_indicator', ...asList('indicators') },
+  // EXEC-TERMINAL-REFINE R7: the Flow indicators' list lines and "Arti angka ini" templates, keyed by id (generated beside
+  // flowRegistry.json by scripts/build_flow_registry.py)
+  { file: 'terminal/src/data/flowTexts.json', keyedParts: [['indicators', ['flow_indicator']]] },
   { file: 'backtest/src/core/backtest-registry.json', kind: 'indicator', ...asList('indicators') },
   { file: 'backtest/src/core/candle-registry.json', kind: 'candle_pattern', ...asList('patterns') },
   { file: 'screener/src/core/screener-metrics.json', kind: 'screener_metric', ...asList('metrics') },
