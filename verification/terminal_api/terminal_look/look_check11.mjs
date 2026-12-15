@@ -70,6 +70,36 @@ async function ink(p, sel, i = 0) {
   }, [png.toString('base64'), bb.height]);
 }
 
+/* EXEC-TERMINAL-REFINE R1 (UD277 "Opsi 3b", the user 2026-12-15): the Institutional vs Retail section's choices beside its
+   three figures (Now, vs mean, Outside band), no headline row under them. No blank space (UI_TABLES_LAYOUT.md T3; the user's
+   black box): the two columns start and end on one line, the choices' first label (or row) at the top and last segment at
+   the bottom, the figures from the top to the bottom of their column (narrow) or each beside its row (wide), the segments to
+   their column's right edge and the figures to the section's right edge. Narrow (the 316 and 280 px panels, the phone's
+   drawer): each label above its segment, the segments on one edge; wide (480 px): label and segment on one line. Now bold
+   (600+) and at least 20 px, green above 0 and red below; no text cut, wrapped or outside its box. */
+const irTop = p => p.evaluate(() => {
+  const body = document.getElementById('irBody'), top = body?.querySelector('.ir-top'); if (!top) return null;
+  const R = e => e.getBoundingClientRect(), mid = e => R(e).top + R(e).height / 2, ctls = top.querySelector('.ir-ctls'), stats = top.querySelector('.ir-stats'), c = R(ctls), s = R(stats), b = R(body);
+  const labs = [...ctls.querySelectorAll('.ir-lab')], segs = [...ctls.querySelectorAll('.seg')], st = [...stats.querySelectorAll('.ir-st')];
+  const now = stats.querySelector('.ir-st-now .ir-stv'), cs = getComputedStyle(now);
+  const texts = [...top.querySelectorAll('.ir-lab, .seg button, .ir-stl, .ir-stv')];
+  return { panel:Math.round(R(document.getElementById('brokerPanel')).width), wide:top.classList.contains('wide'), labels:labs.map(l => l.textContent), stl:st.map(e => e.querySelector('.ir-stl').textContent),
+    topDy:+(s.top - c.top).toFixed(1), botDy:+(s.bottom - c.bottom).toFixed(1), segBot:+(c.bottom - R(segs.at(-1)).bottom).toFixed(1), firstTop:+(Math.min(R(labs[0]).top, R(segs[0]).top) - c.top).toFixed(1),
+    statsTop:+(R(st[0]).top - s.top).toFixed(1), statsBot:+(s.bottom - R(st.at(-1)).bottom).toFixed(1),
+    rowAlign:[+(mid(st[1]) - mid(segs[0])).toFixed(1), +(mid(st[2]) - mid(segs[1])).toFixed(1), +(mid(st[0]) - (c.top + c.height / 2)).toFixed(1)],
+    segRight:segs.map(g => +(c.right - R(g).right).toFixed(1)), statsRight:+(b.right - s.right).toFixed(1), segLeft:segs.map(g => +R(g).left.toFixed(1)),
+    labelAbove:labs.map((l, k) => +(R(segs[k]).top - R(l).bottom).toFixed(1)), rowMid:labs.map((l, k) => +(mid(l) - mid(segs[k])).toFixed(1)),
+    nowSize:parseFloat(cs.fontSize), nowWeight:+cs.fontWeight, nowVal:now.textContent, nowCls:now.className,
+    over:texts.filter(e => e.scrollWidth > e.clientWidth + 1 || R(e).height > parseFloat(getComputedStyle(e).fontSize) * 1.7).map(e => e.textContent),
+    headline:!!body.querySelector('.ir-now'), topOver:top.scrollWidth > top.clientWidth + 1 || R(top).right > b.right + 0.5 };
+});
+const irTopOk = (m, wide) => !!m && m.wide === wide && /^Rolling (days|weeks|months)$/.test(m.labels[0]) && m.labels[1] === 'Display' && m.stl.join() === 'Now,vs mean,Outside band'
+  && Math.abs(m.topDy) <= 1 && Math.abs(m.botDy) <= 1 && Math.abs(m.segBot) <= 1 && Math.abs(m.firstTop) <= 1 && m.segRight.every(x => Math.abs(x) <= 1) && Math.abs(m.statsRight) <= 1
+  && Math.abs(m.segLeft[0] - m.segLeft[1]) <= 1
+  && (wide ? m.rowMid.every(x => Math.abs(x) <= 1) && m.rowAlign.every(x => Math.abs(x) <= 1.5) : m.labelAbove.every(x => x >= 0 && x <= 6) && Math.abs(m.statsTop) <= 1.5 && Math.abs(m.statsBot) <= 1.5)
+  && m.nowSize >= 20 && m.nowWeight >= 600 && (m.nowVal === '—' || (/^\+/.test(m.nowVal) ? /\bup\b/.test(m.nowCls) : /^−/.test(m.nowVal) ? /\bdown\b/.test(m.nowCls) : true))
+  && !m.over.length && !m.headline && !m.topOver;
+
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push(nm + ' ' + e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL03', params:{} }])) } });
@@ -168,16 +198,15 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     // UD185: Institutional vs Retail: the section's control row (window, display) is one line and its heading's text sits in
     // the middle of its band; its window's control row is one line with its Board choice at the right
     const irSec = p.locator('.st[data-sec="ir"]'); await irSec.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
-    // each control row named by its label (the user 2026-12-10: "ini filter mesti di tambah label"), each row one line
-    r.ir = await p.evaluate(() => { const rows = [...document.querySelectorAll('#irBody .rp-ctl')];
-      return { shown:!document.querySelector('.st[data-sec="ir"]').hidden, labels:rows.map(r => r.querySelector('.ir-lab')?.textContent || null),
-        oneLine:rows.length ? rows.every(row => new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1) : null } });
+    // each control named by its label (the user 2026-12-10: "ini filter mesti di tambah label"); R1 (UD277): the three
+    // figures beside them, no blank space, no headline row, at the default 316 px panel (narrow)
+    r.ir = await p.evaluate(() => ({ shown:!document.querySelector('.st[data-sec="ir"]').hidden }));
+    r.ir.top = await irTop(p);
     r.ir.head = await ink(p, '.st[data-sec="ir"] .st-head');
-    check('ir section row', r.ir.shown && r.ir.oneLine === true && r.ir.labels.join() === 'Rolling days,Display', r.ir);
+    check('ir section (R1, 316 px panel): the choices beside Now, vs mean and Outside band, labels above the segments, no blank space, Now bold and large', r.ir.shown && irTopOk(r.ir.top, false), r.ir);
     /* the user 2026-12-11 (SS1, red box): no formula line under the Rolling chart (its STD band keeps its line) */
-    r.irRow = await p.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'), k = [...c.children], sub = document.querySelector('#irBody .rp-sub');
-      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), stacked:c.classList.contains('stacked'),
-        oneRow:new Set(k.map(e => Math.round(e.getBoundingClientRect().top))).size === 1, formula:!!sub && !sub.hidden && sub.getBoundingClientRect().height > 0 } });
+    r.irRow = await p.evaluate(() => { const sub = document.querySelector('#irBody .rp-sub');
+      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), formula:!!sub && !sub.hidden && sub.getBoundingClientRect().height > 0 } });
     check('ir section: no formula line under the Rolling chart', !r.irRow.formula, r.irRow);
     if (r.ir.head) check('ir section heading', Math.abs(r.ir.head.above - r.ir.head.below) <= 1, r.ir.head);
     await p.screenshot({ path:`${SP}/look11_ir.png`, clip:await irSec.boundingBox() });
@@ -214,26 +243,22 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   R.narrow = await p.evaluate(() => ({ panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width),
     over:[...document.querySelectorAll('.fdm-row span, .rp-t td, .rp-t th')].filter(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).slice(0, 8) }));
   check('narrow panel cells fit', R.narrow.panel <= 270 && !R.narrow.over.length, R.narrow);
-  /* the user 2026-12-11 (SS1, black box): in a tight panel the two choices take a row each, their segments starting on one
-     edge; in a panel as wide as the user's (480 px) they share one line */
+  /* the user 2026-12-11 (SS1, black box), then R1 (UD277): in a tight panel each label above its segment, the segments on one
+     edge; in a panel as wide as the user's (480 px) label and segment on one line; the figures beside them in both */
   for (const w of [480, 400]) { const c2 = await b.newContext({ viewport:{ width:1440, height:900 } }), q = await c2.newPage(); q.on('pageerror', e => errs.push('ir ' + w + ' ' + e.message));
     await q.addInitScript(w => { localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.broker.w', String(w)) }, w);
     await q.goto(origin + '/terminal-app/'); await q.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await q.waitForTimeout(2500);
     const irS = q.locator('.st[data-sec="ir"]'); await irS.scrollIntoViewIfNeeded(); await q.waitForTimeout(300);
-    R['irWide' + w] = await q.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'), k = [...c.children], h = document.querySelector('#irBody .ir-ctl:last-child');
-      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), stacked:c.classList.contains('stacked'),
-        tops:k.map(e => Math.round(e.getBoundingClientRect().top)), room:Math.round(c.getBoundingClientRect().right - h.getBoundingClientRect().right) } });
-    if (w === 480) { check('ir section: Rolling days and Display on one line in a 480 px panel', !R.irWide480.stacked && new Set(R.irWide480.tops).size === 1, R.irWide480);
-      await q.screenshot({ path:`${SP}/look11_ir_480.png`, clip:await irS.boundingBox() }) }
-    else console.log('ir controls at', w, JSON.stringify(R['irWide' + w]));
+    /* R1 (UD277): a 480 px panel (the user's wide panel) takes the wide layout, a 400 px one the narrow; both without blank space */
+    R['irWide' + w] = await irTop(q);
+    check(`ir section (R1, ${w} px panel): ${w === 480 ? 'wide, label and segment on one line, Now beside two rows of figures' : 'narrow, labels above the segments'}, no blank space`, irTopOk(R['irWide' + w], w === 480), R['irWide' + w]);
+    await q.screenshot({ path:`${SP}/look11_ir_${w}.png`, clip:await irS.boundingBox() });
     await c2.close() }
   { const irS = p.locator('.st[data-sec="ir"]'); await irS.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
-    R.irNarrow = await p.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'); if (!c) return null; const k = [...c.children];
-      return { stacked:c.classList.contains('stacked'), rows:new Set(k.map(e => Math.round(e.getBoundingClientRect().top))).size,
-        segLeft:k.map(e => +e.querySelector('.seg').getBoundingClientRect().left.toFixed(1)), over:k.some(e => e.scrollWidth > e.clientWidth + 1) } });
-    check('narrow panel: Institutional vs Retail choices a row each, segments on one edge', !!R.irNarrow && R.irNarrow.stacked && R.irNarrow.rows === 2
-      && Math.abs(R.irNarrow.segLeft[0] - R.irNarrow.segLeft[1]) <= 1 && !R.irNarrow.over, R.irNarrow);
+    R.irNarrow = await irTop(p);
+    check('ir section (R1, 260 px panel): narrow, segments on one edge, the figures beside them, no blank space, nothing cut', irTopOk(R.irNarrow, false), R.irNarrow);
     await p.screenshot({ path:`${SP}/look11_ir_260.png`, clip:await irS.boundingBox() }) }
+
   await ctx.close() }
 /* EXEC-FLOW-NEW-3 (user 2026-11-08): FL51 Loaders' floating box. Its head (title, period, two buttons) is one line with its
    text in the middle of the band; the box sits inside the chart and stays there after a drag past the chart's edge; the
@@ -1069,6 +1094,153 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   check(`UD188 map window after a resize (${nm}): the table ends at the map's foot again, whole rows`, U.fdr.resized && (U.fdr.stacked || Math.abs(U.fdr.mapB - U.fdr.sideB) <= 1) && U.fdr.t.every(t => Math.abs(t.cut) <= 0.6), U.fdr);
   await p.screenshot({ path:`${SP}/look11_ud188_fd_${nm}.png`, clip:await p.locator(M).boundingBox() });
   R['ud188_' + nm] = U;
+  await ctx.close();
+}
+/* EXEC-TERMINAL-REFINE R1, R3-R6 (the user 2026-12-15; EXEC.md "## EXEC-TERMINAL-REFINE"), measured, not looked at:
+   R1 the Institutional vs Retail section at the 280 px panel (1152 px screen) and in the phone's drawer (irTop above).
+   R4 a broker's colour is its own: the right panel's chips, the window's chips and lines, FL52's box and lines agree, and
+      taking a broker off changes no other broker's colour.
+   R3 (CHART_INTERACTIONS.md C16) pointing at a chip spotlights its broker: its line thicker and whole, the other lines at
+      15 %, the other chips at 40 %, the chip itself without a background, shadow or border of its own; its line pointed in
+      the chart spotlights it too; leaving gives every broker back. The same in the window.
+   R5 the Broker inventory window: the close above the brokers, two panes that touch and share one hover line (C7), the
+      date's chip on the lower pane and the value's chip on the pane under the pointer (C1), a Y axis that stretches both ways
+      and comes back on a double-click (C4, C5), a wheel zoom that keeps its own view with a note and Reset zoom (C2, C8, C5),
+      the chart down to its table (no blank), and the chart drawn again at its new width after a resize (C13).
+   R6 (UD278 B) an open window dims the page behind it: one layer under every window, taking no pointer (a wheel on the chart
+      behind still moves it, a click there leaves the window open), gone with the last window. */
+{
+  const R1p = {};
+  for (const [nm, opt, drawer] of [['d1152', { viewport:{ width:1152, height:800 } }, false], ['phone', devices['iPhone 13'], true]]) {
+    const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('refine r1 ' + nm + ' ' + e.message));
+    await p.addInitScript(() => { localStorage.setItem('ml.broker.collapsed', '0') });
+    await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+    if (drawer) { await p.click('#rpDrawerBtn').catch(() => {}); await p.waitForTimeout(500) }
+    const irS = p.locator('.st[data-sec="ir"]'); await irS.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    R1p[nm] = await irTop(p);
+    check(`ir section (R1, ${nm}, ${R1p[nm]?.panel} px panel): narrow, the figures beside the choices, no blank space, nothing cut`, irTopOk(R1p[nm], false), R1p[nm]);
+    await p.screenshot({ path:`${SP}/look11_refine_ir_${nm}.png`, clip:await irS.boundingBox() });
+    await ctx.close();
+  }
+  R.refineIr = R1p;
+}
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('refine ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL52', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  await p.waitForFunction(() => document.querySelector('#invBody .inv-plot svg path.inv-ln') && document.querySelector('.ind-box[data-def="FL52"] .ldb-b'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1500);
+  const F = {}, root = '.st[data-sec="inv"] .st-body';
+  const chipCols = sel => p.evaluate(sel => Object.fromEntries([...document.querySelectorAll(sel)].map(e => [e.dataset.b || e.textContent.trim(), e.style.getPropertyValue('--c').trim()])), sel);
+  /* R4: the panel, FL52's box and FL52's lines (their style colours, slot by slot with their brokers) on one colour per broker */
+  F.panel = await chipCols('#invLegend .rp-chip[data-b]');
+  F.box = await chipCols('.ind-box[data-def="FL52"] .ldb-b');
+  F.lines = await p.evaluate(() => { const I = window.marketLabIndicators; if (!I) return null; const ex = JSON.parse(I.export()).find(x => x.def === 'FL52'), v = I.values().find(x => x.id === 'FL52');
+    if (!ex || !v) return null; const codes = Object.keys(v.outputs).filter(k => k !== 'total'); return Object.fromEntries(codes.map((c, j) => [c, ex.style.out['b' + (j + 1)]?.color])) });
+  const same = (a, c) => Object.keys(a || {}).filter(k => k in (c || {})).every(k => a[k] === c[k]);
+  F.common = Object.keys(F.panel).filter(k => k in F.box).length;
+  check(`R4 colours (${nm}): a broker has one colour on the panel, FL52's box and FL52's lines; the panel's brokers have different colours`,
+    F.common > 0 && same(F.panel, F.box) && same(F.box, F.lines) && new Set(Object.values(F.panel)).size === Object.keys(F.panel).length, F);
+  /* R3 on the panel: a chip pointed */
+  const spotOf = r => p.evaluate(r => { const e = document.querySelector(r);
+    return { on:e.classList.contains('inv-spot'), spot:e.dataset.spot || null, chips:[...e.querySelectorAll('.rp-chip[data-b]')].map(c => [c.dataset.b, +getComputedStyle(c).opacity]),
+      lines:[...e.querySelectorAll('path.inv-ln')].map(l => [l.dataset.b, +getComputedStyle(l).strokeOpacity, parseFloat(getComputedStyle(l).strokeWidth)]) } }, r);
+  const chipLook = (r, b) => p.evaluate(([r, b]) => { const c = document.querySelector(`${r} .rp-chip[data-b="${b}"]`), s = getComputedStyle(c); return [s.backgroundColor, s.boxShadow, s.borderColor, s.color].join('|') }, [r, b]);
+  const spotOk = (o, b) => o.on && o.spot === b && o.chips.every(([k, op]) => k === b ? op === 1 : Math.abs(op - .4) < .01) && o.lines.every(([k, so, sw]) => k === b ? so === 1 && sw > 2.4 : Math.abs(so - .15) < .01);
+  const restored = o => !o.on && !o.spot && o.chips.every(([, op]) => op === 1) && o.lines.every(([, so]) => so === 1);
+  await p.locator(root).scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+  const b2 = Object.keys(F.panel)[1];
+  if (b2) {
+    const look0 = await chipLook(root, b2), cb = await p.locator(`#invLegend .rp-chip[data-b="${b2}"]`).boundingBox();
+    await p.mouse.move(cb.x + 6, cb.y + cb.height / 2); await p.waitForTimeout(200);
+    F.chipSpot = await spotOf(root); F.chipLook = [look0, await chipLook(root, b2)];
+    await p.mouse.move(2, 2); await p.waitForTimeout(200); F.chipOff = await spotOf(root);
+    check(`R3 panel (${nm}): a chip pointed spotlights its broker (line thicker, other lines 15 %, other chips 40 %), the chip's own look unchanged; leaving restores`,
+      spotOk(F.chipSpot, b2) && F.chipLook[0] === F.chipLook[1] && restored(F.chipOff), F);
+    /* its line pointed in the chart */
+    const lp = await p.evaluate(b => { const l = document.querySelector(`#invBody path.inv-ln[data-b="${b}"]`), sv = l.ownerSVGElement.getBoundingClientRect(), pt = l.getPointAtLength(l.getTotalLength() * .7); return { x:sv.left + pt.x, y:sv.top + pt.y } }, b2);
+    await p.mouse.move(lp.x, lp.y); await p.waitForTimeout(250); F.lineSpot = await spotOf(root);
+    await p.mouse.move(2, 2); await p.waitForTimeout(250); F.lineOff = await spotOf(root);
+    check(`R3 panel (${nm}): a line pointed in the chart spotlights one broker, leaving restores`, F.lineSpot.on && F.lineSpot.lines.filter(([, so]) => so === 1).length === 1 && restored(F.lineOff), { on:F.lineSpot, off:F.lineOff });
+  }
+  /* R5 + R6: the window */
+  await p.evaluate(() => document.querySelector('.st[data-sec="inv"] .st-pop').click()); await p.waitForTimeout(900);
+  const W = '.fw[data-win="inv"]', wroot = W + ' .fw-body';
+  const geo = () => p.evaluate(W => { const w = document.querySelector(W), R = e => e.getBoundingClientRect(), panes = [...w.querySelectorAll('.pw-pane')], svgs = [...w.querySelectorAll('.pw-pane > svg')], chart = w.querySelector('.pw-chart');
+    const next = chart.nextElementSibling && getComputedStyle(chart.nextElementSibling).display !== 'none' ? chart.nextElementSibling : chart.nextElementSibling?.nextElementSibling, wr = R(w);
+    return { panes:panes.length, touch:panes.length === 2 ? +(R(panes[1]).top - R(panes[0]).bottom).toFixed(1) : null, widths:svgs.map(s => +(R(chart).width - R(s).width).toFixed(1)),
+      blank:+(R(next).top - R(svgs.at(-1)).bottom - parseFloat(getComputedStyle(chart).marginBottom)).toFixed(1), fill:+(R(chart).bottom - R(svgs.at(-1)).bottom).toFixed(1),
+      close:!!w.querySelector('.pw-close'), title:w.querySelector('.pw-pt')?.textContent || '', inside:svgs.every(s => R(s).right <= wr.right + 0.5 && R(s).left >= wr.left - 0.5),
+      dim:(() => { const d = document.querySelectorAll('.fw-dim'); if (d.length !== 1) return { n:d.length }; const s = getComputedStyle(d[0]); return { n:1, z:+s.zIndex, pe:s.pointerEvents, bg:s.backgroundColor } })(), z:+getComputedStyle(w).zIndex,
+      cols:Object.fromEntries([...w.querySelectorAll('.pw-legend .rp-chip[data-b]')].map(c => [c.dataset.b, c.style.getPropertyValue('--c').trim()])),
+      lineCols:Object.fromEntries([...w.querySelectorAll('path.inv-ln')].map(l => [l.dataset.b, l.getAttribute('stroke')])), sub:w.querySelector('.fw-sub').textContent } }, W);
+  F.win = await geo();
+  check(`R5 window (${nm}): the close above the brokers, two panes touching, drawn at the chart's width, down to the table, inside the window; R4 its colours the panel's`,
+    F.win.panes === 2 && Math.abs(F.win.touch) <= 0.5 && F.win.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.win.blank) <= 1 && Math.abs(F.win.fill) <= 1 && F.win.close && /^Close [\d,.]+$/.test(F.win.title) && F.win.inside
+      && same(F.win.cols, F.panel) && same(F.win.lineCols, F.panel), F.win);
+  check(`R6 dim (${nm}): one layer under the window, below its z-index, taking no pointer, the page at 16 % ink`,
+    F.win.dim.n === 1 && F.win.dim.z < F.win.z && F.win.dim.pe === 'none' && /rgba\(15, 15, 15, 0\.16\)/.test(F.win.dim.bg), F.win.dim);
+  /* C1 + C7: one hover line through both panes, the value chip on the pane under the pointer, the date chip on the lower one */
+  const P2 = W + ' .pw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
+  await p.mouse.move(p2.x + p2.width * .55, p2.y + p2.height * .5); await p.waitForTimeout(250);
+  F.hover = await p.evaluate(W => { const s = [1, 2].map(k => document.querySelector(`${W} .pw-pane[data-p="${k}"] > svg`)), R = e => e.getBoundingClientRect();
+    const vl = s.map(v => [...v.querySelectorAll('g.axh line')].find(l => l.getAttribute('x1') === l.getAttribute('x2')));
+    return { lines:s.map(v => v.querySelectorAll('g.axh line').length), chips:s.map(v => [...v.querySelectorAll('g.axh text.axc')].map(t => t.textContent)),
+      dx:vl.every(Boolean) ? +Math.abs(R(vl[0]).left - R(vl[1]).left).toFixed(1) : null, gap:vl.every(Boolean) ? +(R(vl[1]).top - R(vl[0]).bottom).toFixed(1) : null,
+      at:document.querySelector(W + ' .pw-at')?.textContent || '' } }, W);
+  check(`R5 hover (${nm}): one line through both panes with no gap, the value chip on the lower pane and the date chip on its axis, the legend names the day`,
+    F.hover.lines[0] === 1 && F.hover.lines[1] === 2 && F.hover.chips[0].length === 0 && F.hover.chips[1].length === 2 && F.hover.chips[1].some(t => /^\d\d \w{3} \d\d$/.test(t)) && F.hover.dx <= 0.6 && Math.abs(F.hover.gap) <= 1 && /\d{4}$/.test(F.hover.at), F.hover);
+  /* R3 in the window: a line pointed */
+  const wb2 = Object.keys(F.win.cols)[0];
+  if (wb2) { const lp = await p.evaluate(([W, b]) => { const l = document.querySelector(`${W} path.inv-ln[data-b="${b}"]`), sv = l.ownerSVGElement.getBoundingClientRect(), pt = l.getPointAtLength(l.getTotalLength() * .4); return { x:sv.left + pt.x, y:sv.top + pt.y } }, [W, wb2]);
+    await p.mouse.move(lp.x, lp.y); await p.waitForTimeout(250); F.winSpot = await spotOf(wroot);
+    const cb = await p.locator(`${W} .pw-legend .rp-chip[data-b="${wb2}"]`).boundingBox(); await p.mouse.move(cb.x + 6, cb.y + cb.height / 2); await p.waitForTimeout(200); F.winChip = await spotOf(wroot);
+    await p.mouse.move(2, 2); await p.waitForTimeout(200); F.winOff = await spotOf(wroot);
+    check(`R3 window (${nm}): a line pointed spotlights one broker; its chip pointed spotlights it; leaving restores`,
+      F.winSpot.on && F.winSpot.lines.filter(([, so]) => so === 1).length === 1 && spotOk(F.winChip, wb2) && restored(F.winOff), { line:F.winSpot, chip:F.winChip, off:F.winOff }) }
+  /* C4, C5: the lower pane's Y axis stretches both ways, a double-click gives it back */
+  F.y = await yDrag(p, P2);
+  check(`R5 Y axis (${nm}): a drag down and up both change the scale, a double-click gives it back`, F.y[1] !== F.y[0] && F.y[2] !== F.y[1] && F.y[3] === F.y[0], F.y);
+  /* C2, C8, C5: a wheel zoom glides to its own view (the note, "own view", Reset zoom); the chart behind moving keeps it; Reset follows again */
+  const xl = () => p.evaluate(P2 => [...document.querySelectorAll(P2 + ' > svg text[data-ax="x"]')].map(t => t.textContent).join(' '), P2);
+  F.x0 = await xl(); await zoomIn(p, P2);
+  const zst = () => p.evaluate(W => { const w = document.querySelector(W), rs = w.querySelector('.pw-pane[data-p="1"] > .zrs'); return { reset:!!rs && !rs.hidden, txt:rs?.textContent || '', note:w.querySelector('.pw-znote').textContent, sub:w.querySelector('.fw-sub').textContent } }, W);
+  F.zoom = { ...(await zst()), x:await xl() };
+  const free = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
+    const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80;
+    for (let fy = .2; fy < .9; fy += .1) for (let fx = .05; fx < .95; fx += .05) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
+      if (x < c.left + lw + 6 || x > c.right - rw - 6 || (x > w.left - 4 && x < w.right + 4 && y > w.top - 4 && y < w.bottom + 4)) continue;
+      if (document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null }, W);
+  const rng = () => p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange() || null));
+  F.behind = null;
+  if (free) { const r0 = await rng(); await p.mouse.move(free.x, free.y); await p.mouse.wheel(0, -300); await p.waitForTimeout(700); const r1 = await rng();
+    await p.mouse.click(free.x, free.y); await p.waitForTimeout(250); await p.mouse.move(2, 2);
+    F.behind = { moved:r0 !== r1, open:await p.evaluate(W => !!document.querySelector(W), W), kept:(await zst()).sub === F.zoom.sub } }
+  check(`R5 zoom (${nm}): a wheel zoom gives the window its own view (dates change, a note, "own view", Reset zoom on the upper pane) and keeps it while the chart behind moves`,
+    F.zoom.reset && F.zoom.txt === 'Reset zoom' && /^Zoomed: /.test(F.zoom.note) && / own view /.test(F.zoom.sub) && F.zoom.x !== F.x0 && !!F.behind && F.behind.kept, F.zoom);
+  check(`R6 dim (${nm}): the chart behind stays usable through the dim (a wheel moves it) and a click on it leaves the window open`, !!F.behind && F.behind.moved && F.behind.open, F.behind);
+  await p.locator(W + ' .pw-pane[data-p="1"] > .zrs').click(); await p.waitForTimeout(300); await glideDone(p);
+  F.reset = await zst();
+  check(`R5 Reset zoom (${nm}): the window follows the chart again, no note, the button hidden`, !F.reset.reset && !F.reset.note && / follows chart /.test(F.reset.sub), F.reset);
+  /* C13: a resize draws the panes again at the new width */
+  const wbox = await p.locator(W).boundingBox(), grip = await p.locator(W + ' .fw-grip').boundingBox();
+  await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await p.mouse.move(grip.x - 140, grip.y - 60, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(500);
+  F.resized = { ...(await geo()), w:Math.round((await p.locator(W).boundingBox()).width) };
+  check(`R5 after a resize (${nm}): the panes at the chart's new width, still down to the table`, F.resized.w !== Math.round(wbox.width) && F.resized.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.resized.blank) <= 1, F.resized);
+  await p.screenshot({ path:`${SP}/look11_refine_inv_${nm}.png`, clip:await p.locator(W).boundingBox() });
+  /* R4: a broker taken off in the window: every other broker keeps its colour, on the window and the panel */
+  const bOff = Object.keys(F.win.cols)[1];
+  if (bOff) { await p.evaluate(([W, b]) => document.querySelector(`${W} .pw-legend .rp-chip[data-b="${b}"] [data-rm]`).click(), [W, bOff]); await p.waitForTimeout(600);
+    const after = await geo(), panel = await chipCols('#invLegend .rp-chip[data-b]');
+    F.removed = { b:bOff, before:F.win.cols, after:after.cols, panel };
+    check(`R4 a broker taken off (${nm}): the others keep their colours in the window and the panel`, !(bOff in after.cols) && Object.keys(after.cols).every(k => !(k in F.win.cols) || after.cols[k] === F.win.cols[k]) && same(after.cols, panel), F.removed) }
+  /* R6 with two windows and a pinned one: still one dim under both; none after the last closes */
+  await p.evaluate(() => document.querySelector('.st[data-sec="ir"] .st-pop')?.click()); await p.waitForTimeout(700);
+  await p.evaluate(W => document.querySelector(W + ' [data-act=pin]').click(), W); await p.waitForTimeout(150);
+  F.two = await p.evaluate(() => { const d = document.querySelectorAll('.fw-dim'), z = +getComputedStyle(d[0] || document.body).zIndex; return { n:d.length, wins:[...document.querySelectorAll('.fw')].map(w => +getComputedStyle(w).zIndex), dz:z } });
+  for (const id of ['inv', 'ir']) await p.evaluate(id => document.querySelector(`.fw[data-win="${id}"] [data-act=close]`)?.click(), id);
+  await p.waitForTimeout(200); F.gone = await p.evaluate(() => document.querySelectorAll('.fw-dim').length);
+  check(`R6 dim (${nm}): one layer under two windows (one pinned), none once both are closed`, F.two.n === 1 && F.two.wins.length === 2 && F.two.wins.every(z => z > F.two.dz) && F.gone === 0, { two:F.two, gone:F.gone });
+  R['refine_' + nm] = F;
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');

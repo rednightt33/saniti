@@ -257,6 +257,8 @@ export interface Ctx {
 
 export interface BrokerShared {
   invSel: Set<string>; max: number; colors: string[];   // the brokers drawn in Broker inventory (panel and window)
+  /** EXEC-TERMINAL-REFINE R4: a broker's colour, its own whatever its place in the list (data/brokerColors.ts) */
+  color(b: string): string;
   pick(b: string): void;                                // highlight a broker and add it to Broker inventory
   changed(): void;                                      // after invSel changed: the panel and the windows redraw
   listen(fn: () => void): void;                         // a window's redraw (also on new broker data)

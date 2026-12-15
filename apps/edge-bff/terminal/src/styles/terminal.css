@@ -959,6 +959,9 @@ body.fw-dragging,body.fw-dragging *{cursor:grabbing!important;user-select:none}
 .fw-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 8px;overflow:auto}   /* ERRORS M640: a window made smaller scrolls its body; nothing is drawn outside it */
 .fw-grip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--border-2) 55%,var(--border-2) 62%,transparent 62%,transparent 75%,var(--border-2) 75%,var(--border-2) 82%,transparent 82%);border-bottom-right-radius:10px}
 .fw.pinned .fw-grip{display:none}
+.fw-dim{position:fixed;inset:0;z-index:49;background:rgba(15,15,15,.16);pointer-events:none;animation:fw-dim .12s ease-out}   /* R6 (UD278 B, src/ui/floatwin.ts): the page behind an open window dimmed, look only; below every window (z 50-59) */
+@keyframes fw-dim{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fw-dim{animation:none}}
 .pw-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:0 0 auto;margin-bottom:8px}
 .pw-ctl .seg{margin:0}
 .pw-search{width:150px}
@@ -998,6 +1001,10 @@ body.fw-dragging,body.fw-dragging *{cursor:grabbing!important;user-select:none}
 .pw-at{font-size:11px;color:var(--text-3);margin-left:4px}
 .pw-inv{flex:1;min-height:0;overflow:auto}
 .pw-chart{margin-bottom:8px}
+/* R5: the Broker inventory window's chart takes the height its table and note leave (at least 220 px; the body scrolls below) */
+.pw-inv:has(> .pw-chart){display:flex;flex-direction:column}
+.pw-inv > .pw-chart{flex:1 1 0;min-height:220px;overflow:hidden}
+.pw-inv > :not(.pw-chart){flex:none}
 /* EXEC-FD-WINDOW (user 2026-11-07, "pake seperti HTML terlampir"): the map beside the table; one column in a narrow window */
 .fw-body .pw-ctl > select:last-child{margin-left:auto}
 .pw-fdw{flex:1;min-height:0;display:flex;flex-direction:column;container-type:inline-size}
@@ -1791,8 +1798,10 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 .workspace.chart-max > .side,.workspace.chart-max > .side-resize,.workspace.chart-max .side.right,.workspace.chart-max #statsPanel,.workspace.chart-max #brokerPanel,.workspace.chart-max #flowPanel,.workspace.chart-max .flow-grip,.workspace.chart-max .side-rail{display:none !important}
 .pane-max .max-off,.pane-max[data-max-pane]:not([data-max-pane="0"]) .chart-legend{visibility:hidden}
 .workspace.chart-max .main-col,html.fit .workspace.chart-max .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
-/* user 2026-11-08: a box over the whole Terminal page (placeBox keeps it in the window) */
-.ind-box{position:fixed;max-width:calc(100vw - 16px)}
+/* user 2026-11-08: a box over the whole Terminal page (placeBox keeps it in the window). EXEC-TERMINAL-REFINE R6: under the
+   floating windows (z 50-59) and their dim (49), so an open window is never covered by a box (FL51's and FL52's z 60 drew them
+   over the Broker inventory window and its chart) and the box is dimmed with the page behind it; above the page's own layers */
+.ind-box{position:fixed;max-width:calc(100vw - 16px);z-index:45}
 /* EXEC-NAV-LEFT: inside EDGE the Statistics button is in EDGE's left menu; the folded panel takes no room here */
 html.edge-rail .workspace.left-collapsed{--left-w:0px}
 html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:hidden;min-width:0;width:0;border:0;padding:0}
@@ -1838,7 +1847,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
   border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:4px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));
   color:var(--accent);font-family:inherit;font-size:9px;font-weight:600;line-height:1;letter-spacing:.02em;cursor:pointer;vertical-align:middle;flex:none}
 .ldb-am:hover,.ind-row b .ind-am:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-.ldb-am:focus-visible,.ind-row b .ind-am:focus-visible,.rp-chip .rp-am:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ldb-am:focus-visible,.ind-row b .ind-am:focus-visible,.rp-chip .rp-am:focus-visible{outline:2px solid var(--text-3);outline-offset:1px}   /* R3-R5: grey, never blue (design system rule 13) */
 .ldb-am{margin-left:6px}
 .ldb-isauto .ldb-b{vertical-align:middle}
 .ind-row b .ind-am{margin-left:3px;pointer-events:auto;position:relative;top:-1.5px}
@@ -1979,17 +1988,30 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ldb-am.is-kept:hover,.rp-am.is-kept:hover,.ind-am.is-kept:hover,html.fit #invLegend .rp-chip .rp-am.is-kept:hover{opacity:1}
 
 /* UD185: the panel's Institutional vs Retail (app/instRetail.ts) and its window */
-.ir-now{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px;font-size:11.5px;color:var(--text-2)}
-.ir-now b{font:600 18px var(--sans, inherit);letter-spacing:-.01em}
 .ir-hist{width:100%;display:block}
 .ir-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
-.ir-ctl{flex-wrap:nowrap}
-.ir-lab{flex:0 0 auto;font-size:11.5px;color:var(--text-3)}
-/* the user 2026-12-11 (SS1): the two choices on one line; wrapped (app/instRetail.ts stackCtls), the labels one width */
-.ir-ctls{display:flex;flex-wrap:wrap;column-gap:16px}
-.ir-ctls.stacked{column-gap:0}
-.ir-ctls.stacked > .ir-ctl{flex:1 0 100%}
-.ir-ctls.stacked .ir-lab{flex:0 0 78px}
+/* EXEC-TERMINAL-REFINE R1 (UD277 "Opsi 3b", app/instRetail.ts fitTop): the choices on the left, the three figures beside
+   them, both columns as tall as the taller with their rows spread over it (no blank space, UI_TABLES_LAYOUT.md T3), the
+   segments as wide as their column. Narrow (the default): each label above its segment, the figures under one another */
+.ir-top{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:stretch;margin:0 0 8px}
+.ir-ctls{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0}
+.ir-ctl,.ir-ctl.rp-ctl{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:3px;margin:0}
+.ir-lab{flex:0 0 auto;font-size:11.5px;line-height:14px;color:var(--text-3);white-space:nowrap}
+.ir-ctl .seg,.rp-ctl.ir-ctl .seg{display:flex;margin:0}
+.ir-ctl .seg button{flex:1 0 auto}
+.ir-stats{display:flex;flex-direction:column;justify-content:space-between;gap:4px;border-left:1px solid var(--border);padding-left:10px}
+.ir-st{display:flex;flex-direction:column;line-height:1.2}
+.ir-stl{font-size:10.5px;color:var(--text-3);white-space:nowrap}
+.ir-stv{font:500 11.5px/14px var(--sans, inherit);color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:52px}
+.ir-st-now .ir-stv{font:600 20px/24px var(--sans, inherit);letter-spacing:-.01em;min-width:76px}   /* the user: "angkanya kita bold dan besarkan" */
+.ir-stv.up{color:var(--green)}.ir-stv.down{color:var(--red)}
+/* wide (a panel with the room): the labels left of the segments on one edge, two rows; Now beside two rows of label and
+   figure, each figure on its row's right */
+.ir-top.wide .ir-ctls{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:28px;row-gap:8px;column-gap:8px;align-items:center;align-content:space-between}
+.ir-top.wide .ir-ctl{display:contents}
+.ir-top.wide .ir-stats{display:grid;grid-template-columns:auto auto;grid-auto-rows:28px;row-gap:8px;column-gap:16px;align-items:center;align-content:space-between}
+.ir-top.wide .ir-st-now{grid-row:1 / 3;align-self:center}
+.ir-top.wide .ir-st:not(.ir-st-now){flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px}
 .rp-sub[hidden]{display:none}
 /* UD185 (the user 2026-12-10: "kotak merah tidak align left"): a Flow dialog's reset of the broker lists reads as a link,
    its text on the labels' left edge */
@@ -2006,7 +2028,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ir-note{font-size:10.5px;color:var(--text-3);margin:2px 0 4px}
 .ir-note:empty{display:none}
 .zrs{position:absolute;z-index:4;height:22px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:500 11.5px/20px var(--sans, inherit);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.zrs[hidden]{display:none}
+.zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:2px solid var(--text-3);outline-offset:1px}.zrs[hidden]{display:none}   /* R5: the keyboard's ring grey, never blue (design system rule 13) */
 .zrs.rp-refresh{width:24px;padding:0;display:grid;place-items:center;color:var(--text-2)}
 .zrs.rp-refresh[hidden]{display:none}
 .ir-plot{position:relative}
@@ -2100,6 +2122,20 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .inv-plot,.fdm-zoom,.pw-fd-map{position:relative}
 .inv-plot>svg,.fdm-px,.fdw-px{display:block}
 .inv-plot .inv-ax{font:10px var(--mono);fill:var(--text-3)}
+/* EXEC-TERMINAL-REFINE R3 (CHART_INTERACTIONS.md C16, app/invSpot.ts): Broker inventory's spotlight, panel and window. The
+   pointed broker's line thicker, the other lines at 15 %, the other chips and rows at 40 %; the pointed chip keeps its look */
+.inv-spot path.inv-ln{stroke-opacity:.15}
+.inv-spot path.inv-ln.spot-on{stroke-opacity:1;stroke-width:2.6}
+.inv-spot .rp-chip[data-b]:not(.spot-on),.inv-spot tr[data-b]:not(.spot-on){opacity:.4}
+/* R5: the Broker inventory window's two panes (the close, the brokers) touch, one chart (C7); its Reset zoom on the upper pane */
+.pw-pane{position:relative}
+.pw-pane>svg{display:block}
+.pw-pane[data-p="2"]>.zrs{display:none}
+.pw-svg .pw-pt{font:500 11px var(--sans);fill:var(--text-2)}
+.pw-svg .pw-pv{font-weight:600;fill:var(--text)}
+.pw-znote{font-size:10.5px;color:var(--text-3);margin:-4px 0 6px}
+.pw-znote:empty{display:none}
+.pw-invt tbody tr[data-b]{cursor:pointer}
 .fdm-zoom{margin:6px 0 8px}
 .fdm-ytl{display:block;font-size:var(--fs-2xs);color:var(--text-3);margin:0 0 2px}
 .fdm-px .fdm-tk,.fdw-px .fdm-tk{font-size:10px;fill:var(--text-3)}

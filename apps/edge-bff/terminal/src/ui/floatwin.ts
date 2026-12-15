@@ -21,7 +21,19 @@ export interface Win { el: HTMLElement; body: HTMLElement; setSub(html: string):
 const BASE_Z = 50, PIN_Z = 59, KEEP = 48;               // KEEP: px of the title bar that stays inside the page
 const open = new Map<string, Win>();
 let order: string[] = [];                               // back to front
-onEveryDispose(() => { open.clear(); order = [] });     // EXEC-TERMINAL-SESSION-TOGGLE: the windows went with the page
+/* EXEC-TERMINAL-REFINE R6 (UD278 B, the user 2026-12-15: "Halaman di belakang jendela diredupkan sedikit (hanya tampilan;
+   chart di belakang tetap bisa dipakai)"): while a window is open the page behind it is dimmed a little, so the white window
+   stands apart from the white chart. Look only: the layer takes no pointer (the chart, the right panel and the toolbar
+   behind stay usable, a click on them does not close a window) and no focus. One layer under every open window, whatever
+   their number, pinned ones included: the windows themselves are never dimmed, the one in front or not, and the dim does not
+   darken with more windows; it goes with the last window closed (or docked). The page's own layers above the windows (menus,
+   tooltips, dialogs, the phone's panel drawer) stay above it. */
+let dim: HTMLElement | null = null;
+const dimPage = (on: boolean) => {
+  if (on && !dim) { dim = document.createElement('div'); dim.className = 'fw-dim'; dim.setAttribute('aria-hidden', 'true'); document.body.appendChild(dim) }
+  else if (!on && dim) { dim.remove(); dim = null }
+};
+onEveryDispose(() => { open.clear(); order = []; dim = null });     // EXEC-TERMINAL-SESSION-TOGGLE: the windows (and the dim) went with the page
 
 const ICON = {
   pin:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5"/></svg>',
@@ -58,6 +70,7 @@ export function openWin(o: WinOptions): Win {
       ${o.onDock ? `<button type="button" class="fw-btn" data-act="dock" title="Back to panel" aria-label="Back to panel">${ICON.dock}</button>` : ''}
       <button type="button" class="fw-btn" data-act="close" title="Close" aria-label="Close ${o.title} window">${ICON.close}</button></span></header>
     <div class="fw-body"></div><div class="fw-grip" aria-hidden="true"></div>`;
+  dimPage(true);                                                    // R6: under the window (its z-index is below every window's)
   document.body.appendChild(el);
   const head = el.querySelector('.fw-head') as HTMLElement, body = el.querySelector('.fw-body') as HTMLElement;
   const pinBtn = el.querySelector('[data-act=pin]') as HTMLElement;
@@ -73,6 +86,7 @@ export function openWin(o: WinOptions): Win {
   const close = () => {
     if (gone) return; gone = true;
     el.remove(); open.delete(o.id); order = order.filter(x => x !== o.id); removeEventListener('resize', onViewport); ro.disconnect();
+    if (!open.size) dimPage(false);                                  // R6: the last window took the dim with it
     o.onClose?.();
   };
   const onViewport = () => { box = clampBox(box, innerWidth, innerHeight, minW, minH); place() };

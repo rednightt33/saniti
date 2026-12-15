@@ -310,7 +310,7 @@ chips). "—" = the chart has no such interaction.
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
-| Terminal · Broker inventory window | — | line only, no chips | — | — |
+| Terminal · Broker inventory window (EXEC-TERMINAL-REFINE R5, 2026-12-15) | module, `home` (the chart's view: it follows the chart, C8; zoomed or stretched, its own view with a note), per pane, C15; Reset zoom on the upper pane | yes, no tooltip (the chips' figures and the close's title read the day); X chip on the lower pane; follows the crosshair (C8) | — (a chip, a row or a line pointed spotlights its broker, C16) | yes, two: the close, the brokers |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map, C15a (canvas) | yes, no tooltip (R7) | — | — |
 | Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
