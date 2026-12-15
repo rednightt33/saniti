@@ -25,11 +25,38 @@
      higher lip always stood "above the lips": a cup whose right lip is the lower one was never found.)
    - one signal per cup BOTTOM and name: the first reading whose breakout is confirmed is the cup; a later right lip
      over the same bottom (the high the first breakout ran to) is the same cup again, a duplicate. A bottom may so
-     give one Cup Breakout (the rim broken with a short handle) and one Cup and Handle (a handle formed, then broke). */
+     give one Cup Breakout (the rim broken with a short handle) and one Cup and Handle (a handle formed, then broke).
+
+   The user's gallery of 2026-12-15 (M1, the bowl alone: 17 a bowl, 5 not, 2 unsure):
+   - the bowl is ROUND: a parabola through the closes from the rim to the right lip explains at least minBowlR2 of
+     their variance and opens upwards (a W, an M or a spike and a shelf does not). It followed the user's answers; the
+     fill and the bottom's place did not (accepted bowls fill 0.50 to 0.67, refused ones 0.57 to 0.66);
+   - the cup starts at its RIM ("neckline mangkuk mulai dari tanda panah hitam"): when the left lip is the higher one,
+     the last bar of the left wall that still reaches the right lip's level. Its length, fill, bottom's place and
+     roundness are measured from there; the left lip stays the pivot the cup is named by. */
 import { check, type Cand, type Detector, type Draft } from './core.ts';
 import { mean, num, position52w, ratio, squeeze, viewRsi } from './features.ts';
 
-const parts = (c: Cand) => ({ A: c.pts[0], B: c.pts[1], C: c.pts[2], depth: c.data.depth, cupBars: c.pts[2].x - c.pts[0].x });
+/* the cup is measured from its RIM: the last bar of the left wall that still reaches the right lip's level (the left
+   lip itself when it is not the higher one) */
+const parts = (c: Cand) => ({ A: c.pts[0], B: c.pts[1], C: c.pts[2], depth: c.data.depth, rim: c.data.rim, cupBars: c.pts[2].x - c.data.rim });
+
+/** How round the bowl is: R2 of the least-squares parabola through y[0..n-1], 0 when the parabola opens downwards. */
+export function bowlR2(y: ArrayLike<number>): number {
+  const n = y.length;
+  if(n < 4) return 0;
+  let s1 = 0, s2 = 0, s3 = 0, s4 = 0, sy = 0, sty = 0, st2y = 0;
+  const t = (i: number) => 2 * i / (n - 1) - 1;
+  for(let i = 0; i < n; i++){ const x = t(i), x2 = x * x; s1 += x; s2 += x2; s3 += x2 * x; s4 += x2 * x2; sy += y[i]; sty += x * y[i]; st2y += x2 * y[i] }
+  const M = [[n, s1, s2], [s1, s2, s3], [s2, s3, s4]], R = [sy, sty, st2y];
+  const det = (m: number[][]) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const d0 = det(M);
+  if(!(Math.abs(d0) > 0)) return 0;
+  const b = [0, 1, 2].map(k => det(M.map((row, i) => row.map((v, j) => j === k ? R[i] : v))) / d0), avg = sy / n;
+  let ssT = 0, ssR = 0;
+  for(let i = 0; i < n; i++){ const x = t(i); ssT += (y[i] - avg) ** 2; ssR += (y[i] - (b[0] + b[1] * x + b[2] * x * x)) ** 2 }
+  return ssT > 0 && b[2] > 0 ? Math.max(0, 1 - ssR / ssT) : 0;
+}
 
 export const cup: Detector = {
   family: 'cup',
@@ -46,18 +73,20 @@ export const cup: Detector = {
       const lip = Math.min(A.price, C.price), depth = lip - bp;
       if(bx < 0 || !(depth > 0)) continue;
       if(A.price < C.price - k.lipTol * depth) continue;                  // below the right lip's level: part of the cup, look further back
-      const anchors = [A.index, bx, C.index], a = num(env.atr[A.index]), bars = C.index - A.index;
+      let rim = A.index;
+      if(A.price > C.price) for(let x = bx; x > A.index; x--) if(v.hi[x] >= C.price) { rim = x; break }
+      const anchors = [A.index, bx, C.index], a = num(env.atr[A.index]), bars = C.index - rim;
       if(a === null || !(a > 0)) { out.push({ refused: 'ATR not ready at the left lip', anchors }); break }
       let fill = 0, priorLow = Infinity;
-      for(let x = A.index; x <= C.index; x++) fill += Math.min(1, Math.max(0, (lip - v.cl[x]) / depth));
+      for(let x = rim; x <= C.index; x++) fill += Math.min(1, Math.max(0, (lip - v.cl[x]) / depth));
       for(let x = Math.max(0, A.index - k.trendLookback); x < A.index; x++) priorLow = Math.min(priorLow, v.lo[x]);
-      const pos = (bx - A.index) / bars;
+      const pos = (bx - rim) / bars, round = bowlR2(v.cl.slice(rim, C.index + 1));
       const checks = [
         check('cup_bars', bars, '>=', k.minCupBars), check('depth_atr', depth / a, '>=', k.minDepthAtr),
         check('lips_alike', Math.abs(A.price - C.price) / depth, '<=', k.lipTol),
         check('inside_below_lips', Math.max(innerL - A.price, innerR - C.price) / depth, '<=', 0),
         check('bottom_not_at_left_edge', pos, '>=', k.minBottomPos), check('bottom_not_at_right_edge', pos, '<=', 1 - k.minBottomPos),
-        check('cup_fill', fill / (bars + 1), '>=', k.minFill),
+        check('cup_fill', fill / (bars + 1), '>=', k.minFill), check('bowl_round', round, '>=', k.minBowlR2),
         check('prior_advance', Number.isFinite(priorLow) ? (A.price - priorLow) / depth : 0, '>=', k.minPriorAdvance),
       ];
       const bad = checks.find(x => !x.pass);
@@ -69,7 +98,7 @@ export const cup: Detector = {
           pts: [{ role: 'lip_left', x: A.index, p: A.price, kind: 'H', knownAt: A.knownAt },
             /* the bottom is the lowest low between the lips: known as that once the right lip is a pivot */
             { role: 'bottom', x: bx, p: bp, kind: 'L', knownAt: C.knownAt }, { role: 'lip_right', x: C.index, p: C.price, kind: 'H', knownAt: C.knownAt }],
-          runRole: 'handle_low', data: { depth, atrRef: a, fill: fill / (bars + 1), pos, prior: (A.price - priorLow) / depth, named }, staticChecks: checks } satisfies Draft);
+          runRole: 'handle_low', data: { depth, atrRef: a, fill: fill / (bars + 1), pos, prior: (A.price - priorLow) / depth, named, rim, round }, staticChecks: checks } satisfies Draft);
         }
       }
       break;                                                              // the nearest high at the right lip's level is the left lip
@@ -98,7 +127,7 @@ export const cup: Detector = {
     return null;
   },
   measure: c => ({ M: c.data.depth, I: c.x4 >= 0 ? c.p4 : c.pts[1].p }),
-  lines(c, end) { const { A, C } = parts(c); return [{ role: 'neckline', a: [A.x, C.p], b: [end, C.p] }] },
+  lines(c, end) { const { C, rim } = parts(c); return [{ role: 'neckline', a: [rim, C.p], b: [end, C.p] }] },
   fingerprint(_env, c, v, f, ref) {
     const d = c.d, { A, B, C, depth, cupBars } = parts(c), confirmed = c.confirmedAt !== null, atrAtRef = num(f.atr[ref]);
     const lastBar = ref - (confirmed ? 1 : 0), third = Math.floor(cupBars / 3), rng = v.hi[ref] - v.lo[ref];
@@ -106,7 +135,7 @@ export const cup: Detector = {
     for(let x = Math.max(0, ref - 3); x < ref; x++) before = Math.max(before, v.cl[x]);
     return {
       depth_atr: depth / c.data.atrRef, depth_pct: depth / Math.abs(Math.min(A.p, C.p)), cup_bars: cupBars,
-      lips_diff: (C.p - A.p) / depth, bottom_position: c.data.pos, cup_fill: c.data.fill, prior_advance: c.data.prior,
+      lips_diff: (C.p - A.p) / depth, bottom_position: c.data.pos, cup_fill: c.data.fill, bowl_round: c.data.round, rim_after_left_lip: c.data.rim - A.x, prior_advance: c.data.prior,
       handle_depth: c.x4 >= 0 ? (C.p - c.p4) / depth : null, handle_bars: ref - C.x, handle_to_cup_bars: (ref - C.x) / cupBars,
       handle_low_age: c.x4 >= 0 ? ref - c.x4 : null,
       /* volume: the bottom third of the cup against its two sides, and the handle against the cup */

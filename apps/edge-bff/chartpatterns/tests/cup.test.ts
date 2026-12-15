@@ -104,3 +104,31 @@ test('a cup whose right lip is the lower one is a cup: each wall is read against
   const over = path(100, [[130, 12], [114, 3], [110, 6], [111, 8], [110, 6], [129.5, 3], [124, 3], [128, 3], [123, 4], [150, 8]]);
   for(const p of confirmed(scanPatterns(fromCloses(over), ONLY))) assert.ok(Math.abs(Object.fromEntries(p.anchors.map(x => [x.role, x])).lip_right.price - 128.2) > 1e-9, 'the lower later high is no right lip');
 });
+
+test('the bowl is round: a W between the lips is no cup; the rule is what refuses it', () => {
+  /* down, back up most of the way, down again, up: the closes follow no bowl (gallery M1 of 2026-12-15) */
+  const w = fromCloses(path(100, [[130, 12], [111, 6], [126, 6], [110, 6], [130.3, 8], [124, 4], [150, 8]]));
+  const loose = (k: Partial<PatternConfig['cup']>): PatternConfig => ({ ...ONLY, cup: { ...ONLY.cup, minFill: 0, ...k } });
+  assert.equal(confirmed(scanPatterns(w, loose({}))).length, 0, show(scanPatterns(w, loose({}))));
+  const r = scanPatterns(w, loose({ minBowlR2: 0 })), f = confirmed(r);
+  assert.deepEqual(f.map(p => p.type), ['cup_and_handle'], show(r));
+  assert.ok(f[0].fingerprint.bowl_round! < ONLY.cup.minBowlR2, String(f[0].fingerprint.bowl_round));
+  assert.equal(confirmed(scanPatterns(mirror(w, 260), loose({}))).length, 0);
+  assert.ok(confirmed(scanPatterns(fromCloses(CUP), ONLY))[0].fingerprint.bowl_round! >= ONLY.cup.minBowlR2);
+});
+
+test('the cup starts at its rim: with a higher left lip, the last bar of the left wall at the right lip\'s level', () => {
+  /* the left lip stands 2.5 above the right one and the fall from it is slow at first (the user's drawing on m12) */
+  const closes = path(100, [[132.8, 12], [131, 4], [114, 3], [110, 6], [111, 8], [110, 6], [116, 3], [130.3, 4], [124, 4], [150, 8]]);
+  const B = fromCloses(closes), r = scanPatterns(B, ONLY), f = confirmed(r);
+  assert.deepEqual(f.map(p => p.type), ['cup_and_handle'], show(r));
+  const p = f[0], a = Object.fromEntries(p.anchors.map(x => [x.role, x])), neck = p.lines.find(l => l.role === 'neckline')!;
+  let rim = a.lip_left.index;
+  for(let x = a.bottom.index; x > a.lip_left.index; x--) if(B.H[x] >= a.lip_right.price) { rim = x; break }
+  assert.ok(rim > a.lip_left.index + 2, 'the rim lies after the left lip');
+  assert.equal(p.fingerprint.rim_after_left_lip, rim - a.lip_left.index);
+  assert.equal(p.fingerprint.cup_bars, a.lip_right.index - rim);
+  assert.equal(neck.a.index, rim);
+  /* known by the confirmation, the same at every cut */
+  for(let n = p.times.confirmed! + 1; n <= B.C.length; n += 3) assert.deepEqual(knownBy(scanPatterns(head(B, n), ONLY), n - 1), knownBy(r, n - 1), `cut ${n}`);
+});

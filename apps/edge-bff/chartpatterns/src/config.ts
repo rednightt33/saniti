@@ -53,6 +53,8 @@ export interface CupConfig {
   /** the bottom lies at least this share of the cup's length from either lip; the closes fill at least minFill of the
       area between the lip level and the bottom (a V fills half) */
   minBottomPos: number; minFill: number;
+  /** how round the bowl is: the least R2 of a parabola through the closes from the rim to the right lip (0 = any) */
+  minBowlR2: number;
   /** the advance into the left lip: the lowest low of the trendLookback bars before it is this many depths below it */
   minPriorAdvance: number; trendLookback: number;
   /** the handle gives back minHandleDepth to maxHandleDepth of the depth and lasts at most maxHandleRatio of the cup */
@@ -149,8 +151,8 @@ export const REVERSAL_V0_LOOSE: ReversalConfig = {
 };
 export const CONSOLIDATION_V0: ConsolidationConfig = { minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, levelTol: 0.07, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.25, minAnchorSpan: 0.4, minApexProgress: 0.5, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4 };
 export const CONSOLIDATION_V0_LOOSE: ConsolidationConfig = { minHeightAtr: 2.5, minBars: 12, maxBars: 200, flatTol: 0.2, levelTol: 0.07, maxDrift: 2, minConverge: 0.2, minOpenWidth: 0.1, minAnchorSpan: 0.3, minApexProgress: 0.35, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3 };
-export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.6, minPriorAdvance: 0.5, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.5, maxHandleRatio: 0.5, namedHandleBars: 6, namedHandleRatio: 0.1 };
-export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.2, minFill: 0.5, minPriorAdvance: 0.3, minHandleDepth: 0.05, maxHandleDepth: 0.6, maxHandleRatio: 0.6 };
+export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr: 5, lipTol: 0.15, minBottomPos: 0.25, minFill: 0.5, minBowlR2: 0.4, minPriorAdvance: 0.5, trendLookback: 60, minHandleDepth: 0.08, maxHandleDepth: 0.5, maxHandleRatio: 0.5, namedHandleBars: 6, namedHandleRatio: 0.1 };
+export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.15, minFill: 0.45, minBowlR2: 0.3, minPriorAdvance: 0.3, minHandleDepth: 0.05, maxHandleDepth: 0.6, maxHandleRatio: 0.6 };
 export const TIGHT_V0: TightFlagConfig = { minPullbackBars: 3, minRollback: 0.15, minAnchorSpan: 0.4 };
 export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback: 0.1, minAnchorSpan: 0.3 };
 /* the base as the user judged it on 24 pictures (2026-12-15): every base he accepted has at least 11 bars (11 to 28;
@@ -199,7 +201,7 @@ const TIGHT_RULES: [keyof TightFlagConfig, number, number, boolean][] = [
 ];
 const CUP_RULES: [keyof CupConfig, number, number, boolean][] = [
   ['minCupBars', 3, 5000, true], ['maxCupBars', 5, 5000, true], ['minDepthAtr', 0, 100, false], ['lipTol', 0, 1, false],
-  ['minBottomPos', 0, 0.5, false], ['minFill', 0, 1, false], ['minPriorAdvance', 0, 20, false], ['trendLookback', 5, 1000, true],
+  ['minBottomPos', 0, 0.5, false], ['minFill', 0, 1, false], ['minBowlR2', 0, 1, false], ['minPriorAdvance', 0, 20, false], ['trendLookback', 5, 1000, true],
   ['minHandleDepth', 0, 1, false], ['maxHandleDepth', 0, 1, false], ['maxHandleRatio', 0, 5, false],
 ];
 const CONSOLIDATION_RULES: [keyof ConsolidationConfig, number, number, boolean][] = [
