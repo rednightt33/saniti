@@ -25788,6 +25788,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP26 dijawab); apps/edge-bff/chartpatterns/tests/cup.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-pole-start",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: titik awal tiang",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-POLE-START",
+   "title": "The pole starts at the lower low within poleStartBack bars (pole.ts findPole; config poleStartBack)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, gallery S1): (1) look-ahead: the moved start reads bars before the pole's end only and its knownAt is right for every consumer (flag, pennant, tight flag, base incl. the flipped view in base.ts, wave, scanPoles); (2) the walk stops at a high at or above the pole's end and at poleStartBack bars; the pole checks (ATR at the new start, bars, efficiency, prior move) use the moved start; (3) ids, anchorsKey and groups of patterns stay unique and stable when two swing lows move to the same low (duplicates); (4) against the gallery: the five pictures with choice B now start at B (gallery3 key-pstart.json, answers-pstart.json); (5) the pole line drawn and the target (pole height) use the moved start.",
+   "errors": [],
+   "fix_commits": [
+    "49aa8b53"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/pole.ts, config.ts; tests/poles.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 64 of 64 (1 new in poles.test.ts with causality cuts); replay --probe 60 on idx_1d_300 (v0): 5,034 cuts pass",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (Galeri awal tiang dijawab); apps/edge-bff/chartpatterns/tests/poles.test.ts",
+   "from": "feature"
   }
  ]
 }
