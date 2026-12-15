@@ -1,0 +1,4 @@
+{"mode":"APPLY","migrations":[],"probes":[
+ ["ex",null,"SELECT tab, name, as_of::text, made_at::text, bytes FROM edge_bff.example_files WHERE tab IN ('overview','sector','screener','leaderboard') ORDER BY tab, name"],
+ ["ex_basis",null,"SELECT tab, name, (position('market_cap' in convert_from(body,'UTF8')) > 0) AS mc, (position('adv20_value' in convert_from(body,'UTF8')) > 0) AS adv FROM edge_bff.example_files WHERE tab IN ('overview','sector') AND name ~ '(meta|day)' ORDER BY 1,2"]
+]}
