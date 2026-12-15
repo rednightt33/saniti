@@ -29117,6 +29117,29 @@
    "author_test": "scripts/tests/test_access_matrix_doc.py 4 and tests/test_plan_rights_snapshot.py green; the cells were not compared with a browser session of each kind of user, nor the snapshot with the deployed database (pgweb may not read the plan tables)",
    "recheck_action": "",
    "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-tab-states",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: keadaan tab per jenis pengguna (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3a",
+   "title": "Tab states: Backtest for the admin only, the Leaderboard's card, Overview and Sector as covers",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 parts a-d (the user 2026-12-15: Backtest \"Fully gone\" but for the admin; Leaderboard \"follow my table\"; Overview and Sector a cover whose every press opens the sign-in or the upgrade box). As a visitor, a Free account, a Paid account and the admin, on the live site's configuration with migrations 20261215_051 and 20261215_052 applied: (1) the rail and every address (typed, reloaded, reached by a link or an edge-nav message of a page) follow the first held of <tab>.view, .example, .teaser, and the server refuses each data route of a tab the principal does not open (the Backtest's routes for a Paid account included: runs, saved strategies, queued jobs, results kept from before); (2) nothing of the Backtest remains for a Paid account that used it (rail, landing, links from other pages, stored tabs or preferences that reopen it, emails or help texts naming it); (3) the Leaderboard is a card for the visitor and the Free account and absent for Paid and the admin on the live site, open for the admin on the beta; (4) on the Overview and Sector covers hover works, every press, key and wheel action asks and none changes the view, on a phone width too; (5) each migration refuses a second run, its rollback block restores the rows, and the older live commit (37ef9a05) runs unharmed on a database that holds 051; (6) an override of one account (user_capability_overrides) and a plan added later follow the same rule without a code change.",
+   "fix_commits": [
+    "1afda0bf"
+   ],
+   "fix_note": "database/migrations/20261215_051 and _052, apps/edge-bff/app/principal.py, static/edge-client.js, static/edge-app.js, shared/example-view.ts, overview and sector apps, ACCESS_MATRIX.md",
+   "runs_on": "branch",
+   "author_test": "tests/test_tab_states.py 11, tests/test_tab_states_browser.py 1 (visitor, Free, Paid in Chromium; not the admin, not a phone width), the rewritten Overview tests of tests/test_3e_example_browser.py, sector and overview vitest green; 84 passed in the plan and browser files, 12 skipped (the Radar page not built locally). Not tested: the migrations on the shared database, the older live commit against 051, the Backtest's data routes for a Paid account after 052, the Sector cover in a browser.",
+   "recheck_action": "",
+   "evidence": ""
   }
  ]
 }
