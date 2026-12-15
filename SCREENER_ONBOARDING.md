@@ -179,7 +179,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
    `tests/core/pricecheck.test.ts`, `tests/core/lookback.test.ts` "PRICE_BREAK_IN_LOOKBACK at the edge of each lookback".
    - **Flow cells (D-5; the user 2026-11-24: "berikut juga untuk cell flownya?", yes).** A flow cell is marked only when
      its output reads what is distorted, a fact the registry generator derives per output by its basis probe
-     (`apps/edge-bff/screener/scripts/build-screener-registry.mjs:1282` `basisReads`, section 1.10): `reads` the broker
+     (`apps/edge-bff/screener/scripts/build-screener-registry.mjs:1305` `basisReads`, section 1.10): `reads` the broker
      lots, the close, the volume. Over the sessions it reads (`apps/edge-bff/screener/src/core/condition.ts:564`
      `flowStart`: its `flowDepth` plus the test's `within`, ending at the evaluated candle, or from the loaded window's
      start when `reads_from` is `window_start`; a window test adds its own sessions), it carries
@@ -389,7 +389,7 @@ and the borrowed backtest-worker files.
   proposed dev values (LOCAL, provisional) is the worker README's "Configuration" table. Tests: `tests/config.test.ts`;
   `tests/readme_config.test.ts` (the README table against `loadConfig` itself).
 - **Start-up check** (`apps/screener-worker/src/version.ts:69-84` `checkStartup`): the screener registry has no problem against the base
-  registry (`registry.ts:209` `registryProblems`); `screener-metrics.json` and `presets.json` pass `catalogProblems`
+  registry (`registry.ts:217` `registryProblems`); `screener-metrics.json` and `presets.json` pass `catalogProblems`
   with the transforms and patterns `transforms.ts` computes (`IMPLEMENTED_TRANSFORMS`, `IMPLEMENTED_PATTERNS`); the
   backtest registry artifact matches its sources; every source `screener-registry.json` names (except the build-only
   oracle script) is in the image with the recorded sha256. Otherwise `startup_check_failed` and exit.
@@ -453,7 +453,7 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   `stockListsOf`, called at `snapshot.ts:372` `stockListsOf`). The file is read as `brokers` is (`refresh.ts:467` `stockLists`); one not indexed, missing, off the
   origin, of another sha256 or broken leaves the lists `REQUIRES_DATA` with a plain reason and the Screener running, and
   its sha256 is part of `referenceHash`, so a changed membership is a refresh and another snapshot.
-- **Pinned series** (`snapshot.ts:396-419` `desc0`): every registry indicator at `registry.ts:424` `startParams` (the
+- **Pinned series** (`snapshot.ts:396-419` `desc0`): every registry indicator at `registry.ts:432` `startParams` (the
   registry defaults, except I43 at anchor Week: P17 a does not offer its default Session), 122 outputs on 2026-12-06; the core's declared
   derived series of the default cards (`condition.ts:723` `declaredDerivedSeries`: the bar fields, the prior Donchian
   bands, the rising lags and vs-MA averages); every series the presets read. 113 series on the real publication when the registry held 53
@@ -593,7 +593,7 @@ with K - 1 it rose 1.6 times.
 | Series LRU (custom parameters) and the pinned tails | `seriesKey` (`metrics.ts:339`) per ticker | one share of `SCREENER_CACHE_BYTES` per compute thread; pinned tails not counted | `metrics.ts:346` `SeriesCache`, `snapshot.ts:588-600` `SeriesCache` |
 | One request's views | ticker | `CALC_KEEP` 256 tickers hold a `Calc` (released on eviction) | `run.ts:633` `CALC_KEEP`, `:649` `screenEnv` |
 | Disk cache of the files | sha256 | `SCREENER_CACHE_DIR_BYTES` in `SCREENER_CACHE_DIR` (the container's disk, no volume) | `TerminalClient` `DiskCache` |
-| Catalog and universe documents | the publication and its outcome | one each | `apps/screener-worker/src/catalog.ts:142-160` `catalogDoc` (JSON, gzip level 9, `ETag` = sha256 of the JSON bytes) |
+| Catalog and universe documents | the publication and its outcome | one each | `apps/screener-worker/src/catalog.ts:147-165` `catalogDoc` (JSON, gzip level 9, `ETag` = sha256 of the JSON bytes) |
 
 `SCREENER_CACHE_BYTES` is split K + 1 ways (`apps/screener-worker/src/config.ts:136` `cacheShare`). Every cache is dropped with its snapshot.
 Two owners with one definition share one computation byte for byte (test `tests/server.test.ts` "the result cache: two
@@ -865,7 +865,7 @@ available; it never runs with a leg removed.
   under a key with every frame's data version, never pins it (`snapshot.ts`), and validation checks them against the
   served timeframes and counts them in `max_timeframes` (`validate.ts`; UD257 A). Contract: `apps/edge-bff/backtest/CONTRACT.md` 14.9.
 - **Narrow-only.** The overlay and the derived narrowing may only narrow the base registry
-  (`registry.ts:209` `registryProblems` fails on a wider range), so every transferable screener condition is also valid
+  (`registry.ts:217` `registryProblems` fails on a wider range), so every transferable screener condition is also valid
   for the Backtest.
 - **Checks.** `npm run registry:check` re-derives every field and fails on a difference
   (`tests/core/registry-check.test.mjs`); the cost probe's rule is tested in `tests/core/registry-cost.test.mjs`; the
@@ -982,7 +982,7 @@ Other parity and oracle checks every change must keep green (FACT):
 | `price_data` | `dataVersion` (`datafile.ts:417`) over (ticker, `price`, pack sha256) of every ticker of the price file (`snapshot.ts:374` `dataVersion`) | a publication changes any price | every answer `versions`; `data_version` pinning |
 | `flow_data` | sha256 over the sorted `name:sha256` of the loaded broker day files (EXEC-SCREENER-FLOW-CANDLES P4, FACT; `snapshot.ts:378` `brokerFlowData`; null when none) | a broker day loads, changes or leaves the window | every answer; result cache key |
 | `registry` | `registry_version` of `backtest-registry.json`, passed through | `indRegistry.json` or `indicators.ts` changes (a registry release) | every answer; saved items |
-| `screener_registry` | sha256 of the generated `screener-registry.json` without the field (`apps/edge-bff/screener/src/core/registry.ts:200` `SCREENER_REGISTRY_VERSION`) | the overlay, the base, the generator or a probe result changes | every answer; saved items |
+| `screener_registry` | sha256 of the generated `screener-registry.json` without the field (`apps/edge-bff/screener/src/core/registry.ts:208` `SCREENER_REGISTRY_VERSION`) | the overlay, the base, the generator or a probe result changes | every answer; saved items |
 | `screener_engine` | the first 16 hex of the sha256 over `<path> \t <sha256>` of the screener core (`.ts`, `.json`), the worker's `src`, the backtest core, the Terminal's calc module and `apps/backtest-worker/src/terminal.ts`, plus the Node major (`apps/screener-worker/src/version.ts:29-63` `ENGINE_SOURCES`) | any of that code changes | every answer; cache keys |
 | `definition_hash` | sha256 of the canonical JSON of the normalized definition, parameters resolved, labels removed (`apps/edge-bff/screener/src/core/validate.ts:678` `definitionHash`) | the screen changes | run and counts; result cache; saved items |
 | `sid` (internal) | price_data + the actions contents + the reference hash + flow_data (P4, FACT; `snapshot.ts:393` `sid`) | any of the four changes | every cache key |
@@ -1416,7 +1416,19 @@ Feature 03 (stock, board, date), Feature 06 (foreign and domestic per board). Re
 `flowRegistry.json` (FL01-FL52), computed with `calc/flow.ts` over the broker day files of the newest 60 sessions. A new
 one follows `INDICATOR_BETA_TO_LIVE.md` "A lab Flow indicator": its registry entry from the spreadsheet builder, its
 formula, its output kinds in `flow-kinds.json`, `npm run registry`; no publisher, terminal-api, worker or edge-bff change
-when it reads the Feature 05 columns the broker files carry. The rest of this section is the October design; its rules
+when it reads the Feature 05 columns the broker files carry. **Reference line conditions** (EXEC-FL-SD-REF, the user
+2026-12-15: "ya, termasuk diatas percentile dan average line juga"): an indicator whose registry entry has the parameter
+`ref` (Average, Percentile, Standard deviation; `scripts/build_flow_registry.py` `ref_params`) takes the choice and its
+numbers as condition parameters, and `computeFlow` adds, while a line is chosen, where each of its series stands against
+it: `<series>_above`, `<series>_below` and, for the Standard deviation band, `<series>_out` (0/1, kind F; formulas in
+`verification/terminal_api/flow_indicators/FORMULAS.md`, "Reference line"). The generator derives these outputs from the
+`ref` parameter (`refOutputsOf`, each with `ref: {of, test}`; no row in `flow-kinds.json`, their basis reads their
+series'), and the page builds one condition per line from them ("Above the Average line", "Below the Percentile line",
+"Outside the SD band", entries.ts `flowEntry`), each setting the Reference line itself (`pin`; the field is then hidden,
+and a number shows only with its choice: `when`). The Backtest reads them through the grammar, and the look-ahead gate
+computes every `ref` choice. In the Screener (60 sessions of broker data) a look-back longer than the window leaves is
+refused (`LIMIT_EXCEEDED broker_depth`: the Standard deviation's 120 sessions on a one-session series); the Backtest
+reads the whole history. The rest of this section is the October design; its rules
 on boards, identities and completeness still hold for any flow formula.
 
 What existed in October (historical): the 20 flow entries FL01-FL20 in `screener-metrics.json` (`kind: 'flow'`, a `window` and a

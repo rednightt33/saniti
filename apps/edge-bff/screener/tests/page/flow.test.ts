@@ -67,8 +67,10 @@ describe('every flow condition the page offers is one the core accepts, and read
   it('the card\'s own conditions on every drawn output', () => {
     let n = 0;
     for (const e of flows()) for (const o of e.opts) {
-      if (!flowOutputs(e).find(x => x.key === o.output)?.drawn) continue;
-      accepts(e, newCard(e, [], { opt: o.key, value: 1, value2: 2 }), `${e.key} ${o.key}`); n++;
+      // at the card's own setup (a Reference line condition sets its line, EXEC-FL-SD-REF; one shown not offered aside)
+      const c = newCard(e, [], { opt: o.key, value: 1, value2: 2 });
+      if (o.disabled || !flowOutputs(e, c.params).find(x => x.key === o.output)?.drawn) continue;
+      accepts(e, c, `${e.key} ${o.key}`); n++;
     }
     expect(n).toBeGreaterThan(150);
   });
@@ -169,8 +171,9 @@ describe('the broker sessions (K1): the fields stop where the broker data does',
     cancelRun();
   });
   it('a longer window of the indicator leaves fewer sessions to N', () => {
-    const e = flows().find(x => x.params.some(p => p.sessions && typeof p.max === 'number' && (p.default as number) + 10 <= p.max) && (flowBudget(x) ?? 0) > 20)!;
-    const p = e.params.find(q => q.sessions && typeof q.max === 'number' && (q.default as number) + 10 <= q.max)!;
+    // the indicator's own window (a Reference line's look-back, shown only with its line, reads nothing without it)
+    const e = flows().find(x => x.params.some(p => p.sessions && !p.when && typeof p.max === 'number' && (p.default as number) + 10 <= p.max) && (flowBudget(x) ?? 0) > 20)!;
+    const p = e.params.find(q => q.sessions && !q.when && typeof q.max === 'number' && (q.default as number) + 10 <= q.max)!;
     expect(flowBudget(e, { ...newCard(e, []).params, [p.key]: (p.default as number) + 10 })).toBe(flowBudget(e)! - 10);
   });
 });
@@ -226,7 +229,8 @@ describe('the broker sessions at the boundary: the page\'s hint against the work
 describe('the Terminal\'s parameters travel in its own shapes', () => {
   /** a card at these parameters: the entry's default condition, or its default operator where it has no condition */
   const card = (e: Entry, params: Record<string, unknown>) => {
-    const c = newCard(e, [], e.opts.length ? {} : { op: defaultOp(e.ops!, e) }); Object.assign(c.params, params); return c;
+    // (a condition of its own: a Reference line's conditions set a line, EXEC-FL-SD-REF)
+    const c = newCard(e, [], e.opts.some(o => !o.pin) ? {} : { op: defaultOp(e.ops!, e) }); Object.assign(c.params, params); return c;
   };
   it('a list (the boards): sent as a list, at least one, read back', () => {
     const e = flows().find(x => x.params.some(p => p.type === 'multi' && (p.options || []).length >= 3))!;
@@ -239,9 +243,9 @@ describe('the Terminal\'s parameters travel in its own shapes', () => {
   });
   it('a select that names the lines (Side): the other line is refused in place, then taken once the select draws it', () => {
     const names = (x: Entry) => (p: Entry['params'][number]) => p.type === 'enum' && (p.options || []).filter(o => x.flow!.outputs.some(y => y.key === o)).length >= 2;
-    const e = flows().find(x => x.params.some(names(x)) && x.opts.some(o => !seriesList(x).find(s => s.key === o.output)?.drawn))!;
+    const e = flows().find(x => x.params.some(names(x)) && x.opts.some(o => !o.pin && !seriesList(x).find(s => s.key === o.output)?.drawn))!;   // (a condition of its own, EXEC-FL-SD-REF)
     const side = e.params.find(names(e))!;
-    const other = seriesList(e).find(s => !s.drawn && e.opts.some(o => o.output === s.key))!;
+    const other = seriesList(e).find(s => !s.drawn && !s.ref && e.opts.some(o => o.output === s.key))!;   // a line the Side names (not a Reference line's test)
     const o = e.opts.find(x => x.output === other.key)!;
     const off = newCard(e, [], { opt: o.key, value: 1 });
     expect(cardErrors(e, off).op).toMatch(new RegExp(side.label!));
@@ -275,7 +279,7 @@ describe('the Terminal\'s parameters travel in its own shapes', () => {
 
 describe('Add a condition', () => {
   it('an output without a condition of its own (lots per transaction) opens on the operator; its card is added and taken by the core', () => {
-    const e = flows().find(x => !x.opts.length && seriesList(x).some(s => s.drawn));
+    const e = flows().find(x => !x.opts.some(o => !o.pin) && seriesList(x).some(s => s.drawn));   // no condition of its own (a Reference line's aside)
     if (!e) return;
     expect(ruleOf(e).opt).toBe(OP_OPT);
     expect(ruleErrors(e)).toEqual({});
@@ -285,7 +289,7 @@ describe('Add a condition', () => {
     expect(condText(e, S.cards[0])).toContain(e.label);
   });
   it('a flow row added with its default condition is the core\'s', () => {
-    for (const e of flows().filter(x => x.opts.length).slice(0, 12)) {
+    for (const e of flows().filter(x => x.opts.some(o => !o.pin)).slice(0, 12)) {
       const it0 = listItems('', ALL, 'group').find(it => it.key === e.key)!;
       const r = addItem(it0);
       if (!r.ok) { expect(r.message).toMatch(/:/); continue }               // refused in place, with its reason
@@ -328,17 +332,18 @@ describe('a flow cell names its broker data date (P10 a)', () => {
 describe("a flow output's words", () => {
   it('are the catalog label where it has one, else the key in words', () => {
     // a released flow entry with two outputs or more and a condition on one of them, chosen from the catalog's data
-    const pick = entriesOf(catalog).find(x => x.flow && x.flow.outputs.length > 1 && x.available && x.opts.some(o => o.form === 'metric' && o.output))!;
+    // (two lines of its own: a Reference line's tests are no lines, EXEC-FL-SD-REF)
+    const pick = entriesOf(catalog).find(x => x.flow && x.flow.outputs.filter(o => !o.ref).length > 1 && x.available && x.opts.some(o => o.form === 'metric' && o.output && !o.pin))!;
     const multi = catalog.metrics.find(m => m.id === pick.key)!;
-    const a = multi.flow!.outputs.find(o => o.key === pick.opts.find(x => x.form === 'metric' && x.output)!.output)!;
-    const b = multi.flow!.outputs.find(o => o.key !== a.key)!;
+    const a = multi.flow!.outputs.find(o => o.key === pick.opts.find(x => x.form === 'metric' && x.output && !x.pin)!.output)!;
+    const b = multi.flow!.outputs.find(o => o.key !== a.key && !o.ref)!;
     const labelled: CatalogResponse = { ...catalog, metrics:catalog.metrics.map(m => m.id !== multi.id ? m
       : { ...m, flow:{ ...m.flow!, outputs:m.flow!.outputs.map(o => o.key === a.key ? { ...o, label:'FA' } : o) } }) };
     const e = entriesOf(labelled).find(x => x.key === multi.id)!;
     const outs = flowOutputs(e);
     expect(outs.find(o => o.key === a.key)!.label).toBe('FA');
     expect(outs.find(o => o.key === b.key)!.label).toBe(b.key[0].toUpperCase() + b.key.slice(1).replace(/_/g, ' '));
-    const conds = e.opts.filter(o => o.output === a.key && o.form === 'metric').map(o => o.label);
+    const conds = e.opts.filter(o => (o.output === a.key || e.flow!.outputs.find(x => x.key === o.output)?.ref?.of === a.key) && o.form === 'metric').map(o => o.label);
     expect(conds.length).toBeGreaterThan(0);
     expect(conds.every(l => l.startsWith('FA '))).toBe(true);           // "FA greater than", never "Fa greater than"
   });
@@ -350,7 +355,9 @@ describe("a flow output's words", () => {
     let n = 0;
     for (const f of reg.flows) {
       const draw = flowReg.indicators.find((r: { id: string }) => r.id === f.id)?.draw || {};
-      for (const o of f.outputs) { expect(o.label, `${f.id}.${o.key}`).toBe(draw[o.key]?.label); if (o.label) n++ }
+      // a Reference line's test carries the generator's words (EXEC-FL-SD-REF, refOutputsOf), its series' name first where it has several
+      for (const o of f.outputs) { if (o.ref) { expect(o.label, `${f.id}.${o.key}`).toMatch(/(^|\s)(above|below) the reference line$|(^|\s)outside the reference band$/i); continue }
+        expect(o.label, `${f.id}.${o.key}`).toBe(draw[o.key]?.label); if (o.label) n++ }
     }
     expect(n).toBeGreaterThan(0);
   });

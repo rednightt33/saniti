@@ -639,11 +639,11 @@ export const PATTERN_SIDES: readonly PatternSide[] = ['bullish', 'bearish'];
 export interface CatalogFlow {
   family: string; place: string; tip: string | null; unit: string;
   collections?: string[];   // additive (EXEC-ALPHA-GROUP): the groups the pickers also list it in (flowRegistry.json)
-  outputs: { key: string; kind: unknown; label?: string }[]; default_output: string;   // label: the Terminal's words (additive, EXEC-ALPHA-GROUP)
-  params: { key: string; label: string; kind: string; status?: string; options?: unknown[]; default?: unknown; min?: number | null; max?: number | null; text?: string; condition: boolean; screener?: boolean }[];
+  outputs: { key: string; kind: unknown; label?: string; ref?: { of: string; test: 'above' | 'below' | 'out' } }[]; default_output: string;   // label: the Terminal's words (additive, EXEC-ALPHA-GROUP); ref: a reference test (additive, EXEC-FL-SD-REF)
+  params: { key: string; label: string; kind: string; status?: string; options?: unknown[]; default?: unknown; min?: number | null; max?: number | null; text?: string; condition: boolean; screener?: boolean; when?: Record<string, string[]>; lines?: Record<string, string>; bands?: string[] }[];   // when, lines, bands: the reference line's (additive, EXEC-FL-SD-REF)
   adv_floor: boolean; needs_classification: boolean;
   version?: 'terminal' | 'screener';
-  depth: number | null; sessions: number;
+  depth: number | null; sessions: number; ref_depth?: Record<string, number | null>;   // ref_depth: the sessions each Reference line choice reads at the defaults (additive, EXEC-FL-SD-REF)
 }
 /** Session counts of 1M, 3M, 6M and 1Y (P23 a: 21/63/126/252), from screener-metrics.json. */
 export type Periods = Record<PerfPeriod, number>;

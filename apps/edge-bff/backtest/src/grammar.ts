@@ -47,7 +47,7 @@ export function mkTest(e: Entry, id: string, opt?: string): TestCard {
   const sc = newCard(e, [], opt ? { opt } : {});
   // an entry offered through the catalog's universal operators only (a flow series such as FL01's lots per transaction):
   // its default operator, as the Screener's builder opens it (operators.ts defaultOp)
-  if (!e.opts.length && e.ops) sc.op = defaultOp(e.ops, e, undefined, sc.params);
+  if (!opt && !e.opts.some(o => !o.pin) && e.ops) sc.op = defaultOp(e.ops, e, undefined, sc.params);   // a Reference line condition is not its own (EXEC-FL-SD-REF)
   return { id, type: 'test', on: true, entry: e.key, sc: { ...sc, id } };
 }
 /** the key a card's choice has in the window when it is an operator (no option of the entry) */
