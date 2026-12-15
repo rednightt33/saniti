@@ -6,3 +6,48 @@
    ✓ catalog (P5_FLOW.md section 2) > every FL output has its kind in flow-kinds.json (the build fails without one), with the ADV floor flags of EXEC.md  20516ms
    ✓ parity with the Terminal (P5_FLOW.md section 5) > every FL the Terminal computes as it is, at its default parameters, equals computeFlow called the Terminal's way, bit for bit, on every candle of every stock (FL34 at the last broker date only, its guard)  610ms
    ✓ parameter refusals (P5_FLOW.md section 1) > a select or switch whose every option gives the same values (the Terminal's "Plot") is display-only, derived by the generator's probe: not a condition parameter, refused if sent, its default used; one that changes a value (FL34 "Change line vs") stays (QA unit B, QA5)  2500ms
+ ✓ tests/core/oracle.test.ts (2 tests) 13807ms
+   ✓ whole screens equal an independent brute-force reading of the rules (semantic review oracle) > for 240 random definitions: cold, pre-warmed, pruned and exhaustive runs all equal the oracle  13796ms
+ ✓ tests/core/lookback.test.ts (44 tests) 9302ms
+   ✓ a window-class pattern reads exactly its stated window > breakdown: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  344ms
+   ✓ a window-class pattern reads exactly its stated window > volspike: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  321ms
+   ✓ a window-class pattern reads exactly its stated window > macross: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  397ms
+   ✓ a window-class pattern reads exactly its stated window > squeeze: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  330ms
+   ✓ a window-class pattern reads exactly its stated window > stoch_cross_in_zone: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  396ms
+   ✓ a window-class pattern reads exactly its stated window > new_high: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  855ms
+   ✓ a window-class pattern reads exactly its stated window > hammer: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  443ms
+   ✓ a window-class pattern reads exactly its stated window > hanging_man: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  418ms
+   ✓ a window-class pattern reads exactly its stated window > bullish_marubozu: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  344ms
+   ✓ a window-class pattern reads exactly its stated window > bearish_marubozu: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  392ms
+   ✓ a window-class pattern reads exactly its stated window > bullish_harami: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  341ms
+   ✓ a window-class pattern reads exactly its stated window > bearish_harami: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  383ms
+   ✓ a window-class pattern reads exactly its stated window > piercing_line: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  348ms
+   ✓ a window-class pattern reads exactly its stated window > dark_cloud_cover: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  303ms
+   ✓ a window-class pattern reads exactly its stated window > evening_star: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  326ms
+   ✓ a window-class pattern reads exactly its stated window > three_white_soldiers: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  374ms
+   ✓ a window-class pattern reads exactly its stated window > three_black_crows: the last-bar signal on its last window bars equals the full one; on window - 1 bars it never fires  344ms
+ ✓ tests/core/registry-cost.test.mjs (13 tests) 8237ms
+   ✓ cost probe: work, not time > classes a window loop O(N·n), also over an internal intermediate array or through reduce, and a running or recursive kernel O(N)  1628ms
+   ✓ cost probe: work, not time > measures the same work, to the character, when every clock jumps at random (a noisy clock cannot flip a class)  3594ms
+   ✓ cost probe: work, not time > runs only below the optimizing compiler, whose block counts depend on when it takes over  492ms
+   ✓ cost probe: work, not time > stops the build, naming the numbers, when the growth is between the classes  509ms
+   ✓ cost probe: work, not time > refuses lengths too close to tell the classes apart: a window loop at a large default would come out O(N)  628ms
+   ✓ cost probe: work, not time > stops when the measured code was compiled before the meter started (V8 gives it no block counts)  552ms
+   ✓ a lowered cost_class needs a reviewed reason (the probe does not count work inside built-ins) > refuses a lowering the probe derives (a window inside built-ins measures O(N)) with the rule, the fix and a right and a wrong example; the right one passes, a raise needs nothing  821ms
+ ✓ tests/page/flow.test.ts (21 tests) 8707ms
+   ✓ every flow condition the page offers is one the core accepts, and reads back > every measure x test x comparison on every drawn output, at the catalog setup  4537ms
+   ✓ the broker sessions at the boundary: the page's hint against the worker's own depth probe (the worker is the authority) > at any other setup the page never blocks what the worker takes (a select, a capped baseline or a run limit makes the hint wrong)  2723ms
+ ✓ tests/core/flow-screener.test.ts (13 tests) 5267ms
+   ✓ the anchor N sessions back (FL18, FL19, FL20, FL44, FL45; decisions D, E) > equals computeFlow on the candles up to each session with the anchor N sessions before it, bit for bit; missing before N sessions of data  2772ms
+   ✓ the anchored series is computed only where a screen reads it (P5b cost) > resolved under a reach R, it holds the full series' value on the last R + 1 sessions (to the last with broker data), and the full series' first value when one of them has none  397ms
+   ✓ the anchored series is computed only where a screen reads it (P5b cost) > a screen's cells equal the full computation's, test by test: a value, a cross within 3, K of N, a streak, local operators, a percentile, a moving average (the whole history)  407ms
+   ✓ FL23 screener version (decision B): series a, b, c, Top-K holders, lookback, the count of holders that moved > series a and b of named brokers equal the Terminal's Broker Inventory (cumulative from the lookback's first session, and daily) summed in their order, bit for bit  459ms
+   ✓ FL23 screener version (decision B): series a, b, c, Top-K holders, lookback, the count of holders that moved > Top-K holders: the K brokers with the largest positive inventory over the lookback (ties by code); series c the holders' inventory as a percent of the lookback's traded value; the count of holders that rose or fell by at least the amount  847ms
+ ✓ tests/page/flow-qa5.test.ts (14 tests) 3333ms
+   ✓ the fixture's broker data is the same in every engine (20-question test, item A) > does not depend on the engine's sort: data built under another sort algorithm is identical  1854ms
+ ✓ tests/core/evaluate.test.ts (15 tests) 2485ms
+   ✓ parity with the backtest core (conditionSeries[at]) on 200 tickers > gt, lt, crosses_above and crosses_below at the evaluation bar equal the Backtest's, cell for cell  2423ms
+ ✓ tests/core/screen.test.ts (14 tests) 2011ms
+   ✓ precomputed and dynamic are the same call at two times (report 6.7) > a pre-warmed snapshot and an empty cache give identical rows, cells and counts; only the source differs  484ms
+   ✓ presets on the synthetic market > every available preset runs; Minervini prunes and still equals its exhaustive run  313ms
+   ✓ the snapshot's declared series > pre-warming the declared series makes the default cards of rising, vs-MA and the Donchian prior band snapshot lookups  996ms
