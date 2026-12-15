@@ -331,12 +331,22 @@ def test_shadow_never_raises_and_never_writes_public():
     assert 'if equal and not replace:persist_stage(db,ticker)' in check      # index_stage only for rows proved equal
 
 
-def test_on_refuses_a_run_that_would_remove_stored_rows_until_the_user_answers():
-    assert x.ALLOW_REPLACE is False
+def test_on_archives_the_rows_a_member_restage_removes_before_deleting_them():
+    """The user 2026-12-15: "Ok hapus otomatis", "dan arsip". Archive, read the archive back, delete: one transaction."""
+    assert x.ALLOW_REPLACE is True
+    apply = IHSG[IHSG.index('def apply_chunks('):IHSG.index('def main():')]
+    block = apply[apply.index('if replace:'):apply.index('projection=')]
+    insert, verify, delete = (block.index('INSERT INTO migration_archive.index_feature_rows(snapshot_id,source_table,row_hash,row_data)'),
+                              block.index('a.row_hash=md5(to_jsonb(t)::text) AND a.row_data=to_jsonb(t)'), block.index("'DELETE FROM public.{} t WHERE '"))
+    assert insert < verify < delete and 'ON CONFLICT DO NOTHING' in block and 'md5(to_jsonb(t)::text),to_jsonb(t)' in block
+    assert 'if archived!=doomed:raise RuntimeError' in block and 'if removed!=doomed:raise RuntimeError' in block
+    assert apply.index('with db.transaction():') < apply.index('if replace:')
+    assert "'archived':archived,'removed':removed" in apply
     run = ENTITY[ENTITY.index('def run(db, tickers=None'):ENTITY.index('def main():')]
-    assert "refused = [e for e in todo if e.get('replace') and not ALLOW_REPLACE]" in run
-    assert run.index('run_raw(db, sorted(raw') < run.index('if refused:') and 'raise RuntimeError(' in run[run.index('if refused:'):]
+    assert "refused = [e for e in todo if e.get('replace') and not ALLOW_REPLACE]" in run        # the way back
     assert "b.set_new_path(mode == 'ON')" in run and "if mode == 'SHADOW' and apply:" in run
+    shadow = ENTITY[ENTITY.index('def shadow_entities('):ENTITY.index('def run(db, tickers=None')]
+    assert 'migration_archive' not in shadow and 'replace=e.get' in shadow                       # SHADOW reports only
 
 
 def test_the_round_passes_the_mode_and_carries_the_shadow_result_to_index_result():

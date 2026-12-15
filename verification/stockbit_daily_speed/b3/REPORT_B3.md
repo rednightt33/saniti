@@ -172,3 +172,82 @@ In `verification/stockbit_daily_speed/b3/`: `REPORT_B3.md`, `setup_local.sh`, `d
 `rounds.sh`, `compare.py`, `stale.sql`, `member.sql`, `member2.sql`, `old/` (the reference scripts), `proof.py`,
 `proof.jsonl`, the logs. The dev statements are in `/tmp/claude-0/s/295281322873/scratchpad/fable/idx.py`
 (`stmt_a`, `stmt_b(live=True)`, `stmt_c`).
+
+---
+
+# Addendum (same day): `INDEX_STAGE_MODE` and the archive before removal
+
+The new path no longer starts by itself. Sections 2 to 4 above describe mode ON.
+
+## A1. The switch
+
+`INDEX_STAGE_MODE`, read by `backfill_index_features.stage_mode()`; `refresh.py` passes it (`index_stage_mode`) and an
+invalid value fails the step with `RefreshFailed`.
+
+| Mode | Public tables | `index_stage` | Checks |
+|---|---|---|---|
+| OFF (default, also unset or empty) | the path before B3: raw staging, Feature 02 by `INSERT_TICKER` | not read, not written, not even looked up | the old samples |
+| SHADOW | written by the OFF path only | written by the dry run, per entity, only when that entity's comparison is equal | old path: old samples; dry run: the new path's |
+| ON | written by the new path | read and written | the new path's |
+
+- One module flag, `NEW_PATH`, gates every B3 addition (`has_stage`, `has_batch_f02`, the start date of Feature 02 and
+  of the checks, the recording). OFF and the first phase of SHADOW run with it off.
+- SHADOW, IHSG: after `apply_chunks`, `shadow_ihsg` runs the new `prepare` on a session of its own with the from date
+  the old path used, then `shadow_check`.
+- SHADOW, entities: after the old run, `shadow_entities` plans the same entities with the modes and from dates they
+  were written with, and stages them as a dry run: stored warm-up on the worker sessions, raw in the batches on the
+  main session. `INDEX_ENTITY_CONNECTIONS` now defaults to 2.
+- The comparison (`shadow_compare`): the dry run's calc tables against the public rows for the dates it would write,
+  `EXCEPT ALL` both ways, every column but `calculated_at`, every table the entity has.
+- The report (`shadow_summary`) goes to `index_result.shadow` (IHSG) and `index_result.entities.shadow`:
+  `equal`, `entities`, `stored_warmup`, `raw_warmup`, `moved_from_date`, `differing`, `errors`,
+  `would_remove_stored_rows`, `tables` (per table rows, stored, lost, extra), `seconds`. `equal` is true only when
+  every entity was compared and none differs.
+- An error or a difference is recorded and emitted (`index_shadow`, `index_shadow_entity`, `entity_shadow_failed`),
+  never raised.
+- What SHADOW writes in `index_stage`: for an entity whose comparison is equal, the collapsed rows and the staged
+  dates of the dates its dry run staged from raw (the whole window on the raw route, the written dates on the stored
+  route). Nothing for an entity that differs, fails, or would need a replacing re-stage.
+- The one-line `CHECK_COLLAPSED` fix (section 6) is active in OFF too.
+
+## A2. Removal with archive (the user 2026-12-15: "Ok hapus otomatis", "dan arsip")
+
+In ON, a member-history re-stage runs `apply_chunks(replace=True)`. Per chunk and table, in the chunk's transaction:
+the stored rows the stage does not hold are copied to `migration_archive.index_feature_rows` (`snapshot_id` the run's,
+`source_table`, `row_hash = md5(to_jsonb(t)::text)`, `row_data = to_jsonb(t)`, `ON CONFLICT DO NOTHING`); the archive is
+read back by hash and content and must hold every one of them; then they are deleted, and the deleted count must
+equal the archived count. `chunk_committed` carries `archived` and `removed`. SHADOW reports
+`would_remove_stored_rows` and archives and deletes nothing. `ALLOW_REPLACE = False` in the entity script is the way
+back: such an entity is then refused and the run raises after the others are written.
+
+## A3. Proofs (local PostgreSQL 16)
+
+| Proof | Result |
+|---|---|
+| OFF against the old scripts, `index_stage` present | 0 differing rows in the six tables; `index_stage` 0 rows and 0 scans; the same `feature2_independent_validated` events (comparisons and sampled dates) |
+| OFF against the old scripts, schema `index_stage` absent | 0 differing rows |
+| SHADOW round 1 (no internal rows) | public rows equal the old path's (0); report `equal: true`, 7 on the raw route; `index_stage` filled (8,132 collapsed rows, 2,380 staged dates, 7 entities) |
+| SHADOW round 2 | public rows equal (0); `equal: true`, all 7 on the stored route |
+| SHADOW with a wrong value put into LQ45's staged Feature 03 rows | exit 0, public rows equal (0); `equal: false`, `differing: [LQ45]`, Feature 03 lost 2 / extra 2 |
+| SHADOW with one stored warm-up row of GAGOES changed | exit 0, public rows of the new date equal (0); `equal: false`, `errors: {GAGOES: stored broker rows and index_stage.collapsed differ on 1 warmup dates (first 2026-11-12)}` |
+| ON, two rounds (raw then stored) | 0 differing rows against the old path |
+| SHADOW dry run with a member period ended in the past | `would_remove_stored_rows: {IDXBASIC: 106}`; nothing removed |
+| ON, the member-removed case, same steps as the earlier R6 | 62 + 62 = 124 rows archived and removed (Feature 02 and 05), hashes valid; the six tables equal the old path's reference (0); the archived `row_data` rebuilt as rows equals the pre-run rows that are gone, every column (62/62, 0 differing, both tables) |
+
+Tests: `scripts/tests/test_index_stage_plan.py` 28 tests (mode parsing, OFF asks nothing, the report's shape, never
+raises and never writes public, archive before delete, the round carries the result); 34 passed with the two
+neighbouring files.
+
+## A4. Not covered by the addendum
+
+- SHADOW on dev: its cost. On the first shadow round the dry run stages from raw again, so the INDEX steps take
+  about twice as long as today in that round; later rounds use the stored route.
+- In SHADOW, when today's path itself stops (for example the sample drift of section 3, or a member change in the
+  past), the dry run does not start, because the old path raised first.
+- `migration_archive.index_feature_rows` exists on dev by migration 20261024_010; pgweb's role may not read it, so I
+  checked its definition from that migration, not from dev.
+- The earlier refusal mode (`ALLOW_REPLACE = False`) was proved before the user's answer (the run raised, the other
+  entities were written and equal); it is not the active behaviour now.
+- A lock hand-over race found and fixed during these proofs: the main session took an entity's lock back before the
+  worker's session had closed ("Another INDEX writer is active"). Workers now release the lock explicitly and the
+  main session waits up to 15 s.

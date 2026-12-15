@@ -667,7 +667,8 @@ def apply_chunks(db,ticker,snapshot,from_date=None,features=None,all_features=Fa
     EXEC-INDEX-GROUP-HISTORY: features limits the features written (a group has no price: 2, 3, 5, 6), all_features
     applies from_date to the price features too (an entity's rows start at its rows_from), catalog=False leaves the
     catalog text to its own migration. replace (UD270: an entity re-staged in full because its member history changed):
-    stored rows of a written chunk that the stage does not hold are deleted before the read-back (without it the
+    stored rows of a written chunk that the stage does not hold are copied to migration_archive.index_feature_rows
+    under the run's snapshot id, read back there, and deleted before the read-back of the chunk (without replace the
     read-back refuses them, which is what an ordinary run does). After the last chunk the run's index_stage rows are
     written (persist_stage)."""
     summary={}
@@ -691,17 +692,26 @@ def apply_chunks(db,ticker,snapshot,from_date=None,features=None,all_features=Fa
                 written=db.execute(command,(ticker,lo,hi)).rowcount
                 rerun=db.execute(command,(ticker,lo,hi)).rowcount
                 if rerun:raise RuntimeError('Idempotent rerun modified rows')
-                removed=0
+                removed=archived=0
                 if replace:
-                    removed=db.execute(sql.SQL('DELETE FROM public.{} t WHERE t.ticker=%s AND t.{}>=%s AND t.{}<%s AND NOT EXISTS (SELECT 1 FROM {} s WHERE {})').format(
-                        sql.Identifier(target),sql.Identifier(dc),sql.Identifier(dc),sql.Identifier(stage),
-                        sql.SQL(' AND ').join(sql.SQL('s.{}=t.{}').format(sql.Identifier(k),sql.Identifier(k)) for k in keys)),(ticker,lo,hi)).rowcount
+                    # the stored rows of the chunk the stage does not hold: archived (the user 2026-12-15: "Ok hapus
+                    # otomatis", "dan arsip"), the archive read back by hash and content, then deleted, in this transaction
+                    gone=sql.SQL('t.ticker=%s AND t.{}>=%s AND t.{}<%s AND NOT EXISTS (SELECT 1 FROM {} s WHERE {})').format(
+                        sql.Identifier(dc),sql.Identifier(dc),sql.Identifier(stage),
+                        sql.SQL(' AND ').join(sql.SQL('s.{}=t.{}').format(sql.Identifier(k),sql.Identifier(k)) for k in keys))
+                    doomed=db.execute(sql.SQL('SELECT count(*) AS n FROM public.{} t WHERE ').format(sql.Identifier(target))+gone,(ticker,lo,hi)).fetchone()['n']
+                    if doomed:
+                        db.execute(sql.SQL('INSERT INTO migration_archive.index_feature_rows(snapshot_id,source_table,row_hash,row_data) SELECT %s,%s,md5(to_jsonb(t)::text),to_jsonb(t) FROM public.{} t WHERE ').format(sql.Identifier(target))+gone+sql.SQL(' ON CONFLICT DO NOTHING'),(snapshot,target,ticker,lo,hi))
+                        archived=db.execute(sql.SQL('SELECT count(*) AS n FROM public.{} t WHERE ').format(sql.Identifier(target))+gone+sql.SQL(' AND EXISTS(SELECT 1 FROM migration_archive.index_feature_rows a WHERE a.snapshot_id=%s AND a.source_table=%s AND a.row_hash=md5(to_jsonb(t)::text) AND a.row_data=to_jsonb(t))'),(ticker,lo,hi,snapshot,target)).fetchone()['n']
+                        if archived!=doomed:raise RuntimeError(f'Archive of the rows to remove is incomplete F{f}/{y}: {archived} of {doomed}')
+                        removed=db.execute(sql.SQL('DELETE FROM public.{} t WHERE ').format(sql.Identifier(target))+gone,(ticker,lo,hi)).rowcount
+                        if removed!=doomed:raise RuntimeError(f'Removed {removed} rows where {doomed} were archived F{f}/{y}')
                 projection=sql.SQL(',').join(map(sql.Identifier,analytical))
                 check=sql.SQL('SELECT count(*) AS n FROM ((SELECT {} FROM public.{} WHERE ticker=%s AND {}>=%s AND {}<%s EXCEPT SELECT {} FROM {} WHERE ticker=%s AND {}>=%s AND {}<%s) UNION ALL (SELECT {} FROM {} WHERE ticker=%s AND {}>=%s AND {}<%s EXCEPT SELECT {} FROM public.{} WHERE ticker=%s AND {}>=%s AND {}<%s))x').format(projection,sql.Identifier(target),sql.Identifier(dc),sql.Identifier(dc),projection,sql.Identifier(stage),sql.Identifier(dc),sql.Identifier(dc),projection,sql.Identifier(stage),sql.Identifier(dc),sql.Identifier(dc),projection,sql.Identifier(target),sql.Identifier(dc),sql.Identifier(dc))
                 bad=db.execute(check,(ticker,lo,hi)*4).fetchone()['n']
                 if bad:raise RuntimeError(f'Post-write payload mismatch F{f}/{y}')
                 fingerprint=db.execute(sql.SQL("SELECT count(*) AS rows,md5(string_agg(md5((to_jsonb(s)-'calculated_at')::text),'' ORDER BY {})) AS hash FROM {} s WHERE ticker=%s AND {}>=%s AND {}<%s").format(sql.SQL(',').join(map(sql.Identifier,keys)),sql.Identifier(stage),sql.Identifier(dc),sql.Identifier(dc)),(ticker,lo,hi)).fetchone()
-            emit('chunk_committed',feature=f,year=y,written=written,rerun_modified=rerun,mismatches=bad,**({'removed':removed} if replace else {}),**fingerprint)
+            emit('chunk_committed',feature=f,year=y,written=written,rerun_modified=rerun,mismatches=bad,**({'archived':archived,'removed':removed} if replace else {}),**fingerprint)
         summary[f]=db.execute(sql.SQL('SELECT count(*) AS rows,MIN({}) AS first,MAX({}) AS last FROM public.{} WHERE ticker=%s').format(sql.Identifier(dc),sql.Identifier(dc),sql.Identifier(target)),(ticker,)).fetchone()
     persist_stage(db,ticker)
     if not catalog:

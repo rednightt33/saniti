@@ -29,6 +29,13 @@ public rows (`features.batch_shadow`, the equality gate's step 4; never fails th
 with `refresh_feature_02_batch`/`_06_batch` and runs the Radar's ticker step on the same pool. `SHADOW` and `ON` need
 migration `20261215_020`; `ON` only after the gate has passed and the user said so. `FEATURE_BATCH_SIZE` (default 10
 tickers a statement) and `FEATURE_BATCH_CONNECTIONS` (default 4) size the pool.
+`INDEX_STAGE_MODE` (EXEC-STOCKBIT-DAILY-SPEED B3, UD270-UD271; unset means `OFF`): `OFF` runs the INDEX steps as before
+B3 (raw staging, no `index_stage`); `SHADOW` lets that path write, then runs the new path (warm-up from the stored INDEX
+rows and `index_stage`, migration `20261215_030`) as a dry run and compares it (`index_result.shadow`,
+`index_result.entities.shadow`; never fails the round; fills `index_stage` for entities that compare equal); `ON` writes
+with the new path, including the archived removal of rows a member-history re-stage no longer produces (the user
+2026-12-15: "Ok hapus otomatis", "dan arsip"). `INDEX_ENTITY_CONNECTIONS` (default 2) and `INDEX_FULL=1` (every entity
+from raw) apply to the new path.
 
 Since 2026-11-09 (EXEC-STOCKBIT-CRON) the service is a Railway cron job (`0 15 1 1 *`, a once-a-year schedule that
 only satisfies Railway): a deploy, a variable change or a platform restore runs nothing; a round runs when the user

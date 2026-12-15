@@ -82,10 +82,11 @@ SESSION = ("SET statement_timeout='30min'", "SET lock_timeout='10s'", "SET work_
            'SET max_parallel_workers_per_gather=0')
 
 
-# UD270's second part removes stored rows a member-history re-stage no longer produces (apply_chunks replace=). The user
-# has not answered that question yet: until then such an entity is refused in ON (run raises after the others are
-# written) and SHADOW only reports how many stored rows it would remove.
-ALLOW_REPLACE = False
+# UD270's second part: a member-history re-stage removes the stored rows it no longer produces, after archiving them in
+# migration_archive.index_feature_rows (apply_chunks replace=; the user 2026-12-15: "Ok hapus otomatis", "dan arsip").
+# SHADOW only reports how many stored rows it would remove. With False such an entity is refused instead (run raises
+# after the others are written).
+ALLOW_REPLACE = True
 
 
 class NeedsRaw(Exception):
@@ -720,7 +721,7 @@ def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapsho
     p = plan(db, ents, until, since)
     plan_warmups(db, ents, full)
     todo = [e for e in ents if e['from_date'] <= p['last']]
-    # UD270's removal of stored rows (apply_chunks replace=) waits for the user's answer: such an entity is not written
+    # with ALLOW_REPLACE off an entity whose re-stage would remove stored rows is not written
     refused = [e for e in todo if e.get('replace') and not ALLOW_REPLACE]
     todo = [e for e in todo if e not in refused]
     emit('plan', broker_first=p['first'], last=p['last'], window_first=p['window_first'], entities=len(todo),
@@ -754,7 +755,7 @@ def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapsho
             result['shadow'] = shadow_entities(db, plans, p, batch, connections, connect)
     if refused:
         raise RuntimeError('member history changed for ' + ', '.join(e['ticker'] for e in refused) + ': the full re-stage '
-                           "would remove stored rows, which waits for the user's decision (UD270); the other entities were "
+                           "would remove stored rows, which ALLOW_REPLACE does not permit (UD270); the other entities were "
                            'written. ' + '; '.join(f"{e['ticker']}: {e['reason']}" for e in refused)[:600])
     return result
 
