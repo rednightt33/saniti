@@ -9033,6 +9033,12 @@ in its staleness check.
 - **Open part:** 34 of the 60 files hold root-only isolation tests (`requires_root`: an analysis started as a slot
   user); GitHub's runner is not root, so the new job skips them. Running them in CI (with `sudo`) or keeping them for a
   root machine is asked (MC23).
+- **Re-check `agents_20261215-mcap-r1` (R5): partly.** The guard holds, but the new CI job was red on its first run (`cafb42f7`, run
+  49456959012: 583 passed, 264 skipped, 82 errors, `PermissionError` on `/srv/sandbox-tests` on GitHub's non-root runner;
+  R5-N1). Fixed in `1681dc33`: the tests use a folder under the temp directory unless run as root; as a non-root user
+  665 passed, 264 skipped (`verification/mcap/recheck_20261215/main/sandbox_suite_nonroot_after_fix.log`). The guard also
+  read attached and non-failing forms as the suite (`-mfoo`, `-kfoo`, `--collect-only`, `--ignore-glob`, `|| true`, an
+  echo; R5-N3): now each selects nothing.
 - **Status:** FIXED in `69c5df5b` and `32e2b775` on the branch (CI runs it on the next push); tested by its author only (RECHECK
   row `agents_20261215-mcap/A-04`). The suite's result in CI is read on the first push and reported; a red file there is a new
   entry, not a reason to drop the job.
@@ -9053,6 +9059,10 @@ in its staleness check.
   the day's value kept); an answer that is not a mapping reads as no quote. The reasons and their tickers go to the
   run's `market_step` log line as the others do. Test `test_a_value_the_parsing_cannot_take_leaves_that_stock_empty_and_never_raises`
   (seven malformed quotes, each beside a good stock that keeps its value; 8 of its checks fail on the old code).
+- **Re-check `agents_20261215-mcap-r1` (R5): fixed** (29 malformed quotes and 5 non-mapping answers: 9 raise on the base, none on HEAD).
+  Its notes, fixed in `1681dc33`: one symbol's values that are not a mapping made `fetch_quotes` raise, so every stock's
+  market step failed (R5-N4: now that symbol is skipped); a stock with a bad history was counted under two reasons (R5-N5:
+  `reasons` now adds up to the stocks, the history failure named in the examples).
 - **Status:** FIXED in `69c5df5b` on the branch; deploys with the next `main` push (idx-price-cron, the user's confirmation);
   tested by its author only (RECHECK row `agents_20261215-mcap/A-02`).
 - **Lesson:** "never raises" is a property of the whole function, tested with bad input, not of its first call.
@@ -9102,6 +9112,7 @@ in its staleness check.
 - **General class:** a document that describes a function where the page reads a file built from another row set.
 - **Fix:** section 7 states that the map draws the stocks with a Feature 01 row that date, with the 2026-12-14 figures
   (808 drawn, the 12 named). Whether a stock that did not trade should keep a tile is asked (MC20).
+- **Re-check `agents_20261215-mcap-r1` (R4): fixed** (820 sized, the 12 without a Feature 01 row named and equal on dev).
 - **Status:** document FIXED in `69c5df5b`; tested by its author only (RECHECK row `agents_20261215-mcap/C-03`).
 
 ### M722 — Documents and catalog texts still named the traded-value weights, and the premise that DOSS has no TradingView share count was wrong (found 2026-12-15 by the EXEC-MCAP check round, findings `agents_20261215-mcap/B-01`, `B-03`, `C-02`, `A-03`; fixed in `69c5df5b` on the branch and migration `20261215_002` on dev; tested by its author only)
@@ -9124,6 +9135,9 @@ in its staleness check.
   contract's basis, meta and file examples; migration `20261215_002_feature_08_catalog_text.sql` (wording only: Column_Catalog
   and Feature_Catalog v2 `weight_basis`, Feature_Catalog v2 `index_level`), applied on dev and read back. Consumer
   Electronics: the line resumes with the refresh of 2026-12-15 under MC15 A's own rule; confirming that is asked (MC19).
+- **Re-check `agents_20261215-mcap-r1` (R4): fixed** (the five items; the documents' examples recomputed on dev and equal; no live text
+  states the traded-value basis as current). Its note R4-N1 (the MC15 register row kept the old DOSS premise) is answered
+  in the row itself.
 - **Status:** FIXED in `69c5df5b` and on dev (migration `20261215_002`); tested by its author only (RECHECK rows
   `agents_20261215-mcap/B-01`, `B-03`, `C-02`, `A-03`).
 - **Lesson:** when a basis changes, grep every document and catalog row for the old name and its words, not only the
@@ -9139,6 +9153,10 @@ in its staleness check.
 - **Fix:** `compact()` picks the unit and decimals from the rounded value (999.6e9 → "1.00T", 9.996e12 → "10.0T",
   99.996e9 → "100B"); a bound is written with the fewest decimals that write it exactly (at most 9: 0.0005T, 0.25T);
   the Rp T ↔ Rp B conversion rounds away float noise. Tests on other values than the observed.
+- **Re-check `agents_20261215-mcap-r1` (R2): fixed** (23,300 boundary anomalies on the base, 3 on HEAD). Its note R2-N2, fixed in `737d3fb9`:
+  `compact()` printed the unrounded value with the decimals of the rounded one (a tie such as 9.995 read "10.00"); it now
+  prints the value rounded once. `xfmt()` chose its unit before rounding (999,999,000 read "1,000.00M"); it now chooses
+  after (the same mechanism, another formatter).
 - **Status:** FIXED in `69c5df5b` on the branch; deploys with the next `main` push; tested by its author only (RECHECK row
   `agents_20261215-mcap/D-06`).
 
@@ -9161,6 +9179,10 @@ in its staleness check.
   while the table header of a page-drawn column lived in another map ("Mkt cap"), so "mkt" found nothing. The header is
   now the column's own `short` (`LOCAL_COLUMNS`), read by the header, the "Ranked by" line and the search; the smoke
   searches "mkt". The wording across pages is asked (MC22 b).
+- **Re-check `agents_20261215-mcap-r1` (R2): fixed** (15 typing sequences at three widths, 0 violations; 45 on the base). Its note R2-N1,
+  fixed in `737d3fb9`: a refused field called `reportValidity()` on change, which took the focus back when the user had
+  tabbed on, so the Max typed next landed in the Min; the same in the builder's and the universe's other number fields.
+  `src/refuse.ts`: the bubble only while the field still has the focus; the smoke types Min, Tab, Max.
 - **Status:** FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK rows `agents_20261215-mcap/D-03`, `E-01`,
   `E-04`).
 
@@ -9174,6 +9196,11 @@ in its staleness check.
 - **Fix:** a `DataError` of the market caps leaves the file out (`unusable`, with its reason in the refresh log), the
   rows carry no market cap and the catalog's availability derives REQUIRES_DATA from the files actually read
   (`usableFiles`). Test: an invalid `mcap` beside a newer publication serves the newer publication with cap unavailable.
+- **Re-check `agents_20261215-mcap-r1` (R1): partly.** A file-level failure of the optional file (over `SCREENER_MAX_FILE_BYTES`, which
+  the finding named, a download error, not gzip, sha256 differs) still failed the refresh. Fixed in `2edc3278`: the
+  refresh leaves an optional file over the cap out (`left_out` in its log), the builder leaves one it cannot read out
+  (`unusable`), as the stock-lists file is; a required file failing the same way still fails the refresh. Tests: the four
+  cases and the required-file case (`tests/availability.test.ts`).
 - **Status:** FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK row `agents_20261215-mcap/D-02`).
 
 ### M718 — screener-worker: a rebuild with the same snapshot id retired the snapshot in use, so every Screener run answered 500 (found 2026-12-15 by the EXEC-MCAP check round, finding `agents_20261215-mcap/D-01`; fixed in `69c5df5b` on the branch, not deployed: the worker of beta and live (`27ae037b`) still has it; tested by its author only)
@@ -9189,6 +9216,7 @@ in its staleness check.
   file content is a new snapshot; `retire` refuses to drop a `sid` the current or previous snapshot still holds (a log
   line `retire_shared_sid`), and the swap retires only the snapshot that left. Tests: a free-float-only change gives a
   new `sid` and runs answer 200 after the retire; the same files give the same `sid`.
+- **Re-check `agents_20261215-mcap-r1` (R1): fixed** (the base reproduces the 500; HEAD answers 200; no other drop by sid found).
 - **Status:** FIXED in `69c5df5b` on the branch; the deployed worker keeps the defect until a `main` push (the user's
   confirmation); tested by its author only (RECHECK row `agents_20261215-mcap/D-01`).
 - **Lesson:** an identity used to release resources covers every input of what it names.
@@ -9211,6 +9239,12 @@ in its staleness check.
   `fnstamp.py`, and its test now follows the publisher's imports through the page modules. Tests on a throwaway Postgres:
   a change two calls down changes the stamp, an unrelated function or a name that only starts alike does not, recursion
   ends, the publisher's `search_path` (pg_catalog) finds the same closure. The four formula documents name it.
+- **Re-check `agents_20261215-mcap-r1` (R3): fixed** (the stamps change on a change two calls down, on dev and on a throwaway Postgres,
+  unchanged on the base `51ae001c`). Its notes, fixed in `7949ba2b` and `2edc3278`: the stamp no longer depends on the
+  session's search_path (each function written `public.name(identity arguments)`, R3-N1); a quoted call and a BEGIN ATOMIC
+  body (pg_depend, prosqlbody) are followed (R3-N2); the regex runs on prosrc only (9-63 ms on dev,
+  `verification/mcap/recheck_20261215/main/fnstamp3.log`). R3-N3 (the newest-3-sessions window) is the documented M442
+  limit: older rewrites go through the manual modes or the next full rebuild.
 - **Status:** FIXED in `69c5df5b` on the branch; tested by its author only (RECHECK row `agents_20261215-mcap/C-01`). The next
   publisher upload (the user's confirmation) rebuilds every Overview, Sector, Leaderboard and Broker P&L file once (the
   code and the stamps change; Broker P&L runs `refresh_feature_09`, 1-2 minutes).
@@ -9236,6 +9270,8 @@ in its staleness check.
   the Screener core's tree hash, the EXEC section and the user's words), derived from `version.ts` `SOURCES` so a later
   source cannot be missed again; or a decision that a Screener core change needs no tripwire approval (the look-ahead
   gate covers its Backtest effect).
+- **Re-check `agents_20261215-mcap-r1` (R5): fixed** (in a scratch copy: a Screener core change fails naming `--record-screener`, passes
+  once recorded, fails on a further change; a new SOURCES entry is named; 11 tests pass). Not run: a full indicator release.
 - **Status:** FIXED in `fd9e8f05` (the user 2026-12-15, MC17: "Bangun record Screener"), on the branch; tested by its author
   only (RECHECK row `errors/M716`). `scripts/screener/check_backtest_untouched.mjs`: the Screener record
   (`--record-screener`, `backtest_screener_baseline.json`: `screener_tree`, the versions, the EXEC section with the user's
