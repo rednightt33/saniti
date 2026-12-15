@@ -217,7 +217,7 @@ window.EdgeLabels = {
     supportGuestTitle:"Sign in to contact support",
     supportGuestLead:"Contact support is for EDGE accounts, so the reply can reach you by email. Sign in to send your message, or create an account.",
     supportGuestLeadClosed:"Contact support is for EDGE accounts, so the reply can reach you by email. Sign in to send your message; registration opens soon.",
-    features:{ "terminal.layouts":"Saved chart layouts", "terminal.presets":"Indicator presets", "support.send":"Contact support",
+    features:{ "terminal.layouts":"Saved chart layouts", "terminal.presets":"Indicator presets", "terminal.drawings":"Chart drawings", "support.send":"Contact support",
       // 3e: the Terminal's locked data (its lockedPage)
       "terminal.dataset:broker":"Broker data", "terminal.dataset:events":"Corporate actions",
       "terminal.dataset:intraday":"Intraday charts" },

@@ -638,6 +638,12 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
         const shown = !!b && b.offsetParent !== null; return { id, shown, has:!!m, w:m && shown ? Math.round(m.getBoundingClientRect().width) : null,
           dy:m && shown ? Math.round((mid(m) - mid(b)) * 10) / 10 : null } }),
       rail:!!document.querySelector('.chart-wrap.ev-rail'),
+      // EXEC-SYNC-15DES SY5: without terminal.drawings every drawing tool (the cursor's button stays) is locked
+      draw:(() => { const cur = document.querySelector('.dr-btn[data-tool=""]'), ink = e => getComputedStyle(e).color;
+        return { shown:!!cur && cur.offsetParent !== null, cursorLock:cur ? cur.dataset.lock || '' : null,
+          tools:[...document.querySelectorAll('.dr-btn[data-tool]:not([data-tool=""])')].map(b => { const r = b.getBoundingClientRect(), q = b.querySelector('svg').getBoundingClientRect();
+            return { tool:b.dataset.tool, lock:b.dataset.lock || '', menu:b.classList.contains('has-menu'), dim:ink(b) !== ink(cur),
+              dx:Math.round((q.left + q.width / 2 - r.left - r.width / 2) * 10) / 10, dy:Math.round((q.top + q.height / 2 - r.top - r.height / 2) * 10) / 10 } }) } })(),
       ihsg:ihsg ? Math.round((Math.max(...[...ihsg.children].map(mid)) - Math.min(...[...ihsg.children].map(mid))) * 10) / 10 : null } });
   (R.locked ||= {})[nm] = L;
   check(`locked broker (${nm}): the Flow Timeline head holds its title and the lock on one line, its body out`, L.lock && L.row !== null && Math.abs(L.row) <= 1 && L.body === 'none', L);
@@ -645,6 +651,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   if (nm !== 'phone') check(`IHSG not held (${nm}): its Statistics row is one line (its parts within 1 px of one middle)`, L.ihsg !== null && L.ihsg <= 1, L);
   for (const m of L.marks) check(`locked ${m.id} (${nm}): the lock mark present, seen (at least 8 px) and in the middle of its button where it shows`,
     m.has && (!m.shown || (m.w >= 8 && Math.abs(m.dy) <= 1)), m);
+  check(`locked drawing tools (${nm}, EXEC-SYNC-15DES SY5): every tool button carries the lock word, is dimmed against the cursor button, holds no menu mark and keeps its icon in the middle (0.5 px); the cursor button is not locked`,
+    L.draw.cursorLock === '' && L.draw.tools.length >= 6 && L.draw.tools.every(t => t.lock && t.dim && !t.menu && (!L.draw.shown || (Math.abs(t.dx) <= 0.5 && Math.abs(t.dy) <= 0.5))), L.draw);
   L.head = await ink(p, '#flowHead');
   check(`locked broker (${nm}): the head ink centred`, !!L.head && Math.abs(L.head.above - L.head.below) <= 1, L.head);
   await p.screenshot({ path:`${SP}/look11_locked_${nm}.png` });

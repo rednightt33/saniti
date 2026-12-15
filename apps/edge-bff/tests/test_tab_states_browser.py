@@ -101,3 +101,77 @@ def test_the_rail_and_the_addresses_follow_each_kind_of_users_rights(live_site, 
             assert OPEN in seen['paid_rail'].values() and EXAMPLE in seen['free_rail'].values()
         finally:
             browser.close()
+
+
+TOOLS = '.dr-btn[data-tool]:not([data-tool=""])'
+ARMED = f'() => document.querySelectorAll(\'{TOOLS}.active\').length'
+
+
+def drawing_tools(page):
+    """Every drawing tool button of the Terminal: [label, locked] as the page shows them."""
+    return terminal_frame(page).evaluate(f'''() => [...document.querySelectorAll('{TOOLS}')].map(b =>
+        [b.getAttribute('aria-label'), b.dataset.lock || '', b.classList.contains('has-menu')])''')
+
+
+def terminal_frame(page):
+    return next(f for f in page.frames if f != page.main_frame and 'terminal-app' in f.url)
+
+
+def close_box(page):
+    page.locator('.dialog.locked-dialog').press('Escape')      # a visitor's box has Sign in and Create account, no Close
+    page.locator('.dialog.locked-dialog').wait_for(state='detached', timeout=5000)
+
+
+def test_a_drawing_tool_opens_the_box_for_whoever_does_not_hold_the_drawings(live_site, store):
+    """EXEC-SYNC-15DES SY5 (user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): by the right
+    (terminal.drawings), not by a plan's name: a visitor and a Free account get the box from every tool button and from
+    a shortcut, and no tool is armed; a Paid account draws as before."""
+    for name, plan in (('free_draw', None), ('paid_draw', 'paid')):
+        user = make_user(store, name, PASSWORD)
+        with store.connect() as c:
+            c.execute('''INSERT INTO edge_bff.admin_audit(action, target_user_id, after, reason)
+                VALUES ('account.test_mark', %s, '{"test_account": true}', 'test: a test account')''', (user['user_id'],))
+            c.execute('UPDATE edge_bff.users SET test_account = true WHERE user_id = %s', (user['user_id'],))
+        if plan:
+            live_site.subscribe(name, plan)
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=live_site.terminal.browser_args())
+        try:
+            for who, words in (('visitor', 'Sign in to open Chart drawings'), ('free_draw', 'Chart drawings is not in your plan')):
+                page = browser_context(browser).new_page()
+                if who == 'visitor':
+                    page.goto(live_site.origin + '/terminal')
+                else:
+                    sign_in(page, live_site, who, PASSWORD)
+                drawn, text = terminal_drawn(page)
+                assert drawn, f'{who}: the Terminal did not draw: {text[:300]}'
+                tools = drawing_tools(page)
+                assert len(tools) >= 6 and all(lock == 'Locked' and not menu for _, lock, menu in tools), (who, tools)
+                frame = page.frame_locator('iframe.terminal-frame')
+                for k in range(len(tools)):
+                    frame.locator(TOOLS).nth(k).click()
+                    box = page.locator('.dialog.locked-dialog')
+                    box.wait_for(timeout=10000)
+                    assert words in box.inner_text(), (who, tools[k], box.inner_text())
+                    assert terminal_frame(page).evaluate(ARMED) == 0, (who, tools[k])
+                    assert terminal_frame(page).evaluate("() => document.querySelectorAll('.dr-menu:not([hidden])').length") == 0
+                    close_box(page)
+                frame.locator('#chart').click(position={'x': 300, 'y': 200})      # the shortcut is read in the frame
+                page.keyboard.press('Alt+KeyH')
+                page.locator('.dialog.locked-dialog').wait_for(timeout=10000)
+                assert terminal_frame(page).evaluate(ARMED) == 0
+                close_box(page)
+                assert terminal_frame(page).evaluate("() => document.querySelector('.dr-btn[data-tool=\"\"]').dataset.lock") is None
+            page = browser_context(browser).new_page()
+            sign_in(page, live_site, 'paid_draw', PASSWORD)
+            drawn, text = terminal_drawn(page)
+            assert drawn, f'paid: the Terminal did not draw: {text[:300]}'
+            tools = drawing_tools(page)
+            assert all(not lock for _, lock, _ in tools) and any(menu for *_, menu in tools), tools
+            frame = page.frame_locator('iframe.terminal-frame')
+            frame.locator('.dr-btn[data-tool="fib-retracement"]').click()
+            page.wait_for_timeout(300)
+            assert page.locator('.dialog.locked-dialog').count() == 0
+            assert terminal_frame(page).evaluate(ARMED) == 1
+        finally:
+            browser.close()

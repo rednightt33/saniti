@@ -22910,7 +22910,7 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 | Modul | Tidak login | Login Free | Paid | Admin |
 |---|---|---|---|---|
 | Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
-| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja.") | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker (jumlah chart: 4 seperti layar beta, bacaan agen, SY2b) | semua yang rilis |
+| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja.") | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker; paling banyak 4 chart, untuk Free dan Paid sama ("free 4, paid 4") | semua yang rilis |
 | Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
 | Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
@@ -22954,8 +22954,12 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    (e) intraday untuk Free: terminal-api memotong bar intraday ke jendela riwayat paket (ERRORS M771; sebelumnya paket
    berbatas riwayat selalu terkunci dari intraday) dan migrasi `20261215_053` menambah `intraday` ke paket default;
    diterapkan bersama promosi `live`, sesudah terminal-api menjalankan commit ini.
-   (f) klik Terminal di luar hak diukur di browser untuk tidak login dan Free (`ACCESS_MATRIX.md` bagian 3); satu
-   pertanyaan terbuka, SY5 (alat gambar).
+   (f) klik Terminal di luar hak diukur di browser untuk tidak login dan Free (`ACCESS_MATRIX.md` bagian 3). Alat
+   gambar (SY5, user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): tanpa hak
+   `terminal.drawings` (dibaca dari hak akun, bukan dari nama paket), mengaktifkan alat gambar lewat jalur mana pun
+   (tombol, isi menu, pintasan Alt) membuka kotak; gerbangnya satu, `setTool` milik pengelola gambar
+   (`terminal/src/app/drawings.ts`). Tombolnya diredupkan dan tooltip-nya menyebut "Locked" (nilai rancangan, boleh
+   diubah user). Tombol kursor, Magnet dan hapus gambar tetap. Dibangun di branch, diuji pembuatnya saja.
    (g) tahap berikutnya Terminal (data broker BBCA untuk tidak login dan Free): "sakelar mati"-nya adalah migrasi
    `20261215_054` yang ditulis tetapi DITAHAN: tidak diterapkan bersama promosi, hanya dengan go user tersendiri
    ("Sampai saya kasih go nanti"). Halaman dan terminal-api tidak perlu diubah: keduanya mengikuti data paket.
@@ -22980,9 +22984,10 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 
 | Id | Pertanyaan | Menahan | Dibutuhkan |
 |---|---|---|---|
-| SY2b | Chart paling banyak per paket: dibaca 4 untuk Free dan Paid (layar beta "Up to 4 charts"); user belum menyebut angkanya | nilai `terminal.charts_max` | sebelum migrasi paket langkah 3 |
-| SY5 | Alat gambar Terminal (garis tren, Fib, teks, dan lainnya) untuk tidak login dan Free. Diukur di browser 2026-12-15 (`apps/edge-bff/tests/test_measure_terminal_clicks.py`): tombolnya berjalan tanpa kotak Sign in atau upgrade, tetapi gambarnya tidak disimpan karena paket tidak memegang `terminal.drawings` (`terminal/src/data/drawingsApi.ts`). Tabel user: "klik lain membuka halaman login" | apakah tombol alat gambar membuka kotak (A) atau tetap bisa dipakai tanpa disimpan (B, keadaan sekarang) | sebelum promosi `live` langkah 7; tanpa jawaban, keadaan sekarang (B) yang ikut |
+| (tidak ada yang terbuka) | | | |
 
 Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
 aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap
-berstatus diuji pembuatnya saja), SY4 (hilang sepenuhnya).
+berstatus diuji pembuatnya saja), SY4 (hilang sepenuhnya), SY2b dan SY5 (user 2026-12-15: "free 4, paid 4. Tombol alat
+gambar membuka kotak sign in atau upgrade.": `terminal.charts_max` 4 untuk paket default dan Paid; alat gambar tanpa hak
+membuka kotak, pilihan A).

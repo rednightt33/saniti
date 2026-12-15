@@ -28,6 +28,16 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
+## LOOK-CHECK-INVENTORY — Look check: Broker inventory items that follow the export (ERRORS M773; found 2026-12-15)
+
+- **What:** `verification/terminal_api/terminal_look/look_check11.mjs` fails "the rule's 5 chips" and "Keep fades the A"
+  of the right panel's Broker inventory on BBRI's rows read on 2026-12-15 (6 chips), on today's code and on the code of
+  2026-12-14 alike; the page is not shown to be wrong.
+- **To do:** confirm the suspected cause (the panel keeps the brokers of each view the check passed through), then make
+  the two items count the rule's brokers of the measured view instead of a fixed 5.
+- **Owner:** the next change of the Terminal's right panel or of the look check. **Trigger:** that change, or the user's
+  go to fix the check alone. Until then a run of the look check reports these two items as known (M773), never as passed.
+
 ## SCREENER-SMOKE-CI — the Screener's main smoke up to date and in CI (ERRORS M728; found 2026-12-15)
 
 - What: `apps/edge-bff/screener/tests/smoke/smoke.mjs` fails 11 functional steps on the branch and on `51ae001c`

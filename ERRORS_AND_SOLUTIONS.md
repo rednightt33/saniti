@@ -8980,6 +8980,29 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M773 — The Terminal look check fails two Broker inventory items on today's export, whatever the code (found 2026-12-15 in EXEC-SYNC-15DES while checking the drawing tools' lock; open, not caused by this branch)
+
+- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` ends FAIL on two items of the right
+  panel's Broker inventory: "the rule's 5 chips ..." reads 6 chips (YU, XL, NI, ZP, AK, LG, every one marked A) and
+  "Keep fades the A (UD170), × leaves 4" follows from it. Every other item passes.
+- **Verified:** the same two items fail, with the same six codes, on three code states with BBRI's rows read read-only
+  on 2026-12-15 (2,162 price days, 246,209 broker rows, the intraday bars of the four timeframes, the broker profile):
+  the build of `6eaa1c13` (before the drawing change), the build with the drawing change, and the build of `f042f750`
+  with its own copy of the check (the state EXEC.md records as PASS on 2026-12-14). The rows cut at 2026-12-14 give the
+  same result. So neither this branch nor the commits of 2026-12-15 on `main` cause it.
+- **Root cause (SUSPECTED, not verified):** the panel's list keeps the brokers the rule added for each view the chart
+  settled on, up to 7 (`apps/edge-bff/terminal/src/app/broker.ts:136-143`), and the check moves the view (its FL52
+  steps wheel the chart) before it counts the panel's chips; with an export where two of those views pick different
+  brokers the panel holds 6, and the check's "5" holds only while every view picks the same five. The check that would
+  confirm it: print the panel's chips after each wheel step of the FL52 block.
+- **Class:** a look check whose expected value depends on the exported rows (as M680, the newest-candle items): it can
+  pass on one day's export and fail on another's with no change of the page.
+- **Solution:** none yet. If confirmed: the check counts the rule's brokers of the view it measures (Auto-pick pressed
+  again, or the count read from `pickInventory` for that view) instead of a fixed 5.
+- **Status:** open; `PLAN.md` "Look check: Broker inventory items" (owner: the next change of the Terminal's right panel
+  or of the look check; trigger: that change, or the user's go to fix the check alone). Reported to the user 2026-12-15.
+- **Lesson for new data:** none.
+
 ### M772 — CI red on the session branch for the registration notice, and a plan snapshot that depended on test order (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `d3838bac`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the job edge-bff failed on `a1089698` (check run 152751102588, 3 of 1,531): the purge list test did not

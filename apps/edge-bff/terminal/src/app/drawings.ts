@@ -13,6 +13,7 @@ import { onDispose } from './life';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings } from '../data/drawingsApi';
 import { say } from '../ui/dialogs';
+import { askLocked, lockWord } from './locked';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
     sits on the candle that holds its date. Points after the last session (drawn into the future) keep their time. */
@@ -212,6 +213,16 @@ export function initDrawings(ctx: Ctx) {
   });
   const dm = new LibAny.DrawingManager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false });
   patternPreview(dm);
+  /* EXEC-SYNC-15DES SY5 (user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): a principal that
+     holds no terminal.drawings (read from the server's access, never from a plan's name) draws nothing: arming a tool
+     opens EDGE's box (sign in for a visitor, upgrade for an account). The gate is this manager's own setTool, the one
+     place every path arms a tool through (a toolbar button, a menu's item, a shortcut); the Flow's and a pane's managers
+     take a tool only from an armed one, so a new path needs no line here. Leaving a tool (null) stays free. */
+  const drawLocked = ctx.M.mode === 'live' && !!ctx.M.locks?.feature('terminal.drawings');
+  if(drawLocked){
+    const leave = dm.setTool.bind(dm);
+    dm.setTool = (kind: string | null) => { if(kind) askLocked({ kind:'feature', id:'terminal.drawings', name:'Chart drawings' }); else leave(null) };
+  }
   const listeners: ((json: string) => void)[] = [];
   /* live: the drawings of each Flow Timeline (EXEC-TERMINAL-FRESH: the chart's own; EXEC-TERMINAL-ASSETS: one more per added
      asset), each with its chart, plot element and .flow-wrap */
@@ -517,6 +528,12 @@ export function initDrawings(ctx: Ctx) {
       { id:'date-and-price-range', label:'Date and price range', icon:svg('<rect x="7" y="7" width="14" height="14" rx=".5"/><path d="M14 10.5v7M10.5 14h7"/>') }
     ], 'ml.draw.measure', 'Forecasting and measurement');
   }
+  /* SY5: without terminal.drawings every tool button (the cursor's stays) asks at once, also the ones that hold a menu
+     (its items could only ask too); it is dimmed and its tooltip says why (styles: .dr-btn[data-lock]) */
+  if(drawLocked) bar.querySelectorAll<HTMLElement>('.dr-btn[data-tool]:not([data-tool=""])').forEach(b => {
+    b.dataset.lock = lockWord(); b.classList.remove('has-menu'); b.removeAttribute('aria-expanded'); b.setAttribute('aria-haspopup', 'dialog');
+    b.onclick = () => dm.setTool(b.dataset.tool as string);
+  });
   /* the reference subscribes these after its menus exist; events before then cannot happen (no tool is armed yet) */
   dm.on('tool', syncTool); dm.on('selection', syncRemove); dm.on('change', syncRemove);
 
@@ -605,6 +622,7 @@ export function initDrawings(ctx: Ctx) {
       : ({ KeyT:'trend-line', KeyH:'horizontal-line', KeyJ:'horizontal-ray', KeyV:'vertical-line' } as Record<string, string>)[e.code];
     if(!hit) return;
     e.preventDefault(); dm.setTool(hit);
+    if(dm.tool() !== hit) return;                               // not armed (SY5: the plan holds no drawings): nothing to place
     /* one-click lines are placed straight away at the pointer, like TradingView; Alt+T and Alt+Shift+R just arm the tool */
     if(hit !== 'trend-line' && hit !== 'rectangle' && lastPtr && Date.now() - lastPtr.t < 60000){
       const el = document.elementFromPoint(lastPtr.x, lastPtr.y);
