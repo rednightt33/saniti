@@ -22746,6 +22746,22 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     Set latihan 100 saham, v0, breakout: RBR 773 (30% mencapai target, 57% gagal), DBD 713 (18%, 61%), DBR 604 (34%, 51%),
     RBD 550 (33%, 50%). Belum dibanding p0; dilihat penyusun 8 deteksi acak (susunan kaki-base-breakout terbaca benar).
   - Daftar cek: `feature/chart-patterns-base` (`to_check`).
+  - **Aturan kerja dari user (2026-12-15): "Yg berhasil and tdk mesti di cek panjang basenya. Coba research dulu ideally
+    gimana. Untuk setiap pattern yg mau di tes, harus di jalankan research dulu agar tahu standard industry pattern tsb
+    dikatakan valid gimana."** Sebelum sebuah pola diuji (putaran verifikasi), standar industrinya diriset dan dicatat
+    di `verification/chart_patterns/reports/pattern_standards.md` dengan sumbernya; aturan mesin dan arahan verifikator
+    dibandingkan dengan itu.
+  - Riset base (2026-12-15, pencarian web): tidak ada buku aturan baku untuk RBR/DBR/RBD/DBD; sumbernya tulisan praktisi
+    dan deskripsi indikator TradingView. Yang disepakati: base = candle berbadan kecil dan rentang sempit; makin SEDIKIT
+    waktu di base makin kuat ("time at level"); kaki keluar ideal besar dan cepat; RBR dan DBR membentuk zona demand, DBD
+    dan RBD zona supply. Angka yang beredar (satu skrip: 1-3 candle base nilai penuh, 4-6 setengah, lebih dari itu nol;
+    skrip lain: base sampai 5 candle) adalah pilihan satu implementasi, bukan standar.
+  - Panjang base lawan hasil (`base_length.py`, harian 300 saham, v0, 4.610 breakout base yang selesai; p0 dari close
+    breakout): keseluruhan 35,0% mencapai target lawan acak 36,0% (−1,0): belum ada keunggulan. RBR +2,6; DBR −0,1; RBD
+    −3,0; DBD −4,6. Menurut panjang base (berhasil − acak; 2018-21 / 2022-24): 3 bar −0,0 / +0,7; 4-6 bar +4,0 / −3,5; 7-10 bar
+    +0,4 / −8,9; 11+ bar +4,6 / −3,2. Tidak ada hubungan yang stabil; dugaan industri "base pendek lebih kuat" tidak
+    terlihat di data ini (base 3 bar netral, bukan lebih baik). Catatan: hitungan pertama memakai garis breakout sebagai
+    titik masuk dan memberi kelebihan palsu +7 poin; diperbaiki ke close breakout sebelum dilaporkan.
   - Belum: tabel peluang belum menjadi keluaran mesin (saran per tiang di halaman).
 - **Alur empat langkah user di data IDX yang diperluas (2026-12-15, CP19 A; `fingerprint_filter.py`; set latihan saja).**
   Aturan = satu angka sidik jari dan satu sisi satu potongan (desil periode bangun), dinilai dari kelebihannya atas p0;
