@@ -402,6 +402,82 @@ def market_window_start(db, before, sessions=b.WARMUP_SESSIONS):
     return r['w'] if r['n'] == sessions else None
 
 
+def market_window(db, before, sessions=b.WARMUP_SESSIONS):
+    """The sessions broker dates before `before` in order (market_window_start's dates), or None with fewer."""
+    rows = [r['d'] for r in db.execute('''WITH RECURSIVE s(d, n) AS (
+          SELECT max("Date"), 1 FROM public."IDX_Broker_Summary" WHERE "Date" < %s
+          UNION ALL
+          SELECT (SELECT max("Date") FROM public."IDX_Broker_Summary" WHERE "Date" < s.d), n + 1 FROM s
+          WHERE s.d IS NOT NULL AND n < %s)
+        SELECT d FROM s WHERE d IS NOT NULL ORDER BY d''', (before, sessions))]
+    return rows if len(rows) == sessions else None
+
+
+# UD270: member periods of one entity recorded (or closed) after some date of the entity was staged, that change who is
+# a member on a date before the from date for a symbol with raw rows on that date. The periods are stage_members' (a
+# list's first members and a stock's first universe row also hold before their record). A new period changes
+# [its start, its end); a closed one changes the dates from its end. A date staged after the record already has it.
+MEMBER_CHANGED = '''WITH base AS (SELECT min(member_mark) AS m FROM index_stage.staged_date WHERE ticker = %(t)s),
+  lists AS (
+    SELECT h."Ticker" AS symbol, h.pit_valid_from AS f, coalesce(h.pit_valid_to, 'infinity'::date) AS t,
+           h.recorded_from, h.recorded_to,
+           h.pit_valid_from = min(h.pit_valid_from) FILTER (WHERE h.pit_valid_to IS NULL OR h.pit_valid_from < h.pit_valid_to)
+             OVER (PARTITION BY h.list_key) AS first
+    FROM public."Stock_List_Member_History" h JOIN public."Feature_Index_Entity" e ON e.list_key = h.list_key
+    WHERE e.ticker = %(t)s AND e.member_source = 'STOCK_LIST'),
+  universe AS (
+    SELECT h."Ticker" AS symbol, h."Sector" AS sector, h."Security Type" AS kind, h.pit_valid_from AS f,
+           coalesce(h.pit_valid_to, 'infinity'::date) AS t, h.recorded_from, h.recorded_to,
+           h.pit_valid_from = min(h.pit_valid_from) FILTER (WHERE h.pit_valid_to IS NULL OR h.pit_valid_from < h.pit_valid_to)
+             OVER (PARTITION BY h."Ticker") AS first
+    FROM public."IDX_Stock_Universe_History" h),
+  periods AS (
+    SELECT symbol, CASE WHEN first THEN '-infinity'::date ELSE f END AS f, t, recorded_from, recorded_to FROM lists
+    UNION ALL
+    SELECT u.symbol, CASE WHEN u.first THEN '-infinity'::date ELSE u.f END, u.t, u.recorded_from, u.recorded_to
+    FROM universe u JOIN public."Feature_Index_Entity" e ON e.sector = u.sector AND u.kind = 'stock'
+    WHERE e.ticker = %(t)s AND e.member_source = 'UNIVERSE_SECTOR'),
+  changed AS (
+    SELECT p.symbol, p.f AS lo, p.t AS hi, p.recorded_from AS at, 'recorded' AS what FROM periods p, base
+    WHERE p.recorded_from > base.m
+    UNION ALL
+    SELECT p.symbol, p.t, 'infinity'::date, p.recorded_to, 'closed' FROM periods p, base
+    WHERE p.recorded_to > base.m AND NOT p.recorded_from > base.m)
+SELECT c.symbol, c.what, c.at, x.d AS date FROM changed c CROSS JOIN LATERAL (
+    SELECT r."Date" AS d FROM public."IDX_Broker_Summary" r
+    LEFT JOIN index_stage.staged_date s ON s.ticker = %(t)s AND s.trade_date = r."Date"
+    WHERE r."Symbol" = c.symbol AND r."Date" >= c.lo AND r."Date" < least(c.hi, %(f)s::date)
+      AND (s.member_mark IS NULL OR s.member_mark < c.at)
+    ORDER BY r."Date" LIMIT 1) x
+ORDER BY x.d LIMIT 5'''
+
+
+def member_changes(db, ticker, from_date):
+    """Rows of MEMBER_CHANGED for one entity (at most five examples); empty when its member history before from_date is
+    what its stored rows were computed with."""
+    return db.execute(MEMBER_CHANGED, {'t': ticker, 'f': from_date}).fetchall()
+
+
+def plan_warm(db, e):
+    """Where a continuing entity takes its warmup from (UD270); sets warm, reason, window_first and may move from_date
+    back (a warmup date changed in raw) or turn the entity into a first fill (its member history changed)."""
+    e.update(warm='raw', reason='first fill', replace=False, window_first=None)
+    if e['mode'] != 'continue':
+        return e
+    changed = member_changes(db, e['ticker'], e['from_date'])
+    if changed:
+        e.update(mode='first', from_date=e['rows_from'], replace=True,
+                 reason='member history changed after its dates were staged: ' + ', '.join(
+                     f"{c['symbol']} {c['what']} {c['at']:%Y-%m-%d} (raw rows on {c['date']})" for c in changed))
+        return e
+    staged, now = b.stage_state(db, e['ticker'])
+    r = b.resolve_warm(e['from_date'], lambda f: market_window(db, f), staged, now, floor=e['rows_from'])
+    window = market_window(db, r['from_date']) if r['warm'] == 'stored' else None
+    e.update(warm=r['warm'], reason=r['reason'], from_date=r['from_date'], moved=r['moved'],
+             window_first=window[0] if window else None)
+    return e
+
+
 def plan(db, ents, until=None, since=None):
     """Per entity its mode and first date written; the common warmup window and the broker range. since: recompute a
     continuing entity from that date (raw rows of older dates changed), never before its rows_from."""
@@ -417,6 +493,7 @@ def plan(db, ents, until=None, since=None):
             ends.append(db.execute(sql.SQL('SELECT max({}) AS d FROM public.{} WHERE ticker=%s').format(
                 sql.Identifier(dc), sql.Identifier(b.BASE[f] + '_INDEX')), (e['ticker'],)).fetchone()['d'])
         newest = None if None in ends else min(ends)
+        e['newest'] = newest
         e['mode'] = 'continue' if newest else 'first'
         nxt = newest + timedelta(days=1) if newest else None
         e['from_date'] = max(min(since, nxt) if since else nxt, e['rows_from']) if newest else e['rows_from']
@@ -429,41 +506,150 @@ def plan(db, ents, until=None, since=None):
             'up_to_date': [e['ticker'] for e in ents if e['from_date'] > last]}
 
 
-def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapshot=None):
-    snapshot = snapshot or uuid.uuid4()
-    ents = load_entities(db, tickers)
-    for e in ents:
-        if not db.execute('SELECT pg_try_advisory_lock(hashtextextended(%s,0)) AS ok', ('index-bulk:' + e['ticker'],)).fetchone()['ok']:
-            raise RuntimeError(f'Another INDEX writer is active for {e["ticker"]}')
-    p = plan(db, ents, until, since)
-    todo = p['entities']
-    emit('plan', broker_first=p['first'], last=p['last'], window_first=p['window_first'], entities=len(todo),
-         up_to_date=p['up_to_date'], modes={e['ticker']: [e['mode'], e['from_date']] for e in todo}, apply=apply)
-    if not todo:
-        return {'entities': 0, 'written': {}}
+def open_connection():
+    """A worker's own session, with the settings the round gives the main one (work_mem 64 MB each)."""
+    c = psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, autocommit=True,
+                        application_name='index-entities-worker')
+    for setting in SESSION:
+        c.execute(setting)
+    return c
+
+
+def lock(db, ticker):
+    if not db.execute('SELECT pg_try_advisory_lock(hashtextextended(%s,0)) AS ok', ('index-bulk:' + ticker,)).fetchone()['ok']:
+        raise RuntimeError(f'Another INDEX writer is active for {ticker}')
+
+
+def stage_stored(e, p, apply, snapshot, connect):
+    """One entity with a stored warmup, on its own connection: its lock, its session tables, the stored rows of
+    [window_first, from date), raw rows from the from date, the features and checks, then the writes."""
+    ticker, from_date, window_first = e['ticker'], e['from_date'], e['window_first']
+    with connect() as w:
+        lock(w, ticker)
+        with w.transaction():
+            w.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+            b.snapshot_stamps(w)
+            # the plan again in the snapshot the rows are read in: a write since the plan sends the entity to the raw path
+            again = plan_warm(w, dict(e, mode='continue'))
+            if (again['warm'], again['from_date'], again['window_first']) != ('stored', from_date, window_first):
+                raise NeedsRaw('the plan changed before staging: ' + again['reason'])
+            stage_members(w, [ticker])
+            create_read_tables(w)
+            names = sql.SQL(',').join(map(sql.Identifier, b.cols(w, b.BASE[5])))
+            brokers = w.execute(sql.SQL('INSERT INTO bulk5_all ({}) SELECT {} FROM public.{} WHERE ticker=%s AND trade_date>=%s AND trade_date<%s').format(
+                names, names, sql.Identifier(b.BASE[5] + '_INDEX')), (ticker, window_first, from_date)).rowcount
+            collapsed = b.load_collapsed(w, 'hist6', ticker, window_first, from_date)
+            emit('warmup_from_stored_rows', ticker=ticker, first=window_first, before=from_date, broker_rows=brokers,
+                 collapsed_rows=collapsed)
+            read_months(w, from_date, p['last'], [ticker], [ticker], window_first)
+            staged = stage_entity(w, e, window_first, from_date, 'continue', p['first'], window_first, warm_from=from_date)
+        if apply:
+            b.apply_chunks(w, ticker, snapshot, from_date=from_date, features=features_of(e), all_features=True, catalog=False)
+    return staged if apply else {}
+
+
+def run_stored(group, p, apply, snapshot, connections, connect):
+    """The entities with a stored warmup over `connections` sessions. Returns (written, entities for the raw path); an
+    error stops the entities not started yet and is raised when the running ones have ended."""
+    written, needs_raw, errors, stop = {}, [], [], threading.Event()
+
+    def one(e):
+        if stop.is_set():
+            return
+        try:
+            written[e['ticker']] = stage_stored(e, p, apply, snapshot, connect)
+        except NeedsRaw as reason:
+            emit('stored_warmup_refused', ticker=e['ticker'], reason=str(reason))
+            e.update(warm='raw', reason=str(reason))
+            needs_raw.append(e)
+        except Exception as exc:  # noqa: BLE001 - reported with its entity, raised below
+            stop.set()
+            errors.append((e['ticker'], exc))
+            emit('entity_failed', ticker=e['ticker'], error=f'{type(exc).__name__}: {exc}'[:500])
+
+    with ThreadPoolExecutor(max_workers=max(1, min(connections, len(group)))) as pool:
+        list(pool.map(one, group))
+    if errors:
+        ticker, exc = errors[0]
+        raise RuntimeError(f'{len(errors)} of {len(group)} entities failed (first {ticker}: {exc})') from exc
+    return written, needs_raw
+
+
+def run_raw(db, todo, p, apply, batch, snapshot):
+    """Entities staged from raw, on the main connection: one read of IDX_Broker_Summary per month for a batch (the first
+    batch's read also collapses every entity), as before UD270. Records what it staged in index_stage."""
+    window_first = market_window_start(db, min(e['from_date'] for e in todo))
+    if window_first is None:
+        raise RuntimeError(f'fewer than {b.WARMUP_SESSIONS} broker dates before {min(e["from_date"] for e in todo)}')
     stage_members(db, [e['ticker'] for e in todo])
     first_fill = [e['ticker'] for e in todo if e['mode'] == 'first']
-    history_first = p['first'] if first_fill else p['window_first']
+    history_first = p['first'] if first_fill else window_first
     written = {}
     batches = [todo[i:i + batch] for i in range(0, len(todo), batch)]
     for k, group in enumerate(batches):
         with db.transaction():
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
             create_read_tables(db) if k == 0 else db.execute('TRUNCATE bulk5_all, bulk5_universe_all')
+            if k == 0 and b.has_stage(db):
+                b.snapshot_stamps(db)  # the stamps of the snapshot hist6 is read in (later batches must agree with it)
             names = [e['ticker'] for e in group]
             # the first batch's pass reads every month and fills hist6 for all entities; later batches read the window
-            read_months(db, history_first if k == 0 else p['window_first'], p['last'], names,
-                        [e['ticker'] for e in todo] if k == 0 else [], p['window_first'])
+            read_months(db, history_first if k == 0 else window_first, p['last'], names,
+                        [e['ticker'] for e in todo] if k == 0 else [], window_first)
         for e in group:
             with db.transaction():
                 db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
-                staged = stage_entity(db, e, p['window_first'], e['from_date'], e['mode'], p['first'], history_first)
+                staged = stage_entity(db, e, window_first, e['from_date'], e['mode'], p['first'], history_first)
             if apply:
                 b.apply_chunks(db, e['ticker'], snapshot, from_date=e['from_date'], features=features_of(e),
-                               all_features=True, catalog=False)
+                               all_features=True, catalog=False, replace=e.get('replace', False))
             written[e['ticker']] = staged if apply else {}
-    emit('complete', committed=apply, entities=len(todo), snapshot_id=snapshot)
-    return {'entities': len(todo), 'written': written, 'window_first': p['window_first'], 'last': p['last']}
+    return written, window_first
+
+
+def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapshot=None, connections=None, connect=None,
+        full=None):
+    """connections: sessions for the entities with a stored warmup (INDEX_ENTITY_CONNECTIONS, default 3); connect: how a
+    worker opens its session (open_connection); full: every entity from raw (INDEX_FULL=1)."""
+    snapshot = snapshot or uuid.uuid4()
+    full = os.environ.get('INDEX_FULL') == '1' if full is None else full
+    connections = connections or int(os.environ.get('INDEX_ENTITY_CONNECTIONS', '3'))
+    connect = connect or open_connection
+    ents = load_entities(db, tickers)
+    for e in ents:
+        lock(db, e['ticker'])
+    p = plan(db, ents, until, since)
+    todo = p['entities']
+    staging = b.has_stage(db) and not full
+    for e in todo:
+        e.update(warm='raw', reason='INDEX_FULL=1' if full else 'index_stage is not installed', replace=False)
+        if staging:
+            plan_warm(db, e)
+    emit('plan', broker_first=p['first'], last=p['last'], window_first=p['window_first'], entities=len(todo),
+         up_to_date=p['up_to_date'], modes={e['ticker']: [e['mode'], e['from_date']] for e in todo}, apply=apply,
+         warm={e['ticker']: [e['warm'], e['reason']] for e in todo}, connections=connections)
+    if not todo:
+        return {'entities': 0, 'written': {}}
+    stored = [e for e in todo if e['warm'] == 'stored']
+    raw = [e for e in todo if e['warm'] != 'stored']
+    written, window_first, back = {}, p['window_first'], []
+    if stored:
+        for e in stored:  # each worker takes the entity's lock on its own session
+            db.execute('SELECT pg_advisory_unlock(hashtextextended(%s,0))', ('index-bulk:' + e['ticker'],))
+        done, back = run_stored(stored, p, apply, snapshot, connections, connect)
+        written.update(done)
+        for e in back:
+            lock(db, e['ticker'])
+        raw += back
+        if not raw:
+            window_first = min(e['window_first'] for e in stored)
+    if raw:
+        done, window_first = run_raw(db, sorted(raw, key=lambda e: e['ticker']), p, apply, batch, snapshot)
+        written.update(done)
+    emit('complete', committed=apply, entities=len(todo), snapshot_id=snapshot, stored_warmup=len(stored) - len(back),
+         raw=len(raw))
+    return {'entities': len(todo), 'written': written, 'window_first': window_first, 'last': p['last'],
+            'warm': {e['ticker']: e['warm'] for e in todo}}
 
 
 def main():
@@ -473,15 +659,16 @@ def main():
     a.add_argument('--until', type=date.fromisoformat, help='last broker date read (default the newest)')
     a.add_argument('--since', type=date.fromisoformat, help='recompute continuing entities from this date')
     a.add_argument('--apply', action='store_true', help='write; default a dry run')
+    a.add_argument('--connections', type=int, help='sessions for entities with a stored warmup (default INDEX_ENTITY_CONNECTIONS or 3)')
+    a.add_argument('--full', action='store_true', help='every entity from raw rows (as INDEX_FULL=1)')
     args = a.parse_args()
     tickers = [t.strip().upper() for t in args.tickers.split(',')] if args.tickers else None
     with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, autocommit=True,
                          application_name='index-entities-backfill') as db:
-        db.execute("SET statement_timeout='30min'")
-        db.execute("SET lock_timeout='10s'")
-        db.execute("SET work_mem='64MB'")
-        db.execute('SET max_parallel_workers_per_gather=0')
-        run(db, tickers, args.apply, args.batch, args.until, args.since)
+        for setting in SESSION:
+            db.execute(setting)
+        run(db, tickers, args.apply, args.batch, args.until, args.since, connections=args.connections,
+            full=True if args.full else None)
 
 
 if __name__ == '__main__':
