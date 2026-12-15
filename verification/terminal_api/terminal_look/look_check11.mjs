@@ -90,7 +90,9 @@ const irTop = p => p.evaluate(() => {
     segRight:segs.map(g => +(c.right - R(g).right).toFixed(1)), statsRight:+(b.right - s.right).toFixed(1), segLeft:segs.map(g => +R(g).left.toFixed(1)),
     labelAbove:labs.map((l, k) => +(R(segs[k]).top - R(l).bottom).toFixed(1)), rowMid:labs.map((l, k) => +(mid(l) - mid(segs[k])).toFixed(1)),
     nowSize:parseFloat(cs.fontSize), nowWeight:+cs.fontWeight, nowVal:now.textContent, nowCls:now.className,
-    over:texts.filter(e => e.scrollWidth > e.clientWidth + 1 || R(e).height > parseFloat(getComputedStyle(e).fontSize) * 1.7).map(e => e.textContent),
+    // cut: wider than its box; wrapped: its text on more than one line (a Range's line boxes, not the box's height: a button is taller than its text)
+    over:texts.filter(e => { const g = document.createRange(); g.selectNodeContents(e); const ts = [...g.getClientRects()].filter(q => q.width > 0).map(q => q.top).sort((a, b) => a - b);
+      return e.scrollWidth > e.clientWidth + 1 || ts.some((t, k) => k > 0 && t - ts[k - 1] > 2) }).map(e => e.textContent),
     headline:!!body.querySelector('.ir-now'), topOver:top.scrollWidth > top.clientWidth + 1 || R(top).right > b.right + 0.5 };
 });
 const irTopOk = (m, wide) => !!m && m.wide === wide && /^Rolling (days|weeks|months)$/.test(m.labels[0]) && m.labels[1] === 'Display' && m.stl.join() === 'Now,vs mean,Outside band'
@@ -1123,6 +1125,42 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     await ctx.close();
   }
   R.refineIr = R1p;
+}
+/* EXEC-TERMINAL-REFINE R19, R20 (the KNOWN SLOP probe, 2026-12-15): on a phone the main chart's legend line ran past the
+   screen (its candle change 92 px at 390 px, 122 px at 360 px, "−Rp 8T" cut) and at 360 × 740 the Flow Timeline's chart was
+   8 px tall, its legend (Net buy, Net sell, Cumulative) under the screen's foot with no way to reach it. Every legend line
+   stays inside its chart and the screen, wrapping between its units (never inside one: each unit on one line, nothing cut),
+   its height steady as the crosshair moves; the Flow Timeline scrolls inside itself on a phone (its share of the column
+   kept) and, scrolled to its end, shows its legend and at least an 86 px plot on the screen; on a desktop it needs no
+   scroll and the legend line stays one line. */
+for (const [nm, vp, mobile] of [['w390', { width:390, height:844 }, true], ['w360', { width:360, height:740 }, true], ['d1440', { width:1440, height:900 }, false]]) {
+  const ctx = await b.newContext({ viewport:vp, isMobile:mobile, hasTouch:mobile }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('refine legend ' + nm + ' ' + e.message));
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  const FP = await p.evaluate(() => { const f = document.getElementById('flowPanel'), r = { h:f.clientHeight, scroll:f.scrollHeight - f.clientHeight }; f.scrollTop = f.scrollHeight; return r });
+  await p.waitForTimeout(200);
+  const L = await p.evaluate(() => {
+    const R = e => e.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, tip = document.getElementById('flowTip'), box = R(document.querySelector('.chart-legend'));
+    const lines = e => { const g = document.createRange(); g.selectNodeContents(e); const ts = [...g.getClientRects()].filter(q => q.width > 0).map(q => q.top).sort((a, b) => a - b); return ts.filter((t, k) => !k || t - ts[k - 1] > 2).length };
+    const units = [...tip.querySelectorAll(':scope > b, :scope > .lg-i, :scope > .lg-ses')];   // the no-data sentence may wrap inside itself
+    const leg = document.querySelector('.flow-wrap .flow-legend'), body = document.getElementById('flowBody'), lr = R(leg), br = R(body);
+    return { tipRight:+(R(tip).right - Math.min(vw, box.right)).toFixed(1), tipLines:lines(tip),
+      units:units.map(u => [u.textContent.trim(), lines(u), +(R(u).right - vw).toFixed(1), u.scrollWidth > u.clientWidth + 1]),
+      legKids:[...leg.children].map(k => [k.textContent.trim().slice(0, 12), +(R(k).right - Math.min(vw, lr.right)).toFixed(1), +(R(k).bottom - lr.bottom).toFixed(1)]),
+      legBottom:+(lr.bottom - Math.min(vh, R(document.getElementById('flowPanel')).bottom)).toFixed(1), legTop:+(lr.top - R(document.getElementById('flowPanel')).top).toFixed(1),
+      plot:+(Math.min(br.bottom, vh, R(document.getElementById('flowPanel')).bottom) - lr.bottom).toFixed(1) } });
+  L.panel = FP;
+  await p.evaluate(() => { document.getElementById('flowPanel').scrollTop = 0 });
+  /* and its height does not change as the crosshair moves to candles with shorter readings (the rows under it never jump) */
+  { const cb = await p.locator('#chart').boundingBox(), hs = [];
+    for (const fx of [.95, .3, .6, .99]) { await p.mouse.move(cb.x + cb.width * fx, cb.y + cb.height * .5); await p.waitForTimeout(120); hs.push(await p.evaluate(() => Math.round(document.getElementById('flowTip').getBoundingClientRect().height))) }
+    await p.mouse.move(1, 1); L.heights = hs }
+  check(`R19 legend line (${nm}): inside the chart's legend box and the screen, wrapping between its units, none cut or broken, its height steady as the crosshair moves${nm === 'd1440' ? ', one line on a desktop' : ''}`,
+    L.tipRight <= 0.5 && L.units.length >= 2 && L.units.every(([, n, over, cut]) => n === 1 && over <= 0.5 && !cut) && new Set(L.heights).size === 1 && (nm !== 'd1440' || L.tipLines === 1), L);
+  check(`R20 Flow Timeline (${nm}): ${nm === 'd1440' ? 'no scroll needed' : 'it scrolls inside itself'}; at its end its legend inside its band, the panel and the screen, an 86 px plot under it`,
+    L.legKids.every(([, r, bt]) => r <= 0.5 && bt <= 0.5) && L.legBottom <= 0.5 && L.legTop >= -0.5 && L.plot >= 86 && (nm === 'd1440' ? L.panel.scroll <= 1 : true), L);
+  R['refine_legend_' + nm] = L;
+  await p.screenshot({ path:`${SP}/look11_refine_legend_${nm}.png` });
+  await ctx.close();
 }
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('refine ' + nm + ' ' + e.message));

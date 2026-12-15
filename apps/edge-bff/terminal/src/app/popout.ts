@@ -530,7 +530,10 @@ export function initPopout(ctx: Ctx) {
     // a cascade from the widest window's place left of the panel: each later window starts 36 px left of and below the
     // one before, so a part of every window stays in view to be clicked
     const s = SIZE[k], x = Math.max(16, (rp.left > 400 ? rp.left : innerWidth) - SIZE.bs.w - 24 - n * 36), y = 64 + n * 36;
-    const w = openWin({ id:k, title:TITLE[k], w:s.w, h:s.h, x, y, minW:k === 'bs' ? 520 : 420, minH:280,
+    /* R5 (KNOWN SLOP probe, KS-04): a first window is as tall as the screen leaves under its place (the Broker inventory
+       window's 620 px ran 36 px past a 720 px screen); a place and size the user gave are kept (floatwin) */
+    const h = Math.max(280, Math.min(s.h, innerHeight - y - 16));
+    const w = openWin({ id:k, title:TITLE[k], w:s.w, h, x, y, minW:k === 'bs' ? 520 : 420, minH:280,
       tools:k === 'bs' ? [{ act:'csv', label:'Copy the table as CSV', icon:ICON.csv }] : [],
       onTool:async (act, btn) => {
         if (act !== 'csv') return;

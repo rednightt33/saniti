@@ -338,7 +338,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:1px solid 
 .flow-note[hidden]{display:none}
 .flow-wrap{position:relative;flex:1;min-height:0}
 .flow-chart{position:absolute;inset:0;width:auto;height:auto}
-.flow-tip{pointer-events:none;padding:0;border:0;border-radius:0;background:none;font-size:11px;color:var(--text-2);white-space:nowrap;font-family:var(--mono)}
+.flow-tip{pointer-events:none;padding:0;border:0;border-radius:0;background:none;font-size:11px;color:var(--text-2);white-space:normal;font-family:var(--mono)}
+/* EXEC-TERMINAL-REFINE R19 (KNOWN SLOP probe: on a 390 and a 360 px phone the legend line ran 92 and 122 px past the screen,
+   its candle change and "−Rp 8T" cut): the line wraps where it meets its box's edge, between its units only (the date, each
+   label with its figure, the change; app/flow.ts, app/assets.ts), never inside one; a wide chart keeps it on one line */
+.flow-tip b,.flow-tip .lg-i{white-space:nowrap}
+.af-tip{max-width:calc(100% - var(--ax-l,94px) - 72px)}
 .flow-tip b{font-weight:500;color:var(--text)}
 .flow-tip .up{color:var(--green)}.flow-tip .down{color:var(--red)}
 /* UD246 / UD249 (the user 2026-12-14): the candle's change at the end of the legend line, and with several charts shown
@@ -1785,7 +1790,16 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 /* audit U14: on a phone the toolbar scrolls sideways; its edge fades to say so */
 @media(max-width:640px){.tvbar{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}}
 /* audit U26 (390 px): the Flow Timeline's legend stays on one line (the "left axis" note is in the toggle's title) */
-@media(max-width:640px){.flow-wrap .flow-legend{gap:10px;white-space:nowrap}.flow-wrap .flow-legend>span{white-space:nowrap}.flow-wrap .flow-legend .pt-sub{display:none}}
+@media(max-width:640px){.flow-wrap .flow-legend{gap:10px;white-space:nowrap}.flow-wrap .flow-legend>span{white-space:nowrap}.flow-wrap .flow-legend .pt-sub{display:none}
+  /* EXEC-TERMINAL-REFINE R19: a legend wider than its chart (Net buy, Net sell and the Cumulative switch on a 360 or 390 px
+     phone ran 39 and 9 px past the screen) wraps to a second row; the plot starts below it (app/flow.ts fitTopMargin) */
+  .flow-wrap .flow-legend,html.fit .flow-wrap .flow-legend{flex-wrap:wrap;height:auto;min-height:36px;row-gap:4px;padding-bottom:4px}
+  /* R20: the Flow Timeline keeps its share of a phone's column and scrolls inside itself, its chart at least the legend's
+     band and an 86 px plot (app/flow.ts --flow-wrap-min); the head scrolls away above it; the grip inside its top edge */
+  html.fit #flowPanel{overflow-y:auto;overscroll-behavior:contain}
+  html.fit #flowPanel > .flow-wrap{flex:1 0 auto;min-height:var(--flow-wrap-min,130px)}
+  html.fit #flowPanel > .flow-grip{top:0}
+  html.fit #flowPanel > .flow-head{touch-action:pan-y}   /* a finger's swipe on the head scrolls the panel; the grip still resizes it */}
 /* FL52's box (its remove buttons) */
 .ldb-inv td:last-child{width:22px;padding-left:0}
 .ldb-rm{width:20px;height:20px;font-size:13px}
