@@ -25975,7 +25975,8 @@
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
-    "96f79181"
+    "96f79181",
+    "591d975c"
    ],
    "evidence": "ERRORS -; journals /tmp/claude-0/s/712211658822/scratchpad/recheck_2026-12-15/A1-A5/report.md (5 checkers Sonnet 5.5 high, 2026-12-15, on 626d453f = beta fb031b65)"
   },
@@ -26025,7 +26026,8 @@
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
-    "96f79181"
+    "96f79181",
+    "591d975c"
    ],
    "evidence": "ERRORS M726; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
   },
@@ -26075,7 +26077,8 @@
    "execution": "EXEC-ALPHA-SMI-MTF",
    "area": "Fitur: indikator lab baru (EXEC-ALPHA-SMI-MTF)",
    "fix_commits": [
-    "96f79181"
+    "96f79181",
+    "591d975c"
    ],
    "evidence": "ERRORS M728; TradingView digests in apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts (run by the main agent on IDX:BBCA 1D, 2026-12-15)"
   },

@@ -1430,11 +1430,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261215-alpha/A5-04` | SCREENER_ONBOARDING pointers without a symbol | `515f6099` | branch | M725, M711 | 0 |
 | `agents_20261215-alpha/A3-05` | screener-worker: no test of I67's frames | `3c8584b3` | branch | M717, M718 | 0 |
 | `agents_20261215-alpha/A3-03` | Screener: daily test over an intraday frame cut at its depth, no remark | `96f79181` | branch | M730 | 0 |
-| `agents_20261215-alpha/A4-02-class` | Released indicators: fractional flat residue and Pine tolerance | `96f79181` | branch | M729 | 0 |
+| `agents_20261215-alpha/A4-02-class` | Released indicators: fractional flat residue and Pine tolerance | `96f79181`, `591d975c` | branch | M729 | 0 |
 | `agents_20261215-alpha/A5-04-open` | SCREENER_ONBOARDING lines 410-411 and pointers without symbols | `96f79181` | branch | M725 | 0 |
-| `errors/M726` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181` | branch | M726 | 0 |
+| `errors/M726` | Alpha KAMA (I58): the denominator math.sum is a call site of its own in Pine | `96f79181`, `591d975c` | branch | M726 | 0 |
 | `errors/M727` | Shared EMA/RMA step: prev + a(v - prev), as TradingView and TA-Lib | `96f79181` | branch | M727 | 0 |
-| `errors/M728` | Alpha Extract (I59): median warm-up with na last, lazy or of the crossovers | `96f79181` | branch | M728 | 0 |
+| `errors/M728` | Alpha Extract (I59): median warm-up with na last, lazy or of the crossovers | `96f79181`, `591d975c` | branch | M728 | 0 |
 | `errors/M731` | I67: SMI window by monotonic deques (UD259 B) | `96f79181` | branch | M731 | 0 |
 
 ### Fitur: indikator lab baru (EXEC-ALPHA-STOCHASTIC) (4)

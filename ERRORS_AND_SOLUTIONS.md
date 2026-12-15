@@ -9034,7 +9034,9 @@ in its staleness check.
   Price Action BUY and SELL, Alpha KAMA, Alpha Extract and Alpha Divergence goes through them. Against TradingView on the
   synthetic bars of `pine_epsilon.test.ts` (integer and divided by 3), the six ports and Alpha KAMA equal the user's
   scripts on 59 digests; without the tolerance Alpha KAMA differs. The parity test accepts TA-Lib's residue next to zero
-  (within 1e-12 of the series' largest value, as for the reference engine; `PARITY.md`). Tests:
+  (within 1e-12 of the series' largest value, as for the reference engine; `PARITY.md`); the Backtest golden
+  (`conditions-golden.json`, the 46 Stochastic and Stochastic RSI digests) and the Screener golden grammar
+  (`golden-grammar.json`, 19 forms: 1 of I14, 16 of I58 by M726, 2 of I59 by M728; `591d975c`) recorded again. Tests:
   `apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts` (every formula on a flat price with decimals; the ports against
   TradingView), fail on the old formulas.
 - **Open part:** the lab Pine ports I61-I67 compare through the helpers only where M722 found a value decaying toward 0;
