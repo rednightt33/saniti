@@ -1551,6 +1551,15 @@ dependensi indeks"). Read-only through pgweb; nothing written. Scripts and plans
   (`scripts/backfill_index_features.py:79-201`, `scripts/backfill_index_entities.py:82-135`); neither reads the stocks'
   Feature 02/03/05/06 nor the IHSG INDEX rows of the other. They can start once the broker rows and the changed-date plan
   are in.
+- **Design study, 70-90% less feature time (2026-12-15; the user: "Consult a stronger model ... cut down perhitungan
+  fitur-fitur dan lainnya 70-90% dari waktu sekarang", "dari sisi waktu"):** `verification/stockbit_daily_speed/REPORT.md`.
+  Verdict: reachable with the same formulas; steps 3-8 of a 1-date round about 58 min -> about 6.5 min at 4 vCPU
+  (Feature 02 and 06 measured on all 861 tickers traded 2026-12-11; INDEX and Radar estimated). Batch functions for
+  Feature 02 and 06 (many tickers per statement, history only for the written rows) equal the stored rows for every
+  ticker on 1 date (20,141 rows) and 24 dates (516,868 rows), EXCEPT ALL both ways 0. The INDEX steps would take their
+  warm-up from the stored `Feature_05_..._INDEX` rows instead of re-staging 18 months daily (needs one small internal
+  table). The disk (about 37 MB/s) and the 2 GB memory, not the CPU, limit the rest: 8 vCPU adds about 1 min a round.
+  Decisions asked: UD269-UD272 (EXEC.md register).
 - **On 4 vCPU (2026-12-15, the user raised the limit in the dashboard for the test):** the same 16 tickers at 1 / 2 / 4
   calls at once: 2.21 / 1.10 / 0.63 s a ticker as the function runs now (JIT on), 1.78 / 0.95 / 0.50 with JIT off;
   nearly linear, so with more CPU the parallel steps of the plan (B1-B4, per-ticker loops) do pay. Memory peak 0.47 GB.
