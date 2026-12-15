@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 64 item
+## Fitur baru menunggu cek pertama: 65 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -89,6 +89,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | branch |
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD269) | `fcb333865` | branch |
 | Update broker Stockbit | `feature/feature-batch-runner` | The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD269) | `86c924169` | branch |
+| Update broker Stockbit | `feature/index-stage` | INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD270-UD271) | `7c66ee4ed` | branch |
 
 ## Menunggu uji ulang: 624 item
 
@@ -1573,9 +1574,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 64 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 65 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 14 |
-| **Total** | | **1061** |
+| **Total** | | **1062** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

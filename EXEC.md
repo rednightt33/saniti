@@ -22969,3 +22969,9 @@ dengan arsip: entitas yang dihitung ulang penuh karena riwayat anggotanya beruba
 lagi dihasilkan; sebelum dihapus baris itu disalin ke `migration_archive.index_feature_rows`, jumlahnya dicatat di laporan
 round). Di mode SHADOW hanya dilaporkan ("akan menghapus N baris"). B3 juga mendapat saklar `INDEX_STAGE_MODE`
 OFF/SHADOW/ON (celah review: kode B3 semula aktif sendiri begitu migration 030 diterapkan, melewati gerbang).
+
+**Status B3 (2026-12-15, `7c66ee4ed`, branch; migration 030 belum diterapkan, belum di-upload):** dibuktikan hanya membaca di dev
+(77 entitas, 1 dan 26 tanggal, 0 beda; pemanasan tersimpan sama dengan mentah, 3.068.820 baris) dan di PostgreSQL 16 lokal
+(OFF sama dengan jalur lama dan tidak menyentuh `index_stage`; SHADOW 0 beda dua round, beda yang disuntikkan dilaporkan;
+ON 0 beda; 124 baris diarsipkan, dihapus, bisa dikembalikan). Uji oleh pembuatnya saja (ledger `feature/index-stage`).
+Round bayangan pertama dengan B3 membaca mentah dua kali (lebih lama); round kedua memakai baris tersimpan.
