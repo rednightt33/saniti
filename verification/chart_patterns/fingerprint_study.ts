@@ -18,13 +18,13 @@ import { fileURLToPath } from 'node:url';
 import { F } from '../../apps/edge-bff/terminal/src/calc/indicators.ts';
 import { FLAG_V0, FLAG_V0_LOOSE, FLAG_V1_CANDIDATE } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 import { features, num } from '../../apps/edge-bff/chartpatterns/src/features.ts';
-import { load } from './replay.ts';
+import { DATA_DIR, load } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d: string) => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const PROFILES = { loose: FLAG_V0_LOOSE, v0: FLAG_V0, v1: FLAG_V1_CANDIDATE } as const;
 const config = PROFILES[opt('--profile', 'loose') as keyof typeof PROFILES] ?? FLAG_V0_LOOSE;
-const manifest = JSON.parse(fs.readFileSync(path.join(HERE, 'data', 'manifest.json'), 'utf8'));
+const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const file = path.join(OUT, `candidates-${manifest.snapshot_id}-${config.profile}-train.json`);
 const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
 if(doc.set !== 'train') throw new Error('fingerprint_study: training candidates only');
@@ -88,6 +88,6 @@ for(const [ticker, list] of byTicker){
   }
 }
 fs.mkdirSync(path.join(OUT, 'fingerprint_study'), { recursive: true });
-const name = path.join(OUT, 'fingerprint_study', `flags-${config.profile}.json`);
+const name = path.join(OUT, 'fingerprint_study', `flags-${process.env.CP_DATASET ? process.env.CP_DATASET + '-' : ''}${config.profile}.json`);
 fs.writeFileSync(name, JSON.stringify({ snapshot_id: manifest.snapshot_id, profile: config.profile, set: 'train', segments: SEG, rows }));
 console.log(JSON.stringify({ profile: config.profile, flags: rows.length, file: path.relative(HERE, name) }));

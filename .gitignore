@@ -43,3 +43,4 @@ verification/terminal_api/flow_indicators/oracle/compare.json
 # in git; rebuilt by verification/chart_patterns/snapshot.py)
 verification/chart_patterns/data/
 verification/chart_patterns/out/
+verification/chart_patterns/datasets/

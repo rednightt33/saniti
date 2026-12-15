@@ -22657,6 +22657,25 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
   (belum ada go membangun): tiang dideteksi lebih dulu sebagai kejadian sendiri; sesudah tiang, mesin menampilkan
   beberapa kemungkinan pola (flag ketat, flag saluran, pennant, RBR dan lainnya) dengan peluang terkalibrasi dari
   riwayat, sampai salah satu terkonfirmasi atau gugur. Ditanyakan balik ke user bersama rencana langkah berikutnya.
+- **User 2026-12-15: "Go langkah 1 dan 2"** (1 = perbaiki deteksi tiang, dengan galeri "tiang atau bukan"; 2 = opsi A dan C
+  pada flag, pennant). Lalu, atas pertanyaan sampel: "Tambah jumlah saham dan pakai saja timeframe lain. You're allowed
+  untuk tarik juga data crypto accross timeframe pakai MCP tradingview yang tersedia disini. Kalau crypto harus tarik
+  timeframe 1 jam or underit. If applicable. Boleh lanjut dulu yang tadi kamu kerjakan." Dan alur tahap kualitas yang
+  user rumuskan: flag berhasil dan gagal dari satu periode (min ±500 berhasil), sidik jari pembeda, jadikan filter,
+  validasi di periode lain terhadap tanpa-filter dan titik masuk acak; ditambah uji akhir sekali di data terkunci.
+- **Langkah 2: pennant dan tanda "buku teks" (2026-12-15, `8e20ef53`, diuji penyusunnya saja).**
+  - `flag.ts`: empat titik yang sama dibaca dua cara: flag (saluran) dan pennant (`bullish_pennant` / `bearish_pennant`:
+    garis atas turun, garis bawah naik, lebar menyusut ≥ `pennantMinConverge`, low terakhir sudah bertahan sebanyak bar
+    skalanya). Paling banyak satu yang lolos di breakout; satu sinyal per ujung tiang.
+  - Tanda `flags.textbook` pada flag/pennant yang terkonfirmasi (`Detector.marks`, `config.textbook` = ambang ketat
+    putaran 1): tanda untuk halaman, tidak pernah menjadi gerbang.
+  - Tes 44 dari 44 (3 baru di `pennant.test.ts`); `replay --probe 100`: 8.364 potongan lulus. Set latihan, longgar, dengan
+    breakout: flag 316 bullish (38 buku teks) + 415 bearish (52); pennant 223 bullish (52) + 283 bearish (78). Sebelum
+    pemisahan: 429 + 567 "flag".
+  - Daftar cek: baris `feature/chart-patterns-tight-flag` (commit ditambahkan).
+- **Data tambahan untuk studi (2026-12-15):** `snapshot.py --dataset --timeframe` menulis ke `datasets/<nama>/` (di luar
+  Git), dibaca dengan `CP_DATASET=<nama>`; aturan universe dan pemisahan latih/uji sama dengan pilot (likuiditas di
+  periode latih, `test_from` 2025-01-01). Kedalaman IDX: harian sejak 2018, 4h sejak 2020, 1h sejak 2023.
 - **Sidik jari breakout (user 2026-12-15: "I think breakout dari flagnya juga mesti di capture in terms of fingerprint.
   Not just the pole").** Sudah direkam: `breakout_distance_atr`, `breakout_thrust_atr`, `rvol_at_ref`,
   `close_location_at_ref`, `gap_atr_at_ref`, dan `<seri>_breakout_change` untuk 12 seri. Ditambahkan (`pole.ts`, tanpa

@@ -17,7 +17,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLAG_V0, FLAG_V0_LOOSE, FLAG_V1_CANDIDATE, knownBy, scanFlags, type Pattern } from '../../apps/edge-bff/chartpatterns/src/index.ts';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)), DATA = path.join(HERE, 'data'), OUT = path.join(HERE, 'out');
+/* CP_DATASET=<name> reads datasets/<name>/ (snapshot.py --dataset: more stocks, another timeframe); default the pilot's data/ */
+const HERE = path.dirname(fileURLToPath(import.meta.url)), DATA = process.env.CP_DATASET ? path.join(HERE, 'datasets', process.env.CP_DATASET) : path.join(HERE, 'data'), OUT = path.join(HERE, 'out');
+export const DATA_DIR = DATA;
 const opt = (name: string, d: string) => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const PROFILES = { loose: FLAG_V0_LOOSE, v0: FLAG_V0, v1: FLAG_V1_CANDIDATE } as const;
 const config = PROFILES[opt('--profile', 'loose') as keyof typeof PROFILES] ?? FLAG_V0_LOOSE, probe = Number(opt('--probe', '0')), FINAL = process.argv.includes('--final-test');
@@ -29,7 +31,7 @@ export function load(ticker: string): Stock {
   for(const [d, o, h, l, c, v] of doc.rows as [string, number, number, number, number, number | null][]){
     const ok = [o, h, l, c].every(x => typeof x === 'number' && Number.isFinite(x) && x > 0) && h >= Math.max(o, c) && l <= Math.min(o, c);
     if(!ok) { s.dropped++; continue }                                   // counted; the replay refuses a stock with one (a dropped bar would join its neighbours)
-    s.T.push(d.slice(0, 10)); s.O.push(o); s.H.push(h); s.L.push(l); s.C.push(c); s.V.push(typeof v === 'number' ? v : NaN);
+    s.T.push(d.length > 10 ? d.slice(0, 16) : d.slice(0, 10)); s.O.push(o); s.H.push(h); s.L.push(l); s.C.push(c); s.V.push(typeof v === 'number' ? v : NaN);
   }
   return s;
 }
