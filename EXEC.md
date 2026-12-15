@@ -21070,6 +21070,24 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M663, keputusan regi
   - Postgres: puncak 2,0 GB (batas 2 GB, cache halaman sesudah cron dan publisher), 0,27 GB pukul 20:50 WIB sesudah
     pembersihan cache otomatis.
 
+- **Cek bursa hari kedua (2026-12-15 09:14-09:35 WIB, tugas terjadwal; user 2026-12-14: "Tetap monitor dan lakukan
+  pengecekan"):**
+  - Worker: berjalan sejak 2026-12-14 01:54 WIB tanpa restart; universe dibaca ulang 08:30 WIB (`scope_unchanged`, 951
+    harian, 908 intraday); sejak 13:16 WIB kemarin 7 sambung ulang (tutup oleh server 14:05 WIB, putus tanpa kode 19:13,
+    23:44 WIB, 02:45 dan 09:10 WIB), masing-masing tersambung lagi dalam 2 s; 56 dari 56 koneksi terbuka; memori 41-48 MB
+    per menit (kemarin 32-37 MB pagi hari, 41-48 MB sepanjang sesi), sesaat ±85-90 MB kira-kira sekali sejam lalu kembali
+    ±45 MB semenit kemudian: tidak naik terus.
+  - Redis lewat gateway beta (`/api/v1/live/bars`, snapshot, owner, baca-saja; SSH ke Redis tidak dipakai: perlu kunci
+    akun): D, 15m dan 5m BBCA, BBRI, TLKM, IHSG ada untuk 2026-12-15, `live` true, delay 600 s. Tautan bar pertama hari ini
+    sama persis dengan candle tersimpan terakhir 2026-12-14 (D 14 Des; 15m 16:00; 5m 16:10, IHSG 5m 16:00), dibaca dari
+    `Price_Stock_Indonesia_IDX` dan `price_stock_idx_intraday` (pgq, baca-saja): sambungan sesudah cron 17:00/17:30 dan
+    publisher 19:00 WIB benar.
+  - Bar 5m 09:00 yang sudah tutup sama persis dengan TradingView untuk keempatnya (BBCA 5825/5825/5800/5825 v1.701.100;
+    BBRI 2900/2910/2890/2900 v6.556.400; TLKM 2130/2190/2130/2180 v8.201.900; IHSG 5176,124/5196,098/5171,496/5182,453).
+  - Log beta edge-bff 2 jam terakhir: 0 peringatan `live_*`.
+  - CI `main` `24198b88` (memuat perbaikan M715): Backtest look-ahead gate, Generated files, Record statuses, Backtest
+    page smoke dan image build hijau; Backend tests masih berjalan saat dicatat.
+  - Diperiksa oleh penulisnya saja; layar beta Anda sendiri tidak dilihat.
 - Pengecekan interaksi dengan feed asli (user 2026-12-14: "cek juga dari sisi interaksi ..."): `live_interact.mjs`; M675 (badge menutupi legend) diperbaiki `e2d1d861`, deploy dikonfirmasi user ±09:45 WIB: "push"; M676 (header) ditanyakan sebagai UD233.
 
 **Status:** go deploy beta 2026-12-14 (lihat butir di atas); sebelumnya kode di branch, menunggu UD210 dan UD211.
