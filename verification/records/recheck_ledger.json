@@ -27772,7 +27772,7 @@
    "errors": [],
    "finding": "Check on a daily round after the upload: the event reload starts at the round's start (side_steps_started before the broker fetch ends), the Radar starts only after side_steps_joined, Monitoring_Stockbit_Update holds events and stock_lists as before with the same corporate action and insider counts as a sequential round, a failed event load fails the round, a stock-list failure stays a warning, a stopped round (SIGTERM) or a failed broker fetch terminates the event subprocess (its transaction rolled back, no partial corporate action rows), and the round ends earlier by about the event step (13 min).",
    "fix_note": "apps/stockbit-updater/updater.py SideSteps, run_events (Popen, started), main; test_side_steps.py; test_radar_step.py order test",
-   "author_test": "By its author only: test_side_steps.py 6 and the updater suite 41 passed (DB tests skipped); P0 measured the broker fetch and the event pulls together with one token (no empty answer, no slowdown). Not uploaded.",
+   "author_test": "By its author only: test_side_steps.py 6 and the updater suite 41 passed (DB tests skipped); P0 measured the broker fetch and the event pulls together with one token (no empty answer, no slowdown). Not uploaded. Uploaded 2026-12-15 (stockbit-updater 8b123793); no round run yet.",
    "recheck_action": "Run a daily round and read its log order and counts; kill a round during the broker fetch and read that the event subprocess ended and nothing was committed.",
    "run": "",
    "open_row": "",
@@ -27795,7 +27795,7 @@
    "errors": [],
    "finding": "Check after the migration is applied on dev: pg_proc.proconfig holds jit=off for the three functions and no other; the rows of Feature 02, 03 and 06 written by a round equal a run with the JIT on (a ticker rewritten both ways in a rolled-back transaction); the daily round's Feature 02 and 06 steps take less time than before (log seconds); a full-history rebuild of one ticker still completes (about 7% slower for Feature 02).",
    "fix_note": "database/migrations/20261215_010_round_functions_jit_off.sql",
-   "author_test": "By its author only: rehearsed twice on a local PostgreSQL 16 (jit off inside the function, on after it); P0 measured the queries with the JIT on and off on dev (read-only). Not applied.",
+   "author_test": "By its author only: rehearsed twice on a local PostgreSQL 16 (jit off inside the function, on after it); P0 measured the queries with the JIT on and off on dev (read-only). Applied on dev 2026-12-15 (job b26de078); proconfig {jit=off} read back through pgweb.",
    "recheck_action": "Read proconfig on dev; compare a rewritten ticker with the JIT on and off in a rolled-back transaction; read the round log.",
    "run": "",
    "open_row": "",
@@ -27828,7 +27828,7 @@
    "title": "Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD269)",
    "finding": "Check after the migration is applied on dev: feature_02_insert/feature_06_insert and refresh_feature_02_batch/_06_batch write the same rows as refresh_feature_02/_06 (every column but calculated_at, floats bit for bit) for a 1-date round, a multi-date catch-up and a full history (p_from NULL), young tickers included; they take the same advisory locks as the one-ticker functions (a batch and a one-ticker call of a ticker exclude each other); they refuse a repeated, NULL or unmatched ticker; proconfig holds jit=off, enable_mergejoin=off; the shadow schema holds only the two UNLOGGED tables; Table_Catalog rows of Feature 02 and 06 list the new routines; test_feature_batch_formula fails when one formula changes alone.",
    "fix_note": "database/migrations/20261215_020_feature_02_06_batch.sql; scripts/tests/test_feature_batch_formula.py",
-   "author_test": "By its author only: equality gate steps 1-2 read-only on dev for the insert statements (GATE.md, 0 differing rows); the migration rehearsed on a local PostgreSQL 16 with the real Feature 05 rows of AADI, CDIA, SKLT and XKGS: full history and incremental (last date, last 24 dates) equal to the one-ticker functions, guards refuse. Not applied on dev.",
+   "author_test": "By its author only: equality gate steps 1-2 read-only on dev for the insert statements (GATE.md, 0 differing rows); the migration rehearsed on a local PostgreSQL 16 with the real Feature 05 rows of AADI, CDIA, SKLT and XKGS: full history and incremental (last date, last 24 dates) equal to the one-ticker functions, guards refuse. Applied on dev 2026-12-15 (jobs a80116c2 DRYRUN, b26de078 APPLY): inside the rolled-back DRYRUN, BBRI, SKLT, XKGS over 24 dates equal to the stored rows both through the shadow tables and through the batch rewrite of the public rows (0 differing).",
    "recheck_action": "Apply on dev only with the user's go; run a SHADOW round (FEATURE_BATCH_MODE=SHADOW) and read features.batch_shadow; rewrite a few tickers both ways in a rolled-back transaction; read pg_proc and Table_Catalog.",
    "fix_commits": [
     "fcb333865"
@@ -27851,7 +27851,7 @@
    "title": "The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD269)",
    "finding": "Check: OFF is the old path; SHADOW keeps the old calls, writes the new path into the shadow tables and records an honest comparison in Monitoring_Stockbit_Update.features.batch_shadow without ever failing the round; ON writes the public tables with the batch functions over at most FEATURE_BATCH_CONNECTIONS connections, each batch its own transaction, a failed batch stopping the later ones and failing the step; every batch of a step ends before its count check and the next step; the Radar ticker step uses the pool only in ON; the Feature 02/06 step times are recorded.",
    "fix_note": "apps/stockbit-updater/refresh.py; apps/stockbit-updater/test_feature_batch.py",
-   "author_test": "By its author only: 12 tests without a database; run_pool and shadow_run against a local PostgreSQL 16 with the batch functions and the real rows of 4 tickers (SHADOW and ON 0 differing rows). Not uploaded.",
+   "author_test": "By its author only: 12 tests without a database; run_pool and shadow_run against a local PostgreSQL 16 with the batch functions and the real rows of 4 tickers (SHADOW and ON 0 differing rows). Uploaded 2026-12-15 (stockbit-updater 8b123793, FEATURE_BATCH_MODE=SHADOW); no round run yet.",
    "recheck_action": "Read the tests; after an upload with FEATURE_BATCH_MODE=SHADOW read a round's features.batch_shadow and step times; with ON (only after the user's go) compare the round's rows with a SHADOW round.",
    "fix_commits": [
     "86c924169"

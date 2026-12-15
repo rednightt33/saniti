@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-15 — stockbit-updater `8b123793` (commit `8fa6c84b6`): events and stock lists beside the round (P2), FEATURE_BATCH_MODE=SHADOW (B2)
+
+- **Why:** the user 2026-12-15: "Jalankan round bayangan" (the equality gate's steps 3-4 for UD269: the old path writes the
+  public tables, the new path the shadow tables, compared in `features.batch_shadow`).
+- **What:** variable `FEATURE_BATCH_MODE=SHADOW` (set with `--skip-deploys`, read back), then `apps/stockbit-updater/deploy.sh`
+  run from a clean `git archive` of `8fa6c84b6` (so the B3 work in progress was not uploaded). Deployment `8b123793`
+  SUCCESS 15:17 UTC; a cron service, so the upload ran no round. Replaces `72bb9a05` (2026-12-13).
+- **Before the next round:** `STOCKBIT_TOKEN` is the expired one (2026-12-14); the user replaces it, then Run Now.
+- **Way back:** `FEATURE_BATCH_MODE` unset (or `OFF`) gives the old path without a new upload; the side steps return only with
+  an upload of an older commit.
+
 ## 2026-12-15 — `main` `00516bf2` → `fa79c3783` with no deployment: broker-pnl-worker and its cache volume in the resources list of `.railway/railway.ts` (ERRORS M752), Postgres `cpu: 4` as live
 
 - **Why:** `railway config plan` read broker-pnl-worker and `broker-pnl-worker-cache` as "to destroy" (declared, not in

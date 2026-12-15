@@ -1,0 +1,10 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261215_010_round_functions_jit_off.sql sha256=13f2e1e4e6db14d9a72d1da0352ed7ecc4e89dd2c61970af53c7980e69ab327a
+MIG APPLY 20261215_020_feature_02_06_batch.sql sha256=2e0320d60a2c5a070dd8abdf1914d542b954272e0ab9af65a9a2ca5f70b334ed
+OUT {"q": "functions", "ms": 3, "part": 0, "rows": [["feature_02_insert(text[],date[],regclass,regclass)", ["jit=off", "enable_mergejoin=off", "max_parallel_workers_per_gather=0"]], ["feature_06_insert(text[],date[],regclass,regclass,regclass)", ["jit=off", "enable_mergejoin=off", "max_parallel_workers_per_gather=0"]], ["feature_batch_check(text[],date[])", null], ["refresh_feature_02_batch(text[],date[])", ["jit=off", "enable_mergejoin=off", "max_parallel_workers_per_gather=0"]], ["refresh_feature_02(text,date)", ["jit=off"]], ["refresh_feature_03_stock_broker_daily(date,text[])", ["jit=off"]]]}
+OUT {"q": "functions", "ms": 3, "part": 1, "rows": [["refresh_feature_06_batch(text[],date[])", ["jit=off", "enable_mergejoin=off", "max_parallel_workers_per_gather=0"]], ["refresh_feature_06(text,date)", ["jit=off"]]]}
+OUT {"q": "shadow_tables", "ms": 5, "part": 0, "rows": [["shadow.\"Feature_02_Broker_Rolling\"", "u"], ["shadow.\"Feature_06_Foreign_Domestic\"", "u"]]}
+OUT {"q": "catalog", "ms": 2, "part": 0, "rows": [["Feature_02_Broker_Rolling", ["feature_02_empirical_midrank_percentile(numeric,numeric[])", "check_analysis_data_readiness(text[])", "public.ai_preview_table_rows(text)", "public.refresh_feature_02(text, date)", "public.refresh_feature_02_batch(text[], date[])", "public.feature_02_insert(text[], date[], regclass, regclass)"]], ["Feature_06_Foreign_Domestic", ["refresh_feature_06(text,date)", "feature_06_midrank_percentile(numeric,numeric[],integer)", "public.refresh_feature_06_batch(text[], date[])", "public.feature_06_insert(text[], date[], regclass, regclass, regclass)"]]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

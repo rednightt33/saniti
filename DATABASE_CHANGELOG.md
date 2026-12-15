@@ -1,5 +1,25 @@
 # Database changelog
 
+## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED: migrations 20261215_010 (JIT off for the round's functions) and 20261215_020 (Feature 02/06 batch functions, schema shadow) applied on dev
+
+The user 2026-12-15: "Jalankan round bayangan" (after the question to apply both migrations and upload stockbit-updater
+in SHADOW mode; earlier "Setuju UD269 sampai 272" and "Jalankan dulu langkah 2 dan 3").
+
+- **DRYRUN** (orc-test-runner job `a80116c2`, `scripts/onboarding/migration_job.py`,
+  `verification/stockbit_daily_speed/apply_20261215/params_dryrun.json`, `dryrun.log`; one transaction, rolled back):
+  both bodies OK; inside it, for BBRI, SKLT and XKGS from 2026-11-10 (24 dates): `feature_02_insert`/`feature_06_insert`
+  into the shadow tables equal the stored rows (2,501 and 100 rows, 0 / 0 differing, every column but `calculated_at`,
+  `to_jsonb` both ways); `refresh_feature_02_batch`/`_06_batch` rewriting the public rows give the same rows again (0 / 0);
+  a repeated ticker refused.
+- **APPLY** (job `b26de078`, `params_apply.json`, `apply.log`): sha256 `13f2e1e4…` and `2e0320d6…` added to
+  `APPLIED.sha256`. Read back through pgweb: `proconfig` `{jit=off}` on `refresh_feature_02`, `_06`,
+  `_03_stock_broker_daily`; `{jit=off,enable_mergejoin=off,max_parallel_workers_per_gather=0}` on the four new functions;
+  `feature_batch_check` without settings; `shadow."Feature_02_Broker_Rolling"`/`"Feature_06_Foreign_Domestic"` UNLOGGED
+  (pgweb's role may not read schema `shadow`, as intended); `Table_Catalog.related_functions` of Feature 02 and 06 list the
+  new routines.
+- **Data:** no public row changed (expand-only; the new functions are called only by the round in `FEATURE_BATCH_MODE`
+  SHADOW or ON). `DATABASE_SCHEMA.md` follows from the daily schema workflow.
+
 ## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
 
 The user 2026-12-15: "Setuju untuk MC18-MC20 dan MC22 untuk di benarkan sesuai advice" (MC18: rewrite, after the

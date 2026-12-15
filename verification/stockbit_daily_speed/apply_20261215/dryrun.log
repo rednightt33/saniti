@@ -1,0 +1,21 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261215_010_round_functions_jit_off.sql sha256=13f2e1e4e6db14d9a72d1da0352ed7ecc4e89dd2c61970af53c7980e69ab327a
+MIG DRYRUN_BODY_OK 20261215_010_round_functions_jit_off.sql
+MIG DRYRUN 20261215_020_feature_02_06_batch.sql sha256=2e0320d60a2c5a070dd8abdf1914d542b954272e0ab9af65a9a2ca5f70b334ed
+MIG DRYRUN_BODY_OK 20261215_020_feature_02_06_batch.sql
+OUT {"q": "functions", "ms": 2, "part": 0, "rows": [["feature_02_insert(text[],date[],regclass,regclass)", ["jit=off", "enable_mergejoin=off", "max_parallel_workers_per_gather=0"]], ["feature_06_insert(text[],date[],regclass,regclass,regclass)", ["jit=off", "enable_mergejoin=off", "max_parallel_workers_per_gather=0"]], ["feature_batch_check(text[],date[])", null], ["refresh_feature_02_batch(text[],date[])", ["jit=off", "enable_mergejoin=off", "max_parallel_workers_per_gather=0"]], ["refresh_feature_02(text,date)", ["jit=off"]], ["refresh_feature_03_stock_broker_daily(date,text[])", ["jit=off"]]]}
+OUT {"q": "functions", "ms": 2, "part": 1, "rows": [["refresh_feature_06_batch(text[],date[])", ["jit=off", "enable_mergejoin=off", "max_parallel_workers_per_gather=0"]], ["refresh_feature_06(text,date)", ["jit=off"]]]}
+OUT {"q": "shadow_tables", "ms": 5, "part": 0, "rows": [["shadow.\"Feature_02_Broker_Rolling\"", "u"], ["shadow.\"Feature_06_Foreign_Domestic\"", "u"]]}
+OUT {"q": "catalog", "ms": 1, "part": 0, "rows": [["Feature_02_Broker_Rolling", ["feature_02_empirical_midrank_percentile(numeric,numeric[])", "check_analysis_data_readiness(text[])", "public.ai_preview_table_rows(text)", "public.refresh_feature_02(text, date)", "public.refresh_feature_02_batch(text[], date[])", "public.feature_02_insert(text[], date[], regclass, regclass)"]], ["Feature_06_Foreign_Domestic", ["refresh_feature_06(text,date)", "feature_06_midrank_percentile(numeric,numeric[],integer)", "public.refresh_feature_06_batch(text[], date[])", "public.feature_06_insert(text[], date[], regclass, regclass, regclass)"]]]}
+OUT {"q": "insert06_shadow", "ms": 175, "part": 0, "rows": [[100]]}
+OUT {"q": "eq02_insert_vs_stored", "ms": 229, "part": 0, "rows": [[0, 0, 2501, 2501]]}
+OUT {"q": "eq06_insert_vs_stored", "ms": 48, "part": 0, "rows": [[0, 0, 100, 100]]}
+OUT {"q": "insert02_shadow", "ms": 1425, "part": 0, "rows": [[2501]]}
+OUT {"q": "batch02_rewrite_public", "ms": 7057, "part": 0, "rows": [[2501]]}
+ERR {"q": "guard_repeat", "error": "RaiseException: a feature batch repeats a ticker\nCONTEXT:  PL/pgSQL function feature_batch_check(text[],date[]) line 14 at RAISE\nSQL statement \"SELECT public.feature_batch_check(p_tickers, p_from)\"\nPL/pgSQL function refresh_feature_02_batch(text[],date[]) line 5 at PERFORM"}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+OUT {"q": "batch06_rewrite_public", "ms": 969, "part": 0, "rows": [[100]]}
+OUT {"q": "eq02_batch_vs_stored", "ms": 95, "part": 0, "rows": [[0, 0, 2501, 2501]]}
+OUT {"q": "eq06_batch_vs_stored", "ms": 9, "part": 0, "rows": [[0, 0, 100, 100]]}

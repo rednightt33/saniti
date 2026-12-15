@@ -22938,3 +22938,12 @@ konfirmasi user. Setiap migration di dev dan upload stockbit-updater tetap menun
 - B4 (UD272), temuan sebelum membangun: publisher tetap dipicu di akhir round, jadi memindahkan pencarian tanggal penuh
   ke sesudah langkah fitur tidak mempercepat data terbit (total round sama). Ditanyakan ke user sebelum dibangun.
 - Ledger: `feature/feature-02-06-batch-functions`, `feature/feature-batch-runner` (`to_check`).
+
+**Round bayangan, user 2026-12-15: "Jalankan round bayangan".** Dikerjakan 15:00-15:20 UTC:
+1. Migration `20261215_010` dan `20261215_020` di dev: DRYRUN (job `a80116c2`, di dalam transaksi yang dibatalkan: BBRI, SKLT,
+   XKGS 24 tanggal, fungsi baru ke tabel bayangan dan fungsi batch yang menulis ulang tabel asli sama dengan baris tersimpan,
+   0 beda), lalu APPLY (job `b26de078`), dibaca balik lewat pgweb (DATABASE_CHANGELOG 2026-12-15).
+2. `FEATURE_BATCH_MODE=SHADOW` di stockbit-updater, upload dari `git archive` `8fa6c84b6` (deployment `8b123793` SUCCESS;
+   RAILWAY_CHANGELOG 2026-12-15).
+3. Menunggu user: `STOCKBIT_TOKEN` baru (yang tersimpan kedaluwarsa 2026-12-14), lalu Run Now di luar B6. Hasil dibaca dari
+   `Monitoring_Stockbit_Update.features.batch_shadow` dan waktu langkah.
