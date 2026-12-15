@@ -17241,7 +17241,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD276 | (answered 2026-12-15: "a1-a3 + a5 / ini akan menambah line flow timeline. ada toggle mau tambah edge algo atau tidak, jika toggle on maka ada opsi ke 4 tersebut. ini masih draft, saya perlu liat dulu how it looks like on front end linenya gimana": a fourth form, a toggle that adds the lines of A1, A2, A3 and A5 to the Flow Timeline, Default kept; an HTML mockup sent 2026-12-15 for the user's look) (asked 2026-12-15 with context) FUTURE_PLAN EDGE-ALGO-FLOW: what the EDGE algo mode draws by default. (A, recommended) the follower members' bars and cumulative line, with a dashed line of the flow the price explains (A1 + A3), the two camps (A2) as a legend switch; (B) the two camps (followers and absorbers) by default; (C) the follower line only | 2026-12-15 in the chat with context | the toggle's look | before the HTML mockup of EDGE-ALGO-FLOW |
   | UD277 | (answered 2026-12-15: "We'll go with opsi 3, lihat screenshot. Tapi tanpa yang saya kotakin hitam. Dengan catatan, tulisan di kotak merah, angkanya kita bold dan besarkan juga."; option 3 without the headline row, the Now value bold and larger) (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R1: which layout for the right panel's Institutional vs Retail controls and headline (the blank right of the stacked Rolling days and Display rows at 316 px, and the headline that wraps): one of the ten options sent as HTML (recommended 9, two columns with the labels above; alternative 1, one row with the labels as tooltips) | 2026-12-15 in the chat with context | R1 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | UD278 | (answered 2026-12-15: "B. Halaman di belakang jendela diredupkan sedikit (hanya tampilan; chart di belakang tetap bisa dipakai).") (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R6: how an opened window (Broker inventory, Institutional vs Retail and the other floating windows) stands apart from the chart behind it: A a firmer shadow and darker edge; B the page behind dimmed (look only, still usable); C a grey window head; D a grey window body with white cards; E a black top edge; F A and B together (recommended; A if the dimming feels like a locked page) | 2026-12-15 in the chat with context, images from the real Terminal | R6 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
-  | UD279 | (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: how an indicator's settings dialog shows "what this number means" (two sentences built from the choices made, with the latest real value): A a fold-open row under the definition, open when the dialog opens; B an (i) icon at the end of the definition with a tooltip | 2026-12-15 in the chat with context, images of the Share · Volume dialog | R7 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
+  | UD279 | (answered 2026-12-15: "Sudah OK pakai A") (asked 2026-12-15 with context) EXEC-TERMINAL-REFINE R7: how an indicator's settings dialog shows "what this number means" (two sentences built from the choices made, with the latest real value): A a fold-open row under the definition, open when the dialog opens; B an (i) icon at the end of the definition with a tooltip | 2026-12-15 in the chat with context, images of the Share · Volume dialog | R7 of EXEC-TERMINAL-REFINE | before EXEC-TERMINAL-REFINE is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -22988,3 +22988,26 @@ apa?"
 - Untuk eksekusi: kalimat arti disusun dari parameter registry (scope, top, rank, brokers, boards, investors, side,
   window) dengan satu templat nilai per indikator, bukan teks per kombinasi; cakupan 57 indikator Flow (Terminal, Screener,
   Backtest berbagi teks yang sama); indikator teknikal lain ditanyakan saat rencana eksekusi.
+- Keputusan user 2026-12-15 (UD279): "Sudah OK pakai A" (kotak buka-tutup "Arti angka ini" di bawah definisi). Lanjutan
+  user: "lalu bagaimana untuk setiap yang saya kotakin merah. Jangan lupa agar tulisannya / desc di perbaiki. Bisa assign
+  another sub agents to focus to make it light and beginner friendly kalimat wise." Kotak merah = baris deskripsi di daftar
+  indikator (Add indicator), yang memakai teks `tip` yang sama dan terpotong "..." sekitar 100 huruf. Jadi: kalimat pertama
+  definisi baru sekaligus baris daftar (paling banyak 95 huruf, utuh tanpa terpotong); dialog menampilkan definisi lengkap
+  dan "Arti angka ini". Draf kalimat 57 indikator ditulis satu subagent khusus penulisan (2026-12-15, hanya draf di
+  scratchpad untuk ditinjau user, tidak mengubah kode).
+- Slop untuk R2 (permintaan user 2026-12-15: "masukan soal temuan warna ini ke slop MD nanti"): garis tepi biru pada tombol
+  EDGE algo (warna keadaan yang tidak ada di design system); kotak centang biru bawaan browser di mockup R7 (ditemukan
+  sendiri sebelum dikirim).
+
+**R8. Logo emiten di "Recently opened" (halaman tab baru).** Kata-kata user 2026-12-15: "ini adalah kondisi di homepage.
+Kalau kamu lihat ada emas, ada Viva. Mungkin bisa ditambahin logo dari emiten tersebut. Perhatikan proses efisiensi agar
+jangan sampai sangat lambat karna load gambar ini."
+- Sekarang (dibaca 2026-12-15): chip "Recently opened" (`apps/edge-bff/shared/workspace-tabs.ts` `drawRecent`, baris
+  542-546) memakai ikon halaman untuk semua entri, juga entri Terminal dengan kode saham (EMAS, VIVA, FAST). Strip tab dan
+  baris pencarian di modul yang sama sudah memakai logo (`avatar`, baris 489-491; `shared/issuer-logos.ts`).
+- Fakta efisiensi: daftar versi logo disimpan di browser 12 jam (`LOGO_HOURS`) dan dibaca dari cache tanpa permintaan baru
+  (`cachedIssuerLogos`); gambar dari `/api/terminal/v1/logo/<T>?v=<sha>` tanpa kuota, disimpan browser seminggu
+  (`terminal-api` main.py baris 886-897, `Cache-Control: private, max-age`), URL berganti hanya bila logonya berganti.
+- Arah: entri Terminal memakai logo itu di kotak ikon yang ukurannya tetap (tanpa geser tata letak), `loading="lazy"` dan
+  `decoding="async"`, paling banyak sejumlah chip yang tampil; tanpa daftar versi atau bila gambar gagal: ikon/monogram
+  sekarang. Diukur saat eksekusi dengan aturan `PAGE_PERFORMANCE.md`.
