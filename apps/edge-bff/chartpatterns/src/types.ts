@@ -8,7 +8,9 @@ export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'bullish_pennant',
   /* the consolidation family: a type has one direction, so a shape that breaks either way has two types */
   'ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
   'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge',
-  'cup_and_handle', 'inverted_cup_and_handle'] as const;
+  'cup_and_handle', 'inverted_cup_and_handle',
+  /* the base family: a leg, a base, a breakout that goes on (rally-base-rally, drop-base-drop) or undoes the leg */
+  'rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop'] as const;
 export type PatternType = typeof PATTERN_TYPES[number];
 
 export interface Anchor {

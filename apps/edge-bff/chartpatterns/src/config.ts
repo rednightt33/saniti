@@ -59,6 +59,16 @@ export interface TightFlagConfig {
   /** the bars the breakout line was fitted to span at least this share of the way from the pole's top to the breakout bar */
   minAnchorSpan: number;
 }
+/** The base family's rules (base.ts): Rally-Base-Rally, Drop-Base-Drop, Drop-Base-Rally, Rally-Base-Drop. */
+export interface BaseConfig {
+  /** the base lasts minBaseBars to maxBaseBars and at most maxBaseToLeg times the leg's bars */
+  minBaseBars: number; maxBaseBars: number; maxBaseToLeg: number;
+  /** the base stays within this share of the leg from the leg's end */
+  maxDepth: number;
+  /** a base goes sideways: the net move of its closes (from the leg's end) is at most this share of their path (a
+      straight run away from the leg's end, a V, is no base) */
+  maxBaseEff: number;
+}
 export interface FlagConfig {
   profile: string;
   /** the pattern families a scan looks for (flag, tight_flag, reversal, consolidation, cup) */
@@ -67,6 +77,7 @@ export interface FlagConfig {
   consolidation: ConsolidationConfig;
   cup: CupConfig;
   tight: TightFlagConfig;
+  base: BaseConfig;
   /** pivot scales: a pivot at scale s is the extreme of s bars on its left and s on its right, known s bars later */
   scales: number[];
   atrLength: number;
@@ -121,8 +132,10 @@ export const CUP_V0: CupConfig = { minCupBars: 25, maxCupBars: 250, minDepthAtr:
 export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr: 4, lipTol: 0.25, minBottomPos: 0.2, minFill: 0.38, minPriorAdvance: 0.3, minHandleDepth: 0.05, maxHandleDepth: 0.6, maxHandleRatio: 0.6 };
 export const TIGHT_V0: TightFlagConfig = { minPullbackBars: 3, minRollback: 0.15, minAnchorSpan: 0.4 };
 export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback: 0.1, minAnchorSpan: 0.3 };
+export const BASE_V0: BaseConfig = { minBaseBars: 3, maxBaseBars: 20, maxBaseToLeg: 2, maxDepth: 0.5, maxBaseEff: 0.6 };
+export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 30, maxBaseToLeg: 3, maxDepth: 0.62, maxBaseEff: 0.8 };
 export const FLAG_V0: FlagConfig = {
-  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, scales: [2, 3, 5, 8], atrLength: 14,
+  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, scales: [2, 3, 5, 8], atrLength: 14,
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
@@ -133,7 +146,7 @@ export const FLAG_V0: FlagConfig = {
   breakoutBufferAtr: 0, targetK: 1, maxOutcomeBars: 60, diagnostics: false, maxRejections: 5000,
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
-  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE,
+  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE, base: BASE_V0_LOOSE,
   minPoleAtr: 3.5, maxPolePause: 0.35, maxPriorMove: 2,
   maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9, pennantMinConverge: 0.25,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
@@ -155,7 +168,7 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['pennantMinConverge', 0, 5, false], ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
   ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
 ];
-export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup'];
+export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base'];
 const TIGHT_RULES: [keyof TightFlagConfig, number, number, boolean][] = [
   ['minPullbackBars', 1, 500, true], ['minRollback', 0, 1, false], ['minAnchorSpan', 0, 1, false],
 ];
@@ -192,6 +205,10 @@ export function configProblems(c: FlagConfig): string[] {
   for(const k of ['maxRollback', 'parallelTol', 'maxWidthRatio', 'flatTol', 'maxConsolBars', 'maxDurationRatio', 'minPoleAtr', 'minBreakoutAtr'] as const){
     const v = c?.textbook?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < 0) out.push(`textbook.${k}: a number from 0`);
+  }
+  for(const [k, lo, hi, int] of [['minBaseBars', 1, 500, true], ['maxBaseBars', 2, 5000, true], ['maxBaseToLeg', 0, 100, false], ['maxDepth', 0, 1, false], ['maxBaseEff', 0, 1, false]] as [keyof BaseConfig, number, number, boolean][]){
+    const v = c?.base?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`base.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
   for(const [k, lo, hi, int] of TIGHT_RULES){
     const v = c?.tight?.[k] as unknown;

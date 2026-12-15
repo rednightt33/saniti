@@ -22732,8 +22732,21 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     sama (60 / 63% berlanjut). Runtuh pada tiang panjang lebih jarang terhapus (25,7 → 28,7%) daripada tiang pendek
     (41,7 → 44,9%). Menurut dalamnya koreksi (dibaca sesudah kejadian, bukan saran): 0,50-0,62 tiang → 89% berlanjut;
     0,62-0,80 → 68-70%; 0,80-1,00 → 43-48%.
-  - Belum: tabel peluang belum menjadi keluaran mesin (saran per tiang di halaman); RBR/DBR/RBD/DBD belum menjadi
-    cabang; "runtuh" belum dipecah (koreksi dalam lalu lanjut, atau pembalikan).
+  - User 2026-12-15, atas pertanyaan "bangun pola base di mesin sekarang, atau verifikasi gabungan dulu": "A".
+  - **Keluarga base (`base.ts`, diuji penyusunnya saja):** `rally_base_rally`, `drop_base_drop` (lanjutan: kaki searah
+    breakout; breakout = close di atas ujung kaki dan base; target = garis + kaki; invalidation = low base) dan
+    `drop_base_rally`, `rally_base_drop` (pembalikan: kaki berlawanan breakout; base bertahan di atas low kaki; breakout =
+    close di atas high tertinggi base; target = AWAL kaki; invalidation = ujung kaki). Kaki = tiang (`findPole`, cek yang
+    sama); kaki turun dicari sebagai tiang di tampilan terbalik. Base: `minBaseBars` sampai `maxBaseBars` dan paling lama
+    `maxBaseToLeg` × lama kaki, dalam `maxDepth` kaki dari ujung kaki, dan menyamping (`maxBaseEff`: lari lurus dari ujung
+    kaki, bentuk V, bukan base; cacat ini tertangkap tes pertama). `core.ts`: `Detector.alsoOnLows` (detektor juga
+    ditanya saat titik terbaru adalah lembah).
+  - Tes 52 dari 52 (4 baru di `base.test.ts`: RBR dan cerminnya DBD, DBR dan cerminnya RBD, tiga seri "bukan base" yang
+    menjadi pola bila satu aturannya dicabut, kausal di setiap potongan). `replay --probe 100` (v0): 8.562 potongan lulus.
+    Set latihan 100 saham, v0, breakout: RBR 773 (30% mencapai target, 57% gagal), DBD 713 (18%, 61%), DBR 604 (34%, 51%),
+    RBD 550 (33%, 50%). Belum dibanding p0; dilihat penyusun 8 deteksi acak (susunan kaki-base-breakout terbaca benar).
+  - Daftar cek: `feature/chart-patterns-base` (`to_check`).
+  - Belum: tabel peluang belum menjadi keluaran mesin (saran per tiang di halaman).
 - **Alur empat langkah user di data IDX yang diperluas (2026-12-15, CP19 A; `fingerprint_filter.py`; set latihan saja).**
   Aturan = satu angka sidik jari dan satu sisi satu potongan (desil periode bangun), dinilai dari kelebihannya atas p0;
   filter = aturan terbaik lalu paling banyak dua lagi, semuanya dipilih di periode bangun saja; lalu dibaca di periode

@@ -55,6 +55,8 @@ export interface Env { n: number; config: PatternConfig; atr: (number | null)[];
 export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'data' | 'staticChecks'> & { anchorsKey: string };
 export interface Detector {
   family: string;
+  /** also asked when the newest point is a view low (a pattern whose first leg runs against its breakout: base.ts) */
+  alsoOnLows?: boolean;
   /** New candidates from one scale's swing view (highs and lows in turn, view kinds), called at the bar its newest
       point, a view high, became known. A draft's static checks have all passed; a refusal names its rule. */
   propose(env: Env, v: View, sw: Pivot[], t: number): (Draft | { refused: string; anchors: number[] })[];
@@ -184,7 +186,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       const h = highPivotAt(v.hi, t, scale), l = lowPivotAt(v.lo, t, scale);
       const lastKind = sw.points[sw.points.length - 1]?.kind;
       const order = lastKind === 'H' ? [l, h] : [h, l];                   // the kind that alternates first
-      for(const p of order) if(p && sw.add(p) && p.kind === 'H') for(const det of detectors) for(const draft of det.propose(env, v, sw.points, t)){
+      for(const p of order) if(p && sw.add(p)) for(const det of detectors) if(p.kind === 'H' || det.alsoOnLows) for(const draft of det.propose(env, v, sw.points, t)){
         if('refused' in draft) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: ${draft.refused}`, anchors: draft.anchors }); continue }
         const k = `${det.family}|${v.d}|${draft.anchorsKey}`, seen = byAnchors.get(k);
         /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
