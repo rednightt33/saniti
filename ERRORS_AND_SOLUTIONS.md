@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M809 — Backtest page: a Flow card showed a baseline of 250 while its run computed 59 (introduced on the branch by `1840c73b4`, found 2026-12-16 by the wave-3 sub-agent S10 measuring the run's own path; fixed in `478ca2cf8` on the branch, never deployed; tested by its author only)
+### M809 — Backtest page: a Flow card showed a baseline of 250 while its run computed 59 (introduced by `1840c73b4` before any deploy of it, found 2026-12-16 by the wave-3 sub-agent S10 measuring the run's own path; fixed in `478ca2cf8`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only)
 
 - **Symptom:** after `1840c73b4` (UD306/UD308, built on M796's false premise), the Backtest cards of FL08, FL09, FL21 and FL37 at their defaults showed a baseline of 250 (FL37 250 for 40) while the request left the number out and the run filled 59 (40).
 - **Root cause (VERIFIED, the signal path):** a run fills a left-out Flow number at the core's design window before binding the test; `1840c73b4` was built and tested on another path (`seriesOfRef` with raw parameters) where a left-out number reads the registry's 250.
@@ -8990,7 +8990,7 @@ in its staleness check.
 - **Status:** fixed in `478ca2cf8` on the branch (`1840c73b4` never reached `main`); tested by its author only; RECHECK rows `errors/M809`, `feature/ud306-ud308-backtest-flow-numbers`, `feature/ud311-backtest-whole-history-window`.
 - **Lesson for new data:** none. Lesson for the work: a number a page shows is checked against the run's own path (the signal the engine calls), never a helper's.
 
-### M808 — Terminal colour list: the keyboard focus on the selected swatch was not seen (found 2026-12-16 by the wave-3 sub-agent S8 while building R25; fixed in `62f63198a` on the branch; tested by its author only)
+### M808 — Terminal colour list: the keyboard focus on the selected swatch was not seen (found 2026-12-16 by the wave-3 sub-agent S8 while building R25; fixed in `62f63198a`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only)
 
 - **Symptom:** in a settings dialog's Style tab, the colour list's selected swatch kept its 2 px ink outline when it took the keyboard focus, so nothing showed where the focus was.
 - **Root cause (VERIFIED):** `.cpk .cpk-sw[aria-pressed="true"]{outline:2px solid var(--text)}` (and `.idlg-cpop button[aria-pressed="true"]`) is more specific than the one focus rule, so the ring never drew on a selected swatch; the look check exempted it as "its own mark".
@@ -9000,7 +9000,7 @@ in its staleness check.
 - **Status:** fixed in `62f63198a` on the branch; tested by its author only; RECHECK row `errors/M808`.
 - **Lesson for new data:** none.
 
-### M807 — Terminal: a pane indicator's open "Filters" button had a blue border on a phone (found 2026-12-16 by the wave-3 sub-agent S8 while building R25; fixed in `62f63198a` on the branch; tested by its author only)
+### M807 — Terminal: a pane indicator's open "Filters" button had a blue border on a phone (found 2026-12-16 by the wave-3 sub-agent S8 while building R25; fixed in `62f63198a`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only)
 
 - **Symptom:** on a narrow legend (a phone) the "Filters" button of a pane indicator, while open, drew a blue border.
 - **Root cause (VERIFIED):** `terminal.css` `.ind-fltbtn[aria-expanded="true"]{border-color:var(--accent)}`, an open state in the accent blue where the Terminal's selected state is the border gone and the soft shadow (design-system rules 8, 11).
@@ -9010,7 +9010,7 @@ in its staleness check.
 - **Status:** fixed in `62f63198a` on the branch; tested by its author only; RECHECK row `errors/M807`.
 - **Lesson for new data:** none.
 
-### M806 — The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role (found 2026-12-16 by the coordinator while merging main's M797 change; fixed in `4d785e316` on the branch; tested by its author only)
+### M806 — The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role (found 2026-12-16 by the coordinator while merging main's M797 change; fixed in `4d785e316`, on the beta since 2026-12-16 (`07f2d554`), a script run by hand; tested by its author only)
 
 - **Symptom (latent, not met):** `scripts/provision_terminal_logins.py` refuses a login that holds a group outside its `groups` and `optional_groups` (line 82); migration `20261215_100_edge_algo.sql` (not applied) grants the NOLOGIN role `edge_algo_refresher` to `terminal_publisher_login`, whose `optional_groups` listed only `broker_pnl_refresher`. After the migration's apply, the next run of the script on that login would have been refused.
 - **Root cause (VERIFIED, reading both files):** the migration of a new SECURITY DEFINER refresher (the Feature 09 pattern) did not add its role to the login script's list for the login it is granted to; nothing compares the two.
@@ -9029,7 +9029,7 @@ in its staleness check.
 - **Status:** corrected in the documents on the branch (`3e88d7525`); a documents-only change.
 - **Lesson for new data:** none. Lesson for the work: when a service's own README asks for a wait the user's rule removed, the user's rule wins and the README is corrected in the same task.
 
-### M804 — `shared/table-fit.ts` counted one row too few and left a sliver of the next row (found 2026-12-15 by the wave-2 sub-agent S7, EXEC-TERMINAL-REFINE R28; fixed in `d38599d37` on the branch; tested by its author only; numbered M802 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+### M804 — `shared/table-fit.ts` counted one row too few and left a sliver of the next row (found 2026-12-15 by the wave-2 sub-agent S7, EXEC-TERMINAL-REFINE R28; fixed in `d38599d37`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only; numbered M802 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** a list fitted by `shared/table-fit.ts` (`listMetrics`, `fillList`) could hold one whole row less than its room, or show a sliver of the next row; S7 worked around it in the EDGE algo Members window only.
 - **Root cause (VERIFIED):** the helper read the header and a row with `offsetHeight` (a 21.5 px header read 22; a `border-collapse` table's first row, 26.5 px with half of the header's border, read 27: one row too few), and rows grown off the layout's 1/64 px grid add up to less than k times their height, so a box cut to k times it showed a sliver of row k+1.
@@ -9039,7 +9039,7 @@ in its staleness check.
 - **Status:** fixed in `d38599d37` on the branch; tested by its author only; RECHECK row `feature/r24-r28-whole-rows`.
 - **Lesson for new data:** none. Lesson for the work: a fit reads rendered boxes, never rounded offsets, and ends on a row's laid-out foot.
 
-### M803 — Leaderboard and Broker P&L windows: tables cut their last row at the box's foot (found 2026-12-15 by the wave-1 sub-agent S3, EXEC-TERMINAL-REFINE R24; fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only; numbered M801 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+### M803 — Leaderboard and Broker P&L windows: tables cut their last row at the box's foot (found 2026-12-15 by the wave-1 sub-agent S3, EXEC-TERMINAL-REFINE R24; fixed in `d38599d37` and `f8de3f747`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only; numbered M801 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** measured 2026-12-16 before any change: every scrolling table of the Leaderboard's windows cut its last row at the box's foot by 2-34 px (53 tables at 1440, 1152, 390), and the Broker P&L windows' tables by 4-34 px (the stock window's two, the cost and depth windows).
 - **Root cause (VERIFIED):** not `table-fit.ts` (neither page used it): each table's box took a flex share of the window (`leaderboard.css` `.tbh>.tw{flex:1 1 0}`, `broker_pnl.css` `.fw-tw{flex:1 1 auto}`), a height that is not the header plus whole rows (`UI_TABLES_LAYOUT.md` T2 "Wrong").
@@ -9049,7 +9049,7 @@ in its staleness check.
 - **Status:** fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only; RECHECK row `feature/r24-r28-whole-rows`.
 - **Lesson for new data:** none.
 
-### M802 — Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S1, EXEC-TERMINAL-REFINE R26; fixed in `cc539eadb` and `cf211f0da` on the branch; tested by its author only; numbered M800 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+### M802 — Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S1, EXEC-TERMINAL-REFINE R26; fixed in `cc539eadb` and `cf211f0da`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only; numbered M800 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** at the 280 px right panel (its width under a 1400 px screen) a chip's value was cut ("+54.4K", 2 px; 9 px at 260), Auto-pick sat 2 px past the panel (8.7 px at 260; 4 px past the chips' edge at 316), and the section hints `#invHint`, `#fdHint`, `#bsHint` (three more in the left panel at 1152) ended in "…".
 - **Root cause (VERIFIED, `terminal.css` before `cc539eadb`):** `html.fit #invLegend{grid-template-columns:repeat(3,minmax(0,1fr))}` set three columns whatever the panel's width, for chips of 83-95 px and a no-wrap switch of 97 px; `.st-head small{flex:1 1 0;min-width:0}` with `white-space:nowrap;text-overflow:ellipsis` let the hint give way first.
@@ -9059,7 +9059,7 @@ in its staleness check.
 - **Status:** fixed in `cc539eadb` and `cf211f0da` on the branch; tested by its author only; RECHECK row `feature/r26-panel-chips-hints`.
 - **Lesson for new data:** none. Lesson for the work: a grid's column count follows the widest item it must hold, measured, not a fixed number.
 
-### M801 — KNOWN SLOP probe: text a box does not draw counted as visible (found 2026-12-15/16 by the wave-1 and wave-2 sub-agents S3 and S6, confirmed and fixed by the wave-3 sub-agent S10, EXEC-TERMINAL-REFINE R23; fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only; numbered M799 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+### M801 — KNOWN SLOP probe: text a box does not draw counted as visible (found 2026-12-15/16 by the wave-1 and wave-2 sub-agents S3 and S6, confirmed and fixed by the wave-3 sub-agent S10, EXEC-TERMINAL-REFINE R23; fixed in `dd1ff891c` and `f01098cc8`, on the beta since 2026-12-16 (`07f2d554`), a check tool only; tested by its author only; numbered M799 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** `text-over-text` FAIL rows for rows scrolled out of a list (59 in the Broker P&L stock window at 1440, S3) and for the hidden lines of a clamped summary (Screener card `.msum`, S6), and `text-clipped-by-its-box` for chips a clamped row hides (the Screener preset row, 46-51 rows, found by S10).
 - **Root cause (VERIFIED):** `docs/known-slop/probe/measure.mjs` compared the raw `getClientRects` of text nodes, never cut to the boxes that clip them; the KS-01 branch measured a text wholly outside its box as cut.
@@ -9069,7 +9069,7 @@ in its staleness check.
 - **Status:** fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only; RECHECK row `feature/r23-probe-drawn-text`.
 - **Lesson for new data:** none. Lesson for the work: a measurement of what a person sees reads what the page draws, never the raw boxes.
 
-### M800 — Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window (found 2026-12-16 by the wave-3 sub-agent S10 while building UD306; fixed in `ceafda339` on the branch; tested by its author only; numbered M798 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+### M800 — Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window (found 2026-12-16 by the wave-3 sub-agent S10 while building UD306; fixed in `ceafda339`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only; numbered M798 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** in the Backtest's condition window, FL08's seven Reference line conditions (and FL21's, FL37's) were disabled with the Screener's words ("The Screener holds the last 60 sessions"), although the Backtest computes them over the whole history.
 - **Root cause (VERIFIED):** `entries.ts` `flowEntry` (`need > S0`) judged each line on the Backtest page with the Screener catalog's `ref_depth` and `sessions`.
@@ -9079,7 +9079,7 @@ in its staleness check.
 - **Status:** fixed in `ceafda339` on the branch; tested by its author only; RECHECK row `feature/ud306-ud308-backtest-flow-numbers`.
 - **Lesson for new data:** none.
 
-### M799 — Screener: the Flow parameters' multi-select drew the browser's blue checkbox (found 2026-12-15 by the wave-1 sub-agent S4, EXEC-TERMINAL-REFINE R22; fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only; numbered M797 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+### M799 — Screener: the Flow parameters' multi-select drew the browser's blue checkbox (found 2026-12-15 by the wave-1 sub-agent S4, EXEC-TERMINAL-REFINE R22; fixed in `5a73fc042`, `dd1ff891c` and `e272810b7`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only; numbered M797 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** the boards and investor types of a Flow indicator in Add a condition's Customize panel were blue checkboxes.
 - **Root cause (VERIFIED):** `apps/edge-bff/screener/src/styles/screener.css:1640` set `.msel .mopt input{accent-color:var(--blue)}` over the page's own ink rule (`screener.css:608`); the probe's checkbox kind read only an accent left `auto`, so it never caught a blue one set on purpose.

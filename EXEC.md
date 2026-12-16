@@ -23623,6 +23623,10 @@ paralel, tidak ditunggu.
   kartu sebelum gelombang 3); perubahan `1840c73b4` yang dibangun di atas premis itu justru membuat kartu menampilkan 250
   sedangkan run memakai 59 (ERRORS M809), kini diperbaiki: kartu baru menyatakan angka yang ditampilkan (250, SD 120, panjang
   operator FL01 60), uji yang tersimpan tetap hash dan hasilnya; UD310 tidak perlu perubahan hash. Pertanyaan baru UD319.
+- **Gelombang 3 di beta sejak 2026-12-16 (`07f2d554`):** `main` `34d9e667` → `07f2d554` 16:14 UTC, edge-bff (beta)
+  `00909eab` SUCCESS, screener-worker `fbe7b073` SUCCESS, backtest-worker `2c0651da` SUCCESS (upload tanpa menunggu CI,
+  `engine_version` `bd0fc82da4ceaed8`); situs live tetap `37ef9a05`; terminal-api, publisher, telegram-monitor tidak berubah;
+  migrasi EDGE algo belum diterapkan (RAILWAY_CHANGELOG 2026-12-16). CI dibaca sampai selesai secara paralel.
 
 **R29 (ditemukan subagent S8, 2026-12-16):** probe KNOWN SLOP (1) dengan `--terminal` masih menurunkan `blue-focus-mark` ke
 'look' karena aturan 11, padahal sejak UD292 aturan 13 berlaku juga di Terminal; (2) menghitung teks di bawah jendela atau laci

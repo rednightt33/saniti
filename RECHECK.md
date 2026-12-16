@@ -124,19 +124,19 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Screener: syarat garis Average, Percentile dan pita SD | `feature/sdref-screener` | Reference line conditions in the Screener | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | beta |
 | Backtest: syarat garis referensi | `feature/sdref-backtest` | Reference line conditions in the Backtest | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | beta |
 | Pemisahan terminal-api untuk situs live: persiapan kode dan penjaga (EXEC-SYNC-15DES SY8) | `feature/exec-sync-15des-sy8-terminal-api-live-prep` | A terminal-api of the live site's own: code preparation and the live-branch check | `6a43a888` | beta |
-| Screener: kotak centang tinta, bukan biru (R22) | `feature/r22-ink-checkbox` | the Screener's Flow multi-select checkboxes in ink | `5a73fc042`, `e272810b7`, `dd1ff891c` | branch |
-| Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) | `feature/ud306-ud308-backtest-flow-numbers` | the Backtest shows the Flow numbers its run computes (baseline 250, SD look-back 120) | `1840c73b4`, `ceafda339`, `48065a44a`, `478ca2cf8` | branch |
-| Probe KNOWN SLOP: hanya teks yang tergambar (R23) | `feature/r23-probe-drawn-text` | the KNOWN SLOP probe measures only text that is drawn | `dd1ff891c`, `f01098cc8` | branch |
-| Terminal: satu cincin fokus abu-abu (R25) | `feature/r25-terminal-focus-ring` | one grey keyboard focus ring in the Terminal | `fe9ce1da8`, `c98a2dbff` | branch |
-| Terminal: chip dan petunjuk panel samping utuh (R26) | `feature/r26-panel-chips-hints` | side panel chips and section hints whole at every panel width | `cc539eadb`, `cf211f0da` | branch |
-| Terminal: kotak Arti angka ini tertutup di ponsel (UD297) | `feature/ud297-arti-angka-phone` | the 'Arti angka ini' box starts closed on a phone | `4dbc580e9` | branch |
-| EDGE algo: A4, A6, A7 di SQL | `feature/edge-algo-a467-sql` | A4, A6, A7 in the unapplied migration 20261215_100 | `a29f72a5d`, `45d7db48c` | branch |
-| EDGE algo: A4, A6, A7 di publisher | `feature/edge-algo-a467-publisher` | the publisher's A4, A6, A7 fields | `a29f72a5d`, `45d7db48c` | branch |
-| EDGE algo: A4, A6, A7 di Terminal (lab) | `feature/edge-algo-a467-terminal` | A4, A6, A7 in the lab Terminal | `a29f72a5d`, `45d7db48c`, `20ea6de13` | branch |
-| Sector Analysis: kartu Rotation map seperti jendelanya (UD288 B) | `feature/ud288-rotation-map-card` | the Rotation map card shows its chosen sector as its window | `2beb79279` | branch |
-| Broker P&L: menu broker jendela saham gaya opsi 1 (UD287) | `feature/ud287-bpnl-stock-broker-menu` | the Broker P&L stock window's broker menu takes the shared broker row | `8b6831b24` | branch |
-| Tabel jendela Leaderboard dan Broker P&L: baris utuh (R24, R28) | `feature/r24-r28-whole-rows` | whole rows in the Leaderboard and Broker P&L windows' tables and the shared fit | `d38599d37`, `f8de3f747` | branch |
-| Backtest: jendela seluruh riwayat untuk kartu Flow (UD311) | `feature/ud311-backtest-whole-history-window` | the Backtest page's Flow cards use the whole history | `478ca2cf8` | branch |
+| Screener: kotak centang tinta, bukan biru (R22) | `feature/r22-ink-checkbox` | the Screener's Flow multi-select checkboxes in ink | `5a73fc042`, `e272810b7`, `dd1ff891c` | beta |
+| Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) | `feature/ud306-ud308-backtest-flow-numbers` | the Backtest shows the Flow numbers its run computes (baseline 250, SD look-back 120) | `1840c73b4`, `ceafda339`, `48065a44a`, `478ca2cf8` | beta |
+| Probe KNOWN SLOP: hanya teks yang tergambar (R23) | `feature/r23-probe-drawn-text` | the KNOWN SLOP probe measures only text that is drawn | `dd1ff891c`, `f01098cc8` | beta |
+| Terminal: satu cincin fokus abu-abu (R25) | `feature/r25-terminal-focus-ring` | one grey keyboard focus ring in the Terminal | `fe9ce1da8`, `c98a2dbff` | beta |
+| Terminal: chip dan petunjuk panel samping utuh (R26) | `feature/r26-panel-chips-hints` | side panel chips and section hints whole at every panel width | `cc539eadb`, `cf211f0da` | beta |
+| Terminal: kotak Arti angka ini tertutup di ponsel (UD297) | `feature/ud297-arti-angka-phone` | the 'Arti angka ini' box starts closed on a phone | `4dbc580e9` | beta |
+| EDGE algo: A4, A6, A7 di SQL | `feature/edge-algo-a467-sql` | A4, A6, A7 in the unapplied migration 20261215_100 | `a29f72a5d`, `45d7db48c` | beta |
+| EDGE algo: A4, A6, A7 di publisher | `feature/edge-algo-a467-publisher` | the publisher's A4, A6, A7 fields | `a29f72a5d`, `45d7db48c` | beta |
+| EDGE algo: A4, A6, A7 di Terminal (lab) | `feature/edge-algo-a467-terminal` | A4, A6, A7 in the lab Terminal | `a29f72a5d`, `45d7db48c`, `20ea6de13` | beta |
+| Sector Analysis: kartu Rotation map seperti jendelanya (UD288 B) | `feature/ud288-rotation-map-card` | the Rotation map card shows its chosen sector as its window | `2beb79279` | beta |
+| Broker P&L: menu broker jendela saham gaya opsi 1 (UD287) | `feature/ud287-bpnl-stock-broker-menu` | the Broker P&L stock window's broker menu takes the shared broker row | `8b6831b24` | beta |
+| Tabel jendela Leaderboard dan Broker P&L: baris utuh (R24, R28) | `feature/r24-r28-whole-rows` | whole rows in the Leaderboard and Broker P&L windows' tables and the shared fit | `d38599d37`, `f8de3f747` | beta |
+| Backtest: jendela seluruh riwayat untuk kartu Flow (UD311) | `feature/ud311-backtest-whole-history-window` | the Backtest page's Flow cards use the whole history | `478ca2cf8` | beta |
 
 ## Menunggu uji ulang: 692 item
 
@@ -302,9 +302,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: label daftar tumbuh 4 + 3 | EXEC-TERMINAL-REFINE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Gerbang look-ahead: parameter dengan when | EXEC-FL-SD-REF | 1 | 0 | 1 | 0 | 0 | 0 |
 | Login database terminal: skrip pembuat login (EXEC-SYNC-15DES SY8) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
-| EDGE algo: login publisher dan peran refresher | EXEC-EDGE-ALGO-FLOW | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: keadaan terbuka dan fokus (UD313, UD314) | EXEC-TERMINAL-REFINE | 2 | 0 | 0 | 2 | 0 | 0 |
-| Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) | EXEC-FL-SD-REF | 1 | 0 | 0 | 1 | 0 | 0 |
+| EDGE algo: login publisher dan peran refresher | EXEC-EDGE-ALGO-FLOW | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: keadaan terbuka dan fokus (UD313, UD314) | EXEC-TERMINAL-REFINE | 2 | 0 | 2 | 0 | 0 | 0 |
+| Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) | EXEC-FL-SD-REF | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1788,20 +1788,20 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M806` | the logins' script would refuse the publisher's login after the EDGE algo migration | `4d785e316` | branch | M806 | 0 |
+| `errors/M806` | the logins' script would refuse the publisher's login after the EDGE algo migration | `4d785e316` | beta | M806 | 0 |
 
 ### Terminal: keadaan terbuka dan fokus (UD313, UD314) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M807` | the open Filters button's blue border on a phone | `62f63198a` | branch | M807 | 0 |
-| `errors/M808` | the selected swatch's keyboard focus not seen | `62f63198a` | branch | M808 | 0 |
+| `errors/M807` | the open Filters button's blue border on a phone | `62f63198a` | beta | M807 | 0 |
+| `errors/M808` | the selected swatch's keyboard focus not seen | `62f63198a` | beta | M808 | 0 |
 
 ### Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M809` | a Backtest Flow card showed 250 while its run computed 59 | `478ca2cf8` | branch | M809 | 0 |
+| `errors/M809` | a Backtest Flow card showed 250 while its run computed 59 | `478ca2cf8` | beta | M809 | 0 |
 
 ## Hitungan per status
 

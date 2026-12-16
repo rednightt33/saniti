@@ -30427,7 +30427,7 @@
     "dd1ff891c"
    ],
    "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_native_controls_are_ink with mutations; Screener smoke step; probe kind native-checkbox-blue; measured at 4 widths",
    "status": "to_check",
    "open_row": "",
@@ -30457,7 +30457,7 @@
     "478ca2cf8"
    ],
    "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "backtest page flow-defaults.test.ts 7 (mutation 4 of 6 fail), page 147; worker flow-defaults.test.ts (90 of 90 differ at the capped numbers); worker suite 322 of 323 (the heap test of this container); tripwire OK",
    "status": "to_check",
    "open_row": "",
@@ -30483,7 +30483,7 @@
     "f01098cc8"
    ],
    "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "selftest with mutations; Screener rows 26-58 -> 0 and hidden chips 46-51 -> 0",
    "status": "to_check",
    "open_row": "",
@@ -30509,7 +30509,7 @@
     "c98a2dbff"
    ],
    "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_focus_ring.py Terminal block (32 rows on the old CSS); look_check11 R25 public and lab; probe focus walk 0 rows at 1440/1152/390/360",
    "status": "to_check",
    "open_row": "",
@@ -30535,7 +30535,7 @@
     "cf211f0da"
    ],
    "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R26 at 5 panel widths, 1152, the phone drawer and a drag; fails on the old build",
    "status": "to_check",
    "open_row": "",
@@ -30558,7 +30558,7 @@
     "4dbc580e9"
    ],
    "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R7 step at the phone (closed, opens on a tap) and at 1440/1152 (open)",
    "status": "to_check",
    "open_row": "",
@@ -30582,7 +30582,7 @@
     "45d7db48c"
    ],
    "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_edge_algo_sql.py 15 on a local PostgreSQL 16, three planted look-ahead bugs caught; a 6-stock real extract: look-ahead identical, daily = full; migration rehearsal 59 catalog columns",
    "status": "to_check",
    "open_row": "",
@@ -30606,7 +30606,7 @@
     "45d7db48c"
    ],
    "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "publisher tests 429",
    "status": "to_check",
    "open_row": "",
@@ -30631,7 +30631,7 @@
     "20ea6de13"
    ],
    "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 lab at 1440/1152/phone with BUMI's A4 mark; Terminal 1,693; KNOWN SLOP probe 0 real failures",
    "status": "to_check",
    "open_row": "",
@@ -30656,7 +30656,7 @@
     "2beb79279"
    ],
    "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "sector zoom_hover UD288 B step at 4 widths (fails on the old card); re-run R14 on the merged tree: 4 steps pass",
    "status": "to_check",
    "open_row": "",
@@ -30679,7 +30679,7 @@
     "8b6831b24"
    ],
    "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker_rows_check.mjs (fails on the old menu) PASS on the merged tree; test_broker_row_look.py",
    "status": "to_check",
    "open_row": "",
@@ -30706,7 +30706,7 @@
     "f8de3f747"
    ],
    "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "leaderboard check.mjs R24/R17/R13 7 steps and broker_pnl R24/R16/R15 12 steps pass on the merged tree; table_fit.test.ts",
    "status": "to_check",
    "open_row": "",
@@ -30731,7 +30731,7 @@
     "4d785e316"
    ],
    "fix_note": "edge_algo_refresher in terminal_publisher_login's optional_groups",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_private_only.py; test_provision_logins.py needs a disposable PostgreSQL (at the migration's apply)",
    "status": "waiting",
    "open_row": "",
@@ -30756,7 +30756,7 @@
     "62f63198a"
    ],
    "fix_note": "UD313/UD314 built by the coordinator before the wave 3 deploy",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 full run PASS (UD313 step, R25 dialog state)",
    "status": "waiting",
    "open_row": "",
@@ -30781,7 +30781,7 @@
     "62f63198a"
    ],
    "fix_note": "UD313/UD314 built by the coordinator before the wave 3 deploy",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 full run PASS (UD313 step, R25 dialog state)",
    "status": "waiting",
    "open_row": "",
@@ -30806,7 +30806,7 @@
     "478ca2cf8"
    ],
    "fix_note": "the worker catalog's defaults and filled; the page states a number unless it equals filled at the default setup",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "page and worker flow-defaults tests through the run's own path, mutations caught; worker suite 324/325; Backtest page 147; smoke 61",
    "status": "waiting",
    "open_row": "",
@@ -30829,7 +30829,7 @@
     "478ca2cf8"
    ],
    "fix_note": "S10 (wave 3, second round), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "page flow-defaults UD311 cases (mutation: no Infinity window, 3 red); browser at 4 widths",
    "status": "to_check",
    "open_row": "",

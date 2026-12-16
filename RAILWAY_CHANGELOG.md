@@ -1,5 +1,32 @@
 # Railway changelog
 
+## 2026-12-16 — The beta on `07f2d554`: wave 3 of EXEC-TERMINAL-REFINE, the Backtest's Flow numbers as run (UD310, UD311), UD313, UD314, EDGE algo A4/A6/A7 code (lab, no data yet); screener-worker and backtest-worker
+
+- **The user's go (2026-12-16):** "Ok setuju. Kerjakan ini dulu then jalankan gelombang 3", answering the open questions
+  UD310-UD318 (build UD310, UD311, UD313 and UD314 first, then deploy wave 3 to the beta). Deployed without waiting for
+  CI, by the user's rule of the same day ("Tidak ada menunggu CI untuk deploy ya ... Menunggu result CI tidak harus
+  dilakukan untuk mengizinkan deployment"); CI read to its end in parallel.
+- **Before (16:13 UTC):** `main` `34d9e667`; **`edge-bff` (the beta) `ec135c2c`** on `34d9e667`; screener-worker
+  `99489537` (`a80f89f6` SKIPPED); backtest-worker `ba67b501` on `cbdf6e02`; terminal-api `f9ec3d32`; edge-bff-live on
+  `37ef9a05`. No deployment waiting or building; `main` had no commit this session lacked (fast-forward).
+- **Order:**
+  1. **`main` `34d9e667` → `07f2d554`** (fast-forward of the session branch, 16:14:23 UTC): **`edge-bff` (the beta)
+     `00909eab`** SUCCESS (rollback `ec135c2c`), **screener-worker `fbe7b073`** SUCCESS (watch path
+     `apps/edge-bff/backtest/src/core/contract.ts`; rollback `99489537`). SKIPPED: the services without a watched path.
+  2. **backtest-worker `2c0651da`** SUCCESS 16:14 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 07f2d554` of its Dockerfile's COPY paths with the Dockerfile at its path and at the root (84 files),
+     not waiting for the look-ahead gate; start line `engine_version="bd0fc82da4ceaed8"`
+     `registry_version="1ad987acb792159a"`, the values the tripwire approves on `07f2d554`. Change: the catalog publishes
+     each Flow number a run fills (`filled`) beside the whole-history default (ERRORS M809). Rollback: `ba67b501`.
+- **Checks (after):** the beta `/version` `07f2d554`, `/ready` 200, `/terminal` 200; the live site `/version` `37ef9a05`.
+  Not checked from the session: the beta as its signed-in admin (the owner's login). CI on `07f2d554`: read to its end
+  after the deploy (below).
+- **Not changed:** edge-bff-live (branch `live` `37ef9a05`), terminal-api (`f9ec3d32`: no change of this session since
+  its upload of `e41804537`; `main`'s EXEC-SYNC-15DES changes `08d58a68` and `6a43a888` stay undeployed, that session's
+  steps, ERRORS M779),
+  terminal-publisher (its EDGE algo step waits for the migration and the user's go), telegram-monitor, broker-pnl-worker;
+  no variable; migration `20261215_100_edge_algo.sql` not applied.
+
 ## 2026-12-16 — The beta on `34d9e667` (another session's push of `main`, EXEC-SYNC-15DES SY8 preparation), carrying this session's `cbdf6e02`
 
 - Read 2026-12-16 15:20 UTC while merging `main` into this session's branch: `main` `cbdf6e02` → `34d9e667` (pushed by
