@@ -10,7 +10,7 @@ kode juga dll". AGENTS.md "Known slop" makes reading it and updating it mandator
 |---|---|
 | `KNOWN_SLOP.md` | every class of slop found so far: what it looks like, why it happens, how to detect it with a measurement, its examples (ERRORS ids, re-check ledger keys), code before and after, pictures; and the index of every checker finding with its classes |
 | `CHECKLIST.md` | the checks the main agent runs on new work before a check round, one line or more per class |
-| `probe/slop_probe.mjs` | a browser probe that measures the UI classes on any page (text cut or wrapped, blank space, a cut last row, something past the screen, blue or native state marks, text over text, the focus walk) |
+| `probe/slop_probe.mjs` | a browser probe that measures the UI classes on any page (text cut or wrapped, blank space, a cut last row, something past the screen, blue or native state marks, text over text as drawn, the focus walk) |
 | `probe/measure.mjs` | the probe's measurements (run inside the page) |
 | `probe/fixture.html`, `probe/selftest.mjs` | stand-in pairs (the slop and the rule) on the design system's style sheets, and the probe's self-test on them |
 | `screenshots/` | crops of the fixture's pairs, linked from `KNOWN_SLOP.md` |
@@ -37,6 +37,15 @@ measured fact to judge (a blank right may be the layout the user chose). It runs
 file: no beta, no login, no market data. Playwright is found beside the file or in the global npm folder
 (`PLAYWRIGHT_MODULE_DIR` to name another). It is a first pass: a page's own look check still measures that page's rules
 (`UI_TABLES_LAYOUT.md` section 4).
+
+What it counts as drawn (EXEC-TERMINAL-REFINE R23): before two texts are compared (`text-over-text`), each text box is cut to
+the boxes that clip it, as CSS clips: its element's and its ancestors' client boxes where their overflow is not visible (a
+scrolling list, a hidden overflow, a line-clamped box with its overflow hidden); an absolutely positioned text escapes the
+boxes between it and its containing block, a fixed one every box. So a row scrolled out of its list and the lines a clamp
+cuts are not text over text; a clamp whose overflow is visible still paints its later lines over what follows (measured in
+Chromium) and is caught. For the same reason a text a box hides whole is not a cut text (`text-clipped-by-its-box` needs a
+part of it drawn): the chips on the hidden lines of a row clamped to one line beside its expand button. A native checkbox is caught when its accent is the browser's (`native-checkbox-colour`) and when a
+page sets it to a blue (`native-checkbox-blue`, R22).
 
 ## Adding a slop
 

@@ -408,8 +408,14 @@ export interface Catalog {
   /** EXEC-BACKTEST-REVAMP P3-P5: the Flow indicators a condition in the grammar may read ({"kind":"flow","metric":id}),
       derived from the registries: access 'admin' for the point-in-time versions (edge-bff leaves them out of the catalog
       of a session without the right flow_point_in_time; the worker refuses them without it, CONDITION_RESTRICTED),
-      date_param their required anchor or start; available false with the reason for one a backtest cannot read */
-  flow_indicators?: { id: string; name: string; access: 'all' | 'admin'; available: boolean; reason: string | null; date_param: 'anchor' | 'start' | null }[];
+      date_param their required anchor or start; available false with the reason for one a backtest cannot read.
+      UD306, UD308 (the user 2026-12-16: "306 307 308 setuju"; ERRORS M796): `defaults`, for an indicator the grammar
+      computes with the Screener core, the number the run takes for each condition parameter left out, over the whole
+      history (the core's flowmetrics.ts catalogParams with no session cap; a Reference line's numbers each at its own
+      choice's). The Screener's catalog caps some of them to the sessions it holds (K1: a built-in baseline, a Reference
+      line's look-back); the page opens a Flow condition at these instead (grammar.ts withBacktestDefaults). */
+  flow_indicators?: { id: string; name: string; access: 'all' | 'admin'; available: boolean; reason: string | null; date_param: 'anchor' | 'start' | null;
+    defaults?: Record<string, number | string | boolean | string[]> }[];
   /** EXEC-BACKTEST-REVAMP Stage D (D5): the reference kinds of the Screener's grammar a backtest refuses (universe,
       xsection, rank: no per-day value without look-ahead), each with the refusal's reason (the worker's grammar.ts) */
   grammar_refusals?: Record<string, string>;

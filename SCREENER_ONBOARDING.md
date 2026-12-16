@@ -1428,7 +1428,10 @@ series'), and the page builds one condition per line from them ("Above the Avera
 and a number shows only with its choice: `when`). The Backtest reads them through the grammar, and the look-ahead gate
 computes every `ref` choice. In the Screener (60 sessions of broker data) a look-back longer than the window leaves is
 refused (`LIMIT_EXCEEDED broker_depth`: the Standard deviation's 120 sessions on a one-session series); the Backtest
-reads the whole history. The rest of this section is the October design; its rules
+reads the whole history, so its page opens a Flow condition at the numbers its run computes there, not at the catalog's
+capped ones (UD306, UD308, the user 2026-12-16; ERRORS M796: the backtest catalog's `flow_indicators[].defaults` laid
+over this catalog's, `apps/edge-bff/backtest/src/grammar.ts` `withBacktestDefaults`; the Screener page is unchanged).
+The rest of this section is the October design; its rules
 on boards, identities and completeness still hold for any flow formula.
 
 What existed in October (historical): the 20 flow entries FL01-FL20 in `screener-metrics.json` (`kind: 'flow'`, a `window` and a

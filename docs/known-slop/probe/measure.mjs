@@ -42,6 +42,44 @@ export function measure(opts = {}) {
     }
     return rs;
   };
+  /* EXEC-TERMINAL-REFINE R23 (KS-29: the check counted what is not drawn): the boxes that clip an element's own text, as CSS
+     clips it: the element itself and every ancestor whose overflow is not visible (a scroller, a hidden overflow, a
+     line-clamped box with its overflow hidden), each its client box (inside the border, without the scrollbar) on the
+     axes it clips; an absolutely positioned box escapes the boxes between it and its containing block (the nearest
+     positioned ancestor), a fixed one every box. A line-clamped text whose overflow is visible still paints its later
+     lines (measured in Chromium 2026-12-16: they lie over what follows), so only its overflow clips it. */
+  const clipBoxes = el => {
+    const out = [];
+    let pos = 'static';
+    for (let a = el; a && a !== document.documentElement; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (a !== el) {
+        if (pos === 'fixed') break;
+        if (pos === 'absolute' && s.position === 'static') continue;
+      }
+      const x = s.overflowX !== 'visible', y = s.overflowY !== 'visible';
+      if (x || y) {
+        const q = a.getBoundingClientRect(), l = q.left + a.clientLeft, t = q.top + a.clientTop;
+        out.push({ x, y, left:l, top:t, right:l + a.clientWidth, bottom:t + a.clientHeight });
+      }
+      pos = s.position === 'absolute' || s.position === 'fixed' ? s.position : 'static';
+    }
+    return out;
+  };
+  /* the parts of an element's own text boxes that are drawn: each cut to its clipping boxes (a row scrolled out of its list,
+     the lines a clamp hides) */
+  const drawnTextRects = el => {
+    const boxes = clipBoxes(el), out = [];
+    for (const q of textRects(el)) {
+      let l = q.left, t = q.top, r = q.right, b = q.bottom;
+      for (const c of boxes) {
+        if (c.x) { l = Math.max(l, c.left); r = Math.min(r, c.right) }
+        if (c.y) { t = Math.max(t, c.top); b = Math.min(b, c.bottom) }
+      }
+      if (r - l > 0.5 && b - t > 0.5) out.push({ left:l, top:t, right:r, bottom:b, width:r - l, height:b - t });
+    }
+    return out;
+  };
   const scrollsX = a => { const s = getComputedStyle(a); return /(auto|scroll)/.test(s.overflowX) && a.scrollWidth > a.clientWidth + 1 };
   const scrollsY = a => { const s = getComputedStyle(a); return /(auto|scroll)/.test(s.overflowY) && a.scrollHeight > a.clientHeight + 1 };
   const clipsX = a => /(hidden|clip)/.test(getComputedStyle(a).overflowX);
@@ -78,7 +116,9 @@ export function measure(opts = {}) {
         const figure = /^[−+\-]?[\d.,]+/.test(textOf(el)) || el.matches('th,button,[role="button"],[role="tab"],label,.pill,[data-one-line]');
         add('KS-01', hard ? 'text-clipped' : 'text-cut', hard || figure ? 'fail' : 'look', el, el.scrollWidth - el.clientWidth);
       }
-      else {
+      // (a text a box hides whole is not cut: a chip on the hidden lines of a row clamped to one line with its expand
+      // button, a row scrolled out of its list; only a text partly drawn is, R23)
+      else if (drawnTextRects(el).length) {
         const rs = textRects(el);
         for (const a of ancestors(el)) {
           if (scrollsX(a) || scrollsY(a)) break;   // what a scroller holds is reached by scrolling (KS-03 reads its foot)
@@ -140,13 +180,18 @@ export function measure(opts = {}) {
       const blue = blueLine(s);
       if (blue) add('KS-06', 'blue-state-line', 'fail', el, 0, `${textOf(el)} (${blue})`);
     }
-    // KS-06: a native checkbox or radio in the browser's own (blue) colour
-    if (el.matches('input[type="checkbox"],input[type="radio"]') && s.appearance !== 'none' && (s.accentColor === 'auto' || !s.accentColor))
-      add('KS-06', 'native-checkbox-colour', 'fail', el, 0, el.closest('label') ? textOf(el.closest('label')) : '');
+    // KS-06: a native checkbox or radio in the browser's own (blue) colour, or in a blue the page sets (R22: the Screener's
+    // Flow multi-select had accent-color:var(--blue); the design system's is the ink, spec-v1.2.css)
+    if (el.matches('input[type="checkbox"],input[type="radio"]') && s.appearance !== 'none') {
+      const what = el.closest('label') ? textOf(el.closest('label')) : '';
+      if (s.accentColor === 'auto' || !s.accentColor) add('KS-06', 'native-checkbox-colour', 'fail', el, 0, what);
+      else if (isBlue(rgba(s.accentColor))) add('KS-06', 'native-checkbox-blue', 'fail', el, 0, `${what} (accent ${s.accentColor})`);
+    }
   }
 
-  // KS-08: one text drawn over another (text boxes of two elements that are not each other's ancestor)
-  const boxes = all.filter(ownText).map(el => ({ el, rs:textRects(el) })).filter(b => b.rs.length);
+  // KS-08: one text drawn over another (the drawn parts of the text boxes of two elements that are not each other's
+  // ancestor: a row scrolled out of its list or a clamped line is not drawn, R23)
+  const boxes = all.filter(ownText).map(el => ({ el, rs:drawnTextRects(el) })).filter(b => b.rs.length);
   for (let i = 0; i < boxes.length && out.length < 400; i++) for (let j = i + 1; j < boxes.length; j++) {
     const A = boxes[i], B = boxes[j];
     if (A.el.contains(B.el) || B.el.contains(A.el)) continue;

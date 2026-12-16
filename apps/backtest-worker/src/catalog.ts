@@ -8,7 +8,7 @@
    published through (load.ts brokerDataThrough over every stock's manifest; asked only while flow is on), and the
    intraday timeframes IHSG has (EXEC-MULTI-TIMEFRAME: its /bundle answer's `timeframes`, the manifest's list). */
 import FLOW_REGISTRY from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
-import { FLOW_BY_ID } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { FLOW_BY_ID, catalogParams } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { D_SPECS } from './pit/spec.ts';
 import type { Catalog, Grouping } from '../../edge-bff/backtest/src/core/contract.ts';
 import { INDEX_TICKER } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -65,7 +65,10 @@ export async function buildCatalog(client: TerminalClient, cfg: Pick<Config, 'li
 
 /** The Flow indicators of the grammar (contract.ts Catalog.flow_indicators), from the Terminal's registry: the clean ones
     the Screener computes with the Terminal module (grammar.ts), the point-in-time ones (pit/spec.ts, admins), and the
-    ones a backtest cannot read with the reason (FL31 and the rest of the registry). While flow is off none is available. */
+    ones a backtest cannot read with the reason (FL31 and the rest of the registry). While flow is off none is available.
+    A clean one carries `defaults` (UD306, UD308, ERRORS M796): what a run computes for each parameter left out, the
+    Screener core's own rule over the whole history this worker reads (grammar.ts flowBind: no session cap), so the page
+    opens a condition at the numbers the run computes, not at the Screener's capped ones. */
 export function flowIndicators(flowOn: boolean): NonNullable<Catalog['flow_indicators']> {
   return (FLOW_REGISTRY as { indicators: { id: string; name: string }[] }).indicators.map(r => {
     const d = D_SPECS[r.id], e = FLOW_BY_ID[r.id], clean = !!e && e.compute === 'terminal' && !e.requires;
@@ -73,7 +76,8 @@ export function flowIndicators(flowOn: boolean): NonNullable<Catalog['flow_indic
       : e?.requires === 'insider' ? 'It needs insider transactions with the date they were made public, which are not published yet.'
       : r.id === 'FL52' ? 'It is FL23 on the price chart: use FL23.'
       : 'It is drawn on the Terminal only (its value is not a number per day).';
-    return { id: r.id, name: r.name, access: d || r.id === 'FL52' ? 'admin' : 'all', available: reason === null, reason, date_param: d ? d.date : null } as const;
+    return { id: r.id, name: r.name, access: d || r.id === 'FL52' ? 'admin' : 'all', available: reason === null, reason, date_param: d ? d.date : null,
+      ...(clean && !d ? { defaults: catalogParams(e, Number.MAX_SAFE_INTEGER) } : {}) } as const;
   });
 }
 const FLOW_OFF = 'Flow conditions are not available: the broker data is switched off on the backtest worker.';

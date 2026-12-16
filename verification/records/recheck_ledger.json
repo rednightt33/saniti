@@ -30359,6 +30359,87 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M795",
    "from": "fix"
+  },
+  {
+   "key": "feature/r22-ink-checkbox",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Screener: kotak centang tinta, bukan biru (R22)",
+   "run": "",
+   "finding_id": "R22",
+   "title": "the Screener's Flow multi-select checkboxes in ink",
+   "finding": "Open Add a condition on the Screener, a Flow indicator with boards and investor types, Customize, at 1440, 1152, 390, 360, light and dark: every checkbox ink (no blue); pytest apps/edge-bff/tests/test_ui_consistency.py -k native fails when a page writes a blue accent (ERRORS M797).",
+   "errors": [
+    "M797"
+   ],
+   "fix_commits": [
+    "5a73fc042",
+    "e272810b7",
+    "dd1ff891c"
+   ],
+   "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_native_controls_are_ink with mutations; Screener smoke step; probe kind native-checkbox-blue; measured at 4 widths",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S10_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ud306-ud308-backtest-flow-numbers",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308)",
+   "run": "",
+   "finding_id": "UD306-UD308",
+   "title": "the Backtest shows the Flow numbers its run computes (baseline 250, SD look-back 120)",
+   "finding": "Open the Backtest condition window, FL08/FL09/FL21/FL37 at defaults: the card and Customize show baseline 250 and the run computes 250 (left out of the request); any Reference line's SD look-back opens at 120 and is stated; FL08/FL21/FL37's Reference line conditions are offered; a request saved before has the same variant hash; the Screener still shows 59/40 and its own 'not offered' (ERRORS M796, M798).",
+   "errors": [
+    "M796",
+    "M798"
+   ],
+   "fix_commits": [
+    "1840c73b4",
+    "ceafda339",
+    "48065a44a"
+   ],
+   "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "backtest page flow-defaults.test.ts 7 (mutation 4 of 6 fail), page 147; worker flow-defaults.test.ts (90 of 90 differ at the capped numbers); worker suite 322 of 323 (the heap test of this container); tripwire OK",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S10_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r23-probe-drawn-text",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Probe KNOWN SLOP: hanya teks yang tergambar (R23)",
+   "run": "",
+   "finding_id": "R23",
+   "title": "the KNOWN SLOP probe measures only text that is drawn",
+   "finding": "Run docs/known-slop/probe/slop_probe.mjs on the Broker P&L stock window, a Leaderboard window and the EDGE algo Members window scrolled, and on a Screener card with a long summary: no text-over-text row for rows out of view or clamped lines; a planted overlap inside a scroller still caught; node docs/known-slop/probe/selftest.mjs passes (ERRORS M799).",
+   "errors": [
+    "M799"
+   ],
+   "fix_commits": [
+    "dd1ff891c",
+    "f01098cc8"
+   ],
+   "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "selftest with mutations; Screener rows 26-58 -> 0 and hidden chips 46-51 -> 0",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S10_records.md",
+   "from": "feature"
   }
  ]
 }

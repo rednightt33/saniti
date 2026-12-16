@@ -31,6 +31,9 @@
   .cards div{background:var(--surface-2);border-radius:8px;padding:6px 8px}
   .cards b{display:block;font-size:18px}
   .cards span{font-size:11px;color:var(--text-3)}
+  .chiprow{display:flex;gap:6px;overflow:hidden;width:220px;height:24px;margin-top:8px}
+  .chiprow.wrap{flex-wrap:wrap;width:292px}
+  .chiprow .chip{flex:none;white-space:nowrap;height:24px;line-height:22px;box-sizing:border-box}
   /* KS-02 */
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .two .lab2{display:block;font-size:11px;color:var(--text-3);margin:0 0 4px}
@@ -55,6 +58,7 @@
   .slop-on{border:1.5px solid #2563eb !important}
   .ds-on{border-color:transparent !important;box-shadow:var(--shadow)}
   .native{accent-color:auto}
+  .bluish{accent-color:#0070f3}
   .focus-me:focus{outline:2px solid #2563eb;outline-offset:2px}
   .right .focus-me:focus{outline:2px solid var(--text-3)}
   .q2{width:140px;height:30px;box-sizing:border-box;border:1px solid var(--border);border-radius:6px;padding:0 8px;background:var(--surface);color:var(--text)}
@@ -66,6 +70,19 @@
   .plot .reset{position:absolute;left:34px;top:3px;height:24px;font-size:11px;padding:0 8px}
   .band{width:260px;display:flex;justify-content:flex-end;height:30px;align-items:center}
   .band .reset{height:24px;font-size:11px;padding:0 8px}
+  /* KS-08, what is not drawn (R23): rows scrolled out of a list, the lines a clamp hides */
+  .clipcol{display:flex;flex-direction:column;gap:6px;width:260px}
+  .clipcol .h{font-size:11px;font-weight:600;color:var(--text-3);letter-spacing:.04em}
+  .sc{height:110px;overflow:auto;border:1px solid var(--border);border-radius:8px;width:260px;box-sizing:border-box}
+  .sc table{width:100%;border-collapse:collapse}
+  .sc td{height:36px;box-sizing:border-box;padding:0 10px;text-align:right;border-bottom:1px solid var(--border)}
+  .sc td:first-child{text-align:left}
+  .scwrap{position:relative}
+  .scwrap .tag{position:absolute;left:16px;top:44px;font-size:11px;font-weight:600;color:var(--red)}
+  .note{font-size:11px;color:var(--text-3);margin-top:-6px}
+  .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:16px;font-size:12px;width:220px}
+  .clamp.cut{overflow:hidden}
+  .val{font-size:12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -76,6 +93,7 @@
       <div class="headline"><span class="num">&minus;0.8%</span> Group B leads &middot; 01 Jan 2026 &middot; &minus;0.3 SD from its mean</div>
       <table class="tbl" style="margin-top:8px"><thead><tr><th>Code</th><th><span class="ell">Net &divide; value 5D</span></th><th>Days</th></tr></thead></table>
       <div class="row end" style="margin-top:8px"><button class="btn tight">By type</button><button class="btn">Reset</button></div>
+      <div class="chiprow"><span class="chip">Alpha cross 8</span><span class="chip">Beta breakout 4</span><span class="chip">Gamma flip 2</span></div>
     </div>
   </div>
   <div class="side right"><div class="cap">One line each, or a layout that fits</div>
@@ -83,6 +101,8 @@
       <div class="cards"><div><b>&minus;0.8%</b><span>Now</span></div><div><b>&minus;0.3 SD</b><span>vs mean</span></div><div><b>No</b><span>Outside band</span></div></div>
       <table class="tbl" style="margin-top:8px"><thead><tr><th>Code</th><th>Net &divide; value 5D</th><th>Days</th></tr></thead></table>
       <div class="row end" style="margin-top:8px"><button class="btn">By type</button><button class="btn">Reset</button></div>
+      <!-- a row clamped to one line (its expand button aside): the chips of its hidden lines are not drawn, so not cut (R23) -->
+      <div class="chiprow wrap"><span class="chip">Alpha cross 8</span><span class="chip">Beta breakout 4</span><span class="chip">Gamma flip 2</span><span class="chip">Delta streak 12</span></div>
     </div>
   </div>
 </section>
@@ -132,13 +152,13 @@
   <div class="side wrong"><div class="cap">KS-06 state marks the system lacks</div>
     <div class="panel">
       <div class="row spread"><button class="btn on slop-on" aria-pressed="true">EDGE algo</button><input class="q2" aria-label="Search" value="AA"><button class="btn focus-me">Focus</button></div>
-      <div class="row spread"><label><input type="checkbox" class="native" checked> Foreign</label><label><input type="checkbox" class="native"> Domestic</label></div>
+      <div class="row spread"><label><input type="checkbox" class="native" checked> Foreign</label><label><input type="checkbox" class="native"> Domestic</label><label><input type="checkbox" class="bluish" checked> Regular</label></div>
     </div>
   </div>
   <div class="side right"><div class="cap">Soft shadow, ink checkbox, grey ring</div>
     <div class="panel">
       <div class="row spread"><button class="btn on ds-on" aria-pressed="true">EDGE algo</button><input class="q2" aria-label="Search" value="AA"><button class="btn focus-me">Focus</button></div>
-      <div class="row spread"><label><input type="checkbox" checked> Foreign</label><label><input type="checkbox"> Domestic</label></div>
+      <div class="row spread"><label><input type="checkbox" checked> Foreign</label><label><input type="checkbox"> Domestic</label><label><input type="checkbox" checked> Regular</label></div>
     </div>
   </div>
 </section>
@@ -152,6 +172,30 @@
     <div class="plot"><span class="q">LEADING</span></div></div>
   </div>
 </section>
+
+<section class="pair" id="ks08b">
+  <div class="side wrong"><div class="cap">KS-08 text over text you can see</div>
+    <div class="clipcol">
+      <div class="scwrap"><div class="sc"><table><tbody><tr><td>AA</td><td>+1.2B</td></tr><tr><td>BB</td><td>+0.8B</td></tr><tr><td>CC</td><td>&minus;0.4B</td></tr><tr><td>DD</td><td>&minus;0.9B</td></tr><tr><td>EE</td><td>&minus;1.1B</td></tr><tr><td>FF</td><td>&minus;1.6B</td></tr><tr><td>GG</td><td>&minus;2.0B</td></tr><tr><td>HH</td><td>&minus;2.4B</td></tr></tbody></table></div><span class="tag">NEW</span></div>
+      <div class="clamp">Net buy of the five largest brokers over 20 sessions above its 120-session band, on the Regular board only</div>
+      <div class="val">Value 12</div>
+    </div>
+  </div>
+  <div class="side right"><div class="cap">Scrolled out or clamped: not drawn</div>
+    <div class="clipcol">
+      <div class="h">BROKERS</div>
+      <div class="sc" data-scroll="72"><table><tbody><tr><td>AA</td><td>+1.2B</td></tr><tr><td>BB</td><td>+0.8B</td></tr><tr><td>CC</td><td>&minus;0.4B</td></tr><tr><td>DD</td><td>&minus;0.9B</td></tr><tr><td>EE</td><td>&minus;1.1B</td></tr><tr><td>FF</td><td>&minus;1.6B</td></tr><tr><td>GG</td><td>&minus;2.0B</td></tr><tr><td>HH</td><td>&minus;2.4B</td></tr></tbody></table></div>
+      <div class="note">Updated 01 Jan 2026</div>
+      <div class="clamp cut">Net buy of the five largest brokers over 20 sessions above its 120-session band, on the Regular board only</div>
+      <div class="val">Value 12</div>
+    </div>
+  </div>
+</section>
+<script>
+  // the right side's list starts scrolled (two rows above its top, three below its foot): their text lies under the heading
+  // and the note, where nothing of it is drawn
+  for (const el of document.querySelectorAll('[data-scroll]')) el.scrollTop = +el.dataset.scroll;
+</script>
 
 </body>
 </html>

@@ -8980,13 +8980,43 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M799 — KNOWN SLOP probe: text a box does not draw counted as visible (found 2026-12-15/16 by the wave-1 and wave-2 sub-agents S3 and S6, confirmed and fixed by the wave-3 sub-agent S10, EXEC-TERMINAL-REFINE R23; fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only)
+
+- **Symptom:** `text-over-text` FAIL rows for rows scrolled out of a list (59 in the Broker P&L stock window at 1440, S3) and for the hidden lines of a clamped summary (Screener card `.msum`, S6), and `text-clipped-by-its-box` for chips a clamped row hides (the Screener preset row, 46-51 rows, found by S10).
+- **Root cause (VERIFIED):** `docs/known-slop/probe/measure.mjs` compared the raw `getClientRects` of text nodes, never cut to the boxes that clip them; the KS-01 branch measured a text wholly outside its box as cut.
+- **Class:** a check that does not hold what it claims (KS-29).
+- **Solution:** each text box is cut to what is drawn (`clipBoxes`, `drawnTextRects`: the element's and its ancestors' client boxes where overflow is not visible; absolute and fixed positioning escape as they do on screen); KS-08 compares drawn parts only; KS-01 flags a text only when partly drawn. A clamp whose overflow is visible still paints its later lines over what follows and is still caught. New fixture pairs (`ks08b`, `ks01`); the self-test passes and mutations are caught.
+- **Checks:** Screener smoke build, the same states, old probe against new: KS-08 26/58/29/30 rows -> 0, KS-01 hidden chips 48/46/50/51 -> 0, the clamped SD band card -> 0; `scripts/tests/test_known_slop.py` 5.
+- **Status:** fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only; RECHECK row `feature/r23-probe-drawn-text`.
+- **Lesson for new data:** none. Lesson for the work: a measurement of what a person sees reads what the page draws, never the raw boxes.
+
+### M798 — Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window (found 2026-12-16 by the wave-3 sub-agent S10 while building UD306; fixed in `ceafda339` on the branch; tested by its author only)
+
+- **Symptom:** in the Backtest's condition window, FL08's seven Reference line conditions (and FL21's, FL37's) were disabled with the Screener's words ("The Screener holds the last 60 sessions"), although the Backtest computes them over the whole history.
+- **Root cause (VERIFIED):** `entries.ts` `flowEntry` (`need > S0`) judged each line on the Backtest page with the Screener catalog's `ref_depth` and `sessions`.
+- **Class:** a sibling path judged by another page's limit, with words naming the wrong page (KS-24, KS-21).
+- **Solution:** with the Backtest's own numbers (M796, UD306) the entry carries no `ref_depth`, so every line is offered on the Backtest; the Screener keeps its own "not offered".
+- **Checks:** `backtest/tests/flow-defaults.test.ts` (lines disabled on the Screener catalog, none on the Backtest's); measured in the browser at 1440, 1152, 390, 360.
+- **Status:** fixed in `ceafda339` on the branch; tested by its author only; RECHECK row `feature/ud306-ud308-backtest-flow-numbers`.
+- **Lesson for new data:** none.
+
+### M797 — Screener: the Flow parameters' multi-select drew the browser's blue checkbox (found 2026-12-15 by the wave-1 sub-agent S4, EXEC-TERMINAL-REFINE R22; fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only)
+
+- **Symptom:** the boards and investor types of a Flow indicator in Add a condition's Customize panel were blue checkboxes.
+- **Root cause (VERIFIED):** `apps/edge-bff/screener/src/styles/screener.css:1640` set `.msel .mopt input{accent-color:var(--blue)}` over the page's own ink rule (`screener.css:608`); the probe's checkbox kind read only an accent left `auto`, so it never caught a blue one set on purpose.
+- **Class:** a colour for a state the design system does not have (KS-06), and a check that missed it (KS-29).
+- **Solution:** the ink (`var(--text)`, as `spec-v1.2.css`); no other blue native control in the Screener or the Backtest (derived search of every `accent-color` and every native control the pages draw); guards: `apps/edge-bff/tests/test_ui_consistency.py` `test_native_controls_are_ink` (nine pages, the Terminal aside), the probe kind `native-checkbox-blue`, a Screener smoke step reading each checkbox's computed colour.
+- **Checks:** mutation of the guard caught; Screener and Backtest measured at 1440, 1152, 390, 360: every checkbox `rgb(23, 23, 23)`.
+- **Status:** fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only; RECHECK row `feature/r22-ink-checkbox`.
+- **Lesson for new data:** none.
+
 ### M796 — Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; open, the user's decision UD308; numbered M784 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** the Backtest page shows the baseline of FL08, FL09, FL21 (59 sessions) and FL37 (40) capped to the Screener's 60-session window (rule K1), but at that default it leaves the number out of the request, so the Backtest worker, which reads the whole history without the cap, computes the registry's 250: the card says 59, the run reads 250.
 - **Root cause (VERIFIED):** the Backtest page uses the Screener's catalog (whose numbers are capped to the window it holds) and sends a parameter only when it differs from the default it shows; `resolveFlowParams` with the Screener window gives 59/59/59/40, left out over the whole history 250/250/250/250 (S6's script `baseline_check.mjs` in the session's scratch folder).
 - **Class:** the number shown differs from the number computed (KS-21, KS-23).
 - **Solution:** none yet. The new Reference line numbers of EXEC-FL-SD-REF avoid it (stated in the request while their line is chosen). Fixing the four changes what saved Backtest tests compute at those defaults (from 250 to the shown number, or the card shows 250): the user's decision (register UD308).
-- **Status:** open; decided 2026-12-16 (UD308, the user: "306 307 308 setuju"): the Backtest card shows 250, the number the run computes, so saved results do not change; to be built in wave 3 (owner row EXEC.md EXEC-TERMINAL-REFINE, "rencana gelombang 3").
+- **Status:** decided 2026-12-16 (UD308, the user: "306 307 308 setuju"); fixed in `1840c73b4` (and `ceafda339`, `48065a44a`) on the branch by the wave-3 sub-agent S10: the worker's Backtest catalog gives each Flow indicator `defaults` computed over the whole history (no session cap), and the Backtest page lays them over the Screener's capped numbers, so the card shows 250 and the SD look-back opens at 120; a request at its defaults is byte-identical to before (variant hash and lineage key tested), so saved tests keep their hash and result. Tested by its author only; RECHECK row `feature/ud306-ud308-backtest-flow-numbers`. Open: the worker's hash form still caps a Flow condition at 60 sessions (UD310).
 - **Lesson for new data:** none. Lesson for the work: a page that shows a default the worker does not use states the number in the request.
 
 ### M795 — Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off, so the gate tested nothing about it (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; fixed in `68ce81f8a` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M783 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)

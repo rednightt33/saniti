@@ -1033,7 +1033,12 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
   also gives the reference tests `<series>_above`, `_below` and `_out` (EXEC-FL-SD-REF, the user 2026-12-15), which
   `calc/flow.ts` `computeFlow` adds and the gate computes at every `ref` choice; the Backtest reads them through the
   grammar (the Screener's "Above the Average line", "Outside the SD band"). Changing the Screener's lag probe or registry rebuilds
-  `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`).
+  `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`). A Flow condition on the page
+  opens at the numbers the run computes over the whole history (UD306, UD308, the user 2026-12-16; ERRORS M796): the
+  worker's catalog gives them per indicator (`flow_indicators[].defaults`, the Screener core's `catalogParams` with no
+  session cap) and the page lays them over the Screener catalog's, which are capped to the 60 sessions the Screener holds
+  (K1); a number left at its default is left out of the request as before (CONTRACT.md section 13, the condition window).
+  A new Flow indicator or parameter needs nothing here: the numbers are derived.
 
 ## 19. EXEC-MULTI-TIMEFRAME (2026-12-07): intraday timeframes along the pipeline
 

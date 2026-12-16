@@ -6,21 +6,55 @@
    catalog's grammar_refusals (the worker's reference kinds without a per-day value), its flow_indicators (each Flow
    indicator's availability and reason; the point-in-time ones only in an admin's catalog, edge-bff rights.py) and the
    Screener catalog's own availability of the entry on this publication. Pure: no DOM. */
-import type { BrokerRef, CatalogResponse } from '../../screener/src/core/contract.ts';
+import type { BrokerRef, CatalogMetric, CatalogResponse } from '../../screener/src/core/contract.ts';
 import { entriesOf, type Entry } from '../../screener/src/entries.ts';
 import { cardErrors, condText, newCard, toWire as screenerWire, type Card as ScreenerCard } from '../../screener/src/forms.ts';
 import { defaultOp, opText } from '../../screener/src/operators.ts';
-import type { Condition } from './core/contract.ts';
+import type { Catalog, Condition } from './core/contract.ts';
 import { CAT } from './env.ts';
 import type { TestCard } from './api/types.ts';
 
 /** the Screener catalog as entries (empty until it answers); `brokers` its published broker list (code, name, domicile,
-    class: the names and class dots of the broker field, brokerfield.ts; EXEC-TERMINAL-REFINE R9) */
-export const SC: { entries: Entry[]; by: Map<string, Entry>; state: 'loading' | 'ready' | 'failed'; reason: string; brokers: BrokerRef[] } =
-  { entries: [], by: new Map(), state: 'loading', reason: '', brokers: [] };
+    class: the names and class dots of the broker field, brokerfield.ts; EXEC-TERMINAL-REFINE R9); `cat` the catalog as
+    it answered (the entries are made again from it when the Backtest catalog answers later: withBacktestDefaults) */
+export const SC: { entries: Entry[]; by: Map<string, Entry>; state: 'loading' | 'ready' | 'failed'; reason: string; brokers: BrokerRef[]; cat: CatalogResponse | null } =
+  { entries: [], by: new Map(), state: 'loading', reason: '', brokers: [], cat: null };
 export function setScreenerCatalog(cat: CatalogResponse) {
-  SC.entries = entriesOf(cat); SC.by = new Map(SC.entries.map(e => [e.key, e])); SC.state = 'ready';
+  SC.cat = cat;
+  SC.entries = entriesOf(withBacktestDefaults(cat)); SC.by = new Map(SC.entries.map(e => [e.key, e])); SC.state = 'ready';
   SC.brokers = cat.data?.brokers ?? [];
+}
+/** the Backtest catalog answered after the Screener's: its entries again, at the Backtest's own numbers (a card already
+    on the strategy keeps its settings: before this catalog no Flow row can be added, refusalOf) */
+export function backtestCatalogArrived() { if (SC.cat) setScreenerCatalog(SC.cat) }
+
+/* UD306, UD308 (the user 2026-12-16: "306 307 308 setuju"; ERRORS M796). The Screener holds the last 60 sessions of broker
+   data and its catalog caps a Flow number to them (K1): FL08, FL09 and FL21's built-in baseline at 59 and FL37's at 40
+   where the registry's is 250, a Reference line's look-back at 59 where it is 120 (UD282), the Average and Percentile
+   look-backs of FL08, FL21, FL33 and FL37 lower too. The Backtest reads the whole history: a number left out of the
+   request is the registry's there, so this page showed 59 and the run computed 250. One rule, derived, never listed: a
+   Flow condition on this page opens at the number the Backtest's run computes for each parameter left out (its own
+   catalog's flow_indicators[].defaults, the Screener core's rule over the whole history), over the Screener catalog's.
+   The wire is as before (forms.ts flowRef: a number at its default is left out, a Reference line's look-back stated with
+   its line), so a request made before computes and hashes as it did (the run took 250 then too: the card now says so),
+   and a number the user changes is stated and run as shown. A Backtest catalog without `defaults` (an older worker)
+   keeps the Screener's numbers. The Screener page is not touched: it reads its own catalog.
+   The same window also judged which Reference line conditions this page offers: the Screener catalog's `ref_depth` (the
+   sessions each line reads at the Screener's capped numbers) against its 60 sessions, so FL08, FL21 and FL37's lines
+   showed "The Screener holds the last 60 sessions ... not offered" here although the Backtest computes them (its run
+   has no session cap, and its validation takes them: a line at 120 reads more than 60 on every indicator). With the
+   Backtest's numbers the entry carries no `ref_depth`: every line is offered (entries.ts flowEntry offers a line whose
+   depth it is not given). */
+export function withBacktestDefaults(cat: CatalogResponse, flows: Catalog['flow_indicators'] = CAT?.flow_indicators): CatalogResponse {
+  const by = new Map((flows ?? []).flatMap(f => f.defaults ? [[f.id, f.defaults] as const] : []));
+  if (!by.size) return cat;
+  const own = (m: CatalogMetric): CatalogMetric => {
+    const d = m.flow ? by.get(m.id) : undefined;
+    if (!d || !m.flow) return m;
+    const { ref_depth: _window, ...flow } = m.flow;
+    return { ...m, flow: { ...flow, params: flow.params.map(p => Object.prototype.hasOwnProperty.call(d, p.key) ? { ...p, default: d[p.key] } : p) } };
+  };
+  return { ...cat, metrics: cat.metrics.map(own) };
 }
 export const screenerCatalogFailed = (message: string) => { SC.state = 'failed'; SC.reason = message };
 
