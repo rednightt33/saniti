@@ -23038,6 +23038,14 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   sebelum promosi; pekerja mengikuti aturan yang sama saat fiturnya di live; (B) tetap satu terminal-api dengan aturan
   "hanya menambah" seperti sekarang; (C) semua layanan bersama dipisah sekarang. Tidak ada yang dibangun sebelum go user.
 
+Diubah user 2026-12-16 (kemudian): SY7 kembali ke Opsi A ("Cancel ya, bukan opsi B...", lalu, menunjuk Opsi B SY7:
+"Opsi B yang saya cancel yang saya remark ini."): `live` dipromosikan tanpa menunggu harga live; pemindahannya tetap
+dengan konfirmasi user tepat sebelum dijalankan. SY8 terjawab A ("We'll go with Opsi A — Pisah terminal-api sekarang,
+pekerja menyusul"): terminal-api khusus live dibangun dulu. Urutan user: "After those settled: Kita bangun saja harga
+live (bergerak terus saat jam bursa) - ini dibangun dulu di LIVE, uji beban koneksi dll, batas aliran per akun, lalu
+preview dan rilis. Once this done baru untuk free user kita bangun mekanisme showing price feed hourly for BBCA."; "harga
+live itu sudah matang di BETA". Baris SY7 dan SY8 di bawah dan di atas dibaca bersama catatan ini.
+
 Terjawab 2026-12-16: SY7 (user: "Opsi B - but before that, answer this: terminal API better dipisah khusus live dan main
 better dipisah atau tidak?"): `live` menunggu harga live (langkah 4), sesuai pilihan 2026-12-15 ("yang ini."). `live`
 tetap `37ef9a05`; terminal-api tidak diunggah; migrasi `20261215_052` dan `_053` tidak diterapkan; `_054` tetap
