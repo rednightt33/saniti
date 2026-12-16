@@ -23688,6 +23688,16 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
 
 **Pertanyaan terbuka.**
+- SY9 (ditanyakan 2026-12-16 di chat dengan konteks; menahan langkah (a) "SY8 A"): push `main` yang membawa kode
+  persiapan pemisahan terminal-api (`6a43a888` dan catatannya) ke beta. Yang ter-deploy: edge-bff beta saja (aturan
+  alamat backend); terminal-api bersama tidak (unggahan CLI); situs live tidak berubah. Dibutuhkan sebelum `live` boleh
+  pindah ke kode ini.
+- SY10 (ditanyakan 2026-12-16 di chat dengan konteks; menahan langkah (b) dan (c) "SY8 A"): membuat layanan kosong
+  `terminal-api-live` dengan variabelnya, dan membuat login database `terminal_api_live_login`. Tidak ada situs yang
+  berubah: belum ada yang memanggil layanan itu. Sesudahnya user menghubungkan sumbernya di dashboard (langkah d).
+- Catatan 2026-12-16 14:25 UTC: sesi lain sudah mendorong `main` ke `cbdf6e02` (beta men-deploy `22fab229`, 05:01 UTC)
+  dan mengunggah terminal-api (`f9ec3d32`, 04:40 UTC; dipakai situs live juga, kelas ERRORS M798). Saat dibaca,
+  `deployed_commits.json` dan RAILWAY_CHANGELOG.md di `main` belum mencatat keduanya; itu catatan sesi tersebut.
 - SY8 (ditanyakan 2026-12-16 di chat dengan konteks, atas pertanyaan user sendiri: "terminal API better dipisah khusus
   live dan main better dipisah atau tidak?"; menahan: tidak ada langkah yang sudah disetujui; dibutuhkan sebelum promosi
   `live` bila dipilih, paling lambat sebelum uji beban 10.000 pengguna): usul di `FUTURE_PLAN.md` "SHARED-SERVICES-LIVE".
