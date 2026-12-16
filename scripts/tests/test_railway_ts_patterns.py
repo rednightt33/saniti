@@ -61,14 +61,26 @@ def test_another_service_s_limit_is_never_taken():
     assert not spm.LINE.search(other)
 
 
+def declared_but_not_listed(text):
+    """The resources `text` declares but leaves out of `resources`. A line comment is never a declaration: a service
+    planned but not created is kept in the file as a commented block (EXEC-BROKER-PNL BP-SVC; ERRORS M800, the planned
+    terminal-api-live read as declared turned CI red on main `34d9e667`)."""
+    import re
+    code = re.sub(r'^[ \t]*//.*$', '', text, flags=re.M)
+    declared = re.findall(r'const (\w+) = (?:service|volume|database|bucket)\(', code)
+    listed = {x.strip() for x in re.search(r'resources: \[([^\]]*)\]', code).group(1).split(',')}
+    return [d for d in declared if d not in listed]
+
+
 def test_every_declared_resource_is_in_the_resources_list():
     """ERRORS M752: `railway config plan` read a service or volume declared in the file but left out of `resources` as one
     to destroy (broker-pnl-worker and its cache volume on 2026-12-15), so `railway config apply` would have deleted it."""
-    import re
-    declared = re.findall(r'const (\w+) = (?:service|volume|database|bucket)\(', TEXT)
-    listed = {x.strip() for x in re.search(r'resources: \[([^\]]*)\]', TEXT).group(1).split(',')}
-    missing = [d for d in declared if d not in listed]
+    missing = declared_but_not_listed(TEXT)
     assert not missing, f'declared in .railway/railway.ts but not in its resources list (a config apply deletes them): {missing}'
+    planned = '  // const planned = service("planned", {\n  //   env: {},\n  // });\n'
+    made = '  const made = service("made", {\n  });\n'
+    assert declared_but_not_listed(planned + made + '  resources: [made],\n') == []
+    assert declared_but_not_listed(planned + made + '  resources: [],\n') == ['made']
 
 
 def _services():
