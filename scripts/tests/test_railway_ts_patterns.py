@@ -102,7 +102,9 @@ def _copied(root, dockerfile):
     """the build-context paths a Dockerfile copies (COPY and ADD sources; a stage's own files, --from, are not the
     repository's), as repository paths"""
     import posixpath
-    path = ROOT / root / dockerfile if (ROOT / root / dockerfile).exists() else ROOT / dockerfile
+    # Railway takes the Dockerfile path relative to the root directory or from the repository root ("/apps/x/Dockerfile",
+    # as terminal-api-live's settings hold it): both are read
+    path = (ROOT / root / dockerfile) if (ROOT / root / dockerfile).exists() else ROOT / dockerfile.lstrip('/')
     out = []
     for line in path.read_text().splitlines():
         words = line.split()
