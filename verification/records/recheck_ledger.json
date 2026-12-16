@@ -30713,6 +30713,31 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); S9's commit messages",
    "from": "feature"
+  },
+  {
+   "key": "errors/M806",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: login publisher dan peran refresher",
+   "run": "",
+   "finding_id": "M806",
+   "title": "the logins' script would refuse the publisher's login after the EDGE algo migration",
+   "finding": "scripts/provision_terminal_logins.py refuses a login holding a group outside groups and optional_groups; migration 20261215_100 grants edge_algo_refresher to terminal_publisher_login, whose optional_groups listed only broker_pnl_refresher.",
+   "errors": [
+    "M806"
+   ],
+   "fix_commits": [
+    "4d785e316"
+   ],
+   "fix_note": "edge_algo_refresher in terminal_publisher_login's optional_groups",
+   "runs_on": "branch",
+   "author_test": "test_private_only.py; test_provision_logins.py needs a disposable PostgreSQL (at the migration's apply)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the migration's apply on dev, run the logins' script for terminal_publisher_login: accepted. Look for other migrations that grant a role to a terminal login.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M806",
+   "from": "fix"
   }
  ]
 }

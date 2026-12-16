@@ -697,6 +697,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M803 | Leaderboard and Broker P&L windows: tables cut their last row at the box's foot | KS-03 |
 | M804 | `shared/table-fit.ts` counted one row too few and left a sliver of the next row | KS-03, KS-15 |
 | M805 | A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI | KS-30 |
+| M806 | The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role | KS-24 |
 
 ### Checker findings with no ERRORS entry
 

@@ -8980,6 +8980,16 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M806 — The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role (found 2026-12-16 by the coordinator while merging main's M797 change; fixed in `4d785e316` on the branch; tested by its author only)
+
+- **Symptom (latent, not met):** `scripts/provision_terminal_logins.py` refuses a login that holds a group outside its `groups` and `optional_groups` (line 82); migration `20261215_100_edge_algo.sql` (not applied) grants the NOLOGIN role `edge_algo_refresher` to `terminal_publisher_login`, whose `optional_groups` listed only `broker_pnl_refresher`. After the migration's apply, the next run of the script on that login would have been refused.
+- **Root cause (VERIFIED, reading both files):** the migration of a new SECURITY DEFINER refresher (the Feature 09 pattern) did not add its role to the login script's list for the login it is granted to; nothing compares the two.
+- **Class:** a change on one path, the sibling path left out (KS-24).
+- **Solution:** `edge_algo_refresher` in `terminal_publisher_login`'s `optional_groups`, with why. Open: a check that every role a migration grants to a terminal login is in the script's list (asked with the EDGE algo database steps).
+- **Checks:** `apps/terminal-api/tests/test_private_only.py` passes; `tests/test_provision_logins.py` needs a disposable PostgreSQL (skipped here): it runs at the migration's apply (EXEC-EDGE-ALGO-FLOW step 1).
+- **Status:** fixed in `4d785e316` on the branch; tested by its author only; RECHECK row `errors/M806`.
+- **Lesson for new data:** none. Lesson for the work: a migration that grants a role to a login updates the logins' script in the same commit.
+
 ### M805 — A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI (found 2026-12-16 by the user; the documents corrected in `3e88d7525`; numbered M803 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** during the beta deploy of 2026-12-16 (option A) the agent held the backtest-worker upload until the look-ahead gate turned green on the pushed commit (about 15 minutes). The user: "Tidak ada menunggu CI untuk deploy ya. Aturan kita adalah deploy tetap berjalan, sementara CI berjalan on paralel dan pengecekan hasil CI harus dilakukan. Menunggu result CI tidak harus dilakukan untuk mengizinkan deployment. Ini sudah ada di aturan."
