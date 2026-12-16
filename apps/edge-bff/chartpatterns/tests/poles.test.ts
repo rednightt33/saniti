@@ -75,3 +75,9 @@ test('causal with the band finder: poles and patterns of the bars so far are tho
   const full = scanPoles(BAND, ONLY);
   for(let t = 45; t < BAND.C.length; t++) assert.deepEqual(scanPoles(head(BAND, t + 1), ONLY), full.filter(p => p.knownAt <= t), `cut ${t}`);
 });
+test('a tight flag on a band pole carries the textbook mark by its pause alone (CP33)', () => {
+  const f = scanPatterns(BAND, ONLY).patterns.find(x => x.type === 'bullish_tight_flag' && x.times.confirmed !== null)!, pause = f.times.confirmed! - f.anchors[1].index;
+  const mark = (n: number) => scanPatterns(BAND, { ...ONLY, tight: { ...ONLY.tight, textbookMinPauseBars: n } }).patterns.find(x => x.id === f.id)!.flags.textbook;
+  assert.equal(f.fingerprint.pole_from_band, 1);
+  assert.deepEqual([mark(pause), mark(pause + 1)], [true, false]);
+});
