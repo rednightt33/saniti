@@ -27,7 +27,7 @@
   Not checked from the session: the beta as its signed-in admin (the owner's login), so the lab Terminal's EDGE algo
   button ("Not available" until the migration and the first build) and the Backtest's new conditions are seen first by
   the user. CI on `cbdf6e02`: five workflows green (Generated files, the look-ahead gate, edge-bff image builds, Record
-  statuses, Backtest page smoke); Backend tests still running at this entry (read to its end and reported).
+  statuses, Backtest page smoke) and Backend tests (run `49722872133`) green too: every workflow of `cbdf6e02` on `main` green.
 - **Not changed:** edge-bff-live (branch `live` `37ef9a05`), terminal-publisher (its EDGE algo step waits for the
   migration and the user's go), broker-pnl-worker (`shared/broker-picker.ts` additions only, no behaviour of the worker);
   no variable; migration `20261215_100_edge_algo.sql` not applied.
