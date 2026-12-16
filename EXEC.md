@@ -17125,6 +17125,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP31 | (answered 2026-12-16: "Galeri tight flag dulu" = B; gallery F1 sent) EXEC-CHART-PATTERNS: what comes after gallery B2 (asked 2026-12-16). Facts: in B2 the user refused no band pole (19 Y, 5 R); 5 of the 6 tight flags shown had a pause of 4-5 bars and all five were R or noted "pola flagnya kurang jelas, but maybe", the one with 12 bars was Y (6 pictures; the least pause is 3 bars today, `tight.minPullbackBars`, for every tight flag). Options: A the missed rectangles (the next item of CP24's order); B a tight-flag gallery by pause length first (swing and band poles), then the floor. Holds back: the order of the next step only. Needed: before the next build. |
   | CP32 | (answered 2026-12-16: "Beri tanda kualitas" = A, built the same day) EXEC-CHART-PATTERNS: what to do with tight flags whose pause is short (asked 2026-12-16). Facts: galleries B2 and F1 (30 tight flags, in sample): a pause of 7 bars or more was clear in 13 of 13; a pause of 3-6 bars was unclear in 9 of 17 and accepted in the rest; nothing measured separates the short ones; 2,341 of 4,358 confirmed tight flags (daily, training, v0) have a pause of 6 bars or less; no source names a least pause; a tight flag has no quality mark today (only flags and pennants have `textbook`). Options: A keep reporting all and give tight flags with a pause of 7+ bars the quality mark (CP18's two levels); B change nothing, go on to the missed rectangles; C refuse a pause under 7 bars (drops 2,341, about half of which the user would accept). Holds back: the tight flag's rule or mark. Needed: before the page (F3) shows tight flags. |
   | CP33 | (answered 2026-12-16: "Ya, beri tanda juga" = A, built the same day) EXEC-CHART-PATTERNS: whether a tight flag on a band pole may carry the quality mark (asked 2026-12-16). Facts: CP30 as approved says a band pole's pattern is never textbook; in gallery B2 the user refused none of 24 band poles and in F1 all six band tight flags with a pause of 7+ bars were Y; 51 such tight flags (daily, training, v0) stay unmarked for CP30 alone. Options: A mark them like the others (the mark follows the pause only); B keep CP30 (a band pole's pattern is never marked). Holds back: 51 marks; nothing else. Needed: before the page (F3). |
+  | CP34 | EXEC-CHART-PATTERNS: what follows gallery K1 (asked 2026-12-16). Facts: none of the 25 scout marks is a rectangle to the user (0 Y); six are a "sideway channel" the user would have as a remark ("potentially"); four are other named patterns the engine does not report (r05 RBR, r10 flag, r16 DBR, r23 RBD), each with an engine candidate on the same pole that expired or failed, the cause per case not verified. The user approved a support-breakdown / resistance-breakout pattern for later (2026-12-15); a sideways channel is the range such a break leaves. Options: A diagnose the four misses first (per case: which rule ended the candidate), then propose; B design the sideways channel together with the support / resistance break (research first, then a gallery); C neither now, go on to the final-test list. Holds back: the next build. Needed: before the next build. |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -23173,6 +23174,20 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     double bottom, cup), 25 tidak dilaporkan sama sekali. Galeri K1: ke-25 yang tidak dilaporkan, daerah tanda
     digambar sebagai kotak, 8 bar sesudahnya. Jawaban `K1 r01=Y …` (Y rectangle, L pola lain, N bukan pola, R ragu).
     Mesin tidak diubah.
+  - Galeri K1 dijawab (user 2026-12-16): "K1 r01=L r02=L r03=L r04=L r05=L r06=N r07=N r08=L r09=N r10=L r11=N r12=L
+    r13=N r14=N r15=N r16=L r17=N r18=N r19=N r20=R r21=N r22=N r23=L r24=R r25=R"; catatan r01-r04: "bukan
+    rectangle, tapi lebih ke sideway saja (boleh ditambah ke mesin juga di remark as sideway channel, potentially)";
+    r05: "rally base rally liat SS"; r08, r12: "sideway channel"; r10: "Flag liat SS"; r16: "drop base rally"; r23:
+    "potentially rally base drop" (0 Y, 10 L, 12 N, 3 R; `out/gallery3/answers-rectmiss.json`; dua screenshot yang
+    dicoret: r05 tiang naik, jeda mendatar, breakout; r10 tiang naik, jeda panjang yang turun pelan, breakout).
+    Bacaan: tidak satu pun dari 25 tanda itu rectangle menurut user: mesin tidak melewatkan rectangle di sini dan
+    aturan rectangle tidak diubah (butir "missed rectangles" CP24 selesai tanpa perubahan mesin; "widening rectangle"
+    masih terbuka). Dua hal baru: (1) "sideway channel" (6 gambar) sebagai keterangan, "potentially"; (2) empat pola
+    bernama lain yang tidak dilaporkan (r05 RBR, r10 flag, r16 DBR, r23 RBD). Diagnosa awal (scan dengan `diagnostics`,
+    v0 dan loose): di keempatnya mesin punya kandidat di tiang yang sama yang berakhir `expired` atau `failed`
+    (mis. r10 `rally_base_rally` expired dan `continuation_up` baru lewat garis 53 bar sesudah awal tanda; r16
+    `drop_base_rally` expired); sebab per kasus belum diverifikasi (dugaan: batas panjang jeda dan tiang di bawah
+    lantai ukuran). Mesin tidak diubah; langkah berikut ditanyakan (CP34).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
