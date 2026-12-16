@@ -23124,6 +23124,16 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     saja (RECHECK `feature/chart-patterns-band-pole`). Belum diukur: profil loose, 4 jam dan 1 jam; `measure_all.py`.
     Galeri B2 (`gallery3.ts --kind bandadd`, 24 pola dari tiang pita: 4 kelompok × 2 arah × 3, pita digambar) dikirim;
     jawaban `B2 a01=Y …` (Y tiang dan pola layak, T tiangnya bukan tiang, P tiang ya pola bukan, R ragu).
+  - Galeri B2 dijawab (user 2026-12-16): "B2 a01=Y a02=Y a03=Y a04=Y a05=R a06=Y a07=Y a08=Y a09=Y a10=Y a11=Y a12=Y
+    a13=R a14=R a15=Y a16=Y a17=Y a18=R a19=Y a20=Y a21=R a22=Y a23=Y a24=Y"; catatan a05, a17, a23: "pola flagnya
+    kurang jelas, but maybe."; a19: "flagnya kurang jelas, but maybe." (19 Y, 5 R, tidak ada T maupun P;
+    `out/gallery3/answers-bandadd.json`). Bacaan: tidak satu pun tiang pita ditolak, pencari tiang pita tetap seperti
+    dibangun. Yang ragu atau bercatatan mengumpul di tight flag yang jedanya pendek: 5 dari 6 tight flag di galeri
+    berjeda 4-5 bar dan kelimanya R atau "kurang jelas" (a05, a14, a17, a19, a23); satu-satunya yang berjeda 12 bar
+    (a20) Y tanpa catatan. Dugaan (belum diverifikasi, 6 gambar): batas bawah panjang jeda tight flag terlalu rendah
+    untuk semua tight flag, bukan hanya yang dari tiang pita; pemeriksaan yang memastikan: galeri tight flag menurut
+    panjang jeda, tiang swing dan tiang pita. R lain: a13, a18 (drop_base_drop; a13 tiang terkecil 2,5 ATR), a21
+    (continuation_up, koreksi 0,92 tiang). Mesin tidak diubah.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
