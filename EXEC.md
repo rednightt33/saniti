@@ -23024,19 +23024,25 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    `AGENTS.md`. (dibangun di branch 2026-12-15: `scripts/access_matrix_doc.py`, `verification/records/plan_rights.json`;
    bagian 3-nya memuat selisih yang ditutup langkah 3 dan 4.)
 7. Push `main` (beta) dengan konfirmasi user; promosi `live` menurut `LIVE_PROMOTION.md` dengan konfirmasi user; uji asap.
-   (Push `main` dilakukan 2026-12-16 02:22 UTC, `9938ff02` → `6418e32b`, atas go user; beta SUCCESS; RAILWAY_CHANGELOG
-   2026-12-16. Sisa, menunggu jawaban SY7: unggah terminal-api dari commit itu (melayani kedua situs; ERRORS M779),
-   migrasi `052` dan `053`, pemindahan `live` ke `6418e32b`, uji asap.)
+   (Push `main` dilakukan 2026-12-16 02:22 UTC, `9938ff02` → `6418e32b`, lalu 03:01 UTC → `df7ec5f8` (M780), atas go
+   user; beta SUCCESS, CI `df7ec5f8` hijau; RAILWAY_CHANGELOG 2026-12-16. Sisa, sesudah langkah 4 (SY7 dijawab B) dan
+   dengan konfirmasi user saat itu: unggah terminal-api (melayani kedua situs; ERRORS M779; caranya bergantung SY8),
+   migrasi `052` dan `053`, pemindahan `live` ke commit yang dijalankan beta saat itu, uji asap.)
 8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
 
 **Pertanyaan terbuka.**
-- SY7 (ditanyakan 2026-12-16 di chat dengan konteks; menahan pemindahan `live`, migrasi `052` dan `053`; dibutuhkan
-  sebelum promosi): user 2026-12-15 memilih "harga live BBCA dinyalakan pada sync ini; sync menunggu rilis fitur harga
-  live" ("yang ini."), dan 2026-12-16 menulis "Ok migrasi, deploy dan promote." sementara harga live di live (langkah 4)
-  dan harga BBCA per jam untuk pengunjung belum dibangun. (A) `live` dipindah sekarang tanpa harga live: Free, Paid dan
-  pengunjung melihat harga penutupan harian seperti sekarang, harga live menyusul sebagai promosi tersendiri; selisihnya
-  dicatat di `ACCESS_MATRIX.md` bagian 3. (B) `live` menunggu langkah 4 seperti pilihan 2026-12-15. Bersama pertanyaan
-  itu disampaikan daftar `scripts/live_diff.py --sites` (semua commit `main` ikut pindah).
+- SY8 (ditanyakan 2026-12-16 di chat dengan konteks, atas pertanyaan user sendiri: "terminal API better dipisah khusus
+  live dan main better dipisah atau tidak?"; menahan: tidak ada langkah yang sudah disetujui; dibutuhkan sebelum promosi
+  `live` bila dipilih, paling lambat sebelum uji beban 10.000 pengguna): usul di `FUTURE_PLAN.md` "SHARED-SERVICES-LIVE".
+  (A) terminal-api untuk live sebagai layanan sendiri yang di-deploy dari branch `live` (cara edge-bff-live), dibangun
+  sebelum promosi; pekerja mengikuti aturan yang sama saat fiturnya di live; (B) tetap satu terminal-api dengan aturan
+  "hanya menambah" seperti sekarang; (C) semua layanan bersama dipisah sekarang. Tidak ada yang dibangun sebelum go user.
+
+Terjawab 2026-12-16: SY7 (user: "Opsi B - but before that, answer this: terminal API better dipisah khusus live dan main
+better dipisah atau tidak?"): `live` menunggu harga live (langkah 4), sesuai pilihan 2026-12-15 ("yang ini."). `live`
+tetap `37ef9a05`; terminal-api tidak diunggah; migrasi `20261215_052` dan `_053` tidak diterapkan; `_054` tetap
+ditahan. Beta menjalankan `df7ec5f8` (CI hijau). Go "promote" 2026-12-16 tidak dijalankan dan tidak berlaku untuk
+promosi nanti: promosi ditanyakan lagi saat langkah 4 selesai (AGENTS.md "Deploys").
 
 Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
 aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap
