@@ -25835,6 +25835,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP30 dijawab); apps/edge-bff/chartpatterns/tests/poles.test.ts; verification/chart_patterns/band_onoff.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-tight-flag-mark",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: tanda kualitas tight flag",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-TIGHT-FLAG-MARK",
+   "title": "The textbook mark of a tight flag: a pause of at least tight.textbookMinPauseBars (tightflag.ts marks)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP32, galleries B2 and F1): (1) the mark is read at the breakout bar only and gates nothing: stages, ids and counts are the same whatever the value; (2) the pause counted is the bars from the pole's end to the breakout bar, the figure the galleries were judged on (fingerprint consolidation_bars); (3) a tight flag on a band pole is never marked (CP30), and whether that should hold for tight flags is put to the user; (4) both profiles carry the value and the profile check refuses a bad one; (5) look-ahead: the mark of a confirmed pattern is the same at every later cut.",
+   "errors": [],
+   "fix_commits": [
+    "b49fd51d"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/tightflag.ts, config.ts; tests/tightflag.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 68 of 68 (1 new in tightflag.test.ts); replay --probe 60 on idx_1d_300 (v0): 5,038 cuts pass; 1,966 of 4,358 tight flags marked",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP32 dijawab); apps/edge-bff/chartpatterns/tests/tightflag.test.ts",
+   "from": "feature"
   }
  ]
 }

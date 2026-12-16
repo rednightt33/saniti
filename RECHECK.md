@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 74 item
+## Fitur baru menunggu cek pertama: 75 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -99,6 +99,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Mesin chart pattern: tiga nama cup menurut panjang pegangan | `feature/chart-patterns-cup-three-names` | Three cup names by the handle (cup.ts gates; config cup.longHandleBars; types cup_short_handle) | `df72ad17` | branch |
 | Mesin chart pattern: titik awal tiang | `feature/chart-patterns-pole-start` | The pole starts at the lower low within poleStartBack bars (pole.ts findPole; config poleStartBack) | `49aa8b53` | branch |
 | Mesin chart pattern: pencari tiang Bollinger | `feature/chart-patterns-band-pole` | A second pole finder from closes outside the Bollinger band (pole.ts bandPole; config bandPole; core.ts candidates of their own) | `430af1a3` | branch |
+| Mesin chart pattern: tanda kualitas tight flag | `feature/chart-patterns-tight-flag-mark` | The textbook mark of a tight flag: a pause of at least tight.textbookMinPauseBars (tightflag.ts marks) | `b49fd51d` | branch |
 
 ## Menunggu uji ulang: 593 item
 
@@ -1438,9 +1439,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 74 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 75 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
-| **Total** | | **992** |
+| **Total** | | **993** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
