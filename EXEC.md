@@ -22919,6 +22919,13 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   harga live dan multi-chart di semua ticker) "Y"; SY3 (putaran cek sebelum promosi) "Langsung promote dulu saja"; SY4
   (Backtest untuk Paid, Free, pengunjung) "Fully gone". SY3 bukan konfirmasi deploy: push `main` dan pemindahan `live`
   tetap ditanyakan masing-masing (AGENTS.md "Deploys").
+- Go 2026-12-16, sesudah laporan bagian halaman multi-chart (yang menyebut harga live di live belum dibangun dan
+  menutup dengan "Langkah berikutnya yang butuh konfirmasi Anda satu per satu tetap sama: menerapkan migrasi, deploy ke
+  beta, lalu promosi ke live"): "Ok migrasi, deploy dan promote." Dibaca sebagai konfirmasi untuk: migrasi `20261215_050`,
+  `051`, `055` di database bersama; deploy telegram-monitor; push `main` (beta dan layanan bersama). Untuk pemindahan
+  `live` (dengan `052` dan `053`) go ini bertentangan dengan pilihan user 2026-12-15 "yang ini." (sync menunggu rilis
+  harga live) dan `LIVE_PROMOTION.md` bagian 4 langkah 3 meminta daftar yang ikut pindah disampaikan dulu: ditanyakan
+  sebagai SY7 (di bawah), sementara beta di-deploy dan CI commit-nya dibaca. `054` tetap ditahan.
 
 **Hak akses yang dituju di live** (menggantikan keadaan sekarang; dokumen hidupnya `ACCESS_MATRIX.md`, langkah 6).
 
@@ -23016,7 +23023,14 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 7. Push `main` (beta) dengan konfirmasi user; promosi `live` menurut `LIVE_PROMOTION.md` dengan konfirmasi user; uji asap.
 8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
 
-**Pertanyaan terbuka.** Tidak ada yang terbuka per 2026-12-16 (SY6 terjawab, di bawah).
+**Pertanyaan terbuka.**
+- SY7 (ditanyakan 2026-12-16 di chat dengan konteks; menahan pemindahan `live`, migrasi `052` dan `053`; dibutuhkan
+  sebelum promosi): user 2026-12-15 memilih "harga live BBCA dinyalakan pada sync ini; sync menunggu rilis fitur harga
+  live" ("yang ini."), dan 2026-12-16 menulis "Ok migrasi, deploy dan promote." sementara harga live di live (langkah 4)
+  dan harga BBCA per jam untuk pengunjung belum dibangun. (A) `live` dipindah sekarang tanpa harga live: Free, Paid dan
+  pengunjung melihat harga penutupan harian seperti sekarang, harga live menyusul sebagai promosi tersendiri; selisihnya
+  dicatat di `ACCESS_MATRIX.md` bagian 3. (B) `live` menunggu langkah 4 seperti pilihan 2026-12-15. Bersama pertanyaan
+  itu disampaikan daftar `scripts/live_diff.py --sites` (semua commit `main` ikut pindah).
 
 Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
 aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap

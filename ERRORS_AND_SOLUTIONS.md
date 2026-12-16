@@ -8980,6 +8980,22 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M778 — CI red on the session branch `cd4019f8` (Backtest look-ahead gate, job screener-worker): the guide pointer to the Terminal's `IND_REG` after `main.ts` gained an import line (found 2026-12-16 reading the CI of the push; fixed in `3ca35e2a`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** job 153086045003, 193 of 194 passed: `tests/onboarding_pointers.test.ts` "`IND_REG` is not on the first
+  cited line of apps/edge-bff/terminal/src/main.ts:17 (it is on line 18, 175, 182)" (`SCREENER_ONBOARDING.md:1583`).
+- **Verified cause:** `8020c8fd` (EXEC-SYNC-15DES SY6) added one import line near the top of
+  `apps/edge-bff/terminal/src/main.ts` (the grid, now in every build); the guide cites that file by line. The pointer
+  test lives in the screener-worker's suite, which a change of the Terminal does not run.
+- **Class:** M715's, M729's and M750's (and M467's recurrence of 2026-12-11), again: an edit of any file a guide cites by line, pushed without the
+  guide's pointer test. A lesson alone has not held; the check that runs by itself before a push is the open question
+  UD227 (EXEC-IDX-REDIS-PILOT register, proposal (b) `scripts/preflight.py`), told to the user again 2026-12-16.
+- **Solution (`3ca35e2a`):** the pointer cites line 18; pointer test 2 of 2. No behaviour of a page or a worker is
+  involved; no deploy carried the stale pointer.
+- **Status:** fixed in `3ca35e2a`, on the branch, not deployed, tested by its author only.
+- **Lesson for new data:** none for data. Until UD227 is answered: after the last edit of a file, search the guides for
+  a line pointer into it (`grep -n "<path>:[0-9]" *.md`) and run the pointer test of each guide that has one.
+
 ### M777 — The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets (found 2026-12-16 in EXEC-SYNC-15DES SY6; fixed in `8020c8fd`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** in the new browser test of multi-chart a Free account's second chart (timeframe 1H) was answered "Intraday

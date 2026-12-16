@@ -29409,6 +29409,31 @@
    "fix_note": "apps/edge-bff/tests/e2e_people.py (the lock decided by terminal-api's own caps.dataset_ok alone); the class is open in PLAN.md STANDIN-RULES",
    "author_test": "tests/test_tab_states_browser.py 3 passed; the 46 edge-bff test files that use the stand-in: 447 passed, 9 skipped (pages not built locally); no test relied on the old lock (tests/ searched)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M777"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md UD227 (EXEC-IDX-REDIS-PILOT register)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "3ca35e2a"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run apps/screener-worker tests/onboarding_pointers.test.ts on the commit; search every guide for a line pointer into a file 8020c8fd changed and check each one cites its symbol's line.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M778"
+   ],
+   "key": "errors/M778",
+   "finding_id": "M778",
+   "area": "CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES)",
+   "title": "CI red on the session branch cd4019f8: the guide pointer to the Terminal's IND_REG after main.ts gained an import line",
+   "finding": "Job screener-worker 153086045003 of cd4019f8, 193 of 194: tests/onboarding_pointers.test.ts \"IND_REG is not on the first cited line of apps/edge-bff/terminal/src/main.ts:17 (it is on line 18, 175, 182)\" (SCREENER_ONBOARDING.md:1583).",
+   "fix_note": "SCREENER_ONBOARDING.md:1583 cites line 18; the class (a guide's line pointer after an edit of the cited file) is the open question UD227",
+   "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts 2 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M778"
   }
  ]
 }
