@@ -95,7 +95,7 @@ export interface BaseConfig {
 }
 export interface FlagConfig {
   profile: string;
-  /** the pattern families a scan looks for (flag, tight_flag, reversal, consolidation, cup) */
+  /** the pattern families a scan looks for (flag, tight_flag, reversal, consolidation, cup, base, wave, sideways) */
   families: string[];
   reversal: ReversalConfig;
   consolidation: ConsolidationConfig;
@@ -104,6 +104,11 @@ export interface FlagConfig {
   base: BaseConfig;
   /** the continuation wave (wave.ts): the correction lasts minBars to maxBars; its low stays above the pole's start */
   wave: { minBars: number; maxBars: number };
+  /** the sideways channel (sideways.ts): the box lasts minBars to maxBars, its Choppiness Index is at least minChop,
+      its closes drift at most maxDrift of its height, each line is touched at least minTouches times (a touch: a bar
+      within touchZone of the height of the line; touches more than touchGap bars apart count apart); the mark
+      `lowerTimeframe` of a confirmed box under lowerTfBelowBars bars (never a gate) */
+  sideways: { minBars: number; maxBars: number; minChop: number; maxDrift: number; touchZone: number; touchGap: number; minTouches: number; lowerTfBelowBars: number; startBack: number };
   /** pivot scales: a pivot at scale s is the extreme of s bars on its left and s on its right, known s bars later */
   scales: number[];
   atrLength: number;
@@ -176,8 +181,12 @@ const TOUCH_V0 = { minTouches: 2, tolAtr: 0.5, minGap: 5, maxBaseBars: 46, maxBa
    3 refused, 2 unsure, so every base may run to 46 bars and 3.5 legs, as a touched one already could */
 export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.5, maxBaseEff: 0.6, touch: TOUCH_V0 };
 export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.62, maxBaseEff: 0.8, touch: { ...TOUCH_V0, maxDepth: 0.62 } };
+/* the sideways channel as the user judged it (galleries W1 and W2 of 2026-12-16): with two touches of each line 17 of
+   24 boxes accepted (13 of 24 without); under 30 bars the accepted ones carry "ya lower TF". 15 bars = 3 weeks, the
+   floor under which the literature calls a range a flag; 61.8 = the Choppiness Index's usual sideways level */
+export const SIDEWAYS_V0 = { minBars: 15, maxBars: 60, minChop: 61.8, maxDrift: 0.35, touchZone: 0.15, touchGap: 2, minTouches: 2, lowerTfBelowBars: 30, startBack: 12 };
 export const FLAG_V0: FlagConfig = {
-  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60 }, scales: [2, 3, 5, 8], atrLength: 14,
+  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave', 'sideways'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60 }, sideways: SIDEWAYS_V0, scales: [2, 3, 5, 8], atrLength: 14,
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
@@ -213,7 +222,7 @@ const RULES: [keyof FlagConfig, number, number, boolean][] = [       // key, min
   ['pennantMinConverge', 0, 5, false], ['maxConsolBars', 2, 1000, true], ['maxDurationRatio', 0, 100, false], ['maxStillShare', 0, 1, false], ['breakoutBufferAtr', 0, 10, false],
   ['targetK', 0.01, 10, false], ['maxOutcomeBars', 1, 5000, true], ['maxRejections', 0, 1e6, true],
 ];
-export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave'];
+export const FAMILIES = ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave', 'sideways'];
 const TIGHT_RULES: [keyof TightFlagConfig, number, number, boolean][] = [
   ['minPullbackBars', 1, 500, true], ['minRollback', 0, 1, false], ['minAnchorSpan', 0, 1, false], ['textbookMinPauseBars', 1, 500, true],
 ];
@@ -260,6 +269,10 @@ export function configProblems(c: FlagConfig): string[] {
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`base.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
   for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
+  for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minChop', 0, 100, false], ['maxDrift', 0, 1, false], ['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['minTouches', 0, 100, true], ['lowerTfBelowBars', 0, 5000, true], ['startBack', 1, 500, true]] as [keyof FlagConfig['sideways'], number, number, boolean][]){
+    const v = c?.sideways?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`sideways.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
   for(const [k, lo, hi, int] of TIGHT_RULES){
     const v = c?.tight?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`tight.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);

@@ -57,6 +57,9 @@ export interface Env { n: number; config: PatternConfig; atr: (number | null)[];
 export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'data' | 'staticChecks'> & { anchorsKey: string };
 export interface Detector {
   family: string;
+  /** nothing of a candidate is announced before its breakout (a family whose candidates overlap by the hundred while
+      they form: sideways.ts, one box per start bar); one that ends unbroken is never listed */
+  quietBeforeBreakout?: boolean;
   /** also asked when the newest point is a view low (a pattern whose first leg runs against its breakout: base.ts) */
   alsoOnLows?: boolean;
   /** New candidates from one scale's swing view (highs and lows in turn, view kinds), called at the bar its newest
@@ -75,7 +78,7 @@ export interface Detector {
   lines(c: Cand, end: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
   /** marks of a confirmed pattern, read at its breakout bar (a level of quality the page can filter on; never a gate) */
-  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean };
+  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean };
   /** one signal per group: the patterns of a group are duplicates of its first (group key, then the order after
       "breakout confirmed first": smaller sorts first) */
   group(c: Cand): string; order(c: Cand): number[];
@@ -171,7 +174,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     if(stage === 'awaiting' && c.structureComplete === null) c.structureComplete = u;
     if(stage === c.state && (c.reported || stage === 'pending' || !isLive)) return;   // a candidate that formed during its catch-up is announced on its first live bar
     c.state = stage;
-    if(!isLive) return;
+    if(!isLive || det.quietBeforeBreakout) return;
     if(stage === 'pending') { if(c.reported) emit(u, c, 'stage', 'a rule fails for now'); return }
     if(!c.reported) { c.reported = true; c.firstSeen = u; emit(u, c, 'seen') } else emit(u, c, 'stage');
   };

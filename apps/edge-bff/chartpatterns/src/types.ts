@@ -12,7 +12,9 @@ export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'bullish_pennant',
   /* the base family: a leg, a base, a breakout that goes on (rally-base-rally, drop-base-drop) or undoes the leg */
   'rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop',
   /* the continuation wave: a pole, a correction of any shape, a close beyond the pole's end */
-  'continuation_up', 'continuation_down'] as const;
+  'continuation_up', 'continuation_down',
+  /* the sideways channel's break: a close beyond the upper line (resistance) or the lower line (support) of a flat box */
+  'resistance_breakout', 'support_breakdown'] as const;
 export type PatternType = typeof PATTERN_TYPES[number];
 
 export interface Anchor {
@@ -48,6 +50,9 @@ export interface Pattern {
   /** `textbook`: a confirmed flag or pennant that also meets the strict standard (config `textbook`; the user
       2026-12-15, CP18 A and C: every flag is shown, the strict ones carry this mark) */
   flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string; textbook?: boolean;
+    /** a confirmed sideways channel shorter than the profile's `sideways.lowerTfBelowBars`: potentially a sideways
+        channel of a lower timeframe (the user 2026-12-16, CP36) */
+    lowerTimeframe?: boolean;
     /** a confirmed continuation wave: the types of the other patterns confirmed inside its correction, same direction */
     inside?: string[] };
 }
