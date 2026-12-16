@@ -116,7 +116,9 @@ export function measure(opts = {}) {
         const figure = /^[−+\-]?[\d.,]+/.test(textOf(el)) || el.matches('th,button,[role="button"],[role="tab"],label,.pill,[data-one-line]');
         add('KS-01', hard ? 'text-clipped' : 'text-cut', hard || figure ? 'fail' : 'look', el, el.scrollWidth - el.clientWidth);
       }
-      else {
+      // (a text a box hides whole is not cut: a chip on the hidden lines of a row clamped to one line with its expand
+      // button, a row scrolled out of its list; only a text partly drawn is, R23)
+      else if (drawnTextRects(el).length) {
         const rs = textRects(el);
         for (const a of ancestors(el)) {
           if (scrollsX(a) || scrollsY(a)) break;   // what a scroller holds is reached by scrolling (KS-03 reads its foot)

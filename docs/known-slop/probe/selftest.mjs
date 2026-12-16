@@ -13,7 +13,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const URL_ = pathToFileURL(join(HERE, 'fixture.html')).href;
 // section -> [class, the kinds its wrong side must show, the picture's name in ../screenshots/]
 const PLANTED = {
-  ks01:['KS-01', ['text-cut', 'label-wraps'], 'ks01-text-cut-or-wrapped.png'],
+  // (R23: a chip cut at a row's edge is caught; the chips of a row clamped to one line are hidden whole, not cut)
+  ks01:['KS-01', ['text-cut', 'label-wraps', 'text-clipped-by-its-box'], 'ks01-text-cut-or-wrapped.png'],
   ks02:['KS-02', ['blank-right-of-controls'], 'ks02-blank-beside-controls.png'],
   ks03:['KS-03', ['last-row-cut'], 'ks03-last-row-cut.png'],
   ks04:['KS-04', ['pop-past-the-screen-y'], 'ks04-pop-past-the-screen.png'],

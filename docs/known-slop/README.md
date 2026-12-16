@@ -43,7 +43,8 @@ the boxes that clip it, as CSS clips: its element's and its ancestors' client bo
 scrolling list, a hidden overflow, a line-clamped box with its overflow hidden); an absolutely positioned text escapes the
 boxes between it and its containing block, a fixed one every box. So a row scrolled out of its list and the lines a clamp
 cuts are not text over text; a clamp whose overflow is visible still paints its later lines over what follows (measured in
-Chromium) and is caught. A native checkbox is caught when its accent is the browser's (`native-checkbox-colour`) and when a
+Chromium) and is caught. For the same reason a text a box hides whole is not a cut text (`text-clipped-by-its-box` needs a
+part of it drawn): the chips on the hidden lines of a row clamped to one line beside its expand button. A native checkbox is caught when its accent is the browser's (`native-checkbox-colour`) and when a
 page sets it to a blue (`native-checkbox-blue`, R22).
 
 ## Adding a slop

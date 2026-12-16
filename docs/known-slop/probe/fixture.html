@@ -31,6 +31,9 @@
   .cards div{background:var(--surface-2);border-radius:8px;padding:6px 8px}
   .cards b{display:block;font-size:18px}
   .cards span{font-size:11px;color:var(--text-3)}
+  .chiprow{display:flex;gap:6px;overflow:hidden;width:220px;height:24px;margin-top:8px}
+  .chiprow.wrap{flex-wrap:wrap;width:292px}
+  .chiprow .chip{flex:none;white-space:nowrap;height:24px;line-height:22px;box-sizing:border-box}
   /* KS-02 */
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .two .lab2{display:block;font-size:11px;color:var(--text-3);margin:0 0 4px}
@@ -90,6 +93,7 @@
       <div class="headline"><span class="num">&minus;0.8%</span> Group B leads &middot; 01 Jan 2026 &middot; &minus;0.3 SD from its mean</div>
       <table class="tbl" style="margin-top:8px"><thead><tr><th>Code</th><th><span class="ell">Net &divide; value 5D</span></th><th>Days</th></tr></thead></table>
       <div class="row end" style="margin-top:8px"><button class="btn tight">By type</button><button class="btn">Reset</button></div>
+      <div class="chiprow"><span class="chip">Alpha cross 8</span><span class="chip">Beta breakout 4</span><span class="chip">Gamma flip 2</span></div>
     </div>
   </div>
   <div class="side right"><div class="cap">One line each, or a layout that fits</div>
@@ -97,6 +101,8 @@
       <div class="cards"><div><b>&minus;0.8%</b><span>Now</span></div><div><b>&minus;0.3 SD</b><span>vs mean</span></div><div><b>No</b><span>Outside band</span></div></div>
       <table class="tbl" style="margin-top:8px"><thead><tr><th>Code</th><th>Net &divide; value 5D</th><th>Days</th></tr></thead></table>
       <div class="row end" style="margin-top:8px"><button class="btn">By type</button><button class="btn">Reset</button></div>
+      <!-- a row clamped to one line (its expand button aside): the chips of its hidden lines are not drawn, so not cut (R23) -->
+      <div class="chiprow wrap"><span class="chip">Alpha cross 8</span><span class="chip">Beta breakout 4</span><span class="chip">Gamma flip 2</span><span class="chip">Delta streak 12</span></div>
     </div>
   </div>
 </section>

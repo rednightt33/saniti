@@ -41,7 +41,9 @@ names what to measure.
   1440) and never measured at 316 or 360 px.
 - **Detect (measured).** `probe/slop_probe.mjs` rows `text-cut`, `text-clipped`, `text-clipped-by-its-box`, `label-wraps`,
   `placeholder-cut`, `sentence-wraps-an-orphan` (look) at the four widths and the panel's own width (316 px: `--root` the
-  panel). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
+  panel); `text-clipped-by-its-box` only for a text partly drawn: one a box hides whole (the chips of a row clamped to one
+  line beside its expand button, a row scrolled out of its list) is not cut (EXEC-TERMINAL-REFINE R23: the Screener's
+  preset row gave 46-51 such rows at every width). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
   `apps/edge-bff/sector/tests/look/round2.mjs` step 7 (no clipped column above phone width), Terminal
   `verification/terminal_api/terminal_look/look_check11.mjs`.
 - **Examples.** M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
