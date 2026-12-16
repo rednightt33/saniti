@@ -1105,7 +1105,8 @@ html.fit .rp-date{flex:0 0 auto;margin:0 auto;padding:3px 11px;border-radius:999
 .split-leg i.f{opacity:.42}
 .acc-leg{margin-top:8px;padding-top:7px;border-top:1px solid var(--border)}
 /* EXEC-TERMINAL-INVBADGE (user 2026-10-29), live: Broker inventory chips in three equal columns (one row up to three
-   brokers, two rows for four or five), and its broker count as a dark badge like the Broker summary date */
+   brokers, two rows for four or five; R26: two where three of the widest chip do not fit, see #invLegend below), and its
+   broker count as a dark badge like the Broker summary date */
 html.fit #invLegend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 html.fit #invLegend:empty{display:none}
 html.fit #invLegend .rp-chip{position:relative;min-width:0;gap:4px;padding:0 6px}
@@ -1669,6 +1670,13 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 /* QA round 4 (M3): the hint gives way first (it ends with "…"); the title keeps its words up to 70 % of the head */
 .st-head > span:first-child{flex:0 0 auto;max-width:70%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-head small{flex:1 1 0;min-width:0;text-align:right}
+/* EXEC-TERMINAL-REFINE R26 (UD293, the owner 2026-12-16: "293 = ok setuju"): a hint that does not fit beside its title no
+   longer ends in "…" (the 280 px panel: "5/7 · Regular · …", "07 Dec –…"): it takes the line under the title, whole, as the
+   design system's card header puts a subtitle (reference/components.md); where it fits it stays beside the title.
+   app/headHints.ts measures each head when its width or its hint changes and sets hint-under. */
+html.fit .st-head.hint-under{flex-wrap:wrap;row-gap:2px}
+html.fit .st-head.hint-under > .chev{margin-left:auto}
+html.fit .st-head.hint-under > small{order:3;flex:1 0 100%;margin:0;text-align:left;white-space:normal;overflow:visible}
 .ind-row.in-pane{min-height:24px}
 /* QA round 2/3 (open Low): a legend row keeps its height when its buttons appear on hover or focus (it grew 22 -> 24 px) */
 html.fit .chart-legend .ind-row{min-height:24px}
@@ -2015,6 +2023,15 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .rp-chip,html.fit #invLegend .rp-chip{gap:3px;padding:0 3px 0 4px}
 .rp-chip i,html.fit #invLegend .rp-chip i{width:6px;height:6px;flex:none;margin-right:-1px}
 .rp-autosw{justify-self:start}
+/* EXEC-TERMINAL-REFINE R26 (UD293, the owner 2026-12-16: "293 = ok setuju"; it changes the three columns of
+   EXEC-TERMINAL-INVBADGE): at the 280 px panel a chip's value was cut ("+54.4K", 2 px) and Auto-pick ran 2 px past the panel,
+   three columns of 81 px for a chip of 83 and a switch of 97. The chips keep three equal columns where three of the widest
+   chip fit, else two: --chip-min is that chip, a two-letter code with its A and a 7-character value, measured over the 112
+   broker codes of IDX_Broker_Profile ("GW −888.8M", 95.2 px, Inter 10.5 px; 2026-12-16), so three columns from a 325 px
+   panel (and the phone's 360 px drawer), two at 316, 280 and 260. Auto-pick takes a cell like a chip, its track on the
+   chips' left edge (89 px). look_check11 step R26 measures it at 260, 280, 316, 400 and 480 px and the drawer. */
+html.fit #invLegend{--chip-min:96px;grid-template-columns:repeat(auto-fill,minmax(max(var(--chip-min),calc((100% - 8px) / 3)),1fr))}
+html.fit #invLegend .rp-autosw{padding:0}
 
 /* UD166 (the user 2026-12-09, option 1): a broker code list with names, a class dot and the chosen first. Wider than the
    other lists so a name shows beside its code; kept inside the window */

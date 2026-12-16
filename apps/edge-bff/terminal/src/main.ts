@@ -42,6 +42,7 @@ import { initBroker } from './app/broker';
 import { initRangeSelect } from './app/rangeSelect';
 import { initReorder } from './ui/reorder';
 import { initFullscreen } from './ui/fullscreen';
+import { initHeadHints } from './app/headHints';
 import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
 import { initLayouts } from './app/layouts';
@@ -212,6 +213,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   if (M.mode === 'live') initPopout(ctx);                  // EXEC-TERMINAL-POPOUT: the right panel's windows
   if (M.mode === 'live') initInstRetail(ctx);              // UD185: the panel's Institutional vs Retail and its window
   if (M.mode === 'live') initAssets(ctx);                  // EXEC-TERMINAL-ASSETS: added assets and their Flow Timelines
+  if (M.mode === 'live') initHeadHints();                  // R26 (UD293): a side section's hint under its title where it does not fit beside it
   if (M.mode === 'live') document.querySelector('#symbolPill .exchange')?.remove();   // EXEC-TERMINAL-FULL-2: no "IDX" label
   if (M.mode === 'live') liveCtx = ctx;                     // the timeframe buttons reset the view through it
   /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06): the chart type and Price/Return are kept (they are part of a layout); applied

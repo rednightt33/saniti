@@ -1337,6 +1337,65 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   }
   R.r25 = Object.fromEntries(Object.entries(F).map(([k, v]) => [k, v && v.list ? { n:v.n, blue:v.blue, noRing:v.noRing } : v]));
 }
+/* EXEC-TERMINAL-REFINE R26 (UD293, the owner 2026-12-16: "293 = ok setuju"): at the 280 px right panel (its width under a
+   1400 px screen) a Broker inventory chip's value was cut 2 px ("+54.4K"), Auto-pick ran 2 px past the panel (three columns
+   of 81 px) and two section hints ended in "…". At the panels of 260, 280, 316, 400 and 480 px, a 1152 px screen and the
+   phone's drawer (390 and 360 px): every chip's value whole, every chip and Auto-pick inside the legend and inside its
+   column, the columns equal and filling the row (three where three of the widest chip fit, else two), and the widest chip
+   any broker can show (the widest codes of the 112 with their A and a 7-character value) whole in a column; every section
+   hint of both panels whole and inside its head, beside its title or on the line under it (its text starting under the
+   title's). Then a panel dragged from 480 to 280 px: the chips and the hints fitted again (UI_TABLES_LAYOUT.md L3). */
+{
+  const WIDEST = [['GW', '−888.8M'], ['KW', '−888.8M'], ['BW', '+888.8M'], ['MG', '−888.8B'], ['GW', '−888.8K']];
+  const inv = p => p.evaluate(WIDEST => {
+    const R_ = e => e.getBoundingClientRect(), leg = document.getElementById('invLegend'), lr = R_(leg), cs = getComputedStyle(leg);
+    const cols = cs.gridTemplateColumns.split(' ').map(parseFloat), chips = [...leg.querySelectorAll('.rp-chip')], sw = leg.querySelector('.rp-autosw');
+    const cut = e => e.scrollWidth > e.clientWidth + 0.5;
+    const out = chips.map(c => { const r = R_(c), v = c.querySelector('b'); return { b:c.dataset.b, v:v.textContent, cut:cut(v), left:+(r.left - lr.left).toFixed(1), right:+(r.right - lr.right).toFixed(1), w:+r.width.toFixed(1) } });
+    const sr = sw && R_(sw);
+    const src = leg.querySelector('.rp-chip.is-auto') || chips[0], worst = [];
+    if (src) for (const [code, val] of WIDEST) { const x = src.cloneNode(true); x.childNodes.forEach(n => { if (n.nodeType === 3) n.textContent = code }); x.querySelector('b').textContent = val;
+      leg.appendChild(x); worst.push([code, val, cut(x.querySelector('b')), +R_(x).width.toFixed(1)]); x.remove() }
+    const lefts = [...new Set(out.map(c => Math.round(c.left)))];
+    return { panel:Math.round(R_(document.getElementById('brokerPanel')).width), legend:+lr.width.toFixed(1), cols, chips:out, lefts,
+      sw:sw && { left:+(sr.left - lr.left).toFixed(1), right:+(sr.right - lr.right).toFixed(1), w:+sr.width.toFixed(1), cut:cut(sw), col:cols[0] }, worst,
+      fill:+(cols.reduce((a, b) => a + b, 0) + parseFloat(cs.columnGap) * (cols.length - 1) - lr.width).toFixed(1) };
+  }, WIDEST);
+  const invOk = m => !!m && m.chips.length >= 2 && m.chips.every(c => !c.cut && c.left >= -0.5 && c.right <= 0.5) && new Set(m.chips.map(c => Math.round(c.w))).size === 1
+    && (m.cols.length === 3 || m.cols.length === 2) && m.lefts.length === Math.min(m.cols.length, m.chips.length) && Math.abs(m.fill) <= 1 && new Set(m.cols.map(Math.round)).size === 1
+    && !!m.sw && !m.sw.cut && m.sw.left >= -0.5 && m.sw.right <= 0.5 && m.sw.w <= m.sw.col + 0.5 && m.worst.length === 5 && m.worst.every(([, , c, w]) => !c && w <= m.cols[0] + 0.5);
+  const hints = p => p.evaluate(() => [...document.querySelectorAll('.side .st-head')].filter(h => h.offsetWidth && h.querySelector(':scope > small')?.textContent.trim()).map(h => {
+    const s = h.querySelector(':scope > small'), t = h.querySelector(':scope > span'), r = s.getBoundingClientRect(), hr = h.getBoundingClientRect(), hs = getComputedStyle(h);
+    const start = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects()[0]?.left ?? NaN };
+    return { title:t.textContent, hint:s.textContent, under:h.classList.contains('hint-under'), cut:s.scrollWidth > s.clientWidth + 1, ellipsis:getComputedStyle(s).textOverflow === 'ellipsis' && s.scrollWidth > s.clientWidth + 1,
+      inside:r.left >= hr.left + parseFloat(hs.paddingLeft) - 0.5 && r.right <= hr.right - parseFloat(hs.paddingRight) + 0.5, startDx:+(start(s) - start(t)).toFixed(1), below:r.top >= t.getBoundingClientRect().bottom - 0.5 };
+  }));
+  const hintOk = H => H.length >= 3 && H.every(h => !h.cut && !h.ellipsis && h.inside && (!h.under || (Math.abs(h.startDx) <= 1 && h.below)));
+  const U = {};
+  for (const [nm, opt, w] of [['p260', { viewport:{ width:1440, height:900 } }, 260], ['p280', { viewport:{ width:1440, height:900 } }, 280], ['p316', { viewport:{ width:1440, height:900 } }, 316],
+    ['p400', { viewport:{ width:1440, height:900 } }, 400], ['p480', { viewport:{ width:1440, height:900 } }, 480], ['s1152', { viewport:{ width:1152, height:800 } }, null],
+    ['drawer390', devices['iPhone 13'], 'drawer'], ['drawer360', { viewport:{ width:360, height:740 }, isMobile:true, hasTouch:true }, 'drawer']]) {
+    const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('r26 ' + nm + ' ' + e.message));
+    await p.addInitScript(w => { localStorage.setItem('ml.broker.collapsed', '0'); if (typeof w === 'number') localStorage.setItem('ml.broker.w', String(w)) }, w);
+    await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+    await p.waitForFunction(() => document.querySelector('#invLegend .rp-chip'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1200);
+    if (w === 'drawer') { await p.click('#rpDrawerBtn').catch(() => {}); await p.waitForTimeout(600) }
+    if (nm === 's1152' && await p.evaluate(() => !!document.querySelector('.workspace.left-collapsed'))) { await p.click('#statsExpand'); await p.waitForTimeout(600) }   // the left panel's hints too
+    U[nm] = { inv:await inv(p), hints:await hints(p) };
+    check(`R26 Broker inventory chips (${nm}, ${U[nm].inv?.panel} px panel): every value whole, the chips and Auto-pick inside the legend and their column, equal columns filling the row, the widest chip whole`, invOk(U[nm].inv), U[nm].inv);
+    check(`R26 section hints (${nm}): whole, no "…", inside the head; beside the title or under it on the title's left edge`, hintOk(U[nm].hints), U[nm].hints);
+    if (nm === 'p280' || nm === 'drawer360') { const s = p.locator('.st[data-sec="inv"]'); await s.scrollIntoViewIfNeeded(); await p.screenshot({ path:`${SP}/look11_r26_inv_${nm}.png`, clip:await s.boundingBox() }) }
+    if (nm === 'p480') {
+      /* a panel dragged narrower: fitted again */
+      const h = await p.locator('#rpResize').boundingBox();
+      await p.mouse.move(h.x + h.width / 2, h.y + 200); await p.mouse.down(); await p.mouse.move(h.x + h.width / 2 + 200, h.y + 200, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(700);
+      U.dragged = { inv:await inv(p), hints:await hints(p) };
+      check(`R26 after a drag (480 to ${U.dragged.inv?.panel} px): the chips and the hints fitted again`, U.dragged.inv?.panel <= 300 && U.dragged.inv.cols.length === 2 && invOk(U.dragged.inv) && hintOk(U.dragged.hints) && U.dragged.hints.some(x => x.under), U.dragged);
+    }
+    await ctx.close();
+  }
+  R.r26 = U;
+}
 /* EXEC-TERMINAL-REFINE R19, R20 (the KNOWN SLOP probe, 2026-12-15): on a phone the main chart's legend line ran past the
    screen (its candle change 92 px at 390 px, 122 px at 360 px, "−Rp 8T" cut) and at 360 × 740 the Flow Timeline's chart was
    8 px tall, its legend (Net buy, Net sell, Cumulative) under the screen's foot with no way to reach it. Every legend line
