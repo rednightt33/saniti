@@ -41,10 +41,12 @@ names what to measure.
   1440) and never measured at 316 or 360 px.
 - **Detect (measured).** `probe/slop_probe.mjs` rows `text-cut`, `text-clipped`, `text-clipped-by-its-box`, `label-wraps`,
   `placeholder-cut`, `sentence-wraps-an-orphan` (look) at the four widths and the panel's own width (316 px: `--root` the
-  panel). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
+  panel); `text-clipped-by-its-box` only for a text partly drawn: one a box hides whole (the chips of a row clamped to one
+  line beside its expand button, a row scrolled out of its list) is not cut (EXEC-TERMINAL-REFINE R23: the Screener's
+  preset row gave 46-51 such rows at every width). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
   `apps/edge-bff/sector/tests/look/round2.mjs` step 7 (no clipped column above phone width), Terminal
   `verification/terminal_api/terminal_look/look_check11.mjs`.
-- **Examples.** M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
+- **Examples.** M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
   17 px), M761 (A6-06: "By type" wrapped on a phone), M694 (matrix heads cut, 44 px columns), M693, M687, M578 (one
   industry name widened both aligned tables to 1080 px in a 1020 px scroller), M575 (BD-2, MX-1: distances cut "+104…"),
   M580 class 4 (a label measured against no width); ledger `check/C1207/C1207-D01` ("+15...."), `C1207-E04`, `C1207-E07`,
@@ -90,12 +92,14 @@ names what to measure.
   whole number of rows; the list's own borders are counted as row room.
 - **Detect (measured).** Probe row `last-row-cut` (every scroll box with rows: the bottom of the last row in view against
   the box's bottom, ±0.5 px, `UI_TABLES_LAYOUT.md` T2). `apps/edge-bff/sector/tests/look/windows.mjs` XW-2/XW-3.
-- **Examples.** a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
+- **Examples.** M803 (the Leaderboard's and Broker P&L's window tables in a flex share of the window, 2-34 px of the last row cut), M804 (the shared fit read rounded offsets: one row too few, a sliver of the next), a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
   `check/C1207/C1207-J04` (the Loaders box on a shorter window). Also found by the user: M628 (Loaders box, 2 of 3 sellers
   shown), M612 (the broker picker of a settings dialog, two rows visible).
 - **Code.** M692, `apps/edge-bff/sector/src/xv.ts:384` `t.fitRows` (rows grow at most 1.5 times to whole rows after each
-  drawing and resize); the shared arithmetic `apps/edge-bff/shared/table-fit.ts:29` `rowFit`, `:84` `fillList`, `:97`
-  `capList`.
+  drawing and resize); the shared arithmetic `apps/edge-bff/shared/table-fit.ts:36` `rowFit`, `:105` `fillList`, `:145`
+  `capList`, and `:123` `fitList` for a list whose room its layout gives (EXEC-TERMINAL-REFINE R24, R28: the Leaderboard's
+  and Broker P&L's window tables took a flex share and cut their last row by 2-34 px; an off-grid row height and a header
+  read with `offsetHeight` left a sliver of the next row).
 - **Picture.** ![KS-03: a list cut through its fourth row; right: the header plus four whole rows](screenshots/ks03-last-row-cut.png)
 
 ### KS-04 Drawn outside its box, past the screen, or hidden in a scroller without a cue
@@ -110,7 +114,7 @@ names what to measure.
   or dialog first: `--click`). `verification/terminal_api/terminal_look/flupdate_check.mjs` (By type and "+ Add broker"
   whole in the window at 1440 × 900, 1152 × 720 and a phone; FL52's dialog on a 360 × 740 phone). `UI_TABLES_LAYOUT.md` L2,
   L5, L7.
-- **Examples.** M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
+- **Examples.** M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), a table of four columns wider than its window once the window was dragged to 300 px (EDGE algo A6 tab, UD309, caught by look_check11's step after a resize before the commit: a tiny window drops the price column), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
   dialog of 844 px on a 740 px phone), M688 (body overflowed between 700 and 1300 px), M586 (V-1 the Remarks and Status
   columns off screen at laptop widths; V-2 a hidden inner scroller), M575 class 2 (a table wider than its card, no cue),
   M576 (OV2-1), M580 (RD-1: the Radar filter page scrolled 72-102 px sideways), M558 (the colour box off the screen), M408
@@ -153,16 +157,18 @@ names what to measure.
   checkbox is ink (`input[type="checkbox"]{accent-color:var(--text)}`, `spec-v1.2.css:140`); a page or mockup without the
   spec gets the browser's blue. A later rule of equal weight can undo a shared one (two `outline:none` resets after the
   focus rule, M576).
-- **Detect (measured).** Probe rows `blue-state-line`, `native-checkbox-colour`, and the Tab walk's `blue-focus-mark`,
+- **Detect (measured).** Probe rows `blue-state-line`, `native-checkbox-colour` (the browser's own), `native-checkbox-blue` (an
+  accent a page sets to a blue), and the Tab walk's `blue-focus-mark`,
   `double-focus-mark`; run it light and `--dark`. `apps/edge-bff/tests/test_focus_ring.py` (no blue in any focus rule),
-  `apps/edge-bff/tests/test_ui_consistency.py` (no dark border on a field's focus or a selected tile),
-  `verification/edge_states/round2_focus_contrast.mjs` (focus, contrast, touch on every page but the Terminal).
+  `apps/edge-bff/tests/test_ui_consistency.py` (no dark border on a field's focus or a selected tile; `test_native_controls_are_ink`:
+  every `accent-color` a page writes is the ink, and every kind of native control a page draws has an ink rule),
+  `verification/edge_states/round2_focus_contrast.mjs` (focus, contrast, touch on every page but the Terminal); the Terminal: the Terminal block of `apps/edge-bff/tests/test_focus_ring.py` and look_check11 R25 (UD292).
 - **Examples.** M768 (A10-02 a double focus ring and black text in box A's search, A10-06 By type on as an ink fill), M576
   (BD2-1 ring resets, BD2-2 up/down inks on a tint), M580 (SB-2 white text on mid heat steps, asked UD87); ledger
   `check/C1207/C1207-D06` (dark theme dots), `C1207-J05` (the Terminal has no dark theme). Also found by the user: the blue
   border of the "EDGE algo" button and the native blue checkbox in the R7 mockup (EXEC-TERMINAL-REFINE, 2026-12-15: "masukan
   soal temuan warna ini ke slop MD nanti"), M570 (the Backtest and Screener drew a field with their own blue or grey line),
-  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings on the Terminal's Reset zoom and Auto-pick marks). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
+  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings in the Terminal: the Reset zoom and Auto-pick marks first, then about 30 more controls, among them the pane fields' blue box and the Flow info marks; closed in full in wave 3 with one focus token and one rule, `fe9ce1da8`). Also found by a builder: the Screener's flow multi-select drew the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22; ink since wave 3, guarded by `test_native_controls_are_ink` and the probe's `native-checkbox-blue`, which the probe's `native-checkbox-colour` alone had not caught: it read only an accent left `auto`).
 - **Code.** M768, `apps/edge-bff/terminal/src/styles/terminal.css:1898` (fix `e5ddf77f`):
   ```css
   /* before */ .btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}   /* plus the page's outline */
@@ -201,7 +207,10 @@ names what to measure.
 - **Why.** A control placed inside a plot that also holds names; labels placed avoiding other labels only (not dots, tiles,
   chips); a shape drawn in a layer under what it must hide (lightweight-charts paints bottom views, tick labels, normal
   views, then labels); an overlay's z-index chosen without the host's own layers.
-- **Detect (measured).** Probe row `text-over-text` (text boxes of two elements that overlap by more than 2 px).
+- **Detect (measured).** Probe row `text-over-text` (text boxes of two elements that overlap by more than 2 px, each cut
+  first to the boxes that clip it: its own and its ancestors' overflow, so a row scrolled out of its list and the lines a
+  clamp with its overflow hidden cuts are not counted, while a clamp whose overflow is visible paints its later lines and
+  is counted; EXEC-TERMINAL-REFINE R23).
   `verification/terminal_api/terminal_look/countdown_box_check.mjs` (the live label), the Sector check scripts (0 names on
   a dot over 11 sectors at four widths, M578).
 - **Examples.** M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
@@ -213,6 +222,7 @@ names what to measure.
   band above the plot holds the button. M762, `apps/edge-bff/terminal/src/app/liveBar.ts:237`: the box drawn in the axis's
   normal layer, over the tick labels, as wide as the labels as drawn.
 - **Picture.** ![KS-08: Reset zoom drawn over the plot's corner name; right: a band above the plot holds it](screenshots/ks08-control-over-names.png)
+  ![KS-08 as the probe measures it: left, a label over a row the list shows and a clamp whose overflow is visible painting its third line over the next text; right, rows scrolled out of the list and the lines a clamp cuts, not drawn and not counted](screenshots/ks08-clipped-text.png)
 
 ### KS-09 A part whose size follows the view or a selection moves the layout
 
@@ -222,7 +232,7 @@ names what to measure.
   (underline, border) adds to the button's size.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
-- **Examples.** a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698; ledger `check/C1207/C1207-J03`.
+- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698; ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -377,7 +387,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M796 (the Backtest card shows a capped 59, the run reads 250), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -469,7 +479,9 @@ names what to measure.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
   a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
+- **Examples.** M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
+  59 rows in the Broker P&L stock window at 1440, and the lines a clamp hides, the Screener card's summary; found by the
+  wave-1 and wave-2 builders S3 and S6; its text boxes are now cut to what is drawn, fixture pair `ks08b`), M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
   index.
 
@@ -480,7 +492,7 @@ names what to measure.
 - **Why.** The record was updated where the change was written, not where the same fact is told.
 - **Detect (measured).** `scripts/tests/test_record_status.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`,
   the `*_formulas_doc.py --check` generators; grep the old fact across the repository.
-- **Examples.** M793 (a token label and a comment kept "4 + 3" after the pick became 3 + 2), M503, M508, M722, M723, M737, M748, M711, M729, M549, M586 (B-2), M638; ledger `check/C1207/C1207-A02`,
+- **Examples.** M805 (a service README still asked for a green CI before an upload the user's rule lets go), M793 (a token label and a comment kept "4 + 3" after the pick became 3 + 2), M503, M508, M722, M723, M737, M748, M711, M729, M549, M586 (B-2), M638; ledger `check/C1207/C1207-A02`,
   `C1207-B03`, `C1207-F08`.
 
 ### KS-31 A finding closed with parts open, or work outside the user's decision
@@ -677,7 +689,18 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M793 | Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 | KS-21, KS-30 |
 | M794 | Screener smoke `f4_timeframes.mjs`: a card sometimes offers no timeframe after the base moves to 15m | KS-29 |
 | M795 | Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off | KS-29 |
-| M796 | Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number | KS-21, KS-23 |
+| M796 | Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number | KS-21, KS-23 (premise found false 2026-12-16; the defect is M809) |
+| M799 | Screener: the Flow parameters' multi-select drew the browser's blue checkbox | KS-06, KS-29 |
+| M800 | Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window | KS-21, KS-24 |
+| M801 | KNOWN SLOP probe: text a box does not draw counted as visible | KS-29 |
+| M802 | Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" | KS-01, KS-04 |
+| M803 | Leaderboard and Broker P&L windows: tables cut their last row at the box's foot | KS-03 |
+| M804 | `shared/table-fit.ts` counted one row too few and left a sliver of the next row | KS-03, KS-15 |
+| M805 | A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI | KS-30 |
+| M806 | The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role | KS-24 |
+| M807 | Terminal: a pane indicator's open "Filters" button had a blue border on a phone | KS-06 |
+| M808 | Terminal colour list: the keyboard focus on the selected swatch was not seen | KS-06 |
+| M809 | Backtest page: a Flow card showed a baseline of 250 while its run computed 59 | KS-21, KS-23, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

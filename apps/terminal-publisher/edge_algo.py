@@ -8,7 +8,8 @@ history):
 
   algo/{TICKER}/recent.<sha256>.json.gz   the sessions from 1 January of the year before the newest one, the picks in force
                                           over them, the newest pick's state (the Terminal's button: on, or "not
-                                          available" with its reason) and the A5 switchers of those sessions
+                                          available" with its reason) and the details of the marked sessions: the A5
+                                          switchers, the A4 break's pick, the A6 members below their cost, the A7 lows
   algo/{TICKER}/older.<sha256>.json.gz    every earlier session and pick
 
 The recent part names the older part it goes with by the digest of the older part's content (`part.older.digest`), and the
@@ -59,12 +60,20 @@ MEMBERS_SQL = ('SELECT m.valid_from::text, m.role, m.broker, m.investor_type, m.
                'AND q.rule_version = %(r)s AND q.valid_from <= %(lo)s), %(lo)s) AND m.valid_from < %(hi)s '
                'ORDER BY m.valid_from, m.role, m.rank')
 DAYS_SQL = ('SELECT d.trade_date::text, d.ret, d.ret_note, d.traded_value, d.followers_value, d.absorbers_value, '
-            'd.expected_value, d.gap_z, d.gap_mark, d.price_z20, d.switch_share, d.switch_mark, d.switch_members '
+            'd.expected_value, d.gap_z, d.gap_mark, d.price_z20, d.switch_share, d.switch_mark, d.switch_members, '
+            'd.price_z10, d.break_z, d.break_mark, d.under_mark, d.valley_mark, d.break_pick::text, d.break_r20, '
+            'd.break_r60, d.under_share, d.under_cost, d.under_members, d.valley_low1::text, d.valley_low2::text, '
+            'd.valley_move, d.valley_net '
             'FROM public.edge_algo_day AS d WHERE d.ticker = %(t)s AND d.rule_version = %(r)s AND d.trade_date >= %(lo)s '
             'AND d.trade_date < %(hi)s ORDER BY d.trade_date')
-DAY_COLUMNS = ['d', 'r', 'note', 'tv', 'fol', 'abs', 'exp', 'gz', 'gm', 'pz', 'ss', 'sm']
+# the sessions' columns; A4-A7 (UD309): pz10 the 10-session price move in SD units, bz A4's Fisher z, bm/um/vm the A4/A6/A7
+# marks
+DAY_COLUMNS = ['d', 'r', 'note', 'tv', 'fol', 'abs', 'exp', 'gz', 'gm', 'pz', 'ss', 'sm', 'pz10', 'bz', 'bm', 'um', 'vm']
 PICK_COLUMNS = ['from', 'window_from', 'window_to', 'sessions', 'pool', 'status', 'a', 'b', 'sd', 'n', 'F', 'A', 'S']
 SIDE = {'Foreign': 'F', 'Domestic': 'D'}
+# A6: the members below their cost a file carries per marked session (the largest buyers first; the table keeps them all):
+# the Members window shows these and counts the rest
+UNDER_SHOWN = 6
 FIRST, LAST = '0001-01-01', '9999-12-31'
 # the button's words when the newest pick is not ok (the Terminal shows them as they are: plain English)
 REASONS = {'short_history': 'Needs 120 sessions of broker data before a pick; {sessions} so far.',
@@ -116,7 +125,11 @@ def status_of(row):
 
 def part_doc(ticker, picks, members, days, through=None):
     """One part's content (without `part`): a member dictionary ("AK:F"), the picks with their members as [member index,
-    Corr., share of activity] by role (rank order), the sessions columnar, and the A5 switchers of the marked sessions."""
+    Corr., share of activity] by role (rank order), the sessions columnar, and by marked session: the A5 switchers
+    (`switch`), the pick whose followers the A4 break read and their Corr. over the last 20 sessions and the 60 before
+    (`break`), the A6 members' combined cost, their share, their
+    number and the UNDER_SHOWN largest buyers below their cost as [code, side, own cost, share] (`under`), the A7 lows, the
+    move and the followers' net between them (`valley`)."""
     names, index = [], {}
 
     def key(broker, investor):
@@ -132,16 +145,28 @@ def part_doc(ticker, picks, members, days, through=None):
     rows = [[f, wf, wt, s, pool, st, num(a, 7), num(b, 6), num(sd, 7), n, roles.get((f, 'F'), []), roles.get((f, 'A'), []),
              roles.get((f, 'S'), [])] for f, wf, wt, s, pool, st, a, b, sd, n in picks]
     cols = {c: [] for c in DAY_COLUMNS}
-    switch = {}
-    for d, r, note, tv, fol, ab, ex, gz, gm, pz, ss, sm, who in days:
+    switch, brk, under, valley = {}, {}, {}, {}
+    listed = lambda v: json.loads(v) if isinstance(v, str) else v
+    for (d, r, note, tv, fol, ab, ex, gz, gm, pz, ss, sm, who, pz10, bz, bm, um, vm, bpick, br, bp, us, uc, uwho, v1, v2,
+         vmove, vnet) in days:
         for c, v in zip(DAY_COLUMNS, (d, num(r, 6), note, rupiah(tv), rupiah(fol), rupiah(ab), rupiah(ex), num(gz, 3),
-                                      1 if gm else 0, num(pz, 3), num(ss, 5), 1 if sm else 0)):
+                                      1 if gm else 0, num(pz, 3), num(ss, 5), 1 if sm else 0, num(pz10, 3), num(bz, 3),
+                                      1 if bm else 0, 1 if um else 0, 1 if vm else 0)):
             cols[c].append(v)
         if sm and who:
-            switch[d] = [[w[0], SIDE.get(w[1], w[1][:1]), w[2], w[3], w[4]] for w in (json.loads(who) if isinstance(who, str) else who)]
+            switch[d] = [[w[0], SIDE.get(w[1], w[1][:1]), w[2], w[3], w[4]] for w in listed(who)]
+        if bm and bpick:
+            brk[d] = [bpick, num(br, 4), num(bp, 4)]
+        if um and uwho:
+            who_all = listed(uwho)
+            under[d] = [num(uc, 2), num(us, 5), len(who_all),
+                        [[w[0], SIDE.get(w[1], w[1][:1]), w[2], w[3]] for w in who_all[:UNDER_SHOWN]]]
+        if vm and v1:
+            valley[d] = [v1, v2, num(vmove, 5), rupiah(vnet)]
     return {'schema_version': FORMAT, 'dataset': FAMILY, 'ticker': ticker, 'rule': RULE,
             **({'through': through} if through else {}), 'members': names,
-            'picks': {'columns': PICK_COLUMNS, 'rows': rows}, 'days': {'columns': DAY_COLUMNS, **cols}, 'switch': switch}
+            'picks': {'columns': PICK_COLUMNS, 'rows': rows}, 'days': {'columns': DAY_COLUMNS, **cols}, 'switch': switch,
+            'break': brk, 'under': under, 'valley': valley}
 
 
 def digest(doc):

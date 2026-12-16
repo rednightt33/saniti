@@ -581,7 +581,7 @@ function fresh(id: string, z: object, tell: () => void, isFull: (told: any) => b
 }
 
 /* ===================== a scatter (scatterZoom): labels that never overlap, the selection as opsi 2 or the card's own ===================== */
-export interface XPoint { n: string; x: number; y: number; r: number; fill: string; op?: number; stroke?: string; sw?: number; label?: string; lc?: string; strong?: boolean; tail?: [number, number][]; tailOp?: number; tailC?: string; lg?: string; tip?: string; data?: any }
+export interface XPoint { n: string; x: number; y: number; r: number; fill: string; op?: number; stroke?: string; sw?: number; label?: string; lc?: string; strong?: boolean; tail?: [number, number][]; tailOp?: number; tailC?: string; /** the tail's width and its points' radius (else 2 and 2.4 strong, 1.1 and 1.6 not) */ tailW?: number; tailDot?: number; lg?: string; tip?: string; data?: any }
 export interface XScatOpts {
   id: string; key: string; points(): XPoint[];
   cx?: number; cy?: number; quads?: [string, string, string, string]; xt: string; yt: string;
@@ -649,8 +649,8 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
     const hit = (p: XPoint) => lgOn(x, p.lg);
     k.clip(() => {
       for (const p of pts.filter(q => q.tail)) { const op = Math.min(1, (p.tailOp ?? 0.5) * (x.hl ? (hit(p) ? 1.6 : 0.2) : 1)), c = p.tailC || p.fill;
-        k.poly([...p.tail!.map(t => [X(t[0]), Y(t[1])] as [number, number]), [X(p.x), Y(p.y)]], { c, w: p.strong ? 2 : 1.1, op });
-        p.tail!.forEach(t => k.dot(X(t[0]), Y(t[1]), p.strong ? 2.4 : 1.6, { fill: c, op })) }
+        k.poly([...p.tail!.map(t => [X(t[0]), Y(t[1])] as [number, number]), [X(p.x), Y(p.y)]], { c, w: p.tailW ?? (p.strong ? 2 : 1.1), op, n: p.n });
+        p.tail!.forEach(t => k.dot(X(t[0]), Y(t[1]), p.tailDot ?? (p.strong ? 2.4 : 1.6), { fill: c, op })) }
       dots = []; const labs: M.LabelIn[] = [], labP: XPoint[] = [];
       for (const p of pts) {
         if (sel && p.n === sel.n) continue;                 // the selection is drawn once, in ink at its own size (opsi 2)

@@ -1637,7 +1637,8 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 .msel{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
 .msel .mopt{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs);color:var(--text-2);white-space:nowrap;cursor:pointer}
 .pgrid .pf .msel .mopt span{font-size:var(--fs-xs);color:var(--text-2);overflow:visible}
-.msel .mopt input{margin:0;accent-color:var(--blue)}
+.msel .mopt input{margin:0;accent-color:var(--text)}   /* the design system's ink checkbox (spec-v1.2.css), never the
+   browser's blue (EXEC-TERMINAL-REFINE R22, KNOWN SLOP KS-06; tests/test_ui_consistency.py test_native_controls_are_ink) */
 .msel[aria-invalid="true"]{outline:1px solid var(--red);outline-offset:2px;border-radius:4px}
 .inp.inp-date{min-width:9.5em}
 .inp.inp-codes{min-width:8em}

@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M804 — `test_a_browser_copy_named_only_by_its_etag_counts_once_an_hour` fails at some hours of the day, with or without the session's changes (found 2026-12-16 ~16:45 UTC running the release tests; open, owner this session, trigger: after the promotion of `live`)
+### M815 — `test_a_browser_copy_named_only_by_its_etag_counts_once_an_hour` fails at some hours of the day, with or without the session's changes (found 2026-12-16 ~16:45 UTC running the release tests; open, owner this session, trigger: after the promotion of `live`)
 
 - **Symptom:** `apps/edge-bff/tests/test_terminal_fix_round.py:390`: the third read (after the test moves its monotonic
   clock past `pages.COUNT_SECONDS`) records 3 counts, not 2. The same at the commit before the session's changes
@@ -8990,7 +8990,7 @@ in its staleness check.
   test with `time.time` frozen at two hours of the day, and read which call makes the extra count.
 - **Status:** open.
 
-### M803 — The live feed asked for IHSG and added assets the session does not hold: a plan limited to some tickers would be refused the whole live request (found 2026-12-16 building the hourly candle; fixed in `cfa88f4f`, on the branch, not deployed, tested by its author only)
+### M814 — The live feed asked for IHSG and added assets the session does not hold: a plan limited to some tickers would be refused the whole live request (found 2026-12-16 building the hourly candle; fixed in `cfa88f4f`, on the branch, not deployed, tested by its author only)
 
 - **Symptom (read in the code, before any plan held live prices):** `terminal/src/data/liveFeed.ts` `chart()` always asks
   for the chart's ticker and `IHSG` (and the added assets); `/api/v1/live/bars` checks every ticker
@@ -9006,7 +9006,7 @@ in its staleness check.
   BBCA only; a stream for Free's BBCA only).
 - **Status:** fixed on the branch; tested by its author only (RECHECK.md).
 
-### M802 — A deployment whose app refuses to start is SUCCESS when the service has no healthcheck: terminal-api-live `2efba47b` (found 2026-12-16 reading the first deployment after the user connected the source; open until the promotion sets its healthcheck, EXEC.md EXEC-SYNC-15DES "SY8 A")
+### M813 — A deployment whose app refuses to start is SUCCESS when the service has no healthcheck: terminal-api-live `2efba47b` (found 2026-12-16 reading the first deployment after the user connected the source; open until the promotion sets its healthcheck, EXEC.md EXEC-SYNC-15DES "SY8 A")
 
 - **Symptom:** deployment `2efba47b` of `terminal-api-live` (branch `live`, `37ef9a05`) SUCCESS, while its log shows
   `ValueError: TERMINAL_DATABASE_URL requires the dedicated terminal_api_login` and "Child process died" again and again.
@@ -9021,7 +9021,7 @@ in its staleness check.
   (LIVE_PROMOTION.md section 1a). Until then nothing calls the service.
 - **Status:** open (see the trigger above).
 
-### M801 — The agent stopped at each step to wait for CI, though the user had said more than ten times that CI runs in parallel (found 2026-12-16 by the user: "Kamu lama sekali kerjanya, fokus cek ci atau fokus building?"; fixed in AGENTS.md "Deploys" and three guides the same day; closed)
+### M812 — The agent stopped at each step to wait for CI, though the user had said more than ten times that CI runs in parallel (found 2026-12-16 by the user: "Kamu lama sekali kerjanya, fokus cek ci atau fokus building?"; fixed in AGENTS.md "Deploys" and three guides the same day; closed)
 
 - **Symptom:** in EXEC-SYNC-15DES SY8/SY9/SY10 the agent spent most of about 40 minutes polling CI runs (one job ran 33
   minutes) between steps instead of building, after the beta deploy and again after each branch push.
@@ -9040,7 +9040,7 @@ in its staleness check.
 - **Lesson:** when the user restates a working rule, the project documents that say otherwise are corrected in the same
   task, not only the memory note. Status: closed.
 
-### M800 — CI red on `main` `34d9e667` in two jobs, both from the SY8 preparation: seven guide line pointers moved, and a commented service read as declared (found 2026-12-16 reading the CI of the push to its end; fixed in `8b864662` and `f9e15272`, on the branch, not deployed (documents and tests only), tested by its author only)
+### M811 — CI red on `main` `34d9e667` in two jobs, both from the SY8 preparation: seven guide line pointers moved, and a commented service read as declared (found 2026-12-16 reading the CI of the push to its end; fixed in `8b864662` and `f9e15272`, on the branch, not deployed (documents and tests only), tested by its author only)
 
 - **Symptom:** run 49820926322 (Backtest look-ahead gate), job screener-worker: 193 of 194,
   `tests/onboarding_pointers.test.ts`, seven pointers of `SCREENER_ONBOARDING.md` to `apps/terminal-api/app/main.py`,
@@ -9062,7 +9062,7 @@ in its staleness check.
 - **Status:** fixed on the branch; reaches `main` with the next push, which deploys no service (no watched path).
   Tested by its author only (RECHECK.md).
 
-### M799 — A Railway service created twice: `railway add` created `terminal-api-live`, then failed on the folder link, and a second tool made `terminal-api-live-ZNTa` (found 2026-12-16 at once; the duplicate deleted the same minute; closed)
+### M810 — A Railway service created twice: `railway add` created `terminal-api-live`, then failed on the folder link, and a second tool made `terminal-api-live-ZNTa` (found 2026-12-16 at once; the duplicate deleted the same minute; closed)
 
 - **Symptom:** the Railway tool's `create-service` answered with the name `terminal-api-live-ZNTa`; the project then held
   `terminal-api-live` (`50afb25b-…`, 14:34:01 UTC) and `terminal-api-live-ZNTa` (`3472a287-…`, 14:34:12 UTC).
@@ -9079,6 +9079,114 @@ in its staleness check.
   before any retry by another path.
 - **Lesson:** none for data. Status: closed.
 
+### M809 — Backtest page: a Flow card showed a baseline of 250 while its run computed 59 (introduced on the branch by `1840c73b4`, found 2026-12-16 by the wave-3 sub-agent S10 measuring the run's own path; fixed in `478ca2cf8` on the branch, never deployed; tested by its author only)
+
+- **Symptom:** after `1840c73b4` (UD306/UD308, built on M796's false premise), the Backtest cards of FL08, FL09, FL21 and FL37 at their defaults showed a baseline of 250 (FL37 250 for 40) while the request left the number out and the run filled 59 (40).
+- **Root cause (VERIFIED, the signal path):** a run fills a left-out Flow number at the core's design window before binding the test; `1840c73b4` was built and tested on another path (`seriesOfRef` with raw parameters) where a left-out number reads the registry's 250.
+- **Class:** a test that does not hold what it claims, on a path no run takes (KS-29); the number shown differs from the number computed (KS-21, KS-23).
+- **Solution:** the worker's Backtest catalog publishes, per Flow indicator, `defaults` (the numbers a card opens at, no session cap) and `filled` (what a run fills in when a number is left out: FL08/FL09/FL21 59, FL37 40, FL27/FL32/FL33/FL40/FL41 20, FL47 252); the page states a number unless the card is at its default setup and shows exactly `filled`, so the card shows what runs. Saved requests (left out) compute and hash as before; new cards state 250, SD 120 and FL01's operator length 60 (388 wires unchanged, listed changes tested). With UD311 the Backtest page's Flow window is the whole history ("Within" 61 accepted, operator lengths open at their own default, 27 conditions newly offered); the Screener keeps its 60 sessions.
+- **Checks:** page `tests/flow-defaults.test.ts` 7 and worker `tests/flow-defaults.test.ts` 3 through the run's own path (mutations caught); worker suite 324 of 325 (the M463 heap test of this container), the look-ahead gate, Backtest page 147, Screener page 1,375, Backtest smoke 61; tripwire OK; browser at 1440, 1152, 390, 360.
+- **Status:** fixed in `478ca2cf8` on the branch (`1840c73b4` never reached `main`); tested by its author only; RECHECK rows `errors/M809`, `feature/ud306-ud308-backtest-flow-numbers`, `feature/ud311-backtest-whole-history-window`.
+- **Lesson for new data:** none. Lesson for the work: a number a page shows is checked against the run's own path (the signal the engine calls), never a helper's.
+
+### M808 — Terminal colour list: the keyboard focus on the selected swatch was not seen (found 2026-12-16 by the wave-3 sub-agent S8 while building R25; fixed in `62f63198a` on the branch; tested by its author only)
+
+- **Symptom:** in a settings dialog's Style tab, the colour list's selected swatch kept its 2 px ink outline when it took the keyboard focus, so nothing showed where the focus was.
+- **Root cause (VERIFIED):** `.cpk .cpk-sw[aria-pressed="true"]{outline:2px solid var(--text)}` (and `.idlg-cpop button[aria-pressed="true"]`) is more specific than the one focus rule, so the ring never drew on a selected swatch; the look check exempted it as "its own mark".
+- **Class:** a state's mark that hides another state (KS-06).
+- **Solution (UD314, the owner 2026-12-16: "Ok setuju"):** a selected swatch with the keyboard focus draws a surface gap and the 2 px grey `--focus-ring` outside its ink line (transparent after a mouse, pen or finger); the look check's R25 step no longer exempts it.
+- **Checks:** look_check11 R25 (dialog state: no control without its ring), full run PASS.
+- **Status:** fixed in `62f63198a` on the branch; tested by its author only; RECHECK row `errors/M808`.
+- **Lesson for new data:** none.
+
+### M807 — Terminal: a pane indicator's open "Filters" button had a blue border on a phone (found 2026-12-16 by the wave-3 sub-agent S8 while building R25; fixed in `62f63198a` on the branch; tested by its author only)
+
+- **Symptom:** on a narrow legend (a phone) the "Filters" button of a pane indicator, while open, drew a blue border.
+- **Root cause (VERIFIED):** `terminal.css` `.ind-fltbtn[aria-expanded="true"]{border-color:var(--accent)}`, an open state in the accent blue where the Terminal's selected state is the border gone and the soft shadow (design-system rules 8, 11).
+- **Class:** a colour for a state the design system does not have (KS-06).
+- **Solution (UD313, the owner 2026-12-16: "Ok setuju"):** open, the button takes the selected state (border transparent, `--sel-shadow`, surface).
+- **Checks:** look_check11 UD313 step on an iPhone 13 (border transparent, the soft shadow, no blue), full run PASS.
+- **Status:** fixed in `62f63198a` on the branch; tested by its author only; RECHECK row `errors/M807`.
+- **Lesson for new data:** none.
+
+### M806 — The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role (found 2026-12-16 by the coordinator while merging main's M797 change; fixed in `4d785e316` on the branch; tested by its author only)
+
+- **Symptom (latent, not met):** `scripts/provision_terminal_logins.py` refuses a login that holds a group outside its `groups` and `optional_groups` (line 82); migration `20261215_100_edge_algo.sql` (not applied) grants the NOLOGIN role `edge_algo_refresher` to `terminal_publisher_login`, whose `optional_groups` listed only `broker_pnl_refresher`. After the migration's apply, the next run of the script on that login would have been refused.
+- **Root cause (VERIFIED, reading both files):** the migration of a new SECURITY DEFINER refresher (the Feature 09 pattern) did not add its role to the login script's list for the login it is granted to; nothing compares the two.
+- **Class:** a change on one path, the sibling path left out (KS-24).
+- **Solution:** `edge_algo_refresher` in `terminal_publisher_login`'s `optional_groups`, with why. Open: a check that every role a migration grants to a terminal login is in the script's list (asked with the EDGE algo database steps).
+- **Checks:** `apps/terminal-api/tests/test_private_only.py` passes; `tests/test_provision_logins.py` needs a disposable PostgreSQL (skipped here): it runs at the migration's apply (EXEC-EDGE-ALGO-FLOW step 1).
+- **Status:** fixed in `4d785e316` on the branch; tested by its author only; RECHECK row `errors/M806`.
+- **Lesson for new data:** none. Lesson for the work: a migration that grants a role to a login updates the logins' script in the same commit.
+
+### M805 — A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI (found 2026-12-16 by the user; the documents corrected in `3e88d7525`; numbered M803 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+
+- **Symptom:** during the beta deploy of 2026-12-16 (option A) the agent held the backtest-worker upload until the look-ahead gate turned green on the pushed commit (about 15 minutes). The user: "Tidak ada menunggu CI untuk deploy ya. Aturan kita adalah deploy tetap berjalan, sementara CI berjalan on paralel dan pengecekan hasil CI harus dilakukan. Menunggu result CI tidak harus dilakukan untuk mengizinkan deployment. Ini sudah ada di aturan."
+- **Root cause (VERIFIED):** `apps/backtest-worker/README.md` "Deploy" step 1 and `BACKTEST_END_TO_END.md` still required a green gate run before the upload (EXEC-BACKTEST-REVAMP K10 a, ERRORS M458), written before the user turned Wait for CI off (2026-11-23) and before the rule "deploy tidak perlu menunggu ci hijau" (2026-12-06); the agent followed the service's README over the newer rule.
+- **Class:** a record that contradicts the user's newer rule (KS-30).
+- **Solution:** both documents now say the upload does not wait for CI: it goes with the user's confirmation, the gate runs in parallel on that commit, is read to its end and a red run is reported at once with a proposal (`3e88d7525`); the session's memory note on CI carries the user's words.
+- **Status:** corrected in the documents on the branch (`3e88d7525`); a documents-only change.
+- **Lesson for new data:** none. Lesson for the work: when a service's own README asks for a wait the user's rule removed, the user's rule wins and the README is corrected in the same task.
+
+### M804 — `shared/table-fit.ts` counted one row too few and left a sliver of the next row (found 2026-12-15 by the wave-2 sub-agent S7, EXEC-TERMINAL-REFINE R28; fixed in `d38599d37` on the branch; tested by its author only; numbered M802 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+
+- **Symptom:** a list fitted by `shared/table-fit.ts` (`listMetrics`, `fillList`) could hold one whole row less than its room, or show a sliver of the next row; S7 worked around it in the EDGE algo Members window only.
+- **Root cause (VERIFIED):** the helper read the header and a row with `offsetHeight` (a 21.5 px header read 22; a `border-collapse` table's first row, 26.5 px with half of the header's border, read 27: one row too few), and rows grown off the layout's 1/64 px grid add up to less than k times their height, so a box cut to k times it showed a sliver of row k+1.
+- **Class:** a scrolling list that cuts its last visible row (KS-03); rounding read as exact (KS-15).
+- **Solution:** `listMetrics` reads the rendered boxes and the first row's extra; `rowFit` puts a grown row on the grid and counts the extra; `fillList` ends the list on the foot of its k-th row as laid out; `fitList` (new) fits a list whose room its layout gives once a window has stopped scaling. The EDGE algo window's own workaround is removed (its variable-height mark lists, A4-A7, keep their own fit).
+- **Checks:** `apps/edge-bff/terminal/tests/data/table_fit.test.ts` (the 1/64 grid and the first row's extra); the Terminal suite; the lab look check.
+- **Status:** fixed in `d38599d37` on the branch; tested by its author only; RECHECK row `feature/r24-r28-whole-rows`.
+- **Lesson for new data:** none. Lesson for the work: a fit reads rendered boxes, never rounded offsets, and ends on a row's laid-out foot.
+
+### M803 — Leaderboard and Broker P&L windows: tables cut their last row at the box's foot (found 2026-12-15 by the wave-1 sub-agent S3, EXEC-TERMINAL-REFINE R24; fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only; numbered M801 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+
+- **Symptom:** measured 2026-12-16 before any change: every scrolling table of the Leaderboard's windows cut its last row at the box's foot by 2-34 px (53 tables at 1440, 1152, 390), and the Broker P&L windows' tables by 4-34 px (the stock window's two, the cost and depth windows).
+- **Root cause (VERIFIED):** not `table-fit.ts` (neither page used it): each table's box took a flex share of the window (`leaderboard.css` `.tbh>.tw{flex:1 1 0}`, `broker_pnl.css` `.fw-tw{flex:1 1 auto}`), a height that is not the header plus whole rows (`UI_TABLES_LAYOUT.md` T2 "Wrong").
+- **Class:** a scrolling list that cuts its last visible row (KS-03).
+- **Solution:** the Leaderboard's tables size their rows themselves (their spacers follow a row grown at most 1.5x) after each order, search and change of room; Broker P&L's window tables after each drawing, a change of room (the split, Enlarge table, a fold, a resize), a search and a group toggled; both through the shared whole-row arithmetic (M804). The Leaderboard look check reads rows at their laid-out height (`f8de3f747`).
+- **Checks:** after: 53 of 53 Leaderboard window tables end on a whole row (0 px), Broker P&L's at 0 px; `leaderboard` and `broker_pnl` `tests/look/check.mjs` R24 at 1440, 1152, 390 (after a sort, a resize, a drag of the split, an enlarged table, a group toggled; both fail on the old code), re-run on the merged tree by the coordinator: 7 and 12 steps pass.
+- **Status:** fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only; RECHECK row `feature/r24-r28-whole-rows`.
+- **Lesson for new data:** none.
+
+### M802 — Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S1, EXEC-TERMINAL-REFINE R26; fixed in `cc539eadb` and `cf211f0da` on the branch; tested by its author only; numbered M800 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+
+- **Symptom:** at the 280 px right panel (its width under a 1400 px screen) a chip's value was cut ("+54.4K", 2 px; 9 px at 260), Auto-pick sat 2 px past the panel (8.7 px at 260; 4 px past the chips' edge at 316), and the section hints `#invHint`, `#fdHint`, `#bsHint` (three more in the left panel at 1152) ended in "…".
+- **Root cause (VERIFIED, `terminal.css` before `cc539eadb`):** `html.fit #invLegend{grid-template-columns:repeat(3,minmax(0,1fr))}` set three columns whatever the panel's width, for chips of 83-95 px and a no-wrap switch of 97 px; `.st-head small{flex:1 1 0;min-width:0}` with `white-space:nowrap;text-overflow:ellipsis` let the hint give way first.
+- **Class:** text cut at a narrow width (KS-01), drawn outside its box (KS-04).
+- **Solution:** the grid takes three columns only where three of the widest possible chip fit ("GW −888.8M", 95.2 px: 325 px and up, the phone's drawer), else two, and Auto-pick fits inside its column; a hint that does not fit beside its title moves to the line under it, in both side panels, and keeps its place while the chart glides (found by the builder's own check, `cf211f0da`, KS-09). At the default 316 px panel five brokers now show in three rows of two (asked, UD312).
+- **Checks:** look_check11 R26 (panels of 260, 280, 316, 400, 480 px, a 1152 px screen, the phone drawer at 390 and 360, a panel drag; fails on the old build); `UI_TABLES_LAYOUT.md` section 5 row.
+- **Status:** fixed in `cc539eadb` and `cf211f0da` on the branch; tested by its author only; RECHECK row `feature/r26-panel-chips-hints`.
+- **Lesson for new data:** none. Lesson for the work: a grid's column count follows the widest item it must hold, measured, not a fixed number.
+
+### M801 — KNOWN SLOP probe: text a box does not draw counted as visible (found 2026-12-15/16 by the wave-1 and wave-2 sub-agents S3 and S6, confirmed and fixed by the wave-3 sub-agent S10, EXEC-TERMINAL-REFINE R23; fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only; numbered M799 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+
+- **Symptom:** `text-over-text` FAIL rows for rows scrolled out of a list (59 in the Broker P&L stock window at 1440, S3) and for the hidden lines of a clamped summary (Screener card `.msum`, S6), and `text-clipped-by-its-box` for chips a clamped row hides (the Screener preset row, 46-51 rows, found by S10).
+- **Root cause (VERIFIED):** `docs/known-slop/probe/measure.mjs` compared the raw `getClientRects` of text nodes, never cut to the boxes that clip them; the KS-01 branch measured a text wholly outside its box as cut.
+- **Class:** a check that does not hold what it claims (KS-29).
+- **Solution:** each text box is cut to what is drawn (`clipBoxes`, `drawnTextRects`: the element's and its ancestors' client boxes where overflow is not visible; absolute and fixed positioning escape as they do on screen); KS-08 compares drawn parts only; KS-01 flags a text only when partly drawn. A clamp whose overflow is visible still paints its later lines over what follows and is still caught. New fixture pairs (`ks08b`, `ks01`); the self-test passes and mutations are caught.
+- **Checks:** Screener smoke build, the same states, old probe against new: KS-08 26/58/29/30 rows -> 0, KS-01 hidden chips 48/46/50/51 -> 0, the clamped SD band card -> 0; `scripts/tests/test_known_slop.py` 5.
+- **Status:** fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only; RECHECK row `feature/r23-probe-drawn-text`.
+- **Lesson for new data:** none. Lesson for the work: a measurement of what a person sees reads what the page draws, never the raw boxes.
+
+### M800 — Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window (found 2026-12-16 by the wave-3 sub-agent S10 while building UD306; fixed in `ceafda339` on the branch; tested by its author only; numbered M798 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+
+- **Symptom:** in the Backtest's condition window, FL08's seven Reference line conditions (and FL21's, FL37's) were disabled with the Screener's words ("The Screener holds the last 60 sessions"), although the Backtest computes them over the whole history.
+- **Root cause (VERIFIED):** `entries.ts` `flowEntry` (`need > S0`) judged each line on the Backtest page with the Screener catalog's `ref_depth` and `sessions`.
+- **Class:** a sibling path judged by another page's limit, with words naming the wrong page (KS-24, KS-21).
+- **Solution:** with the Backtest's own numbers (M796, UD306) the entry carries no `ref_depth`, so every line is offered on the Backtest; the Screener keeps its own "not offered".
+- **Checks:** `backtest/tests/flow-defaults.test.ts` (lines disabled on the Screener catalog, none on the Backtest's); measured in the browser at 1440, 1152, 390, 360.
+- **Status:** fixed in `ceafda339` on the branch; tested by its author only; RECHECK row `feature/ud306-ud308-backtest-flow-numbers`.
+- **Lesson for new data:** none.
+
+### M799 — Screener: the Flow parameters' multi-select drew the browser's blue checkbox (found 2026-12-15 by the wave-1 sub-agent S4, EXEC-TERMINAL-REFINE R22; fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only; numbered M797 until the merge of `main` `34d9e667`, whose other session took M797-M798)
+
+- **Symptom:** the boards and investor types of a Flow indicator in Add a condition's Customize panel were blue checkboxes.
+- **Root cause (VERIFIED):** `apps/edge-bff/screener/src/styles/screener.css:1640` set `.msel .mopt input{accent-color:var(--blue)}` over the page's own ink rule (`screener.css:608`); the probe's checkbox kind read only an accent left `auto`, so it never caught a blue one set on purpose.
+- **Class:** a colour for a state the design system does not have (KS-06), and a check that missed it (KS-29).
+- **Solution:** the ink (`var(--text)`, as `spec-v1.2.css`); no other blue native control in the Screener or the Backtest (derived search of every `accent-color` and every native control the pages draw); guards: `apps/edge-bff/tests/test_ui_consistency.py` `test_native_controls_are_ink` (nine pages, the Terminal aside), the probe kind `native-checkbox-blue`, a Screener smoke step reading each checkbox's computed colour.
+- **Checks:** mutation of the guard caught; Screener and Backtest measured at 1440, 1152, 390, 360: every checkbox `rgb(23, 23, 23)`.
+- **Status:** fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only; RECHECK row `feature/r22-ink-checkbox`.
+- **Lesson for new data:** none.
 ### M798 — The live site's API changed without a promotion: terminal-api is one CLI-uploaded service called by both sites, and the code pinned its name in three places (found 2026-12-16; preparation in `6a43a888`, on the beta since 2026-12-16 (`34d9e667`, edge-bff `ec135c2c`); service `terminal-api-live` and login `terminal_api_live_login` made 2026-12-16; the split itself is open, EXEC.md EXEC-SYNC-15DES "SY8 A"; tested by its author only)
 
 - **Symptom:** `live` moved last on 2026-12-06 (`37ef9a05`), yet the API the live site calls was replaced five times
@@ -9134,10 +9242,11 @@ in its staleness check.
 - **Root cause (VERIFIED):** the Backtest page uses the Screener's catalog (whose numbers are capped to the window it holds) and sends a parameter only when it differs from the default it shows; `resolveFlowParams` with the Screener window gives 59/59/59/40, left out over the whole history 250/250/250/250 (S6's script `baseline_check.mjs` in the session's scratch folder).
 - **Class:** the number shown differs from the number computed (KS-21, KS-23).
 - **Solution:** none yet. The new Reference line numbers of EXEC-FL-SD-REF avoid it (stated in the request while their line is chosen). Fixing the four changes what saved Backtest tests compute at those defaults (from 250 to the shown number, or the card shows 250): the user's decision (register UD308).
-- **Status:** open; decided 2026-12-16 (UD308, the user: "306 307 308 setuju"): the Backtest card shows 250, the number the run computes, so saved results do not change; to be built in wave 3 (owner row EXEC.md EXEC-TERMINAL-REFINE, "rencana gelombang 3").
+- **Status:** decided 2026-12-16 (UD308, the user: "306 307 308 setuju"); fixed in `1840c73b4` (and `ceafda339`, `48065a44a`) on the branch by the wave-3 sub-agent S10: the worker's Backtest catalog gives each Flow indicator `defaults` computed over the whole history (no session cap), and the Backtest page lays them over the Screener's capped numbers, so the card shows 250 and the SD look-back opens at 120; a request at its defaults is byte-identical to before (variant hash and lineage key tested), so saved tests keep their hash and result. Tested by its author only; RECHECK row `feature/ud306-ud308-backtest-flow-numbers`. Open: the worker's hash form still caps a Flow condition at 60 sessions (UD310).
+- **Correction (2026-12-16, the wave-3 sub-agent S10 measuring the run's own path, `grammarEvaluator().signal`):** the premise of this entry was false. A run fills a left-out Flow number at the core's design window (60 sessions) before it binds the test (`checkTest` → `validateTest` → `resolveFlowParams(..., FLOW_DESIGN_SESSIONS)`), so FL08 with its baseline left out ran at 59, as the card showed: before wave 3 the Backtest page was consistent. S6's check and the first worker test of `1840c73b4` measured `resolveFlowParams(..., MAX)` / `seriesOfRef` on raw parameters, a path no run takes. The change `1840c73b4` built on the false premise made a real defect (the card showed 250, the run took 59: ERRORS M809), fixed in `478ca2cf8`. Saved FL08, FL09, FL21, FL37 tests at their defaults ran at 59/40 and still do; no saved hash changes (UD310 needed none: the hash form already names the number the run computes).
 - **Lesson for new data:** none. Lesson for the work: a page that shows a default the worker does not use states the number in the request.
 
-### M795 — Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off, so the gate tested nothing about it (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; fixed in `68ce81f8a` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M783 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M795 — Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off, so the gate tested nothing about it (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; fixed in `68ce81f8a` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M783 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** `apps/backtest-worker/tests/lookahead.test.ts` "Flow FL01-FL52 with every option" varied the Reference line's look-backs (Average, Percentile, since UD186; the new Standard deviation) one key at a time with the Reference line Off, so no reference value was ever computed under the gate; with the new choice the coverage check failed for every `_out` output (it was right to: the gate could not see them).
 - **Root cause (VERIFIED):** `numericVariants` made single-key variants; a parameter with `when` (shown only with another parameter's choice) needs that choice made to have any effect.
@@ -9156,7 +9265,7 @@ in its staleness check.
 - **Status:** open; CI's Backtest page smoke may turn red on a push that touches the Screener until it is settled (a re-run, not a skip).
 - **Lesson for new data:** none.
 
-### M793 — Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 (found 2026-12-15 by the wave-1 sub-agent S2 while reading `calc/flow.ts` for EXEC-TERMINAL-REFINE R7; fixed in `37cbb3620` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M781 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M793 — Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 (found 2026-12-15 by the wave-1 sub-agent S2 while reading `calc/flow.ts` for EXEC-TERMINAL-REFINE R7; fixed in `37cbb3620` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M781 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** the token label of a growing list read "Auto: 4 movers + 3 net sellers of the period", and `calc/flow.ts` `autoInventoryBrokers`'s comment said "4 penggerak + 3 penjual".
 - **Root cause (VERIFIED):** UD150 changed the pick to `calc/invPick.ts` `MOVERS = 3, SELLERS = 2` (at most 5 per choice, the list growing to 7); the label and the comment kept the old numbers. FL23's and FL52's lists are typed (box A), so the label is not shown there today.
@@ -9166,7 +9275,7 @@ in its staleness check.
 - **Status:** fixed in `37cbb3620` on the branch; tested by its author only; RECHECK row `errors/M793`.
 - **Lesson for new data:** none. Lesson for the work: a label that states a count reads it from the constant, not from a sentence.
 
-### M792 — Terminal: the right axis widened by rupiah written in full below Rp 1B (two rupiah formatters) (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R10; fixed in `7f7f55fdb` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M780 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M792 — Terminal: the right axis widened by rupiah written in full below Rp 1B (two rupiah formatters) (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R10; fixed in `7f7f55fdb` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M780 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** the user 2026-12-15: a large gap at the chart's right (the transaction size pane). Measured: one Flow indicator widened the shared right axis (`--ax-r`): FL02 to 116 px (base 90 BBRI, 82 EMAS), FL25 to 90 on EMAS.
 - **Root cause (VERIFIED):** two rupiah formatters: `data/specFormat.ts` `idr` wrote a value below Rp 1B in full (spec v1.2's "never M" in that file's header and its test), `app/context.ts` `rupiah` wrote the compact form; the pane axes that used `idr` printed "Rp 200,000,000"-long labels, and the right axis width is shared across panes.
@@ -9176,7 +9285,7 @@ in its staleness check.
 - **Status:** fixed in `7f7f55fdb` on the branch; tested by its author only; RECHECK row `feature/r10-rupiah-short`.
 - **Lesson for new data:** none. Lesson for the work: a page has one formatter per unit; a second one is a defect even when both are right.
 
-### M791 — FL19 and FL20: the legend's "Top 3 hold no net position" note never showed (found 2026-12-15 by the wave-1 sub-agent S2 while checking EXEC-TERMINAL-REFINE R7; fixed in `37cbb3620` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M779 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M791 — FL19 and FL20: the legend's "Top 3 hold no net position" note never showed (found 2026-12-15 by the wave-1 sub-agent S2 while checking EXEC-TERMINAL-REFINE R7; fixed in `37cbb3620` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M779 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** Implied Cost · Anchored (FL19) and Implied Cost · Distance % (FL20) never showed the legend note "Top 3 hold no net position since …: they sold at least what they bought, so there is no cost" (EXEC-IC-NOPOS, `c098efb4`), nor "Loading broker data" or "No broker data for this ticker": their empty legend was blank.
 - **Root cause (VERIFIED):** `app/flowIndicators.ts` `isBrokerFree` probes an indicator on no broker rows and calls it broker-free when any output array has a non-null value; FL19's and FL20's internal `_noPos` array (all 0 on the probe) counted, so `note()` took the broker-free branch and returned before the no-position check.
@@ -9186,17 +9295,17 @@ in its staleness check.
 - **Status:** fixed in `37cbb3620` on the branch; tested by its author only; RECHECK row `errors/M791`.
 - **Lesson for new data:** none. Lesson for the work: a probe that tells a kind of indicator by its outputs reads only the outputs the registry names.
 
-### M790 — Terminal: blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks (found 2026-12-15 by the wave-1 sub-agent S1 with the KNOWN SLOP probe's focus walk; fixed in `a7dcbaa8e` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); the Terminal's other blue focus outlines open, UD292; tested by its author only; numbered M778 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M790 — Terminal: blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks (found 2026-12-15 by the wave-1 sub-agent S1 with the KNOWN SLOP probe's focus walk; fixed in `a7dcbaa8e` on the beta since 2026-12-16 (`cbdf6e02`); the Terminal's other blue focus outlines open, UD292; tested by its author only; numbered M778 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** reached with Tab, the chart's "Reset zoom" (`.zrs`) and the Auto-pick "A" marks (`.rp-am`, `.ldb-am`, `.ind-am`) drew a blue outline (the probe's `blue-focus-mark` rows).
 - **Root cause (VERIFIED):** their focus rules in `apps/edge-bff/terminal/src/styles/terminal.css` named the accent blue (or left the browser's default), not `--text-3`; design-system rule 13 (grey, never blue) was written for the other pages, and rule 11 keeps the Terminal's own look, so nothing caught them.
 - **Class:** a colour or mark for a state the design system does not have (KS-06).
 - **Solution:** `outline:2px solid var(--text-3)` on those four (the controls S1's items touched). About ten more blue keyboard outlines stay in the Terminal (`.im-nav button`, `.im-row`, `.fdm-fold`, `.fdm-pt .dot`, `.ind-move button`, `.legend-fold`, `.ldb-b`/`.ldb-btn`, `.ldb-x`, `.ldb-sw`/`.ldb-auto`/`.ldb-chk`, `.ldb-dd`, the browser default on `#layoutBtn` and `#indRow`): whether to make them grey too is asked (register UD292), as rule 11 keeps the Terminal's look.
 - **Checks:** the probe's focus walk on the Terminal at 1440, 1152, 390, 360: the four no longer listed.
-- **Status:** the four fixed in `a7dcbaa8e` on the branch; the rest open (UD292, owner row EXEC-TERMINAL-REFINE R25); tested by its author only; RECHECK row `errors/M790`.
+- **Status:** the four fixed in `a7dcbaa8e` (on the beta since 2026-12-16, `cbdf6e02`); the rest fixed in `fe9ce1da8` and `c98a2dbff` on the branch by the wave-3 sub-agent S8 after the user's decision (UD292, 2026-12-16: "yes, ini penting for consistency"): the Terminal has one focus token (`--focus-ring`, its `--text-3`, transparent after a mouse, pen or finger) and one `:focus-visible` rule that draws the 2 px ring; each control's own rule only places it; `main.ts` imports `shared/focus-modality.ts` and `app/life.ts` keeps `data-modality` across a timeframe switch. Before: about 30 blue focus marks on the page, 152 with the Indicators window open (Layout button and menu rows `#0070f3`, legend rows, move buttons, Indicators rows, FD map points, FL51/FL52 controls `--accent`, the Flow info marks, the pane fields' blue box); after: none. Guards: a Terminal block in `apps/edge-bff/tests/test_focus_ring.py` (32 rows on the old CSS) and look_check11 R25 (public and lab). The design system's SKILL.md rules 11 and 13 carry the user's words; its claude.ai copy is rebuilt with the next design-system publish. Tested by its author only; RECHECK rows `errors/M790` and `feature/r25-terminal-focus-ring`. Open, not focus: the open "Filters" button of a pane indicator on a phone keeps a blue border (`terminal.css:1514`, UD313).
 - **Lesson for new data:** none. Lesson for the work: a new focus rule in the Terminal uses `--text-3`, as the other pages do.
 
-### M789 — Terminal at 360 × 740: the Flow Timeline's legend cut by the page's frame (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R20; fixed in `6d1ed6e05` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M777 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M789 — Terminal at 360 × 740: the Flow Timeline's legend cut by the page's frame (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R20; fixed in `6d1ed6e05` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M777 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** at 360 × 740 the Flow Timeline panel was 208 px (30 % of the column), its head wrapped to about 200 px on a phone, its chart 8 px, its legend ("Net buy", "Net sell", "Cumulative") at y 732, cut by `.shell` at 740; nothing scrolled.
 - **Root cause (VERIFIED):** the panel's share of the column is fixed while its head grows on a phone; the shell is `overflow:hidden` and the panel had no scroller, so what did not fit was cut without a cue.
@@ -9206,7 +9315,7 @@ in its staleness check.
 - **Status:** fixed in `6d1ed6e05` on the branch; the phone layout's choice open (UD291); tested by its author only; RECHECK row `feature/r20-flow-phone`.
 - **Lesson for new data:** none. Lesson for the work: a pane whose head can wrap is measured at 360 × 740 with its content, and a shell that hides overflow leaves each pane a scroller.
 
-### M788 — Terminal on a phone: the chart's legend line ran past the screen (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R19; fixed in `6d1ed6e05` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M776 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M788 — Terminal on a phone: the chart's legend line ran past the screen (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R19; fixed in `6d1ed6e05` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M776 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** the main chart's legend line (`#flowTip` in `.chart-legend`) ran 91.9 px past the screen at 390 px and 121.9 px at 360 ("−Rp 8T" and "−110 (−3.65%)" cut); the Flow Timeline legend's Cumulative switch 9 px (390) and 39 px (360) past it.
 - **Root cause (VERIFIED):** the line is `white-space:nowrap` in a chart narrower than the line; the mechanism of M767 (the multi-chart cells) at a phone's width.
@@ -9216,7 +9325,7 @@ in its staleness check.
 - **Status:** fixed in `6d1ed6e05` on the branch; tested by its author only; RECHECK row `feature/r19-legend-wrap`.
 - **Lesson for new data:** none. Lesson for the work: a `nowrap` line in a chart is measured at 360 px, and a line that wraps keeps a steady height.
 
-### M787 — Terminal: the FL51/FL52 indicator boxes drawn over the floating windows (found 2026-12-15 by the wave-1 sub-agent S1 while checking EXEC-TERMINAL-REFINE R5; fixed in `a7dcbaa8e` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M775 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M787 — Terminal: the FL51/FL52 indicator boxes drawn over the floating windows (found 2026-12-15 by the wave-1 sub-agent S1 while checking EXEC-TERMINAL-REFINE R5; fixed in `a7dcbaa8e` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M775 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** the FL52 box covered the Broker inventory window's chart, and a wheel there went to the box instead of the window.
 - **Root cause (VERIFIED):** `.ind-box` was `position:fixed` at `z-index:60`, the windows at 50-59 (`terminal.css`).
@@ -9226,7 +9335,7 @@ in its staleness check.
 - **Status:** fixed in `a7dcbaa8e` on the branch; tested by its author only; RECHECK row `errors/M787`.
 - **Lesson for new data:** none. Lesson for the work: a fixed part of the page takes a layer below the windows (50) unless it is a menu, a tooltip or a dialog.
 
-### M786 — Terminal Broker inventory: removing a broker gave the next broker its colour (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R4; fixed in `a7dcbaa8e` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M774 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M786 — Terminal Broker inventory: removing a broker gave the next broker its colour (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R4; fixed in `a7dcbaa8e` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M774 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** the user 2026-12-15: after removing AK from the Broker inventory, CC took AK's colour; the panel, its window, FL23 and FL52 could show one broker in different colours.
 - **Root cause (VERIFIED):** colours read `INV_COLORS[k]`, k being the broker's place in the list (`app/broker.ts` 676, 723, 765, 773; FL23/FL52 slots), so a removal shifted every later colour.
@@ -9236,17 +9345,17 @@ in its staleness check.
 - **Status:** fixed in `a7dcbaa8e` on the branch; tested by its author only; RECHECK row `feature/r4-broker-colours`.
 - **Lesson for new data:** none. Lesson for the work: a colour, label or choice that belongs to a thing is keyed by the thing's id, never by its place in a list.
 
-### M785 — Sector Analysis card scatters: an extra coloured ring, halo and bold name under the selected ink dot (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R14; Momentum and stock momentum quadrant fixed in `52c23d4ff` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); the Rotation map card held for the user, UD288; tested by its author only; numbered M773 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M785 — Sector Analysis card scatters: an extra coloured ring, halo and bold name under the selected ink dot (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R14; Momentum and stock momentum quadrant fixed in `52c23d4ff` on the beta since 2026-12-16 (`cbdf6e02`); the Rotation map card held for the user, UD288; tested by its author only; numbered M773 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** the user 2026-12-15: "sector analysis tidak boleh ada kotak merahnya Ketika selected state - harus sama seperti modul broker PNL Net foreign vs price". Measured by the wave-1 sub-agent S3: the Momentum card drew an 8 px coloured dot under the 5 px ink dot and the name bold (700); the stock momentum quadrant card a halo (r+10 at 18 %), a larger coloured dot (r+3) and a bold 12 px name; the Rotation map card a 9 px coloured head and a bold name. The chart the user names is the Leaderboard's "Net foreign vs price" (f4: one ink dot at the dot's own size, guides stopping at it, two axis chips, the name as the others').
 - **Root cause (VERIFIED):** when the shared selected mark (opsi 2, `sector/src/scat.ts`: an ink dot over the selection) was added to the cards, the cards' older selected look stayed (`cards/ov.ts`, `cards/rot.ts`), so both marks drew. The look check (`sector/tests/look/zoom_hover.mjs` C6a step) read only the ink dot's fill, the guides and the chips, never what lay under or around it.
 - **Class:** a new selection mark added without removing the old one, and a check that tests the new mark's presence, not the old one's absence (KS-06, KS-29).
 - **Solution:** one mark, ink at the point's own size, on its item's place; names as the others' (`scat.ts` `sel()` gives the point's radius and place; `cards/ov.ts`, `cards/rot.ts`). The check now fails on anything drawn under or around the ink dot and on a bold name (R14 step at 1440, 1152, 390, 360; it fails on the old code). The Rotation map card (`57094a605`) is held: the user set an exception for the Rotation map window on 2026-12-13 (its card's own selected state: quadrant colours, the chosen sector large and bold), so the card waits for the user's answer (register UD288); the merge into the session branch leaves that commit's change out.
 - **Checks:** zoom_hover R14 (9/9 with the Rotation map at S3's head), select_hover, check1, check2, round2, v11; Sector vitest 164.
-- **Status:** Momentum and stock momentum quadrant fixed in `52c23d4ff` on the branch; Rotation map open (UD288, owner row EXEC-TERMINAL-REFINE R14); tested by its author only; RECHECK row `feature/r14-sector-selected-dot`.
+- **Status:** Momentum and stock momentum quadrant fixed in `52c23d4ff` (on the beta since 2026-12-16, `cbdf6e02`); the Rotation map card decided by the user (UD288, 2026-12-16: "288 = B": the card as its window) and built in `2beb79279` on the branch (one rule for card and window; the held `57094a605` not used); tested by its author only; RECHECK rows `feature/r14-sector-selected-dot`, `feature/ud288-rotation-map-card`.
 - **Lesson for new data:** none. Lesson for the work: when a shared mark replaces a page's own, the change removes the old mark in the same commit and its check asserts the old one is gone.
 
-### M784 — Leaderboard rank chart: Shift + wheel zoomed instead of moving along the ranks (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R13; fixed in `3fa71824a` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M772 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M784 — Leaderboard rank chart: Shift + wheel zoomed instead of moving along the ranks (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R13; fixed in `3fa71824a` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M772 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** the user 2026-12-15 on "Whole universe in rank order": "shift + scroll = horizontal scroll". Measured by S3: Shift + wheel turned ranks 121-181 into 101-251 (a zoom out); a trackpad sideways swipe zoomed too.
 - **Root cause (VERIFIED):** `apps/edge-bff/leaderboard/src/charts.ts` `drawDist` keeps its own wheel handler (written for the glide of UI-ENHANCE-BATCH 1) and never had the Shift branch (C2) that the page's other zooming charts take from the shared module (`dateZoom`, `scatterZoom`); `wheelZoom` also reads `deltaX`, so a sideways swipe zoomed.
@@ -9256,7 +9365,7 @@ in its staleness check.
 - **Status:** fixed in `3fa71824a` on the branch; tested by its author only; RECHECK row `feature/r13-rank-chart-shift-wheel`.
 - **Lesson for new data:** none. Lesson for the work: a chart that keeps its own wheel passes the same C2 steps as the module's charts; the look check of every zooming chart includes Shift + wheel.
 
-### M783 — design system signal matrix: column heads drawn over each other at 390 and 360 px (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R21; fixed in `547bb821d` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M771 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M783 — design system signal matrix: column heads drawn over each other at 390 and 360 px (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S5, EXEC-TERMINAL-REFINE R21; fixed in `547bb821d` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M771 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** `docs/known-slop/probe/slop_probe.mjs` on `.claude/skills/edge-design-system/assets/showcase.html`: 3 failing rows, KS-08: at 390 "Momentum" 2.2 px into "Foreign"; at 360 "Technical" 3.9 px into "Momentum" and "Momentum" 11.2 px into "Foreign".
 - **Root cause (VERIFIED):** `edge-canonical.css` `.mx` sized its columns `minmax(0,1fr)`, so a column could be narrower than its head's single word.
@@ -9266,7 +9375,7 @@ in its staleness check.
 - **Status:** fixed in `547bb821d` on the branch; the claude.ai copy of the design system not yet rebuilt (README steps 3-4, with the next design-system publish); tested by its author only; RECHECK row `feature/r21-signal-matrix`.
 - **Lesson for new data:** none. Lesson for the work: a track that holds words never takes a minimum of 0 without a scroll or a wrap behind it.
 
-### M782 — the shared Brokers window's search field showed the grey keyboard focus ring (Broker P&L, Leaderboard) (found 2026-12-15 by the wave-1 sub-agent S4 while measuring EXEC-TERMINAL-REFINE R9; fixed in `8603bd064` on the beta since 2026-12-16 (`cbdf6e02`, edge-bff `22fab229`, deployed by its own session; recorded at the next deploy, `34d9e667`); tested by its author only; numbered M770 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
+### M782 — the shared Brokers window's search field showed the grey keyboard focus ring (Broker P&L, Leaderboard) (found 2026-12-15 by the wave-1 sub-agent S4 while measuring EXEC-TERMINAL-REFINE R9; fixed in `8603bd064` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M770 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
 - **Symptom:** in the shared "Brokers" window (`apps/edge-bff/shared/broker-picker.ts`, opened from Broker P&L and the Leaderboard), the search field drew a 2 px grey outline when it took the focus, beside the field's own soft shadow (seen in S4's harness at 390 px).
 - **Root cause (VERIFIED):** `apps/edge-bff/shared/broker-picker.css` `.bpk :focus-visible{outline:2px solid var(--focus-ring)}` reaches the input as well as the buttons; a text field is always `:focus-visible` when it has the focus, so the ring drew whether the field was clicked or reached with Tab. Design-system rule 8 says a field takes no ring: its box shows the soft shadow (`.bpk-q:focus-within`).
@@ -9286,7 +9395,7 @@ in its staleness check.
 - **Status:** fixed in `83496c21` on the branch; the same failure was found and fixed on `main` by another session (ERRORS M769, `24080380`, on the beta since 2026-12-16); at the merge of `main` into the branch (2026-12-16) main's entry of `--mc-w` was kept and this branch's second entry removed (the test's object held the key twice: TS1117). Tested by its author only; RECHECK row `errors/M781`.
 - **Lesson for new data:** none. Lesson for the work: after a push to `main` whose CI the next push cancels, run the Terminal's full `tests/data` suite locally before the push.
 
-### M780 — CI red on `main` `6418e32b` (Backend tests, job edge-bff): a registration-notice test failed because of the hour it ran at (found 2026-12-16 reading the CI of the push to its end; fixed in `7f96b404`, on the beta since 2026-12-16 (`df7ec5f8`, edge-bff `df59d74c`; tests only), tested by its author only)
+### M780 — CI red on `main` `6418e32b` (Backend tests, job edge-bff): a registration-notice test failed because of the hour it ran at (found 2026-12-16 reading the CI of the push to its end; fixed in `7f96b404`, on the beta since 2026-12-16 (`df7ec5f8`, then `cbdf6e02` and `34d9e667`; edge-bff `df59d74c`; tests only), tested by its author only)
 
 - **Symptom:** run 49700969958, job 153097943499: 1 failed, 1,550 passed, 1 skipped.
   `tests/test_notices.py::test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day`, line 136:
@@ -9312,7 +9421,7 @@ in its staleness check.
   other service's tests.
 - **Checks:** `tests/test_notices.py` 11 passed at 09:57 Jakarta, the hour the old test failed at.
 - **Status:** fixed in `7f96b404`, on the beta since 2026-12-16 (`df7ec5f8`, edge-bff `df59d74c`), tested by its author
-  only. No behaviour of the site changes. `live` is not moved to `6418e32b`: its CI is red (LIVE_PROMOTION.md section 6);
+  only (the beta ran `cbdf6e02` from 05:01 UTC and `34d9e667` from 14:33 UTC, both carrying it). No behaviour of the site changes. `live` is not moved to `6418e32b`: its CI is red (LIVE_PROMOTION.md section 6);
   the promotion's target is `df7ec5f8` once its own CI is green.
 - **Lesson for new data:** none for data. A test of a rule that depends on the time passes the time in; it does not
   read the clock of the machine it runs on.

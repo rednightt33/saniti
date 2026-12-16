@@ -216,7 +216,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
 The Screener never queries PostgreSQL for market data. What it uses reaches it through the publisher, which reads with
 the read-only login `terminal_publisher_login` (member of `terminal_market_reader` only;
 `default_transaction_read_only on`, `statement_timeout 120s`, connection limit 4:
-`scripts/provision_terminal_logins.py:39-45` `terminal_publisher_login`).
+`scripts/provision_terminal_logins.py:41-47` `terminal_publisher_login`).
 
 | Table | Read by the publisher | Used by the Screener for | Phase |
 |---|---|---|---|
@@ -721,7 +721,7 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   same answer (`validated`, `:1088-1112`; `/health` versions when an answer has none), and validated again on load when
   they were saved under other versions ("needs review" with the field; nothing adjusted). Every store statement filters
   `owner_key`.
-- **Settings** (`apps/edge-bff/app/config.py:468-476` `screener_worker_url`): `SCREENER_WORKER_URL` and `SCREENER_WORKER_KEY` together or not
+- **Settings** (`apps/edge-bff/app/config.py:468-477` `screener_worker_url`): `SCREENER_WORKER_URL` and `SCREENER_WORKER_KEY` together or not
   at all (empty = off, `503 SCREENER_DISABLED`), the key at least 32 characters, the host
   `screener-worker.railway.internal` over http outside `local`, and `SCREENER_TIMEOUT_SECONDS` in (0, 3600] = the
   worker's `SCREENER_DEADLINE_MS` / 1000. The saved-item limits are constants (`SCREEN_LIMIT` 50, `WATCHLIST_LIMIT`
@@ -1428,7 +1428,12 @@ series'), and the page builds one condition per line from them ("Above the Avera
 and a number shows only with its choice: `when`). The Backtest reads them through the grammar, and the look-ahead gate
 computes every `ref` choice. In the Screener (60 sessions of broker data) a look-back longer than the window leaves is
 refused (`LIMIT_EXCEEDED broker_depth`: the Standard deviation's 120 sessions on a one-session series); the Backtest
-reads the whole history. The rest of this section is the October design; its rules
+reads the whole history, so its page gives a Flow condition that window: its numbers open at the registry's, nothing is
+refused or shortened for 60 sessions, and a number this catalog's window lowers is stated (a left-out one the Backtest
+worker fills at this window) (UD306, UD308, UD311, the user 2026-12-16; ERRORS M796: the backtest catalog's
+`flow_indicators[].defaults` and `filled`, `apps/edge-bff/backtest/src/grammar.ts` `withBacktestDefaults`; the Screener
+page is unchanged).
+The rest of this section is the October design; its rules
 on boards, identities and completeness still hold for any flow formula.
 
 What existed in October (historical): the 20 flow entries FL01-FL20 in `screener-metrics.json` (`kind: 'flow'`, a `window` and a
@@ -1592,7 +1597,7 @@ release; it touches files protected during the Screener build.
   parameters named so that `LENGTH_KEYS` (`indicators.ts:281`) floors them, or typed integer.
 - `apps/edge-bff/terminal/src/data/indRegistry.json`: the I54 row (`id`, `cat`, `name`, `key`, `req: "HLC"`, `outs`,
   `params` with `def`, `min`, `step`, the display fields the Terminal reads). The Terminal's indicator list and the
-  Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:21` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
+  Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:25` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
   show I54 after the release.
 - `npm run registry` in `apps/backtest-worker` → `apps/edge-bff/backtest/src/core/backtest-registry.json` with a new
   `registry_version`; `npm run registry:check` green.

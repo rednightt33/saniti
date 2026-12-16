@@ -982,8 +982,10 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
   derived from the series it checks (`apps/edge-bff/screener/tests/core/cuts.ts`, both gates; re-check of 2026-11-25:
   on four fixed cuts a read of the next bar in a sparse series passed), and each check fails when one of its series
   changes in none of its cases (CONTRACT.md 13.10). edge-bff and
-  screener-worker are to deploy only on green checks (K10 a, applied with the deploy after Gate 3; not live yet, M459); the worker, a CLI upload,
-  only after a green run on the uploaded commit, its ID recorded (`apps/backtest-worker/README.md`, Deploy).
+  screener-worker were to deploy only on green checks (K10 a); since the user's decisions of 2026-11-23 (Wait for CI off)
+  and 2026-12-16 ("Tidak ada menunggu CI untuk deploy ya ... Menunggu result CI tidak harus dilakukan untuk mengizinkan
+  deployment") no deploy waits for CI, the worker's CLI upload included: the gate runs in parallel on the uploaded commit,
+  is read to its end and a red run is reported at once (`apps/backtest-worker/README.md`, Deploy).
 - **Stage C review (ERRORS M458).** An independent review found what the gate did not test; fixed on the branch: the
   engine-level look-ahead case runs grammar, Flow and point-in-time conditions and a late series; `dSignal` is
   truncation-tested; a named broker whose first row is after the period's end is refused per stock; an unused
@@ -1033,7 +1035,14 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
   also gives the reference tests `<series>_above`, `_below` and `_out` (EXEC-FL-SD-REF, the user 2026-12-15), which
   `calc/flow.ts` `computeFlow` adds and the gate computes at every `ref` choice; the Backtest reads them through the
   grammar (the Screener's "Above the Average line", "Outside the SD band"). Changing the Screener's lag probe or registry rebuilds
-  `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`).
+  `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`). A Flow condition on the page
+  has the Backtest's window, the whole history (UD306, UD308, UD311, the user 2026-12-16; ERRORS M796): the worker's
+  catalog gives per indicator the numbers a card opens at (`flow_indicators[].defaults`, the Screener core's
+  `catalogParams` with no session cap) and what a run fills in for a left-out number the Screener's window lowers
+  (`filled`: the worker's validation fills a left-out Flow number at the core's design window, 60 sessions, and the run
+  computes the filled request); the page opens at `defaults`, refuses and shortens nothing for 60 sessions, and states a
+  number unless the run would fill in exactly it (CONTRACT.md section 13, the condition window). A new Flow indicator or
+  parameter needs nothing here: the numbers are derived.
 
 ## 19. EXEC-MULTI-TIMEFRAME (2026-12-07): intraday timeframes along the pipeline
 

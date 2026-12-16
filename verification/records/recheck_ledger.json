@@ -30390,7 +30390,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "6a43a888",
     "481a2bfd"
@@ -30412,6 +30412,435 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M798; EXEC.md EXEC-SYNC-15DES \"SY8 A\""
   },
   {
+   "key": "feature/r22-ink-checkbox",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Screener: kotak centang tinta, bukan biru (R22)",
+   "run": "",
+   "finding_id": "R22",
+   "title": "the Screener's Flow multi-select checkboxes in ink",
+   "finding": "Open Add a condition on the Screener, a Flow indicator with boards and investor types, Customize, at 1440, 1152, 390, 360, light and dark: every checkbox ink (no blue); pytest apps/edge-bff/tests/test_ui_consistency.py -k native fails when a page writes a blue accent (ERRORS M799).",
+   "errors": [
+    "M799"
+   ],
+   "fix_commits": [
+    "5a73fc042",
+    "e272810b7",
+    "dd1ff891c"
+   ],
+   "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_native_controls_are_ink with mutations; Screener smoke step; probe kind native-checkbox-blue; measured at 4 widths",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S10_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ud306-ud308-backtest-flow-numbers",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308)",
+   "run": "",
+   "finding_id": "UD306-UD308",
+   "title": "the Backtest shows the Flow numbers its run computes (baseline 250, SD look-back 120)",
+   "finding": "Open the Backtest condition window, FL08/FL09/FL21/FL37 at defaults: the card and Customize show baseline 250 and the run computes 250 (stated in the request; checked through the run's own signal path, not a helper's); any Reference line's SD look-back opens at 120 and is stated; FL08/FL21/FL37's Reference line conditions are offered; a request saved before has the same variant hash; the Screener still shows 59/40 and its own 'not offered' (ERRORS M796, M800).",
+   "errors": [
+    "M796",
+    "M800",
+    "M809"
+   ],
+   "fix_commits": [
+    "1840c73b4",
+    "ceafda339",
+    "48065a44a",
+    "478ca2cf8"
+   ],
+   "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "backtest page flow-defaults.test.ts 7 (mutation 4 of 6 fail), page 147; worker flow-defaults.test.ts (90 of 90 differ at the capped numbers); worker suite 322 of 323 (the heap test of this container); tripwire OK",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S10_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r23-probe-drawn-text",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Probe KNOWN SLOP: hanya teks yang tergambar (R23)",
+   "run": "",
+   "finding_id": "R23",
+   "title": "the KNOWN SLOP probe measures only text that is drawn",
+   "finding": "Run docs/known-slop/probe/slop_probe.mjs on the Broker P&L stock window, a Leaderboard window and the EDGE algo Members window scrolled, and on a Screener card with a long summary: no text-over-text row for rows out of view or clamped lines; a planted overlap inside a scroller still caught; node docs/known-slop/probe/selftest.mjs passes (ERRORS M801).",
+   "errors": [
+    "M801"
+   ],
+   "fix_commits": [
+    "dd1ff891c",
+    "f01098cc8"
+   ],
+   "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "selftest with mutations; Screener rows 26-58 -> 0 and hidden chips 46-51 -> 0",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S10_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r25-terminal-focus-ring",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: satu cincin fokus abu-abu (R25)",
+   "run": "",
+   "finding_id": "R25",
+   "title": "one grey keyboard focus ring in the Terminal",
+   "finding": "Terminal keyboard focus (UD292): every control reached with Tab in the Terminal (page, both side panels, Indicators window, settings dialogs incl. Style tab, colour list, switches and checkboxes, Layout menu and its dialogs, FL51/FL52 boxes, pane legends and move buttons, the FD map's points, the inventory, FD and IR windows; the lab's EDGE algo pop and multi-chart controls) shows one 2 px grey ring, never blue and never two marks; a mouse click or a focus given back after a mouse action shows none; fields keep their own state (no ring); after a timeframe switch the ring is still keyboard-only (ERRORS M790).",
+   "errors": [
+    "M790"
+   ],
+   "fix_commits": [
+    "fe9ce1da8",
+    "c98a2dbff"
+   ],
+   "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_focus_ring.py Terminal block (32 rows on the old CSS); look_check11 R25 public and lab; probe focus walk 0 rows at 1440/1152/390/360",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S8_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r26-panel-chips-hints",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: chip dan petunjuk panel samping utuh (R26)",
+   "run": "",
+   "finding_id": "R26",
+   "title": "side panel chips and section hints whole at every panel width",
+   "finding": "Terminal side panels at 260, 280, 316, 400, 480 px, a 1152 px screen with both panels and the phone's drawer: every Broker inventory chip value whole (also a 7-character value with a wide code), chips and Auto-pick inside the panel and their column, equal columns filling the row (3 from 325 px, else 2); every section hint whole, beside its title or on its own line under it, never '…'; a hint does not jump between its two places while the chart glides; again after the panel is dragged narrower or wider (ERRORS M802).",
+   "errors": [
+    "M802"
+   ],
+   "fix_commits": [
+    "cc539eadb",
+    "cf211f0da"
+   ],
+   "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R26 at 5 panel widths, 1152, the phone drawer and a drag; fails on the old build",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S8_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ud297-arti-angka-phone",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: kotak Arti angka ini tertutup di ponsel (UD297)",
+   "run": "",
+   "finding_id": "UD297",
+   "title": "the 'Arti angka ini' box starts closed on a phone",
+   "finding": "A Flow indicator's settings on a phone (390 and 360 px): 'Arti angka ini' starts closed, its chevron and aria-expanded say so, a tap opens it with its sentences for the current choices; on 641 px and wider it starts open.",
+   "errors": [],
+   "fix_commits": [
+    "4dbc580e9"
+   ],
+   "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R7 step at the phone (closed, opens on a tap) and at 1440/1152 (open)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S8_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-a467-sql",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: A4, A6, A7 di SQL",
+   "run": "",
+   "finding_id": "EA-A467-SQL",
+   "title": "A4, A6, A7 in the unapplied migration 20261215_100",
+   "finding": "Check A4 (members from the pick 79 sessions earlier, Fisher z of the last 20 against the 60 before, the mark), A6 (pool, average buy price less dividends, basis gates, the 0.22 share mark, members stored on marks only), A7 (adjusted swing lows confirmed 3 sessions later, a 10-60 session gap, 0.03, the followers' net), point in time (a rebuild on data cut at the mark sessions equals the rows up to t), daily = full; on PostgreSQL (test_edge_algo_sql.py) and, once applied, on dev for 3 stocks.",
+   "errors": [],
+   "fix_commits": [
+    "a29f72a5d",
+    "45d7db48c"
+   ],
+   "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "test_edge_algo_sql.py 15 on a local PostgreSQL 16, three planted look-ahead bugs caught; a 6-stock real extract: look-ahead identical, daily = full; migration rehearsal 59 catalog columns",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; scratchpad wave3/S11_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-a467-publisher",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: A4, A6, A7 di publisher",
+   "run": "",
+   "finding_id": "EA-A467-PUB",
+   "title": "the publisher's A4, A6, A7 fields",
+   "finding": "Check apps/terminal-publisher/edge_algo.py: the new day columns and break/under/valley in the part of their session, A6's six largest buyers and their count, the digests of the two parts.",
+   "errors": [],
+   "fix_commits": [
+    "a29f72a5d",
+    "45d7db48c"
+   ],
+   "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "publisher tests 429",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; scratchpad wave3/S11_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-a467-terminal",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: A4, A6, A7 di Terminal (lab)",
+   "run": "",
+   "finding_id": "EA-A467-UI",
+   "title": "A4, A6, A7 in the lab Terminal",
+   "finding": "Lab Terminal at 1440, 1152, 390, 360 and after a resize: the pop of seven (A4-A7 marked 'unproven', off by default), the marks per episode or valley in their shapes, A6's cost dots on the price chart (and on a return chart), legend values, a Members tab per mark that is on (a list of choices when they do not fit), whole rows; the public build carries none of it.",
+   "errors": [],
+   "fix_commits": [
+    "a29f72a5d",
+    "45d7db48c",
+    "20ea6de13"
+   ],
+   "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "look_check11 lab at 1440/1152/phone with BUMI's A4 mark; Terminal 1,693; KNOWN SLOP probe 0 real failures",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; scratchpad wave3/S11_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ud288-rotation-map-card",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Sector Analysis: kartu Rotation map seperti jendelanya (UD288 B)",
+   "run": "",
+   "finding_id": "UD288",
+   "title": "the Rotation map card shows its chosen sector as its window",
+   "finding": "Sector Analysis, Rotation tab, the Rotation map card with a sector chosen, at 1440, 1152, 390, 360: the chosen sector's head 9 px in its quadrant's colour with a surface ring, its name bold, its tail in that colour, the others faded; no small ink dot, no dashed guides and no axis chips on the card; the card's chosen head and tail equal the Rotation map window's (one rule, cards/rot.ts ROT_SEL).",
+   "errors": [
+    "M785"
+   ],
+   "fix_commits": [
+    "2beb79279"
+   ],
+   "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "sector zoom_hover UD288 B step at 4 widths (fails on the old card); re-run R14 on the merged tree: 4 steps pass",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); S9's commit messages",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ud287-bpnl-stock-broker-menu",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Broker P&L: menu broker jendela saham gaya opsi 1 (UD287)",
+   "run": "",
+   "finding_id": "UD287",
+   "title": "the Broker P&L stock window's broker menu takes the shared broker row",
+   "finding": "Broker P&L stock window, the Brokers and Add to the layers menus, at 1440, 1152, 390, light and dark: each row the shared broker row (class dot, the code with its side letter in ink, the grey name cut with '…'), 'Domestic · 1.2K lots held' in the row's hover; two columns on the left, one on the right with its ×; no blue checkbox; whole rows; search, checkboxes, Select all, Clear and Apply unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "8b6831b24"
+   ],
+   "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_rows_check.mjs (fails on the old menu) PASS on the merged tree; test_broker_row_look.py",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); S9's commit messages",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r24-r28-whole-rows",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Tabel jendela Leaderboard dan Broker P&L: baris utuh (R24, R28)",
+   "run": "",
+   "finding_id": "R24-R28",
+   "title": "whole rows in the Leaderboard and Broker P&L windows' tables and the shared fit",
+   "finding": "Every scrolling table of the Leaderboard's windows and of the Broker P&L windows (the stock window's two, the cost and depth windows) ends on a whole row at 1440, 1152, 390, also after a sort, a resize, a drag of the split, an enlarged table and a group toggled; the EDGE algo Members window too; no sliver of a next row (ERRORS M803, M804).",
+   "errors": [
+    "M803",
+    "M804"
+   ],
+   "fix_commits": [
+    "d38599d37",
+    "f8de3f747"
+   ],
+   "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs R24/R17/R13 7 steps and broker_pnl R24/R16/R15 12 steps pass on the merged tree; table_fit.test.ts",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); S9's commit messages",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M806",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: login publisher dan peran refresher",
+   "run": "",
+   "finding_id": "M806",
+   "title": "the logins' script would refuse the publisher's login after the EDGE algo migration",
+   "finding": "scripts/provision_terminal_logins.py refuses a login holding a group outside groups and optional_groups; migration 20261215_100 grants edge_algo_refresher to terminal_publisher_login, whose optional_groups listed only broker_pnl_refresher.",
+   "errors": [
+    "M806"
+   ],
+   "fix_commits": [
+    "4d785e316"
+   ],
+   "fix_note": "edge_algo_refresher in terminal_publisher_login's optional_groups",
+   "runs_on": "branch",
+   "author_test": "test_private_only.py; test_provision_logins.py needs a disposable PostgreSQL (at the migration's apply)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the migration's apply on dev, run the logins' script for terminal_publisher_login: accepted. Look for other migrations that grant a role to a terminal login.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M806",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M807",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: keadaan terbuka dan fokus (UD313, UD314)",
+   "run": "",
+   "finding_id": "M807",
+   "title": "the open Filters button's blue border on a phone",
+   "finding": "On a phone the open 'Filters' button of a pane indicator drew a blue border (terminal.css .ind-fltbtn[aria-expanded=true] border-color --accent).",
+   "errors": [
+    "M807"
+   ],
+   "fix_commits": [
+    "62f63198a"
+   ],
+   "fix_note": "UD313/UD314 built by the coordinator before the wave 3 deploy",
+   "runs_on": "branch",
+   "author_test": "look_check11 full run PASS (UD313 step, R25 dialog state)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open a pane indicator's Filters on a phone (390 px): border gone, the soft shadow, no blue. Look for other open states in blue.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M807",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M808",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: keadaan terbuka dan fokus (UD313, UD314)",
+   "run": "",
+   "finding_id": "M808",
+   "title": "the selected swatch's keyboard focus not seen",
+   "finding": "In the Style tab's colour list the selected swatch kept its ink outline when focused by the keyboard: no focus shown.",
+   "errors": [
+    "M808"
+   ],
+   "fix_commits": [
+    "62f63198a"
+   ],
+   "fix_note": "UD313/UD314 built by the coordinator before the wave 3 deploy",
+   "runs_on": "branch",
+   "author_test": "look_check11 full run PASS (UD313 step, R25 dialog state)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Tab onto the selected swatch: the grey ring outside its ink line; click it: no ring.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M808",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M809",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308)",
+   "run": "",
+   "finding_id": "M809",
+   "title": "a Backtest Flow card showed 250 while its run computed 59",
+   "finding": "After 1840c73b4 the Backtest cards of FL08, FL09, FL21, FL37 at defaults showed a baseline of 250 while the request left it out and the run filled 59 (40): the change was tested on seriesOfRef with raw parameters, not on the run's signal path.",
+   "errors": [
+    "M809"
+   ],
+   "fix_commits": [
+    "478ca2cf8"
+   ],
+   "fix_note": "the worker catalog's defaults and filled; the page states a number unless it equals filled at the default setup",
+   "runs_on": "branch",
+   "author_test": "page and worker flow-defaults tests through the run's own path, mutations caught; worker suite 324/325; Backtest page 147; smoke 61",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open FL08 at defaults on the Backtest: the card shows 250; run it and read the series the run uses (signal path): 250. Run a saved FL08 test made before: same hash, same result (59).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M809",
+   "from": "fix"
+  },
+  {
+   "key": "feature/ud311-backtest-whole-history-window",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: jendela seluruh riwayat untuk kartu Flow (UD311)",
+   "run": "",
+   "finding_id": "UD311",
+   "title": "the Backtest page's Flow cards use the whole history",
+   "finding": "On the Backtest page a Flow card refuses no 'Within' above 60, opens operators at the measure's own length (FL01's percentile 60, not 29), offers FL08/FL21/FL37 crosses and lines; the Screener still refuses and caps at 60.",
+   "errors": [],
+   "fix_commits": [
+    "478ca2cf8"
+   ],
+   "fix_note": "S10 (wave 3, second round), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "page flow-defaults UD311 cases (mutation: no Infinity window, 3 red); browser at 4 widths",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md (UD311); scratchpad wave3/S10b_records.md",
+   "from": "feature"
+  },
+  {
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -30426,16 +30855,16 @@
    "from": "fix",
    "status": "waiting",
    "errors": [
-    "M800"
+    "M811"
    ],
-   "key": "errors/M800",
-   "finding_id": "M800",
+   "key": "errors/M811",
+   "finding_id": "M811",
    "area": "CI: penunjuk baris dan deklarasi Railway (EXEC-SYNC-15DES SY8)",
    "title": "CI red on main 34d9e667: guide line pointers moved, and a commented service read as declared",
    "finding": "Run 49820926322 job screener-worker: tests/onboarding_pointers.test.ts 193 of 194, seven SCREENER_ONBOARDING.md pointers to apps/terminal-api/app/main.py, apps/edge-bff/app/config.py and scripts/provision_terminal_logins.py off their symbol. Run 49820926457 job railway-cli-scope: scripts/tests/test_railway_ts_patterns.py::test_every_declared_resource_is_in_the_resources_list named terminalApiLive, a commented planned block.",
    "fix_note": "SCREENER_ONBOARDING.md pointers moved; test_railway_ts_patterns drops line comments before reading declarations",
    "author_test": "onboarding_pointers 2 of 2; test_railway_ts_patterns 9 passed, and on the file at 34d9e667 it reports nothing",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M800"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M811"
   },
   {
    "run": "",
@@ -30457,7 +30886,7 @@
    "title": "Data sets get release stages (kind dataset), the live prices' stage as data",
    "finding": "A checker checks UD215 A (the user 2026-12-16: \"UD215 ok\"): the kind dataset in apps/edge-bff/catalog/releases.json and app/releases.py. (1) Every plan's Terminal data on the live site and the beta is unchanged for price, broker, events, yield, intraday and reference (visitor, Free, Paid, admin; the Terminal, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, Leaderboard and the workers that read terminal-api). (2) /api/v1/live/bars on the live site: lab answers 404 before any session; preview is held only by a grant naming live (an id list, '*'), never by {\"all\": true}; released by every plan holding it; the beta's owner always. (3) The catalog endpoint, the stored examples (examples.not_released), the lab builds (catalog.holds_every_item) and the access matrix behave as before for the other kinds. (4) The shipped-code scan's exception for datasets (SERVED_ONLY_TO_HOLDERS) holds only because every data set is served through a server check: look for a data set reachable without one.",
    "fix_note": "",
-   "author_test": "tests/test_live_prices.py, test_releases.py, test_route_table.py, test_guest.py 74 passed; 313 of 315 of the tests touching data-set rights (the two others: test_3f_lab_pages[dataset], fixed in the test; M804, before the change)",
+   "author_test": "tests/test_live_prices.py, test_releases.py, test_route_table.py, test_guest.py 74 passed; 313 of 315 of the tests touching data-set rights (the two others: test_3f_lab_pages[dataset], fixed in the test; M815, before the change)",
    "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
   },
   {
@@ -30498,16 +30927,16 @@
    "from": "fix",
    "status": "waiting",
    "errors": [
-    "M803"
+    "M814"
    ],
-   "key": "errors/M803",
-   "finding_id": "M803",
+   "key": "errors/M814",
+   "finding_id": "M814",
    "area": "Harga live: ticker yang diminta halaman (EXEC-SYNC-15DES)",
    "title": "The live feed asked for IHSG and added assets the session does not hold",
    "finding": "terminal/src/data/liveFeed.ts chart() always asks for the chart's ticker and IHSG (and the added assets); /api/v1/live/bars refuses the whole request with 403 terminal.tickers when one ticker is not held and the feed stops for good; the guest and Free plans hold [\"BBCA\"] only (verification/records/plan_rights.json).",
    "fix_note": "LiveFeed.setHolds keeps only the session's terminal.tickers",
    "author_test": "tests/data/live_candles.test.ts 'the hourly candle' 2 cases",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M803"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M814"
   }
  ]
 }

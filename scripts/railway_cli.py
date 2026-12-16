@@ -14,7 +14,7 @@ Every Python script of the repository calls the `railway` CLI through this modul
   RAILWAY_TOKEN as a project token when it is set. When Railway refuses it, run() drops it and makes the call once
   more with the session's own credential, says so on stderr (variable names only), and keeps it dropped for the run.
 
-- Creating a service (ERRORS M799). `railway add --service <name>` creates the service and only then links the
+- Creating a service (ERRORS M810). `railway add --service <name>` creates the service and only then links the
   folder; without a linked folder it exits 1 after the service exists. Create a service with the Railway tool
   (create-service) or the API instead, and read the project's services before any retry.
 

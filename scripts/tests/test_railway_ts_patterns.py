@@ -63,7 +63,7 @@ def test_another_service_s_limit_is_never_taken():
 
 def declared_but_not_listed(text):
     """The resources `text` declares but leaves out of `resources`. A line comment is never a declaration: a service
-    planned but not created is kept in the file as a commented block (EXEC-BROKER-PNL BP-SVC; ERRORS M800, the planned
+    planned but not created is kept in the file as a commented block (EXEC-BROKER-PNL BP-SVC; ERRORS M811, the planned
     terminal-api-live read as declared turned CI red on main `34d9e667`)."""
     import re
     code = re.sub(r'^[ \t]*//.*$', '', text, flags=re.M)

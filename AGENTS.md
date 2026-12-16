@@ -416,7 +416,7 @@ dashboard, ERRORS M514). CI still runs on every push. Wait for CI comes back on 
 
 CI runs in parallel; the agent does not stop for it (the user 2026-12-16: "Catat ini di agents md terkait pengecekan CI. Sudah di note lebih dari 10x. Deploy tidak menunggu ci, ci berjalan pararel dan hasilnya di cek. Fokus building. Baru once done sampai akhir pengecekan ci. Ini ibarat kita berhenti di tiap belokan." The same rule, said before: 2026-12-06 "deploy
 tidak perlu menunggu ci hijau tapi Ci tetap di monitor apabila merah"; 2026-12-16 "Menunggu result CI tidak harus
-dilakukan untuk mengizinkan deployment"; ERRORS M801):
+dilakukan untuk mengizinkan deployment"; ERRORS M812):
 - No deploy, upload, push, report or next build step waits for a CI run, on any service or site (`live` included, a CLI
   upload included). The agent never sleeps, polls or waits on CI between steps; it goes on building.
 - CI is read once, at the end of the work the user asked for (all of it built, deployed and recorded): every run of

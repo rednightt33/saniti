@@ -9,7 +9,7 @@
   path, restart policy ON_FAILURE, no public domain.
 - **Deployment `2efba47b-4669-49c4-8fe7-453d1599728d`, 15:50 UTC, on `37ef9a05`:** SUCCESS, but the app refuses its login
   (`TERMINAL_DATABASE_URL requires the dedicated terminal_api_login`): the code on `live` predates `API_LOGINS`. Expected
-  and harmless (nothing calls the service); SUCCESS only because there is no healthcheck (ERRORS M802).
+  and harmless (nothing calls the service); SUCCESS only because there is no healthcheck (ERRORS M813).
 - **For the 7 GB:** a limit is a ceiling, billed only as used; terminal-api used 0.30 GB on average and 0.52 GB at most over
   7 days (CPU 0.006 vCPU average, 0.39 at most).
 - **IaC:** `.railway/railway.ts` declares the source, the build and the limits by hand (`config pull --force` rewrites the
@@ -36,7 +36,7 @@
   2c7eb9ee1b58`, 14:34:01 UTC) and then stopped at "Run `railway link`" (it links the folder after creating; ERRORS
   M603's class). Read as a failure, so the Railway tool made a second one, named `terminal-api-live-ZNTa`
   (`3472a287-…`, 14:34:12 UTC). Both were read back (no deployment, no variable, no source, environment dev only) and the
-  duplicate deleted (ERRORS M799). The kept service: no source, no deployment, no public domain.
+  duplicate deleted (ERRORS M810). The kept service: no source, no deployment, no public domain.
 - **Variables of `terminal-api-live` (names only, set with `--skip-deploys`):** `TERMINAL_ADMIN_KEY`,
   `TERMINAL_DB_PASSWORD`, `TERMINAL_PROXY_KEY` (new secrets, 48 characters, generated in memory and sent on stdin, never
   printed; each differs from terminal-api's); `PORT` 8080; `TERMINAL_DATABASE_URL` (template:
@@ -56,6 +56,47 @@
   `INDEX_STAGE_MODE` (on Railway, not in the file). No `config apply`.
 - **Check:** `python3 scripts/live_branch_services.py`: 1 problem, the open one (edge-bff-live reaches terminal-api,
   an upload), closed at the promotion.
+
+## 2026-12-16 — The beta on `34d9e667` (another session's push of `main`, EXEC-SYNC-15DES SY8 preparation), carrying this session's `cbdf6e02`
+
+- Read 2026-12-16 15:20 UTC while merging `main` into this session's branch: `main` `cbdf6e02` → `34d9e667` (pushed by
+  the EXEC-SYNC-15DES session at 14:32 UTC, its merge of `cbdf6e02` and its SY8 preparation `6a43a888`); **`edge-bff`
+  (the beta) `ec135c2c`** SUCCESS 14:32:56 UTC on `34d9e667` (rollback `22fab229` on `cbdf6e02`); screener-worker SKIPPED.
+  The beta `/version` `34d9e667`; the live site `/version` `37ef9a05`. terminal-api still `f9ec3d32` (this session's
+  upload of 04:41), backtest-worker `ba67b501`. The deploy's go and checks are that session's (EXEC.md EXEC-SYNC-15DES);
+  this entry records only what runs, so deployed_commits.json and the record statuses follow it.
+
+## 2026-12-16 — The beta on `cbdf6e02`: waves 1 and 2 of EXEC-TERMINAL-REFINE, EXEC-FL-SD-REF and the EDGE algo code (lab, no data yet); terminal-api, screener-worker, telegram-monitor and backtest-worker
+
+- **The user's go (2026-12-16):** "Ya, jalankan semua", answering "Mulai deploy beta opsi A sekarang, lalu gelombang 3
+  dengan A4, A6, A7?" (option A: terminal-api first, then `main`, then backtest-worker; the live site not moved).
+- **Before:** `main` `df7ec5f8` (another session's EXEC-SYNC-15DES, pushed 02:22 and 03:01 UTC); edge-bff (the beta)
+  `df59d74c` on `df7ec5f8`; terminal-api `1c6438ab` (upload of 2026-12-13); backtest-worker `0ea8e46b` on `f134ed34`;
+  edge-bff-live on `37ef9a05`. No deployment waiting or building.
+- **Order:**
+  1. **terminal-api `f9ec3d32`** SUCCESS 04:41 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive e41804537 apps/terminal-api` (the session branch before `main` was merged into it). Change: `/bundle`
+     takes `"algo": true` (EDGE algo parts, the unlimited caller only); the lab Terminal sends it on every load, which the
+     terminal-api it replaced refused (`extra='forbid'`, EXEC.md EXEC-EDGE-ALGO-FLOW, deploy order). It does NOT carry
+     `main`'s terminal-api changes of EXEC-SYNC-15DES (`08d58a68` and later: the intraday cut by plan), which were not
+     deployed before either (ERRORS M779, that session's SY7 question). The next upload from `main` (from `cbdf6e02` on)
+     carries both. Rollback: `1c6438ab` (the lab Terminal on the beta then fails to load: upload `e41804537` again).
+  2. **`main` `df7ec5f8` → `cbdf6e02`** (fast-forward of the session branch after merging `main` into it, 05:00:56 UTC):
+     **`edge-bff` (the beta) `22fab229`** SUCCESS (rollback `df59d74c`), **screener-worker `99489537`** SUCCESS (the
+     Reference line conditions and the broker classes in the catalog), **telegram-monitor `e70fea54`** SUCCESS (the step
+     name `edge_algo`). SKIPPED: the services without a watched path.
+  3. **backtest-worker `ba67b501`** SUCCESS 05:20 UTC: CLI upload of `git archive cbdf6e02` of its Dockerfile's COPY paths
+     with the Dockerfile at its path and at the root (84 files); the Backtest look-ahead gate green on exactly that commit
+     (run `49722872040`); start line `engine_version="eb4fc36a21ad5df6"` `registry_version="1ad987acb792159a"`, the values the
+     tripwire approves. Rollback: `0ea8e46b`.
+- **Checks (after):** the beta `/version` `cbdf6e02`, `/ready` 200, `/terminal` 200; the live site `/version` `37ef9a05`.
+  Not checked from the session: the beta as its signed-in admin (the owner's login), so the lab Terminal's EDGE algo
+  button ("Not available" until the migration and the first build) and the Backtest's new conditions are seen first by
+  the user. CI on `cbdf6e02`: five workflows green (Generated files, the look-ahead gate, edge-bff image builds, Record
+  statuses, Backtest page smoke) and Backend tests (run `49722872133`) green too: every workflow of `cbdf6e02` on `main` green.
+- **Not changed:** edge-bff-live (branch `live` `37ef9a05`), terminal-publisher (its EDGE algo step waits for the
+  migration and the user's go), broker-pnl-worker (`shared/broker-picker.ts` additions only, no behaviour of the worker);
+  no variable; migration `20261215_100_edge_algo.sql` not applied.
 
 ## 2026-12-16 — The beta on `6418e32b`, then `df7ec5f8`: EXEC-SYNC-15DES (tab states, registration notices, multi-chart by right) on `edge-bff`; telegram-monitor's source `EDGE_Account`; migrations 050, 051, 055 applied first
 

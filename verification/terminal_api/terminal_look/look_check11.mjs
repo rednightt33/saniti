@@ -956,12 +956,19 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
    chevron) in the middle of its band, the box under it as wide as the definition, nothing cut or outside the dialog, no
    blue; the sentence starts with the value in bold and names Top N's brokers; the row folds the box and opens it again;
    the old "Kelompok bawaan ..." sentence is gone. The indicator list (Add indicator) shows each Flow indicator's line whole:
-   one line on a desktop, wrapped, never cut, on a phone. */
+   one line on a desktop, wrapped, never cut, on a phone. UD297 (the owner 2026-12-16, "297 = ok setuju"): on a phone (the
+   Terminal's phone width, 640 px and below) the box starts closed, its row says so (aria-expanded false), and opens on a
+   tap; the desktop widths open it as before. */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('mean ' + nm + ' ' + e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }])) } });
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => document.querySelector('.ind-row[data-def="FL02"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-mean-tog', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(400);
+  const shutFirst = nm === 'phone';                                    // UD297: closed on a phone until the user opens it
+  const S0 = await p.evaluate(() => ({ open:document.querySelector('.idlg-mean-tog')?.getAttribute('aria-expanded'), hidden:document.querySelector('.idlg-mean-box')?.hidden, w:innerWidth }));
+  check(`FL02 settings (${nm}, ${S0.w} px): "Arti angka ini" ${shutFirst ? 'starts closed on a phone (UD297)' : 'starts open'}`,
+    S0.open === String(!shutFirst) && S0.hidden === shutFirst, S0);
+  if (shutFirst) { await p.click('.idlg .idlg-mean-tog'); await p.waitForTimeout(150) }
   const M = await p.evaluate(() => {
     const d = document.querySelector('.idlg'), info = d?.querySelector('.idlg-info'), note = d?.querySelector('.idlg-note'), tog = d?.querySelector('.idlg-mean-tog'), box = d?.querySelector('.idlg-mean-box');
     if (!tog || !box || !info) return null;
@@ -979,7 +986,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   const shut = await p.evaluate(() => ({ open:document.querySelector('.idlg-mean-tog')?.getAttribute('aria-expanded'), hidden:document.querySelector('.idlg-mean-box')?.hidden }));
   await p.click('.idlg .idlg-mean-tog'); await p.waitForTimeout(150);
   const again = await p.evaluate(() => !document.querySelector('.idlg-mean-box')?.hidden);
-  R['mean_' + nm] = { ...M, band, shut, again };
+  R['mean_' + nm] = { ...M, band, shut, again, first:S0 };
   if (nm !== 'd1152') await p.screenshot({ path:`${SP}/look11_mean_${nm}.png`, clip:await p.locator('.idlg').boundingBox() });
   check(`FL02 settings (${nm}): "Arti angka ini" open, on the definition's column, its ink in the middle of its band, the box as wide as the definition, nothing cut, no blue; the value first in bold; folds and opens; no "Kelompok bawaan"`,
     !!M && M.open === 'true' && M.shown && Math.abs(M.togStart - M.infoStart) <= 1 && Math.abs(M.boxLeft - M.infoLeft) <= 1 && Math.abs(M.boxRight - M.infoRight) <= 1 && M.inside && !M.cut && !M.blue
@@ -1249,6 +1256,196 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   }
   R.refineIr = R1p;
 }
+/* EXEC-TERMINAL-REFINE R25 (UD292, the owner 2026-12-16: "yes, ini penting for consistency"; design system rule 13; ERRORS
+   M790): the Terminal's keyboard focus is EDGE's one grey ring, owned by one rule (terminal.css :focus-visible). Every control
+   that takes the focus, in the page (FL02's pane, FL51's and FL52's boxes, ADX's pane, both side panels), the Indicators
+   window, a settings dialog's Style tab with its colour list, the Layout menu and the Broker inventory window, is focused as
+   the keyboard does and read where its focus shows: itself, what it holds, its three parents and their children (a switch
+   draws it on its track, a checkbox on its label, an SVG point on its dot). No blue line anywhere (outline, ring, border,
+   stroke, fill); a control that is not a field shows the ring (a 2 px line or ring in --text-3), unless its mark is its
+   own by design (OWN below); a field shows its own state. Then the real keys: Tab through the page's first controls (the
+   ring, data-modality "keyboard"), and a click (no ring, "pointer"). Derived from the page, not from a list of controls: a
+   new control is read as soon as it is in the page. */
+{
+  const ringBlue = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return false; const [r, g, b_, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); if (a < .25) return false;
+    const R_ = r / 255, G = g / 255, B = b_ / 255, mx = Math.max(R_, G, B), mn = Math.min(R_, G, B), l = (mx + mn) / 2; if (mx === mn) return false; const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    let h = mx === R_ ? (G - B) / d + (G < B ? 6 : 0) : mx === G ? (B - R_) / d + 2 : (R_ - G) / d + 4; h *= 60; return h >= 190 && h <= 260 && s >= .35 };
+  /* a mark that is its own by design: a resize handle's line or fill, a menu row's fill, the selected state's soft shadow
+     (design system rule 11: the Terminal's selected state, also its dropdown buttons' focus), a selected swatch's ink line */
+  /* a selected swatch is no longer its own mark (UD314, the owner 2026-12-16): its focus is the grey ring outside its ink line */
+  const OWN = /side-resize|im-split|im-rz|lay-orow|im-pmenu|cs-opt|\bfl-btn\b|idlg-cbtn/;
+  const STATES = {
+    page: async () => {},
+    indicators: async p => { await p.click('#indBtn'); await p.waitForSelector('#indMenu:not([hidden])'); await p.waitForTimeout(300) },
+    dialog: async p => { await p.evaluate(() => document.querySelector('.ind-row[data-def="FL02"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg', { timeout:5000 });
+      await p.click('.idlg [data-tab="Style"]'); await p.waitForTimeout(300); const c = await p.$('.idlg .idlg-cbtn'); if (c) { await c.click(); await p.waitForTimeout(300) } },
+    layout: async p => { await p.click('#layoutBtn'); await p.waitForTimeout(400) },
+    window: async p => { await p.locator('.st[data-sec="inv"] .st-pop').click(); await p.waitForTimeout(1200) },
+    /* the lab build (EDGE algo, FUTURE_PLAN EDGE-ALGO-FLOW): its pop beside the Flow filters; none in the public build */
+    edgeAlgo: async p => { if (!(await p.$('#flEdge .fl-btn'))) return false;
+      await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).catch(() => {});
+      await p.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p.click('#flEdge .fl-btn'); await p.waitForTimeout(300) },
+  };
+  const F = {};
+  for (const [st, open] of Object.entries(STATES)) {
+    const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('r25 ' + st + ' ' + e.message));
+    await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '0');
+      localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }, { def:'FL51', params:{} }, { def:'FL52', params:{} }, { def:'I07', params:{} }])) } });
+    await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+    await p.waitForFunction(() => document.querySelector('.ind-box[data-def="FL51"] .ldb-b'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1200);
+    if (await open(p) === false) { F[st] = 'not in this build (public)'; await ctx.close(); continue }
+    await p.keyboard.press('Shift');                                   // the keyboard's modality (a key that moves nothing)
+    F[st] = await p.evaluate(() => {
+      const PROPS = ['outlineStyle', 'outlineWidth', 'outlineColor', 'boxShadow', 'borderTopColor', 'borderLeftColor', 'stroke', 'backgroundColor'];
+      const ring = getComputedStyle(document.documentElement).getPropertyValue('--text-3').trim();
+      const probe = document.createElement('i'); probe.style.color = ring; document.body.appendChild(probe); const RING = getComputedStyle(probe).color; probe.remove();
+      const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' };
+      const els = [...document.querySelectorAll('button, [tabindex]:not([tabindex="-1"]), input, select, textarea, a[href], summary')].filter(e => !e.disabled && vis(e));
+      const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ((typeof e.className === 'string' ? e.className : e.className?.baseVal || '').trim().split(/\s+/).filter(Boolean).map(c => '.' + c).join(''))
+        + (e.matches('.cpk-sw[aria-pressed="true"]') ? '[sel]' : '');
+      const group = e => { const s = new Set([e, ...[...e.querySelectorAll('*')].slice(0, 40)]); let a = e; for (let k = 0; k < 3 && a.parentElement; k++) { a = a.parentElement; s.add(a); [...a.children].slice(0, 30).forEach(c => s.add(c)) } return [...s] };
+      const snap = g => g.map(x => { const c = getComputedStyle(x); return PROPS.map(k => c[k]) });
+      const out = [], seen = new Set();
+      document.activeElement?.blur?.();
+      for (const e of els) {
+        const key = name(e) + '|' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 16);
+        if (seen.has(key)) continue; seen.add(key);
+        const g = group(e), before = snap(g);
+        e.focus({ preventScroll:true }); if (document.activeElement !== e) continue;
+        const after = snap(g), ch = [];
+        g.forEach((x, i) => PROPS.forEach((k, j) => { if (before[i][j] !== after[i][j]) ch.push([x === e ? 'self' : name(x), k, after[i][j]]) }));
+        e.blur();
+        const field = e.matches('input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image]),select,textarea');
+        // the ring: a 2 px solid line in the ring's grey on the control or a part of it, or a ring-like shadow or stroke in that grey
+        const hasRing = g.some((x, i) => after[i][0] === 'solid' && after[i][1] === '2px' && after[i][2] === RING && after[i].slice(0, 3).join() !== before[i].slice(0, 3).join())
+          || ch.some(([, k, v]) => (k === 'boxShadow' || k === 'stroke') && v.includes(RING));
+        out.push({ el:key, field, ring:hasRing, changes:ch });
+      }
+      return { RING, n:out.length, modality:document.documentElement.dataset.modality || null, list:out };
+    });
+    const list = F[st].list;
+    F[st].blue = list.filter(x => x.changes.some(([, k, v]) => /Color|boxShadow|stroke/.test(k) && ringBlue(v))).map(x => [x.el, x.changes.filter(([, k, v]) => ringBlue(v))]);
+    F[st].noRing = list.filter(x => !x.field && !x.ring && !OWN.test(x.el)).map(x => [x.el, x.changes]);
+    check(`R25 keyboard focus (${st}): ${F[st].n} controls; no blue line on any; every control that is not a field shows the grey ring (${F[st].RING})`,
+      F[st].n > 20 && F[st].modality === 'keyboard' && !F[st].blue.length && !F[st].noRing.length, { n:F[st].n, modality:F[st].modality, blue:F[st].blue.slice(0, 8), noRing:F[st].noRing.slice(0, 8) });
+    if (st === 'page') {
+      /* the real keys: Tab through the first controls; each shows the ring (a field its own state) */
+      await p.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0) });
+      const T = [];
+      for (let k = 0; k < 14; k++) { await p.keyboard.press('Tab'); T.push(await p.evaluate(() => { const e = document.activeElement, c = e && getComputedStyle(e);
+        return e && e !== document.body ? { el:e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ')[0] : ''), fv:e.matches(':focus-visible'),
+          field:e.matches('input:not([type=checkbox],[type=radio]),select,textarea'), line:[c.outlineStyle, c.outlineWidth, c.outlineColor].join(' '), shadow:c.boxShadow, mod:document.documentElement.dataset.modality } : null })) }
+      const T2 = T.filter(Boolean);
+      F.tab = T2;
+      check('R25 Tab (page): each stop shows the grey ring (a field its own state), the modality "keyboard"',
+        T2.length >= 8 && T2.every(t => t.fv && t.mod === 'keyboard' && (t.field || t.line === `solid 2px ${F.page.RING}` || t.shadow.includes(F.page.RING) || OWN.test(t.el))), T2);
+      /* a click: the control has the focus and no ring */
+      const C = [];
+      for (const sel of ['#invUnit button[data-unit="value"]', '.legend-fold', '#indBtn']) {
+        const el = p.locator(sel).first(); if (!(await el.count())) continue; await el.scrollIntoViewIfNeeded().catch(() => {});
+        await el.click(); await p.waitForTimeout(150);
+        C.push(await p.evaluate(sel => { const e = document.querySelector(sel), c = getComputedStyle(e);
+          /* a focus given back by script after the mouse (a window closed with it): Chrome may mark it :focus-visible; the ring is still none */
+          const back = document.querySelector('#statsExpand'); back.focus({ preventScroll:true, focusVisible:true }); const bc = getComputedStyle(back), shown = back.matches(':focus-visible') ? [bc.outlineStyle, bc.outlineColor].join(' ') : 'none'; back.blur();
+          return { sel, mod:document.documentElement.dataset.modality, ringVar:getComputedStyle(document.documentElement).getPropertyValue('--focus-ring').trim(), line:[c.outlineStyle, c.outlineColor].join(' '), back:shown } }, sel));
+        await p.keyboard.press('Escape').catch(() => {}); await p.mouse.click(2, 450); await p.waitForTimeout(100);
+      }
+      F.click = C;
+      check('R25 click (page): a button clicked shows no ring (data-modality "pointer", the ring transparent)',
+        C.length === 3 && C.every(c => c.mod === 'pointer' && c.ringVar === 'transparent' && [c.line, c.back].every(l => /^none/.test(l) || /rgba\(0, 0, 0, 0\)$/.test(l))), C);
+    }
+    await ctx.close();
+  }
+  R.r25 = Object.fromEntries(Object.entries(F).map(([k, v]) => [k, v && v.list ? { n:v.n, blue:v.blue, noRing:v.noRing } : v]));
+}
+/* UD313 (the owner 2026-12-16: "Ok setuju"): on a phone a pane indicator's legend carries a "Filters" button; open, it takes
+   the Terminal's selected state (its border goes, the soft shadow), never a blue border (KNOWN SLOP KS-06) */
+{
+  const ctx = await b.newContext(devices['iPhone 13']), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud313 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  const btn = p.locator('.ind-fltbtn').first();
+  await btn.waitFor({ state:'visible', timeout:30000 }).catch(() => {});
+  let U = { shown:false };
+  if (await btn.count() && await btn.isVisible()) {
+    await btn.scrollIntoViewIfNeeded().catch(() => {}); await btn.click(); await p.waitForTimeout(250);
+    U = await p.evaluate(() => { const e = document.querySelector('.ind-fltbtn[aria-expanded="true"]'); if (!e) return { shown:true, open:false };
+      const c = getComputedStyle(e), sel = getComputedStyle(document.documentElement).getPropertyValue('--sel-shadow').trim();
+      return { shown:true, open:true, border:c.borderTopColor, shadow:c.boxShadow, selShadow:sel } });
+  }
+  R.ud313 = U;
+  const blue = c => /rgb\(0, 112, 243\)/.test(c || '');
+  check('UD313 the open Filters button on a phone: its border goes and the soft shadow shows, never blue',
+    U.open && /rgba\(0, 0, 0, 0\)|transparent/.test(U.border) && /rgba\(0, 0, 0, 0\.2\d?\)/.test(U.shadow) && !blue(U.border) && !blue(U.shadow), U);
+  await ctx.close();
+}
+/* EXEC-TERMINAL-REFINE R26 (UD293, the owner 2026-12-16: "293 = ok setuju"): at the 280 px right panel (its width under a
+   1400 px screen) a Broker inventory chip's value was cut 2 px ("+54.4K"), Auto-pick ran 2 px past the panel (three columns
+   of 81 px) and two section hints ended in "…". At the panels of 260, 280, 316, 400 and 480 px, a 1152 px screen and the
+   phone's drawer (390 and 360 px): every chip's value whole, every chip and Auto-pick inside the legend and inside its
+   column, the columns equal and filling the row (three where three of the widest chip fit, else two), and the widest chip
+   any broker can show (the widest codes of the 112 with their A and a 7-character value) whole in a column; every section
+   hint of both panels whole and inside its head, beside its title or on the line under it (its text starting under the
+   title's). Then a panel dragged from 480 to 280 px: the chips and the hints fitted again (UI_TABLES_LAYOUT.md L3). */
+{
+  const WIDEST = [['GW', '−888.8M'], ['KW', '−888.8M'], ['BW', '+888.8M'], ['MG', '−888.8B'], ['GW', '−888.8K']];
+  const inv = p => p.evaluate(WIDEST => {
+    const R_ = e => e.getBoundingClientRect(), leg = document.getElementById('invLegend'), lr = R_(leg), cs = getComputedStyle(leg);
+    const cols = cs.gridTemplateColumns.split(' ').map(parseFloat), chips = [...leg.querySelectorAll('.rp-chip')], sw = leg.querySelector('.rp-autosw');
+    const cut = e => e.scrollWidth > e.clientWidth + 0.5;
+    const out = chips.map(c => { const r = R_(c), v = c.querySelector('b'); return { b:c.dataset.b, v:v.textContent, cut:cut(v), left:+(r.left - lr.left).toFixed(1), right:+(r.right - lr.right).toFixed(1), w:+r.width.toFixed(1) } });
+    const sr = sw && R_(sw);
+    const src = leg.querySelector('.rp-chip.is-auto') || chips[0], worst = [];
+    if (src) for (const [code, val] of WIDEST) { const x = src.cloneNode(true); x.childNodes.forEach(n => { if (n.nodeType === 3) n.textContent = code }); x.querySelector('b').textContent = val;
+      leg.appendChild(x); worst.push([code, val, cut(x.querySelector('b')), +R_(x).width.toFixed(1)]); x.remove() }
+    const lefts = [...new Set(out.map(c => Math.round(c.left)))];
+    return { panel:Math.round(R_(document.getElementById('brokerPanel')).width), legend:+lr.width.toFixed(1), cols, chips:out, lefts,
+      sw:sw && { left:+(sr.left - lr.left).toFixed(1), right:+(sr.right - lr.right).toFixed(1), w:+sr.width.toFixed(1), cut:cut(sw), col:cols[0] }, worst,
+      fill:+(cols.reduce((a, b) => a + b, 0) + parseFloat(cs.columnGap) * (cols.length - 1) - lr.width).toFixed(1) };
+  }, WIDEST);
+  const invOk = m => !!m && m.chips.length >= 2 && m.chips.every(c => !c.cut && c.left >= -0.5 && c.right <= 0.5) && new Set(m.chips.map(c => Math.round(c.w))).size === 1
+    && (m.cols.length === 3 || m.cols.length === 2) && m.lefts.length === Math.min(m.cols.length, m.chips.length) && Math.abs(m.fill) <= 1 && new Set(m.cols.map(Math.round)).size === 1
+    && !!m.sw && !m.sw.cut && m.sw.left >= -0.5 && m.sw.right <= 0.5 && m.sw.w <= m.sw.col + 0.5 && m.worst.length === 5 && m.worst.every(([, , c, w]) => !c && w <= m.cols[0] + 0.5);
+  const hints = p => p.evaluate(() => [...document.querySelectorAll('.side .st-head')].filter(h => h.offsetWidth && h.querySelector(':scope > small')?.textContent.trim()).map(h => {
+    const s = h.querySelector(':scope > small'), t = h.querySelector(':scope > span'), r = s.getBoundingClientRect(), hr = h.getBoundingClientRect(), hs = getComputedStyle(h);
+    const start = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects()[0]?.left ?? NaN };
+    return { title:t.textContent, hint:s.textContent, under:h.classList.contains('hint-under'), cut:s.scrollWidth > s.clientWidth + 1, ellipsis:getComputedStyle(s).textOverflow === 'ellipsis' && s.scrollWidth > s.clientWidth + 1,
+      inside:r.left >= hr.left + parseFloat(hs.paddingLeft) - 0.5 && r.right <= hr.right - parseFloat(hs.paddingRight) + 0.5, startDx:+(start(s) - start(t)).toFixed(1), below:r.top >= t.getBoundingClientRect().bottom - 0.5 };
+  }));
+  const hintOk = H => H.length >= 3 && H.every(h => !h.cut && !h.ellipsis && h.inside && (!h.under || (Math.abs(h.startDx) <= 1 && h.below)));
+  const U = {};
+  for (const [nm, opt, w] of [['p260', { viewport:{ width:1440, height:900 } }, 260], ['p280', { viewport:{ width:1440, height:900 } }, 280], ['p316', { viewport:{ width:1440, height:900 } }, 316],
+    ['p400', { viewport:{ width:1440, height:900 } }, 400], ['p480', { viewport:{ width:1440, height:900 } }, 480], ['s1152', { viewport:{ width:1152, height:800 } }, null],
+    ['drawer390', devices['iPhone 13'], 'drawer'], ['drawer360', { viewport:{ width:360, height:740 }, isMobile:true, hasTouch:true }, 'drawer']]) {
+    const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('r26 ' + nm + ' ' + e.message));
+    await p.addInitScript(w => { localStorage.setItem('ml.broker.collapsed', '0'); if (typeof w === 'number') localStorage.setItem('ml.broker.w', String(w)) }, w);
+    await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+    await p.waitForFunction(() => document.querySelector('#invLegend .rp-chip'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1200);
+    if (w === 'drawer') { await p.click('#rpDrawerBtn').catch(() => {}); await p.waitForTimeout(600) }
+    if (nm === 's1152' && await p.evaluate(() => !!document.querySelector('.workspace.left-collapsed'))) { await p.click('#statsExpand'); await p.waitForTimeout(600) }   // the left panel's hints too
+    U[nm] = { inv:await inv(p), hints:await hints(p) };
+    check(`R26 Broker inventory chips (${nm}, ${U[nm].inv?.panel} px panel): every value whole, the chips and Auto-pick inside the legend and their column, equal columns filling the row, the widest chip whole`, invOk(U[nm].inv), U[nm].inv);
+    check(`R26 section hints (${nm}): whole, no "…", inside the head; beside the title or under it on the title's left edge`, hintOk(U[nm].hints), U[nm].hints);
+    if (nm === 'p316') {
+      /* KS-09: at one width a hint that went under its title stays there when its words get shorter (the period's dates
+         change as the chart glides), and goes back beside it only on a new width */
+      U.steady = await p.evaluate(async () => { const h = document.getElementById('invHint'), head = h.closest('.st-head'), was = h.innerHTML, wait = () => new Promise(r => setTimeout(r, 60));
+        const under0 = head.classList.contains('hint-under'); h.textContent = '5/7'; await wait(); const under1 = head.classList.contains('hint-under'); h.innerHTML = was; await wait();
+        return { under0, under1, under2:head.classList.contains('hint-under') } });
+      check('R26 hint steady at one width (p316): under its title, it stays under when its words get shorter', U.steady.under0 && U.steady.under1 && U.steady.under2, U.steady);
+    }
+    if (nm === 'p280' || nm === 'drawer360') { const s = p.locator('.st[data-sec="inv"]'); await s.scrollIntoViewIfNeeded(); await p.screenshot({ path:`${SP}/look11_r26_inv_${nm}.png`, clip:await s.boundingBox() }) }
+    if (nm === 'p480') {
+      /* a panel dragged narrower: fitted again */
+      const h = await p.locator('#rpResize').boundingBox();
+      await p.mouse.move(h.x + h.width / 2, h.y + 200); await p.mouse.down(); await p.mouse.move(h.x + h.width / 2 + 200, h.y + 200, { steps:8 }); await p.mouse.up(); await p.waitForTimeout(700);
+      U.dragged = { inv:await inv(p), hints:await hints(p) };
+      check(`R26 after a drag (480 to ${U.dragged.inv?.panel} px): the chips and the hints fitted again`, U.dragged.inv?.panel <= 300 && U.dragged.inv.cols.length === 2 && invOk(U.dragged.inv) && hintOk(U.dragged.hints) && U.dragged.hints.some(x => x.under), U.dragged);
+    }
+    await ctx.close();
+  }
+  R.r26 = U;
+}
 /* EXEC-TERMINAL-REFINE R19, R20 (the KNOWN SLOP probe, 2026-12-15): on a phone the main chart's legend line ran past the
    screen (its candle change 92 px at 390 px, 122 px at 360 px, "−Rp 8T" cut) and at 360 × 740 the Flow Timeline's chart was
    8 px tall, its legend (Net buy, Net sell, Cumulative) under the screen's foot with no way to reach it. Every legend line
@@ -1416,10 +1613,17 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
      candle), the Default line thin grey, each legend value whole inside the legend at the pointer and moving with it;
    - the Members window whole inside the window, its tabs counting their rows, no x or + in a row, equal column gaps and
      whole rows (UI_TABLES_LAYOUT.md T1, T2), again after a resize;
-   - a stock whose newest pick is not ok (the stand-in JECX: 103 sessions) says "Not available" with its reason, its switch off. */
+   - a stock whose newest pick is not ok (the stand-in JECX: 103 sessions) says "Not available" with its reason, its switch off;
+   - A4, A6, A7 (UD309, the user 2026-12-16): the pop lists seven choices; ticked, "On · 6", each mark on the Flow Timeline
+     in its own shape and colour (one per episode or valley, on a candle with broker data), A6's members' cost as dots on the
+     price chart's own scale (one per marked session), every legend value whole inside the legend; the Members window adds
+     one tab per mark that is on (a list of choices when the tabs do not fit the window, never a tab cut), each tab counting
+     its rows or saying why there is none, nothing cut, no sideways scroll, the list ending on a whole row; with a stock that
+     has a correlation break (the stand-in serves BUMI's parts) its square and its row (z -2 or less, the last 20 sessions'
+     Corr. below 0). */
 const blue = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || ''); return !!m && (m[4] === undefined || +m[4] > 0) && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
-  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
+  const ctx = await b.newContext(opt); let p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   if (!await p.evaluate(() => !!document.querySelector('#flEdge'))) { R['edge_algo_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
   const hasData = await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
@@ -1444,7 +1648,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   check(`EDGE algo pop (${nm}, lab): open, the button's border goes and the soft shadow comes (not blue); the pop whole inside the window, the switch's knob centred, each name on one line, checkboxes in ink`,
     E.open.expanded === 'true' && /rgba\(0, 0, 0, 0\)|transparent/.test(E.open.border) && E.open.shadow !== 'none' && (E.open.outline === 'none' || !blue(E.open.outline))
       && E.pop.box[0] >= 0 && E.pop.box[1] >= 0 && E.pop.box[2] <= E.pop.vw && E.pop.box[3] <= E.pop.vh && Math.abs(E.pop.knob) <= 0.5 && E.pop.outside === 0
-      && E.pop.names.length === 4 && E.pop.names.every(n => n.h <= n.lh * 1.4) && E.pop.checks.every(c => !blue(c)), { open:E.open, pop:E.pop });
+      && E.pop.names.length === 7 && E.pop.names.every(n => n.h <= n.lh * 1.4) && E.pop.checks.every(c => !blue(c)), { open:E.open, pop:E.pop });
   await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}_pop.png` });
   await p.click('.ea-tg'); await p.waitForTimeout(700);
   E.on = await btnState();
@@ -1504,8 +1708,67 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   if (grip) { await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await p.mouse.move(grip.x - 60, grip.y - 70, { steps:5 }); await p.mouse.up(); await p.waitForTimeout(500) }
   E.resized = { ...(await win()), t:await UDT(p, W + ' .ea-t') };
   check(`EDGE algo Members after a resize (${nm}, lab): whole rows and equal gaps again, nothing cut`, !!grip && E.resized.cut === 0 && E.resized.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), E.resized);
+  /* A4, A6, A7 (UD309): ticked in the pop; their marks, A6's cost on the price chart, the legend, the window's new tabs */
+  const markCheck = async (tag, want) => {
+    await p.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p.click('#flEdge .fl-btn'); await p.waitForTimeout(250);
+    for (const k of ['brk', 'und', 'val']) if (!await p.isChecked(`.ea-pop input[data-o="${k}"]`)) { await p.click(`.ea-pop input[data-o="${k}"]`); await p.waitForTimeout(120) }
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.locator('#flowChart').scrollIntoViewIfNeeded();
+    const M = await p.evaluate(() => { const a = document.querySelector('#flowChart').__edgeAlgo, st = a.state(), d = st.data, mk = a.markers(), times = [];
+      for (let i = 0; a.timeOf(i) !== undefined; i++) times.push(a.timeOf(i));
+      const kinds = [...new Set(mk.map(m => m.shape + ' ' + m.color))].sort(), cost = a.series.cost.data().filter(x => x.value !== undefined);
+      const lg = document.querySelector('#flowBody .flow-legend').getBoundingClientRect(), fc = document.querySelector('#flowChart').getBoundingClientRect();
+      const items = [...document.querySelectorAll('.ea-leg, .ea-mem')].map(e => { const r = e.getBoundingClientRect(); return { t:e.textContent, whole:[...e.querySelectorAll('b, .ea-ln')].every(x => x.scrollWidth <= x.clientWidth + 1),
+        inside:r.left >= lg.left - 0.5 && r.right <= lg.right + 0.5 && r.top >= lg.top - 0.5 && r.bottom <= lg.bottom + 0.5 } });
+      const marked = k => d.days.d.filter((x, i) => d.days[k][i] && times.includes(x)).length;
+      return { text:document.querySelector('#flEdge .fl-v').textContent, kinds, markers:mk.length, sorted:mk.every((m, i) => !i || m.time >= mk[i - 1].time),
+        cost:cost.length, costScale:a.series.cost.options().priceScaleId, costVisible:a.series.cost.options().visible, uMarked:marked('um'), bMarked:marked('bm'), vMarked:marked('vm'),
+        items, legendIn:lg.left >= fc.left - 0.5 && lg.right <= fc.right + 0.5 } });
+    const kindsWanted = [...(M.bMarked ? ['square #17348c'] : []), ...(M.uMarked ? ['square #f5a623'] : []), ...(M.vMarked ? ['circle #0070f3'] : [])];
+    check(`EDGE algo A4, A6, A7 on (${nm}${tag}, lab): "On · 6"; each mark that has sessions drawn in its own shape and colour, in time order; A6's cost one dot per marked session on the price chart's scale; seven legend items whole inside the legend`,
+      M.text === 'On · 6' && kindsWanted.every(k => M.kinds.includes(k)) && M.sorted && M.costVisible && M.costScale === 'left' && M.cost === M.uMarked
+        && M.items.length === 7 && M.items.every(i => i.whole && i.inside) && M.legendIn && (!want || M.kinds.includes(want)), M);
+    await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}${tag}_a467.png` });
+    if (!await p.evaluate(W => !!document.querySelector(W), W)) { await p.mouse.move(2, 2); await p.locator('.ea-mem').click(); await p.waitForTimeout(500) }
+    const tabsNow = () => p.evaluate(W => { const w = document.querySelector(W), ctl = w.querySelector('.ea-ctl'), seg = ctl.querySelector('.seg'), grp = ctl.querySelector('.ea-grp');
+      const c = ctl.getBoundingClientRect(), x = (seg || grp).getBoundingClientRect();
+      return { seg:seg ? [...seg.querySelectorAll('[data-tab]')].map(t => t.dataset.tab) : null, grp:grp ? [...grp.options].map(o => o.value) : null,
+        whole:x.left >= c.left - 0.5 && x.right <= c.right + 0.5, overflow:seg ? seg.scrollWidth > seg.clientWidth + 1 : false } }, W);
+    const T = await tabsNow(), out = { tabs:T };
+    for (const t of ['B', 'U', 'V']) {
+      if (T.grp) await p.selectOption(W + ' .ea-grp', t); else await p.click(`${W} [data-tab="${t}"]`);
+      await p.waitForTimeout(300);
+      out[t] = await p.evaluate(([W, t]) => { const w = document.querySelector(W), r = w.getBoundingClientRect(), sel = w.querySelector('.ea-grp');
+        const label = sel ? sel.selectedOptions[0].textContent : w.querySelector('[data-tab].active')?.textContent;
+        return { label, box:[r.left, r.top, r.right, r.bottom].map(Math.round), vw:innerWidth, vh:innerHeight, rows:w.querySelectorAll('.ea-t tbody tr').length, empty:w.querySelector('.ea-empty')?.textContent || null,
+          cut:[...w.querySelectorAll('.ea-t th, .ea-t td')].filter(c => c.scrollWidth > c.clientWidth + 1).length, sideways:(w.querySelector('.pw-scroll')?.scrollWidth || 0) > (w.querySelector('.pw-scroll')?.clientWidth || 0) + 1,
+          pick:!!w.querySelector('.ea-pick'), z:t === 'B' ? [...w.querySelectorAll('.ea-t tbody tr')].map(x => [x.cells[1].textContent, x.cells[3].textContent]) : null } }, [W, t]);
+      out[t].t = out[t].rows ? await UDT(p, W + ' .ea-t') : [];
+      if (t === 'U') await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}${tag}_win_U.png` });
+    }
+    const okTab = x => x.box[0] >= 0 && x.box[1] >= 0 && x.box[2] <= x.vw && x.box[3] <= x.vh && x.cut === 0 && !x.sideways && !x.pick
+      && (count(x.label) === 0 ? !!x.empty : x.rows === count(x.label)) && x.t.every(t => Math.abs(t.cut) <= 0.6);
+    check(`EDGE algo Members, A4, A6, A7 (${nm}${tag}, lab): one tab per mark that is on (F A B S U V), the tabs whole or a list of choices, each tab counting its rows or saying why there is none, the pick's list only on the members' tabs, nothing cut, no sideways scroll, whole rows`,
+      (T.seg || T.grp).join() === 'F,A,B,S,U,V' && T.whole && !T.overflow && ['B', 'U', 'V'].every(t => okTab(out[t]))
+        && (!want || (out.B.rows > 0 && out.B.z.every(([r20, z]) => /^−/.test(r20) && parseFloat(z.replace('−', '-')) <= -2))), out);
+    R['edge_algo_a467_' + nm + tag] = { M, out };
+  };
+  await markCheck('', null);
   R['edge_algo_' + nm] = E;
   await ctx.close();
+  /* a stock with a correlation break (A4): the stand-in serves BUMI's parts on the chart's dates */
+  ALGO.as = 'BUMI';
+  {
+    const c3 = await b.newContext(opt), p3 = await c3.newPage(); p3.on('pageerror', e => errs.push('edge algo A4 ' + nm + ' ' + e.message));
+    await p3.goto(origin + '/terminal-app/'); await p3.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+    await p3.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 });
+    await p3.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p3.click('#flEdge .fl-btn'); await p3.waitForTimeout(250); await p3.click('.ea-tg'); await p3.waitForTimeout(300);
+    await p3.keyboard.press('Escape'); await p3.waitForTimeout(200);
+    /* the whole history in view (the break is in February 2025) */
+    await p3.evaluate(() => { const ts = document.querySelector('#chart').__smoothNav.chart.timeScale(); ts.setVisibleLogicalRange({ from:0, to:ts.getVisibleLogicalRange().to }) }); await p3.waitForTimeout(500);
+    const pSave = p; p = p3; await markCheck('_a4', 'square #17348c'); p = pSave;
+    await c3.close();
+  }
+  ALGO.as = null;
   /* a stock whose newest pick is not ok: the reason on the button and in the pop, the switch off and disabled */
   ALGO.as = 'JECX';
   const c2 = await b.newContext(opt), q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));

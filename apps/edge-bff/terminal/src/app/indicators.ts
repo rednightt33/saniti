@@ -1648,10 +1648,15 @@ export function initIndicators(ctx: Ctx) {
       deleteProperty:(_, k) => delete get()[k], ownKeys:() => Reflect.ownKeys(get()), getOwnPropertyDescriptor:(_, k) => { const d = Reflect.getOwnPropertyDescriptor(get(), k); return d && { ...d, configurable:true } } });
     const LIVE_P: any = liveRef(() => inst.params), LIVE_S: any = liveRef(() => inst.style);
     let tab = 'Inputs';
+    /* UD297 (the owner 2026-12-16, "297 = ok setuju"; EXEC-TERMINAL-REFINE R7): on a phone "Arti angka ini" starts closed (open,
+       it left room for about three settings rows), the user opens it; a wider screen opens it as before. A phone is the
+       Terminal's phone width, terminal.css `@media(max-width:640px)` (the toolbar's fade, the Flow Timeline's legend and its
+       scroller, R19/R20; app/boxPlace.ts's narrow chart), decided when the dialog opens */
+    const meanShut = !!def.meaning && !!window.matchMedia?.('(max-width:640px)').matches;
     back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(def.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
         ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>${def.reg.note ? `<p class="idlg-note">${esc(def.reg.note)}</p>` : ''}` : ''}
-        ${def.meaning ? `<div class="idlg-mean"><button type="button" class="idlg-mean-tog" aria-expanded="true" aria-controls="idlg-mean-box"><span>Arti angka ini</span><small></small><i class="chev" aria-hidden="true"></i></button><div class="idlg-mean-box" id="idlg-mean-box" role="region" aria-label="Arti angka ini" aria-live="polite"></div></div>` : ''}
+        ${def.meaning ? `<div class="idlg-mean"><button type="button" class="idlg-mean-tog" aria-expanded="${!meanShut}" aria-controls="idlg-mean-box"><span>Arti angka ini</span><small></small><i class="chev" aria-hidden="true"></i></button><div class="idlg-mean-box" id="idlg-mean-box" role="region" aria-label="Arti angka ini" aria-live="polite"${meanShut ? ' hidden' : ''}></div></div>` : ''}
         <div class="idlg-tabs" role="tablist">${['Inputs', 'Style'].map(t => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
         <div class="idlg-body"></div>
         <div class="idlg-err" role="alert" hidden></div>
@@ -1662,7 +1667,7 @@ export function initIndicators(ctx: Ctx) {
     dlg.classList.toggle('idlg-flow', !!def.flow);
     const check = () => { const m = def.validate ? def.validate(inst.params) : ''; errBox.textContent = m; errBox.hidden = !m; return !m };
     /* EXEC-TERMINAL-REFINE R7 (UD279 A): "Arti angka ini" follows the choices as they change (after each computation); its
-       row folds the box, open each time the dialog opens */
+       row folds the box, open each time the dialog opens (closed on a phone, UD297 above) */
     const meanBox = back.querySelector('.idlg-mean-box') as HTMLElement | null, meanTog = back.querySelector('.idlg-mean-tog') as HTMLElement | null;
     const paintMeaning = () => {
       if(!meanBox || !def.meaning) return;

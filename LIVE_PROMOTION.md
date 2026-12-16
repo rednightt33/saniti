@@ -52,7 +52,7 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
   (`RAILWAY_PRIVATE_DOMAIN`) is given by Railway at its first deployment and must read
   `terminal-api-live.railway.internal` before edge-bff-live is pointed at it. Its healthcheck `/ready` (timeout 120) is
   set at the first promotion that runs the code accepting its login: without it a start failure shows as SUCCESS
-  (ERRORS M802); the move of edge-bff-live waits for its SUCCESS with the healthcheck and `/ready` 200.
+  (ERRORS M813); the move of edge-bff-live waits for its SUCCESS with the healthcheck and `/ready` 200.
 - Each API accepts the gateway key only on its own private name (Railway's `RAILWAY_PRIVATE_DOMAIN`), and each site
   accepts only the shared backend `<service>` or its own `<service>-<site>` (`apps/edge-bff/app/config.py`
   `backend_hosts`), for every backend the same way. The workers' split later needs no code change.

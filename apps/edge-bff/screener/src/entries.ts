@@ -103,6 +103,10 @@ export type EntryParam = Omit<CatalogParam, 'type'> & {
       numbers); the reference line's choice carries each line's words in a condition (`lines`) and its band choices
       (`bands`); `pinned`: a condition of the entry sets it (it is no field of the card) */
   when?: Record<string, string[]>; lines?: Record<string, string>; bands?: string[]; pinned?: boolean;
+  /** UD306, UD308 (the Backtest page only, its catalog's `filled`): the number a run takes for this parameter when a
+      request leaves it out at the default setup, where it differs from what the card may show (forms.ts flowRef states
+      it unless the card is at its default setup and shows exactly this). The Screener's catalog never sets it. */
+  filled?: ParamValue;
 };
 export const isFlowType = (p: EntryParam): p is EntryParam & { type: FlowParamType } => p.type === 'multi' || p.type === 'date' || p.type === 'brokers';
 /** the separator of a list kept on the card (multi, brokers): no option value of the registry holds it */
@@ -302,8 +306,10 @@ function flowParamsOf(f: CatalogFlow, w: BrokerWindow | null | undefined): Entry
   const out: EntryParam[] = [];
   for (const q of f.params) {
     if (!q.condition || q.default === undefined) continue;
+    const filled = (q as { filled?: unknown }).filled;   // the Backtest page's (EntryParam.filled)
     const label = q.label || q.key, base = { key:q.key, label, exclusive_min:false, integer:false,
-      ...(q.when ? { when:q.when } : {}), ...(q.lines ? { lines:q.lines } : {}), ...(q.bands ? { bands:q.bands } : {}) };
+      ...(q.when ? { when:q.when } : {}), ...(q.lines ? { lines:q.lines } : {}), ...(q.bands ? { bands:q.bands } : {}),
+      ...(typeof filled === 'number' || typeof filled === 'string' || typeof filled === 'boolean' ? { filled } : {}) };
     const opts = (q.options || []) as (string | [string, string])[];
     const values = opts.map(o => String(Array.isArray(o) ? o[0] : o));
     const labels: Record<string, string> = Object.fromEntries(opts.filter((o): o is [string, string] => Array.isArray(o)).map(o => [String(o[0]), String(o[1])]));

@@ -64,6 +64,14 @@ svg{flex:none}
 .pk-a .pk-r{grid-template-columns:56px minmax(0,1fr) 18px;cursor:default}
 .pk-r:hover{background:var(--surface-2)}
 .pk-r input{margin:0;accent-color:var(--text)}
+/* UD287 (EXEC-TERMINAL-REFINE R9 option 1): a window's broker-sides are the shared row (shared/broker-row.css .brow): its look,
+   two columns on the left (the row's checkbox is its choice), one on the right (each row has its × button) */
+.pk-r.brow{display:flex;height:auto;min-height:28px;padding:5px 6px;gap:6px}
+.pk-list.brow-grid{padding:4px 6px}
+/* the codes carry the side letter ("BK-D"): the panel is wider and the list takes three fifths of it, so a name keeps about
+   100 px in each column (at 520 px it kept about 35) */
+.pk.pk-br{width:min(640px,calc(100vw - 24px))}.pk.pk-br .pk-b{grid-template-columns:3fr 2fr}
+.pk-a .pk-r.brow{padding:5px 6px 5px 12px}.pk-a .pk-r.brow .pk-x{flex:none;width:18px;margin-left:auto}
 .pk-s{color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pk-t{font-weight:600;color:var(--text)}
 .pk-x{all:unset;cursor:pointer;color:var(--text-3);font-size:15px;line-height:1;text-align:center}.pk-x:hover{color:var(--text)}
@@ -586,7 +594,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   .tb{padding:10px 12px;gap:10px 12px}
   .tb .g{max-width:100%}
   .tb .seg{max-width:100%}
-  .pk-b{grid-template-columns:1fr}.pk-l{border-right:0;border-bottom:1px solid var(--border)}.pk-list{height:180px}
+  /* stacked: each list its 4 px padding and six whole 28 px rows (UI_TABLES_LAYOUT T2: 180 px showed 8 px of a seventh row) */
+  .pk-b,.pk.pk-br .pk-b{grid-template-columns:1fr}.pk-l{border-right:0;border-bottom:1px solid var(--border)}.pk-list{height:172px}
   .rowA>.tc{min-height:0}
   .fw-c{grid-template-columns:1fr!important;overflow:auto}
   .fw-l{border-right:0;border-bottom:1px solid var(--border);min-height:360px}

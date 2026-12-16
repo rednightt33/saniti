@@ -17272,6 +17272,16 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD307 | (answered 2026-12-16: "306 307 308 setuju": the extra "Below ..." and "Above/Below the SD band" conditions kept) (asked 2026-12-15 with context) EXEC-FL-SD-REF: besides what the user listed (above the Average line, above the Percentile line, outside the SD band), S6 added the natural pairs "Below the Average line", "Below the Percentile line" and "Above/Below the SD band". Keep them, or remove the extra ones (one line) | 2026-12-15 in the chat with context | nothing (built) | before EXEC-FL-SD-REF reaches the beta |
   | UD308 | (answered 2026-12-16: "306 307 308 setuju": the Backtest card shows 250 for FL08, FL09, FL21, FL37 at their defaults, the number the run computes; saved results unchanged; into wave 3, ERRORS M796) (asked 2026-12-15 with context) ERRORS M796: the Backtest card shows FL08, FL09, FL21 at 59 sessions and FL37 at 40 (the Screener's cap) but the run computes 250. Make the run use the shown number (saved Backtest results at those defaults change), or show 250 on the Backtest card | 2026-12-15 in the chat with context | M796 | when convenient |
   | UD309 | (answered 2026-12-16: "Ya, jalankan semua": A4, A6, A7 built in wave 3 (S11) in the same unapplied migration; all seven go into the large test) (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW: the user asked whether all seven algorithms can be built so they can be judged visually. Build A4 (correlation break), A6 (buyers below their own cost) and A7 (valley divergence) as extra lab choices in the same, not yet applied migration, with A6 storing only its marks and the cost of the members that trigger them, and test all seven in the large test; or keep the four | 2026-12-16 in the chat with context | the migration apply (one migration for all) | before the migration is applied |
+  | UD310 | (built 2026-12-16 by S10: no hash change was needed, the premise was false: the hash form already names the number the run computes, and a left-out FL08 ran at 59, as the card showed, ERRORS M796 corrected; a card now at 250 hashes apart from one at 59; no saved hash changes) (answered 2026-12-16: "Ok setuju" to the recommendation "Perbaiki": the worker's hash form of a Flow condition takes the number the run computes over the whole history, so FL08 at 250 and at 59 are two trials; every saved FL08, FL09, FL21, FL37 test's hash changes once, results unchanged; built before the wave 3 deploy) (asked 2026-12-16 with context) Backtest worker: it hashes a Flow condition (the key that says two tests are the same trial) with the Screener's 60-session cap, so FL08 with its baseline left out (runs 250) and FL08 with 59 typed (runs 59) count as the same trial; typing 59 is now possible from the page. Fix the hash form (every saved FL08, FL09, FL21, FL37 test's hash changes once; results unchanged), or keep | 2026-12-16 in the chat with context | nothing | when convenient |
+  | UD311 | (built 2026-12-16 by S10 in `478ca2cf8`) (answered 2026-12-16: "Ok setuju" to the recommendation "Pakai angka seluruh riwayat": the Backtest page's Within, operator opening lengths and hints take the whole-history numbers; built before the wave 3 deploy) (asked 2026-12-16 with context) Backtest page: besides the Flow numbers fixed by UD306/UD308, the page still applies the Screener's 60-session window to "Within" (the number of sessions a condition must hold), to the opening lengths of operators (FL01's percentile opens at 29 sessions) and to their hints, although the Backtest reads the whole history. Apply the Backtest's own (whole-history) numbers there too, or keep | 2026-12-16 in the chat with context | nothing | when convenient |
+  | UD312 | (answered 2026-12-16: "Ok setuju" to the recommendation "Tetap dua kolom": as built) (asked 2026-12-16 with context) EXEC-TERMINAL-REFINE R26: so that no Broker inventory value is cut, the chips take three columns only where three of the widest chip fit (325 px and up); at the default 316 px right panel (screens 1400 px and wider) five brokers now show in three rows of two instead of two rows of three, because a chip with a wide code and a 7-character value ("GW −888.8M") needs 95 px and a column is 93 px. A: keep two columns at 316 (as built); B: three columns at 316 with every chip 3 px narrower | 2026-12-16 in the chat with context | R26's look at 316 px | before R26 goes live |
+  | UD313 | (answered 2026-12-16: "Ok setuju" to the recommendation "Ganti ke bayangan lembut": the open Filters button takes the selected state; built before the wave 3 deploy) (asked 2026-12-16 with context) Terminal: on a phone, a pane indicator's "Filters" button, while open, has a blue border (`terminal.css:1514`); UD292 covered keyboard focus only, this is an open state. Make it the selected state the Flow filters use (border goes, soft shadow), or leave | 2026-12-16 in the chat with context | nothing | when convenient |
+  | UD314 | (answered 2026-12-16: "Ok setuju" to the recommendation "Tambah cincin abu-abu": the selected swatch shows the grey keyboard ring outside its ink line; built before the wave 3 deploy) (asked 2026-12-16 with context) Terminal: in the colour list, the selected swatch keeps its 2 px ink outline when it has the keyboard focus, so the focus on it is not seen (as before). Add a grey ring outside the ink line for the keyboard focus, or leave | 2026-12-16 in the chat with context | nothing | when convenient |
+  | UD315 | (answered 2026-12-16: "Ok setuju" to the recommendation "Pertahankan semua; uji besar yang menentukan": as built) (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW A6 (buyers below their own cost): "cost" is built as each member's average buy price (the wording of the A6 row of FUTURE_PLAN's proposal table, "di bawah harga rata-rata belinya sendiri", which the user chose to build); the study tested the net cost (what the member still holds after its sells). Keep the average buy price, or use the net cost | 2026-12-16 in the chat with context | the migration apply | before the migration is applied |
+  | UD316 | (answered 2026-12-16: "Ok setuju" to the recommendation "Pertahankan semua; uji besar yang menentukan": as built) (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW A6: a session is marked when members below their cost bought at least 22 % of the traded value while the price fell; the study gave no threshold, so S11 took the top third of the study's falls. Keep 22 %, or another share | 2026-12-16 in the chat with context | the migration apply | before the migration is applied |
+  | UD317 | (answered 2026-12-16: "Ok setuju" to the recommendation "Pertahankan semua; uji besar yang menentukan": as built) (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW: in the EDGE algo pop, A1, A2, A3, A5 start as before and the new A4, A6, A7 start unticked (the user ticks them). Keep, or tick all seven at the start | 2026-12-16 in the chat with context | nothing | before EDGE algo leaves lab |
+  | UD318 | (answered 2026-12-16: "Ok setuju" to the recommendation "Pertahankan semua; uji besar yang menentukan": as built) (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW: with A4, A6, A7 the tables take about 0.6-0.8 GB on dev (UD302 accepted 0.5-0.7) and the daily publisher step about 1 minute (from 25-30 seconds). Accept, or store fewer A6 members | 2026-12-16 in the chat with context | the migration apply | before the migration is applied |
+  | UD319 | (asked 2026-12-16 with context) Backtest worker: a test saved with a Flow number left out (FL08, FL09, FL21 baseline, FL37) runs at the Screener's 60-session number (59, 40), as its card showed then; new cards state the whole-history number (250). Let the worker fill a left-out number over the whole history too (every saved FL08, FL09, FL21, FL37 default test's hash and result change once), or keep saved tests as they are | 2026-12-16 in the chat with context | nothing | when convenient |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -17747,6 +17757,13 @@ melakukan desain"):** `SKILL.md` rule 15 sends a designer to `CHART_INTERACTIONS
 claude.ai copy (`standards/`). The look of pages does not change by it (no token, no canonical choice); the claude.ai copy
 is rebuilt from this folder as README.md says once the branch reaches `main`.
 
+
+**Salinan claude.ai dibangun ulang 2026-12-16** (README langkah 3): artifact Design System (`SQwji2RLWXAf8ZKEcfcNww`) belum
+pernah dibangun ulang sejak bangunan pertama 2026-11-27 (misalnya `--text-3` masih `#8f8f8f`); sekarang dibangun dari folder di
+branch sesi (versi `1797434409-4627` untuk 53 berkas, lalu indeks `1797434438-51ce`), membawa EXEC-TERMINAL-REFINE R21 (kolom
+signal matrix; user 2026-12-15: "masukkan R19-R21 ke exec refine juga") dan R25 (user 2026-12-16, UD292: "yes, ini penting for
+consistency": aturan 11 dan 13 kini menjangkau cincin fokus keyboard Terminal), serta semua perubahan sejak bangunan pertama.
+Berkas yang dibuat halaman sendiri (`tokens.css`, `manifest.json`, `api/`) tidak dikirim (aturan tipe artifact).
 ## EXEC-FL51-TITLE — judul indikator Flow menulis sisi dari pilihan registry (ERRORS M540; disetujui 2026-11-23)
 
 User 2026-11-23: "M540 masukan exec untuk diperbaiki." Masalah (ERRORS M540, terverifikasi di kode): judul indikator Flow
@@ -23437,12 +23454,26 @@ selesai"; database hanya dibaca ("You are feel free to read the database, not wr
 - Perkiraan di dev: harian sekitar 30 detik; sesi pertama tiap bulan 2-3 menit; bangun penuh pertama 1-1,5 jam, membaca
   sekitar 35 juta baris Feature 05, menyimpan 0,5-0,7 GB.
 
-**Menunggu go user, berurutan, masing-masing go sendiri:** (1) terapkan migrasi di dev; (2) deploy telegram-monitor;
-(3) deploy terminal-api; (4) deploy terminal-publisher; (5) bangun penuh pertama sebagai job yang dideklarasikan, lalu cache
-Postgres dibuang (boleh 3 saham dulu); (6) deploy beta (edge-bff); (7) uji besar (UD275, sekitar 47 juta baris).
+**A4, A6, A7 (UD309, go user 2026-12-16 "Ya, jalankan semua") dibangun oleh subagent S11 (gelombang 3), digabung ke branch;
+diuji oleh pembuatnya saja:** `a29f72a5d`, `45d7db48c`, `20ea6de13`. Migrasi yang sama (`20261215_100`, belum diterapkan)
+mendapat 15 kolom baru di `edge_algo_day` (katalog 59 kolom): A4 menyimpan z setiap sesi dan dua korelasi serta pick yang
+dibacanya hanya pada sesi bertanda; A6 dan A7 menyimpan rinciannya hanya pada sesi bertanda (bukan modal harian per anggota).
+Publisher menulis nilainya di dua bagian berkas yang sama (A6 membawa enam pembeli terbesar dan jumlahnya). Terminal lab: pop
+tujuh pilihan, A4-A7 bertulisan "(unproven)" dan mulai tidak dicentang; penanda di Flow Timeline, modal A6 berupa titik di
+chart harga, nilai di legenda, tab Members per penanda yang menyala. Uji SQL 15 (uji look-ahead dipotong di sesi penanda;
+tiga bug look-ahead yang ditanam tertangkap), publisher 429, Terminal 1.693, potongan data nyata 6 saham: A4 2 penanda, A6
+141, A7 14. Waktu dan ukuran baru (lawan S7 pada mesin yang sama): bangun penuh di dev 1,2-1,8 jam, langkah harian sekitar 1
+menit (dari 25-30 detik), penyimpanan 0,6-0,8 GB (dari 0,5-0,7). Uji besar sekarang menguji ketujuhnya dengan satu protokol:
+A1/A2 sebagai kemiripan dengan harga, A3-A7 sebagai lima uji kejadian dengan koreksi Holm dan 200 placebo masing-masing.
+Pertanyaan baru: UD315-UD318.
+
+**Menunggu go user, berurutan, masing-masing go sendiri:** (1) terapkan migrasi di dev; (2) deploy telegram-monitor (sudah
+2026-12-16, `e70fea54`); (3) deploy terminal-api (sudah 2026-12-16, `f9ec3d32`); (4) deploy terminal-publisher; (5) bangun
+penuh pertama sebagai job yang dideklarasikan, sekitar 1,2-1,8 jam, lalu cache Postgres dibuang (boleh 3 saham dulu);
+(6) deploy beta (edge-bff) dengan tujuh pilihan; (7) uji besar (UD275, UD309, sekitar 47 juta baris).
 
 **Urutan deploy yang wajib (dibaca dari kode 2026-12-15 saat penggabungan):** build lab Terminal selalu mengirim
-`"algo": true` ke `/bundle` (`data/live.ts:408`, `labHooks.algo` dipasang oleh `app/algo/index.ts`), sedangkan terminal-api
+`"algo": true` ke `/bundle` (`data/live.ts`, `algoHooks.algo` dipasang oleh `app/algo/index.ts`; `labHooks` sejak penggabungan `main` 2026-12-16), sedangkan terminal-api
 yang berjalan menolak kolom yang tidak dikenalnya (`extra='forbid'`, `BundleRequest`). Jadi push `main` yang membawa
 `73003cef8` sebelum terminal-api di-upload membuat Terminal lab di beta (admin) gagal memuat saham. terminal-api di-upload
 lebih dulu (perubahannya hanya tambahan; build publik dan situs live tidak mengirim kolom itu), baru push `main`. Kelas
@@ -23544,6 +23575,60 @@ telegram-monitor), lalu backtest-worker di-upload; situs live tidak dipindah; (2
 R26, UD297), S9 Sector, Broker P&L, Leaderboard dan `shared/table-fit.ts` (UD288 B, UD287, R24, R28), S10 Screener, Backtest
 dan probe (R22, UD306, UD308, R23), S11 EDGE algo A4, A6, A7 di migrasi yang sama yang belum diterapkan (UD309 ya). Langkah
 database EDGE algo (migrasi, deploy publisher, bangun penuh), uji besar, cek ulang dan promosi live tidak termasuk go ini.
+
+**Deploy beta opsi A selesai 2026-12-16** (RAILWAY_CHANGELOG.md): terminal-api `f9ec3d32` (upload `e41804537`, 04:41 UTC),
+`main` `df7ec5f8` → `cbdf6e02` (05:00 UTC; edge-bff beta `22fab229`, screener-worker `99489537`, telegram-monitor `e70fea54`),
+backtest-worker `ba67b501` (upload `cbdf6e02`, gerbang look-ahead hijau pada commit itu, `engine_version` `eb4fc36a21ad5df6`).
+Sebelum push, `main` (33 commit sesi lain, EXEC-SYNC-15DES) digabung ke branch (`cbdf6e02c`): nomor ERRORS sesi ini
+M769-M784 menjadi M781-M796 (sesi lain memakai M769-M780), kait EDGE algo pindah ke `app/algoHooks.ts` karena `main`
+menghapus `app/labHooks.ts` (multi-chart masuk semua build). Situs live tidak berubah. terminal-api yang berjalan belum
+membawa perubahan terminal-api EXEC-SYNC-15DES di `main` (memang belum di-deploy sebelumnya; pertanyaan SY7 sesi itu);
+upload berikutnya dari `main` membawa keduanya.
+
+**Gelombang 3, S10 selesai 2026-12-16** (digabung ke branch; diuji oleh pembuatnya saja): R22 kotak centang Flow Screener
+bertinta, dijaga tes `test_native_controls_are_ink`, jenis probe baru dan langkah smoke (ERRORS M799); UD306 dan UD308 satu
+aturan: katalog Backtest dari worker memberi tiap indikator Flow angka bawaan yang dihitung atas seluruh riwayat, halaman
+Backtest memakainya (baseline 250, look-back SD 120), permintaan pada angka bawaan sama byte demi byte sehingga hasil Backtest
+tersimpan tidak berubah (ERRORS M796); sambil lalu syarat garis referensi FL08, FL21, FL37 di Backtest kini ditawarkan (ERRORS
+M800); R23 probe hanya mengukur teks yang tergambar (ERRORS M801). Commit `5a73fc042`, `dd1ff891c`, `e272810b7`, `1840c73b4`,
+`f01098cc8`, `ceafda339`, `48065a44a`. Pertanyaan baru: UD310, UD311.
+
+**Gelombang 3, S8 selesai 2026-12-16** (digabung ke branch; diuji oleh pembuatnya saja): R25 (UD292) Terminal kini punya satu
+token fokus dan satu aturan cincin abu-abu 2 px, hanya untuk keyboard; sebelumnya sekitar 30 tanda fokus biru di halaman,
+152 dengan jendela Indicators terbuka (ERRORS M790 selesai); R26 (UD293) chip Broker inventory tiga kolom hanya bila chip
+terlebar muat (325 px ke atas), selain itu dua kolom, petunjuk bagian turun ke baris di bawah judul alih-alih "…" (ERRORS
+M802); UD297 kotak "Arti angka ini" tertutup lebih dulu di ponsel (lebar ponsel Terminal sendiri, 640 px). Commit
+`fe9ce1da8`, `cc539eadb`, `4dbc580e9`, `c98a2dbff`, `cf211f0da`. Design system SKILL.md aturan 11 dan 13 membawa kata user;
+salinan claude.ai dibangun ulang bersama penerbitan design system berikutnya. Pertanyaan baru: UD312, UD313, UD314; temuan
+untuk probe: R29.
+
+**Gelombang 3, S9 selesai 2026-12-16** (berhenti sebelum menulis catatannya; koordinator menulis catatan dari commit-nya dan
+mengulang pemeriksaannya pada pohon gabungan; diuji oleh pembuatnya saja): UD288 B kartu Rotation map menggambar sektor
+terpilih seperti jendelanya, satu aturan untuk keduanya (`2beb79279`); UD287 menu broker jendela saham Broker P&L memakai
+baris broker bersama (`8b6831b24`); R24 dan R28 tabel jendela Leaderboard dan Broker P&L berakhir pada baris utuh, dan
+aritmetika baris bersama `shared/table-fit.ts` diperbaiki (`d38599d37`, `f8de3f747`; ERRORS M803, M804). Pada penggabungan,
+jendela Members EDGE algo memakai `fillList` bersama untuk Followers dan Absorbers, sedangkan daftar penanda A4-A7 (tinggi
+baris berbeda) memakai fit-nya sendiri. Pemeriksaan ulang di pohon gabungan: Leaderboard 7 langkah, Broker P&L 12 langkah,
+Sector R14 4 langkah, broker_rows_check, Terminal 1.702 tes. Catatan proses: unggah backtest-worker pada deploy 2026-12-16
+menunggu CI, berlawanan dengan aturan user (ERRORS M805); dokumennya diperbaiki (`3e88d7525`).
+
+**Jawaban user 2026-12-16 atas UD310-UD318 dan go deploy:** "Ok setuju. Kerjakan ini dulu then jalankan gelombang 3" (atas
+tabel usulan UD310-UD318 dan pertanyaan "Deploy gelombang 3 ke beta sekarang (push main, lalu upload backtest-worker)?").
+Dikerjakan sebelum deploy: UD310 (bentuk hash worker), UD311 (angka seluruh riwayat di halaman Backtest), UD313 (tombol Filters
+terbuka memakai keadaan terpilih), UD314 (cincin abu-abu di luar garis tinta warna terpilih). UD312, UD315-UD318 tetap seperti
+dibangun. Lalu deploy gelombang 3 ke beta: push `main` (edge-bff beta, screener-worker), upload backtest-worker; CI dibaca
+paralel, tidak ditunggu.
+- UD313 dan UD314 dibangun koordinator (`62f63198a`; ERRORS M807, M808). UD310 dan UD311 oleh S10 (`17bc2b220`, `478ca2cf8`):
+  pengukuran pada jalur run sendiri menunjukkan premis M796 keliru (FL08 yang dibiarkan kosong dijalankan dengan 59, sama dengan
+  kartu sebelum gelombang 3); perubahan `1840c73b4` yang dibangun di atas premis itu justru membuat kartu menampilkan 250
+  sedangkan run memakai 59 (ERRORS M809), kini diperbaiki: kartu baru menyatakan angka yang ditampilkan (250, SD 120, panjang
+  operator FL01 60), uji yang tersimpan tetap hash dan hasilnya; UD310 tidak perlu perubahan hash. Pertanyaan baru UD319.
+
+**R29 (ditemukan subagent S8, 2026-12-16):** probe KNOWN SLOP (1) dengan `--terminal` masih menurunkan `blue-focus-mark` ke
+'look' karena aturan 11, padahal sejak UD292 aturan 13 berlaku juga di Terminal; (2) menghitung teks di bawah jendela atau laci
+ponsel sebagai teks yang menimpa (181 baris di jendela Indicators, 21 dengan laci terbuka, sama pada build lama). Arah: hapus
+pengecualian itu, dan baca lapisan teratas di tengah tumpukan (`elementFromPoint`). Pemilik: sesi ini; pemicu: kata user atau
+perubahan probe berikutnya.
 
 ## EXEC-SYNC-15DES — `live` disinkronkan dengan `main`, hak akses per jenis pengguna, notifikasi registrasi (nama dari user 2026-12-15; langkah 1 dan 2 berjalan di branch sesi; setiap deploy dengan konfirmasi sendiri)
 
@@ -23696,9 +23781,9 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 - Langkah (d) "SY8 A" SELESAI 2026-12-16 oleh user: sumber `terminal-api-live` tersambung (dibaca balik:
   `rednightt33/saniti`, branch `live`, root `/apps/terminal-api`, watch `/apps/terminal-api/**`, Dockerfile
   `/apps/terminal-api/Dockerfile`, Wait for CI mati), batas 7 vCPU / 7 GB disetel user; healthcheck `/ready` belum
-  (disetel saat promosi, ERRORS M802).
+  (disetel saat promosi, ERRORS M813).
 - SY12 (ditanyakan 2026-12-16 di chat dengan konteks; diperbarui 2026-12-16 malam): push `main` berisi perbaikan CI
-  (M800), aturan CI paralel (M801), aturan sync, catatan, dan kini juga kode Tahap 2/3 (di bawah): edge-bff beta
+  (M811), aturan CI paralel (M812), aturan sync, catatan, dan kini juga kode Tahap 2/3 (di bawah): edge-bff beta
   ter-deploy; terminal-api bersama tidak; situs live tidak berubah (harga live dan candle per jam tahap lab).
   Dibutuhkan sebelum promosi `live`.
 - Dibangun 2026-12-16 malam di branch (Opsi C), diuji pembuatnya saja (RECHECK.md):
@@ -23707,7 +23792,7 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   - SY1b: candle harian BBCA per jam untuk pengunjung (`b6c18cb5` server, `cfa88f4f` halaman):
     `GET /api/v1/live/hourly`, hak `terminal.dataset:live_hourly`, batas jam bulat terakhir yang lewat >= 20 menit
     (umur 20-80 menit; BEI: <= 10 menit = real-time), satu bacaan Redis per jam per proses.
-  - M803: halaman hanya meminta ticker yang dipegang sesi (Free dan tamu hanya BBCA).
+  - M814: halaman hanya meminta ticker yang dipegang sesi (Free dan tamu hanya BBCA).
   - Belum: peringatan Telegram "worker diam > 60 detik di jam bursa" (butuh telegram-monitor dan worker); uji beban
     1.000 koneksi; migrasi rilis (Free `live`, tamu `live_hourly`) dan pemindahan tahap ke preview lalu released, masing-
     masing dengan go user.
@@ -23764,7 +23849,7 @@ yang di-deploy dengan cara lain; pekerja screener, backtest dan AI kena mekanism
   `ec135c2c` SUCCESS (mundur: `22fab229`); layanan lain SKIPPED; terminal-api bersama tidak ter-deploy (unggahan CLI).
 - (b) SELESAI 2026-12-16 (SY10): layanan kosong `terminal-api-live` (`50afb25b-c610-439e-aac7-2c7eb9ee1b58`, tanpa
   sumber, tanpa domain publik) dan 11 variabelnya (RAILWAY_CHANGELOG.md); duplikat yang sempat terbuat dihapus (ERRORS
-  M799).
+  M810).
 - (c) SELESAI 2026-12-16 (SY10): login `terminal_api_live_login` (job `12041323`, VERDICT OK; 40 relasi, sama dengan
   `terminal_api_login`; DATABASE_CHANGELOG.md).
 - (d) User menghubungkan sumbernya di dashboard Railway (ERRORS M514): repository `rednightt33/saniti`, branch `live`,
