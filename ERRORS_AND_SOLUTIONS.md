@@ -9048,7 +9048,7 @@ in its staleness check.
 - **Checks:** mutation of the guard caught; Screener and Backtest measured at 1440, 1152, 390, 360: every checkbox `rgb(23, 23, 23)`.
 - **Status:** fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only; RECHECK row `feature/r22-ink-checkbox`.
 - **Lesson for new data:** none.
-### M798 — The live site's API changed without a promotion: terminal-api is one CLI-uploaded service called by both sites, and the code pinned its name in three places (found 2026-12-16; preparation in `6a43a888`, on the branch, not deployed; the split itself is open, EXEC.md EXEC-SYNC-15DES "SY8 A"; tested by its author only)
+### M798 — The live site's API changed without a promotion: terminal-api is one CLI-uploaded service called by both sites, and the code pinned its name in three places (found 2026-12-16; preparation in `6a43a888`, on the beta since 2026-12-16 (`34d9e667`; status updated by the session that merged it); the split itself is open, EXEC.md EXEC-SYNC-15DES "SY8 A"; tested by its author only)
 
 - **Symptom:** `live` moved last on 2026-12-06 (`37ef9a05`), yet the API the live site calls was replaced five times
   after it (uploads of 12-07, 12-08, 12-10, 12-11 and 12-13), none through "the beta first, then `live` with the user's
@@ -9071,7 +9071,7 @@ in its staleness check.
 - **Lesson:** a new service the live site calls is created as `<service>-live` from branch `live`, or enters the
   check's `SHARED` list with the user's words; the check is a step of every promotion.
 
-### M797 — The terminal logins' script compared a login's reach with a list kept in the script, which the groups had outgrown: every run would have been refused (found 2026-12-16 preparing the live site's own login; fixed in `6a43a888`, on the branch, not deployed (a script, run by hand), tested by its author only)
+### M797 — The terminal logins' script compared a login's reach with a list kept in the script, which the groups had outgrown: every run would have been refused (found 2026-12-16 preparing the live site's own login; fixed in `6a43a888`, on the beta since 2026-12-16 (`34d9e667`; a script, run by hand), tested by its author only)
 
 - **Symptom:** `scripts/provision_terminal_logins.py` ends with "reaches unexpected relations; provisioning rolled back"
   whenever it is run: it expects `terminal_api_login` to reach exactly 13 relations, and on 2026-12-16 the login reaches
