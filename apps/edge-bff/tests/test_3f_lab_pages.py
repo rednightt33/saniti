@@ -125,16 +125,27 @@ def test_with_the_switch_on_the_lab_build_goes_only_to_the_admin_holding_every_i
     with_lab(monkeypatch, item=(kind, item))
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
         user = admin_access_account(c, store, f'ops_{kind}')
+        # the account is a paid one: a kind its plan holds whole ({"all": true}, the data sets since UD215 A; a limited
+        # terminal.dataset beside the Backtest is refused by the database's data_scope guard) holds the lab item from
+        # the start, read from the recorded plans (verification/records/plan_rights.json)
+        rights = json.loads((Path(main.__file__).parents[3] / 'verification/records/plan_rights.json').read_text())['rights']['paid']
+        whole = all(rights.get(f) == {'all': True} for f in releases.FAMILIES_OF_KIND[kind])
         listed = [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
-        assert item not in listed                                                   # the catalogs hide the lab item
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2         # and so does the page
         others = sorted({f for k in releases.KINDS if k != kind for f in releases.FAMILIES_OF_KIND[k]})
-        for family in others:
-            override(store, user['user_id'], family, json.dumps({'all': True}))       # every item of every other kind
-        assert item not in [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2
-        for family in releases.FAMILIES_OF_KIND[kind]:
-            override(store, user['user_id'], family, json.dumps({'all': True}))       # and every item of this kind
+        if whole:
+            assert item in listed                                                   # held whole by the plan
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2     # one kind whole opens nothing
+            for family in others:
+                override(store, user['user_id'], family, json.dumps({'all': True}))
+        else:
+            assert item not in listed                                               # the catalogs hide the lab item
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2     # and so does the page
+            for family in others:
+                override(store, user['user_id'], family, json.dumps({'all': True}))   # every item of every other kind
+            assert item not in [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
+            assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * 2
+            for family in releases.FAMILIES_OF_KIND[kind]:
+                override(store, user['user_id'], family, json.dumps({'all': True}))   # and every item of this kind
         assert item in [e['id'] for e in c.get(f'/api/v1/catalog/{kind}').json()['entries']]
         assert [served(c, p) for p, _ in LAB_APPS] == [('lab', 200)] * 2
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:

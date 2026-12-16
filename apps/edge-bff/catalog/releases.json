@@ -233,7 +233,15 @@
     {"kind": "screener_preset", "id": "vacc", "stage": "released"},
     {"kind": "broker_pnl_criterion", "id": "net", "stage": "released"},
     {"kind": "broker_pnl_criterion", "id": "weak", "stage": "released"},
-    {"kind": "broker_pnl_criterion", "id": "steady", "stage": "released"}
+    {"kind": "broker_pnl_criterion", "id": "steady", "stage": "released"},
+    {"kind": "dataset", "id": "price", "stage": "released"},
+    {"kind": "dataset", "id": "broker", "stage": "released"},
+    {"kind": "dataset", "id": "events", "stage": "released"},
+    {"kind": "dataset", "id": "yield", "stage": "released"},
+    {"kind": "dataset", "id": "intraday", "stage": "released"},
+    {"kind": "dataset", "id": "reference", "stage": "released"},
+    {"kind": "dataset", "id": "live", "stage": "lab"},
+    {"kind": "dataset", "id": "live_hourly", "stage": "lab"}
   ],
   "tabs": [
     {"id": "terminal", "stage": "released"},
