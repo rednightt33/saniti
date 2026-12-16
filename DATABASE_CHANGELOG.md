@@ -1,6 +1,37 @@
 # Database changelog
 
-## 2026-12-15 — EDGE plans: a tab's lock page becomes a right, the Backtest for the admin only (EXEC-SYNC-15DES step 3) — WRITTEN, NOT APPLIED
+## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_050, _051 and _055 applied on the shared database (expand only)
+
+The user 2026-12-16, after the report that named the three steps waiting for a confirmation (apply the migrations,
+deploy to the beta, promote to live): "Ok migrasi, deploy dan promote."
+
+- **Before:** no deployment of another session waiting or building (`list-deployments`, 02:10 UTC); no user run
+  (`scripts/restart_postgres.py`: `edge_jobs` 0, `orc_turns` 0); `edge_bff.admin_notices` absent (pgweb catalog read);
+  the runner free (its last job ended `JOB_EXIT 0`).
+- **DRYRUN** job `e2ff3059` (orc-test-runner, `scripts/onboarding/migration_job.py`, one transaction, rolled back): the
+  three bodies OK, each file's own `$verify$` block passed, 10 probes.
+- **APPLY** job `9c12025b`, 2026-12-16 about 02:25 UTC; `DATABASE_URL` removed from the runner after each job
+  (`VAR_REMOVED`). sha256: `37b2ca60…` `20261215_050_edge_bff_admin_notices.sql`, `2b993cf8…`
+  `20261215_051_edge_bff_tab_teasers.sql`, `e73f4e3a…` `20261215_055_edge_bff_terminal_multichart.sql`
+  (`database/migrations/APPLIED.sha256`).
+- **Read back after APPLY (the same job, read-only):**
+  - `edge_bff.admin_notices`: 10 columns as written, 0 rows; `edge_bff_runtime` holds DELETE, INSERT, SELECT, UPDATE and
+    reads it; nothing for PUBLIC;
+  - 11 `<tab>.teaser` flags for 11 `<tab>.view`; held by `free` and `guest` (`broker_pnl`, `corp_actions`,
+    `leaderboard`) and `paid` (`broker_pnl`);
+  - `terminal.multichart` (flag) and `terminal.charts_max` (limit, charts): `free` and `paid` true and 4; the visitors'
+    plan and `admin` (`*`) hold no row;
+  - plan rows now: admin 1, free 22, guest 14, paid 39; no account override names a new key; 2 accounts;
+  - the `backtest.*` rows are untouched (guest 1, free 1, paid 4): 052 is not applied.
+- **The sites after it:** the beta (`3fae4d05`) and the live site (`37ef9a05`) answer `/ready` 200; their code reads
+  none of the new keys or the table.
+- **Not applied:** `20261215_052` and `_053` (with the promotion of `live`, the user's answer to SY7), `_054` (held: the
+  user's own go).
+- Not a large write (Postgres memory 1.67 GB before and after; no restart). `DATABASE_SCHEMA.md` lists the schema
+  `public` only and does not change. Logs:
+  `verification/edge_multiuser/jobs/migration20261215_050_051_055_{dryrun,apply}.log`.
+
+## 2026-12-15 — EDGE plans: a tab's lock page becomes a right, the Backtest for the admin only (EXEC-SYNC-15DES step 3) — 051 and 055 APPLIED 2026-12-16 (entry above); 052, 053 and 054 WRITTEN, NOT APPLIED
 
 The user 2026-12-15: the access table per kind of user; Backtest "Remove kecuali tuk admin." and, for Paid, Free and
 visitors, "Fully gone"; Leaderboard "No, maksudnya follow my table" (a card for a visitor and Free, hidden for Paid and
@@ -46,7 +77,7 @@ the admin); "Mulai bangun."
 - **Rollback:** the commented block at the end of each file (052 first, then 051 after edge-bff runs code that shows
   the lock page of every released tab again).
 
-## 2026-12-15 — EDGE: notices to the admins, table `edge_bff.admin_notices` (EXEC-SYNC-15DES step 5) — WRITTEN, NOT APPLIED
+## 2026-12-15 — EDGE: notices to the admins, table `edge_bff.admin_notices` (EXEC-SYNC-15DES step 5) — APPLIED 2026-12-16 (entry above)
 
 The user 2026-12-15: "Kirimkan juga ke email saya juga, kita sudah pakai service resend, utilize itu saja"; "Both - agree
 alamat admin"; "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch".
@@ -66,7 +97,8 @@ alamat admin"; "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch".
   housekeeping. No large index, no plan measured (hundreds of rows).
 - **Verified so far:** on a disposable Postgres 16 only (`apps/edge-bff/tests/conftest.py` applies it;
   `tests/test_notices.py` 10 tests, `tests/test_edge.py::test_provisioned_login_can_only_access_operational_schema`).
-  `DATABASE_SCHEMA.md` is refreshed when the migration is applied.
+  (Corrected 2026-12-16: `DATABASE_SCHEMA.md` lists the schema `public` only and holds no `edge_bff` table, so it
+  does not change with this migration.)
 - **Rollback:** the commented block at the end of the file (drop the table), after edge-bff runs code that does not read it.
 
 ## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
