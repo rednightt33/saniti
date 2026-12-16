@@ -71,7 +71,8 @@ test('the profile\'s base is at least 11 bars long: the 8-bar base of the fixtur
 });
 
 test('a base that touches one level twice may be longer: 36 bars with two tops at one level is a base, and none without the touch route', () => {
-  const V0: PatternConfig = { ...FLAG_V0, families: ['base'] };
+  /* on the limits of length before 2026-12-16 (30 bars, 2.5 legs): the touch route is what lets the longer base through */
+  const V0: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, maxBaseBars: 30, maxBaseToLeg: 2.5 } };
   /* a rally of 30 in 12 bars, then 35 bars under its top: down, back to the top's level, down, up and through */
   const B = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 12], [122, 9], [129.6, 9], [122, 9], [128, 8], [146, 6]]));
   const f = confirmed(scanPatterns(B, V0)).filter(p => p.type === 'rally_base_rally');
@@ -90,4 +91,14 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
     const full = scanPatterns(B, ONLY), n = B.C.length;
     for(let t = 50; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
   }
+});
+
+test('the profile takes a base of up to 46 bars and 3.5 legs without the touch route (gallery L1); a longer one expires', () => {
+  const V0: PatternConfig = { ...FLAG_V0, families: ['base'], base: { ...FLAG_V0.base, touch: { ...FLAG_V0.base.touch, minTouches: 99 } } };
+  const B = fromCloses(path(104, [[106, 10], [104, 10], [100, 4], [130, 12], [122, 9], [129.6, 9], [122, 9], [128, 8], [146, 6]]));
+  const f = confirmed(scanPatterns(B, V0)).filter(p => p.type === 'rally_base_rally');
+  assert.equal(f.length, 1, show(scanPatterns(B, V0)));
+  assert.ok((f[0].fingerprint.base_bars as number) > 30 && (f[0].fingerprint.base_bars as number) <= V0.base.maxBaseBars);
+  assert.equal(confirmed(scanPatterns(B, { ...V0, base: { ...V0.base, maxBaseBars: 30 } })).filter(p => p.type === 'rally_base_rally').length, 0);
+  assert.equal(confirmed(scanPatterns(B, { ...V0, base: { ...V0.base, maxBaseToLeg: 2.5 } })).filter(p => p.type === 'rally_base_rally').length, 0);
 });

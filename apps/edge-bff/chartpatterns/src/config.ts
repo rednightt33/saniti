@@ -172,8 +172,10 @@ export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback
    0.44 to 2.2 times the leg's bars), most he refused are shorter; the base's height did not decide (one accepted base
    is 0.55 of the leg high). In sample: 5 of 5 accepted kept, 16 of 19 others dropped */
 const TOUCH_V0 = { minTouches: 2, tolAtr: 0.5, minGap: 5, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.6 };
-export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 30, maxBaseToLeg: 2.5, maxDepth: 0.5, maxBaseEff: 0.6, touch: TOUCH_V0 };
-export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 30, maxBaseToLeg: 3, maxDepth: 0.62, maxBaseEff: 0.8, touch: { ...TOUCH_V0, maxDepth: 0.62 } };
+/* a base's length (the user's gallery L1 of 2026-12-16, 24 bases the caps of 30 bars and 2.5 legs refused): 19 accepted,
+   3 refused, 2 unsure, so every base may run to 46 bars and 3.5 legs, as a touched one already could */
+export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.5, maxBaseEff: 0.6, touch: TOUCH_V0 };
+export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.62, maxBaseEff: 0.8, touch: { ...TOUCH_V0, maxDepth: 0.62 } };
 export const FLAG_V0: FlagConfig = {
   profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'base', 'wave'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, base: BASE_V0, wave: { minBars: 4, maxBars: 60 }, scales: [2, 3, 5, 8], atrLength: 14,
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
