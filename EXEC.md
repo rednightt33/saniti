@@ -23419,7 +23419,7 @@ luar pita SD" (sekarang Reference line hanya di Terminal).
   Screener 60 sesi), UD307 (syarat "Below ..." dan "Above/Below the SD band" tambahan di luar daftar user), UD308 (ERRORS
   M796: kartu Backtest menampilkan baseline 59/40 untuk FL08, FL09, FL21, FL37 tetapi run memakai 250).
 
-## EXEC-EDGE-ALGO-FLOW — mode "EDGE algo" di Flow Timeline (dibangun 2026-12-15 oleh subagent S7, gelombang 2; belum diterapkan atau di-deploy)
+## EXEC-EDGE-ALGO-FLOW — mode "EDGE algo" di Flow Timeline (dibangun 2026-12-15 oleh subagent S7, gelombang 2; kode di beta sejak 2026-12-16, migrasi diterapkan di dev 2026-12-16; publisher dan bangun penuh menunggu go)
 
 **Asal dan keputusan.** Usulan, kajian dan kata-kata user ada di `FUTURE_PLAN.md` EDGE-ALGO-FLOW; keputusan: algoritma A1,
 A2, A3, A5 (user 2026-12-15: "a1-a3 + a5"), UD274 A (pemilihan anggota di SQL, satu langkah di putaran publisher), UD275
@@ -23467,10 +23467,12 @@ menit (dari 25-30 detik), penyimpanan 0,6-0,8 GB (dari 0,5-0,7). Uji besar sekar
 A1/A2 sebagai kemiripan dengan harga, A3-A7 sebagai lima uji kejadian dengan koreksi Holm dan 200 placebo masing-masing.
 Pertanyaan baru: UD315-UD318.
 
-**Menunggu go user, berurutan, masing-masing go sendiri:** (1) terapkan migrasi di dev; (2) deploy telegram-monitor (sudah
-2026-12-16, `e70fea54`); (3) deploy terminal-api (sudah 2026-12-16, `f9ec3d32`); (4) deploy terminal-publisher; (5) bangun
-penuh pertama sebagai job yang dideklarasikan, sekitar 1,2-1,8 jam, lalu cache Postgres dibuang (boleh 3 saham dulu);
-(6) deploy beta (edge-bff) dengan tujuh pilihan; (7) uji besar (UD275, UD309, sekitar 47 juta baris).
+**Menunggu go user, berurutan, masing-masing go sendiri:** (1) terapkan migrasi di dev (sudah 2026-12-16 16:24 UTC, go user
+"Terapkan migrasi": DRYRUN `3d9059e3`, APPLY `5af23d3c`, sha256 `b356fa6b…`; tabel kosong, hak akses dan katalog dibaca
+ulang, DATABASE_CHANGELOG 2026-12-16); (2) deploy telegram-monitor (sudah 2026-12-16, `e70fea54`); (3) deploy terminal-api
+(sudah 2026-12-16, `f9ec3d32`); (4) deploy terminal-publisher; (5) bangun penuh pertama sebagai job yang dideklarasikan,
+sekitar 1,2-1,8 jam, lalu cache Postgres dibuang (boleh 3 saham dulu); (6) deploy beta (edge-bff) dengan tujuh pilihan
+(sudah 2026-12-16, `07f2d554`); (7) uji besar (UD275, UD309, sekitar 47 juta baris).
 
 **Urutan deploy yang wajib (dibaca dari kode 2026-12-15 saat penggabungan):** build lab Terminal selalu mengirim
 `"algo": true` ke `/bundle` (`data/live.ts`, `algoHooks.algo` dipasang oleh `app/algo/index.ts`; `labHooks` sejak penggabungan `main` 2026-12-16), sedangkan terminal-api

@@ -1,5 +1,43 @@
 # Database changelog
 
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261215_100 (EDGE algo tables, functions and refresher role) applied on the shared database (expand only)
+
+The user 2026-12-16: "Terapkan migrasi", answering "Boleh saya terapkan migrasi EDGE algo di database dev sekarang?" (the
+first of the four EDGE algo steps, each with its own go: migration, publisher deploy, first full build, large test).
+
+- **Before (16:21 UTC, 23:21 WIB):** pgweb read: no `edge_algo_*` table, no role `edge_algo_refresher`, no catalog row;
+  the preflight's needs present (`Feature_05_Foreign_Domestic_Broker_Detail.buy_lots`/`sell_lots`,
+  `corporate_action_price_basis()`, `feature_09_universe()`, roles `terminal_market_reader`, `pgweb_reader`,
+  `terminal_publisher_login`; Feature 05 owned by `postgres`, the job's user). No deployment waiting or building
+  (edge-bff `00909eab`, screener-worker `fbe7b073`, the runner's last job ended). terminal-publisher runs code without
+  the EDGE algo step (its upload predates `cbdf6e02`), so nothing calls the new function.
+- **DRYRUN** job `3d9059e3` (orc-test-runner, `scripts/onboarding/migration_job.py`, one transaction, rolled back): body
+  OK, its own preflight and `$check$` blocks passed, 15 probes; under `edge_algo_refresher`,
+  `refresh_edge_algo(2026-12-15, 'daily')` before any build returned 0 stocks in 1.2 s (nothing is built by the daily mode
+  before the first full build).
+- **APPLY** job `5af23d3c`, 2026-12-16 16:24-16:25 UTC (a first start at 16:24:17 stopped at the runner check with
+  `DEPLOYMENT_LIST_FAILED`, a transient answer of the Railway CLI: the same list read fine by hand seconds later; nothing
+  started). `DATABASE_URL` removed from the runner after each job (`VAR_REMOVED`). sha256 `b356fa6b…`
+  `20261215_100_edge_algo.sql` (`database/migrations/APPLIED.sha256`).
+- **Read back after APPLY (the same job, read-only, and pgweb):**
+  - `edge_algo_pick` 16 columns, `edge_algo_member` 9, `edge_algo_day` 34; 0 rows each; indexes: the three primary keys
+    and `edge_algo_day_basis_idx`;
+  - SELECT on the three tables: `terminal_market_reader`, `pgweb_reader` (and `terminal_publisher_login` through them);
+    none for `market_ai_sql_reader` (refused: "permission denied for table edge_algo_day") or PUBLIC; no role may write;
+  - EXECUTE: `refresh_edge_algo` (SECURITY DEFINER, owner `postgres`) only by `edge_algo_refresher`, held by
+    `terminal_publisher_login`; `terminal_market_reader` refused ("permission denied for function refresh_edge_algo");
+    `edge_algo_return_basis` and `edge_algo_tag` by the two readers; `edge_algo_ticker` by nobody but its owner;
+  - role `edge_algo_refresher` NOLOGIN, its one member `terminal_publisher_login`;
+  - catalog: 3 `Table_Catalog` rows (Derived, PARTIAL), 59 `Column_Catalog` rows;
+  - no user run (`edge_bff.jobs` 0, orc turns 0) before and after; no other client statement active.
+- **The sites after it:** the beta (`07f2d554`) and the live site (`37ef9a05`) answer `/ready` 200. The beta's lab
+  Terminal still answers EDGE algo "Not available" until the publisher with the EDGE algo step is deployed and the first
+  full build has run (each its own go). `scripts/provision_terminal_logins.py` accepts the publisher login's new role
+  (`optional_groups`, ERRORS M806).
+- Not a large write (empty tables; Postgres memory 0.34 GB before and after; no restart). `DATABASE_SCHEMA.md`: the three
+  tables are written by the daily schema refresh (`database-schema-docs.yml`, 18:17 UTC; a large read, ERRORS M350), not
+  by hand. Logs: `verification/edge_algo/jobs/migration20261215_100_{dryrun,apply}.log`.
+
 ## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_050, _051 and _055 applied on the shared database (expand only)
 
 The user 2026-12-16, after the report that named the three steps waiting for a confirmation (apply the migrations,
