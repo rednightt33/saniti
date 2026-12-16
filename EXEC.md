@@ -22980,4 +22980,7 @@ Round bayangan pertama dengan B3 membaca mentah dua kali (lebih lama); round ked
 
 **Round bayangan kedua, user 2026-12-15: "Oke, jalankan."** Migration 030 diterapkan di dev (DRYRUN `5a13381c`, APPLY,
 dibaca balik); stockbit-updater `ad6165e0` dari `4d61ea535`, lalu `3473c629` dengan `INDEX_STAGE_MODE=SHADOW`
-(`FEATURE_BATCH_MODE=SHADOW` tetap). Run Now oleh user 2026-12-16 02:52 UTC: execution `f6e06e78` (deployment `3473c629`). Publisher (UD275): user "Publisher nanti saja".
+(`FEATURE_BATCH_MODE=SHADOW` tetap). Run Now oleh user 2026-12-16 02:52 UTC: execution `f6e06e78` (deployment `3473c629`). Publisher (UD275): user "Publisher nanti saja". Hasil: SUCCESS dalam 14 menit 54 detik, bukan uji bayangan: data broker hanya EOD (user: "data broker hanya di update EOD dari
+stockbit"), `broker_plan dates=[]`, tidak ada tanggal berubah, Feature dan indeks dilewati ("no changed broker date and no
+newer IHSG price"); event dan daftar saham disegarkan, Radar menghitung ulang 17.171 baris tanggal event. Round bayangan
+yang sesungguhnya menunggu data broker 16 Desember (token berlaku sampai 2026-12-16 22:23 WIB).
