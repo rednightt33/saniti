@@ -92,7 +92,12 @@ new scatter with a selection draws it so: the ink dot at the point's own size, d
 under or around it and the point's name no bolder than the other names (EXEC-TERMINAL-REFINE R14, the user 2026-12-15: "sector
 analysis tidak boleh ada kotak merahnya Ketika selected state - harus sama seperti modul broker PNL Net foreign vs price", the
 Leaderboard's chart of that name; the Sector cards' Momentum and stock momentum quadrant drew a larger coloured dot, and a halo,
-round the ink one; `sector/tests/look/zoom_hover.mjs` R14). On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
+round the ink one; `sector/tests/look/zoom_hover.mjs` R14). The Sector Rotation map is the exception, card and window alike
+(UD288 B, the owner 2026-12-16: "288 = B"; the owner's rule for its window, 2026-12-13: "its card's own selected state
+(quadrant colours, chosen sector large and bold with a strong tail, others faded), no opsi 2"): its chosen sector's head is
+9 px in its quadrant's colour, its name bold, its tail 2 px in that colour, the other sectors faded (heads 28 %, tails 10 %),
+and it has no ink dot, no dashed guides and no axis chips; one rule for both (`sector/src/cards/rot.ts` `ROT_SEL`, read by
+`xv-rot.ts`; `zoom_hover.mjs` UD288 B compares the card with its window). On the Leaderboard's Net foreign vs price (card and window), the Consistency vs
 strength and Non-regular value windows, and Broker P&L's Depth vs size; the scatters that keep another mark until they are
 next changed are listed in section 5. A zoomed scatter of a window with a table lists only its stocks in view ("N of M stocks in
 the chart's view"), as Depth vs size. The Leaderboard's rank chart ("Whole universe in rank order"): the wheel zooms its
@@ -335,11 +340,12 @@ chips). "—" = the chart has no such interaction.
 | Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Shift + wheel and a sideways swipe move along the ranks (C2, R13; `wheelPx`, `clampWin` of the module), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range | — |
 | Leaderboard · treemap, sector bars | — | line / tooltip | click picks | — |
 | Sector · Cumulative return, · stocks, pair ratio, Breadth vs price | module | yes | row → line or marker; no chart click | — |
-| Sector · Momentum, Rotation map, stock momentum quadrant | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |
+| Sector · Momentum, stock momentum quadrant | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |
+| Sector · Rotation map card | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the chosen sector as its window shows it (C6a exception, UD288 B: large head in its quadrant's colour, bold name, strong tail, the others faded; no ink dot, guides or chips; `cards/rot.ts` `ROT_SEL`); no scroll | — |
 | Sector · Rotation timeline, IHSG strip, Rank change | — | tooltip | click picks | — |
 | Sector · expand windows, date charts (Cumulative return, Relative return, · stocks, pair ratio, Breadth vs price; `xv.ts` `lineChart`) | module, C15, the value axis follows the view until stretched | yes | row → line (peek, pick), a line click chooses its sector; the tables recompute for the view | right axis beside the plot (Breadth vs price) |
 | Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15a (canvas), Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
-| Sector · expand windows, Rotation map and Market map (`xv.ts`) | module; C15a (canvas) on the Rotation map, C15 on the Market map | yes / tooltip | the card's own selected state (map: sectors only; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
+| Sector · expand windows, Rotation map and Market map (`xv.ts`) | module; C15a (canvas) on the Rotation map, C15 on the Market map | yes / tooltip | the card's own selected state (map: sectors only, by the card's rule `ROT_SEL`; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
 | Overview · % Above EMA | module | yes | — | — |
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |

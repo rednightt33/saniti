@@ -30588,6 +30588,81 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; scratchpad wave3/S11_records.md",
    "from": "feature"
+  },
+  {
+   "key": "feature/ud288-rotation-map-card",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Sector Analysis: kartu Rotation map seperti jendelanya (UD288 B)",
+   "run": "",
+   "finding_id": "UD288",
+   "title": "the Rotation map card shows its chosen sector as its window",
+   "finding": "Sector Analysis, Rotation tab, the Rotation map card with a sector chosen, at 1440, 1152, 390, 360: the chosen sector's head 9 px in its quadrant's colour with a surface ring, its name bold, its tail in that colour, the others faded; no small ink dot, no dashed guides and no axis chips on the card; the card's chosen head and tail equal the Rotation map window's (one rule, cards/rot.ts ROT_SEL).",
+   "errors": [
+    "M785"
+   ],
+   "fix_commits": [
+    "2beb79279"
+   ],
+   "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "sector zoom_hover UD288 B step at 4 widths (fails on the old card); re-run R14 on the merged tree: 4 steps pass",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); S9's commit messages",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ud287-bpnl-stock-broker-menu",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Broker P&L: menu broker jendela saham gaya opsi 1 (UD287)",
+   "run": "",
+   "finding_id": "UD287",
+   "title": "the Broker P&L stock window's broker menu takes the shared broker row",
+   "finding": "Broker P&L stock window, the Brokers and Add to the layers menus, at 1440, 1152, 390, light and dark: each row the shared broker row (class dot, the code with its side letter in ink, the grey name cut with '…'), 'Domestic · 1.2K lots held' in the row's hover; two columns on the left, one on the right with its ×; no blue checkbox; whole rows; search, checkboxes, Select all, Clear and Apply unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "8b6831b24"
+   ],
+   "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_rows_check.mjs (fails on the old menu) PASS on the merged tree; test_broker_row_look.py",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); S9's commit messages",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r24-r28-whole-rows",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Tabel jendela Leaderboard dan Broker P&L: baris utuh (R24, R28)",
+   "run": "",
+   "finding_id": "R24-R28",
+   "title": "whole rows in the Leaderboard and Broker P&L windows' tables and the shared fit",
+   "finding": "Every scrolling table of the Leaderboard's windows and of the Broker P&L windows (the stock window's two, the cost and depth windows) ends on a whole row at 1440, 1152, 390, also after a sort, a resize, a drag of the split, an enlarged table and a group toggled; the EDGE algo Members window too; no sliver of a next row (ERRORS M801, M802).",
+   "errors": [
+    "M801",
+    "M802"
+   ],
+   "fix_commits": [
+    "d38599d37",
+    "f8de3f747"
+   ],
+   "fix_note": "S9 of wave 3 (sub-agent; stopped before writing its records, the coordinator wrote them from its commits and re-ran its checks), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs R24/R17/R13 7 steps and broker_pnl R24/R16/R15 12 steps pass on the merged tree; table_fit.test.ts",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); S9's commit messages",
+   "from": "feature"
   }
  ]
 }

@@ -23594,6 +23594,16 @@ M800); UD297 kotak "Arti angka ini" tertutup lebih dulu di ponsel (lebar ponsel 
 salinan claude.ai dibangun ulang bersama penerbitan design system berikutnya. Pertanyaan baru: UD312, UD313, UD314; temuan
 untuk probe: R29.
 
+**Gelombang 3, S9 selesai 2026-12-16** (berhenti sebelum menulis catatannya; koordinator menulis catatan dari commit-nya dan
+mengulang pemeriksaannya pada pohon gabungan; diuji oleh pembuatnya saja): UD288 B kartu Rotation map menggambar sektor
+terpilih seperti jendelanya, satu aturan untuk keduanya (`2beb79279`); UD287 menu broker jendela saham Broker P&L memakai
+baris broker bersama (`8b6831b24`); R24 dan R28 tabel jendela Leaderboard dan Broker P&L berakhir pada baris utuh, dan
+aritmetika baris bersama `shared/table-fit.ts` diperbaiki (`d38599d37`, `f8de3f747`; ERRORS M801, M802). Pada penggabungan,
+jendela Members EDGE algo memakai `fillList` bersama untuk Followers dan Absorbers, sedangkan daftar penanda A4-A7 (tinggi
+baris berbeda) memakai fit-nya sendiri. Pemeriksaan ulang di pohon gabungan: Leaderboard 7 langkah, Broker P&L 12 langkah,
+Sector R14 4 langkah, broker_rows_check, Terminal 1.702 tes. Catatan proses: unggah backtest-worker pada deploy 2026-12-16
+menunggu CI, berlawanan dengan aturan user (ERRORS M803); dokumennya diperbaiki (`3e88d7525`).
+
 **R29 (ditemukan subagent S8, 2026-12-16):** probe KNOWN SLOP (1) dengan `--terminal` masih menurunkan `blue-focus-mark` ke
 'look' karena aturan 11, padahal sejak UD292 aturan 13 berlaku juga di Terminal; (2) menghitung teks di bawah jendela atau laci
 ponsel sebagai teks yang menimpa (181 baris di jendela Indicators, 21 dengan laci terbuka, sama pada build lama). Arah: hapus

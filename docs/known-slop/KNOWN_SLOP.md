@@ -92,12 +92,14 @@ names what to measure.
   whole number of rows; the list's own borders are counted as row room.
 - **Detect (measured).** Probe row `last-row-cut` (every scroll box with rows: the bottom of the last row in view against
   the box's bottom, ±0.5 px, `UI_TABLES_LAYOUT.md` T2). `apps/edge-bff/sector/tests/look/windows.mjs` XW-2/XW-3.
-- **Examples.** a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
+- **Examples.** M801 (the Leaderboard's and Broker P&L's window tables in a flex share of the window, 2-34 px of the last row cut), M802 (the shared fit read rounded offsets: one row too few, a sliver of the next), a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
   `check/C1207/C1207-J04` (the Loaders box on a shorter window). Also found by the user: M628 (Loaders box, 2 of 3 sellers
   shown), M612 (the broker picker of a settings dialog, two rows visible).
 - **Code.** M692, `apps/edge-bff/sector/src/xv.ts:384` `t.fitRows` (rows grow at most 1.5 times to whole rows after each
-  drawing and resize); the shared arithmetic `apps/edge-bff/shared/table-fit.ts:29` `rowFit`, `:84` `fillList`, `:97`
-  `capList`.
+  drawing and resize); the shared arithmetic `apps/edge-bff/shared/table-fit.ts:36` `rowFit`, `:105` `fillList`, `:145`
+  `capList`, and `:123` `fitList` for a list whose room its layout gives (EXEC-TERMINAL-REFINE R24, R28: the Leaderboard's
+  and Broker P&L's window tables took a flex share and cut their last row by 2-34 px; an off-grid row height and a header
+  read with `offsetHeight` left a sliver of the next row).
 - **Picture.** ![KS-03: a list cut through its fourth row; right: the header plus four whole rows](screenshots/ks03-last-row-cut.png)
 
 ### KS-04 Drawn outside its box, past the screen, or hidden in a scroller without a cue
@@ -490,7 +492,7 @@ names what to measure.
 - **Why.** The record was updated where the change was written, not where the same fact is told.
 - **Detect (measured).** `scripts/tests/test_record_status.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`,
   the `*_formulas_doc.py --check` generators; grep the old fact across the repository.
-- **Examples.** M793 (a token label and a comment kept "4 + 3" after the pick became 3 + 2), M503, M508, M722, M723, M737, M748, M711, M729, M549, M586 (B-2), M638; ledger `check/C1207/C1207-A02`,
+- **Examples.** M803 (a service README still asked for a green CI before an upload the user's rule lets go), M793 (a token label and a comment kept "4 + 3" after the pick became 3 + 2), M503, M508, M722, M723, M737, M748, M711, M729, M549, M586 (B-2), M638; ledger `check/C1207/C1207-A02`,
   `C1207-B03`, `C1207-F08`.
 
 ### KS-31 A finding closed with parts open, or work outside the user's decision
@@ -692,6 +694,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M798 | Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window | KS-21, KS-24 |
 | M799 | KNOWN SLOP probe: text a box does not draw counted as visible | KS-29 |
 | M800 | Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" | KS-01, KS-04 |
+| M801 | Leaderboard and Broker P&L windows: tables cut their last row at the box's foot | KS-03 |
+| M802 | `shared/table-fit.ts` counted one row too few and left a sliver of the next row | KS-03, KS-15 |
+| M803 | A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI | KS-30 |
 
 ### Checker findings with no ERRORS entry
 

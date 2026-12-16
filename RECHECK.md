@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 107 item
+## Fitur baru menunggu cek pertama: 110 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -132,6 +132,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | EDGE algo: A4, A6, A7 di SQL | `feature/edge-algo-a467-sql` | A4, A6, A7 in the unapplied migration 20261215_100 | `a29f72a5d`, `45d7db48c` | branch |
 | EDGE algo: A4, A6, A7 di publisher | `feature/edge-algo-a467-publisher` | the publisher's A4, A6, A7 fields | `a29f72a5d`, `45d7db48c` | branch |
 | EDGE algo: A4, A6, A7 di Terminal (lab) | `feature/edge-algo-a467-terminal` | A4, A6, A7 in the lab Terminal | `a29f72a5d`, `45d7db48c`, `20ea6de13` | branch |
+| Sector Analysis: kartu Rotation map seperti jendelanya (UD288 B) | `feature/ud288-rotation-map-card` | the Rotation map card shows its chosen sector as its window | `2beb79279` | branch |
+| Broker P&L: menu broker jendela saham gaya opsi 1 (UD287) | `feature/ud287-bpnl-stock-broker-menu` | the Broker P&L stock window's broker menu takes the shared broker row | `8b6831b24` | branch |
+| Tabel jendela Leaderboard dan Broker P&L: baris utuh (R24, R28) | `feature/r24-r28-whole-rows` | whole rows in the Leaderboard and Broker P&L windows' tables and the shared fit | `d38599d37`, `f8de3f747` | branch |
 
 ## Menunggu uji ulang: 687 item
 
@@ -1781,9 +1784,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 107 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 110 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1168** |
+| **Total** | | **1171** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

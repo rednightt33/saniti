@@ -8980,6 +8980,35 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M803 — A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI (found 2026-12-16 by the user; the documents corrected in `3e88d7525`)
+
+- **Symptom:** during the beta deploy of 2026-12-16 (option A) the agent held the backtest-worker upload until the look-ahead gate turned green on the pushed commit (about 15 minutes). The user: "Tidak ada menunggu CI untuk deploy ya. Aturan kita adalah deploy tetap berjalan, sementara CI berjalan on paralel dan pengecekan hasil CI harus dilakukan. Menunggu result CI tidak harus dilakukan untuk mengizinkan deployment. Ini sudah ada di aturan."
+- **Root cause (VERIFIED):** `apps/backtest-worker/README.md` "Deploy" step 1 and `BACKTEST_END_TO_END.md` still required a green gate run before the upload (EXEC-BACKTEST-REVAMP K10 a, ERRORS M458), written before the user turned Wait for CI off (2026-11-23) and before the rule "deploy tidak perlu menunggu ci hijau" (2026-12-06); the agent followed the service's README over the newer rule.
+- **Class:** a record that contradicts the user's newer rule (KS-30).
+- **Solution:** both documents now say the upload does not wait for CI: it goes with the user's confirmation, the gate runs in parallel on that commit, is read to its end and a red run is reported at once with a proposal (`3e88d7525`); the session's memory note on CI carries the user's words.
+- **Status:** corrected in the documents on the branch (`3e88d7525`); a documents-only change.
+- **Lesson for new data:** none. Lesson for the work: when a service's own README asks for a wait the user's rule removed, the user's rule wins and the README is corrected in the same task.
+
+### M802 — `shared/table-fit.ts` counted one row too few and left a sliver of the next row (found 2026-12-15 by the wave-2 sub-agent S7, EXEC-TERMINAL-REFINE R28; fixed in `d38599d37` on the branch; tested by its author only)
+
+- **Symptom:** a list fitted by `shared/table-fit.ts` (`listMetrics`, `fillList`) could hold one whole row less than its room, or show a sliver of the next row; S7 worked around it in the EDGE algo Members window only.
+- **Root cause (VERIFIED):** the helper read the header and a row with `offsetHeight` (a 21.5 px header read 22; a `border-collapse` table's first row, 26.5 px with half of the header's border, read 27: one row too few), and rows grown off the layout's 1/64 px grid add up to less than k times their height, so a box cut to k times it showed a sliver of row k+1.
+- **Class:** a scrolling list that cuts its last visible row (KS-03); rounding read as exact (KS-15).
+- **Solution:** `listMetrics` reads the rendered boxes and the first row's extra; `rowFit` puts a grown row on the grid and counts the extra; `fillList` ends the list on the foot of its k-th row as laid out; `fitList` (new) fits a list whose room its layout gives once a window has stopped scaling. The EDGE algo window's own workaround is removed (its variable-height mark lists, A4-A7, keep their own fit).
+- **Checks:** `apps/edge-bff/terminal/tests/data/table_fit.test.ts` (the 1/64 grid and the first row's extra); the Terminal suite; the lab look check.
+- **Status:** fixed in `d38599d37` on the branch; tested by its author only; RECHECK row `feature/r24-r28-whole-rows`.
+- **Lesson for new data:** none. Lesson for the work: a fit reads rendered boxes, never rounded offsets, and ends on a row's laid-out foot.
+
+### M801 — Leaderboard and Broker P&L windows: tables cut their last row at the box's foot (found 2026-12-15 by the wave-1 sub-agent S3, EXEC-TERMINAL-REFINE R24; fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only)
+
+- **Symptom:** measured 2026-12-16 before any change: every scrolling table of the Leaderboard's windows cut its last row at the box's foot by 2-34 px (53 tables at 1440, 1152, 390), and the Broker P&L windows' tables by 4-34 px (the stock window's two, the cost and depth windows).
+- **Root cause (VERIFIED):** not `table-fit.ts` (neither page used it): each table's box took a flex share of the window (`leaderboard.css` `.tbh>.tw{flex:1 1 0}`, `broker_pnl.css` `.fw-tw{flex:1 1 auto}`), a height that is not the header plus whole rows (`UI_TABLES_LAYOUT.md` T2 "Wrong").
+- **Class:** a scrolling list that cuts its last visible row (KS-03).
+- **Solution:** the Leaderboard's tables size their rows themselves (their spacers follow a row grown at most 1.5x) after each order, search and change of room; Broker P&L's window tables after each drawing, a change of room (the split, Enlarge table, a fold, a resize), a search and a group toggled; both through the shared whole-row arithmetic (M802). The Leaderboard look check reads rows at their laid-out height (`f8de3f747`).
+- **Checks:** after: 53 of 53 Leaderboard window tables end on a whole row (0 px), Broker P&L's at 0 px; `leaderboard` and `broker_pnl` `tests/look/check.mjs` R24 at 1440, 1152, 390 (after a sort, a resize, a drag of the split, an enlarged table, a group toggled; both fail on the old code), re-run on the merged tree by the coordinator: 7 and 12 steps pass.
+- **Status:** fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only; RECHECK row `feature/r24-r28-whole-rows`.
+- **Lesson for new data:** none.
+
 ### M800 — Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S1, EXEC-TERMINAL-REFINE R26; fixed in `cc539eadb` and `cf211f0da` on the branch; tested by its author only)
 
 - **Symptom:** at the 280 px right panel (its width under a 1400 px screen) a chip's value was cut ("+54.4K", 2 px; 9 px at 260), Auto-pick sat 2 px past the panel (8.7 px at 260; 4 px past the chips' edge at 316), and the section hints `#invHint`, `#fdHint`, `#bsHint` (three more in the left panel at 1152) ended in "…".
@@ -9135,7 +9164,7 @@ in its staleness check.
 - **Class:** a new selection mark added without removing the old one, and a check that tests the new mark's presence, not the old one's absence (KS-06, KS-29).
 - **Solution:** one mark, ink at the point's own size, on its item's place; names as the others' (`scat.ts` `sel()` gives the point's radius and place; `cards/ov.ts`, `cards/rot.ts`). The check now fails on anything drawn under or around the ink dot and on a bold name (R14 step at 1440, 1152, 390, 360; it fails on the old code). The Rotation map card (`57094a605`) is held: the user set an exception for the Rotation map window on 2026-12-13 (its card's own selected state: quadrant colours, the chosen sector large and bold), so the card waits for the user's answer (register UD288); the merge into the session branch leaves that commit's change out.
 - **Checks:** zoom_hover R14 (9/9 with the Rotation map at S3's head), select_hover, check1, check2, round2, v11; Sector vitest 164.
-- **Status:** Momentum and stock momentum quadrant fixed in `52c23d4ff` on the branch; Rotation map open (UD288, owner row EXEC-TERMINAL-REFINE R14); tested by its author only; RECHECK row `feature/r14-sector-selected-dot`.
+- **Status:** Momentum and stock momentum quadrant fixed in `52c23d4ff` (on the beta since 2026-12-16, `cbdf6e02`); the Rotation map card decided by the user (UD288, 2026-12-16: "288 = B": the card as its window) and built in `2beb79279` on the branch (one rule for card and window; the held `57094a605` not used); tested by its author only; RECHECK rows `feature/r14-sector-selected-dot`, `feature/ud288-rotation-map-card`.
 - **Lesson for new data:** none. Lesson for the work: when a shared mark replaces a page's own, the change removes the old mark in the same commit and its check asserts the old one is gone.
 
 ### M784 — Leaderboard rank chart: Shift + wheel zoomed instead of moving along the ranks (found 2026-12-15 by the user, EXEC-TERMINAL-REFINE R13; fixed in `3fa71824a` on the beta since 2026-12-16 (`cbdf6e02`); tested by its author only; numbered M772 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)

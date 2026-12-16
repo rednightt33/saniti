@@ -377,6 +377,64 @@ for (const w of [1440, 1152, 390, 360]) await step(`R14 the card scatters' selec
   must(!bad.length, bad.join('; '));
 });
 
+/* UD288 B (the owner 2026-12-16: "288 = B"): the Rotation map card shows its chosen sector as the Rotation map window does
+   (the owner's rule for that window, 2026-12-13: "its card's own selected state (quadrant colours, chosen sector large and
+   bold with a strong tail, others faded), no opsi 2"): the chosen head large in its quadrant's colour, its name bold, its
+   tail strong in that colour, the other sectors faded; no ink dot, no dashed guides and no axis chips while the pointer is
+   away. The card and the window draw it by one rule (cards/rot.ts ROT_SEL): their chosen head, name and tail measure the
+   same. Fails on the card of R14 (an ink dot of opsi 2 inside the coloured head, its guides and chips, an ink tail). */
+const QCOL = ['var(--up)', 'var(--down)', 'var(--blue)'], isQ = c => QCOL.includes(c) || /^var\(--amber-[45]00/.test(c || '');
+const chosenOf = (box, id) => page.evaluate(([box, id]) => {
+  const h = document.querySelector(box), D = h?.__drawn, s = h?.querySelector(':scope > svg'); if (!D || !s) return { err: 'no drawing' };
+  const head = D.dots.filter(d => d.n === id && d.r >= 4), others = D.dots.filter(d => d.n && d.n !== id && /\bpt\b/.test(d.tag || '')), ax = s.querySelector(':scope > g.axh');
+  const tail = (D.polys || []).filter(p => p.n === id), oTails = (D.polys || []).filter(p => p.n && p.n !== id);
+  return { selo: D.dots.filter(d => d.tag === 'selo').length, guides: ax ? ax.querySelectorAll('line').length : 0, chips: ax ? ax.querySelectorAll('text').length : 0,
+    head: head.map(d => ({ r: +d.r.toFixed(2), fill: d.fill, op: d.op })), others: others.map(d => d.op), oR: others.map(d => d.r),
+    tail: tail.map(p => ({ c: p.c, w: p.w, op: p.op })), oTails: oTails.map(p => p.op),
+    // each name with its weight, its opacity and whether the head nearest to it is the chosen one (its box measured in the
+    // canvas' font: a name stands beside its own head)
+    lab: (D.texts || []).filter(t => /\b(lb|xv-lbl)\b/.test(t.tag || '')).map(t => { const c = document.createElement('canvas').getContext('2d'); c.font = t.font;
+      const wd = c.measureText(t.t).width, mx = t.a === 'end' ? t.x - wd / 2 : t.a === 'middle' ? t.x : t.x + wd / 2, my = t.y - 4;
+      const near = [...D.dots].filter(d => d.n && d.r >= 4).sort((p, q) => Math.hypot(p.x - mx, p.y - my) - Math.hypot(q.x - mx, q.y - my))[0];
+      const wt = /^(\d00|bold)/.exec(t.font)?.[1] ?? '400'; return { t: t.t, w: wt === 'bold' ? '700' : wt, op: t.op, mine: near?.n === id } }) };
+}, [box, id]);
+for (const w of [1440, 1152, 390, 360]) await step(`UD288 B the Rotation map card's chosen sector as its window: large coloured head, bold name, strong tail, others faded, no ink dot, guides or chips (${w})`, async () => {
+  await open(w); const bad = [], box = '[data-card=rotA] .rrg';
+  await tab('rot'); await page.locator(box).evaluate(e => e.scrollIntoView({ block: 'center' })); await settle(150);
+  const tg = page.locator(`${box} > svg g.pt`); must(await tg.count() >= 3, 'fewer than 3 sectors on the map');
+  const g = tg.nth(2), id = await g.evaluate(x => x.dataset.n), b = await g.locator('circle').boundingBox();
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await settle(250); await page.mouse.move(2, 2); await settle(200);
+  const m = await chosenOf(box, id); if (m.err) throw new Error(m.err);
+  if (m.selo) bad.push(`${m.selo} ink dot(s) of opsi 2 on the card`);
+  if (m.guides || m.chips) bad.push(`${m.guides} guides and ${m.chips} chips held while the pointer is away`);
+  if (m.head.length !== 1) bad.push(`the chosen sector's head drawn ${m.head.length} times: ${JSON.stringify(m.head)}`);
+  const hd = m.head[0];
+  if (hd && (hd.r < 8.5 || !isQ(hd.fill) || hd.op < 0.99)) bad.push(`the chosen head is not large in its quadrant's colour: ${JSON.stringify(hd)}`);
+  if (m.others.length < 2 || m.others.some(o => o > 0.3)) bad.push(`the other heads are not faded: ${JSON.stringify(m.others)}`);
+  if (hd && m.oR.some(r => r >= hd.r)) bad.push('another head as large as the chosen one');
+  if (m.tail.length !== 1 || !hd || m.tail[0].c !== hd.fill || m.tail[0].w < 2 || m.tail[0].op < 0.9) bad.push(`the chosen tail is not strong in its head's colour: ${JSON.stringify(m.tail)} head ${hd?.fill}`);
+  if (m.oTails.some(o => o > 0.12)) bad.push(`the other tails are not faded: ${JSON.stringify(m.oTails.filter(o => o > 0.12))}`);
+  const bold = m.lab.filter(l => l.w === '700');
+  if (bold.length !== 1 || !bold[0].mine) bad.push(`the chosen name is not the one bold name: ${JSON.stringify(bold)}`);
+  if (m.lab.filter(l => l.w !== '700').some(l => l.op > 0.31)) bad.push('the other names are not faded');
+  // the window draws the same chosen sector by the same rule (desktop: the window's map beside its lists)
+  if (w >= 1000) {
+    await page.locator('[data-card=rotA] .fwx').first().click(); await settle(900); await page.mouse.move(2, 2); await settle(200);
+    const v = await chosenOf('.xvw .xv-cv', id); if (v.err) bad.push(`window: ${v.err}`);
+    else {
+      const vh = v.head[0];
+      if (v.selo || !vh || Math.abs(vh.r - (hd?.r ?? 0)) > 0.01 || vh.op !== hd?.op || !isQ(vh.fill)) bad.push(`the window's chosen head differs from the card's: ${JSON.stringify(vh)} against ${JSON.stringify(hd)}`);
+      const vt = v.tail[0], ct = m.tail[0];
+      if (!vt || !ct || vt.w !== ct.w || vt.op !== ct.op || vt.c !== vh?.fill) bad.push(`the window's chosen tail differs from the card's: ${JSON.stringify(vt)} against ${JSON.stringify(ct)}`);
+      if (!v.lab.some(l => l.w === '700' && l.mine)) bad.push('the window does not name its chosen sector in bold');
+    }
+    await page.keyboard.press('Escape'); await settle(400);
+  }
+  await page.locator(`${box} > svg g.pt[data-n="${id}"]`).first().dispatchEvent('click'); await settle(250);      // clear the pick
+  const c = await chosenOf(box, id); if (!c.err && (c.head[0]?.r ?? 0) >= 8.5) bad.push('a second click did not clear the chosen sector');
+  must(!bad.length, bad.join('; '));
+});
+
 await browser.close(); local?.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log('\nFAILED:\n' + fails.join('\n')); process.exit(1) }
