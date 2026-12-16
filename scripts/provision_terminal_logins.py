@@ -35,9 +35,11 @@ LOGINS = {
     'terminal_api_login': {'env': 'TERMINAL_DB_PASSWORD', **API_LOGIN},
     'terminal_api_live_login': {'env': 'TERMINAL_LIVE_DB_PASSWORD', **API_LOGIN},
     # EXEC-BROKER-PNL (migration 20261206_001): broker_pnl_refresher, the NOLOGIN role that may only run
-    # refresh_feature_09 (SECURITY DEFINER), may be held as well; it reaches no relation, so `reach` is unchanged
+    # refresh_feature_09 (SECURITY DEFINER), may be held as well; it reaches no relation, so `reach` is unchanged.
+    # EXEC-EDGE-ALGO-FLOW (migration 20261215_100): edge_algo_refresher likewise, the NOLOGIN role that may only run
+    # refresh_edge_algo (SECURITY DEFINER), granted to this login by that migration
     'terminal_publisher_login': {'env': 'TERMINAL_PUBLISHER_DB_PASSWORD', 'groups': {'terminal_market_reader'},
-                                 'optional_groups': {'broker_pnl_refresher'},
+                                 'optional_groups': {'broker_pnl_refresher', 'edge_algo_refresher'},
                                  'reach': MARKET, 'limit': 4,
                                  'settings': [('statement_timeout', '120s'), ('lock_timeout', '2s'),
                                               ('idle_in_transaction_session_timeout', '60s'),
