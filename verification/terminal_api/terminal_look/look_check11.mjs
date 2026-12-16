@@ -1272,7 +1272,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     let h = mx === R_ ? (G - B) / d + (G < B ? 6 : 0) : mx === G ? (B - R_) / d + 2 : (R_ - G) / d + 4; h *= 60; return h >= 190 && h <= 260 && s >= .35 };
   /* a mark that is its own by design: a resize handle's line or fill, a menu row's fill, the selected state's soft shadow
      (design system rule 11: the Terminal's selected state, also its dropdown buttons' focus), a selected swatch's ink line */
-  const OWN = /side-resize|im-split|im-rz|lay-orow|im-pmenu|cs-opt|\bfl-btn\b|idlg-cbtn|cpk-sw\[sel\]/;
+  /* a selected swatch is no longer its own mark (UD314, the owner 2026-12-16): its focus is the grey ring outside its ink line */
+  const OWN = /side-resize|im-split|im-rz|lay-orow|im-pmenu|cs-opt|\bfl-btn\b|idlg-cbtn/;
   const STATES = {
     page: async () => {},
     indicators: async p => { await p.click('#indBtn'); await p.waitForSelector('#indMenu:not([hidden])'); await p.waitForTimeout(300) },
@@ -1356,6 +1357,27 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     await ctx.close();
   }
   R.r25 = Object.fromEntries(Object.entries(F).map(([k, v]) => [k, v && v.list ? { n:v.n, blue:v.blue, noRing:v.noRing } : v]));
+}
+/* UD313 (the owner 2026-12-16: "Ok setuju"): on a phone a pane indicator's legend carries a "Filters" button; open, it takes
+   the Terminal's selected state (its border goes, the soft shadow), never a blue border (KNOWN SLOP KS-06) */
+{
+  const ctx = await b.newContext(devices['iPhone 13']), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud313 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  const btn = p.locator('.ind-fltbtn').first();
+  await btn.waitFor({ state:'visible', timeout:30000 }).catch(() => {});
+  let U = { shown:false };
+  if (await btn.count() && await btn.isVisible()) {
+    await btn.scrollIntoViewIfNeeded().catch(() => {}); await btn.click(); await p.waitForTimeout(250);
+    U = await p.evaluate(() => { const e = document.querySelector('.ind-fltbtn[aria-expanded="true"]'); if (!e) return { shown:true, open:false };
+      const c = getComputedStyle(e), sel = getComputedStyle(document.documentElement).getPropertyValue('--sel-shadow').trim();
+      return { shown:true, open:true, border:c.borderTopColor, shadow:c.boxShadow, selShadow:sel } });
+  }
+  R.ud313 = U;
+  const blue = c => /rgb\(0, 112, 243\)/.test(c || '');
+  check('UD313 the open Filters button on a phone: its border goes and the soft shadow shows, never blue',
+    U.open && /rgba\(0, 0, 0, 0\)|transparent/.test(U.border) && /rgba\(0, 0, 0, 0\.2\d?\)/.test(U.shadow) && !blue(U.border) && !blue(U.shadow), U);
+  await ctx.close();
 }
 /* EXEC-TERMINAL-REFINE R26 (UD293, the owner 2026-12-16: "293 = ok setuju"): at the 280 px right panel (its width under a
    1400 px screen) a Broker inventory chip's value was cut 2 px ("+54.4K"), Auto-pick ran 2 px past the panel (three columns
