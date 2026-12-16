@@ -51,6 +51,10 @@ test('drop-base-rally: the base holds above the drop\'s low; a close above the b
   assert.ok(Math.abs(p.levels.target! - 144.2) < 1e-9, 'the drop undone'); assert.ok(Math.abs(p.levels.invalidation - 109.8) < 1e-9);
   const m = confirmed(scanPatterns(mirror(B, 260), ONLY)).filter(x => x.type === 'rally_base_drop');
   assert.deepEqual(m.map(x => x.times.confirmed), [t]); assert.ok(Math.abs(m[0].levels.target! - (260 - 144.2)) < 1e-9);
+  /* the textbook mark (CP38): on the type the profile names, by the base's bars; it gates nothing, and no other type has it */
+  assert.equal(m[0].flags.textbook, false); assert.equal(p.flags.textbook, undefined);
+  const marked = confirmed(scanPatterns(mirror(B, 260), { ...ONLY, base: { ...ONLY.base, textbookMinBars: { rally_base_drop: 5 } } })).filter(x => x.type === 'rally_base_drop');
+  assert.deepEqual(marked.map(x => [x.times.confirmed, x.flags.textbook]), [[t, true]]);
 });
 
 test('no base pattern: a base that gives back too much, a leg that goes on at once; each is one once its rule is taken away', () => {

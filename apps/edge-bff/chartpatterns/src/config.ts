@@ -91,7 +91,9 @@ export interface BaseConfig {
       that is the extreme of two bars either side, within tolAtr ATR of the base's extreme, minGap bars after the touch
       before) the base may last maxBaseBars (the breakout by that bar after the leg's end) and maxBaseToLeg legs and go maxDepth of the leg deep (accepted up to 45
       bars, 3.2 legs and 0.57; longer was not shown) */
-  touch: { minTouches: number; tolAtr: number; minGap: number; maxBaseBars: number; maxBaseToLeg: number; maxDepth: number };
+  touch: { minTouches: number; tolAtr: number; minGap: number; maxBaseBars: number; maxBaseToLeg: number; maxDepth: number };  /** the `textbook` mark of a confirmed base, per pattern type: its base has at least this many bars (a type not named
+      carries no mark; never a gate) */
+  textbookMinBars: Record<string, number>;
 }
 export interface FlagConfig {
   profile: string;
@@ -181,8 +183,11 @@ export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback
 const TOUCH_V0 = { minTouches: 2, tolAtr: 0.5, minGap: 5, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.6 };
 /* a base's length (the user's gallery L1 of 2026-12-16, 24 bases the caps of 30 bars and 2.5 legs refused): 19 accepted,
    3 refused, 2 unsure, so every base may run to 46 bars and 3.5 legs, as a touched one already could */
-export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.5, maxBaseEff: 0.6, touch: TOUCH_V0 };
-export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.62, maxBaseEff: 0.8, touch: { ...TOUCH_V0, maxDepth: 0.62 } };
+/* the mark (the user's gallery D1 of 2026-12-16, 24 Rally-Base-Drops; CP38 "A"): a base of 21 bars or more 11 accepted,
+   none unsure; 20 or fewer 2 accepted, 11 unsure. Only that type was judged by its base's length */
+const BASE_TEXTBOOK_V0 = { rally_base_drop: 21 };
+export const BASE_V0: BaseConfig = { minBaseBars: 11, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.5, maxBaseEff: 0.6, touch: TOUCH_V0, textbookMinBars: BASE_TEXTBOOK_V0 };
+export const BASE_V0_LOOSE: BaseConfig = { minBaseBars: 2, maxBaseBars: 46, maxBaseToLeg: 3.5, maxDepth: 0.62, maxBaseEff: 0.8, touch: { ...TOUCH_V0, maxDepth: 0.62 }, textbookMinBars: BASE_TEXTBOOK_V0 };
 /* the sideways channel as the user judged it (galleries W1 and W2 of 2026-12-16): with two touches of each line 17 of
    24 boxes accepted (13 of 24 without); under 30 bars the accepted ones carry "ya lower TF". 15 bars = 3 weeks, the
    floor under which the literature calls a range a flag; 61.8 = the Choppiness Index's usual sideways level */
@@ -270,6 +275,8 @@ export function configProblems(c: FlagConfig): string[] {
     const v = c?.base?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`base.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
+  const tb = c?.base?.textbookMinBars as unknown;
+  if(!tb || typeof tb !== 'object' || Object.values(tb as object).some(v => typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000)) out.push('base.textbookMinBars: whole numbers from 1 to 5000 per pattern type');
   for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
   for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minChop', 0, 100, false], ['maxDrift', 0, 1, false], ['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['minTouches', 0, 100, true], ['lowerTfBelowBars', 0, 5000, true], ['startBack', 1, 500, true]] as [keyof FlagConfig['sideways'], number, number, boolean][]){
     const v = c?.sideways?.[k] as unknown;

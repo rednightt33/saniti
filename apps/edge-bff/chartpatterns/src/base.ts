@@ -130,6 +130,12 @@ export const base: Detector = {
       breakout_range_atr: confirmed && a ? rng / a : null, breakout_body_share: confirmed && rng > 0 ? (v.cl[ref] - v.op[ref]) / rng : null,
     };
   },
+  /* the textbook mark (never a gate): a confirmed base of a type the profile names (config.base.textbookMinBars), with at
+     least that many bars (the user 2026-12-16, CP38 "A": every Rally-Base-Drop is reported, the long-based ones marked) */
+  marks(env, c, v, _f, ref) {
+    const min = env.config.base.textbookMinBars[c.type];
+    return min === undefined ? {} : { textbook: baseOf(c, v, ref).bars >= min };
+  },
   group: c => `${c.data.kind}|${c.pts[1].x}`,
   order: c => [c.firstSeen, -c.pts[0].x],
 };
