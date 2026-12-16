@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 114 item
+## Fitur baru menunggu cek pertama: 116 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -139,6 +139,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Backtest: jendela seluruh riwayat untuk kartu Flow (UD311) | `feature/ud311-backtest-whole-history-window` | the Backtest page's Flow cards use the whole history | `478ca2cf8` | live |
 | Tahap rilis dataset di releases.json (UD215 A) | `feature/exec-sync-15des-ud215-dataset-stages` | Data sets get release stages (kind dataset), the live prices' stage as data | `b6c18cb5` | live |
 | Candle BBCA per jam untuk pengunjung (SY1b) | `feature/exec-sync-15des-hourly-candle` | Today's daily candle once an hour, more than 10 minutes behind, for a visitor | `b6c18cb5`, `cfa88f4f` | live |
+| Peringatan Telegram: harga tertunda 10 menit berhenti di jam bursa | `feature/exec-idx-redis-pilot-silence-watch` | A Telegram notice when the 10-minute feed falls silent in a session, and when it comes back | `60218abe` | branch |
+| Migrasi rilis candle per jam (ditahan) | `feature/exec-sync-15des-live-hourly-release-migration` | Migration 20261216_050: visitors and Free get live_hourly at its release | `f9f521dc` | branch |
 
 ## Menunggu uji ulang: 696 item
 
@@ -1845,9 +1847,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 114 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 116 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1184** |
+| **Total** | | **1186** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

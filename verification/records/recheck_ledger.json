@@ -30987,6 +30987,52 @@
    "fix_note": "releases.SERVED_ONLY_TO_HOLDERS read by both scans",
    "author_test": "the scan on the built Terminal and the shell: 8 hits without the exception, 0 with it; tests/test_releases.py, test_3f_public_bundles.py, test_live_prices.py 55 passed, 2 skipped",
    "evidence": "ERRORS_AND_SOLUTIONS.md M818"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "60218abe"
+   ],
+   "key": "feature/exec-idx-redis-pilot-silence-watch",
+   "finding_id": "EXEC-IDX-REDIS-PILOT-T2-WATCH",
+   "area": "Peringatan Telegram: harga tertunda 10 menit berhenti di jam bursa",
+   "title": "A Telegram notice when the 10-minute feed falls silent in a session, and when it comes back",
+   "finding": "A checker checks the approved item of EXEC-IDX-REDIS-PILOT tahap 2 ('peringatan Telegram (worker diam > 60 s di jam bursa)'): idx_redis_worker.silence_event and silence_watch, telegram-monitor parse_redis_watch and build_redis_watch_message. (1) A silence of more than 60 s inside a session range sends one notice and its end one more; a lunch break, Friday's longer break, a weekend, a holiday (no frame that day), the minutes before the open and after the close send nothing; a silence left from the day before is never told as resumed. (2) TradingView session strings of other forms (no days, several parts, another time zone) read right or read as no session (never a false alarm). (3) A notice carries counts and times only, never a URL or a secret, and telegram-monitor refuses any other shape. (4) What the watch cannot see (the worker down, frames that come but are stale) is named and covered by something else or asked.",
+   "fix_note": "",
+   "author_test": "apps/idx-redis-worker test_idx_redis_worker.py 65 passed; apps/telegram-monitor RedisWatchTests 3 passed (66 in the file)",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "f9f521dc"
+   ],
+   "key": "feature/exec-sync-15des-live-hourly-release-migration",
+   "finding_id": "EXEC-SYNC-15DES-SY13-MIGRATION",
+   "area": "Migrasi rilis candle per jam (ditahan)",
+   "title": "Migration 20261216_050: visitors and Free get live_hourly at its release",
+   "finding": "A checker checks migration 20261216_050 (held until the release of live_hourly; the user 2026-12-16: 'tapi free OK hanya per jam juga'): on a copy of the live database's edge_bff rows, it gives the default plan and the visitor's plan live_hourly beside what they hold, never live (the 10-minute data, Paid only), leaves {\"all\": true} plans and every override unchanged, refuses a second run and a database without exactly one default and one visitor plan, and its rollback block gives the rows back; applied at preview it would hand the item to Free (an id list holds a preview item): check the release steps keep it to the release.",
+   "fix_note": "",
+   "author_test": "tests/test_tab_states.py (held change applied in a rolled-back transaction) 15 passed",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
   }
  ]
 }

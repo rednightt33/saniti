@@ -23789,6 +23789,13 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   juga"): Free dan pengunjung mendapat candle per jam (`live_hourly`); data tertunda paling lama 10 menit (`live`) hanya
   untuk Paid. ACCESS_MATRIX.md bagian 1 diubah dengan kata user. Migrasi rilis nanti: paket bawaan dan tamu mendapat
   `live_hourly`; Paid memegang keduanya lewat `{"all": true}`.
+- Dibangun 2026-12-16 malam sesudah promosi (diuji pembuatnya saja): peringatan Telegram "harga 10 menit berhenti di jam
+  bursa" (`60218abe`: idx-redis-worker dan telegram-monitor, belum di-deploy); migrasi rilis `20261216_050` (`f9f521dc`,
+  ditahan sampai rilis `live_hourly`); perbaikan CI M818 (`b1d785cd`) dan uji asap M816 (`d735b7b7`).
+- SY15 (ditanyakan 2026-12-16 di chat dengan konteks; menahan uji beban dan rilis harga 10 menit untuk Paid): cara uji beban
+  1.000 aliran. Batas 6 aliran per akun ada di kode (`MAX_STREAMS_PER_OWNER`). Usul: batas itu menjadi data paket
+  (`terminal.live_streams`, bawaan 6) sehingga satu akun tes diberi pengecualian sementara yang diaudit, lalu dihapus;
+  alternatif: ±170 akun tes. Dibutuhkan sebelum uji beban.
 - SY14 (ditanyakan 2026-12-16 di chat dengan konteks; tidak menahan apa pun): label di halaman masih "Live · 10 min delay"
   untuk data tertunda 10 menit; usul diganti agar tidak menyebut "live" (mis. "Delayed 10 min · updated HH:MM WIB"),
   menunggu kata user.
