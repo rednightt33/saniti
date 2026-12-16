@@ -23,11 +23,17 @@ export function fitHint(head: HTMLElement): boolean {
 export function initHeadHints(root: ParentNode = document) {
   const heads = [...root.querySelectorAll<HTMLElement>('.st-head')].filter(h => h.querySelector(':scope > small'));
   if (!heads.length) return;
-  const seen = new WeakMap<HTMLElement, string>();
+  /* At one width a hint moves only from beside its title to under it (its words grew), never back: a period that moves
+     with the chart changes the dates' length and must not make the section jump up and down as the chart glides
+     (KNOWN SLOP KS-09); a new width decides again from the start. */
+  const seen = new WeakMap<HTMLElement, { w: number; words: string }>();
   const fit = (h: HTMLElement) => {
-    const key = `${Math.round(h.getBoundingClientRect().width)}|${h.textContent ?? ''}`;     // its width, its title and hint
-    if (seen.get(h) === key) return;                                     // the same width and text: nothing to read
-    seen.set(h, key); fitHint(h);
+    const w = Math.round(h.getBoundingClientRect().width), words = h.textContent ?? '', was = seen.get(h);
+    if (was && was.w === w && was.words === words) return;              // the same width and words: nothing to read
+    seen.set(h, { w, words });
+    if (was && was.w === w && h.classList.contains(UNDER)) return;      // already under at this width: it stays
+    if (was && was.w === w) { const s = h.querySelector<HTMLElement>(':scope > small'); if (s && s.scrollWidth > s.clientWidth + 0.5) h.classList.add(UNDER); return }
+    fitHint(h);
   };
   const ro = new ResizeObserver(es => es.forEach(e => fit(e.target as HTMLElement)));
   const mo = new MutationObserver(ms => new Set(ms.map(m => (m.target instanceof Element ? m.target : m.target.parentElement)?.closest<HTMLElement>('.st-head'))).forEach(h => h && fit(h)));

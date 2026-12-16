@@ -1395,6 +1395,14 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     U[nm] = { inv:await inv(p), hints:await hints(p) };
     check(`R26 Broker inventory chips (${nm}, ${U[nm].inv?.panel} px panel): every value whole, the chips and Auto-pick inside the legend and their column, equal columns filling the row, the widest chip whole`, invOk(U[nm].inv), U[nm].inv);
     check(`R26 section hints (${nm}): whole, no "…", inside the head; beside the title or under it on the title's left edge`, hintOk(U[nm].hints), U[nm].hints);
+    if (nm === 'p316') {
+      /* KS-09: at one width a hint that went under its title stays there when its words get shorter (the period's dates
+         change as the chart glides), and goes back beside it only on a new width */
+      U.steady = await p.evaluate(async () => { const h = document.getElementById('invHint'), head = h.closest('.st-head'), was = h.innerHTML, wait = () => new Promise(r => setTimeout(r, 60));
+        const under0 = head.classList.contains('hint-under'); h.textContent = '5/7'; await wait(); const under1 = head.classList.contains('hint-under'); h.innerHTML = was; await wait();
+        return { under0, under1, under2:head.classList.contains('hint-under') } });
+      check('R26 hint steady at one width (p316): under its title, it stays under when its words get shorter', U.steady.under0 && U.steady.under1 && U.steady.under2, U.steady);
+    }
     if (nm === 'p280' || nm === 'drawer360') { const s = p.locator('.st[data-sec="inv"]'); await s.scrollIntoViewIfNeeded(); await p.screenshot({ path:`${SP}/look11_r26_inv_${nm}.png`, clip:await s.boundingBox() }) }
     if (nm === 'p480') {
       /* a panel dragged narrower: fitted again */
