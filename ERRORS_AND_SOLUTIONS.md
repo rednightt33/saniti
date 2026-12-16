@@ -10902,6 +10902,32 @@ in its staleness check.
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
 
+### M771 — The morning cache drop never runs: postgres-memory-cron's restart guards hold the eviction from about 05:20 to 09:15 WIB while the price crons and the publisher fill the cache to 2 GB (2026-12-16; open, UD274)
+
+- **Symptom:** Postgres memory 1.97 GB of 2 GB at 08:56 WIB on 2026-12-16.
+- **Root cause (VERIFIED, postgres-memory-cron logs of deployment `c97b0bc7`):** the eviction ran at 01:50-04:50 WIB (down to
+  0.52 GB); every tick from 05:20 to 08:47 WIB was skipped for "a cron runs within the margin" (fixed-income and price crons
+  06:00 and 07:00 WIB, terminal-publisher 07:00-08:30 WIB every 30 minutes) and the B6 window, the guards written for a
+  restart (M443), which cuts connections; a cache drop takes about 3 s and cuts none.
+- **General class:** a guard written for one action reused for a much milder one blocks it exactly when it is needed; the
+  gap grows with every new cron.
+- **Proposed solution (not built, UD274):** the cache drop keeps the running-work guards and uses a narrow cron margin; the
+  restart keeps its 45 minutes and B6.
+- **Also open:** since 2026-12-15 20:21 UTC a drop ends at 0.52 GB (0.28-0.29 GB before); cause not verified (suspected:
+  shared buffers fully touched after the restart of 14:54 UTC, long-lived sessions' memory); the long-lived pgweb session
+  was recycled 2026-12-16 02:09 UTC to test it.
+
+### M772 — terminal-publisher re-reads every intraday series on every run until the next intraday load (2026-12-16; open, UD275)
+
+- **Symptom:** runs at 12:06, 23:07 and 00:33 UTC (2026-12-15/16) each planned `series 3444` with the same `seen_before`
+  2026-12-15T10:40:06 and wrote 0 intraday files; 4-7 minutes each, plus about 3 minutes rebuilding the four intraday
+  cross-section files byte-identical.
+- **Root cause (VERIFIED, `apps/terminal-publisher/publisher.py:599`, `:2039-2041`):** the changes are read from
+  `previous - INTRADAY_CHANGE_OVERLAP` (6 h) and `seen` is `max(previous, changed_at of the rows)`, so with no newer change the
+  watermark stays and the same rows are read again on every run.
+- **General class:** an overlap window applied to a watermark that only moves on new data re-reads the overlap forever.
+- **Solution:** not built; options in UD275 (track the newest processed change id or its read time).
+
 ### M769 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed on the branch, B3; not uploaded)
 
 - **Symptom:** found by the B3 rehearsal on a local PostgreSQL 16 (EXEC-STOCKBIT-DAILY-SPEED B3, report
