@@ -23688,13 +23688,12 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
 
 **Pertanyaan terbuka.**
-- SY9 (ditanyakan 2026-12-16 di chat dengan konteks; menahan langkah (a) "SY8 A"): push `main` yang membawa kode
-  persiapan pemisahan terminal-api (`6a43a888` dan catatannya) ke beta. Yang ter-deploy: edge-bff beta saja (aturan
-  alamat backend); terminal-api bersama tidak (unggahan CLI); situs live tidak berubah. Dibutuhkan sebelum `live` boleh
-  pindah ke kode ini.
-- SY10 (ditanyakan 2026-12-16 di chat dengan konteks; menahan langkah (b) dan (c) "SY8 A"): membuat layanan kosong
-  `terminal-api-live` dengan variabelnya, dan membuat login database `terminal_api_live_login`. Tidak ada situs yang
-  berubah: belum ada yang memanggil layanan itu. Sesudahnya user menghubungkan sumbernya di dashboard (langkah d).
+- SY9 dan SY10 TERJAWAB 2026-12-16 (user: "Oke, proceed."): langkah (a), (b), (c) "SY8 A" selesai. Yang menunggu
+  sekarang: langkah (d), user menghubungkan sumber `terminal-api-live` di dashboard (rinciannya di langkah d).
+- SY11 (ditanyakan 2026-12-16 di chat dengan konteks; tidak menahan apa pun): `search_path` kedua login terminal
+  tersimpan sebagai satu nama berkutip (`"terminal,pg_catalog"`), skema yang tidak ada (ERRORS M797). Tidak berdampak
+  hari ini karena semua tabel ditulis dengan skemanya. Usul: dibiarkan (ia malah menolak nama tabel tanpa skema);
+  diperbaiki hanya bila user minta. Dibutuhkan: tidak mendesak.
 - Catatan 2026-12-16 14:25 UTC: sesi lain sudah mendorong `main` ke `cbdf6e02` (beta men-deploy `22fab229`, 05:01 UTC)
   dan mengunggah terminal-api (`f9ec3d32`, 04:40 UTC; dipakai situs live juga, kelas ERRORS M798). Saat dibaca,
   `deployed_commits.json` dan RAILWAY_CHANGELOG.md di `main` belum mencatat keduanya; itu catatan sesi tersebut.
@@ -23736,17 +23735,19 @@ yang di-deploy dengan cara lain; pekerja screener, backtest dan AI kena mekanism
 5. LIVE_PROMOTION.md bagian 1a; blok rencana `terminal-api-live` di `.railway/railway.ts` (komentar).
 
 **Langkah berikutnya, masing-masing dengan konfirmasi user saat itu (AGENTS.md "Deploys"):**
-- (a) Push `main` (membawa kode di atas ke beta; edge-bff beta ter-deploy; terminal-api bersama tidak, ia unggahan CLI).
-  Kode ini harus sudah dijalankan beta sebelum `live` boleh pindah ke sana.
-- (b) Membuat layanan kosong `terminal-api-live` dan variabelnya (nama saja di catatan): `PORT`, `TERMINAL_ADMIN_KEY`,
-  `TERMINAL_DB_PASSWORD`, `TERMINAL_DATABASE_URL`, `TERMINAL_PROXY_KEY` (rahasia baru miliknya), serta rujukan ke
-  terminal-api untuk `TERMINAL_PROXY_SUBSCRIBER` dan lima `TERMINAL_BUCKET_*`.
-- (c) Membuat login database `terminal_api_live_login` (`provision_terminal_logins.py --only terminal_api_live_login`,
-  dijalankan sebagai job; hanya menambah satu peran, tidak mengubah tabel atau login lain), lalu dibaca balik.
+- (a) SELESAI 2026-12-16 (SY9, user: "Oke, proceed."): `main` `cbdf6e02` → `34d9e667` 14:32 UTC; edge-bff beta
+  `ec135c2c` SUCCESS (mundur: `22fab229`); layanan lain SKIPPED; terminal-api bersama tidak ter-deploy (unggahan CLI).
+- (b) SELESAI 2026-12-16 (SY10): layanan kosong `terminal-api-live` (`50afb25b-c610-439e-aac7-2c7eb9ee1b58`, tanpa
+  sumber, tanpa domain publik) dan 11 variabelnya (RAILWAY_CHANGELOG.md); duplikat yang sempat terbuat dihapus (ERRORS
+  M799).
+- (c) SELESAI 2026-12-16 (SY10): login `terminal_api_live_login` (job `12041323`, VERDICT OK; 40 relasi, sama dengan
+  `terminal_api_login`; DATABASE_CHANGELOG.md).
 - (d) User menghubungkan sumbernya di dashboard Railway (ERRORS M514): repository `rednightt33/saniti`, branch `live`,
   root directory `/apps/terminal-api`, watch paths `/apps/terminal-api/**`, Wait for CI mati, Dockerfile `Dockerfile`;
   dibaca balik, lalu `railway config pull --force` dan `railway config plan`. Deploy pertamanya dari `live` yang lama
-  (`37ef9a05`) akan gagal menyala (kode lama menolak login baru): tidak apa-apa, belum ada yang memanggilnya.
+  (`37ef9a05`) akan gagal menyala (kode lama menolak login baru): tidak apa-apa, belum ada yang memanggilnya. Sesudah
+  deploy pertama, `RAILWAY_PRIVATE_DOMAIN` layanan itu harus `terminal-api-live.railway.internal` (Railway baru
+  memberikannya saat deploy pertama); bila lain, nama privatnya disetel di Settings → Networking sebelum promosi.
 - (e) Promosi `live` (konfirmasi tersendiri, live_diff diceritakan lagi): push `live` men-deploy edge-bff-live dan
   terminal-api-live; setelah terminal-api-live SUCCESS, `EDGE_TERMINAL_URL` dan `TERMINAL_PROXY_KEY` edge-bff-live
   diarahkan ke layanan baru (redeploy), migrasi `20261215_052` dan `_053`, smoke, lalu penjaga harus 0 masalah.

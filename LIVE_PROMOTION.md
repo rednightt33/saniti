@@ -46,7 +46,11 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
 - Each API signs in to the database as a login of its own (`terminal_api_login`, `terminal_api_live_login`: the same
   rights and settings, its own password and its own limit of 20 connections), so one site cannot use up the other's
   connections. `scripts/provision_terminal_logins.py --only <login>` creates or rotates one login without touching the
-  others; it refuses a login that reaches a relation its groups were not granted.
+  others; it refuses a login that reaches a relation its groups were not granted. It runs on the private network as
+  `scripts/onboarding/terminal_login_job.py` (the login's password given as a Railway reference; first run 2026-12-16).
+- `terminal-api-live` exists since 2026-12-16 (`50afb25b-…`), empty until its source is connected; its private name
+  (`RAILWAY_PRIVATE_DOMAIN`) is given by Railway at its first deployment and must read
+  `terminal-api-live.railway.internal` before edge-bff-live is pointed at it.
 - Each API accepts the gateway key only on its own private name (Railway's `RAILWAY_PRIVATE_DOMAIN`), and each site
   accepts only the shared backend `<service>` or its own `<service>-<site>` (`apps/edge-bff/app/config.py`
   `backend_hosts`), for every backend the same way. The workers' split later needs no code change.

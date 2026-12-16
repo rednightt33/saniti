@@ -28230,7 +28230,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
@@ -29476,7 +29476,7 @@
     "83496c21"
    ],
    "fix_note": "--mc-w entered in the test's REBUILT list with why: the grid's life() clears S.key, so place() sets it again on the next frame",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "npx vitest run tests/data/life.test.ts: 5 passed",
    "status": "waiting",
    "open_row": "",
@@ -29523,7 +29523,7 @@
     "8603bd064"
    ],
    "fix_note": "S4 of wave 1 (sub-agent): shared/indicator-search.ts, used by terminal indMenu.ts, screener entries.ts/add-condition.ts, backtest cwsearch.ts/condwin.ts; merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "indicator-search.test.ts 13, ind_menu.test.ts 20, cwsearch.test.ts 5, Backtest suite 139; Chromium at 1440/1152/390 on the Terminal, Screener and Backtest builds: PASS",
    "status": "to_check",
    "open_row": "",
@@ -29546,7 +29546,7 @@
     "e968e9b4d"
    ],
    "fix_note": "S4 of wave 1 (sub-agent): shared/workspace-tabs.ts recentIcon/recentHtml, static/index.html, static/edge-workspace.js rebuilt; merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_workspace_tabs_browser.py with the R8 guard 2 passed (disposable local Postgres); Chromium harness 1440/1152: 0 px shift, 3 versioned images, a 404 replaced by the icon",
    "status": "to_check",
    "open_row": "",
@@ -29570,7 +29570,7 @@
     "8c641dc57"
    ],
    "fix_note": "S4 of wave 1 (sub-agent): shared/broker-row.css, shared/broker-picker.ts brokerRow, brokerTypePicker.ts, screener broker-pick.ts, backtest brokerfield.ts, leaderboard dialogs.ts, screener-worker refresh.ts (cls in data.brokers); merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_broker_row_look.py 4; screener-worker flow.test.ts 7; vitest terminal 1561, broker_pnl 166, leaderboard 93, backtest 139; look_check11 'R9 box A list rows' at d1440/s1280/phone; broker_rows_check.mjs PASS",
    "status": "to_check",
    "open_row": "",
@@ -29595,7 +29595,7 @@
     "8603bd064"
    ],
    "fix_note": ".bpk .bpk-q input:focus-visible{outline:none}; the window's buttons keep the keyboard ring",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "S4's harness screenshots r9_window_* (1440, 1152, 390, light and dark); broker_rows_check.mjs PASS",
    "status": "waiting",
    "open_row": "",
@@ -29618,7 +29618,7 @@
     "7b1728ea2"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "radar view.mjs frozen-head step (1440, 1152, 390) fails on the old code; view.mjs 29/29, check3.mjs 35/35, vitest, tsc",
    "status": "to_check",
    "open_row": "",
@@ -29641,7 +29641,7 @@
     "7b1728ea2"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "radar view.mjs R12 (light, dark; at rest and under the pointer) fails on the old code",
    "status": "to_check",
    "open_row": "",
@@ -29666,7 +29666,7 @@
     "3fa71824a"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "leaderboard check.mjs R13 fails on the old code; leaderboard vitest 97",
    "status": "to_check",
    "open_row": "",
@@ -29691,7 +29691,7 @@
     "52c23d4ff"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "sector zoom_hover R14 at 1440/1152/390/360 fails on the old code; select_hover, check1, check2, round2, v11 pass; vitest 164",
    "status": "to_check",
    "open_row": "",
@@ -29715,7 +29715,7 @@
     "15fd10aed"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker_pnl check.mjs R15 (1440, 1152, 390 × light, dark); KNOWN SLOP probe on the Stocks card equals the base",
    "status": "to_check",
    "open_row": "",
@@ -29739,7 +29739,7 @@
     "15fd10aed"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker_pnl check.mjs R16 (1440, 1152, 390); 60 broker_pnl steps pass after 15fd10aed",
    "status": "to_check",
    "open_row": "",
@@ -29762,7 +29762,7 @@
     "3fa71824a"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "leaderboard check.mjs R17 at 1440, 1152, 390 fails on the old code",
    "status": "to_check",
    "open_row": "",
@@ -29787,7 +29787,7 @@
     "547bb821d"
    ],
    "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "KNOWN SLOP probe on the showcase 0 failing (was 3); probe self-test; test_known_slop.py; vitest of the 5 copy pages",
    "status": "to_check",
    "open_row": "",
@@ -29810,7 +29810,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R1 at 260/280/316/400/480 px and the phone drawer; irView step; vitest tests/data tests/calc 1,523",
    "status": "to_check",
    "open_row": "",
@@ -29833,7 +29833,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R3 panel and window",
    "status": "to_check",
    "open_row": "",
@@ -29858,7 +29858,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker_colors.test.ts 8; look_check11 'R4 colours', 'R4 a broker taken off' at d1440, d1152",
    "status": "to_check",
    "open_row": "",
@@ -29882,7 +29882,7 @@
     "6d1ed6e05"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R5 window, hover, Y axis, zoom, reset, resize; timing at 1,433 sessions: open 102 ms, view changes 33-83 ms, no long task",
    "status": "to_check",
    "open_row": "",
@@ -29907,7 +29907,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R6 steps at d1440, d1152; own runs at 1440/1152/390",
    "status": "to_check",
    "open_row": "",
@@ -29932,7 +29932,7 @@
     "6d1ed6e05"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R19 (390, 360, 1440; four crosshair places); KNOWN SLOP probe 0 failing at 1440/1152/390/360",
    "status": "to_check",
    "open_row": "",
@@ -29957,7 +29957,7 @@
     "6d1ed6e05"
    ],
    "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R20 at 390 × 844, 360 × 740, 390 × 664, 1440; probe 0 failing at 390/360",
    "status": "to_check",
    "open_row": "",
@@ -29982,7 +29982,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": ".ind-box z-index 45",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 R5 zoom step (fails without it)",
    "status": "waiting",
    "open_row": "",
@@ -30007,7 +30007,7 @@
     "a7dcbaa8e"
    ],
    "fix_note": "outline 2px var(--text-3) on the four",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "probe focus walk on the Terminal at 1440/1152/390/360: the four no longer listed",
    "status": "waiting",
    "open_row": "",
@@ -30032,7 +30032,7 @@
     "7f7f55fdb"
    ],
    "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "spec_format.test.ts; the axis measured on EMAS and BBRI with FL02, FL25, FL28, FL23, FL52, FL55, FL56, FL31 alone",
    "status": "to_check",
    "open_row": "",
@@ -30055,7 +30055,7 @@
     "37cbb3620"
    ],
    "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "build_flow_registry.py --check (check_texts refuses a rule-breaking text); test_registries_current; Terminal suite 1,661",
    "status": "to_check",
    "open_row": "",
@@ -30078,7 +30078,7 @@
     "37cbb3620"
    ],
    "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "flow_meaning.test.ts, flow_facts.test.ts (22 indicators: the named brokers are the counted ones); look_check11 dialog section at 1440, 1152, phone; 29 dialogs opened in Chromium",
    "status": "to_check",
    "open_row": "",
@@ -30101,7 +30101,7 @@
     "37cbb3620"
    ],
    "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 Indicators list: 49 Flow rows whole, one line on desktop",
    "status": "to_check",
    "open_row": "",
@@ -30126,7 +30126,7 @@
     "37cbb3620"
    ],
    "fix_note": "outputs whose key starts with '_' are not values in the broker-free probe",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "Chromium on BBRI, Rank = Top net sellers: the note shows; the dialog head reads 'data broker sampai'",
    "status": "waiting",
    "open_row": "",
@@ -30151,7 +30151,7 @@
     "37cbb3620"
    ],
    "fix_note": "label and comment say 3 + 2",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "Terminal suite on the merged tree",
    "status": "waiting",
    "open_row": "",
@@ -30175,7 +30175,7 @@
     "73003cef8"
    ],
    "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "test_edge_algo_sql.py 10 on a local PostgreSQL 16; a 6-stock real extract: look-ahead identical at 3 cut dates, daily = full; the migration rehearsed on a local copy of dev's objects",
    "status": "to_check",
    "open_row": "",
@@ -30198,7 +30198,7 @@
     "7094c6e1f"
    ],
    "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "publisher tests 423 with a local Postgres; telegram-monitor 59",
    "status": "to_check",
    "open_row": "",
@@ -30221,7 +30221,7 @@
     "c7205188c"
    ],
    "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "terminal-api tests 213 (test_phase3c.py)",
    "status": "to_check",
    "open_row": "",
@@ -30244,7 +30244,7 @@
     "73003cef8"
    ],
    "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS on public and lab builds at 1440/1152/390; Terminal vitest 1682; KNOWN SLOP probe 0 fail except the probe's scroll-clip gap (R23)",
    "status": "to_check",
    "open_row": "",
@@ -30271,7 +30271,7 @@
     "db539b041"
    ],
    "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "Terminal suite 1,680 (ref_line.test.ts 7 new); look_check11 block 9/9 at 1440, 1152, phone and the full check PASS; a one-sided contrast mutation fails it",
    "status": "to_check",
    "open_row": "",
@@ -30298,7 +30298,7 @@
     "db539b041"
    ],
    "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "Screener core and page tests (flow-ref 8 + 5 new; 1,857 passed in the full page/core run, the one failure fixed and its files re-run 47/47); registry check current",
    "status": "to_check",
    "open_row": "",
@@ -30325,7 +30325,7 @@
     "db539b041"
    ],
    "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "Backtest page 140; backtest-worker gate and grammar tests 67; a planted t+1 read fails the gate for 26 indicators",
    "status": "to_check",
    "open_row": "",
@@ -30350,7 +30350,7 @@
     "68ce81f8a"
    ],
    "fix_note": "such a number is varied with its choice made, derived from the registry's when",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "the gate passes; a planted t+1 read in the band fails it for 26 indicators",
    "status": "waiting",
    "open_row": "",
@@ -30365,7 +30365,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "6a43a888"
    ],
@@ -30392,7 +30392,8 @@
    "tested_out_by": "none",
    "runs_on": "branch",
    "fix_commits": [
-    "6a43a888"
+    "6a43a888",
+    "481a2bfd"
    ],
    "execution": "EXEC-SYNC-15DES",
    "recheck_action": "",
@@ -30405,7 +30406,7 @@
    "finding_id": "EXEC-SYNC-15DES-SY8-prep",
    "area": "Pemisahan terminal-api untuk situs live: persiapan kode dan penjaga (EXEC-SYNC-15DES SY8)",
    "title": "A terminal-api of the live site's own: code preparation and the live-branch check",
-   "finding": "A checker checks EXEC-SYNC-15DES SY8 A (the user 2026-12-16: \"We'll go with Opsi A — Pisah terminal-api sekarang, pekerja menyusul\"). (1) terminal-api started with RAILWAY_PRIVATE_DOMAIN unset, set to its own name, to terminal-api-live.railway.internal, and to a hostile value (a public domain, upper case, a port, a name with userinfo, an empty or dot-only name): every key (gateway, service, admin) is accepted only on the service's own private name and refused on the other service's, and no refusal or log line shows a key or the database URL. (2) TERMINAL_DATABASE_URL with each login of API_LOGINS and with look-alikes (the name in the password, host, path or query; a prefix or suffix; percent-encoding; upper case): only an exact login passes; TERMINAL_POOL_MAX is still checked against the login's limit. (3) edge-bff as the beta and as the live site, for each of its five backends (terminal-api, the three workers, market-ai-orc): it starts only with http to <service>.railway.internal or <service>-<site>.railway.internal; the beta cannot be pointed at a -live service, nor either site at a public domain, https, another service, or a look-alike host; the pairs with their keys and the live site's 'serves the Terminal' rule still hold. (4) scripts/live_branch_services.py: deploys() on the real .railway/railway.ts for every service (compare with the Railway dashboard), reached() on references, composite values, private addresses and references through another service's variable; a live service pointed at an upload or main service is reported with its fix; nothing but service names is printed, even on an API error; a stale SHARED entry is reported. (5) the pages and workers that call terminal-api (the Terminal relay, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, Leaderboard, the screener, backtest and broker-pnl workers) work unchanged against the shared terminal-api.",
+   "finding": "A checker checks EXEC-SYNC-15DES SY8 A (the user 2026-12-16: \"We'll go with Opsi A — Pisah terminal-api sekarang, pekerja menyusul\"). (1) terminal-api started with RAILWAY_PRIVATE_DOMAIN unset, set to its own name, to terminal-api-live.railway.internal, and to a hostile value (a public domain, upper case, a port, a name with userinfo, an empty or dot-only name): every key (gateway, service, admin) is accepted only on the service's own private name and refused on the other service's, and no refusal or log line shows a key or the database URL. (2) TERMINAL_DATABASE_URL with each login of API_LOGINS and with look-alikes (the name in the password, host, path or query; a prefix or suffix; percent-encoding; upper case): only an exact login passes; TERMINAL_POOL_MAX is still checked against the login's limit. (3) edge-bff as the beta and as the live site, for each of its five backends (terminal-api, the three workers, market-ai-orc): it starts only with http to <service>.railway.internal or <service>-<site>.railway.internal; the beta cannot be pointed at a -live service, nor either site at a public domain, https, another service, or a look-alike host; the pairs with their keys and the live site's 'serves the Terminal' rule still hold. (4) scripts/live_branch_services.py: deploys() on the real .railway/railway.ts for every service (compare with the Railway dashboard), reached() on references, composite values, private addresses and references through another service's variable; a live service pointed at an upload or main service is reported with its fix; nothing but service names is printed, even on an API error; a stale SHARED entry is reported. (5) the pages and workers that call terminal-api (the Terminal relay, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, Leaderboard, the screener, backtest and broker-pnl workers) work unchanged against the shared terminal-api. (6) scripts/onboarding/terminal_login_job.py and the login terminal_api_live_login made with it on 2026-12-16 (job 12041323): the login's rights equal terminal_api_login's, the job prints no password or URL even when it fails, and a second run rotates only that login.",
    "fix_note": "apps/terminal-api/app/config.py, main.py; apps/edge-bff/app/config.py backend_hosts; scripts/live_branch_services.py; LIVE_PROMOTION.md 1a",
    "author_test": "apps/terminal-api 224 passed (with a disposable PostgreSQL); apps/edge-bff 305 passed of the settings, Terminal, relay, site and switch tests; scripts/tests/test_live_branch_services.py 3 passed; the check run on the live project: 1 problem, the open one (edge-bff-live reaches terminal-api)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M798; EXEC.md EXEC-SYNC-15DES \"SY8 A\""
