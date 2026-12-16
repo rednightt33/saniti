@@ -99,7 +99,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Mesin chart pattern: tiga nama cup menurut panjang pegangan | `feature/chart-patterns-cup-three-names` | Three cup names by the handle (cup.ts gates; config cup.longHandleBars; types cup_short_handle) | `df72ad17` | branch |
 | Mesin chart pattern: titik awal tiang | `feature/chart-patterns-pole-start` | The pole starts at the lower low within poleStartBack bars (pole.ts findPole; config poleStartBack) | `49aa8b53` | branch |
 | Mesin chart pattern: pencari tiang Bollinger | `feature/chart-patterns-band-pole` | A second pole finder from closes outside the Bollinger band (pole.ts bandPole; config bandPole; core.ts candidates of their own) | `430af1a3` | branch |
-| Mesin chart pattern: tanda kualitas tight flag | `feature/chart-patterns-tight-flag-mark` | The textbook mark of a tight flag: a pause of at least tight.textbookMinPauseBars (tightflag.ts marks) | `b49fd51d` | branch |
+| Mesin chart pattern: tanda kualitas tight flag | `feature/chart-patterns-tight-flag-mark` | The textbook mark of a tight flag: a pause of at least tight.textbookMinPauseBars (tightflag.ts marks) | `b49fd51d`, `1f81f598` | branch |
 
 ## Menunggu uji ulang: 593 item
 

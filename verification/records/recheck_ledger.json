@@ -25843,14 +25843,15 @@
    "run": "",
    "finding_id": "CHART-PATTERNS-TIGHT-FLAG-MARK",
    "title": "The textbook mark of a tight flag: a pause of at least tight.textbookMinPauseBars (tightflag.ts marks)",
-   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP32, galleries B2 and F1): (1) the mark is read at the breakout bar only and gates nothing: stages, ids and counts are the same whatever the value; (2) the pause counted is the bars from the pole's end to the breakout bar, the figure the galleries were judged on (fingerprint consolidation_bars); (3) a tight flag on a band pole is never marked (CP30), and whether that should hold for tight flags is put to the user; (4) both profiles carry the value and the profile check refuses a bad one; (5) look-ahead: the mark of a confirmed pattern is the same at every later cut.",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP32, galleries B2 and F1): (1) the mark is read at the breakout bar only and gates nothing: stages, ids and counts are the same whatever the value; (2) the pause counted is the bars from the pole's end to the breakout bar, the figure the galleries were judged on (fingerprint consolidation_bars); (3) a tight flag on a band pole is marked by its pause like any other (CP33), while a flag or pennant on a band pole is never textbook (CP30); (4) both profiles carry the value and the profile check refuses a bad one; (5) look-ahead: the mark of a confirmed pattern is the same at every later cut.",
    "errors": [],
    "fix_commits": [
-    "b49fd51d"
+    "b49fd51d",
+    "1f81f598"
    ],
    "fix_note": "apps/edge-bff/chartpatterns/src/tightflag.ts, config.ts; tests/tightflag.test.ts",
    "runs_on": "branch",
-   "author_test": "By its author only: npm test 68 of 68 (1 new in tightflag.test.ts); replay --probe 60 on idx_1d_300 (v0): 5,038 cuts pass; 1,966 of 4,358 tight flags marked",
+   "author_test": "By its author only: npm test 68 of 68 (1 new in tightflag.test.ts); replay --probe 60 on idx_1d_300 (v0): 5,038 cuts pass; 1,966 of 4,358 tight flags marked; CP33: npm test 69 of 69 (1 new in poles.test.ts)",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
