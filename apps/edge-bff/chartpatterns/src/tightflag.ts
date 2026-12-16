@@ -99,6 +99,9 @@ export const tightFlag: Detector = {
       pullback_inner_rebound: c.x4 >= 0 && h1.p - c.p4 > 0 ? rebound / (h1.p - c.p4) : null,
     };
   },
+  /* the quality mark (CP32): a pause long enough to read as a flag; a pole the band finder found is never textbook
+     (CP30). Read at the breakout bar; gates nothing */
+  marks(env, c, _v, _f, ref) { return { textbook: !c.data.band && ref - c.pts[1].x >= env.config.tight.textbookMinPauseBars } },
   group: c => String(c.pts[1].x),
   order: c => [c.firstSeen, -c.pts[0].x],
 };

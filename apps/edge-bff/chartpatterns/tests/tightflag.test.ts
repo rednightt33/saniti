@@ -87,3 +87,12 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
     for(let t = 50; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `cut ${t}`);
   }
 });
+
+test('the textbook mark of a tight flag: a pause of at least textbookMinPauseBars; it gates nothing', () => {
+  const B = fromCloses(TIGHT), f = confirmed(scanPatterns(B, ONLY))[0], pause = f.times.confirmed! - f.anchors[1].index;
+  const withMin = (n: number) => confirmed(scanPatterns(B, { ...ONLY, tight: { ...ONLY.tight, textbookMinPauseBars: n } }));
+  assert.equal(f.flags.textbook, pause >= ONLY.tight.textbookMinPauseBars);
+  assert.equal(withMin(pause)[0].flags.textbook, true);
+  assert.equal(withMin(pause + 1)[0].flags.textbook, false);
+  assert.deepEqual(withMin(pause + 1).map(p => [p.id, p.stage]), withMin(pause).map(p => [p.id, p.stage]));
+});

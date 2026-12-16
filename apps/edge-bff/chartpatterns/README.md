@@ -10,7 +10,7 @@ engine that changes every round must not move the version of the live Backtest a
 |---|---|
 | `src/core.ts` | the shared causal replay and life cycle (forming, awaiting, confirmed, reached / failed / expired / ambiguous), the mirror view, duplicates, the result |
 | `src/flag.ts` | Bullish Flag, Bearish Flag |
-| `src/tightflag.ts` | Bullish / Bearish Tight Flag: a pole and one pullback, the breakout line fitted to the pullback's highs |
+| `src/tightflag.ts` | Bullish / Bearish Tight Flag: a pole and one pullback, the breakout line fitted to the pullback's highs; the `textbook` mark = a pause of 7 bars or more |
 | `src/pole.ts` | the pole shared by the flags: the search for its start and its fingerprint (steepness, straightness, ADX 7 and 14, the consolidation against it); the start moves back to a lower low within 10 bars before its swing low (where the move began); a second finder (`bandPole`, config `bandPole`): where the swings give no pole, a move with at least 3 closes outside its Bollinger band is one, marked `pole_from_band` and never textbook |
 | `src/base.ts` | Rally-Base-Rally, Drop-Base-Drop, Drop-Base-Rally, Rally-Base-Drop: a leg (a pole), a sideways base, a breakout that goes on or undoes the leg; a continuation base that touches one level twice may be longer and deeper (`base.touch`) |
 | `src/poles.ts` | `scanPoles`: the pole as an event of its own |
