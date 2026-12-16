@@ -47,6 +47,11 @@
      its end), `other name` when a confirmed pattern of another type does (the mark's side), else `none`. The `none`
      marks are drawn: the marked bars between two black lines at their highest high and lowest low, 8 bars after.
      Answers "K1 r01=Y ..." (Y a rectangle, L another pattern, N no pattern, R unsure).
+   --kind longbase (the user 2026-12-16, CP34 "1": the four misses of gallery K1; r16, a Drop-Base-Rally, ended as "base
+     too long" at the cap of 30 bars): bases the strict profile confirms only when the cap of a base's length is 46 bars
+     and 3.5 legs (today 30 bars and 2.5 legs; a continuation base that touches a level already has 46), scanned here
+     (base family only): 6 of each of the four names. Answers "L1 l01=Y ..." (Y a base pattern, P too long, N no
+     pattern, R unsure).
    --kind pstart (the user 2026-12-15: "Lanjut titik awal tiang"): where a pole starts. The six poles the user marked
      "tiang ada, titik awal salah" in the pole gallery (found again by date) and six more short poles (up to 9 bars) of
      the loose profile, each drawn up to three times with a different start: A the engine's; B the lowest low of the
@@ -69,7 +74,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), kind = opt('--kind');
-if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole', 'bandadd', 'tfpause', 'rectmiss'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole|bandadd|tfpause --out <file.html>');
+if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole', 'bandadd', 'tfpause', 'rectmiss', 'longbase'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole|bandadd|tfpause --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const stocks = new Map<string, Stock>(), stock = (t: string) => { if(!stocks.has(t)) stocks.set(t, load(t)); return stocks.get(t)! };
 const r = rng(seed), picked: any[] = [], cells: any[][] = [];
@@ -205,6 +210,16 @@ if(kind === 'cup'){
       times: { confirmed: null }, levels: {}, e: a1, k: { window: m.window, bars: a1 - a0, confidence: m.confidence, scout_side: m.direction } });
   }
   poolSize = marks.length; console.error(JSON.stringify({ scout_rectangle_marks: marks.length, now: tally }));
+} else if(kind === 'longbase'){
+  const A = { ...FLAG_V0, families: ['base'] }, B = { ...A, base: { ...A.base, maxBaseBars: 46, maxBaseToLeg: 3.5 } }, pool: any[] = [];
+  for(const { ticker } of manifest.tickers){
+    const st = stock(ticker), tr = (c: any) => (scanPatterns(st, c).patterns as any[]).filter(p => p.times.confirmed !== null && !p.duplicateOf && setOf(p, st.T, manifest.split.test_from, c.maxOutcomeBars).set === 'train');   // the final-test set stays locked
+    const had = new Set(tr(A).map(p => `${p.type}|${p.anchors[1].index}`));
+    for(const p of tr(B)) if(!had.has(`${p.type}|${p.anchors[1].index}`)){ const f = p.fingerprint; pool.push({ ...p, ticker, k: { base_bars: f.base_bars, base_to_leg: f.base_bars / f.leg_bars, leg_atr: f.leg_atr, base_depth: f.base_depth ?? null } }) }
+  }
+  poolSize = pool.length; const tally: Record<string, number> = {}; for(const p of pool) tally[p.type] = (tally[p.type] ?? 0) + 1; console.error(JSON.stringify({ added_by_cap_46: pool.length, by_type: tally }));
+  for(const t of ['drop_base_rally', 'rally_base_drop', 'rally_base_rally', 'drop_base_drop']) cells.push(pool.filter(p => p.type === t));
+  for(const cell of cells) for(let n = 0; n < 6 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
 } else if(kind === 'cup3'){
   /* scanned here, cups only (the 1-hour set's whole candidates file is too large to write) */
   const k0 = FLAG_V0.cup, config = { ...FLAG_V0_LOOSE, families: ['cup'] }, pool: any[] = [];
@@ -293,7 +308,7 @@ if(kind === 'cup'){
 }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
 const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', pole_up: 'tiang naik', rectangle_mark: 'tidak ada (ditandai pengintai sebagai rectangle)', pole_down: 'tiang turun', cup_breakout: 'Cup Breakout', cup_short_handle: 'Cup, Short Handle', inverted_cup_short_handle: 'Inverted Cup, Short Handle', inverted_cup_breakout: 'Inverted Cup Breakout', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
-const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' ? 's' : kind === 'bbpole' ? 'b' : kind === 'bandadd' ? 'a' : kind === 'tfpause' ? 'f' : kind === 'rectmiss' ? 'r' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
+const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' ? 's' : kind === 'bbpole' ? 'b' : kind === 'bandadd' ? 'a' : kind === 'tfpause' ? 'f' : kind === 'rectmiss' ? 'r' : kind === 'longbase' ? 'l' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
 picked.forEach((p, i) => {
   if(kind === 'pstart'){
     const st = stock(p.ticker), c = p.c, opts = [['A', c.A], ...(c.B !== c.A ? [['B', c.B]] : []), ...(c.C !== c.A && c.C !== c.B ? [['C', c.C]] : [])] as [string, number][];
@@ -339,6 +354,9 @@ const TXT = kind === 'cup'
   : kind === 'rectmiss' ? { title: 'Galeri rectangle yang terlewat', tag: 'K1', q: 'Apakah daerah di antara dua garis ini rectangle yang layak dilaporkan?',
       lead: 'Daerah yang oleh agen pengintai ditandai sebagai rectangle (harga bolak-balik di antara dua level mendatar), tetapi mesin sekarang TIDAK melaporkan pola apa pun yang breakout di sana. Kotak (garis hitam dan biru putus-putus) = daerah yang ditandai, dari high tertinggi sampai low terendahnya. Chart berlanjut 8 candle sesudah daerah itu. Bila pola lain, tulis namanya di kotak catatan.',
       btn: [['Y', 'Ya, rectangle'], ['L', 'Pola lain'], ['N', 'Bukan pola'], ['R', 'Ragu']] }
+  : kind === 'longbase' ? { title: 'Galeri base yang panjang', tag: 'L1', q: 'Apakah ini pola base yang layak dilaporkan, meski base-nya panjang?',
+      lead: 'Pola base (kaki, base mendatar, breakout) yang sekarang TIDAK dilaporkan karena base-nya lebih panjang dari batas (30 candle atau 2,5 kali panjang kaki) dan baru muncul bila batasnya dinaikkan ke 46 candle. Garis biru putus-putus = kaki; garis hitam = batas base yang ditembus; segitiga ungu = candle breakout.',
+      btn: [['Y', 'Ya, layak'], ['P', 'Base terlalu panjang'], ['N', 'Bukan pola'], ['R', 'Ragu']] }
   : kind === 'cup3' ? { title: `Galeri batas cup (${intraday ? '1 jam' : 'harian'})`, tag: intraday ? 'C3H' : 'C3D', q: 'Lihat SELURUH polanya: apakah ini cup yang layak dilaporkan?',
       lead: 'Cup yang sekarang DITOLAK profil ketat oleh satu batas saja: terlalu dangkal, isi mangkuk kurang (dasar berupa tusukan), atau pegangan lebih panjang dari setengah mangkuk. Garis biru putus-putus = bibir kiri, dasar, bibir kanan, titik terendah pegangan; garis hitam = bibir kanan yang ditembus; segitiga ungu = candle breakout. Bila bukan, tulis alasannya.',
       btn: [['Y', 'Ya, cup'], ['N', 'Bukan cup'], ['R', 'Ragu']] }
