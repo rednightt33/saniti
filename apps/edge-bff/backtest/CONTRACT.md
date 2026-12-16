@@ -941,8 +941,9 @@ scopes).
 still read: the worker deploys first), `/v1/jobs {job_id, request, context}` with `context {job_id, prior_trials,
 owner_trials?, rights?, allow?, limits?}` (`allow` and `limits` in every context from EDGE multi-user Phase 3b, 13.12);
 `context.rights` absent = none (fail closed). The catalog adds `flow_indicators` (`access` all
-or admin, `available`, `reason`, `date_param`; `defaults` for one the grammar computes with the Screener core, UD306,
-UD308: the number a run takes for each parameter left out, over the whole history) and `limits.max_flow_series`.
+or admin, `available`, `reason`, `date_param`; `defaults` and `filled` for one the grammar computes with the Screener
+core, UD306, UD308: the numbers a card opens at, over the whole history, and what a run fills in for a left-out number the
+Screener's window lowers) and `limits.max_flow_series`.
 `engine_version` covers the Screener core.
 
 **13.8 edge-bff (section 9).** Owner and rights from the session (`app/rights.py`; `EDGE_ADMIN_OWNERS`, default
@@ -1017,23 +1018,30 @@ condition window (`condwin.ts`, replacing the entry workspace):
   reference kinds without a per-day value, `NOT_PER_DAY`), its `flow_indicators` (availability and reason of each Flow
   indicator; the point-in-time ones only in an admin's catalog, `app/rights.py`) and the Screener catalog's own
   availability of the entry; such a row shows "Not in backtest" with that reason;
-- a Flow condition opens at the numbers the Backtest's run computes (UD306, UD308, the user 2026-12-16: "306 307 308
-  setuju"; ERRORS M796): the Screener's catalog caps a number to the 60 sessions it holds (K1: FL08, FL09 and FL21's
-  built-in baseline 59 and FL37's 40 for the registry's 250, a Reference line's SD look-back 59 for 120), while a run
-  reads the whole history and computes a number left out at the registry's. The backtest catalog's `flow_indicators[]
-  .defaults` (the worker's `catalog.ts flowIndicators`: the Screener core's `catalogParams` with no session cap, each
-  Reference line number at its own choice's) are laid over the Screener catalog's defaults (`grammar.ts
-  withBacktestDefaults`; again when the backtest catalog answers after the Screener's). The wire is the Screener's
-  (`forms.ts flowRef`): a number at its default is left out, so a request made before computes and hashes as it did (the
-  run took 250 then too), a Reference line's numbers are stated with their line, and a number the user changes is
-  stated. A backtest catalog without `defaults` (an older worker) keeps the Screener's numbers. With them, a Reference
-  line condition is offered wherever the Backtest computes it: the Screener catalog's `ref_depth` (the sessions a line
-  reads at the Screener's capped numbers, judged against its 60 sessions) is left out, so FL08, FL21 and FL37's lines
-  are no longer "not offered" here. Checks:
-  `tests/flow-defaults.test.ts` (every Flow condition the window offers: each number shown is the number the run reads;
-  the wire of a condition without a line is the one made before, its variant hash and lineage key too) and the worker's
-  `tests/flow-defaults.test.ts` (the run's series with the numbers left out equals the one with `defaults` stated, and
-  differs at the Screener's capped numbers);
+- a Flow condition has the Backtest's window, the whole history (UD306, UD308, UD311, the user 2026-12-16: "306 307 308
+  setuju", "Ok setuju"; ERRORS M796). The Screener's catalog fits a Flow condition to the 60 sessions it holds (K1): FL08,
+  FL09 and FL21's built-in baseline opens at 59 and FL37's at 40 for the registry's 250, a Reference line's SD look-back
+  at 59 for 120, a "Within" or an operator's length above what the window leaves is refused, an operator opens within half
+  of it (FL01's percentile at 29 sessions), a line that reads more than 60 sessions is not offered. The backtest catalog's
+  `flow_indicators[]` (the worker's `catalog.ts flowIndicators`, `backtestNumbers`) give per indicator `defaults` (the
+  numbers a card opens at: the Screener core's `catalogParams` with no session cap) and `filled` (where the window lowers
+  a number other than a Reference line's: what a run takes when the request leaves it out at the default setup). The page
+  (`grammar.ts withBacktestDefaults`; again when the backtest catalog answers after the Screener's) opens at `defaults`,
+  gives the entry an unbounded window (`sessions` Infinity: the shared `entries.ts`, `operators.ts` and `forms.ts` then
+  refuse, leave out and shorten nothing for it; the worker's own limits hold), and states a `filled` number unless the
+  card is at its default setup and shows exactly `filled` (`forms.ts flowRef`). The reason: a run fills a left-out number
+  as the validation does (the worker's `grammar.ts checkTest`, the core's design window) and computes the filled request,
+  so FL08's baseline left out runs at 59 (M796 said 250: measured on another path), and the page's first version
+  (commit `1840c73b4`, never deployed) showed 250 while the run took 59. Stated, the number shown is the number run; a
+  request saved before (left out) computes and hashes as it did; a card whose number changed is another variant (the
+  wires that changed: the four baselines, the Reference lines' look-backs, FL01's operator length 29 -> 60, and the
+  conditions newly offered; `tests/flow-defaults.test.ts` lists them). UD310 needs no change of the hash form: it already
+  names the numbers the run computes (the worker's `tests/flow-defaults.test.ts`). A backtest catalog without `defaults`
+  (an older worker) keeps the Screener's catalog. Checks: the page's `tests/flow-defaults.test.ts` (every Flow condition
+  the window offers, at its defaults and at another setup: each number shown is the number the run fills and computes;
+  the cards of `1840c73b4` caught; nothing refused or shortened for 60 sessions; every line offered) and the worker's
+  `tests/flow-defaults.test.ts` (through the run's own path: left out runs at `filled`, a card as the page sends it runs
+  every number it shows, the hash form runs the series of its request);
 - side (entry, exit), search, sort, categories, a resizable rail, Customize (a popover), the strategy panel (a tab on a
   phone), and the keyboard as the design: `/` the search, arrows the active row, Enter adds or removes it, Escape closes
   the popover, then the window, and gives the focus back; Tab stays inside the window;

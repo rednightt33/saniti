@@ -1036,11 +1036,13 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
   `calc/flow.ts` `computeFlow` adds and the gate computes at every `ref` choice; the Backtest reads them through the
   grammar (the Screener's "Above the Average line", "Outside the SD band"). Changing the Screener's lag probe or registry rebuilds
   `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`). A Flow condition on the page
-  opens at the numbers the run computes over the whole history (UD306, UD308, the user 2026-12-16; ERRORS M796): the
-  worker's catalog gives them per indicator (`flow_indicators[].defaults`, the Screener core's `catalogParams` with no
-  session cap) and the page lays them over the Screener catalog's, which are capped to the 60 sessions the Screener holds
-  (K1); a number left at its default is left out of the request as before (CONTRACT.md section 13, the condition window).
-  A new Flow indicator or parameter needs nothing here: the numbers are derived.
+  has the Backtest's window, the whole history (UD306, UD308, UD311, the user 2026-12-16; ERRORS M796): the worker's
+  catalog gives per indicator the numbers a card opens at (`flow_indicators[].defaults`, the Screener core's
+  `catalogParams` with no session cap) and what a run fills in for a left-out number the Screener's window lowers
+  (`filled`: the worker's validation fills a left-out Flow number at the core's design window, 60 sessions, and the run
+  computes the filled request); the page opens at `defaults`, refuses and shortens nothing for 60 sessions, and states a
+  number unless the run would fill in exactly it (CONTRACT.md section 13, the condition window). A new Flow indicator or
+  parameter needs nothing here: the numbers are derived.
 
 ## 19. EXEC-MULTI-TIMEFRAME (2026-12-07): intraday timeframes along the pipeline
 
