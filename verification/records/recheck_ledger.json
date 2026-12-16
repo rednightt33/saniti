@@ -30367,9 +30367,9 @@
    "run": "",
    "finding_id": "R22",
    "title": "the Screener's Flow multi-select checkboxes in ink",
-   "finding": "Open Add a condition on the Screener, a Flow indicator with boards and investor types, Customize, at 1440, 1152, 390, 360, light and dark: every checkbox ink (no blue); pytest apps/edge-bff/tests/test_ui_consistency.py -k native fails when a page writes a blue accent (ERRORS M797).",
+   "finding": "Open Add a condition on the Screener, a Flow indicator with boards and investor types, Customize, at 1440, 1152, 390, 360, light and dark: every checkbox ink (no blue); pytest apps/edge-bff/tests/test_ui_consistency.py -k native fails when a page writes a blue accent (ERRORS M799).",
    "errors": [
-    "M797"
+    "M799"
    ],
    "fix_commits": [
     "5a73fc042",
@@ -30394,10 +30394,10 @@
    "run": "",
    "finding_id": "UD306-UD308",
    "title": "the Backtest shows the Flow numbers its run computes (baseline 250, SD look-back 120)",
-   "finding": "Open the Backtest condition window, FL08/FL09/FL21/FL37 at defaults: the card and Customize show baseline 250 and the run computes 250 (left out of the request); any Reference line's SD look-back opens at 120 and is stated; FL08/FL21/FL37's Reference line conditions are offered; a request saved before has the same variant hash; the Screener still shows 59/40 and its own 'not offered' (ERRORS M796, M798).",
+   "finding": "Open the Backtest condition window, FL08/FL09/FL21/FL37 at defaults: the card and Customize show baseline 250 and the run computes 250 (left out of the request); any Reference line's SD look-back opens at 120 and is stated; FL08/FL21/FL37's Reference line conditions are offered; a request saved before has the same variant hash; the Screener still shows 59/40 and its own 'not offered' (ERRORS M796, M800).",
    "errors": [
     "M796",
-    "M798"
+    "M800"
    ],
    "fix_commits": [
     "1840c73b4",
@@ -30422,9 +30422,9 @@
    "run": "",
    "finding_id": "R23",
    "title": "the KNOWN SLOP probe measures only text that is drawn",
-   "finding": "Run docs/known-slop/probe/slop_probe.mjs on the Broker P&L stock window, a Leaderboard window and the EDGE algo Members window scrolled, and on a Screener card with a long summary: no text-over-text row for rows out of view or clamped lines; a planted overlap inside a scroller still caught; node docs/known-slop/probe/selftest.mjs passes (ERRORS M799).",
+   "finding": "Run docs/known-slop/probe/slop_probe.mjs on the Broker P&L stock window, a Leaderboard window and the EDGE algo Members window scrolled, and on a Screener card with a long summary: no text-over-text row for rows out of view or clamped lines; a planted overlap inside a scroller still caught; node docs/known-slop/probe/selftest.mjs passes (ERRORS M801).",
    "errors": [
-    "M799"
+    "M801"
    ],
    "fix_commits": [
     "dd1ff891c",
@@ -30474,9 +30474,9 @@
    "run": "",
    "finding_id": "R26",
    "title": "side panel chips and section hints whole at every panel width",
-   "finding": "Terminal side panels at 260, 280, 316, 400, 480 px, a 1152 px screen with both panels and the phone's drawer: every Broker inventory chip value whole (also a 7-character value with a wide code), chips and Auto-pick inside the panel and their column, equal columns filling the row (3 from 325 px, else 2); every section hint whole, beside its title or on its own line under it, never '…'; a hint does not jump between its two places while the chart glides; again after the panel is dragged narrower or wider (ERRORS M800).",
+   "finding": "Terminal side panels at 260, 280, 316, 400, 480 px, a 1152 px screen with both panels and the phone's drawer: every Broker inventory chip value whole (also a 7-character value with a wide code), chips and Auto-pick inside the panel and their column, equal columns filling the row (3 from 325 px, else 2); every section hint whole, beside its title or on its own line under it, never '…'; a hint does not jump between its two places while the chart glides; again after the panel is dragged narrower or wider (ERRORS M802).",
    "errors": [
-    "M800"
+    "M802"
    ],
    "fix_commits": [
     "cc539eadb",
@@ -30644,10 +30644,10 @@
    "run": "",
    "finding_id": "R24-R28",
    "title": "whole rows in the Leaderboard and Broker P&L windows' tables and the shared fit",
-   "finding": "Every scrolling table of the Leaderboard's windows and of the Broker P&L windows (the stock window's two, the cost and depth windows) ends on a whole row at 1440, 1152, 390, also after a sort, a resize, a drag of the split, an enlarged table and a group toggled; the EDGE algo Members window too; no sliver of a next row (ERRORS M801, M802).",
+   "finding": "Every scrolling table of the Leaderboard's windows and of the Broker P&L windows (the stock window's two, the cost and depth windows) ends on a whole row at 1440, 1152, 390, also after a sort, a resize, a drag of the split, an enlarged table and a group toggled; the EDGE algo Members window too; no sliver of a next row (ERRORS M803, M804).",
    "errors": [
-    "M801",
-    "M802"
+    "M803",
+    "M804"
    ],
    "fix_commits": [
     "d38599d37",

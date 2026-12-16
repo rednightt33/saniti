@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M803 — A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI (found 2026-12-16 by the user; the documents corrected in `3e88d7525`)
+### M805 — A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI (found 2026-12-16 by the user; the documents corrected in `3e88d7525`; numbered M803 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** during the beta deploy of 2026-12-16 (option A) the agent held the backtest-worker upload until the look-ahead gate turned green on the pushed commit (about 15 minutes). The user: "Tidak ada menunggu CI untuk deploy ya. Aturan kita adalah deploy tetap berjalan, sementara CI berjalan on paralel dan pengecekan hasil CI harus dilakukan. Menunggu result CI tidak harus dilakukan untuk mengizinkan deployment. Ini sudah ada di aturan."
 - **Root cause (VERIFIED):** `apps/backtest-worker/README.md` "Deploy" step 1 and `BACKTEST_END_TO_END.md` still required a green gate run before the upload (EXEC-BACKTEST-REVAMP K10 a, ERRORS M458), written before the user turned Wait for CI off (2026-11-23) and before the rule "deploy tidak perlu menunggu ci hijau" (2026-12-06); the agent followed the service's README over the newer rule.
@@ -8989,7 +8989,7 @@ in its staleness check.
 - **Status:** corrected in the documents on the branch (`3e88d7525`); a documents-only change.
 - **Lesson for new data:** none. Lesson for the work: when a service's own README asks for a wait the user's rule removed, the user's rule wins and the README is corrected in the same task.
 
-### M802 — `shared/table-fit.ts` counted one row too few and left a sliver of the next row (found 2026-12-15 by the wave-2 sub-agent S7, EXEC-TERMINAL-REFINE R28; fixed in `d38599d37` on the branch; tested by its author only)
+### M804 — `shared/table-fit.ts` counted one row too few and left a sliver of the next row (found 2026-12-15 by the wave-2 sub-agent S7, EXEC-TERMINAL-REFINE R28; fixed in `d38599d37` on the branch; tested by its author only; numbered M802 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** a list fitted by `shared/table-fit.ts` (`listMetrics`, `fillList`) could hold one whole row less than its room, or show a sliver of the next row; S7 worked around it in the EDGE algo Members window only.
 - **Root cause (VERIFIED):** the helper read the header and a row with `offsetHeight` (a 21.5 px header read 22; a `border-collapse` table's first row, 26.5 px with half of the header's border, read 27: one row too few), and rows grown off the layout's 1/64 px grid add up to less than k times their height, so a box cut to k times it showed a sliver of row k+1.
@@ -8999,17 +8999,17 @@ in its staleness check.
 - **Status:** fixed in `d38599d37` on the branch; tested by its author only; RECHECK row `feature/r24-r28-whole-rows`.
 - **Lesson for new data:** none. Lesson for the work: a fit reads rendered boxes, never rounded offsets, and ends on a row's laid-out foot.
 
-### M801 — Leaderboard and Broker P&L windows: tables cut their last row at the box's foot (found 2026-12-15 by the wave-1 sub-agent S3, EXEC-TERMINAL-REFINE R24; fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only)
+### M803 — Leaderboard and Broker P&L windows: tables cut their last row at the box's foot (found 2026-12-15 by the wave-1 sub-agent S3, EXEC-TERMINAL-REFINE R24; fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only; numbered M801 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** measured 2026-12-16 before any change: every scrolling table of the Leaderboard's windows cut its last row at the box's foot by 2-34 px (53 tables at 1440, 1152, 390), and the Broker P&L windows' tables by 4-34 px (the stock window's two, the cost and depth windows).
 - **Root cause (VERIFIED):** not `table-fit.ts` (neither page used it): each table's box took a flex share of the window (`leaderboard.css` `.tbh>.tw{flex:1 1 0}`, `broker_pnl.css` `.fw-tw{flex:1 1 auto}`), a height that is not the header plus whole rows (`UI_TABLES_LAYOUT.md` T2 "Wrong").
 - **Class:** a scrolling list that cuts its last visible row (KS-03).
-- **Solution:** the Leaderboard's tables size their rows themselves (their spacers follow a row grown at most 1.5x) after each order, search and change of room; Broker P&L's window tables after each drawing, a change of room (the split, Enlarge table, a fold, a resize), a search and a group toggled; both through the shared whole-row arithmetic (M802). The Leaderboard look check reads rows at their laid-out height (`f8de3f747`).
+- **Solution:** the Leaderboard's tables size their rows themselves (their spacers follow a row grown at most 1.5x) after each order, search and change of room; Broker P&L's window tables after each drawing, a change of room (the split, Enlarge table, a fold, a resize), a search and a group toggled; both through the shared whole-row arithmetic (M804). The Leaderboard look check reads rows at their laid-out height (`f8de3f747`).
 - **Checks:** after: 53 of 53 Leaderboard window tables end on a whole row (0 px), Broker P&L's at 0 px; `leaderboard` and `broker_pnl` `tests/look/check.mjs` R24 at 1440, 1152, 390 (after a sort, a resize, a drag of the split, an enlarged table, a group toggled; both fail on the old code), re-run on the merged tree by the coordinator: 7 and 12 steps pass.
 - **Status:** fixed in `d38599d37` and `f8de3f747` on the branch; tested by its author only; RECHECK row `feature/r24-r28-whole-rows`.
 - **Lesson for new data:** none.
 
-### M800 — Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S1, EXEC-TERMINAL-REFINE R26; fixed in `cc539eadb` and `cf211f0da` on the branch; tested by its author only)
+### M802 — Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" (found 2026-12-15 by the KNOWN SLOP probe of the wave-1 sub-agent S1, EXEC-TERMINAL-REFINE R26; fixed in `cc539eadb` and `cf211f0da` on the branch; tested by its author only; numbered M800 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** at the 280 px right panel (its width under a 1400 px screen) a chip's value was cut ("+54.4K", 2 px; 9 px at 260), Auto-pick sat 2 px past the panel (8.7 px at 260; 4 px past the chips' edge at 316), and the section hints `#invHint`, `#fdHint`, `#bsHint` (three more in the left panel at 1152) ended in "…".
 - **Root cause (VERIFIED, `terminal.css` before `cc539eadb`):** `html.fit #invLegend{grid-template-columns:repeat(3,minmax(0,1fr))}` set three columns whatever the panel's width, for chips of 83-95 px and a no-wrap switch of 97 px; `.st-head small{flex:1 1 0;min-width:0}` with `white-space:nowrap;text-overflow:ellipsis` let the hint give way first.
@@ -9019,7 +9019,7 @@ in its staleness check.
 - **Status:** fixed in `cc539eadb` and `cf211f0da` on the branch; tested by its author only; RECHECK row `feature/r26-panel-chips-hints`.
 - **Lesson for new data:** none. Lesson for the work: a grid's column count follows the widest item it must hold, measured, not a fixed number.
 
-### M799 — KNOWN SLOP probe: text a box does not draw counted as visible (found 2026-12-15/16 by the wave-1 and wave-2 sub-agents S3 and S6, confirmed and fixed by the wave-3 sub-agent S10, EXEC-TERMINAL-REFINE R23; fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only)
+### M801 — KNOWN SLOP probe: text a box does not draw counted as visible (found 2026-12-15/16 by the wave-1 and wave-2 sub-agents S3 and S6, confirmed and fixed by the wave-3 sub-agent S10, EXEC-TERMINAL-REFINE R23; fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only; numbered M799 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** `text-over-text` FAIL rows for rows scrolled out of a list (59 in the Broker P&L stock window at 1440, S3) and for the hidden lines of a clamped summary (Screener card `.msum`, S6), and `text-clipped-by-its-box` for chips a clamped row hides (the Screener preset row, 46-51 rows, found by S10).
 - **Root cause (VERIFIED):** `docs/known-slop/probe/measure.mjs` compared the raw `getClientRects` of text nodes, never cut to the boxes that clip them; the KS-01 branch measured a text wholly outside its box as cut.
@@ -9029,7 +9029,7 @@ in its staleness check.
 - **Status:** fixed in `dd1ff891c` and `f01098cc8` on the branch; tested by its author only; RECHECK row `feature/r23-probe-drawn-text`.
 - **Lesson for new data:** none. Lesson for the work: a measurement of what a person sees reads what the page draws, never the raw boxes.
 
-### M798 — Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window (found 2026-12-16 by the wave-3 sub-agent S10 while building UD306; fixed in `ceafda339` on the branch; tested by its author only)
+### M800 — Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window (found 2026-12-16 by the wave-3 sub-agent S10 while building UD306; fixed in `ceafda339` on the branch; tested by its author only; numbered M798 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** in the Backtest's condition window, FL08's seven Reference line conditions (and FL21's, FL37's) were disabled with the Screener's words ("The Screener holds the last 60 sessions"), although the Backtest computes them over the whole history.
 - **Root cause (VERIFIED):** `entries.ts` `flowEntry` (`need > S0`) judged each line on the Backtest page with the Screener catalog's `ref_depth` and `sessions`.
@@ -9039,7 +9039,7 @@ in its staleness check.
 - **Status:** fixed in `ceafda339` on the branch; tested by its author only; RECHECK row `feature/ud306-ud308-backtest-flow-numbers`.
 - **Lesson for new data:** none.
 
-### M797 — Screener: the Flow parameters' multi-select drew the browser's blue checkbox (found 2026-12-15 by the wave-1 sub-agent S4, EXEC-TERMINAL-REFINE R22; fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only)
+### M799 — Screener: the Flow parameters' multi-select drew the browser's blue checkbox (found 2026-12-15 by the wave-1 sub-agent S4, EXEC-TERMINAL-REFINE R22; fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only; numbered M797 until the merge of `main` `34d9e667`, whose other session took M797-M798)
 
 - **Symptom:** the boards and investor types of a Flow indicator in Add a condition's Customize panel were blue checkboxes.
 - **Root cause (VERIFIED):** `apps/edge-bff/screener/src/styles/screener.css:1640` set `.msel .mopt input{accent-color:var(--blue)}` over the page's own ink rule (`screener.css:608`); the probe's checkbox kind read only an accent left `auto`, so it never caught a blue one set on purpose.

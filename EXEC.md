@@ -23578,18 +23578,18 @@ membawa perubahan terminal-api EXEC-SYNC-15DES di `main` (memang belum di-deploy
 upload berikutnya dari `main` membawa keduanya.
 
 **Gelombang 3, S10 selesai 2026-12-16** (digabung ke branch; diuji oleh pembuatnya saja): R22 kotak centang Flow Screener
-bertinta, dijaga tes `test_native_controls_are_ink`, jenis probe baru dan langkah smoke (ERRORS M797); UD306 dan UD308 satu
+bertinta, dijaga tes `test_native_controls_are_ink`, jenis probe baru dan langkah smoke (ERRORS M799); UD306 dan UD308 satu
 aturan: katalog Backtest dari worker memberi tiap indikator Flow angka bawaan yang dihitung atas seluruh riwayat, halaman
 Backtest memakainya (baseline 250, look-back SD 120), permintaan pada angka bawaan sama byte demi byte sehingga hasil Backtest
 tersimpan tidak berubah (ERRORS M796); sambil lalu syarat garis referensi FL08, FL21, FL37 di Backtest kini ditawarkan (ERRORS
-M798); R23 probe hanya mengukur teks yang tergambar (ERRORS M799). Commit `5a73fc042`, `dd1ff891c`, `e272810b7`, `1840c73b4`,
+M800); R23 probe hanya mengukur teks yang tergambar (ERRORS M801). Commit `5a73fc042`, `dd1ff891c`, `e272810b7`, `1840c73b4`,
 `f01098cc8`, `ceafda339`, `48065a44a`. Pertanyaan baru: UD310, UD311.
 
 **Gelombang 3, S8 selesai 2026-12-16** (digabung ke branch; diuji oleh pembuatnya saja): R25 (UD292) Terminal kini punya satu
 token fokus dan satu aturan cincin abu-abu 2 px, hanya untuk keyboard; sebelumnya sekitar 30 tanda fokus biru di halaman,
 152 dengan jendela Indicators terbuka (ERRORS M790 selesai); R26 (UD293) chip Broker inventory tiga kolom hanya bila chip
 terlebar muat (325 px ke atas), selain itu dua kolom, petunjuk bagian turun ke baris di bawah judul alih-alih "…" (ERRORS
-M800); UD297 kotak "Arti angka ini" tertutup lebih dulu di ponsel (lebar ponsel Terminal sendiri, 640 px). Commit
+M802); UD297 kotak "Arti angka ini" tertutup lebih dulu di ponsel (lebar ponsel Terminal sendiri, 640 px). Commit
 `fe9ce1da8`, `cc539eadb`, `4dbc580e9`, `c98a2dbff`, `cf211f0da`. Design system SKILL.md aturan 11 dan 13 membawa kata user;
 salinan claude.ai dibangun ulang bersama penerbitan design system berikutnya. Pertanyaan baru: UD312, UD313, UD314; temuan
 untuk probe: R29.
@@ -23598,11 +23598,11 @@ untuk probe: R29.
 mengulang pemeriksaannya pada pohon gabungan; diuji oleh pembuatnya saja): UD288 B kartu Rotation map menggambar sektor
 terpilih seperti jendelanya, satu aturan untuk keduanya (`2beb79279`); UD287 menu broker jendela saham Broker P&L memakai
 baris broker bersama (`8b6831b24`); R24 dan R28 tabel jendela Leaderboard dan Broker P&L berakhir pada baris utuh, dan
-aritmetika baris bersama `shared/table-fit.ts` diperbaiki (`d38599d37`, `f8de3f747`; ERRORS M801, M802). Pada penggabungan,
+aritmetika baris bersama `shared/table-fit.ts` diperbaiki (`d38599d37`, `f8de3f747`; ERRORS M803, M804). Pada penggabungan,
 jendela Members EDGE algo memakai `fillList` bersama untuk Followers dan Absorbers, sedangkan daftar penanda A4-A7 (tinggi
 baris berbeda) memakai fit-nya sendiri. Pemeriksaan ulang di pohon gabungan: Leaderboard 7 langkah, Broker P&L 12 langkah,
 Sector R14 4 langkah, broker_rows_check, Terminal 1.702 tes. Catatan proses: unggah backtest-worker pada deploy 2026-12-16
-menunggu CI, berlawanan dengan aturan user (ERRORS M803); dokumennya diperbaiki (`3e88d7525`).
+menunggu CI, berlawanan dengan aturan user (ERRORS M805); dokumennya diperbaiki (`3e88d7525`).
 
 **R29 (ditemukan subagent S8, 2026-12-16):** probe KNOWN SLOP (1) dengan `--terminal` masih menurunkan `blue-focus-mark` ke
 'look' karena aturan 11, padahal sejak UD292 aturan 13 berlaku juga di Terminal; (2) menghitung teks di bawah jendela atau laci
