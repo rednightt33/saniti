@@ -63,6 +63,15 @@
      enough. Second draft (W2, after the user's answers to W1): each line of the box is also touched at least
      twice. Answers "W2 w01=Y ..." (Y a sideways channel and its break, K the channel yes but its box is wrong, N no
      sideways channel, R unsure); the first draft's key is out/gallery3/key-sideways-w1.json.
+   --kind rbdlong (the user 2026-12-16, CP37 "Opsi C"; gallery L1 accepted 2 of 6 Rally-Base-Drops with a long base): the
+     confirmed Rally-Base-Drops of the strict profile, training set: 16 with a long base (over 30 bars or 2.5 legs; those
+     of L1 left out) and 8 within the old caps, to tell a problem of the length from one of the name. Answers
+     "D1 d01=Y ..." (Y worth reporting, P the base is too long, N no pattern, R unsure).
+   --kind pstart2 (CP37; L1 l22 and S1's choice C: the pole or leg should start at the start of the whole rally): 24
+     confirmed patterns with a pole or a leg (12 of the base family, 12 flags, tight flags and waves; half with the far
+     start up to 20 bars back, half further), each drawn with the start A (the engine's), B (the furthest lower low within
+     60 bars back, no high at the pole's end between, from which the move still has the pole's least efficiency) and C
+     (the lowest low within 60 bars back, no such high between). Answers "S2 s01=B ..." (A, B, C, X = none).
    --kind pstart (the user 2026-12-15: "Lanjut titik awal tiang"): where a pole starts. The six poles the user marked
      "tiang ada, titik awal salah" in the pole gallery (found again by date) and six more short poles (up to 9 bars) of
      the loose profile, each drawn up to three times with a different start: A the engine's; B the lowest low of the
@@ -85,7 +94,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), kind = opt('--kind');
-if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole', 'bandadd', 'tfpause', 'rectmiss', 'longbase', 'sideways'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole|bandadd|tfpause --out <file.html>');
+if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole', 'bandadd', 'tfpause', 'rectmiss', 'longbase', 'sideways', 'rbdlong', 'pstart2'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole|bandadd|tfpause --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const stocks = new Map<string, Stock>(), stock = (t: string) => { if(!stocks.has(t)) stocks.set(t, load(t)); return stocks.get(t)! };
 const r = rng(seed), picked: any[] = [], cells: any[][] = [];
@@ -131,6 +140,34 @@ if(kind === 'cup'){
   }
   poolSize = pool.length;
   for(let n = 0; n < 6 && pool.length; n++) picked.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+} else if(kind === 'rbdlong'){
+  const doc = JSON.parse(fs.readFileSync(path.join(OUT, `candidates-${manifest.snapshot_id}-flag-v0-uncalibrated-train.json`), 'utf8'));
+  const shown = new Set<string>(JSON.parse(fs.readFileSync(path.join(OUT, 'gallery3', 'key-longbase.json'), 'utf8')).items.map((x: any) => `${x.ticker}|${x.patternId}`));
+  const pool = doc.patterns.filter((p: any) => p.type === 'rally_base_drop' && p.times.confirmed !== null && !p.duplicateOf && !shown.has(`${p.ticker}|${p.id}`))
+    .map((p: any) => { const f = p.fingerprint, ratio = f.base_bars / f.leg_bars; return { ...p, k: { long: f.base_bars > 30 || ratio > 2.5 ? 1 : 0, base_bars: f.base_bars, leg_bars: f.leg_bars, base_to_leg: ratio, leg_atr: f.leg_atr, base_depth: f.base_depth ?? null, band: f.leg_from_band ?? null, stage: p.stage } } });
+  poolSize = pool.length; console.error(JSON.stringify({ rally_base_drop: pool.length, long: pool.filter((p: any) => p.k.long).length }));
+  for(const [lg, n] of [[1, 16], [0, 8]]){ const cell = pool.filter((p: any) => p.k.long === lg); for(let i = 0; i < n && cell.length; i++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]) }
+} else if(kind === 'pstart2'){
+  const doc = JSON.parse(fs.readFileSync(path.join(OUT, `candidates-${manifest.snapshot_id}-flag-v0-uncalibrated-train.json`), 'utf8')), BACK = 60, minEff = FLAG_V0.minPoleEff;
+  const seen = new Set<string>(), pool: any[] = [];
+  for(const p of doc.patterns){
+    if(p.times.confirmed === null || p.duplicateOf) continue;
+    const a0 = p.anchors.find((x: any) => x.role === 'pole_start' || x.role === 'leg_start'), a1 = p.anchors.find((x: any) => x.role === 'pole_end' || x.role === 'leg_end');
+    if(!a0 || !a1 || a1.index <= a0.index) continue;
+    const st = stock(p.ticker), d = a1.price > a0.price ? 1 : -1, s0 = a0.index, e = a1.index, k = `${p.ticker}|${d}|${e}`; if(seen.has(k)) continue; seen.add(k);
+    const hi = (x: number) => d === 1 ? st.H[x] : -st.L[x], lo = (x: number) => d === 1 ? st.L[x] : -st.H[x], top = hi(e), px = (x: number) => d === 1 ? st.L[x] : st.H[x], end = d === 1 ? st.H[e] : st.L[e];
+    const eff = (x: number) => { let path = 0; for(let i = x + 1; i <= e; i++) path += Math.abs(st.C[i] - st.C[i - 1]); return path > 0 ? Math.abs(st.C[e] - st.C[x]) / path : 0 };
+    let best = lo(s0), C = s0, B = s0;
+    for(let x = s0 - 1; x >= Math.max(0, s0 - BACK); x--){ if(hi(x) >= top) break; if(lo(x) < best){ best = lo(x); C = x; if(eff(x) >= minEff) B = x } }
+    if(C === s0) continue;
+    const gain = (x: number) => Math.abs(px(x) - px(s0)) / Math.abs(end - px(s0));
+    /* the deepest pullback between the far start and the engine's start, as a share of the whole move */
+    let run = lo(C), pull = 0; for(let x = C; x <= s0; x++){ run = Math.max(run, hi(x)); pull = Math.max(pull, run - lo(x)) }
+    pool.push({ ticker: p.ticker, type: d === 1 ? 'pole_up' : 'pole_down', id: `pole:${st.T[s0]}:${st.T[e]}`, dir: d, e, c: { A: s0, B, C, px, end },
+      k: { source: p.type, family: /base/.test(p.type) ? 'base' : 'pole', pole_bars: e - s0, B_back: s0 - B, C_back: s0 - C, B_gain: gain(B), C_gain: gain(C), A_eff: eff(s0), B_eff: eff(B), C_eff: eff(C), C_pullback: pull / (top - lo(C)) } });
+  }
+  poolSize = pool.length; console.error(JSON.stringify({ poles_with_a_far_start: pool.length, base: pool.filter(p => p.k.family === 'base').length, far: pool.filter(p => p.k.C_back > 20).length, B_differs: pool.filter(p => p.c.B !== p.c.C).length }));
+  for(const fam of ['base', 'pole']) for(const far of [0, 1]){ const cell = pool.filter(p => p.k.family === fam && (p.k.C_back > 20 ? 1 : 0) === far); for(let i = 0; i < 6 && cell.length; i++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]) }
 } else if(kind === 'bbpole'){
   const moves: any[] = [], tally = { runs: 0, v0: 0, loose_only: 0, missed: 0 };
   for(const { ticker } of manifest.tickers){
@@ -358,9 +395,9 @@ if(kind === 'cup'){
 }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
 const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', pole_up: 'tiang naik', rectangle_mark: 'tidak ada (ditandai pengintai sebagai rectangle)', resistance_breakout: 'sideway channel, tembus ke atas (rancangan)', support_breakdown: 'sideway channel, tembus ke bawah (rancangan)', pole_down: 'tiang turun', cup_breakout: 'Cup Breakout', cup_short_handle: 'Cup, Short Handle', inverted_cup_short_handle: 'Inverted Cup, Short Handle', inverted_cup_breakout: 'Inverted Cup Breakout', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
-const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' ? 's' : kind === 'bbpole' ? 'b' : kind === 'bandadd' ? 'a' : kind === 'tfpause' ? 'f' : kind === 'rectmiss' ? 'r' : kind === 'longbase' ? 'l' : kind === 'sideways' ? 'w' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
+const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' || kind === 'pstart2' ? 's' : kind === 'rbdlong' ? 'd' : kind === 'bbpole' ? 'b' : kind === 'bandadd' ? 'a' : kind === 'tfpause' ? 'f' : kind === 'rectmiss' ? 'r' : kind === 'longbase' ? 'l' : kind === 'sideways' ? 'w' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
 picked.forEach((p, i) => {
-  if(kind === 'pstart'){
+  if(kind === 'pstart' || kind === 'pstart2'){
     const st = stock(p.ticker), c = p.c, opts = [['A', c.A], ...(c.B !== c.A ? [['B', c.B]] : []), ...(c.C !== c.A && c.C !== c.B ? [['C', c.C]] : [])] as [string, number][];
     const first = Math.min(c.A, c.B, c.C);
     shots.push(opts.map(([nm, x]) => { const a = { role: 'pole_start', index: x, price: c.px(x), kind: 'L', knownAt: x }, b = { role: 'pole_end', index: p.e, price: c.end, kind: 'H', knownAt: p.e };
@@ -381,7 +418,7 @@ const browser = await chromium.launch(), page = await browser.newPage({ viewport
 const imgs: string[] = [];
 for(let k = 0; k < shots.length; k += 12){
   const part = shots.slice(k, k + 12);
-  await page.setContent('<body style="margin:0">' + part.map((x, i) => `<div id="g${i}" style="display:${kind === 'pstart' ? 'block;width:640px' : 'inline-block'};line-height:0">${x}</div>`).join('') + '</body>');
+  await page.setContent('<body style="margin:0">' + part.map((x, i) => `<div id="g${i}" style="display:${kind === 'pstart' || kind === 'pstart2' ? 'block;width:640px' : 'inline-block'};line-height:0">${x}</div>`).join('') + '</body>');
   for(let i = 0; i < part.length; i++) imgs.push((await page.locator(`#g${i}`).screenshot({ type: 'jpeg', quality: 82 })).toString('base64'));
 }
 await browser.close();
@@ -393,6 +430,12 @@ const TXT = kind === 'cup'
   : kind === 'pstart' ? { title: 'Galeri titik awal tiang', tag: 'S1', q: 'Garis biru putus-putus = tiang. Pilihan mana yang titik AWAL tiangnya benar?',
       lead: 'Chart yang sama digambar dua atau tiga kali, masing-masing dengan titik awal tiang yang berbeda; ujung tiangnya sama. Bila tidak ada yang benar, pilih "Tidak ada" dan tulis di kotak catatan di mana seharusnya (atau kirim screenshot yang Anda coret).',
       btn: [['A', 'A'], ['B', 'B'], ['C', 'C (bila ada)'], ['X', 'Tidak ada']] }
+  : kind === 'pstart2' ? { title: 'Galeri titik awal tiang: awal seluruh rally', tag: 'S2', q: 'Garis biru putus-putus = tiang atau kaki. Pilihan mana yang titik AWAL-nya benar?',
+      lead: 'Tiang (flag, tight flag, gelombang lanjutan) atau kaki (pola base) dari pola yang sudah dilaporkan mesin. Pilihan A = awal menurut mesin sekarang. Pilihan B = low lebih rendah yang paling jauh (sampai 60 candle ke belakang) yang geraknya masih cukup lurus untuk disebut tiang. Pilihan C = low terendah sampai 60 candle ke belakang, selurus apa pun. Bila B atau C sama dengan pilihan lain, hanya satu yang digambar. Chart berhenti 3 candle sesudah ujung tiang. Bila tidak ada yang benar, pilih "Tidak ada" dan tulis di catatan.',
+      btn: [['A', 'A'], ['B', 'B'], ['C', 'C (bila ada)'], ['X', 'Tidak ada']] }
+  : kind === 'rbdlong' ? { title: 'Galeri Rally-Base-Drop', tag: 'D1', q: 'Apakah ini Rally-Base-Drop yang layak dilaporkan?',
+      lead: 'Rally-Base-Drop = kaki naik, base mendatar, lalu harga ditutup di BAWAH base (berbalik turun). 16 gambar ber-base panjang (lebih dari 30 candle atau 2,5 kali panjang kaki) dan 8 gambar ber-base biasa, diacak. Garis biru putus-putus = kaki; garis hitam = batas base yang ditembus; segitiga ungu = candle breakdown. Bila pola lain, tulis namanya di kotak catatan.',
+      btn: [['Y', 'Ya, layak'], ['P', 'Base terlalu panjang'], ['N', 'Bukan pola'], ['R', 'Ragu']] }
   : kind === 'bbpole' ? { title: 'Galeri tiang lewat Bollinger Band', tag: 'B1', q: 'Apakah gerak yang ditandai garis biru ini layak disebut tiang?',
       lead: 'Gerak yang ditutup di luar pita Bollinger (garis oranye, 20 candle, 2 simpangan baku) minimal dua kali, dan TIDAK ditemukan mesin profil ketat sekarang. Garis biru putus-putus = gerak yang akan dianggap tiang. Chart berhenti 3 candle sesudah ujungnya. Pilih "Awal/ujung salah" bila tiangnya ada tetapi titiknya keliru.',
       btn: [['Y', 'Ya, tiang'], ['N', 'Bukan tiang'], ['S', 'Awal/ujung salah'], ['R', 'Ragu']] }
