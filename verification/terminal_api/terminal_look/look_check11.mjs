@@ -41,7 +41,7 @@ function priceRunsPastBroker(src) {
 }
 const DATA = priceRunsPastBroker(process.argv[3] || process.env.LOOK_DATA || join(SP, 'look'));
 console.log(`look_check11: screenshots in ${SP}, data from ${DATA}`);
-const { origin, close, lock:LOCK } = await serve(DATA, 'BBRI');
+const { origin, close, lock:LOCK, algo:ALGO } = await serve(DATA, 'BBRI');
 const b = await chromium.launch(); const errs = [], R = {}, bad = [];
 const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
 
@@ -69,6 +69,38 @@ async function ink(p, sel, i = 0) {
     return { above:+((yy[0] - top) / sc).toFixed(1), below:+((bot - yy[yy.length - 1]) / sc).toFixed(1) };
   }, [png.toString('base64'), bb.height]);
 }
+
+/* EXEC-TERMINAL-REFINE R1 (UD277 "Opsi 3b", the user 2026-12-15): the Institutional vs Retail section's choices beside its
+   three figures (Now, vs mean, Outside band), no headline row under them. No blank space (UI_TABLES_LAYOUT.md T3; the user's
+   black box): the two columns start and end on one line, the choices' first label (or row) at the top and last segment at
+   the bottom, the figures from the top to the bottom of their column (narrow) or each beside its row (wide), the segments to
+   their column's right edge and the figures to the section's right edge. Narrow (the 316 and 280 px panels, the phone's
+   drawer): each label above its segment, the segments on one edge; wide (480 px): label and segment on one line. Now bold
+   (600+) and at least 20 px, green above 0 and red below; no text cut, wrapped or outside its box. */
+const irTop = p => p.evaluate(() => {
+  const body = document.getElementById('irBody'), top = body?.querySelector('.ir-top'); if (!top) return null;
+  const R = e => e.getBoundingClientRect(), mid = e => R(e).top + R(e).height / 2, ctls = top.querySelector('.ir-ctls'), stats = top.querySelector('.ir-stats'), c = R(ctls), s = R(stats), b = R(body);
+  const labs = [...ctls.querySelectorAll('.ir-lab')], segs = [...ctls.querySelectorAll('.seg')], st = [...stats.querySelectorAll('.ir-st')];
+  const now = stats.querySelector('.ir-st-now .ir-stv'), cs = getComputedStyle(now);
+  const texts = [...top.querySelectorAll('.ir-lab, .seg button, .ir-stl, .ir-stv')];
+  return { panel:Math.round(R(document.getElementById('brokerPanel')).width), wide:top.classList.contains('wide'), labels:labs.map(l => l.textContent), stl:st.map(e => e.querySelector('.ir-stl').textContent),
+    topDy:+(s.top - c.top).toFixed(1), botDy:+(s.bottom - c.bottom).toFixed(1), segBot:+(c.bottom - R(segs.at(-1)).bottom).toFixed(1), firstTop:+(Math.min(R(labs[0]).top, R(segs[0]).top) - c.top).toFixed(1),
+    statsTop:+(R(st[0]).top - s.top).toFixed(1), statsBot:+(s.bottom - R(st.at(-1)).bottom).toFixed(1),
+    rowAlign:[+(mid(st[1]) - mid(segs[0])).toFixed(1), +(mid(st[2]) - mid(segs[1])).toFixed(1), +(mid(st[0]) - (c.top + c.height / 2)).toFixed(1)],
+    segRight:segs.map(g => +(c.right - R(g).right).toFixed(1)), statsRight:+(b.right - s.right).toFixed(1), segLeft:segs.map(g => +R(g).left.toFixed(1)),
+    labelAbove:labs.map((l, k) => +(R(segs[k]).top - R(l).bottom).toFixed(1)), rowMid:labs.map((l, k) => +(mid(l) - mid(segs[k])).toFixed(1)),
+    nowSize:parseFloat(cs.fontSize), nowWeight:+cs.fontWeight, nowVal:now.textContent, nowCls:now.className,
+    // cut: wider than its box; wrapped: its text on more than one line (a Range's line boxes, not the box's height: a button is taller than its text)
+    over:texts.filter(e => { const g = document.createRange(); g.selectNodeContents(e); const ts = [...g.getClientRects()].filter(q => q.width > 0).map(q => q.top).sort((a, b) => a - b);
+      return e.scrollWidth > e.clientWidth + 1 || ts.some((t, k) => k > 0 && t - ts[k - 1] > 2) }).map(e => e.textContent),
+    headline:!!body.querySelector('.ir-now'), topOver:top.scrollWidth > top.clientWidth + 1 || R(top).right > b.right + 0.5 };
+});
+const irTopOk = (m, wide) => !!m && m.wide === wide && /^Rolling (days|weeks|months)$/.test(m.labels[0]) && m.labels[1] === 'Display' && m.stl.join() === 'Now,vs mean,Outside band'
+  && Math.abs(m.topDy) <= 1 && Math.abs(m.botDy) <= 1 && Math.abs(m.segBot) <= 1 && Math.abs(m.firstTop) <= 1 && m.segRight.every(x => Math.abs(x) <= 1) && Math.abs(m.statsRight) <= 1
+  && Math.abs(m.segLeft[0] - m.segLeft[1]) <= 1
+  && (wide ? m.rowMid.every(x => Math.abs(x) <= 1) && m.rowAlign.every(x => Math.abs(x) <= 1.5) : m.labelAbove.every(x => x >= 0 && x <= 6) && Math.abs(m.statsTop) <= 1.5 && Math.abs(m.statsBot) <= 1.5)
+  && m.nowSize >= 20 && m.nowWeight >= 600 && (m.nowVal === '—' || (/^\+/.test(m.nowVal) ? /\bup\b/.test(m.nowCls) : /^−/.test(m.nowVal) ? /\bdown\b/.test(m.nowCls) : true))
+  && !m.over.length && !m.headline && !m.topOver;
 
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push(nm + ' ' + e.message));
@@ -168,16 +200,15 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     // UD185: Institutional vs Retail: the section's control row (window, display) is one line and its heading's text sits in
     // the middle of its band; its window's control row is one line with its Board choice at the right
     const irSec = p.locator('.st[data-sec="ir"]'); await irSec.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
-    // each control row named by its label (the user 2026-12-10: "ini filter mesti di tambah label"), each row one line
-    r.ir = await p.evaluate(() => { const rows = [...document.querySelectorAll('#irBody .rp-ctl')];
-      return { shown:!document.querySelector('.st[data-sec="ir"]').hidden, labels:rows.map(r => r.querySelector('.ir-lab')?.textContent || null),
-        oneLine:rows.length ? rows.every(row => new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1) : null } });
+    // each control named by its label (the user 2026-12-10: "ini filter mesti di tambah label"); R1 (UD277): the three
+    // figures beside them, no blank space, no headline row, at the default 316 px panel (narrow)
+    r.ir = await p.evaluate(() => ({ shown:!document.querySelector('.st[data-sec="ir"]').hidden }));
+    r.ir.top = await irTop(p);
     r.ir.head = await ink(p, '.st[data-sec="ir"] .st-head');
-    check('ir section row', r.ir.shown && r.ir.oneLine === true && r.ir.labels.join() === 'Rolling days,Display', r.ir);
+    check('ir section (R1, 316 px panel): the choices beside Now, vs mean and Outside band, labels above the segments, no blank space, Now bold and large', r.ir.shown && irTopOk(r.ir.top, false), r.ir);
     /* the user 2026-12-11 (SS1, red box): no formula line under the Rolling chart (its STD band keeps its line) */
-    r.irRow = await p.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'), k = [...c.children], sub = document.querySelector('#irBody .rp-sub');
-      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), stacked:c.classList.contains('stacked'),
-        oneRow:new Set(k.map(e => Math.round(e.getBoundingClientRect().top))).size === 1, formula:!!sub && !sub.hidden && sub.getBoundingClientRect().height > 0 } });
+    r.irRow = await p.evaluate(() => { const sub = document.querySelector('#irBody .rp-sub');
+      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), formula:!!sub && !sub.hidden && sub.getBoundingClientRect().height > 0 } });
     check('ir section: no formula line under the Rolling chart', !r.irRow.formula, r.irRow);
     if (r.ir.head) check('ir section heading', Math.abs(r.ir.head.above - r.ir.head.below) <= 1, r.ir.head);
     await p.screenshot({ path:`${SP}/look11_ir.png`, clip:await irSec.boundingBox() });
@@ -214,26 +245,22 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   R.narrow = await p.evaluate(() => ({ panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width),
     over:[...document.querySelectorAll('.fdm-row span, .rp-t td, .rp-t th')].filter(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).slice(0, 8) }));
   check('narrow panel cells fit', R.narrow.panel <= 270 && !R.narrow.over.length, R.narrow);
-  /* the user 2026-12-11 (SS1, black box): in a tight panel the two choices take a row each, their segments starting on one
-     edge; in a panel as wide as the user's (480 px) they share one line */
+  /* the user 2026-12-11 (SS1, black box), then R1 (UD277): in a tight panel each label above its segment, the segments on one
+     edge; in a panel as wide as the user's (480 px) label and segment on one line; the figures beside them in both */
   for (const w of [480, 400]) { const c2 = await b.newContext({ viewport:{ width:1440, height:900 } }), q = await c2.newPage(); q.on('pageerror', e => errs.push('ir ' + w + ' ' + e.message));
     await q.addInitScript(w => { localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.broker.w', String(w)) }, w);
     await q.goto(origin + '/terminal-app/'); await q.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await q.waitForTimeout(2500);
     const irS = q.locator('.st[data-sec="ir"]'); await irS.scrollIntoViewIfNeeded(); await q.waitForTimeout(300);
-    R['irWide' + w] = await q.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'), k = [...c.children], h = document.querySelector('#irBody .ir-ctl:last-child');
-      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), stacked:c.classList.contains('stacked'),
-        tops:k.map(e => Math.round(e.getBoundingClientRect().top)), room:Math.round(c.getBoundingClientRect().right - h.getBoundingClientRect().right) } });
-    if (w === 480) { check('ir section: Rolling days and Display on one line in a 480 px panel', !R.irWide480.stacked && new Set(R.irWide480.tops).size === 1, R.irWide480);
-      await q.screenshot({ path:`${SP}/look11_ir_480.png`, clip:await irS.boundingBox() }) }
-    else console.log('ir controls at', w, JSON.stringify(R['irWide' + w]));
+    /* R1 (UD277): a 480 px panel (the user's wide panel) takes the wide layout, a 400 px one the narrow; both without blank space */
+    R['irWide' + w] = await irTop(q);
+    check(`ir section (R1, ${w} px panel): ${w === 480 ? 'wide, label and segment on one line, Now beside two rows of figures' : 'narrow, labels above the segments'}, no blank space`, irTopOk(R['irWide' + w], w === 480), R['irWide' + w]);
+    await q.screenshot({ path:`${SP}/look11_ir_${w}.png`, clip:await irS.boundingBox() });
     await c2.close() }
   { const irS = p.locator('.st[data-sec="ir"]'); await irS.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
-    R.irNarrow = await p.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'); if (!c) return null; const k = [...c.children];
-      return { stacked:c.classList.contains('stacked'), rows:new Set(k.map(e => Math.round(e.getBoundingClientRect().top))).size,
-        segLeft:k.map(e => +e.querySelector('.seg').getBoundingClientRect().left.toFixed(1)), over:k.some(e => e.scrollWidth > e.clientWidth + 1) } });
-    check('narrow panel: Institutional vs Retail choices a row each, segments on one edge', !!R.irNarrow && R.irNarrow.stacked && R.irNarrow.rows === 2
-      && Math.abs(R.irNarrow.segLeft[0] - R.irNarrow.segLeft[1]) <= 1 && !R.irNarrow.over, R.irNarrow);
+    R.irNarrow = await irTop(p);
+    check('ir section (R1, 260 px panel): narrow, segments on one edge, the figures beside them, no blank space, nothing cut', irTopOk(R.irNarrow, false), R.irNarrow);
     await p.screenshot({ path:`${SP}/look11_ir_260.png`, clip:await irS.boundingBox() }) }
+
   await ctx.close() }
 /* EXEC-FLOW-NEW-3 (user 2026-11-08): FL51 Loaders' floating box. Its head (title, period, two buttons) is one line with its
    text in the middle of the band; the box sits inside the chart and stays there after a drag past the chart's edge; the
@@ -792,6 +819,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   check(`B7 Brokers row (${nm}): one row named Brokers, Top N | Selected with Selected on, the name on the pill's line, box A under it to the pill's right edge, a row per broker with its type, no Investor type row`,
     U.row.name === 'Brokers' && U.row.words.join('|') === 'Top N|Selected' && U.row.on === 'Selected' && Math.abs(U.row.dy) <= 1 && U.row.under > 0 && Math.abs(U.row.right) <= 1
     && U.row.rows.map(x => x.split(' ')[0]).join() === 'AK,CC,HP,NI,OD' && U.row.rows.every(x => / (F|D|F\+D)$/.test(x)) && U.row.oneLine && !U.row.investorRow && !U.row.scopeSelect, U.row);
+  await p.locator('.idlg-seg button.active').scrollIntoViewIfNeeded();   // EXEC-TERMINAL-REFINE R7: the "Arti angka ini" box above the fields can push it down a short dialog's body
   U.row.ink = await inkIn(p, await p.locator('.idlg-seg button.active').boundingBox());
   /* UD271 A (the user 2026-12-15, "both A"): the text's middle within 1 px of the pill's (|above - below| <= 2), as the
      Price | Return pill: Inter's ink lands 0.5-0.85 px apart with the pill's place on a 2x or 3x screen (9.7 / 8.3 at 3x
@@ -805,6 +833,16 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   await p.screenshot({ path:`${SP}/look11_ud1207_brokers_${nm}.png` });
   check(`B7 box A list (${nm}): whole inside the window, the two groups first, at least 8 rows seen, the focus in its search`,
     !!U.list && U.list.inside && U.list.groups.join() === 'Institutional-heavy,Retail-heavy' && U.list.rows >= 8 && U.list.focus, U.list);
+  /* EXEC-TERMINAL-REFINE R9 (the user 2026-12-15, option 1): box A's brokers as the broker filter shows them: the dot of the
+     class (the data's brokers.json names classes), the code at the filter's weight, the name grey at 11.5 px on one line and
+     cut with "…" (never wrapped, never past its column), two columns, each row one line, inside the list */
+  U.opt1 = await p.evaluate(() => { const l = document.querySelector('.idlg .btp-pop .btp-l'); if (!l) return null; const L = l.getBoundingClientRect();
+    const rs = [...l.querySelectorAll('.btp-o.btp-b')].map(o => { const r = o.getBoundingClientRect(), nm = o.querySelector('.fl-nm'), c = o.querySelector('.btp-c'), d = o.querySelector('.fl-dot');
+      return { x:Math.round(r.left), h:Math.round(r.height), inside:r.left >= L.left - 0.5 && r.right <= L.right + 0.5, dot:d ? d.getBoundingClientRect().width : 0,
+        code:c ? [getComputedStyle(c).fontWeight, getComputedStyle(c).fontSize] : null, nm:nm ? [getComputedStyle(nm).fontSize, getComputedStyle(nm).whiteSpace, getComputedStyle(nm).textOverflow, nm.getBoundingClientRect().height < 18] : null } });
+    return { n:rs.length, cols:[...new Set(rs.map(r => r.x))].length, rows:rs.slice(0, 12) } });
+  check(`R9 box A list rows (${nm}): option 1 (class dot, code at 500 and 12 px, grey name 11.5 px on one line cut with "…"), two columns, inside the list`,
+    !!U.opt1 && U.opt1.n >= 8 && U.opt1.cols === 2 && U.opt1.rows.every(r => r.inside && r.dot === 7 && r.code?.join() === '500,12px' && (!r.nm || (r.nm[0] === '11.5px' && r.nm[1] === 'nowrap' && r.nm[2] === 'ellipsis' && r.nm[3])) && r.h <= (nm === 'phone' ? 44 : 30)), U.opt1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   U.esc = await p.evaluate(() => ({ list:!!document.querySelector('.idlg .btp-pop'), dialog:!document.querySelector('.idlg-back').hidden, focus:document.activeElement === document.querySelector('.idlg-brk .btp-add') }));
   check(`B7 box A list (${nm}): Escape closes the list only, the focus back on + Add broker`, !U.esc.list && U.esc.dialog && U.esc.focus, U.esc);
@@ -851,6 +889,109 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   R['ref_' + nm] = F;
   check(`FL01 settings (${nm}): Reference line Percentile shows its two fields and the contrast switch (knob in the middle), one line each`,
     F.names.join() === 'Reference line,Percentile,Percentile over the last (sessions),Contrast colour above the line' && F.knob !== null && Math.abs(F.knob) <= 0.5 && F.oneLine, F);
+  await ctx.close();
+}
+/* EXEC-FL-SD-REF (the user 2026-12-15; AGENTS.md "EDGE Terminal look": new rows and lines): FL07 with the Reference line
+   Standard deviation (over 20 sessions here, so the stand-in data has many candles with a band) and its contrast on. The
+   settings show Reference line, Standard deviations, SD over the last (sessions) and the contrast switch
+   named "outside the band" (knob in the middle of its track), each row one line, no text cut, the Average's and the
+   Percentile's numbers not shown; choosing Average swaps the fields and names the switch "above the line" again. On the
+   chart the legend names "+1 SD (20)" and "−1 SD (20)" in one colour; at every candle read the value is in the contrast
+   colour exactly when it is above the upper line or below the lower one ("atas bawah"), grey inside, and candles of all
+   three kinds are read. 1440, 1152 and a phone. */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('sdref ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL07', params:{ ref:'sd', ref_sd:1, ref_sd_len:20, ref_color:true } }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  /* the legend at each candle across the pane: the value's colour against the band's two values */
+  const row = await p.locator('.ind-row[data-def="FL07"]').boundingBox(), plot = await p.locator('.ind-row[data-def="FL07"]').evaluate(r => { const c = r.closest('.tv-lightweight-charts, .chart, body'); return c ? c.getBoundingClientRect().width : innerWidth });
+  const seen = [], y = row.y + row.height + 40;
+  for (let x = 40; x < Math.min(plot, opt.viewport?.width ?? 390) - 90; x += nm === 'phone' ? 4 : 6) {
+    await p.mouse.move(x, y);
+    const L = await p.evaluate(() => { const b = document.querySelector('.ind-row[data-def="FL07"] > b'); if (!b) return null;
+      const sp = [...b.children].filter(e => e.tagName === 'SPAN'), num = t => { const m = /(−|-)?[\d.,]+(?=%)/.exec(t || ''); return m ? Number(m[0].replace('−', '-').replace(/,/g, '')) : null };
+      const part = s => ({ label:s.querySelector('i')?.textContent ?? '', v:num(s.textContent?.replace(s.querySelector('i')?.textContent ?? '', '')), color:getComputedStyle(s).color });
+      return sp.map(part) });
+    if (L && L.length >= 3 && L.every(q => q.v !== null)) seen.push(L);
+  }
+  const OR = 'rgb(255, 165, 0)', GR = 'rgb(176, 184, 180)';
+  const kinds = seen.map(([v, hi, lo]) => ({ v:v.v, hi:hi.v, lo:lo.v, col:v.color, labels:[hi.label, lo.label], one:hi.color === lo.color,
+    side:v.v > hi.v + 0.05 ? 'above' : v.v < lo.v - 0.05 ? 'below' : v.v < hi.v - 0.05 && v.v > lo.v + 0.05 ? 'inside' : 'edge' }));
+  const wrong = kinds.filter(k => k.side !== 'edge' && (k.side === 'inside' ? k.col !== GR : k.col !== OR));
+  const S = { read:kinds.length, above:kinds.filter(k => k.side === 'above').length, below:kinds.filter(k => k.side === 'below').length, inside:kinds.filter(k => k.side === 'inside').length,
+    labels:kinds[0]?.labels, oneColour:kinds.every(k => k.one), wrong:wrong.slice(0, 5) };
+  check(`EXEC-FL-SD-REF FL07 band (${nm}): the legend names +1 SD (20) and −1 SD (20) in one colour; the value orange above the upper line and below the lower one, grey inside (all three read)`,
+    S.read >= 10 && S.above > 0 && S.below > 0 && S.inside > 0 && !wrong.length && S.oneColour && S.labels?.join() === '+1 SD (20),−1 SD (20)', S);
+  if (nm === 'd1440') await p.screenshot({ path:`${SP}/look11_sdref_chart.png`, clip:{ x:0, y:Math.max(0, row.y - 10), width:1440, height:200 } });
+  /* the settings: the rows of the band, one line each, nothing cut; Average's fields once Average is chosen */
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL07"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const rowsOf = () => p.evaluate(() => { const rows = [...document.querySelectorAll('.idlg .idlg-row')], byName = t => rows.find(r => r.firstElementChild?.textContent === t);
+    const sw = rows.find(r => /^Contrast colour/.test(r.firstElementChild?.textContent || '')), t = sw?.querySelector('.track')?.getBoundingClientRect(), k = sw?.querySelector('.thumb')?.getBoundingClientRect();
+    const one = r => !!r && new Set([...r.children].filter(c => c.offsetWidth).map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1;
+    /* nothing cut: no text past its box, the control inside its row and the dialog, the name on one line (as high as the
+       Reference line's name) */
+    const lineH = byName('Reference line')?.firstElementChild?.getBoundingClientRect().height ?? 0, D = document.querySelector('.idlg').getBoundingClientRect();
+    const whole = r => !!r && [...r.querySelectorAll('span, select, input')].every(c => !c.offsetWidth || c.scrollWidth <= c.clientWidth + 1)
+      && [...r.children].every(c => c.getBoundingClientRect().right <= Math.min(r.getBoundingClientRect().right, D.right) + 0.5) && r.firstElementChild.getBoundingClientRect().height <= lineH + 1;
+    const names = rows.map(r => r.firstElementChild?.textContent).filter(n => /Reference|Percentile|Average|Standard|^SD |Contrast/.test(n || ''));
+    return { names, knob:t && k ? +((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2) : null, oneLine:names.every(n => one(byName(n))), whole:names.every(n => whole(byName(n))) } });
+  const F = await rowsOf();
+  check(`EXEC-FL-SD-REF FL07 settings (${nm}): Reference line Standard deviation shows its two fields and the switch "outside the band" (knob in the middle), one line each, nothing cut`,
+    F.names.join() === 'Reference line,Standard deviations,SD over the last (sessions),Contrast colour outside the band' && F.knob !== null && Math.abs(F.knob) <= 0.5 && F.oneLine && F.whole, F);
+  await p.selectOption('.idlg select[data-key="ref"]', 'avg'); await p.waitForTimeout(300);
+  const A = await rowsOf();
+  check(`EXEC-FL-SD-REF FL07 settings (${nm}): Average swaps the band's fields for its own and names the switch "above the line"`,
+    A.names.join() === 'Reference line,Average of the last (sessions),Contrast colour above the line' && A.oneLine && A.whole, A);
+  if (nm === 'd1440') { await p.selectOption('.idlg select[data-key="ref"]', 'sd'); await p.waitForTimeout(300);
+    await p.evaluate(() => { const r = [...document.querySelectorAll('.idlg .idlg-row')].find(x => x.firstElementChild?.textContent === 'Standard deviations'); r?.scrollIntoView({ block:'center' }) });
+    await p.waitForTimeout(200); await p.screenshot({ path:`${SP}/look11_sdref_settings.png`, clip:await p.locator('.idlg').boundingBox() }) }
+  R['sdref_' + nm] = { S, F, A };
+  await p.click('.idlg [data-act="cancel"]').catch(() => {});
+  await ctx.close();
+}
+/* EXEC-TERMINAL-REFINE R7 (UD279 A, UD281 A; AGENTS.md "EDGE Terminal look": a new heading and control): a Flow
+   indicator's settings (FL02: Rupiah, needs the transaction counts) show the definition, its frequency note small under it,
+   then the "Arti angka ini" row, open when the dialog opens: its text on the definition's column, its ink (title, date,
+   chevron) in the middle of its band, the box under it as wide as the definition, nothing cut or outside the dialog, no
+   blue; the sentence starts with the value in bold and names Top N's brokers; the row folds the box and opens it again;
+   the old "Kelompok bawaan ..." sentence is gone. The indicator list (Add indicator) shows each Flow indicator's line whole:
+   one line on a desktop, wrapped, never cut, on a phone. */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('mean ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL02"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-mean-tog', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(400);
+  const M = await p.evaluate(() => {
+    const d = document.querySelector('.idlg'), info = d?.querySelector('.idlg-info'), note = d?.querySelector('.idlg-note'), tog = d?.querySelector('.idlg-mean-tog'), box = d?.querySelector('.idlg-mean-box');
+    if (!tog || !box || !info) return null;
+    const start = el => { const rg = document.createRange(); rg.selectNodeContents(el); const r = [...rg.getClientRects()][0]; return r ? +r.left.toFixed(1) : null };
+    const R = e => e.getBoundingClientRect(), dr = R(d), ir = R(info), br = R(box), sm = tog.querySelector('small'), cs = getComputedStyle(box), ts = getComputedStyle(tog);
+    const blue = c => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(c); return !!m && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
+    return { open:tog.getAttribute('aria-expanded'), shown:!box.hidden && box.offsetHeight > 0, infoStart:start(info), togStart:start(tog.querySelector('span')),
+      boxLeft:+br.left.toFixed(1), infoLeft:+ir.left.toFixed(1), boxRight:+br.right.toFixed(1), infoRight:+ir.right.toFixed(1), inside:br.right <= dr.right && br.left >= dr.left,
+      cut:sm.scrollWidth > sm.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1, blue:[cs.backgroundColor, cs.borderTopColor, ts.color].some(blue),
+      note:note?.textContent || '', bold:box.querySelector('p > b:first-child')?.textContent || '', text:box.textContent, old:/Kelompok bawaan/.test(d.textContent), head:sm.textContent };
+  });
+  /* the row's text starts at its left edge: read with 6 px of the dialog's white before it (inkIn reads the background there) */
+  const tb = M ? await p.locator('.idlg .idlg-mean-tog').boundingBox() : null, band = tb ? await inkIn(p, { x:tb.x - 6, y:tb.y, width:tb.width + 6, height:tb.height }) : null;
+  await p.click('.idlg .idlg-mean-tog'); await p.waitForTimeout(150);
+  const shut = await p.evaluate(() => ({ open:document.querySelector('.idlg-mean-tog')?.getAttribute('aria-expanded'), hidden:document.querySelector('.idlg-mean-box')?.hidden }));
+  await p.click('.idlg .idlg-mean-tog'); await p.waitForTimeout(150);
+  const again = await p.evaluate(() => !document.querySelector('.idlg-mean-box')?.hidden);
+  R['mean_' + nm] = { ...M, band, shut, again };
+  if (nm !== 'd1152') await p.screenshot({ path:`${SP}/look11_mean_${nm}.png`, clip:await p.locator('.idlg').boundingBox() });
+  check(`FL02 settings (${nm}): "Arti angka ini" open, on the definition's column, its ink in the middle of its band, the box as wide as the definition, nothing cut, no blue; the value first in bold; folds and opens; no "Kelompok bawaan"`,
+    !!M && M.open === 'true' && M.shown && Math.abs(M.togStart - M.infoStart) <= 1 && Math.abs(M.boxLeft - M.infoLeft) <= 1 && Math.abs(M.boxRight - M.infoRight) <= 1 && M.inside && !M.cut && !M.blue
+      && /^Rp [\d.]+[KMBT]$/.test(M.bold) && M.text.startsWith(M.bold + ' artinya') && /3 broker dengan net buy terbesar hari itu \(\w+, \w+ dan \w+\)/.test(M.text) && /frekuensi/.test(M.note) && /^BBRI · data broker sampai \d\d \w{3} \d{4}$/.test(M.head)
+      && !M.old && !!band && Math.abs(band.above - band.below) <= 1 && shut.open === 'false' && shut.hidden === true && again, R['mean_' + nm]);
+  await p.click('.idlg [data-act="cancel"]').catch(() => {}); await p.waitForTimeout(200);
+  /* the indicator list: every Flow row's line whole (one line on a desktop) */
+  await p.click('#indBtn'); await p.waitForSelector('#indMenu:not([hidden])'); await p.click('#indMenu [data-g="all"]'); await p.waitForTimeout(300);
+  const L = await p.evaluate(() => [...document.querySelectorAll('.im-row[data-id^="FL"] .pa')].map(e => { const lh = parseFloat(getComputedStyle(e).lineHeight) || 16;
+    return { id:e.closest('.im-row').dataset.id, whole:e.classList.contains('whole'), cut:e.scrollWidth > e.clientWidth + 1, lines:Math.round(e.getBoundingClientRect().height / lh), n:e.textContent.length } }));
+  R['list_' + nm] = { rows:L.length, bad:L.filter(x => !x.whole || x.cut || (nm !== 'phone' && x.lines > 1) || x.n > 95) };
+  check(`Indicator list (${nm}): every Flow indicator's line whole (at most 95 characters${nm === 'phone' ? '' : ', one line'})`, L.length > 40 && R['list_' + nm].bad.length === 0, R['list_' + nm]);
   await ctx.close();
 }
 /* UD185 (the user 2026-12-10, "Opsi 2 bangun di branch"; AGENTS.md "EDGE Terminal look": a new switch and control row):
@@ -1079,6 +1220,306 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   await p.screenshot({ path:`${SP}/look11_ud188_fd_${nm}.png`, clip:await p.locator(M).boundingBox() });
   R['ud188_' + nm] = U;
   await ctx.close();
+}
+/* EXEC-TERMINAL-REFINE R1, R3-R6 (the user 2026-12-15; EXEC.md "## EXEC-TERMINAL-REFINE"), measured, not looked at:
+   R1 the Institutional vs Retail section at the 280 px panel (1152 px screen) and in the phone's drawer (irTop above).
+   R4 a broker's colour is its own: the right panel's chips, the window's chips and lines, FL52's box and lines agree, and
+      taking a broker off changes no other broker's colour.
+   R3 (CHART_INTERACTIONS.md C16) pointing at a chip spotlights its broker: its line thicker and whole, the other lines at
+      15 %, the other chips at 40 %, the chip itself without a background, shadow or border of its own; its line pointed in
+      the chart spotlights it too; leaving gives every broker back. The same in the window.
+   R5 the Broker inventory window: the close above the brokers, two panes that touch and share one hover line (C7), the
+      date's chip on the lower pane and the value's chip on the pane under the pointer (C1), a Y axis that stretches both ways
+      and comes back on a double-click (C4, C5), a wheel zoom that keeps its own view with a note and Reset zoom (C2, C8, C5),
+      the chart down to its table (no blank), and the chart drawn again at its new width after a resize (C13).
+   R6 (UD278 B) an open window dims the page behind it: one layer under every window, taking no pointer (a wheel on the chart
+      behind still moves it, a click there leaves the window open), gone with the last window. */
+{
+  const R1p = {};
+  for (const [nm, opt, drawer] of [['d1152', { viewport:{ width:1152, height:800 } }, false], ['phone', devices['iPhone 13'], true]]) {
+    const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('refine r1 ' + nm + ' ' + e.message));
+    await p.addInitScript(() => { localStorage.setItem('ml.broker.collapsed', '0') });
+    await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+    if (drawer) { await p.click('#rpDrawerBtn').catch(() => {}); await p.waitForTimeout(500) }
+    const irS = p.locator('.st[data-sec="ir"]'); await irS.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    R1p[nm] = await irTop(p);
+    check(`ir section (R1, ${nm}, ${R1p[nm]?.panel} px panel): narrow, the figures beside the choices, no blank space, nothing cut`, irTopOk(R1p[nm], false), R1p[nm]);
+    await p.screenshot({ path:`${SP}/look11_refine_ir_${nm}.png`, clip:await irS.boundingBox() });
+    await ctx.close();
+  }
+  R.refineIr = R1p;
+}
+/* EXEC-TERMINAL-REFINE R19, R20 (the KNOWN SLOP probe, 2026-12-15): on a phone the main chart's legend line ran past the
+   screen (its candle change 92 px at 390 px, 122 px at 360 px, "−Rp 8T" cut) and at 360 × 740 the Flow Timeline's chart was
+   8 px tall, its legend (Net buy, Net sell, Cumulative) under the screen's foot with no way to reach it. Every legend line
+   stays inside its chart and the screen, wrapping between its units (never inside one: each unit on one line, nothing cut),
+   its height steady as the crosshair moves; the Flow Timeline scrolls inside itself on a phone (its share of the column
+   kept) and, scrolled to its end, shows its legend and at least an 86 px plot on the screen; on a desktop it needs no
+   scroll and the legend line stays one line. */
+for (const [nm, vp, mobile] of [['w390', { width:390, height:844 }, true], ['w360', { width:360, height:740 }, true], ['d1440', { width:1440, height:900 }, false]]) {
+  const ctx = await b.newContext({ viewport:vp, isMobile:mobile, hasTouch:mobile }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('refine legend ' + nm + ' ' + e.message));
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  const FP = await p.evaluate(() => { const f = document.getElementById('flowPanel'), r = { h:f.clientHeight, scroll:f.scrollHeight - f.clientHeight }; f.scrollTop = f.scrollHeight; return r });
+  await p.waitForTimeout(200);
+  const L = await p.evaluate(() => {
+    const R = e => e.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, tip = document.getElementById('flowTip'), box = R(document.querySelector('.chart-legend'));
+    const lines = e => { const g = document.createRange(); g.selectNodeContents(e); const ts = [...g.getClientRects()].filter(q => q.width > 0).map(q => q.top).sort((a, b) => a - b); return ts.filter((t, k) => !k || t - ts[k - 1] > 2).length };
+    const units = [...tip.querySelectorAll(':scope > b, :scope > .lg-i, :scope > .lg-ses')];   // the no-data sentence may wrap inside itself
+    const leg = document.querySelector('.flow-wrap .flow-legend'), body = document.getElementById('flowBody'), lr = R(leg), br = R(body);
+    return { tipRight:+(R(tip).right - Math.min(vw, box.right)).toFixed(1), tipLines:lines(tip),
+      units:units.map(u => [u.textContent.trim(), lines(u), +(R(u).right - vw).toFixed(1), u.scrollWidth > u.clientWidth + 1]),
+      legKids:[...leg.children].map(k => [k.textContent.trim().slice(0, 12), +(R(k).right - Math.min(vw, lr.right)).toFixed(1), +(R(k).bottom - lr.bottom).toFixed(1)]),
+      legBottom:+(lr.bottom - Math.min(vh, R(document.getElementById('flowPanel')).bottom)).toFixed(1), legTop:+(lr.top - R(document.getElementById('flowPanel')).top).toFixed(1),
+      plot:+(Math.min(br.bottom, vh, R(document.getElementById('flowPanel')).bottom) - lr.bottom).toFixed(1) } });
+  L.panel = FP;
+  await p.evaluate(() => { document.getElementById('flowPanel').scrollTop = 0 });
+  /* and its height does not change as the crosshair moves to candles with shorter readings (the rows under it never jump) */
+  { const cb = await p.locator('#chart').boundingBox(), hs = [];
+    for (const fx of [.95, .3, .6, .99]) { await p.mouse.move(cb.x + cb.width * fx, cb.y + cb.height * .5); await p.waitForTimeout(120); hs.push(await p.evaluate(() => Math.round(document.getElementById('flowTip').getBoundingClientRect().height))) }
+    await p.mouse.move(1, 1); L.heights = hs }
+  check(`R19 legend line (${nm}): inside the chart's legend box and the screen, wrapping between its units, none cut or broken, its height steady as the crosshair moves${nm === 'd1440' ? ', one line on a desktop' : ''}`,
+    L.tipRight <= 0.5 && L.units.length >= 2 && L.units.every(([, n, over, cut]) => n === 1 && over <= 0.5 && !cut) && new Set(L.heights).size === 1 && (nm !== 'd1440' || L.tipLines === 1), L);
+  check(`R20 Flow Timeline (${nm}): ${nm === 'd1440' ? 'no scroll needed' : 'it scrolls inside itself'}; at its end its legend inside its band, the panel and the screen, an 86 px plot under it`,
+    L.legKids.every(([, r, bt]) => r <= 0.5 && bt <= 0.5) && L.legBottom <= 0.5 && L.legTop >= -0.5 && L.plot >= 86 && (nm === 'd1440' ? L.panel.scroll <= 1 : true), L);
+  R['refine_legend_' + nm] = L;
+  await p.screenshot({ path:`${SP}/look11_refine_legend_${nm}.png` });
+  await ctx.close();
+}
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('refine ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL52', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  await p.waitForFunction(() => document.querySelector('#invBody .inv-plot svg path.inv-ln') && document.querySelector('.ind-box[data-def="FL52"] .ldb-b'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1500);
+  const F = {}, root = '.st[data-sec="inv"] .st-body';
+  const chipCols = sel => p.evaluate(sel => Object.fromEntries([...document.querySelectorAll(sel)].map(e => [e.dataset.b || e.textContent.trim(), e.style.getPropertyValue('--c').trim()])), sel);
+  /* R4: the panel, FL52's box and FL52's lines (their style colours, slot by slot with their brokers) on one colour per broker */
+  F.panel = await chipCols('#invLegend .rp-chip[data-b]');
+  F.box = await chipCols('.ind-box[data-def="FL52"] .ldb-b');
+  F.lines = await p.evaluate(() => { const I = window.marketLabIndicators; if (!I) return null; const ex = JSON.parse(I.export()).find(x => x.def === 'FL52'), v = I.values().find(x => x.id === 'FL52');
+    if (!ex || !v) return null; const codes = Object.keys(v.outputs).filter(k => k !== 'total'); return Object.fromEntries(codes.map((c, j) => [c, ex.style.out['b' + (j + 1)]?.color])) });
+  const same = (a, c) => Object.keys(a || {}).filter(k => k in (c || {})).every(k => a[k] === c[k]);
+  F.common = Object.keys(F.panel).filter(k => k in F.box).length;
+  check(`R4 colours (${nm}): a broker has one colour on the panel, FL52's box and FL52's lines; the panel's brokers have different colours`,
+    F.common > 0 && same(F.panel, F.box) && same(F.box, F.lines) && new Set(Object.values(F.panel)).size === Object.keys(F.panel).length, F);
+  /* R3 on the panel: a chip pointed */
+  const spotOf = r => p.evaluate(r => { const e = document.querySelector(r);
+    return { on:e.classList.contains('inv-spot'), spot:e.dataset.spot || null, chips:[...e.querySelectorAll('.rp-chip[data-b]')].map(c => [c.dataset.b, +getComputedStyle(c).opacity]),
+      lines:[...e.querySelectorAll('path.inv-ln')].map(l => [l.dataset.b, +getComputedStyle(l).strokeOpacity, parseFloat(getComputedStyle(l).strokeWidth)]) } }, r);
+  const chipLook = (r, b) => p.evaluate(([r, b]) => { const c = document.querySelector(`${r} .rp-chip[data-b="${b}"]`), s = getComputedStyle(c); return [s.backgroundColor, s.boxShadow, s.borderColor, s.color].join('|') }, [r, b]);
+  const spotOk = (o, b) => o.on && o.spot === b && o.chips.every(([k, op]) => k === b ? op === 1 : Math.abs(op - .4) < .01) && o.lines.every(([k, so, sw]) => k === b ? so === 1 && sw > 2.4 : Math.abs(so - .15) < .01);
+  const restored = o => !o.on && !o.spot && o.chips.every(([, op]) => op === 1) && o.lines.every(([, so]) => so === 1);
+  await p.locator(root).scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+  const b2 = Object.keys(F.panel)[1];
+  if (b2) {
+    const look0 = await chipLook(root, b2), cb = await p.locator(`#invLegend .rp-chip[data-b="${b2}"]`).boundingBox();
+    await p.mouse.move(cb.x + 6, cb.y + cb.height / 2); await p.waitForTimeout(200);
+    F.chipSpot = await spotOf(root); F.chipLook = [look0, await chipLook(root, b2)];
+    await p.mouse.move(2, 2); await p.waitForTimeout(200); F.chipOff = await spotOf(root);
+    check(`R3 panel (${nm}): a chip pointed spotlights its broker (line thicker, other lines 15 %, other chips 40 %), the chip's own look unchanged; leaving restores`,
+      spotOk(F.chipSpot, b2) && F.chipLook[0] === F.chipLook[1] && restored(F.chipOff), F);
+    /* its line pointed in the chart */
+    const lp = await p.evaluate(b => { const l = document.querySelector(`#invBody path.inv-ln[data-b="${b}"]`), sv = l.ownerSVGElement.getBoundingClientRect(), pt = l.getPointAtLength(l.getTotalLength() * .7); return { x:sv.left + pt.x, y:sv.top + pt.y } }, b2);
+    await p.mouse.move(lp.x, lp.y); await p.waitForTimeout(250); F.lineSpot = await spotOf(root);
+    await p.mouse.move(2, 2); await p.waitForTimeout(250); F.lineOff = await spotOf(root);
+    check(`R3 panel (${nm}): a line pointed in the chart spotlights one broker, leaving restores`, F.lineSpot.on && F.lineSpot.lines.filter(([, so]) => so === 1).length === 1 && restored(F.lineOff), { on:F.lineSpot, off:F.lineOff });
+  }
+  /* R5 + R6: the window */
+  await p.evaluate(() => document.querySelector('.st[data-sec="inv"] .st-pop').click()); await p.waitForTimeout(900);
+  const W = '.fw[data-win="inv"]', wroot = W + ' .fw-body';
+  const geo = () => p.evaluate(W => { const w = document.querySelector(W), R = e => e.getBoundingClientRect(), panes = [...w.querySelectorAll('.pw-pane')], svgs = [...w.querySelectorAll('.pw-pane > svg')], chart = w.querySelector('.pw-chart');
+    const next = chart.nextElementSibling && getComputedStyle(chart.nextElementSibling).display !== 'none' ? chart.nextElementSibling : chart.nextElementSibling?.nextElementSibling, wr = R(w);
+    return { panes:panes.length, touch:panes.length === 2 ? +(R(panes[1]).top - R(panes[0]).bottom).toFixed(1) : null, widths:svgs.map(s => +(R(chart).width - R(s).width).toFixed(1)),
+      blank:+(R(next).top - R(svgs.at(-1)).bottom - parseFloat(getComputedStyle(chart).marginBottom)).toFixed(1), fill:+(R(chart).bottom - R(svgs.at(-1)).bottom).toFixed(1),
+      close:!!w.querySelector('.pw-close'), title:w.querySelector('.pw-pt')?.textContent || '', inside:svgs.every(s => R(s).right <= wr.right + 0.5 && R(s).left >= wr.left - 0.5),
+      dim:(() => { const d = document.querySelectorAll('.fw-dim'); if (d.length !== 1) return { n:d.length }; const s = getComputedStyle(d[0]); return { n:1, z:+s.zIndex, pe:s.pointerEvents, bg:s.backgroundColor } })(), z:+getComputedStyle(w).zIndex,
+      cols:Object.fromEntries([...w.querySelectorAll('.pw-legend .rp-chip[data-b]')].map(c => [c.dataset.b, c.style.getPropertyValue('--c').trim()])),
+      lineCols:Object.fromEntries([...w.querySelectorAll('path.inv-ln')].map(l => [l.dataset.b, l.getAttribute('stroke')])), sub:w.querySelector('.fw-sub').textContent } }, W);
+  F.win = await geo();
+  check(`R5 window (${nm}): the close above the brokers, two panes touching, drawn at the chart's width, down to the table, inside the window; R4 its colours the panel's`,
+    F.win.panes === 2 && Math.abs(F.win.touch) <= 0.5 && F.win.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.win.blank) <= 1 && Math.abs(F.win.fill) <= 1 && F.win.close && /^Close [\d,.]+$/.test(F.win.title) && F.win.inside
+      && same(F.win.cols, F.panel) && same(F.win.lineCols, F.panel), F.win);
+  check(`R6 dim (${nm}): one layer under the window, below its z-index, taking no pointer, the page at 16 % ink`,
+    F.win.dim.n === 1 && F.win.dim.z < F.win.z && F.win.dim.pe === 'none' && /rgba\(15, 15, 15, 0\.16\)/.test(F.win.dim.bg), F.win.dim);
+  /* C1 + C7: one hover line through both panes, the value chip on the pane under the pointer, the date chip on the lower one */
+  const P2 = W + ' .pw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
+  await p.mouse.move(p2.x + p2.width * .55, p2.y + p2.height * .5); await p.waitForTimeout(250);
+  F.hover = await p.evaluate(W => { const s = [1, 2].map(k => document.querySelector(`${W} .pw-pane[data-p="${k}"] > svg`)), R = e => e.getBoundingClientRect();
+    const vl = s.map(v => [...v.querySelectorAll('g.axh line')].find(l => l.getAttribute('x1') === l.getAttribute('x2')));
+    return { lines:s.map(v => v.querySelectorAll('g.axh line').length), chips:s.map(v => [...v.querySelectorAll('g.axh text.axc')].map(t => t.textContent)),
+      dx:vl.every(Boolean) ? +Math.abs(R(vl[0]).left - R(vl[1]).left).toFixed(1) : null, gap:vl.every(Boolean) ? +(R(vl[1]).top - R(vl[0]).bottom).toFixed(1) : null,
+      at:document.querySelector(W + ' .pw-at')?.textContent || '' } }, W);
+  check(`R5 hover (${nm}): one line through both panes with no gap, the value chip on the lower pane and the date chip on its axis, the legend names the day`,
+    F.hover.lines[0] === 1 && F.hover.lines[1] === 2 && F.hover.chips[0].length === 0 && F.hover.chips[1].length === 2 && F.hover.chips[1].some(t => /^\d\d \w{3} \d\d$/.test(t)) && F.hover.dx <= 0.6 && Math.abs(F.hover.gap) <= 1 && /\d{4}$/.test(F.hover.at), F.hover);
+  /* R3 in the window: a line pointed */
+  const wb2 = Object.keys(F.win.cols)[0];
+  if (wb2) { const lp = await p.evaluate(([W, b]) => { const l = document.querySelector(`${W} path.inv-ln[data-b="${b}"]`), sv = l.ownerSVGElement.getBoundingClientRect(), pt = l.getPointAtLength(l.getTotalLength() * .4); return { x:sv.left + pt.x, y:sv.top + pt.y } }, [W, wb2]);
+    await p.mouse.move(lp.x, lp.y); await p.waitForTimeout(250); F.winSpot = await spotOf(wroot);
+    const cb = await p.locator(`${W} .pw-legend .rp-chip[data-b="${wb2}"]`).boundingBox(); await p.mouse.move(cb.x + 6, cb.y + cb.height / 2); await p.waitForTimeout(200); F.winChip = await spotOf(wroot);
+    await p.mouse.move(2, 2); await p.waitForTimeout(200); F.winOff = await spotOf(wroot);
+    check(`R3 window (${nm}): a line pointed spotlights one broker; its chip pointed spotlights it; leaving restores`,
+      F.winSpot.on && F.winSpot.lines.filter(([, so]) => so === 1).length === 1 && spotOk(F.winChip, wb2) && restored(F.winOff), { line:F.winSpot, chip:F.winChip, off:F.winOff }) }
+  /* C4, C5: the lower pane's Y axis stretches both ways, a double-click gives it back */
+  F.y = await yDrag(p, P2);
+  check(`R5 Y axis (${nm}): a drag down and up both change the scale, a double-click gives it back`, F.y[1] !== F.y[0] && F.y[2] !== F.y[1] && F.y[3] === F.y[0], F.y);
+  /* C2, C8, C5: a wheel zoom glides to its own view (the note, "own view", Reset zoom); the chart behind moving keeps it; Reset follows again */
+  const xl = () => p.evaluate(P2 => [...document.querySelectorAll(P2 + ' > svg text[data-ax="x"]')].map(t => t.textContent).join(' '), P2);
+  F.x0 = await xl(); await zoomIn(p, P2);
+  const zst = () => p.evaluate(W => { const w = document.querySelector(W), rs = w.querySelector('.pw-pane[data-p="1"] > .zrs'); return { reset:!!rs && !rs.hidden, txt:rs?.textContent || '', note:w.querySelector('.pw-znote').textContent, sub:w.querySelector('.fw-sub').textContent } }, W);
+  F.zoom = { ...(await zst()), x:await xl() };
+  const free = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
+    const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80;
+    for (let fy = .2; fy < .9; fy += .1) for (let fx = .05; fx < .95; fx += .05) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
+      if (x < c.left + lw + 6 || x > c.right - rw - 6 || (x > w.left - 4 && x < w.right + 4 && y > w.top - 4 && y < w.bottom + 4)) continue;
+      if (document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null }, W);
+  const rng = () => p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange() || null));
+  F.behind = null;
+  if (free) { const r0 = await rng(); await p.mouse.move(free.x, free.y); await p.mouse.wheel(0, -300); await p.waitForTimeout(700); const r1 = await rng();
+    await p.mouse.click(free.x, free.y); await p.waitForTimeout(250); await p.mouse.move(2, 2);
+    F.behind = { moved:r0 !== r1, open:await p.evaluate(W => !!document.querySelector(W), W), kept:(await zst()).sub === F.zoom.sub } }
+  check(`R5 zoom (${nm}): a wheel zoom gives the window its own view (dates change, a note, "own view", Reset zoom on the upper pane) and keeps it while the chart behind moves`,
+    F.zoom.reset && F.zoom.txt === 'Reset zoom' && /^Zoomed: /.test(F.zoom.note) && / own view /.test(F.zoom.sub) && F.zoom.x !== F.x0 && !!F.behind && F.behind.kept, F.zoom);
+  check(`R6 dim (${nm}): the chart behind stays usable through the dim (a wheel moves it) and a click on it leaves the window open`, !!F.behind && F.behind.moved && F.behind.open, F.behind);
+  await p.locator(W + ' .pw-pane[data-p="1"] > .zrs').click(); await p.waitForTimeout(300); await glideDone(p);
+  F.reset = await zst();
+  check(`R5 Reset zoom (${nm}): the window follows the chart again, no note, the button hidden`, !F.reset.reset && !F.reset.note && / follows chart /.test(F.reset.sub), F.reset);
+  /* C13: a resize draws the panes again at the new width */
+  const wbox = await p.locator(W).boundingBox(), grip = await p.locator(W + ' .fw-grip').boundingBox();
+  await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await p.mouse.move(grip.x - 140, grip.y - 60, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(500);
+  F.resized = { ...(await geo()), w:Math.round((await p.locator(W).boundingBox()).width) };
+  check(`R5 after a resize (${nm}): the panes at the chart's new width, still down to the table`, F.resized.w !== Math.round(wbox.width) && F.resized.widths.every(x => Math.abs(x) <= 1) && Math.abs(F.resized.blank) <= 1, F.resized);
+  await p.screenshot({ path:`${SP}/look11_refine_inv_${nm}.png`, clip:await p.locator(W).boundingBox() });
+  /* R4: a broker taken off in the window: every other broker keeps its colour, on the window and the panel */
+  const bOff = Object.keys(F.win.cols)[1];
+  if (bOff) { await p.evaluate(([W, b]) => document.querySelector(`${W} .pw-legend .rp-chip[data-b="${b}"] [data-rm]`).click(), [W, bOff]); await p.waitForTimeout(600);
+    const after = await geo(), panel = await chipCols('#invLegend .rp-chip[data-b]');
+    F.removed = { b:bOff, before:F.win.cols, after:after.cols, panel };
+    check(`R4 a broker taken off (${nm}): the others keep their colours in the window and the panel`, !(bOff in after.cols) && Object.keys(after.cols).every(k => !(k in F.win.cols) || after.cols[k] === F.win.cols[k]) && same(after.cols, panel), F.removed) }
+  /* R6 with two windows and a pinned one: still one dim under both; none after the last closes */
+  await p.evaluate(() => document.querySelector('.st[data-sec="ir"] .st-pop')?.click()); await p.waitForTimeout(700);
+  await p.evaluate(W => document.querySelector(W + ' [data-act=pin]').click(), W); await p.waitForTimeout(150);
+  F.two = await p.evaluate(() => { const d = document.querySelectorAll('.fw-dim'), z = +getComputedStyle(d[0] || document.body).zIndex; return { n:d.length, wins:[...document.querySelectorAll('.fw')].map(w => +getComputedStyle(w).zIndex), dz:z } });
+  for (const id of ['inv', 'ir']) await p.evaluate(id => document.querySelector(`.fw[data-win="${id}"] [data-act=close]`)?.click(), id);
+  await p.waitForTimeout(200); F.gone = await p.evaluate(() => document.querySelectorAll('.fw-dim').length);
+  check(`R6 dim (${nm}): one layer under two windows (one pinned), none once both are closed`, F.two.n === 1 && F.two.wins.length === 2 && F.two.wins.every(z => z > F.two.dz) && F.gone === 0, { two:F.two, gone:F.gone });
+  R['refine_' + nm] = F;
+  await ctx.close();
+}
+/* FUTURE_PLAN EDGE-ALGO-FLOW (lab; the user 2026-12-15: "EDGE algo boxnya taro di sebelah kiri Board All", "ini seharusnya
+   tidak boleh berwarna biru"): the EDGE algo button, its pop, its lines and the Members window, measured. Runs on a lab build
+   (TERMINAL_BUILD naming one) with the stand-in's EDGE algo parts in DATA (algo_BBRI_recent.json and _older.json, the
+   publisher's documents: serve.mjs answers them to /bundle {"algo": true}); the public build has no button and says so in R.
+   - the button stands directly left of Board, one line, the Flow filters' grey border (never blue); open, its border goes and
+     the soft shadow takes its place; "On · 3" in ink and bold;
+   - the pop is whole inside the window, its switch's knob in the middle of its track, each line's name on one line, its
+     checkboxes in ink;
+   - on: the three lines drawn on their own scale from the first candle in view (a view change sums again from the new first
+     candle), the Default line thin grey, each legend value whole inside the legend at the pointer and moving with it;
+   - the Members window whole inside the window, its tabs counting their rows, no x or + in a row, equal column gaps and
+     whole rows (UI_TABLES_LAYOUT.md T1, T2), again after a resize;
+   - a stock whose newest pick is not ok (the stand-in JECX: 103 sessions) says "Not available" with its reason, its switch off. */
+const blue = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || ''); return !!m && (m[4] === undefined || +m[4] > 0) && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  if (!await p.evaluate(() => !!document.querySelector('#flEdge'))) { R['edge_algo_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
+  const hasData = await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
+  if (!hasData) { R['edge_algo_' + nm] = 'no stand-in EDGE algo parts in DATA (algo_BBRI_recent.json)'; check(`EDGE algo (${nm}, lab): the stand-in parts are in DATA`, false, 'missing'); await ctx.close(); continue }
+  const E = {};
+  await p.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded();
+  const btnState = () => p.evaluate(() => { const h = document.querySelector('#flEdge'), bt = h.querySelector('.fl-btn'), v = h.querySelector('.fl-v'), cs = getComputedStyle(bt), vs = getComputedStyle(v);
+    const bo = document.querySelector('#flBoard .fl-btn'), r = bt.getBoundingClientRect(), rb = bo.getBoundingClientRect();
+    return { next:h.nextElementSibling?.id, text:v.textContent, oneLine:r.height <= 30.5 && v.scrollWidth <= v.clientWidth + 1, border:cs.borderTopColor, boardBorder:getComputedStyle(bo).borderTopColor,
+      shadow:cs.boxShadow, outline:cs.outlineStyle === 'none' ? 'none' : cs.outlineColor, color:vs.color, weight:+vs.fontWeight,
+      leftOf:Math.abs(r.top - rb.top) <= 1 ? r.right <= rb.left + 0.5 : r.bottom <= rb.top + 0.5, expanded:bt.getAttribute('aria-expanded') } });
+  E.closed = await btnState();
+  check(`EDGE algo button (${nm}, lab): directly left of Board, one line, the filters' grey border, not blue, "Off"`,
+    E.closed.next === 'flBoard' && E.closed.leftOf && E.closed.oneLine && E.closed.border === E.closed.boardBorder && !blue(E.closed.border) && !blue(E.closed.color) && E.closed.text === 'Off', E.closed);
+  await p.click('#flEdge .fl-btn'); await p.waitForTimeout(250);
+  E.open = await btnState();
+  E.pop = await p.evaluate(() => { const pop = document.querySelector('.ea-pop'), r = pop.getBoundingClientRect(), t = pop.querySelector('.ea-tg .track').getBoundingClientRect(), k = pop.querySelector('.ea-tg .thumb').getBoundingClientRect();
+    const names = [...pop.querySelectorAll('.ea-name')].map(n => ({ t:n.textContent, h:n.getBoundingClientRect().height, lh:parseFloat(getComputedStyle(n).lineHeight) || 17 }));
+    const outside = [...pop.querySelectorAll('*')].filter(e => { const x = e.getBoundingClientRect(); return x.width && (x.left < r.left - 0.5 || x.right > r.right + 0.5) }).length;
+    return { box:[r.left, r.top, r.right, r.bottom].map(Math.round), vw:innerWidth, vh:innerHeight, knob:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2),
+      names, outside, checks:[...pop.querySelectorAll('input[data-o]')].map(c => getComputedStyle(c).accentColor) } });
+  check(`EDGE algo pop (${nm}, lab): open, the button's border goes and the soft shadow comes (not blue); the pop whole inside the window, the switch's knob centred, each name on one line, checkboxes in ink`,
+    E.open.expanded === 'true' && /rgba\(0, 0, 0, 0\)|transparent/.test(E.open.border) && E.open.shadow !== 'none' && (E.open.outline === 'none' || !blue(E.open.outline))
+      && E.pop.box[0] >= 0 && E.pop.box[1] >= 0 && E.pop.box[2] <= E.pop.vw && E.pop.box[3] <= E.pop.vh && Math.abs(E.pop.knob) <= 0.5 && E.pop.outside === 0
+      && E.pop.names.length === 4 && E.pop.names.every(n => n.h <= n.lh * 1.4) && E.pop.checks.every(c => !blue(c)), { open:E.open, pop:E.pop });
+  await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}_pop.png` });
+  await p.click('.ea-tg'); await p.waitForTimeout(700);
+  E.on = await btnState();
+  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  await p.locator('#flowChart').scrollIntoViewIfNeeded();
+  // a series' data() holds its points only: the first point's candle is read from its time (__edgeAlgo.timeOf, the page's candles)
+  const lines = () => p.evaluate(() => { const a = document.querySelector('#flowChart').__edgeAlgo, st = a.state(), times = [];
+    for (let i = 0; a.timeOf(i) !== undefined; i++) times.push(a.timeOf(i));
+    const pts = s => s.data().filter(d => d.value !== undefined).map(d => times.indexOf(d.time));
+    const lg = document.querySelector('#flowBody .flow-legend').getBoundingClientRect(), fc = document.querySelector('#flowChart').getBoundingClientRect();
+    const items = [...document.querySelectorAll('.ea-leg, .ea-mem')].map(e => { const r = e.getBoundingClientRect(); return { t:e.textContent, whole:[...e.querySelectorAll('b, .ea-ln')].every(x => x.scrollWidth <= x.clientWidth + 1),
+      inside:r.left >= lg.left - 0.5 && r.right <= lg.right + 0.5 && r.top >= lg.top - 0.5 && r.bottom <= lg.bottom + 0.5 } });
+    const range = document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange();
+    return { start:st.start, first:Math.max(0, Math.ceil(range?.from ?? 0)), fol:pts(a.series.fol), exp:pts(a.series.exp), visible:[a.series.fol.options().visible, a.series.abs.options().visible, a.series.exp.options().visible],
+      scale:a.series.fol.options().priceScaleId, cum:[a.cumLine.options().color, a.cumLine.options().lineWidth], items, legendIn:lg.left >= fc.left - 0.5 && lg.right <= fc.right + 0.5 } });
+  E.lines = await lines();
+  check(`EDGE algo on (${nm}, lab): "On · 3" in ink and bold; Followers and Price-explained drawn on their own scale from the first candle in view, Absorbers off; the Default line thin grey; the legend's values whole and inside it`,
+    /^On · 3$/.test(E.on.text) && !blue(E.on.color) && E.on.weight >= 600 && E.lines.visible.join() === 'true,false,true' && E.lines.scale === 'edge'
+      && E.lines.fol.length > 20 && E.lines.fol[0] >= E.lines.first && E.lines.start === E.lines.first && E.lines.cum.join() === '#a3a3a3,1'
+      && E.lines.items.length === 4 && E.lines.items.every(i => i.whole && i.inside) && E.lines.legendIn, { on:E.on, lines:{ ...E.lines, fol:E.lines.fol.length, exp:E.lines.exp.length } });
+  await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}_on.png` });
+  /* the pointer: each value is the line's at the candle under it */
+  const fb = await p.locator('#flowChart').boundingBox(), leg = () => p.evaluate(() => document.querySelector('.ea-leg[data-o="fol"] .ea-v')?.textContent);
+  await p.mouse.move(fb.x + fb.width * .45, fb.y + fb.height * .7); await p.waitForTimeout(200); const v1 = await leg();
+  await p.mouse.move(fb.x + fb.width * .8, fb.y + fb.height * .7); await p.waitForTimeout(200); const v2 = await leg();
+  E.hover = [v1, v2];
+  check(`EDGE algo legend (${nm}, lab): the Followers value follows the pointer (two candles, two rupiah figures)`, /^[−]?Rp [\d.,]+[TBMK]?$/.test(v1 || '') && /^[−]?Rp [\d.,]+[TBMK]?$/.test(v2 || '') && v1 !== v2, E.hover);
+  /* a view change: summed again from the new first candle in view (the main chart's range moved by 40 candles) */
+  await p.evaluate(() => { const ts = document.querySelector('#chart').__smoothNav.chart.timeScale(), r = ts.getVisibleLogicalRange(); ts.setVisibleLogicalRange({ from:r.from - 40, to:r.to - 40 }) }); await p.waitForTimeout(600);
+  E.moved = await lines();
+  check(`EDGE algo view change (${nm}, lab): the lines start again on the new first candle in view`, E.moved.start === E.moved.first && E.moved.first !== E.lines.first && E.moved.fol[0] >= E.moved.first, { before:E.lines.first, after:E.moved.first, start:E.moved.start });
+  /* the Members window */
+  await p.mouse.move(2, 2);
+  await p.locator('.ea-mem').click(); await p.waitForTimeout(600);
+  const W = '.fw[data-win="edgeAlgo"]';
+  const win = () => p.evaluate(W => { const w = document.querySelector(W), r = w.getBoundingClientRect(), tabs = [...w.querySelectorAll('[data-tab]')];
+    const on = w.querySelector('[data-tab].active'), cs = getComputedStyle(on);
+    return { box:[r.left, r.top, r.right, r.bottom].map(Math.round), vw:innerWidth, vh:innerHeight, tabs:tabs.map(t => t.textContent), active:on.textContent, activeColor:cs.color, activeBorder:cs.borderTopColor,
+      rows:w.querySelectorAll('.ea-t tbody tr').length, buttons:w.querySelectorAll('.ea-t tbody button').length, empty:w.querySelector('.ea-empty')?.textContent || null,
+      cut:[...w.querySelectorAll('.ea-t td:not(.ea-nm), .ea-t th')].filter(c => c.scrollWidth > c.clientWidth + 1).length, sideways:(w.querySelector('.pw-scroll')?.scrollWidth || 0) > (w.querySelector('.pw-scroll')?.clientWidth || 0) + 1 } }, W);
+  E.win = { ...(await win()), t:await UDT(p, W + ' .ea-t') };
+  const count = t => +((t || '').match(/(\d+)$/) || [0, -1])[1];
+  check(`EDGE algo Members (${nm}, lab): the window whole inside the window, Followers active (not blue), its count its rows, no x or + in a row, nothing cut, no sideways scroll, equal gaps and whole rows`,
+    E.win.box[0] >= 0 && E.win.box[1] >= 0 && E.win.box[2] <= E.win.vw && E.win.box[3] <= E.win.vh && /^Followers \d+$/.test(E.win.active) && !blue(E.win.activeColor) && !blue(E.win.activeBorder)
+      && count(E.win.active) === E.win.rows && E.win.buttons === 0 && E.win.cut === 0 && !E.win.sideways && E.win.t.length === 1 && E.win.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), E.win);
+  await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}_win.png` });
+  await p.locator(W + ' [data-tab="A"]').click(); await p.waitForTimeout(250);
+  E.abs = { ...(await win()), t:await UDT(p, W + ' .ea-t') };
+  await p.locator(W + ' [data-tab="S"]').click(); await p.waitForTimeout(250);
+  E.sw = await win();
+  check(`EDGE algo Members tabs (${nm}, lab): Absorbers counts its rows (equal gaps, whole rows); Style switch shows its sessions or says why there is none`,
+    /^Absorbers \d+$/.test(E.abs.active) && count(E.abs.active) === E.abs.rows && E.abs.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2) && /^Style switch \d+$/.test(E.sw.active)
+      && (count(E.sw.active) === 0 ? !!E.sw.empty : E.sw.rows === count(E.sw.active)), { abs:E.abs, sw:E.sw });
+  /* a resize: the rows are whole again */
+  await p.locator(W + ' [data-tab="F"]').click(); await p.waitForTimeout(200);
+  const grip = await p.locator(W + ' .fw-grip').boundingBox();
+  if (grip) { await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await p.mouse.move(grip.x - 60, grip.y - 70, { steps:5 }); await p.mouse.up(); await p.waitForTimeout(500) }
+  E.resized = { ...(await win()), t:await UDT(p, W + ' .ea-t') };
+  check(`EDGE algo Members after a resize (${nm}, lab): whole rows and equal gaps again, nothing cut`, !!grip && E.resized.cut === 0 && E.resized.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), E.resized);
+  R['edge_algo_' + nm] = E;
+  await ctx.close();
+  /* a stock whose newest pick is not ok: the reason on the button and in the pop, the switch off and disabled */
+  ALGO.as = 'JECX';
+  const c2 = await b.newContext(opt), q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));
+  await q.goto(origin + '/terminal-app/'); await q.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  await q.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).catch(() => {});
+  await q.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await q.click('#flEdge .fl-btn'); await q.waitForTimeout(250);
+  const NA = await q.evaluate(() => ({ text:document.querySelector('#flEdge .fl-v').textContent, title:document.querySelector('#flEdge .fl-btn').title, why:document.querySelector('.ea-why').textContent,
+    hidden:document.querySelector('.ea-why').hidden, sw:[document.querySelector('#eaOn').checked, document.querySelector('#eaOn').disabled], members:document.querySelector('.ea-act [data-act="members"]').disabled }));
+  ALGO.as = null;
+  check(`EDGE algo not available (${nm}, lab): "Not available" with its reason on the button and in the pop, the switch off and disabled`,
+    NA.text === 'Not available' && /120 sessions/.test(NA.title) && NA.why === NA.title && !NA.hidden && NA.sw.join() === 'false,true' && NA.members, NA);
+  await q.screenshot({ path:`${SP}/look11_edgealgo_${nm}_na.png` });
+  R['edge_algo_na_' + nm] = NA;
+  await c2.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);

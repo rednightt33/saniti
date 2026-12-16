@@ -22,6 +22,9 @@ export interface TypedPickerOptions {
   brokers: () => string[];
   /** a broker's name (empty while the names load) */
   nameOf?: (code: string) => string;
+  /** a broker's class of IDX_Broker_Profile ("Institutional-heavy"; null for none or while it loads): the dot of its row in
+      the list (EXEC-TERMINAL-REFINE R9) */
+  classOf?: (code: string) => string | null | undefined;
   /** at most this many entries */
   max?: number;
   /** groups offered (a list of lines, FL23/FL52, takes them too) */
@@ -33,6 +36,8 @@ export interface TypedPickerOptions {
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]!));
 const TYPE_TITLE: Record<PickType, string> = { F:'Foreign trades only', D:'Domestic trades only', FD:'Foreign and domestic trades' };
 const TYPE_BTN: Record<PickType, string> = TYPE_WORD;   // A10-05: one word for each type everywhere (shared/broker-entries.ts)
+/** a class of IDX_Broker_Profile as the key of its dot's colour (the broker filter's, flow.ts CLS_KEY) */
+const CLS_KEY: Record<string, string> = { 'Institutional-heavy':'inst', 'Retail-heavy':'ret', 'Mixed':'mixed', 'Niche':'niche' };
 
 /** the entries a value shows: typed as it is; a legacy list at its Investor type row's type; a token or nothing none */
 export function shownEntries(value: unknown, investors: unknown): PickEntry[] {
@@ -45,6 +50,12 @@ export function typedPicker(o: TypedPickerOptions): HTMLElement {
   const label = o.label || 'Brokers', name = (e: PickEntry) => e.group ? GROUPS[e.group].label : String(e.code);
   const commit = () => o.onChange(list.map(entryString));
   const full = () => o.max !== undefined && list.length >= o.max;
+  /* EXEC-TERMINAL-REFINE R9 (the user 2026-12-15: "Kita akan gunakan opsi 1 ya ... untuk menu-menu kalau kita menambahkan
+     broker saja"): a broker of the list as the Terminal's broker filter shows it (flow.ts makeFilter, grid and mono): the
+     dot of its class (when the classes are known), the code, the name in grey cut with "…", two columns; a press adds it */
+  const dots = () => !!o.classOf && o.brokers().some(b => !!CLS_KEY[o.classOf!(b) || '']);
+  const brokerOpt = (b: string, dot: boolean) => { const nm = o.nameOf?.(b) || '', k = o.classOf?.(b) || '';
+    return `<button type="button" class="btp-o btp-b" data-add="${esc(b)}" title="${esc(nm ? `${b} · ${nm}` : b)}">${dot ? `<i class="fl-dot k-${CLS_KEY[k] || 'none'}" title="${esc(k || 'No class')}"></i>` : ''}<span class="btp-c">${esc(b)}</span>${nm ? `<em class="fl-nm">${esc(nm)}</em>` : ''}</button>` };
   function draw(focus?: string) {
     const rows = list.map((e, i) => {
       const nm = e.group ? 'list not shown' : o.nameOf?.(e.code!) || '';   // A5-03, A9-05: words that fit the row (the name says it is a group)
@@ -53,14 +64,14 @@ export function typedPicker(o: TypedPickerOptions): HTMLElement {
         + `<span class="seg-pill btp-seg" role="group" aria-label="${esc(name(e))} investor type">${PICK_TYPES.map(t => `<button type="button" data-i="${i}" data-t="${t}" data-text="${TYPE_BTN[t]}" title="${TYPE_TITLE[t]}" aria-pressed="${e.type === t}"${e.type === t ? ' class="active"' : ''}>${TYPE_BTN[t]}</button>`).join('')}</span>`
         + `<button type="button" class="btp-x" data-rm="${i}" aria-label="Remove ${esc(name(e))}" title="Remove">${X_ICON()}</button></div>`;
     }).join('');
-    const have = new Set(list.map(e => e.group ? '@' + e.group : e.code)), q = query.trim().toUpperCase();
+    const have = new Set(list.map(e => e.group ? '@' + e.group : e.code)), q = query.trim().toUpperCase(), dot = open && dots();
     const groups = o.groups === false ? [] : GROUP_IDS.filter(g => !have.has('@' + g) && (!q || GROUPS[g].label.toUpperCase().includes(q)));
     /* A6-01: typed "AN" puts AN first (an exact code, then codes that start with it, then codes and names holding it) */
     const brokers = o.brokers().filter(b => !have.has(b) && (!q || b.includes(q) || (o.nameOf?.(b) || '').toUpperCase().includes(q)))
       .map((b, k) => [b, k] as const).sort((x, y) => (q ? rank(x[0], q) - rank(y[0], q) : 0) || x[1] - y[1]).map(x => x[0]);
     const pop = !open ? '' : `<div class="btp-pop" role="dialog" aria-label="Add to ${esc(label)}"><input class="btp-q" type="search" placeholder="Search code or name" aria-label="Search brokers by code or name" value="${esc(query)}">`
       + `<div class="btp-l">${groups.length ? `<div class="btp-h">Groups</div>${groups.map(g => `<button type="button" class="btp-o grp" data-add="@${g}"><b>${esc(GROUPS[g].label)}</b><span>replaces chosen brokers</span></button>`).join('')}` : ''}`
-      + `<div class="btp-h">Brokers</div>${brokers.length ? brokers.map(b => `<button type="button" class="btp-o" data-add="${esc(b)}"><b>${esc(b)}</b><span>${esc(o.nameOf?.(b) || '')}</span></button>`).join('') : `<div class="btp-none">${q ? `No broker matches “${esc(query)}”` : 'No more brokers'}</div>`}</div></div>`;
+      + `<div class="btp-h">Brokers</div>${brokers.length ? `<div class="btp-grid">${brokers.map(b => brokerOpt(b, dot)).join('')}</div>` : `<div class="btp-none">${q ? `No broker matches “${esc(query)}”` : 'No more brokers'}</div>`}</div></div>`;
     host.innerHTML = `${rows}<button type="button" class="btp-add" data-open aria-expanded="${open}"${full() ? ` disabled title="At most ${o.max}"` : ''}>+ Add broker</button>${pop}`
       + (msg ? `<div class="btp-msg" role="status">${esc(msg)}</div>` : '')
       + `<div class="btp-hint">F = Foreign, D = Domestic, ${TYPE_WORD.FD} = both. A new broker or group starts at ${TYPE_WORD.FD}.</div>`;

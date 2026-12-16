@@ -3,7 +3,7 @@ server-wide, so the test creates and drops its own database and logins, and the 
 migrations have not made them already; it is skipped on a server that already holds a terminal login).
 
 EXEC-SYNC-15DES SY8 (the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul"): the live site's own
-terminal-api signs in as terminal_api_live_login. ERRORS M781: the script compared a login's reach with a list kept in
+terminal-api signs in as terminal_api_live_login. ERRORS M797: the script compared a login's reach with a list kept in
 the script, which the groups had outgrown (40 relations against 13), so every run was refused."""
 import importlib.util
 import os
@@ -83,7 +83,7 @@ def test_only_one_login_is_provisioned_and_it_reaches_what_its_groups_were_grant
     module.main(['--only', 'terminal_api_live_login'])                    # the other logins' passwords are not needed
     assert roles_of(url) == {'terminal_api_live_login': (20, sorted(GROUPS))}
     assert PASSWORD not in capsys.readouterr().out
-    # the groups gain a relation with a later migration (the drift of M781): a second run still passes
+    # the groups gain a relation with a later migration (the drift of M797): a second run still passes
     with psycopg.connect(url, autocommit=True) as c:
         c.execute('CREATE TABLE public.later (x int)')
         c.execute('GRANT SELECT ON public.later TO terminal_market_reader')

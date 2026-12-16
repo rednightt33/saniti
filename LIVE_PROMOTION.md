@@ -35,7 +35,7 @@ User decision 2026-12-16 (EXEC-SYNC-15DES SY8): "We'll go with Opsi A — Pisah 
 
 The rule: **a service deployed from branch `live` reaches only services deployed from `live`.** A backend the live site
 calls that is deployed another way (a CLI upload, branch `main`) changes on the live site without a promotion:
-terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M782).
+terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M798).
 
 | Service | What it is | How it deploys |
 |---|---|---|

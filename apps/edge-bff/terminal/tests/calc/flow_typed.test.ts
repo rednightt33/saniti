@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import '../../src/lab/index';
 import { computeFlow, flowDefaults, flowRows, type FlowContext } from '../../src/calc/flow';
-import { entryLabel, isTyped, listProblem, parseEntry, toTyped, typedInvestors, withCode, codesOf } from '../../../shared/broker-entries';
+import { entryLabel, isTyped, listOfParams, listProblem, parseEntry, toTyped, typedInvestors, withCode, codesOf } from '../../../shared/broker-entries';
 import REG from '../../src/data/flowRegistry.json';
 
 type Row = { d: string; b: string; i: string; m: string; bv: number; sv: number; bl: number; sl: number; bf: number; sf: number };
@@ -170,14 +170,23 @@ describe('groups (the current classification, as FL34)', () => {
   });
 });
 
-/* ERRORS M764 TEMPORARY: the page's words (app/flowIndicators.ts) copy calc/flow.ts's rule of which list carries the types
-   until the rule moves to shared/broker-entries.ts; the two copies stay the same expression */
+/* ERRORS M764: which list carries the types is one rule, shared/broker-entries.ts listOfParams, read by the engine
+   (calc/flow.ts grid0) and the page's title (app/flowIndicators.ts); the page's copy left with EXEC-TERMINAL-REFINE R7's
+   change of calc/flow.ts (the open item's trigger), and neither file writes the rule again */
 describe('the list whose types the grid follows: one rule on the page and in the engine', () => {
-  it('app/flowIndicators.ts listOf is calc/flow.ts listOf', () => {
+  it('a Selected scope\'s list, a list with no scope (FL23, FL52), FL57\'s chosen list; nothing for the other choices', () => {
+    expect(listOfParams({ scope:'selected', brokers:['AK:F'] })).toEqual(['AK:F']);
+    expect(listOfParams({ scope:'topn', brokers:['AK:F'] })).toBeUndefined();
+    expect(listOfParams({ brokers:['AK:D', 'BK'] })).toEqual(['AK:D', 'BK']);
+    expect(listOfParams({ brokers:'auto_c' })).toBeUndefined();
+    expect(listOfParams({ group:'list', list:['@inst:F'] })).toEqual(['@inst:F']);
+    expect(listOfParams({ group:'inst', list:['@inst:F'] })).toBeUndefined();
+  });
+  it('calc/flow.ts and app/flowIndicators.ts read it from the shared module and keep no copy', () => {
     const SRC = import.meta.glob(['../../src/calc/flow.ts', '../../src/app/flowIndicators.ts'], { query:'?raw', import:'default', eager:true }) as Record<string, string>;
-    const body = (file: string) => { const m = /const listOf = \(p: [^)]*\): unknown =>\s*([^;]+);/.exec(SRC[file] || ''); return m ? m[1].replace(/\s+/g, ' ').trim() : null };
-    const engine = body('../../src/calc/flow.ts'), page = body('../../src/app/flowIndicators.ts');
-    expect(engine).toBeTruthy();
-    expect(page).toBe(engine);
+    for (const [file, text] of Object.entries(SRC)) {
+      expect(text, file).toMatch(/import \{[^}]*\blistOfParams\b[^}]*\} from '\.\.\/\.\.\/\.\.\/shared\/broker-entries'/);
+      expect(text, file).not.toMatch(/scope === 'selected' \? p\.brokers/);
+    }
   });
 });

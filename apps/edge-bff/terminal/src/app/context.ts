@@ -7,6 +7,7 @@ import type * as LWC from 'lightweight-charts';
 import type { Bar, Combo, CompareSpec, Instrument, MarketData, Point, VolumePoint } from '../data/types';
 import { fromChart } from '../data/chartTime';
 import { numberFormat } from '../data/intlCache';
+import { idr } from '../data/specFormat';
 import { onEveryDispose } from './life';
 import type { Nav, Range } from './smoothNav';
 
@@ -38,7 +39,8 @@ export const visibleBars = (r: { from: number; to: number } | null, N: number): 
 /** QA round 3 (one minus sign): a negative figure on the page takes the minus sign "−", never the hyphen "-"; text that
     already holds a hyphen-minus before a figure is turned the same way */
 export const minus = (s: string) => s.replace(/(^|[\s(>:=~≤≥|])-(?=\d|Rp|\.\d)/g, '$1−');
-export const rupiah = (n: number) => (n<0?'−':'')+'Rp '+nfCompact.format(Math.abs(n));
+/** EXEC-TERMINAL-REFINE R10 (UD280): the one rupiah short form of the Terminal (data/specFormat.ts idr), "Rp 774.3M" */
+export const rupiah = (n: number) => idr(n);
 export const keyOf = (t: any): string | null => typeof t === 'string' ? t
   : typeof t === 'number' ? fromChart(t)                    // an intraday candle (data/chartTime.ts)
   : (t && typeof t === 'object' ? `${t.year}-${String(t.month).padStart(2,'0')}-${String(t.day).padStart(2,'0')}` : null);
@@ -257,6 +259,8 @@ export interface Ctx {
 
 export interface BrokerShared {
   invSel: Set<string>; max: number; colors: string[];   // the brokers drawn in Broker inventory (panel and window)
+  /** EXEC-TERMINAL-REFINE R4: a broker's colour, its own whatever its place in the list (data/brokerColors.ts) */
+  color(b: string): string;
   pick(b: string): void;                                // highlight a broker and add it to Broker inventory
   changed(): void;                                      // after invSel changed: the panel and the windows redraw
   listen(fn: () => void): void;                         // a window's redraw (also on new broker data)

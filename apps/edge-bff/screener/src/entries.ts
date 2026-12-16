@@ -3,6 +3,7 @@
    each with its parameters and the choices of its operator select. Everything comes from the catalog answer; the page
    holds no indicator list, no synonym table and no default of its own (report 6.9, 9.2 P6). Pure: no DOM. */
 import { entryLabel, listProblem } from '../../shared/broker-entries.ts';
+import { searchCache, searchRank, type SearchFields } from '../../shared/indicator-search.ts';
 import type {
   Availability, BrokerWindow, CatalogFlow, CatalogIndicator, CatalogOperators, CatalogMetric, CatalogOutput, CatalogParam, CatalogResponse,
   MetricKind, ParamMap, ParamValue, PatternSide, TestForm, TestFormSpec, TestKind, TestOp,
@@ -36,6 +37,9 @@ export interface Opt {
       of the output's categories (catalog outputs[].categories) the card keeps as Card.pick and sends as the transform's
       argument (EXEC-PINE-INDICATORS) */
   pick?: EntryParam;
+  /** EXEC-FL-SD-REF: the parameters the condition sets itself (a Reference line condition, "Above the Average line", sets
+      the Reference line's choice), not shown as fields while it is chosen (withPins, shownParams) */
+  pin?: ParamMap;
 }
 export interface Entry {
   key: string;                 // indicator id ('I13') or metric id
@@ -95,11 +99,29 @@ export type EntryParam = Omit<CatalogParam, 'type'> & {
   typed?: boolean;
   /** a date parameter: the loaded broker window it must fall in (data.broker_window) */
   dates?: { first: string | null; last: string | null };
+  /** EXEC-FL-SD-REF: a flow parameter shown only with another's choices (the registry's `when`: the reference line's
+      numbers); the reference line's choice carries each line's words in a condition (`lines`) and its band choices
+      (`bands`); `pinned`: a condition of the entry sets it (it is no field of the card) */
+  when?: Record<string, string[]>; lines?: Record<string, string>; bands?: string[]; pinned?: boolean;
 };
 export const isFlowType = (p: EntryParam): p is EntryParam & { type: FlowParamType } => p.type === 'multi' || p.type === 'date' || p.type === 'brokers';
 /** the separator of a list kept on the card (multi, brokers): no option value of the registry holds it */
 export const LIST_SEP = ',';
 export const listOf = (v: unknown): string[] => typeof v === 'string' && v ? v.split(LIST_SEP).filter(Boolean) : [];
+/** EXEC-FL-SD-REF: whether a parameter shown only with another field's choices (`when`) is shown at these parameters */
+export const whenHolds = (p: EntryParam, params: ParamMap, all: readonly EntryParam[]): boolean =>
+  !p.when || Object.entries(p.when).every(([k, vs]) => vs.includes(String(params[k] ?? all.find(x => x.key === k)?.default)));
+/** The parameters a card shows as fields at these parameters: not one its condition sets (pinned: the Reference line of
+    a reference condition), nor one shown only with a choice that is not made (the Percentile's numbers while the line is
+    the Average). Every card, Add a condition and the Backtest's condition window show these. */
+export const shownParams = (e: Entry, params: ParamMap): EntryParam[] => e.params.filter(p => !p.pinned && whenHolds(p, params, e.params));
+/** A card's parameters for its condition `opt`: what the condition pins is set, and a pinned parameter it does not pin goes
+    back to its default (choosing "Greater than" after "Above the Average line" turns the Reference line off again). */
+export function withPins(e: Entry, params: ParamMap, opt: string | undefined): ParamMap {
+  const out: ParamMap = { ...params }, pin = e.opts.find(o => o.key === opt)?.pin;
+  for (const p of e.params) if (p.pinned) out[p.key] = p.default as ParamValue;
+  return pin ? { ...out, ...pin } : out;
+}
 /** an option (or any parameter value) as the page shows it: its label, else the value itself; a list by its labels;
     an anchor at the window start and a broker list left at the default in words */
 export const optionText = (p: EntryParam, x: unknown): string => {
@@ -280,7 +302,8 @@ function flowParamsOf(f: CatalogFlow, w: BrokerWindow | null | undefined): Entry
   const out: EntryParam[] = [];
   for (const q of f.params) {
     if (!q.condition || q.default === undefined) continue;
-    const label = q.label || q.key, base = { key:q.key, label, exclusive_min:false, integer:false };
+    const label = q.label || q.key, base = { key:q.key, label, exclusive_min:false, integer:false,
+      ...(q.when ? { when:q.when } : {}), ...(q.lines ? { lines:q.lines } : {}), ...(q.bands ? { bands:q.bands } : {}) };
     const opts = (q.options || []) as (string | [string, string])[];
     const values = opts.map(o => String(Array.isArray(o) ? o[0] : o));
     const labels: Record<string, string> = Object.fromEntries(opts.filter((o): o is [string, string] => Array.isArray(o)).map(o => [String(o[0]), String(o[1])]));
@@ -303,7 +326,9 @@ function flowParamsOf(f: CatalogFlow, w: BrokerWindow | null | undefined): Entry
     kind: a letter, {kind, unit}, or following a select parameter), its unit as the core names the series' unit (a
     price level is 'price', comparable with the close; else the kind's or the indicator's unit), and whether the setup
     draws it (why not, in words, when it does not). */
-export interface FlowOutput { key: string; label: string; kind: string; unit: string; comparable: 'close' | null; drawn: boolean; why: string | null }
+export interface FlowOutput { key: string; label: string; kind: string; unit: string; comparable: 'close' | null; drawn: boolean; why: string | null;
+  /** EXEC-FL-SD-REF: a reference test (the catalog's output `ref`: where series `of` is against its Reference line) */
+  ref?: { of: string; test: 'above' | 'below' | 'out' } }
 /** an output's kind and unit at a setup (the core's flowmetrics.ts outputKind, on the catalog's kind spec) */
 export function flowKindAt(f: CatalogFlow, spec: unknown, params: ParamMap): { kind: string; unit: string } | null {
   let s = spec as any;
@@ -319,6 +344,14 @@ export function flowKindAt(f: CatalogFlow, spec: unknown, params: ParamMap): { k
     series only with exactly one broker named. */
 function notDrawn(e: Entry, key: string, params: ParamMap): string | null {
   const keys = e.flow!.outputs.map(o => o.key);
+  // EXEC-FL-SD-REF: a reference test is read only while the Reference line names a line (a band, for "outside")
+  const rt = e.flow!.outputs.find(o => o.key === key)?.ref, line = rt && e.params.find(p => p.key === 'ref');
+  if (rt) { const why = notDrawn(e, rt.of, params); if (why) return why }   // its series first (a side)
+  if (rt && line) {
+    const ok = (line.options || []).filter(v => v !== String(line.default) && (rt.test !== 'out' || (line.bands || []).includes(v)));
+    if (!ok.includes(String(params[line.key] ?? line.default)))
+      return `${outWords(e.flow!, key)} is read only with ${line.label || line.key} ${ok.map(v => optionText(line, v)).join(' or ')}: choose one of its conditions ("Above the ${line.lines?.[ok[0]] ?? 'line'}"), or read ${outWords(e.flow!, rt.of)}.`;
+  }
   for (const p of e.params) {
     const opts = p.options || [];
     if (p.type === 'enum' && opts.filter(o => keys.includes(o)).length >= 2 && opts.includes(key)) {
@@ -339,11 +372,13 @@ function notDrawn(e: Entry, key: string, params: ParamMap): string | null {
 /** The outputs of a flow entry at a setup (the card's parameters; the catalog defaults when none are given). */
 export function flowOutputs(e: Entry, params: ParamMap = defaultParams(e)): FlowOutput[] {
   const f = e.flow; if (!f) return [];
-  const multi = f.outputs.length > 1;
+  // EXEC-FL-SD-REF: the reference tests are no lines of their own (an indicator with one series stays one line)
+  const multi = f.outputs.filter(o => !o.ref).length > 1;
   return f.outputs.map(o => {
     const k = flowKindAt(f, o.kind, params), why = k ? notDrawn(e, o.key, params) : `${outWords(f, o.key)} has no series at this setup.`;
     const level = k?.kind === 'H';
-    return { key:o.key, label:multi ? outWords(f, o.key) : e.short || e.label, kind:k?.kind ?? '', unit:level ? 'price' : k?.unit ?? f.unit, comparable:level ? 'close' : null, drawn:!why, why };
+    return { key:o.key, label:multi || o.ref ? outWords(f, o.key) : e.short || e.label, kind:k?.kind ?? '', unit:level ? 'price' : k?.unit ?? f.unit, comparable:level ? 'close' : null, drawn:!why, why,
+      ...(o.ref ? { ref:o.ref } : {}) };
   });
 }
 /** The sessions of broker data a flow indicator reads back at a setup (K1), as a hint: the catalog's depth at its
@@ -352,8 +387,11 @@ export function flowOutputs(e: Entry, params: ParamMap = defaultParams(e)): Flow
     (its refusal LIMIT_EXCEEDED broker_depth is shown on the card that reads too far): the page never refuses by it. */
 export function flowOwnDepth(e: Entry, params: ParamMap = defaultParams(e)): number | null {
   const f = e.flow; if (!f || typeof f.depth !== 'number') return null;
-  let d = f.depth;
-  for (const p of e.params) if (p.sessions) { const v = params[p.key], d0 = p.default; if (typeof v === 'number' && Number.isFinite(v) && typeof d0 === 'number') d += v - d0 }
+  // EXEC-FL-SD-REF: with a Reference line chosen (a reference condition) the card reads its reference test, whose sessions at
+  // the defaults the catalog gives per choice (ref_depth); a number shown only with another choice reads nothing
+  const line = e.params.find(p => p.key === 'ref'), rd = line ? f.ref_depth?.[String(params[line.key] ?? line.default)] : undefined;
+  let d = typeof rd === 'number' ? rd : f.depth;
+  for (const p of e.params) if (p.sessions && whenHolds(p, params, e.params)) { const v = params[p.key], d0 = p.default; if (typeof v === 'number' && Number.isFinite(v) && typeof d0 === 'number') d += v - d0 }
   return Math.max(1, d);
 }
 /** The sessions an operator and its test may still read on a flow series at this setup (K1, OPERATORS.md section 3:
@@ -396,9 +434,10 @@ function flowEntry(m: CatalogMetric, cat: CatalogResponse): Entry {
   const f = m.flow!, w = cat.data.broker_window ?? null, ops = cat.operators;
   const base: Entry = { ...metricEntry(m, 'metric', cat.indicators), params:flowParamsOf(f, w), flow:f, window:w, opts:[], ...(ops ? { ops } : {}),
     ...(f.collections?.length ? { collections:f.collections } : {}) };
-  const budget = flowBudget(base), outs = flowOutputs(base), multi = outs.length > 1;
+  const budget = flowBudget(base), outs = flowOutputs(base), multi = outs.filter(o => !o.ref).length > 1;
   const opts: Opt[] = [];
   for (const o of outs) {
+    if (o.ref) continue;                   // a reference test is read through its own conditions (below)
     // a price level (its kind compares with the close): the close above or below it, as an indicator's level is offered
     // ("Close above SMA"), where the catalog's operators compare the output with the close (a measure with a second
     // series that its kind takes); read at the stock's broker data date, both sides (P10 a; the card says so)
@@ -413,9 +452,30 @@ function flowEntry(m: CatalogMetric, cat: CatalogResponse): Entry {
     // a cross reads the session before as well, and at least one session of `within` (K1)
     if (testTakes(ops, 'cross', o.kind, true) && (budget == null || budget >= 1)) { add('event', 'crosses_above'); add('event', 'crosses_below') }
   }
-  const first = opts.find(x => outs.find(o => o.key === x.output)?.drawn) ?? opts[0];
+  /* EXEC-FL-SD-REF (the user 2026-12-15: "ya, termasuk diatas percentile dan average line juga"; "di luar pita SD"): each
+     series against each line of its Reference line, the condition setting the line's choice itself (`pin`): above and
+     below the Average line and the Percentile line, and above, below and outside the SD band (a band's tests: above its
+     upper line, below its lower line, either). Read from the catalog (the outputs' `ref`, the choice's `lines` and
+     `bands`), never listed. A 0/1 test read as > 0.5, as the category forms are (forms.ts toWire). */
+  const line = base.params.find(p => p.key === 'ref' && p.lines);
+  // per series, per line (Average, Percentile, SD band), its tests (above, below, outside)
+  if (line) for (const s0 of outs.filter(x => !x.ref)) for (const v of line.options || []) for (const o of outs.filter(x => x.ref?.of === s0.key)) {
+    const words = line.lines?.[v], band = (line.bands || []).includes(v);
+    if (!words || !o.ref || (o.ref.test === 'out' && !band)) continue;
+    const of = outs.find(x => x.key === o.ref!.of), what = `${o.ref.test === 'out' ? 'Outside' : o.ref.test === 'above' ? 'Above' : 'Below'} the ${words}`;
+    // K1: a line whose sessions at the catalog's setup do not fit the broker sessions held is shown, not offered (as a cross
+    // that does not fit is left out), with why: the worker would refuse it
+    const need = f.ref_depth?.[v], S0 = f.sessions;
+    opts.push({ key:`flow_ref|${o.key}|${v}`, label:multi && of ? `${of.label} ${what[0].toLowerCase()}${what.slice(1)}` : what, kind:'value', form:'metric', output:o.key, op:'gt', value:'fixed',
+      between:false, within:false, unit:null, defaults:{ value:0.5 }, pin:{ [line.key]:v },
+      ...(typeof need === 'number' && need > S0 ? { disabled:`The Screener holds the last ${S0} sessions of broker data and ${base.label} with its ${words} reads ${need}, more than it holds, so this condition is not offered.` } : {}) });
+  }
+  // the parameters a condition pins are no fields (withPins, shownParams)
+  const params = base.params.map(p => opts.some(o => o.pin && p.key in o.pin) ? { ...p, pinned:true } : p);
+  // the entry opens on its own conditions, never on a Reference line's (an entry with none of its own opens on the operator)
+  const first = opts.find(x => !x.pin && outs.find(o => o.key === x.output)?.drawn) ?? opts.find(x => !x.pin);
   const usable = opts.length > 0 || (!!ops && outs.some(o => o.drawn));
-  return { ...base, opts, def:{ opt:first?.key || '', value:0, value2:'', within:budget == null ? 5 : Math.max(1, Math.min(5, budget)) },
+  return { ...base, params, opts, def:{ opt:first?.key || '', value:0, value2:'', within:budget == null ? 5 : Math.max(1, Math.min(5, budget)) },
     ...(base.available && !usable ? { available:false, availability:'REQUIRES_DATA' as Availability, reason:'No test is offered on this flow indicator here yet.' } : {}) };
 }
 
@@ -430,15 +490,25 @@ export function entriesOf(cat: CatalogResponse): Entry[] {
 }
 export const byGroup = <T extends { group: string }>(list: T[]) => [...list].sort((x, y) => GORD.indexOf(x.group) - GORD.indexOf(y.group));
 
-/** The adder's and browser's search (prototype drawSuggest): label, short name, description, key, the heading of the
-    entry's group as the page shows it (GHEAD: "candlestick" or "pattern" finds the candlestick patterns, "flow" or
-    "bandarmology" the flow entries, "momentum" the momentum indicators; QA of unit C item 3), a pattern's side
-    ("bullish", "bearish") and the catalog's synonyms (a synonym matches when it starts with the query). */
+/** The adder's and browser's search words of an entry (prototype drawSuggest; EXEC-TERMINAL-REFINE R18, the user
+    2026-12-15: one search for the Screener, the Terminal and the Backtest, shared/indicator-search.ts): its label, short
+    name, code, the registry key and the names of an indicator's lines ("ADX", "+DI", "−DI"), the catalog's synonyms, the
+    heading of its group as the page shows it (GHEAD: "candlestick" or "pattern" finds the candlestick patterns, "flow" or
+    "bandarmology" the flow entries, "momentum" the momentum indicators; QA of unit C item 3), its collections and a
+    pattern's side ("bullish", "bearish"), and last its description. The Backtest's condition window reads the same
+    words (backtest/src/condwin.ts). */
+export const entryFields = (e: Entry): SearchFields => ({
+  name:e.label, short:e.short, id:e.key, key:e.indicator?.key ?? null,
+  outputs:e.indicator ? e.indicator.outputs.map(o => o.label) : [],
+  synonyms:e.synonyms,
+  groups:[GHEAD(e.group), ...(e.collections || []), e.side ?? ''],
+  text:[e.desc],
+});
+/** an entry's search words, prepared once per entry */
+export const entrySearch = searchCache(entryFields);
+/** whether an entry matches the typed text (every entry for none); the rank orders the list (add-condition.ts listItems) */
 export function matches(e: Entry, q: string): boolean {
-  const n = q.trim().toLowerCase();
-  if (!n) return true;
-  if ([e.label, e.short, e.desc, e.key, GHEAD(e.group), e.side ?? ''].join(' ').toLowerCase().includes(n)) return true;
-  return e.synonyms.some(s => s.toLowerCase().startsWith(n));
+  return !q.trim() || searchRank(entrySearch(e), q) > 0;
 }
 
 /** Default parameters of an entry, as a full map. */

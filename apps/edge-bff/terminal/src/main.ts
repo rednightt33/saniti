@@ -11,6 +11,9 @@ import '@edge-lab';
 // EXEC-TERMINAL-MULTICHART: the multi-chart Terminal (it joins through app/gridHooks.ts; who sees several charts is the
 // plan's right, app/grid/rights.ts). Here, as it was imported before: its style sheet stands before the Terminal's
 import './app/grid/index';
+// FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo of the Flow Timeline (it joins through app/algoHooks.ts), the lab build only;
+// none in the public one
+import '@edge-lab-algo';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/terminal.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
@@ -46,6 +49,7 @@ import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
 import { initLive } from './app/liveBar';
 import { inCell, gridHooks } from './app/gridHooks';
+import { algoHooks } from './app/algoHooks';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
 import { asTimeframe, isIntraday, periodsPerYear, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
@@ -196,6 +200,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   const flow = initFlow(ctx);
   initEvents(ctx);
   finishFlow(ctx, flow);
+  if (M.mode === 'live') algoHooks.algo?.(ctx);              // FUTURE_PLAN EDGE-ALGO-FLOW (lab build): its button beside the filters
   initDrawings(ctx);
   initIndicators(ctx);
   ctx.presets = initPresets(ctx);                          // EXEC-IND-PRESETS: live only (null in the fixture)

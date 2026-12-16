@@ -179,13 +179,57 @@ export function resolveFlowParams(e: FlowRegistryEntry, given: unknown, field: s
   // K1: a built-in baseline left out is capped to the window less the indicator's own window (derived, flowDepth)
   const base = specs.find(p => p.key === 'baseline' && p.kind === 'int');
   if (base && !Object.prototype.hasOwnProperty.call(g, 'baseline')) {
-    const o = output ?? e.default_output, d = indicatorDepth(e, o, out);
+    // (a Reference line's test: on its series, so the baseline is the one its card shows; EXEC-FL-SD-REF)
+    const o0 = output ?? e.default_output, o = e.outputs.find(x => x.key === o0)?.ref?.of ?? o0, d = indicatorDepth(e, o, out);
     if (d !== null && d > sessions) {
       const lowered = Math.max(base.min ?? 1, (out.baseline as number) - (d - sessions));
       if (lowered < (out.baseline as number)) out.baseline = lowered;
     }
   }
+  /* EXEC-FL-SD-REF: the Reference line's parameters are stated only while a line is chosen, each number only with its
+     own choice (a condition without a line keeps the form, and the hashes, it had before the line reached the Screener),
+     and a look-back left out is capped like the baseline, at its choice, to what the loaded window holds: in the
+     Screener's 60 sessions a Standard deviation of a one-session series over 59, over the whole history (the Backtest)
+     the registry's (UD282: 120). The page states the numbers of the chosen line (forms.ts flowRef), so a card computes
+     the number it shows. */
+  // (the test read, or the first one: a Sell line's test is capped on the Sell line)
+  const test = e.outputs.find(o => o.ref && o.key === output) ?? e.outputs.find(o => o.ref), line = specs.find(p => p.key === 'ref');
+  for (const p of specs) {
+    const choice = p.when?.ref;
+    if (!choice) continue;
+    if (!choice.includes(String(out.ref))) { delete out[p.key]; continue }
+    if (p.kind !== 'int' || !test || Object.prototype.hasOwnProperty.call(g, p.key)) continue;
+    const d = indicatorDepth(e, test.key, out);
+    if (d !== null && d > sessions) {
+      const lowered = Math.max(p.min ?? 1, (out[p.key] as number) - (d - sessions));
+      if (lowered < (out[p.key] as number)) out[p.key] = lowered;
+    }
+  }
+  if (line && out.ref === line.default) delete out.ref;
   return out;
+}
+/** The parameters a catalog opens a flow entry with (the worker's catalog and the page fixture's): its defaults resolved
+    at the loaded window and, EXEC-FL-SD-REF, each number of the Reference line at its own choice's (resolveFlowParams
+    with that choice: capped as a condition with that line reads it), so a card on a reference condition opens at the
+    number it computes. */
+export function catalogParams(e: FlowRegistryEntry, sessions: number): Record<string, FlowParamValue> {
+  const out = resolveFlowParams(e, undefined, 'catalog', sessions), line = e.params.find(p => p.key === 'ref' && p.condition);
+  if (!line) return out;
+  out.ref = line.default as FlowParamValue;
+  for (const v of (line.options || []).map(optionValue).filter(x => x !== line.default)) {
+    const at = resolveFlowParams(e, { ref: v }, 'catalog', sessions);
+    for (const p of e.params) if (p.when?.ref?.includes(v) && p.key in at) out[p.key] = at[p.key];
+  }
+  return out;
+}
+/** EXEC-FL-SD-REF: the sessions each choice of the Reference line reads at the catalog's numbers for it (the depth of the
+    entry's first reference test, indicatorDepth; null where the probe gives it no value): the page offers a reference
+    condition only where it fits the loaded window, and its hint counts from it. null without a Reference line. */
+export function refDepths(e: FlowRegistryEntry, sessions: number): Record<string, number | null> | null {
+  const test = e.outputs.find(o => o.ref), line = e.params.find(p => p.key === 'ref' && p.condition);
+  if (!test || !line) return null;
+  return Object.fromEntries((line.options || []).map(optionValue).filter(v => v !== line.default)
+    .map(v => [v, indicatorDepth(e, test.key, resolveFlowParams(e, { ref: v }, 'catalog', sessions))]));
 }
 
 /* ---- outputs -------------------------------------------------------------------------------------------------------- */
@@ -216,6 +260,14 @@ export function seriesKeyOf(e: FlowRegistryEntry, output: string, params: Record
   if (!e.outputs.some(o => o.key === output))
     throw new ScreenerError('INVALID_CONDITION', `${field}.output: ${JSON.stringify(output)} is not an output of ${e.id} ${e.name}; use one of ${e.outputs.map(o => o.key).join(', ')}.`, `${field}.output`, { allowed: e.outputs.map(o => o.key) });
   const produced = producedOutputs(e.id, params);
+  // EXEC-FL-SD-REF: a reference test is given only while the Reference line names a line (a band for `out`)
+  const rt = e.outputs.find(o => o.key === output)?.ref, line = e.params.find(p => p.key === 'ref');
+  if (!produced.includes(output) && rt && line) {
+    if (!produced.includes(rt.of)) seriesKeyOf(e, rt.of, params, field);   // its series is not drawn at all (a side): that refusal
+    const now = params.ref ?? line.default, all = (line.options || []).map(optionValue).filter(v => v !== line.default);
+    const ok = rt.test === 'out' ? all.filter(v => (line.bands || []).includes(v)) : all, f = `${field}.params.ref`;
+    throw new ScreenerError('INVALID_CONDITION', `${f}: ${e.id} ${e.name} gives no ${output} series while its Reference line is ${JSON.stringify(now)}: set params.ref to ${ok.map(v => JSON.stringify(v)).join(' or ')} (right: ${JSON.stringify(ok[0])}; wrong: ${JSON.stringify(now)}).`, f, { allowed: ok });
+  }
   if (!produced.includes(output)) {
     const side = e.params.find(p => p.key === 'side'), total = e.params.find(p => p.key === 'total' && p.kind === 'bool');
     const how = side && (output === 'buy' || output === 'sell') ? `set params.side to ${output} or both (it is ${JSON.stringify(params.side)}), or read output ${produced[0]}`
@@ -467,7 +519,9 @@ export function resolveFlow(ref: FlowRef, field: string, ctx: { flow?: FlowBindC
     full: (t: TickerCalc) => {
       if (reach !== undefined) { const { lo, s } = lazyOutOf(t, e, params, key, reach); return aligned(t.dates.length, lo, s) }
       const { lo, out } = flowOutOf(t, e, params);
-      return aligned(t.dates.length, lo, e.current_only && !w?.allDates ? currentOnly(t, lo, out[key]) : out[key]);
+      // EXEC-FL-SD-REF: a reference test reads the series' earlier values, which the point-in-time guard leaves missing, so
+      // it is missing too (as an operator over the history is)
+      return aligned(t.dates.length, lo, e.current_only && !w?.allDates ? (probed?.ref ? undefined : currentOnly(t, lo, out[key])) : out[key]);
     },
   };
 }

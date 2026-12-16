@@ -573,6 +573,58 @@ await step('U5 UI-ENHANCE-BATCH 1, 3, 5, 6, 10: the rank chart zooms with the wh
   must(ol.style === 'none' || /rgba\(0, 0, 0, 0\)|transparent/.test(ol.c) || ol.w === '0px', 'a clicked sector draws an outline: ' + JSON.stringify(ol));
   await page.keyboard.press('Escape'); await settle(300);
 });
+/* EXEC-TERMINAL-REFINE R13 (the user 2026-12-15: "shift + scroll = horizontal scroll"; CHART_INTERACTIONS C2, C3): on the
+   rank chart Shift + wheel, and a sideways swipe, move along the ranks and keep the span; zoomed out to the whole universe it
+   stays; the plain wheel still zooms */
+await step('R13 the rank chart: Shift + wheel and a sideways swipe move along the ranks with the span kept; the wheel still zooms', async () => {
+  await open(); await tab('flow'); await page.click('#card-f2 .fwx'); await settle(700);
+  const span = () => page.evaluate(() => { const n = [...document.querySelectorAll('.xw .dist .dax text[data-ax="x"]')].map(t => +t.textContent.slice(1)); return [n[0], n[n.length - 1], n.length] });
+  const sv = await page.locator('.xw .dist svg').boundingBox(); await page.mouse.move(sv.x + sv.width * 0.3, sv.y + sv.height * 0.4);
+  const full = await span();
+  await page.keyboard.down('Shift'); await page.mouse.wheel(0, 300); await page.keyboard.up('Shift'); await settle(300);
+  must(JSON.stringify(await span()) === JSON.stringify(full) && await page.evaluate(() => document.querySelector('.xw .dist .zrs').hidden), 'Shift + wheel moved the whole universe');
+  for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -200); await settle(40) } await settle(300);
+  const z = await span(); must(z[1] - z[0] < full[1] - full[0], `the wheel did not zoom: ${JSON.stringify([full, z])}`);
+  await page.keyboard.down('Shift'); for (let k = 0; k < 3; k++) { await page.mouse.wheel(0, 200); await settle(40) } await page.keyboard.up('Shift'); await settle(300);
+  const m = await span(); must(m[0] > z[0] && Math.abs((m[1] - m[0]) - (z[1] - z[0])) <= 10, `Shift + wheel did not move along the ranks with the span kept: ${JSON.stringify([z, m])}`);
+  await page.mouse.wheel(-200, 0); await settle(300);
+  const b = await span(); must(b[0] < m[0] && Math.abs((b[1] - b[0]) - (m[1] - m[0])) <= 10, `a sideways swipe did not move back along the ranks: ${JSON.stringify([m, b])}`);
+  await page.keyboard.press('Escape'); await settle(300);
+});
+/* EXEC-TERMINAL-REFINE R17 (the user 2026-12-15: "module leader board yang ada table di dalamnya tapi diatasnya ada chart ...
+   tambahkan fitur enlarge table seperti yang ada di sector analysis"): every window whose right panel holds a chart above its
+   table (the seven rank windows) has "Enlarge table" by the table's search: the table takes the whole right panel and the
+   button reads "Show chart"; the left panel stays; kept across the window's redraws, not after it closes */
+const RANKW = [['flow', 'f1'], ['flow', 'f2'], ['flow', 'f3'], ['flow', 'f5'], ['flow', 'f6'], ['who', 'p4'], ['blk', 'b2']];
+for (const w of [1440, 1152, 390]) await step(`R17 the rank windows: Enlarge table gives the table the right panel, Show chart gives the chart back (${w})`, async () => {
+  await open(w); const bad = [];
+  const geo = () => page.evaluate(() => { const r = q => document.querySelector(q)?.getBoundingClientRect(), R = r('.xw .fw-r'), T = r('.xw .fw-tab'), H = r('.xw .fw-tt'), L = r('.xw .fw-l'), b = document.querySelector('.xw #fw-big');
+    return { R: R && [R.top, R.bottom], T: T && [T.top, T.bottom], H: H && H.top, L: L && [L.width, L.height], chart: !!document.querySelector('.xw .fw-dist'), btn: b?.textContent, pressed: b?.getAttribute('aria-pressed'), bIn: !!b && b.getBoundingClientRect().right <= R.right + 0.5, side: document.documentElement.scrollWidth > innerWidth + 1 } });
+  for (const [t, id] of RANKW) {
+    await tab(t); await page.click(`#card-${id} .fwx`); await settle(700);
+    const a = await geo();
+    if (!a.chart || a.btn !== 'Enlarge table' || a.pressed !== 'false' || !a.bIn) { bad.push(`${id}: before ${JSON.stringify(a)}`); await page.keyboard.press('Escape'); await settle(300); continue }
+    await page.click('.xw #fw-big'); await settle(300);
+    const b = await geo();
+    if (b.chart || b.btn !== 'Show chart' || b.pressed !== 'true') bad.push(`${id}: enlarged ${JSON.stringify(b)}`);
+    if (w >= 1000 && (b.H - b.R[0] > 16 || Math.abs(b.T[1] - a.T[1]) > 1)) bad.push(`${id}: the table does not fill the right panel (${JSON.stringify([a, b])})`);
+    if (Math.abs(b.L[0] - a.L[0]) > 1 || (w >= 1000 && Math.abs(b.L[1] - a.L[1]) > 1)) bad.push(`${id}: the left panel changed (${JSON.stringify([a.L, b.L])})`);
+    if (b.side) bad.push(`${id}: sideways scroll`);
+    if (await page.evaluate(() => document.activeElement?.id) !== 'fw-big') bad.push(`${id}: the focus left the button`);
+    if (id === 'f2') { await page.locator('.xw .fw-k .seg button').nth(1).click(); await settle(400); const c = await geo(); if (c.chart || c.btn !== 'Show chart') bad.push(`${id}: a window control redrew the chart back ${JSON.stringify(c)}`) }
+    await page.click('.xw #fw-big'); await settle(400);
+    const d = await geo(); if (!d.chart || d.btn !== 'Enlarge table' || !(await count('.xw .dist svg'))) bad.push(`${id}: Show chart ${JSON.stringify(d)}`);
+    await page.click('.xw #fw-big'); await settle(200); await page.keyboard.press('Escape'); await settle(300);
+    await page.click(`#card-${id} .fwx`); await settle(600);
+    const e = await geo(); if (!e.chart || e.btn !== 'Enlarge table') bad.push(`${id}: kept after the window closed ${JSON.stringify(e)}`);
+    await page.keyboard.press('Escape'); await settle(300);
+  }
+  // a window with its chart beside the table (not above it) has no such button
+  await tab('flow'); await page.click('#card-f4 .fwx'); await settle(600);
+  if (await count('.xw #fw-big')) bad.push('f4: an Enlarge table in a window without a chart above its table');
+  await page.keyboard.press('Escape'); await settle(300);
+  must(!bad.length, bad.slice(0, 6).join(' | '));
+});
 await step('U3 the per-session charts: the legend above, a click hides a series; a clicked day is marked and its window row follows both ways', async () => {
   await open(); await tab('who');
   const lg = await page.evaluate(() => { const s = document.querySelector('#ss-p1'), l = s.previousElementSibling; return { ok: l.classList.contains('xlg'), n: l.querySelectorAll('.xlg-i').length, above: l.getBoundingClientRect().bottom <= s.getBoundingClientRect().top + 1 } });

@@ -495,7 +495,7 @@ export class Refresher {
       for FL34. The file is read as every data file is (TerminalClient.file: sha256 and size, the disk cache) from a URL on
       the bucket origin; a publication whose refs index does not name it (no sha256) or a failure leaves it out (null,
       logged broker_classes_unavailable): FL34 is then REQUIRES_DATA, the refresh goes on. */
-  /* EXEC-SCREENER-BROKER-PICK (user 2026-11-08): the same file's code, name and domicile too, for the page's broker list
+  /* EXEC-SCREENER-BROKER-PICK (user 2026-11-08): the same file's code, name and domicile too (and the class, R9), for the page's broker list
      (catalog data.brokers); a file without a name column gives codes only */
   private async brokerClasses(): Promise<{ classes: Record<string, string>; list: BrokerRef[] } | null> {
     try {
@@ -510,7 +510,9 @@ export class Refresher {
       const nm = (Array.isArray(doc.name) ? doc.name : []) as unknown[], ty = (Array.isArray(doc.type) ? doc.type : []) as unknown[];
       const list: BrokerRef[] = [];
       for (let k = 0; k < code.length; k++) if (typeof code[k] === 'string' && code[k])
-        list.push({ code: code[k] as string, name: typeof nm[k] === 'string' ? nm[k] as string : '', ...(typeof ty[k] === 'string' ? { type: ty[k] as string } : {}) });
+        list.push({ code: code[k] as string, name: typeof nm[k] === 'string' ? nm[k] as string : '', ...(typeof ty[k] === 'string' ? { type: ty[k] as string } : {}),
+          // EXEC-TERMINAL-REFINE R9: the class too, the dot of the broker's row in the page's picker (additive)
+          ...(typeof cls[k] === 'string' && cls[k] ? { cls: cls[k] as string } : {}) });
       return { classes: out, list };
     } catch (e) { log('warn', 'broker_classes_unavailable', errorFields(e)); return null }
   }

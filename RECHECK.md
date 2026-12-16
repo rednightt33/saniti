@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 69 item
+## Fitur baru menunggu cek pertama: 99 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -93,9 +93,39 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES) | `feature/exec-sync-15des-drawing-lock` | Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings | `e5e8ec09` | beta |
 | Hak akses: multi-chart sebagai hak paket, bagian server (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-right` | Multi-chart layouts follow the plan: terminal.multichart and terminal.charts_max (server part) | `9bd13cdf` | beta |
 | Hak akses: multi-chart di halaman Terminal build publik (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-page` | Multi-chart in the public Terminal build, shown by the plan's right (page part) | `8020c8fd` | beta |
+| Dokumentasi KNOWN SLOP (R2) | `feature/known-slop-r2` | docs/known-slop: classes, checklist, probe, guard test, AGENTS.md mandate | `743402dc` | bukan kode |
+| Pencarian indikator (Terminal, Screener, Backtest; R18) | `feature/r18-indicator-search` | one indicator search: abbreviations, initials, word starts, one typing slip | `05f4c9f98`, `8603bd064` | branch |
+| Tab baru: logo emiten di Recently opened (R8) | `feature/r8-recent-logos` | issuer logos on the new tab's Recently opened chips | `e968e9b4d` | branch |
+| Menu tambah broker: satu tampilan baris (R9) | `feature/r9-broker-rows` | one look for broker rows in every add-broker menu (option 1) | `8603bd064`, `8c641dc57` | branch |
+| Radar: ruang di atas kepala tabel Candidates (R11) | `feature/r11-radar-stuck-head` | room above the stuck Candidates head | `7b1728ea2` | branch |
+| Radar: kartu terpilih dengan bayangan lembut (R12) | `feature/r12-radar-card-selected` | the selected Radar card: a soft shadow, no black ring | `7b1728ea2` | branch |
+| Leaderboard: Shift + scroll di grafik peringkat (R13) | `feature/r13-rank-chart-shift-wheel` | Shift + wheel moves the rank chart along the ranks | `3fa71824a` | branch |
+| Sector Analysis: titik terpilih di scatter kartu (R14) | `feature/r14-sector-selected-dot` | the selected dot of the Sector card scatters as the Leaderboard's Net foreign vs price | `52c23d4ff` | branch |
+| Broker P&L: garis atas kepala tabel Stocks (R15) | `feature/r15-bpnl-stocks-rule` | a rule over the Stocks table's column heads, as the Radar's | `e782d0fb5`, `15fd10aed` | branch |
+| Broker P&L: perbesar tabel di jendela saham (R16) | `feature/r16-bpnl-enlarge-tables` | Enlarge table on the stock window's two tables | `e782d0fb5`, `15fd10aed` | branch |
+| Leaderboard: perbesar tabel di jendela peringkat (R17) | `feature/r17-lb-enlarge-table` | Enlarge table in the Leaderboard windows with a chart above a table | `3fa71824a` | branch |
+| Design system: kepala kolom signal matrix (R21) | `feature/r21-signal-matrix` | the signal matrix's column heads never run into each other | `547bb821d` | branch |
+| Terminal: Institutional vs Retail, angka di samping pilihan (R1) | `feature/r1-inst-retail-figures` | Now, vs mean and Outside band beside the two choices (Opsi 3b) | `a7dcbaa8e` | branch |
+| Terminal: sorot broker di Broker inventory (R3) | `feature/r3-inventory-spotlight` | pointing at a broker spotlights it (C16), panel and window | `a7dcbaa8e` | branch |
+| Terminal: warna broker tetap per broker (R4) | `feature/r4-broker-colours` | a broker keeps one colour on the panel, its window, FL23 and FL52 | `a7dcbaa8e` | branch |
+| Terminal: jendela Broker inventory dengan harga (R5) | `feature/r5-inventory-window` | the Broker inventory window: the close above the brokers, the standard chart interactions | `a7dcbaa8e`, `6d1ed6e05` | branch |
+| Terminal: halaman di belakang jendela diredupkan (R6) | `feature/r6-window-dim` | one dim layer under every open window, the chart behind still usable | `a7dcbaa8e` | branch |
+| Terminal: garis legenda di ponsel (R19) | `feature/r19-legend-wrap` | legend lines wrap between their units inside narrow charts, with a steady height | `6d1ed6e05` | branch |
+| Terminal: Flow Timeline di ponsel (R20) | `feature/r20-flow-phone` | the Flow Timeline scrolls inside itself on a phone | `6d1ed6e05` | branch |
+| Terminal: format rupiah pendek (R10) | `feature/r10-rupiah-short` | one rupiah short form: Rp 200M, Rp 13.3B, Rp 8T | `7f7f55fdb` | branch |
+| Terminal: definisi indikator FL ramah pemula (R7) | `feature/r7-texts` | beginner-friendly definitions of the 57 Flow indicators | `37cbb3620` | branch |
+| Terminal: kotak "Arti angka ini" di setelan FL (R7) | `feature/r7-arti-angka` | the 'Arti angka ini' box in a Flow indicator's settings | `37cbb3620` | branch |
+| Terminal: baris daftar indikator FL utuh (R7) | `feature/r7-indicator-list` | each Flow row's grey line in the Indicators window is one whole sentence | `37cbb3620` | branch |
+| EDGE algo: pemilihan anggota di SQL | `feature/edge-algo-sql` | the EDGE algo member pick and day rows in SQL (migration 20261215_100, not applied) | `7094c6e1f`, `73003cef8` | branch |
+| EDGE algo: langkah publisher | `feature/edge-algo-publisher` | the publisher's EDGE algo step and its two file parts | `7094c6e1f` | branch |
+| EDGE algo: terminal-api /bundle | `feature/edge-algo-terminal-api` | /bundle answers the EDGE algo parts with algo: true | `c7205188c` | branch |
+| EDGE algo: tombol dan garis di Terminal (lab) | `feature/edge-algo-terminal` | the lab Terminal's EDGE algo button, pop, lines and Members window | `73003cef8` | branch |
+| Terminal: garis referensi Standard deviation | `feature/sdref-terminal` | the Standard deviation Reference line in the Terminal | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | branch |
+| Screener: syarat garis Average, Percentile dan pita SD | `feature/sdref-screener` | Reference line conditions in the Screener | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | branch |
+| Backtest: syarat garis referensi | `feature/sdref-backtest` | Reference line conditions in the Backtest | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | branch |
 | Pemisahan terminal-api untuk situs live: persiapan kode dan penjaga (EXEC-SYNC-15DES SY8) | `feature/exec-sync-15des-sy8-terminal-api-live-prep` | A terminal-api of the live site's own: code preparation and the live-branch check | `6a43a888` | branch |
 
-## Menunggu uji ulang: 681 item
+## Menunggu uji ulang: 688 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -243,7 +273,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
-| Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 47 | 0 | 0 | 0 |
+| Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 46 | 1 | 0 | 0 |
 | Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 3 | 0 | 3 | 0 | 0 | 0 |
 | Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal multi-chart: kotak terkunci dari chart 2-4 (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -251,6 +281,13 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes notifikasi registrasi bergantung jam (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: tes keadaan halaman (page life) | EXEC-FL-UPDATE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Jendela Brokers bersama: cincin fokus di kolom cari | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: kotak FL51/FL52 di atas jendela | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick) | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: catatan FL19/FL20 tanpa posisi bersih | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: label daftar tumbuh 4 + 3 | EXEC-TERMINAL-REFINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Gerbang look-ahead: parameter dengan when | EXEC-FL-SD-REF | 1 | 0 | 0 | 1 | 0 | 0 |
 | Login database terminal: skrip pembuat login (EXEC-SYNC-15DES SY8) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -1606,7 +1643,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261215-flupdate-r1/A2-03` | When a typed list is given as a string instead of a list, the refusal in the Screener and the Backtest describes the legacy form (right ["YP","AK"]) and its wro | `e5ddf77f`, `5f95a6bb` | beta | M757 | 0 |
 | `agents_20261215-flupdate-r1/A3-01` | FL23 / FL52 box A: after the first pick that turns the Auto token into a saved list, every later change in the open dialog is lost (chart keeps the old list, pi | `e5ddf77f`, `5f95a6bb` | beta | M763 | 0 |
 | `agents_20261215-flupdate-r1/A3-02` | FL23 / FL52 name each line with the raw entry text ('AK:F', 'CC:FD', '@inst:F', '@retail:D') in the legend row and the axis chips, while the pane's list button | `e5ddf77f`, `5f95a6bb` | beta | M768 | 0 |
-| `agents_20261215-flupdate-r1/A3-03` | FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the lis | `e5ddf77f`, `5f95a6bb` | beta | M764 | 0 |
+| `agents_20261215-flupdate-r1/A3-03` | FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the lis | `e5ddf77f`, `5f95a6bb`, `37cbb3620` | branch | M764 | 0 |
 | `agents_20261215-flupdate-r1/A3-04` | FL23 / FL52: a saved group still draws beside the rule's auto-added brokers, and the picker lists the group plus those brokers with no F / D / Both pressed | `e5ddf77f`, `5f95a6bb` | beta | M765 | 0 |
 | `agents_20261215-flupdate-r1/A4-01` | By type pop is covered by an added asset's Flow Timeline header: Clear and Done unreachable | `e5ddf77f`, `5f95a6bb` | beta | M760 | 0 |
 | `agents_20261215-flupdate-r1/A4-02` | By type pop does not fit the screen height: Done/Clear fall below the viewport, the Add list runs 300-370px off screen | `e5ddf77f`, `5f95a6bb` | beta | M760 | 0 |
@@ -1683,17 +1720,59 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M780` | CI red on main 6418e32b: a registration-notice test failed because of the hour it ran at | `7f96b404` | beta | M780 | 0 |
 
+### Terminal: tes keadaan halaman (page life) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M781` | the page-life test did not decide --mc-w, the grid's new <html> state | `83496c21` | branch | M781 | 0 |
+
+### Jendela Brokers bersama: cincin fokus di kolom cari (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M782` | the shared Brokers window's search field showed the grey keyboard focus ring | `8603bd064` | branch | M782 | 0 |
+
+### Terminal: kotak FL51/FL52 di atas jendela (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M787` | the FL51/FL52 indicator boxes drawn over the floating windows | `a7dcbaa8e` | branch | M787 | 0 |
+
+### Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M790` | blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | `a7dcbaa8e` | branch | M790 | 0 |
+
+### Terminal: catatan FL19/FL20 tanpa posisi bersih (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M791` | FL19 and FL20: the legend's no-net-position note never showed | `37cbb3620` | branch | M791 | 0 |
+
+### Terminal: label daftar tumbuh 4 + 3 (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M793` | a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2 | `37cbb3620` | branch | M793 | 0 |
+
+### Gerbang look-ahead: parameter dengan when (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M795` | the look-ahead gate varied a 'when' number with its choice off | `68ce81f8a` | branch | M795 | 0 |
+
 ### Login database terminal: skrip pembuat login (EXEC-SYNC-15DES SY8) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M781` | The terminal logins' script compared a login's reach with a list the groups had outgrown | `6a43a888` | branch | M781 | 0 |
+| `errors/M797` | The terminal logins' script compared a login's reach with a list the groups had outgrown | `6a43a888` | branch | M797 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 681 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 688 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1701,9 +1780,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 99 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1124** |
+| **Total** | | **1161** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

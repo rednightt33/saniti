@@ -34,6 +34,7 @@ import { drawnColors } from '../data/drawnColors';
 import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { lifeId } from './life';
+import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
@@ -42,7 +43,7 @@ const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden]
 export function initIndicators(ctx: Ctx) {
   const { L, chart, ohlc, volume, N, closes, BOARDS, INVESTORS, allBrokers, makeFilter, IND_REG, Ind, volCtl, Hist, displayHooks, tipHooks } = ctx;
   /* EXEC-FL-UPDATE: the brokers' names for box A (they arrive with the broker data; codes alone before) */
-  let brokerNames: Record<string, { name: string }> = {};
+  let brokerNames: Record<string, { name: string; cls?: string | null }> = {};
   ctx.M.brokerInfo?.then((v: any) => { brokerNames = v || {} }, () => {});
   const NF = numberFormat('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
   const PALETTE = ['#171717', '#f5a623', '#7928ca', '#12a594', '#d6409f', '#0070f3', '#f23645', '#8f8f8f', '#089981'];
@@ -221,6 +222,8 @@ export function initIndicators(ctx: Ctx) {
       if(o.lineInk) s.color2 = s.color === '#f5a623' ? '#e53935' : '#ffa500';
       /* CHK1210-A4-7: nor any other line of the indicator (FL11's Change line is ink too) */
       if(o.refOf) { const used = new Set(Object.values(out).flatMap((m: any) => [m.color, m.color2])); s.color = ['#171717', '#e53935', '#0070f3', '#7928ca', '#00a86b'].find(c => !used.has(c)) || '#171717'; s.width = 1 }
+      /* EXEC-FL-SD-REF: a Standard deviation band's lower line takes its upper line's colour (one band, two lines) */
+      if(o.bandOf && out[o.bandOf]) s.color = out[o.bandOf].color;
       out[o.k] = s;
     });
     return { out, guides:{ on:r.guides.length > 0 || !!(r.guideParams && r.guideParams.length), levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:10 }, opacity:100, offset:0,
@@ -874,6 +877,14 @@ export function initIndicators(ctx: Ctx) {
     /* FL23, FL52: the brokers' codes; A3-02 (check round agents_20261215-flupdate-r1): an entry of a typed list ("AK:F",
        "@inst:D") is shown as its words ("AK F", "Institutional-heavy D"), the entry kept as the line's key (pt.o.entry) */
     if(inst.raw._labels) inst.parts.forEach((pt, j) => { if(pt.o.k !== 'total') { const e = inst.raw._labels[j]; pt.o = { ...pt.o, entry:e, label:e ? entryLabel(e) : `Broker ${j + 1}` } } });
+    /* EXEC-TERMINAL-REFINE R4: Broker Inventory's lines (FL23, FL52) in their brokers' colours, the right panel's
+       (data/brokerColors.ts: a broker keeps its colour when another leaves the list). A slot's colour the user did not change
+       (its default, or the broker colour written here last: `auto`) follows the broker drawn in it; one the user chose stays */
+    if(inst.def.invColors && inst.raw._labels) {
+      const codes = (inst.raw._labels as string[]).filter(Boolean); BROKER_COLORS.hold('ind' + inst.uid, codes);
+      inst.parts.forEach(pt => { const e = pt.o.entry, s = st.out[pt.o.k]; if(!e || !s || pt.o.k === 'total') return;
+        if(s.color === s.auto || (s.auto === undefined && s.color === pt.o.color)) { const c = brokerColor(e); s.color = c; s.auto = c } });
+    }
     /* EXEC-INV-SYNC (user 2026-11-01: "Ditambahin juga ... nama brokernya di sebelah kanannya ... KZ - 234.1K"): a line whose
        name comes from the data (Broker Inventory's brokers) names itself beside its value on the axis */
     if(inst.raw._labels && !inst.def.endLabels) inst.parts.forEach(pt => { if(pt.series && pt.kind !== 'marker') pt.series.applyOptions({ title:pt.o.k === 'total' ? 'Total' : pt.o.label || '' }) });
@@ -1602,6 +1613,7 @@ export function initIndicators(ctx: Ctx) {
   }
   function remove(inst) {
     if(inst.pid) ctx.paneDraw?.detach(inst);
+    if(inst.def.invColors) BROKER_COLORS.release('ind' + inst.uid);   // R4: its brokers' colours are free again
     const sub = inst.def.pane === 'sub', pane = sub ? inst.series.getPane() : null;
     if(inst.ro) inst.ro.disconnect();
     if(inst.rowRO) inst.rowRO.disconnect();
@@ -1638,7 +1650,8 @@ export function initIndicators(ctx: Ctx) {
     let tab = 'Inputs';
     back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(def.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
-        ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>` : ''}
+        ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>${def.reg.note ? `<p class="idlg-note">${esc(def.reg.note)}</p>` : ''}` : ''}
+        ${def.meaning ? `<div class="idlg-mean"><button type="button" class="idlg-mean-tog" aria-expanded="true" aria-controls="idlg-mean-box"><span>Arti angka ini</span><small></small><i class="chev" aria-hidden="true"></i></button><div class="idlg-mean-box" id="idlg-mean-box" role="region" aria-label="Arti angka ini" aria-live="polite"></div></div>` : ''}
         <div class="idlg-tabs" role="tablist">${['Inputs', 'Style'].map(t => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
         <div class="idlg-body"></div>
         <div class="idlg-err" role="alert" hidden></div>
@@ -1648,7 +1661,22 @@ export function initIndicators(ctx: Ctx) {
     const body = back.querySelector('.idlg-body'), errBox = back.querySelector('.idlg-err'), dlg = back.querySelector('.idlg');
     dlg.classList.toggle('idlg-flow', !!def.flow);
     const check = () => { const m = def.validate ? def.validate(inst.params) : ''; errBox.textContent = m; errBox.hidden = !m; return !m };
-    const live = needsRecompute => { if(!needsRecompute) return refresh(inst); if(check()) recompute(inst) };
+    /* EXEC-TERMINAL-REFINE R7 (UD279 A): "Arti angka ini" follows the choices as they change (after each computation); its
+       row folds the box, open each time the dialog opens */
+    const meanBox = back.querySelector('.idlg-mean-box') as HTMLElement | null, meanTog = back.querySelector('.idlg-mean-tog') as HTMLElement | null;
+    const paintMeaning = () => {
+      if(!meanBox || !def.meaning) return;
+      let m: { head: string; paras: string[]; empty: string };
+      try { m = def.meaning(inst.params, inst.raw, (k: string) => inst.style?.out?.[k]?.on !== false && !(inst.parts || []).some(pt => pt.o.k === k && pt.o.hidden)) }
+      catch(e) { console.error('Terminal: the meaning of the settings could not be written', e); m = { head:'', paras:[], empty:'' } }
+      const h = m.paras.length ? m.paras.map(x => `<p>${x}</p>`).join('') : `<p>${esc(m.empty)}</p>`;
+      if((meanBox as any)._h !== h) { meanBox.innerHTML = h; (meanBox as any)._h = h }
+      const sm = meanTog?.querySelector('small'); if(sm && sm.textContent !== m.head) sm.textContent = m.head;
+    };
+    if(meanTog && meanBox) meanTog.onclick = () => { const open = meanTog.getAttribute('aria-expanded') !== 'true'; meanTog.setAttribute('aria-expanded', String(open)); meanBox.hidden = !open };
+    /* a switch of the Style tab (a change line shown or hidden) redraws without live(): the sentences follow it too */
+    back.onchange = () => { if(meanBox) queueMicrotask(paintMeaning) };
+    const live = needsRecompute => { if(!needsRecompute) { refresh(inst); paintMeaning(); return } if(check()) { recompute(inst); paintMeaning() } };
     const row = (label, ctl, hint?, cls = '') => { const l = document.createElement('label'); l.className = 'idlg-row' + cls; const s = document.createElement('span'); s.textContent = label; if(hint) s.title = hint; l.append(s, ctl); return l };
     const numInput = (f, store_, recomputes, isInt) => {
       /* UD185 (the user 2026-12-10, FL57's "Minimum net lots": "harusnya ada 100.000 decimals right?"): a Flow indicator's
@@ -1767,7 +1795,7 @@ export function initIndicators(ctx: Ctx) {
     function typedHost(f, store_, recomputes) {
       const inv = () => store_[f.invKey], drawn = f.grow ? f.resolve(store_[f.key], store_) : store_[f.key];
       const legacy = new Set<string>(Array.isArray(drawn) ? drawn.filter((x: string) => !isTyped([x])) : []);
-      return typedPicker({ value:drawn, investors:inv(), brokers:allBrokers, nameOf:c => brokerNames[c]?.name || '', max:f.max, label:f.label,
+      return typedPicker({ value:drawn, investors:inv(), brokers:allBrokers, nameOf:c => brokerNames[c]?.name || '', classOf:c => brokerNames[c]?.cls, max:f.max, label:f.label,
         onChange:list => {
           if(f.grow) {
             const t = typeOfInvestors(inv()), back = list.map(x => { const e = parseEntry(x); return e?.code !== undefined && legacy.has(e.code) && e.type === t ? e.code : x });
@@ -1810,7 +1838,7 @@ export function initIndicators(ctx: Ctx) {
         const t = document.createElement('span'); t.className = 'toggle t02';
         t.innerHTML = `<input type="checkbox" role="switch" ${store_[f.key] ? 'checked' : ''}><span class="track"></span><span class="thumb"></span>`;
         t.querySelector('input').onchange = (e: any) => { store_[f.key] = e.target.checked; live(recomputes) };
-        return row(f.label, t, f.hint);
+        return row(f.labelOf ? f.labelOf(store_) : f.label, t, f.hint);   // EXEC-FL-SD-REF: a label that follows another field's choice
       }
       if(f.kind === 'select' && brokersOfScope(f)) return scopeField(f, brokersOfScope(f), store_, recomputes);
       if(f.kind === 'select') {
@@ -1883,7 +1911,9 @@ export function initIndicators(ctx: Ctx) {
           ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])
             .forEach(([k, t]) => right.append(colorBtn(() => s.quad[k], c => { s.quad = s.quad.map((x: string, j: number) => j === k ? c : x) }, t))) }
         /* UD188: the contrast's two colours (grey below the line, orange above), whatever the series' own colours */
-        else if(pt.o.contrast) right.append(colorBtn(() => s.cBelow || pt.o.palette[0], c => { s.cBelow = c }, 'Below the line', lines), colorBtn(() => s.cAbove || pt.o.palette[1], c => { s.cAbove = c }, 'Above the line', lines));
+        /* EXEC-FL-SD-REF: a Standard deviation band names them "Inside the band" and "Outside the band" (data/refLine.ts) */
+        else if(pt.o.contrast) { const [lo, hi] = Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : ['Below the line', 'Above the line'];
+          right.append(colorBtn(() => s.cBelow || pt.o.palette[0], c => { s.cBelow = c }, lo, lines), colorBtn(() => s.cAbove || pt.o.palette[1], c => { s.cAbove = c }, hi, lines)) }
         else if(pair) right.append(colorBtn(() => s.color, c => { s.color = c }, pair[0], lines), colorBtn(() => s.color2, c => { s.color2 = c }, pair[1], lines));
         else if(/optional_state/.test(pt.o.rule)) {
           const lab = document.createElement('label'); lab.className = 'idlg-mini';
@@ -1970,11 +2000,11 @@ export function initIndicators(ctx: Ctx) {
       else if(a && a.dataset.act === 'reset') {
         inst.params = defaults(def.inputs);
         inst.style = def.multi ? regStyle(def, inst.base) : { ...defaults(def.style), ...(def.style.some(f => f.key === 'color' && f.def !== undefined) ? {} : { color:PALETTE[0] }) };
-        recompute(inst); paint();
+        recompute(inst); paint(); paintMeaning();
       }
     };
     document.addEventListener('keydown', onKey, true);
-    openFor = inst; back.hidden = false; paint();
+    openFor = inst; back.hidden = false; paint(); paintMeaning();
     /* EXEC-FL-UPDATE: box A's first broker choice is a first field too (the scope's pill above it stays in view) */
     ([...body.querySelectorAll('input:not([type=checkbox]),select,.fl-btn,.btp-seg button.on,.btp-add')].find((x: any) => x.offsetParent) as any || back.querySelector('.idlg-btn.pri')).focus();
   }

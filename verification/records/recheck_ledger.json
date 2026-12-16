@@ -28221,7 +28221,7 @@
     "M764"
    ],
    "finding": "agents_20261215-flupdate-r1 A3-03 (low): FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the list. Steps: add FL57 with params {group:'list', list:['AK:D','XL:FD'], investors:X} for X = Foreign, Domestic, both. Expected: title without the investor word (like FL01 'AK F, BK D, Regular') and ideally the list words. Actual: title says Foreign / Domestic / nothing while net and shown sums are identical in all three runs (net 13818522, shown 94); the dialog hides the Investor row, so the user cannot change the word either",
-   "fix_note": "ERRORS M764",
+   "fix_note": "ERRORS M764 (TEMPORARY copy in e5ddf77f; the shared rule shared/broker-entries.ts listOfParams in 37cbb3620, EXEC-TERMINAL-REFINE R7)",
    "author_test": "see ERRORS M764 Checks",
    "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M764 Class).",
    "run": "agents_20261215-flupdate-r1",
@@ -28230,12 +28230,13 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-FL-UPDATE",
    "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
    "fix_commits": [
     "e5ddf77f",
-    "5f95a6bb"
+    "5f95a6bb",
+    "37cbb3620"
    ],
    "evidence": "ERRORS M764; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A3.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
   },
@@ -29461,6 +29462,905 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M780"
   },
   {
+   "key": "errors/M781",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Terminal: tes keadaan halaman (page life)",
+   "run": "",
+   "finding_id": "M781",
+   "title": "the page-life test did not decide --mc-w, the grid's new <html> state",
+   "finding": "CI Backend tests run 49538814223 (main, 9938ff02), job edge-bff-pages: tests/data/life.test.ts 'decides every state the page puts on <html>: rebuilt by the new life, or carried' failed: the code puts --mc-w on <html> (app/grid/coordinator.ts place, the M767 fix) and the test's list did not hold it.",
+   "errors": [
+    "M781"
+   ],
+   "fix_commits": [
+    "83496c21"
+   ],
+   "fix_note": "--mc-w entered in the test's REBUILT list with why: the grid's life() clears S.key, so place() sets it again on the next frame",
+   "runs_on": "branch",
+   "author_test": "npx vitest run tests/data/life.test.ts: 5 passed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "fix",
+   "recheck_action": "Run the Terminal's tests/data suite; in a 2-chart grid switch the ticker of chart 1 and read --mc-w on <html> after the switch (set again, the cell's width).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M781"
+  },
+  {
+   "key": "feature/known-slop-r2",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Dokumentasi KNOWN SLOP (R2)",
+   "run": "",
+   "finding_id": "R2",
+   "title": "docs/known-slop: classes, checklist, probe, guard test, AGENTS.md mandate",
+   "finding": "A checker checks EXEC-TERMINAL-REFINE R2 (the user 2026-12-15; UD284): (1) for a sample of the 149 checker-found ERRORS entries and 219 ledger keys indexed in docs/known-slop/KNOWN_SLOP.md, the class matches the entry's verified root cause, and each class section's facts (numbers, ids, file:line at the cited commit) hold; (2) scripts/tests/test_known_slop.py fails for a new ERRORS heading found by a check round or a new ledger row with a run and no ERRORS entry until it is catalogued, and leaves a user-found entry alone; (3) node docs/known-slop/probe/selftest.mjs passes, and the probe on two EDGE pages at 1440/1152/390/360 (one with --click on a pop, one --dark) gives FAIL rows that are true, and misses no UI slop of KS-01..KS-08; (4) AGENTS.md 'Known slop' says what the user asked (mandatory read before a check the user asks for, mandatory update for every new slop); (5) the screenshots hold no market data and stay under 80 KB.",
+   "errors": [],
+   "fix_commits": [
+    "743402dc"
+   ],
+   "fix_note": "S5 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "not_code",
+   "author_test": "test_known_slop.py 5 passed with mutations caught; probe selftest passes with a disabled check caught; records tests 28 passed",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "recheck_action": "As in finding.",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R2"
+  },
+  {
+   "key": "feature/r18-indicator-search",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Pencarian indikator (Terminal, Screener, Backtest; R18)",
+   "run": "",
+   "finding_id": "R18",
+   "title": "one indicator search: abbreviations, initials, word starts, one typing slip",
+   "finding": "In the Terminal's Indicators window, the Screener's Add a condition and the Backtest's condition window, typing ADX, adx, DMI, ADI or 'average directional' lists Average Directional Index first (in the Backtest after its own preset named ADX); RSI, MACD, OBV, VWAP, ATR, CCI put their indicator first; a typo of one letter on a word of 5+ letters (stochastik, bolinger, momentun) still finds it after the exact/prefix matches; 'rsi' does not list Net Buy Persistence; 'dmx' and gibberish list nothing; a search shows no group headings; the A-Z sort still applies inside a rank. Check at 1440, 1152, 390.",
+   "errors": [],
+   "fix_commits": [
+    "05f4c9f98",
+    "8603bd064"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/indicator-search.ts, used by terminal indMenu.ts, screener entries.ts/add-condition.ts, backtest cwsearch.ts/condwin.ts; merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "indicator-search.test.ts 13, ind_menu.test.ts 20, cwsearch.test.ts 5, Backtest suite 139; Chromium at 1440/1152/390 on the Terminal, Screener and Backtest builds: PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R18; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r8-recent-logos",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Tab baru: logo emiten di Recently opened (R8)",
+   "run": "",
+   "finding_id": "R8",
+   "title": "issuer logos on the new tab's Recently opened chips",
+   "finding": "On a new tab's page, a Recently opened Terminal entry with a ticker shows the issuer's logo (as its tab does) when this browser holds the logo list; an entry without a logo or whose image fails keeps the Terminal icon; chips do not move when logos load; no logo image is asked without a version (?v=) and the logo list is not read for it; at most 8 images. Check at 1440 and 1152 (no tabs on a phone, decision 7).",
+   "errors": [],
+   "fix_commits": [
+    "e968e9b4d"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/workspace-tabs.ts recentIcon/recentHtml, static/index.html, static/edge-workspace.js rebuilt; merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_workspace_tabs_browser.py with the R8 guard 2 passed (disposable local Postgres); Chromium harness 1440/1152: 0 px shift, 3 versioned images, a 404 replaced by the icon",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R8; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r9-broker-rows",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Menu tambah broker: satu tampilan baris (R9)",
+   "run": "",
+   "finding_id": "R9",
+   "title": "one look for broker rows in every add-broker menu (option 1)",
+   "finding": "Every menu that adds brokers shows a broker as the Terminal's broker filter does (option 1): class dot, code, grey name cut with '…': Terminal box A '+ Add broker' (two columns), the shared Brokers window of Broker P&L and Leaderboard (one column, Domestic/Foreign per row kept), the Screener broker picker (two columns; the typed list one column with F/D/F+D kept), the Backtest 'Broker net buy' Broker field (now a list with search, two columns, a press chooses), the Leaderboard Nego Brokers picker (two columns). Check at 1440, 1152, 390, light and dark: names cut not wrapped, nothing outside its box, no blue, functions unchanged (Select all, Clear, Class chips, Selection, max, Enter picks the best match). The Screener/Backtest dots need screener-worker deployed with this commit.",
+   "errors": [],
+   "fix_commits": [
+    "8603bd064",
+    "8c641dc57"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/broker-row.css, shared/broker-picker.ts brokerRow, brokerTypePicker.ts, screener broker-pick.ts, backtest brokerfield.ts, leaderboard dialogs.ts, screener-worker refresh.ts (cls in data.brokers); merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_broker_row_look.py 4; screener-worker flow.test.ts 7; vitest terminal 1561, broker_pnl 166, leaderboard 93, backtest 139; look_check11 'R9 box A list rows' at d1440/s1280/phone; broker_rows_check.mjs PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R9; UI_TABLES_LAYOUT.md section 5; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M782",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Jendela Brokers bersama: cincin fokus di kolom cari",
+   "run": "",
+   "finding_id": "M782",
+   "title": "the shared Brokers window's search field showed the grey keyboard focus ring",
+   "finding": "In the shared Brokers window (Broker P&L, Leaderboard), the search field drew a 2 px grey outline when it took the focus, beside the field's soft shadow (S4's harness at 390 px): shared/broker-picker.css '.bpk :focus-visible' reached the input; rule 8 says a field takes no ring.",
+   "errors": [
+    "M782"
+   ],
+   "fix_commits": [
+    "8603bd064"
+   ],
+   "fix_note": ".bpk .bpk-q input:focus-visible{outline:none}; the window's buttons keep the keyboard ring",
+   "runs_on": "branch",
+   "author_test": "S4's harness screenshots r9_window_* (1440, 1152, 390, light and dark); broker_rows_check.mjs PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Brokers window in Broker P&L and in the Leaderboard; click the search field and reach it with Tab: no outline, the soft shadow only; Tab to a button: one grey ring. Look for other window-wide ':focus-visible' rules that reach fields.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M782",
+   "from": "fix"
+  },
+  {
+   "key": "feature/r11-radar-stuck-head",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Radar: ruang di atas kepala tabel Candidates (R11)",
+   "run": "",
+   "finding_id": "R11",
+   "title": "room above the stuck Candidates head",
+   "finding": "Radar filter page: scroll the Candidates table until its head sticks; the head stands the page's top padding below the top (20 px desktop, 16 px phone), level with the preview card at desktop; no row or card border shows in that room or beside the head's rounded top corners; light and dark; Table and Cards views.",
+   "errors": [],
+   "fix_commits": [
+    "7b1728ea2"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "radar view.mjs frozen-head step (1440, 1152, 390) fails on the old code; view.mjs 29/29, check3.mjs 35/35, vitest, tsc",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r12-radar-card-selected",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Radar: kartu terpilih dengan bayangan lembut (R12)",
+   "run": "",
+   "finding_id": "R12",
+   "title": "the selected Radar card: a soft shadow, no black ring",
+   "finding": "Radar Cards view: the selected candidate card has no black ring and no border line, only a soft shadow, also under the pointer; other cards unchanged; light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "7b1728ea2"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "radar view.mjs R12 (light, dark; at rest and under the pointer) fails on the old code",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r13-rank-chart-shift-wheel",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Leaderboard: Shift + scroll di grafik peringkat (R13)",
+   "run": "",
+   "finding_id": "R13",
+   "title": "Shift + wheel moves the rank chart along the ranks",
+   "finding": "Leaderboard rank windows (e.g. Foreign buy ÷ sell): zoom the 'Whole universe in rank order' chart with the wheel, then Shift + wheel and a trackpad sideways swipe move along the ranks with the span kept; at the whole universe nothing moves; the plain wheel still zooms (ERRORS M784).",
+   "errors": [
+    "M784"
+   ],
+   "fix_commits": [
+    "3fa71824a"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs R13 fails on the old code; leaderboard vitest 97",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r14-sector-selected-dot",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Sector Analysis: titik terpilih di scatter kartu (R14)",
+   "run": "",
+   "finding_id": "R14",
+   "title": "the selected dot of the Sector card scatters as the Leaderboard's Net foreign vs price",
+   "finding": "Sector Analysis cards Momentum and stock momentum quadrant: the selected dot is one ink dot at its own size, no coloured ring, halo or larger dot, its name not bold, guides and chips as the Leaderboard's Net foreign vs price; 1440, 1152, 390, 360 (ERRORS M785). The Rotation map card is held for the user (UD288) and not in this merge.",
+   "errors": [
+    "M785"
+   ],
+   "fix_commits": [
+    "52c23d4ff"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "sector zoom_hover R14 at 1440/1152/390/360 fails on the old code; select_hover, check1, check2, round2, v11 pass; vitest 164",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r15-bpnl-stocks-rule",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Broker P&L: garis atas kepala tabel Stocks (R15)",
+   "run": "",
+   "finding_id": "R15",
+   "title": "a rule over the Stocks table's column heads, as the Radar's",
+   "finding": "Broker P&L Stocks table: a straight 1 px rule across the card above the column heads, staying above them while the table scrolls down and sideways; the card's rows not cut by it at 390/360; light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "e782d0fb5",
+    "15fd10aed"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_pnl check.mjs R15 (1440, 1152, 390 × light, dark); KNOWN SLOP probe on the Stocks card equals the base",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r16-bpnl-enlarge-tables",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Broker P&L: perbesar tabel di jendela saham (R16)",
+   "run": "",
+   "finding_id": "R16",
+   "title": "Enlarge table on the stock window's two tables",
+   "finding": "Broker P&L stock window: each of the two tables has 'Enlarge table'; pressed it fills the right panel, the other folds to its title, the chart stays; 'Show both' restores; the button keeps one width; each head has its title and tools on one row and its line under them whole at 1152+.",
+   "errors": [],
+   "fix_commits": [
+    "e782d0fb5",
+    "15fd10aed"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_pnl check.mjs R16 (1440, 1152, 390); 60 broker_pnl steps pass after 15fd10aed",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r17-lb-enlarge-table",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Leaderboard: perbesar tabel di jendela peringkat (R17)",
+   "run": "",
+   "finding_id": "R17",
+   "title": "Enlarge table in the Leaderboard windows with a chart above a table",
+   "finding": "Leaderboard rank windows f1, f2, f3, f5, f6, p4, b2: 'Enlarge table' gives the table the right panel, 'Show chart' brings the chart back, the left panel unchanged, kept across a control redraw, not kept after the window closes; no button in the other windows.",
+   "errors": [],
+   "fix_commits": [
+    "3fa71824a"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs R17 at 1440, 1152, 390 fails on the old code",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r21-signal-matrix",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Design system: kepala kolom signal matrix (R21)",
+   "run": "",
+   "finding_id": "R21",
+   "title": "the signal matrix's column heads never run into each other",
+   "finding": "Design system showcase (.claude/skills/edge-design-system/assets/showcase.html): the signal matrix's heads never run into each other or past their cells at 1440, 1152, 390, 360 (light, dark); no sideways scroll of the matrix or the page at 360; the KNOWN SLOP probe on the showcase has no failing row (ERRORS M783).",
+   "errors": [
+    "M783"
+   ],
+   "fix_commits": [
+    "547bb821d"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "KNOWN SLOP probe on the showcase 0 failing (was 3); probe self-test; test_known_slop.py; vitest of the 5 copy pages",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r1-inst-retail-figures",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: Institutional vs Retail, angka di samping pilihan (R1)",
+   "run": "",
+   "finding_id": "R1",
+   "title": "Now, vs mean and Outside band beside the two choices (Opsi 3b)",
+   "finding": "Terminal right panel, Institutional vs Retail: at 260, 280, 316, 400, 480 px panels and the phone drawer the two choices and the three figures (Now, vs mean, Outside band) leave no blank space, nothing is cut or wrapped, Now is bold 20 px in green/red by sign, the figures match FL34 (value, z against its 120-candle band, count outside in the last 20), the same in Rolling and STD band, and a chart zoom or pan redraws only the figures.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R1 at 260/280/316/400/480 px and the phone drawer; irView step; vitest tests/data tests/calc 1,523",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r3-inventory-spotlight",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: sorot broker di Broker inventory (R3)",
+   "run": "",
+   "finding_id": "R3",
+   "title": "pointing at a broker spotlights it (C16), panel and window",
+   "finding": "Terminal Broker inventory, right panel and window: pointing at a broker's chip, row or line thickens its line, fades the other lines to 15 % and the other chips/rows to 40 %, adds no background, border or shadow to the pointed chip, and restores on leaving.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R3 panel and window",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r4-broker-colours",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: warna broker tetap per broker (R4)",
+   "run": "",
+   "finding_id": "R4",
+   "title": "a broker keeps one colour on the panel, its window, FL23 and FL52",
+   "finding": "A broker has one colour on the Broker inventory panel, its window, FL23 and FL52 (lines, box, legend); removing any broker (×, the broker list, undo/redo, Auto-pick) never changes another broker's colour; a colour picked in Style stays (ERRORS M786).",
+   "errors": [
+    "M786"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_colors.test.ts 8; look_check11 'R4 colours', 'R4 a broker taken off' at d1440, d1152",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r5-inventory-window",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: jendela Broker inventory dengan harga (R5)",
+   "run": "",
+   "finding_id": "R5",
+   "title": "the Broker inventory window: the close above the brokers, the standard chart interactions",
+   "finding": "Terminal Broker inventory window: the close above the brokers, one hover line through both panes, chips on the axes, smooth wheel zoom, drag pan when zoomed, Y stretch both ways and double-click back, Reset zoom, the 'own view' note while zoomed and following the chart otherwise, the table summing the sessions drawn, redraw on resize; weekly, monthly and intraday charts; the window's first height fits a 720 px screen.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e",
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R5 window, hover, Y axis, zoom, reset, resize; timing at 1,433 sessions: open 102 ms, view changes 33-83 ms, no long task",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r6-window-dim",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: halaman di belakang jendela diredupkan (R6)",
+   "run": "",
+   "finding_id": "R6",
+   "title": "one dim layer under every open window, the chart behind still usable",
+   "finding": "Every Terminal window dims the page behind (one layer, any number of windows, pinned too; the dim does not darken with more windows), the chart behind stays usable (wheel, click), nothing of the page (FL51/FL52 boxes included) is drawn over a window, menus, tooltips, dialogs and the phone drawer stay above.",
+   "errors": [
+    "M787"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R6 steps at d1440, d1152; own runs at 1440/1152/390",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r19-legend-wrap",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: garis legenda di ponsel (R19)",
+   "run": "",
+   "finding_id": "R19",
+   "title": "legend lines wrap between their units inside narrow charts, with a steady height",
+   "finding": "On 390 and 360 px phones and narrow charts the main legend line and the asset panes' lines wrap between units inside the chart, nothing past the screen or cut; one line on desktops; the rows under the legend do not move as the crosshair moves; the Session lines switch stays after the date (5M/15M/1H) (ERRORS M788).",
+   "errors": [
+    "M788"
+   ],
+   "fix_commits": [
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R19 (390, 360, 1440; four crosshair places); KNOWN SLOP probe 0 failing at 1440/1152/390/360",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r20-flow-phone",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: Flow Timeline di ponsel (R20)",
+   "run": "",
+   "finding_id": "R20",
+   "title": "the Flow Timeline scrolls inside itself on a phone",
+   "finding": "At 360 × 740, 390 × 844 and 390 × 664 the Flow Timeline panel scrolls inside itself and, scrolled, shows its legend and a plot of at least 86 px; the price chart keeps its height; the desktop needs no scroll; the split still drags; the chart's crosshair and gestures work inside the scrolled panel; a finger swipe on the Flow head scrolls the panel (not tested by its author on a real phone) (ERRORS M789).",
+   "errors": [
+    "M789"
+   ],
+   "fix_commits": [
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R20 at 390 × 844, 360 × 740, 390 × 664, 1440; probe 0 failing at 390/360",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M787",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: kotak FL51/FL52 di atas jendela",
+   "run": "",
+   "finding_id": "M787",
+   "title": "the FL51/FL52 indicator boxes drawn over the floating windows",
+   "finding": "The FL52 box covered the Broker inventory window's chart and took its wheel: `.ind-box` fixed at z 60, the windows at 50-59 (terminal.css).",
+   "errors": [
+    "M787"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": ".ind-box z-index 45",
+   "runs_on": "branch",
+   "author_test": "look_check11 R5 zoom step (fails without it)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open FL51 or FL52 with its box and a Broker inventory window over it: the window and its wheel are on top; menus and tooltips stay above both. Look for other fixed page parts above z 50.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M787",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M790",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick)",
+   "run": "",
+   "finding_id": "M790",
+   "title": "blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks",
+   "finding": "Reached with Tab, the chart's Reset zoom (.zrs) and the Auto-pick A marks (.rp-am, .ldb-am, .ind-am) drew a blue outline (KNOWN SLOP probe focus walk).",
+   "errors": [
+    "M790"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "outline 2px var(--text-3) on the four",
+   "runs_on": "branch",
+   "author_test": "probe focus walk on the Terminal at 1440/1152/390/360: the four no longer listed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Tab to Reset zoom and to each A mark: one grey ring. The Terminal's other blue outlines are open (UD292).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M790",
+   "from": "fix"
+  },
+  {
+   "key": "feature/r10-rupiah-short",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: format rupiah pendek (R10)",
+   "run": "",
+   "finding_id": "R10",
+   "title": "one rupiah short form: Rp 200M, Rp 13.3B, Rp 8T",
+   "finding": "In the Terminal (beta), add FL02 alone on EMAS and on BBRI: the right column of the chart is no wider than without it (EMAS 82-86 px, BBRI 90 px); every rupiah value in the Flow indicators' legends, pane axes and settings sentences, the Flow Timeline and the Institutional vs Retail window reads Rp + T/B/M/K with at most one decimal; no value below Rp 1B is written in full; event prices per share stay whole (ERRORS M792).",
+   "errors": [
+    "M792"
+   ],
+   "fix_commits": [
+    "7f7f55fdb"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "spec_format.test.ts; the axis measured on EMAS and BBRI with FL02, FL25, FL28, FL23, FL52, FL55, FL56, FL31 alone",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-texts",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: definisi indikator FL ramah pemula (R7)",
+   "run": "",
+   "finding_id": "R7",
+   "title": "beginner-friendly definitions of the 57 Flow indicators",
+   "finding": "On the beta every Flow indicator's definition (settings dialog, indicator list tooltip, the Screener's and the Backtest's pickers) is at most three sentences in plain Indonesian with 'broker group', 'market board', 'investor type', no 'kelompok broker', 'papan', 'jenis investor', 'Kelompok bawaan'; FL27 (Regular board volume), FL31 (insiders incl. KSEI 5% holders), FL51 (3 loaders and 3 sellers by default), FL56 (a Default switch) as corrected; the frequency and index notes in small grey under the definition.",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "build_flow_registry.py --check (check_texts refuses a rule-breaking text); test_registries_current; Terminal suite 1,661",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-arti-angka",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: kotak \"Arti angka ini\" di setelan FL (R7)",
+   "run": "",
+   "finding_id": "R7b",
+   "title": "the 'Arti angka ini' box in a Flow indicator's settings",
+   "finding": "In the Terminal the box under the definition is open when a Flow indicator's settings open; its sentences follow every choice (Top N / Selected / All, Rank, Side incl. Both, Investor type, Market board, Rolling days, the variants: z-score, percentile, ratio, minus the even share, number of brokers, Display STD band, Show when) with the latest value as the legend writes it and the Top N brokers the value counts (FL03 on BBRI at the defaults: '35.9% ... (CC, XL dan SQ)'); it folds and opens; on a phone the fields stay reachable.",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "flow_meaning.test.ts, flow_facts.test.ts (22 indicators: the named brokers are the counted ones); look_check11 dialog section at 1440, 1152, phone; 29 dialogs opened in Chromium",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-indicator-list",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: baris daftar indikator FL utuh (R7)",
+   "run": "",
+   "finding_id": "R7c",
+   "title": "each Flow row's grey line in the Indicators window is one whole sentence",
+   "finding": "In the Terminal's Indicators window each Flow row's grey line is its own list sentence (at most 95 characters), whole, one line on desktop, never cut; the tooltip keeps the full definition; search still finds by abbreviation (R18).",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 Indicators list: 49 Flow rows whole, one line on desktop",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M791",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: catatan FL19/FL20 tanpa posisi bersih",
+   "run": "",
+   "finding_id": "M791",
+   "title": "FL19 and FL20: the legend's no-net-position note never showed",
+   "finding": "FL19 and FL20 never showed 'Top 3 hold no net position since ...' nor 'Loading broker data' / 'No broker data for this ticker': isBrokerFree counted their internal _noPos array as a value.",
+   "errors": [
+    "M791"
+   ],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "outputs whose key starts with '_' are not values in the broker-free probe",
+   "runs_on": "branch",
+   "author_test": "Chromium on BBRI, Rank = Top net sellers: the note shows; the dialog head reads 'data broker sampai'",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "FL19 and FL20 with Rank = Top net sellers where the top 3 sold at least what they bought: the note shows; on a ticker with no broker rows: 'No broker data for this ticker'. Look for other probes that read internal fields as outputs.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M791",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M793",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: label daftar tumbuh 4 + 3",
+   "run": "",
+   "finding_id": "M793",
+   "title": "a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2",
+   "finding": "The token label of a growing list read 'Auto: 4 movers + 3 net sellers of the period' and calc/flow.ts autoInventoryBrokers' comment '4 penggerak + 3 penjual', while calc/invPick.ts picks MOVERS = 3, SELLERS = 2.",
+   "errors": [
+    "M793"
+   ],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "label and comment say 3 + 2",
+   "runs_on": "branch",
+   "author_test": "Terminal suite on the merged tree",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the token label of a growing list (a broker list left on Auto) and the pick: 3 movers + 2 net sellers. Look for other labels that state a count in words.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M793",
+   "from": "fix"
+  },
+  {
+   "key": "feature/edge-algo-sql",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: pemilihan anggota di SQL",
+   "run": "",
+   "finding_id": "EA-SQL",
+   "title": "the EDGE algo member pick and day rows in SQL (migration 20261215_100, not applied)",
+   "finding": "Check database/migrations/20261215_100_edge_algo.sql on PostgreSQL (apps/terminal-publisher/tests/test_edge_algo_sql.py) and, once applied, on dev for 3 stocks: the member pick (pool 40, 15 followers and absorbers, hysteresis), the gates (120 sessions, 3 followers), the adjusted return (a dividend, an uncertain basis gives no return, the limit-like proxy), the point-in-time rule (a rebuild on data cut at t equals the rows up to t), the daily path equal to a full build, the basis-tag check, the grants and the catalog rows.",
+   "errors": [],
+   "fix_commits": [
+    "7094c6e1f",
+    "73003cef8"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "test_edge_algo_sql.py 10 on a local PostgreSQL 16; a 6-stock real extract: look-ahead identical at 3 cut dates, daily = full; the migration rehearsed on a local copy of dev's objects",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-publisher",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: langkah publisher",
+   "run": "",
+   "finding_id": "EA-PUB",
+   "title": "the publisher's EDGE algo step and its two file parts",
+   "finding": "Check apps/terminal-publisher/edge_algo.py: the modes (daily, broker-range, backfill, manual edge_algo full build in batches of 40), the two parts per stock and the older part's digest, the manifest entry and its keys, nothing before the migration (edge_algo_unavailable logged), a failure published as partial (exit 3); telegram-monitor accepts the step name edge_algo.",
+   "errors": [],
+   "fix_commits": [
+    "7094c6e1f"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "publisher tests 423 with a local Postgres; telegram-monitor 59",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-terminal-api",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: terminal-api /bundle",
+   "run": "",
+   "finding_id": "EA-API",
+   "title": "/bundle answers the EDGE algo parts with algo: true",
+   "finding": "Check terminal-api /bundle: \"algo\": true (a strict boolean) adds datasets.algo {rule, through, from, status, files} counted with the bundle, only for a caller whose plan is not limited (lab); a limited plan and a caller without the field see nothing new.",
+   "errors": [],
+   "fix_commits": [
+    "c7205188c"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "terminal-api tests 213 (test_phase3c.py)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-terminal",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: tombol dan garis di Terminal (lab)",
+   "run": "",
+   "finding_id": "EA-UI",
+   "title": "the lab Terminal's EDGE algo button, pop, lines and Members window",
+   "finding": "Lab Terminal (beta, admin only) at 1440, 1152, 390, 360, light and dark: the EDGE algo button directly left of Board (grey border, never blue; open: soft shadow; On in ink), its pop (switch and A1, A2, A3, A5), the lines on their own scale summed from the first candle in view, the Default cumulative line thin grey, legend values at the pointer, A3 bands and A5 triangles, the Members window (Followers, Absorbers, Style switch; equal gaps, whole rows, no x or +), 'Not available' with its reason (short history, few members, not built); the public build carries none of it.",
+   "errors": [],
+   "fix_commits": [
+    "73003cef8"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS on public and lab builds at 1440/1152/390; Terminal vitest 1682; KNOWN SLOP probe 0 fail except the probe's scroll-clip gap (R23)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/sdref-terminal",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Terminal: garis referensi Standard deviation",
+   "run": "",
+   "finding_id": "SDREF-T1",
+   "title": "the Standard deviation Reference line in the Terminal",
+   "finding": "Every Flow indicator with the Reference line (28) offers Standard deviation; with it, two lines '+k SD (n)' / '−k SD (n)' in one colour; the band at candle t reads the n values BEFORE t (not t); defaults 1 SD and 120 sessions; k and n change the lines; nothing drawn for the first n candles and after a gap until n values again; with 'Contrast colour outside the band' every candle above the upper line AND below the lower line takes the contrast colour, inside grey; the Style tab names 'Inside the band' / 'Outside the band'; FL34's own STD band (Display) unchanged; Average and Percentile unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Terminal suite 1,680 (ref_line.test.ts 7 new); look_check11 block 9/9 at 1440, 1152, phone and the full check PASS; a one-sided contrast mutation fails it",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/sdref-screener",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Screener: syarat garis Average, Percentile dan pita SD",
+   "run": "",
+   "finding_id": "SDREF-S1",
+   "title": "Reference line conditions in the Screener",
+   "finding": "Each Flow indicator with the Reference line offers 'Above/Below the Average line', 'Above/Below the Percentile line', 'Above/Below/Outside the SD band' (per series for Buy/Sell indicators); each sets the line, shows only its own numbers, its cell reads Yes/No and equals the Terminal's at the stock's broker date; a line that does not fit the 60 sessions held is shown not offered with why; a condition without a line hashes as before; FL34's are n/a.",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Screener core and page tests (flow-ref 8 + 5 new; 1,857 passed in the full page/core run, the one failure fixed and its files re-run 47/47); registry check current",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/sdref-backtest",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: syarat garis referensi",
+   "run": "",
+   "finding_id": "SDREF-B1",
+   "title": "Reference line conditions in the Backtest",
+   "finding": "The Backtest's condition window lists the same Reference line conditions, the card shows the line's numbers, the run reads them on day t from data up to t (the look-ahead gate), and the number shown is the number run (the SD look-back stated in the request).",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Backtest page 140; backtest-worker gate and grammar tests 67; a planted t+1 read fails the gate for 26 indicators",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M795",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Gerbang look-ahead: parameter dengan when",
+   "run": "",
+   "finding_id": "M795",
+   "title": "the look-ahead gate varied a 'when' number with its choice off",
+   "finding": "lookahead.test.ts varied the Reference line's look-backs with the Reference line Off, so no reference value was computed under the gate (numericVariants single-key variants).",
+   "errors": [
+    "M795"
+   ],
+   "fix_commits": [
+    "68ce81f8a"
+   ],
+   "fix_note": "such a number is varied with its choice made, derived from the registry's when",
+   "runs_on": "branch",
+   "author_test": "the gate passes; a planted t+1 read in the band fails it for 26 indicators",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Plant a read of t+1 in any Reference line choice (Average, Percentile, SD): the gate fails. Look for other parameters with when that the gate varies alone.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M795",
+   "from": "fix"
+  },
+  {
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -29474,16 +30374,16 @@
    "from": "fix",
    "status": "waiting",
    "errors": [
-    "M781"
+    "M797"
    ],
-   "key": "errors/M781",
-   "finding_id": "M781",
+   "key": "errors/M797",
+   "finding_id": "M797",
    "area": "Login database terminal: skrip pembuat login (EXEC-SYNC-15DES SY8)",
    "title": "The terminal logins' script compared a login's reach with a list the groups had outgrown",
    "finding": "scripts/provision_terminal_logins.py expects terminal_api_login to reach exactly the 13 relations of its MARKET and TERMINAL lists; on 2026-12-16 the login reaches 40 on the live database (terminal_publisher_login 32), so every run ends with 'reaches unexpected relations; provisioning rolled back' and no password can be rotated nor a login added.",
    "fix_note": "the expected reach is derived from the relations' access lists (grants to the login's groups by name); --only provisions one login; terminal_api_live_login added",
    "author_test": "apps/terminal-api/tests/test_provision_logins.py 2 passed on a disposable PostgreSQL; read-only on the live database: got = granted for both logins (40/40, 32/32, 0 beyond)",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M781"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M797"
   },
   {
    "run": "",
@@ -29499,7 +30399,7 @@
    "from": "feature",
    "status": "to_check",
    "errors": [
-    "M782"
+    "M798"
    ],
    "key": "feature/exec-sync-15des-sy8-terminal-api-live-prep",
    "finding_id": "EXEC-SYNC-15DES-SY8-prep",
@@ -29508,7 +30408,7 @@
    "finding": "A checker checks EXEC-SYNC-15DES SY8 A (the user 2026-12-16: \"We'll go with Opsi A — Pisah terminal-api sekarang, pekerja menyusul\"). (1) terminal-api started with RAILWAY_PRIVATE_DOMAIN unset, set to its own name, to terminal-api-live.railway.internal, and to a hostile value (a public domain, upper case, a port, a name with userinfo, an empty or dot-only name): every key (gateway, service, admin) is accepted only on the service's own private name and refused on the other service's, and no refusal or log line shows a key or the database URL. (2) TERMINAL_DATABASE_URL with each login of API_LOGINS and with look-alikes (the name in the password, host, path or query; a prefix or suffix; percent-encoding; upper case): only an exact login passes; TERMINAL_POOL_MAX is still checked against the login's limit. (3) edge-bff as the beta and as the live site, for each of its five backends (terminal-api, the three workers, market-ai-orc): it starts only with http to <service>.railway.internal or <service>-<site>.railway.internal; the beta cannot be pointed at a -live service, nor either site at a public domain, https, another service, or a look-alike host; the pairs with their keys and the live site's 'serves the Terminal' rule still hold. (4) scripts/live_branch_services.py: deploys() on the real .railway/railway.ts for every service (compare with the Railway dashboard), reached() on references, composite values, private addresses and references through another service's variable; a live service pointed at an upload or main service is reported with its fix; nothing but service names is printed, even on an API error; a stale SHARED entry is reported. (5) the pages and workers that call terminal-api (the Terminal relay, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, Leaderboard, the screener, backtest and broker-pnl workers) work unchanged against the shared terminal-api.",
    "fix_note": "apps/terminal-api/app/config.py, main.py; apps/edge-bff/app/config.py backend_hosts; scripts/live_branch_services.py; LIVE_PROMOTION.md 1a",
    "author_test": "apps/terminal-api 224 passed (with a disposable PostgreSQL); apps/edge-bff 305 passed of the settings, Terminal, relay, site and switch tests; scripts/tests/test_live_branch_services.py 3 passed; the check run on the live project: 1 problem, the open one (edge-bff-live reaches terminal-api)",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M782; EXEC.md EXEC-SYNC-15DES \"SY8 A\""
+   "evidence": "ERRORS_AND_SOLUTIONS.md M798; EXEC.md EXEC-SYNC-15DES \"SY8 A\""
   }
  ]
 }

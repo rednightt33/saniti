@@ -94,7 +94,7 @@ def main(argv=None):
             # login. It must be exactly what its groups were granted by name (the relations' own access lists), and
             # hold at least the relations of `reach`. Derived from the database, not from a list here: the groups
             # gained relations with later migrations (40 for terminal_api_login on 2026-12-16 against the 13 listed
-            # here), and a fixed list refused every run after the first of them (ERRORS M781).
+            # here), and a fixed list refused every run after the first of them (ERRORS M797).
             relations = ("SELECT c.oid, n.nspname, c.relname, c.relacl FROM pg_class c JOIN pg_namespace n "
                          "ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') "
                          "AND n.nspname NOT LIKE 'pg_toast%%' AND c.relkind IN ('r','p','v','m','f')")

@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=893e8e4d47f0c448efbe794007243e103b779fcb56d7693a742f91e509f647e5 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=8fe288b04947df42f3a31731a2b2ad40402014b7f510af6c34cbb87951f293a8 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -633,6 +633,7 @@ var EdgeWorkspace = (() => {
         if (Object.keys(logos).length) {
           logoVersions = logos;
           drawStrip();
+          drawRecent();
         }
       })().catch(() => {
         insts = [];
@@ -711,6 +712,14 @@ var EdgeWorkspace = (() => {
         const img = e.target;
         if (img instanceof HTMLImageElement && img.classList.contains("ws-logo")) img.replaceWith(Object.assign(doc.createElement("span"), { className: "ws-mono", textContent: (img.dataset.t || "").slice(0, 2) }));
       }, true);
+      const recentBox = ntp.querySelector(".ws-recent");
+      recentBox.addEventListener("error", (e) => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement) || !img.classList.contains("ws-rc-logo")) return;
+        noLogo.add(img.dataset.t || "");
+        img.outerHTML = iconOf(link.tickerPage);
+        recentDrawn.set(recentBox, recentHtml());
+      }, true);
       box.addEventListener("mousemove", (e) => {
         const b = e.target.closest("[data-i]");
         if (b && +b.dataset.i !== at) {
@@ -739,11 +748,23 @@ var EdgeWorkspace = (() => {
         if (shown && input.isConnected) input.focus({ preventScroll: true });
       });
     }
+    const recentIcon = (r) => {
+      const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? logoVersions[r.sym] : void 0;
+      return v ? `<img class="ws-rc-logo" src="${esc(issuerLogoSrc(r.sym, v))}" alt="" data-t="${esc(r.sym)}" width="16" height="16" loading="lazy" decoding="async">` : iconOf(r.page);
+    };
+    const recentHtml = () => {
+      const rec = model.recent.filter((r) => pageInfo(r.page)).slice(0, RECENT_SHOWN);
+      return `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map((r) => `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace("{name}", nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page).name)}</span>` : esc(pageInfo(r.page).name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join("")}</div>` : `<span class="ws-none">${esc(W.recentNone)}</span>`);
+    };
+    const recentDrawn = /* @__PURE__ */ new WeakMap();
     function drawRecent() {
       const box = ntp?.querySelector(".ws-recent");
       if (!box) return;
-      const rec = model.recent.filter((r) => pageInfo(r.page)).slice(0, RECENT_SHOWN);
-      box.innerHTML = `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map((r, i) => `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace("{name}", nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${iconOf(r.page)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page).name)}</span>` : esc(pageInfo(r.page).name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join("")}</div>` : `<span class="ws-none">${esc(W.recentNone)}</span>`);
+      const html = recentHtml();
+      if (recentDrawn.get(box) !== html) {
+        recentDrawn.set(box, html);
+        box.innerHTML = html;
+      }
     }
     function choose(id, page, sym) {
       if (page === link.tickerPage && !sym) sym = link.defaultSymbol();

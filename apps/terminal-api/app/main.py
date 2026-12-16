@@ -186,6 +186,9 @@ class BundleRequest(Strict):
     # EXEC-INTRADAY-FEATURES C2 (user 2026-11-01): the intraday files of one timeframe as well (its archive and its
     # current period, manifest `intraday`); which timeframes exist is the manifest's, never a list here
     timeframe: str | None = Field(default=None, pattern=r'^[0-9]{1,3}[mh]$')
+    # FUTURE_PLAN EDGE-ALGO-FLOW: the ticker's EDGE algo parts as well (manifest `algo`, terminal-publisher edge_algo.py),
+    # answered beside `datasets` as `algo`; lab (the beta's admin only, ALGO_LOCK) until the user releases it
+    algo: bool = Field(default=False, strict=True)
 
     @model_validator(mode='after')
     def _asks_something(self):
@@ -196,6 +199,14 @@ class BundleRequest(Strict):
                              'alone are answered; right: {"ticker": "BBCA", "datasets": [], "timeframe": "1h"}, wrong: '
                              '{"ticker": "BBCA", "datasets": []}')
         return self
+
+
+# FUTURE_PLAN EDGE-ALGO-FLOW: who reads the EDGE algo parts. Lab (UD275: "ini masih draft"; the divergence marks stay lab
+# until the large test): only a caller whose plan is not limited (no owner header, or an owner holding *), whom the lab
+# Terminal's /bundle comes from; any other is answered {locked, capability, reason}, never a file
+ALGO_LOCK = {'locked': True, 'capability': 'terminal.edge_algo',
+             'reason': 'EDGE algo is a lab feature: the administrator\'s beta only, until it is released'}
+ALGO_PARTS = ('recent', 'older')
 
 
 class XsectionRequest(Strict):
@@ -1126,6 +1137,12 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         if series and not intraday_lock and not bars_capped:
             chosen += [('intraday', part, series['files'][part]) for part in ('archive', 'current')
                        if part in series.get('files', {})]
+        # FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo parts (recent first), counted with the bundle; lab: the unlimited
+        # caller only (ALGO_LOCK); a ticker without them (not a common stock, not built yet) answers no file
+        algo = m.get('algo') or {}
+        algo_lock = ALGO_LOCK if body.algo and caps is not None else None
+        if body.algo and not algo_lock:
+            chosen += [('algo', part, algo['parts'][part]) for part in ALGO_PARTS if part in (algo.get('parts') or {})]
         made = {}
         if capped or bars_capped:
             ticker_quota(caller, body.ticker)                # before any bucket read of a cut
@@ -1181,6 +1198,10 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
                     {**file_answer(None, f, ttl), 'part': part} for n, part, f in chosen if n == 'intraday'],
                     **{k: (series or {}).get(k) for k in ('first', 'last', 'rows', 'bars_per_year', 'timezone',
                                                           'utc_offset_seconds', 'period', 'current')}}
+        if body.algo:
+            out['algo'] = dict(algo_lock) if algo_lock else {
+                **{k: algo.get(k) for k in ('rule', 'through', 'from', 'status')},
+                'files': [{**file_answer(None, f, ttl), 'part': part} for n, part, f in chosen if n == 'algo']}
         # every intraday timeframe of the ticker, so a page knows which it can offer before asking for one
         timeframes = {tf: {k: s.get(k) for k in ('first', 'last', 'rows', 'bars_per_year')} for tf, s in intraday.items()}
         # EXEC-FI-TERMINAL: a government bond's manifest says so (`kind` fixed_income, `instrument` name, country, units)

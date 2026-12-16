@@ -274,12 +274,21 @@ indicator; these replace its steps 1-8:
    frequency; its parameter rows), rebuild with `python3 -I build_spec_workbook.py user_input_20261030.xlsx
    FLOW_INDICATORS_SPEC.xlsx` in that folder (`scripts/tests/test_registries_current.py`
    `test_flow_spec_workbook_is_current` refuses a hand edit of the workbook), then `python3 scripts/build_flow_registry.py`
-   (it sorts by number). In `scripts/build_flow_registry.py`: its plain tip in `PLAIN`; its menu family is the name's
+   (it sorts by number). In `scripts/build_flow_registry.py`: its texts in `TEXTS` (EXEC-TERMINAL-REFINE R7: the list line,
+   one sentence of at most 95 characters; the definition, at most three sentences, starting with it, in plain Indonesian
+   with the dialog's English terms such as broker group, market board, investor type; and the "Arti angka ini"
+   templates, at most two sentences each, one per broker scope or line, their slots those of
+   `apps/edge-bff/terminal/src/data/flowMeaning.ts` SLOTS, which fills them in `meaningParas`; `check_texts` refuses a
+   text that breaks a rule, `terminal/tests/data/flow_meaning.test.ts` one whose slot or template no choice fills); the
+   script writes the definition to `flowRegistry.json` `tip` and the rest to `terminal/src/data/flowTexts.json`; its menu family is the name's
    head before ` · ` looked up in `FAMILY_OF` (`Share`, `Transaction Size`, `Transactions`, `Activity Spike`,
    `Concentration HHI`, `Concentration Top-N`, `Top Brokers`, `Buy VWAP`, `Sell VWAP`, `Implied Cost`, `Flow Ratio`, the
    `Net Flow` names; any other head is `Other`); each spreadsheet word must be in `LABELS`, `OPTIONS`, `UNIT` or `PLACE`
    (the script names the map and the fix when one is not); an output other than `value` is named in `outputs()`. An
-   indicator the script builds itself goes in `extra_indicators`. None of these files is in a page build.
+   indicator the script builds itself goes in `extra_indicators`. An indicator put in `REF_LINE` (UD186; EXEC-FL-SD-REF)
+   gets the Reference line with all its choices (Average, Percentile, Standard deviation, minus any in `REF_NO_SD`) and,
+   from them, the Screener's and the Backtest's reference conditions; nothing else is listed for it. None of these files
+   is in a page build.
 2. **Its stage:** `apps/edge-bff/catalog/releases.json` `{"kind": "flow_indicator", "id": "FL53", "stage": "lab"}`.
 3. **Its formula, in the lab module only:** `apps/edge-bff/terminal/src/lab/index.ts`,
    `registerFlow('FL53', (c, p) => ...)` built from `flowKit` (`calc/flow.ts`: the call's broker grid, the window,
