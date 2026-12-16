@@ -29311,6 +29311,104 @@
    "author_test": "test_3e_example_browser.py 8 passed, 4 skipped (the Watchlist, Backtest and Screener pages not built locally); the Overview test fails with the cover's stop removed; test_required_run.py 2 passed; the 15 test files this branch changed 272 passed, 5 skipped. Not run by the author: the whole suite with the switch and every page built (CI does).",
    "recheck_action": "Build every page and run tests/test_3e_example_browser.py with EDGE_TEST_REQUIRE_NODE=1: no skip, no failure. As a visitor on the live configuration: /radar without radar.example and without radar.teaser shows the Terminal and no Radar entry in the rail; with radar.teaser the lock card; the Overview cover opens no menu on any press and a map tile still shows its tooltip. Look for other tests of the suite that skip themselves in CI or assert a state the page never sets (a .hidden read of an element that is emptied instead).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M774; check runs 152796797202, 152825023735, 152884719365, 152908949083"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-sync-15des-multichart-page",
+   "area": "Hak akses: multi-chart di halaman Terminal build publik (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3i",
+   "title": "Multi-chart in the public Terminal build, shown by the plan's right (page part)",
+   "finding": "A checker checks EXEC-SYNC-15DES SY6 (the user 2026-12-16: \"boleh\", and \"A\": a visitor's arrangement button is shown locked and opens the Sign-in box; 2026-12-15: \"free 4, paid 4\"). On the public build, on the live site's configuration and on the beta, with migrations 20261215_053 and 055 applied and without them, as a visitor, a Free account, a Paid account, an account with terminal.charts_max overridden to 1, 2 and 3, an account whose terminal.multichart is overridden to false, and the admin: (1) what the page shows equals what the session answer holds: without terminal.multichart exactly one chart, no chart frame, the arrangement button locked, its click and its keyboard use (Tab, Enter, Space) open EDGE's box (Sign in for a visitor, upgrade for an account) and no menu; Alt+Enter, the \"Change interval\" box by typing, a saved layout that holds a grid, a grid left in the browser by another account, a second tab, a workspace tab and a reload cannot open a second chart; nothing of the grid stays in localStorage (ml.grid, mc.*) after the answer; (2) with the right: up to the plan's number of charts, the arrangements above it locked in the picker (they ask for the box of terminal.charts_max and change nothing), the stored choice shown as one chart; a plan change while the page is open (an override, an upgrade, an expiry) is followed without a reload or at the next session read; (3) each chart of charts 2-4 reads its data under the same plan (a ticker, a data set, an indicator, a timeframe the plan does not hold is refused there as in chart 1) and its box reaches EDGE (ERRORS M775); a new chart never asks for a box by itself (ERRORS M776); look for any other message a chart frame sends to \"its parent\" that the shell should get; (4) saved layouts: a save sends the grid only while the page shows the grid the plan holds; a layout with four charts opened by an account of two charts keeps its grid on the server through that account's saves and autosaves, and shows its line; Free (no terminal.layouts) gets the layouts box, not an error; (5) identity: sign-out, sign-in as another account and a visitor after an account on the same browser never see the previous identity's arrangement, tickers or settings of charts 2-4 (the keys are kind user in shared/edge-session.ts), also when chart frames were already started before the session answer; (6) the start before the answer (ERRORS M703 kept): how long charts the principal does not hold are on screen and whether they download data meanwhile, on a slow network and when the session read fails or times out; (7) cost: memory and time of four charts on the real data size and on a phone-class device, the file and ticker quotas of a Free account with four charts and frequent timeframe switches (PAGE_PERFORMANCE.md), the public bundle's size; (8) look and interaction by CHART_INTERACTIONS.md and UI_TABLES_LAYOUT.md on the public build at 1440, 1280, 1024 and the phone width (no grid at 720 px and below): the locked button and the locked picker rows, with the keyboard and a screen reader's names; (9) collateral: the Terminal of one chart, the lab build on the beta, the Terminal's drawings, presets and layouts for every kind of user; run the tests of the files the commit touched.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/ (rights.ts, coordinator.ts, cell.ts, index.ts, grid.css), app/gridHooks.ts, app/layouts.ts, main.ts, vite.config.ts, tsconfig.json; shared/edge-session.ts and static/edge-session.js; static/edge-labels.js; tests/test_tab_states_browser.py, terminal/tests/data/multichart.test.ts; verification/terminal_api/terminal_look/ (multichart_rights_check.mjs, multichart_check.mjs, look_check11.mjs, serve.mjs)",
+   "author_test": "vitest of the Terminal 1,563 passed; multichart_check.mjs PASS on the public and on the lab build; multichart_rights_check.mjs PASS (a visitor, 4 charts, 2 charts, no intraday data; with ownDefault forced off its item fails); look_check11.mjs fails only the two Broker inventory items of ERRORS M773; tests/test_tab_states_browser.py 3 passed against the real server (a visitor, Free 4 charts, a plan of 2, a Paid layout with its grid); 46 edge-bff test files that touch the Terminal, the stand-in or the storage registry: 447 passed, 9 skipped (pages not built locally, run by CI), the one failure (a storage key the registry test could not read) fixed before the commit. Not checked by the author: a phone, a slow network, a plan change while the page is open, the beta and the live site (nothing is deployed).",
+   "evidence": "EXEC.md EXEC-SYNC-15DES step 3 (i); PAGE_PERFORMANCE.md (measured 2026-12-16); ACCESS_MATRIX.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "As a visitor (if a grid can be opened at all), a Free and a Paid account with several charts: in each of charts 2-4 ask for every kind of locked item (a ticker, an indicator, a Flow indicator, a drawing tool, an intraday timeframe, broker data, events, an added asset) by pointer and keyboard; each opens the right box once at the shell and nothing is added. Look for other messages a chart frame sends to its parent that the shell should get, and for a way to make chart 1 pass on a message that did not come from its own frames.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M775"
+   ],
+   "key": "errors/M775",
+   "finding_id": "M775",
+   "area": "Terminal multi-chart: kotak terkunci dari chart 2-4 (EXEC-SYNC-15DES)",
+   "title": "A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box",
+   "finding": "In a multi-chart Terminal, a click on an indicator, a ticker or a data set the plan does not hold inside chart 2-4 (for example a row of that chart's Indicators window) did nothing: no Sign-in box, no upgrade box. The chart frame's parent is chart 1's page, not EDGE's shell, and chart 1's page had no listener for the ask.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/coordinator.ts (the message listener that passes a chart frame's lock ask on through askLocked)",
+   "author_test": "multichart_rights_check.mjs (an indicator the plan does not hold clicked in chart 2: one ask reaches the shell's stand-in from the Terminal frame, the indicator is not added); tests/test_tab_states_browser.py (the real shell shows the upgrade box for a Free account's chart 2)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M775"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "With a plan that holds multi-chart and not the intraday data (the default plan before migration 20261215_053, or an override): open 2, 3 and 4 charts, reload, open a saved layout whose charts are intraday, switch the arrangement back and forth: no box appears unasked and every chart shows the daily chart; a timeframe the user picks or picked earlier and the plan lost still asks once. Look for other defaults the page picks that the plan may not hold (a ticker, an indicator, a data set) and asks a box for.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M776"
+   ],
+   "key": "errors/M776",
+   "finding_id": "M776",
+   "area": "Terminal multi-chart: chart baru meminta kotak upgrade tanpa diminta (EXEC-SYNC-15DES)",
+   "title": "A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data",
+   "finding": "An account with terminal.multichart and without the intraday data picks \"2 charts\" and gets the box \"Intraday charts is not in your plan\" at once, one box per new chart, without having asked for an intraday chart: the grid gives a new chart the timeframes 1H and 15M, and the page asked for the box whenever the timeframe it loads is locked, whoever chose it.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/cell.ts (ownDefault), app/grid/index.ts, app/gridHooks.ts, main.ts lockedPage",
+   "author_test": "multichart_rights_check.mjs: four charts without the intraday data open on D with no ask, 15M picked for chart 2 asks once; with ownDefault forced to false the first item fails (two asks)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M776"
+  },
+  {
+   "run": "",
+   "open_row": "PLAN.md STANDIN-RULES",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Compare every answer FakeTerminalApi writes by hand with what apps/terminal-api/app/main.py answers for the same request and plan (bundle, cut, reference, the quota refusals, the page files) and name each difference; the same for verification/terminal_api/terminal_look/serve.mjs.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M777"
+   ],
+   "key": "errors/M777",
+   "finding_id": "M777",
+   "area": "Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES)",
+   "title": "The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets",
+   "finding": "In the browser test of multi-chart a Free account's second chart (timeframe 1H) was answered \"Intraday charts is not in your plan\", although the default plan holds the data set intraday since migration 20261215_053: tests/e2e_people.py FakeTerminalApi locked an asked intraday timeframe under a history cap, terminal-api's rule until 08d58a68.",
+   "fix_note": "apps/edge-bff/tests/e2e_people.py (the lock decided by terminal-api's own caps.dataset_ok alone); the class is open in PLAN.md STANDIN-RULES",
+   "author_test": "tests/test_tab_states_browser.py 3 passed; the 46 edge-bff test files that use the stand-in: 447 passed, 9 skipped (pages not built locally); no test relied on the old lock (tests/ searched)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M777"
   }
  ]
 }

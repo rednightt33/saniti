@@ -8980,6 +8980,69 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M777 — The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets (found 2026-12-16 in EXEC-SYNC-15DES SY6; fixed in `8020c8fd`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** in the new browser test of multi-chart a Free account's second chart (timeframe 1H) was answered "Intraday
+  charts is not in your plan", although the default plan holds the data set `intraday` since migration `20261215_053`.
+- **Root cause (verified):** `apps/edge-bff/tests/e2e_people.py` `FakeTerminalApi` (the stand-in of terminal-api that
+  the browser tests run against) locked an asked intraday timeframe when the plan had a history cap
+  (`caps.history_days is not None`). That was terminal-api's rule until `08d58a68` (ERRORS M771), which cuts the bars to
+  the plan's window instead (`apps/terminal-api/app/main.py` bundle: a lock only when `caps.dataset_ok('intraday')` is
+  false). The stand-in's copy of the rule was written by hand on 2026-11-20 and was not changed with the service.
+- **General class:** a test stand-in that copies a service's rule by hand drifts from the service; every test through
+  it then checks the old behaviour. The same mechanism can hit the stand-in's other hand-written answers (the quota
+  refusals, the page files, `verification/terminal_api/terminal_look/serve.mjs`).
+- **Solution:** the stand-in decides the lock with terminal-api's own `caps.dataset_ok('intraday')` alone, as the route
+  does. No test relied on the old lock (`tests/` searched). Not general yet: the shape of the answer is still written by
+  hand in the stand-in; taking the route's own function would close the class (PLAN.md STANDIN-RULES).
+- **Status:** fixed in `8020c8fd` for this rule; the class is open (PLAN.md STANDIN-RULES). Tested by its author only.
+- **Lesson:** when a service's rule changes, search the test stand-ins for the old rule in the same commit.
+
+### M776 — A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data (found 2026-12-16 in EXEC-SYNC-15DES SY6, before any deploy; fixed in `8020c8fd`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** an account with `terminal.multichart` and without the intraday data picks "2 charts" and gets the box
+  "Intraday charts is not in your plan" at once, one box per new chart, without having asked for an intraday chart.
+  Seen in `tests/test_tab_states_browser.py` (while the stand-in still locked intraday, M777) and reproduced in
+  `multichart_rights_check.mjs` with the fix taken out: two asks for `terminal.dataset:intraday` on opening four charts.
+- **Root cause (verified):** the grid gives a new chart a timeframe of its own (`app/grid/coordinator.ts` `NEW_TF`: 1H,
+  15M, W), the chart frame takes it as its stored timeframe (`app/grid/cell.ts` `cellBoot`), and the page asks for the
+  box whenever the timeframe it loads is locked (`main.ts` `lockedPage`), whoever chose it. Latent while the grid was in
+  the lab build only: the beta's admin holds every data set. With the box now passed on from a chart frame (M775) it
+  became visible.
+- **General class:** a page that picks a value on its own (a default) and then treats the plan's refusal of it as the
+  user's request. The same mechanism: a remembered ticker the plan does not hold (already handled, `data/live.ts`: the
+  first ticker of the plan), a saved layout opened under a smaller plan, a default indicator set. It does not apply to
+  a timeframe the user chose earlier and the plan lost since: there the box is the right answer.
+- **Solution (the page, the layer that owns the default):** the chart frame remembers that its timeframe is the grid's
+  own (`cell.ts` `ownDefault`, told once for the first build); `lockedPage` then falls to the daily chart without the
+  box. A timeframe the user picks for that chart afterwards asks as before. The server is unchanged: it never served
+  the bars.
+- **Verification:** `multichart_rights_check.mjs`: four charts without the intraday data open on D with no ask; 15M
+  picked for chart 2 asks once. With `ownDefault` forced to false the first item fails (two asks).
+- **Status:** fixed in `8020c8fd`, on the branch, not deployed. Tested by its author only.
+- **Lesson:** a default must be a value the principal holds, or fail silently to one; the box is for what the user asks.
+
+### M775 — A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box (found 2026-12-16 in EXEC-SYNC-15DES SY6, before any deploy; fixed in `8020c8fd`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** in a multi-chart Terminal, a click on an indicator, a ticker or a data set the plan does not hold inside
+  chart 2-4 (for example a row of that chart's Indicators window) did nothing: no Sign-in box, no upgrade box.
+- **Root cause (verified):** the page asks for the box with a message to its parent window (`app/locked.ts`
+  `askLocked`). A chart frame's parent is chart 1's page, not EDGE's shell, and chart 1's page had no listener for it;
+  the shell accepts the message only from its own Terminal frames (`static/edge-app.js`). Latent while the grid was in
+  the lab build only: the beta's admin holds everything, so nothing was ever locked there.
+- **General class:** a page that talks to "its parent" assumes the parent is the shell; any page nested one level
+  deeper (the chart frames; a future pop-out or embedded panel) loses every message meant for the shell (the lock box
+  today; any later shell message the same way).
+- **Solution:** chart 1's coordinator passes on a lock ask that comes from one of its own chart frames, same origin, of a
+  known kind (`app/grid/coordinator.ts`), through the same `askLocked`. Only that message is passed on; other messages
+  to the shell from a chart frame are not known to exist (`src/` searched for `parent.postMessage`).
+- **Verification:** `multichart_rights_check.mjs` (an indicator the plan does not hold, clicked in chart 2's window:
+  one ask reaches the shell's stand-in from the Terminal frame, the indicator is not added) and
+  `tests/test_tab_states_browser.py` (the real shell shows "… is not in your plan" for a Free account's chart 2).
+- **Status:** fixed in `8020c8fd`, on the branch, not deployed. Tested by its author only.
+- **Lesson:** a frame inside a page of EDGE reaches the shell only through that page; check every shell message when a
+  page starts to hold frames of its own.
+
 ### M774 — Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `fccd4909` and `d6de3ca5`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the job edge-bff failed on every push of the session branch from `2189023b` to `39d94dbf` (check runs

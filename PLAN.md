@@ -38,6 +38,18 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 - **Owner:** the next change of the Terminal's right panel or of the look check. **Trigger:** that change, or the user's
   go to fix the check alone. Until then a run of the look check reports these two items as known (M773), never as passed.
 
+## STANDIN-RULES — Test stand-ins of terminal-api take the service's own rules (ERRORS M777; found 2026-12-16)
+
+- **What:** `apps/edge-bff/tests/e2e_people.py` `FakeTerminalApi` (the browser tests' stand-in of terminal-api) writes
+  some of the service's answers by hand; its intraday lock kept the rule terminal-api dropped in `08d58a68`, so no
+  browser test saw what a capped plan really gets. The lock decision now uses terminal-api's own `caps.dataset_ok`; the
+  shape of the answers (the lock object, the cut entry, the quota refusals) is still written by hand.
+- **To do:** give terminal-api's bundle route small functions for those answers (the lock, the cut entry) and call them
+  from the stand-in, as it already calls `entitlements.parse_capabilities`, `refcut.build` and `cut.build`; a test that
+  fails when the stand-in answers a field the route does not.
+- **Owner:** the next change of terminal-api's `/bundle` answer or of the stand-in. **Trigger:** that change, or the
+  user's go to do it alone. It changes terminal-api (a deploy for both sites), so it is not done inside a page change.
+
 ## SCREENER-SMOKE-CI — the Screener's main smoke up to date and in CI (ERRORS M728; found 2026-12-15)
 
 - What: `apps/edge-bff/screener/tests/smoke/smoke.mjs` fails 11 functional steps on the branch and on `51ae001c`
