@@ -23,6 +23,8 @@ URL = os.environ.get('PUBLISHER_TEST_POSTGRES_URL')
 pytestmark = pytest.mark.skipif(not URL, reason='PUBLISHER_TEST_POSTGRES_URL is not set (a throwaway Postgres)')
 MIGRATIONS = Path(__file__).resolve().parents[3] / 'database/migrations'
 EDGE = MIGRATIONS / '20261215_100_edge_algo.sql'
+# ERRORS M816: the staged read of the full build replaces the two functions of 20261215_100; the tests run the newest
+STAGED = MIGRATIONS / '20261216_100_edge_algo_staged_read.sql'
 CORP = ('20261130_002_corporate_action_payout.sql', '20261130_003_corporate_action_dates_and_statuses.sql')
 
 
@@ -142,6 +144,7 @@ def db():
     text = EDGE.read_text()
     conn.execute(between(text, 'TABLES'))
     conn.execute(between(text, 'FUNCTIONS'))
+    conn.execute(between(STAGED.read_text(), 'FUNCTIONS'))
     yield conn
     conn.close()
     with psycopg.connect(URL, autocommit=True) as admin:
@@ -429,6 +432,7 @@ def test_daily_does_nothing_before_the_first_full_build(db):
             c.execute(universe_sql())
             c.execute(between(EDGE.read_text(), 'TABLES'))
             c.execute(between(EDGE.read_text(), 'FUNCTIONS'))
+            c.execute(between(STAGED.read_text(), 'FUNCTIONS'))
             closes, rets, tvs = market(9, n=40)
             put(c, 'ONEX', closes, members(9, rets, tvs, BETAS[:5]))
             assert refresh(c, D[39]) == []
@@ -593,3 +597,34 @@ def test_the_publisher_reads_the_new_columns_into_both_parts(db, world):
     # the two Corr. and the pick on a marked session only; z on every session it is computed
     assert all((r[16] is None) == (not r[20]) and (r[17] is None) == (not r[20]) for r in rows.values())
     assert sum(r[19] is not None for r in rows.values()) > 100
+
+
+def test_the_full_build_stages_its_stocks_in_one_read_and_writes_what_a_stock_reading_its_own_rows_writes(db, world):
+    """ERRORS M816: a full build reads the Regular rows of every stock of the call in one statement (ea_src) instead of one
+    index walk per stock; a stock the call did not stage (a correction from its first session, here) reads its own rows.
+    Both write the same rows, for every kind of stock the world holds (the plain market, an uncertain basis and a dividend,
+    the fall with A3-A7 marks, a dividend in the fall, broker prices on another basis, the valley, a new listing)."""
+    names = ['FOLO', 'DIVI', 'FALL', 'DVFL', 'BASF', 'VALL', 'NEWL', 'NOIS']
+    staged = {t: (day_rows(db, t), picks(db, t), member_rows(db, t)) for t in names}
+    regular = {t: db.execute('SELECT count(*) FROM public."Feature_05_Foreign_Domestic_Broker_Detail" '
+                             "WHERE ticker = %s AND market_board = 'Regular' AND trade_date <= %s", (t, D[-1])).fetchone()[0]
+               for t in names}
+    # the full build of two stocks: ea_src holds every Regular row of both, read before either stock is computed
+    with db.transaction():
+        db.execute("SELECT count(*) FROM public.refresh_edge_algo(%s, 'full', NULL, %s)", (D[-1], ['FOLO', 'FALL']))
+        held = dict(db.execute('SELECT ticker, count(*) FROM ea_src GROUP BY 1').fetchall())
+    assert held == {'FOLO': regular['FOLO'], 'FALL': regular['FALL']}
+    for t in names:
+        same(day_rows(db, t), staged[t][0])
+        # a correction from the stock's first session: the daily path, nothing staged (ea_todo.d is a date), the stock
+        # read by edge_algo_ticker itself and rebuilt from its first session
+        first = db.execute('SELECT min(trade_date) FROM public.edge_algo_day WHERE ticker = %s', (t,)).fetchone()[0]
+        with db.transaction():
+            got = db.execute("SELECT ticker, changed_from FROM public.refresh_edge_algo(%s, 'daily', %s::jsonb, %s)",
+                             (D[-1], '{"%s": "%s"}' % (t, first.isoformat()), [t])).fetchall()
+            assert db.execute('SELECT count(*) FROM ea_src WHERE ticker <> %s', (t,)).fetchone()[0] == 0
+        assert got == [(t, first)], got
+        same(day_rows(db, t), staged[t][0])
+        same(picks(db, t), staged[t][1])
+        same(member_rows(db, t), staged[t][2])
+
