@@ -15,6 +15,12 @@ export interface AlgoPart {
   picks: { columns: string[]; rows: unknown[][] };
   days: { columns: string[]; [column: string]: unknown[] };
   switch: Record<string, unknown[][]>;
+  /* A4-A7 (UD309), by marked session: the pick whose followers the A4 break read; A6 the members' combined cost, their
+     share, their number and the largest buyers [code, side, own cost, share]; A7 the two lows, the move between them and the
+     followers' net */
+  break?: Record<string, string>;
+  under?: Record<string, [number, number, number, unknown[][]]>;
+  valley?: Record<string, [string, string, number, number]>;
   part: { name: 'recent' | 'older'; from?: string; to?: string; rows: number; digest?: string; older?: { digest: string; rows: number } };
   status?: AlgoStatus;
 }
@@ -25,17 +31,25 @@ export interface Pick {
   a: number | null; b: number | null; sd: number | null; n: number | null; F: Member[]; A: Member[]; S: Member[];
 }
 export interface Switcher { code: string; side: 'F' | 'D'; long: number; short: number; share: number }
+/** A6: the members below their own cost on a marked session: their combined cost, their share of the traded value, how
+    many they are and the largest buyers among them (the file carries six, edge_algo.py UNDER_SHOWN) */
+export interface Under { cost: number; share: number; count: number; members: { code: string; side: 'F' | 'D'; cost: number; share: number }[] }
+/** A7: the two lows (the second three sessions before the mark), the price move between them, the followers' net */
+export interface Valley { low1: string; low2: string; move: number; net: number }
 export interface Days {
   d: string[]; r: (number | null)[]; note: (string | null)[]; tv: number[]; fol: (number | null)[]; abs: (number | null)[];
   exp: (number | null)[]; gz: (number | null)[]; gm: number[]; pz: (number | null)[]; ss: (number | null)[]; sm: number[];
+  /* A4-A7: the 10-session price move in SD units; A4's Corr. over the last 20 sessions, the 60 before, its z; the marks */
+  pz10: (number | null)[]; br: (number | null)[]; bp: (number | null)[]; bz: (number | null)[]; bm: number[]; um: number[]; vm: number[];
 }
 export interface AlgoData {
   ticker: string; through: string; status: AlgoStatus; picks: Pick[]; days: Days; switchers: Record<string, Switcher[]>;
+  breaks: Record<string, string>; under: Record<string, Under>; valleys: Record<string, Valley>;
   /** the older part is joined: the whole history (else the recent years only) */
   whole: boolean;
 }
 
-const DAY_KEYS = ['d', 'r', 'note', 'tv', 'fol', 'abs', 'exp', 'gz', 'gm', 'pz', 'ss', 'sm'] as const;
+const DAY_KEYS = ['d', 'r', 'note', 'tv', 'fol', 'abs', 'exp', 'gz', 'gm', 'pz', 'ss', 'sm', 'pz10', 'br', 'bp', 'bz', 'bm', 'um', 'vm'] as const;
 
 function memberOf(names: string[], e: unknown[]): Member {
   const [code, side] = String(names[Number(e[0])] ?? '?:?').split(':');
@@ -50,6 +64,17 @@ function picksOf(p: AlgoPart): Pick[] {
              A:(g('A') || []).map((e: unknown[]) => memberOf(p.members, e)), S:(g('S') || []).map((e: unknown[]) => memberOf(p.members, e)) };
   });
 }
+function underOf(p: AlgoPart): Record<string, Under> {
+  const out: Record<string, Under> = {};
+  for (const [d, [cost, share, count, list]] of Object.entries(p.under || {}))
+    out[d] = { cost:Number(cost), share:Number(share), count:Number(count), members:(list || []).map(w => ({ code:String(w[0]), side:w[1] === 'F' ? 'F' : 'D', cost:Number(w[2]), share:Number(w[3]) })) };
+  return out;
+}
+function valleysOf(p: AlgoPart): Record<string, Valley> {
+  const out: Record<string, Valley> = {};
+  for (const [d, [low1, low2, move, net]] of Object.entries(p.valley || {})) out[d] = { low1, low2, move:Number(move), net:Number(net) };
+  return out;
+}
 function switchersOf(p: AlgoPart): Record<string, Switcher[]> {
   const out: Record<string, Switcher[]> = {};
   for (const [d, list] of Object.entries(p.switch || {}))
@@ -63,11 +88,14 @@ export function joinParts(recent: AlgoPart, older?: AlgoPart | null): AlgoData {
   const take = !!older && !!recent.part.older && older.part.digest === recent.part.older.digest;
   const parts = take ? [older!, recent] : [recent];
   const days = Object.fromEntries(DAY_KEYS.map(k => [k, [] as unknown[]])) as unknown as Days;
-  for (const p of parts) for (const k of DAY_KEYS) (days[k] as unknown[]).push(...(p.days[k] || []));
+  /* a part without a key (a file of an older publisher) fills it with nothing: no value, never 0 (KS-14) */
+  for (const p of parts) for (const k of DAY_KEYS) (days[k] as unknown[]).push(...(p.days[k] || new Array((p.days.d || []).length).fill(null)));
   const picks: Pick[] = [];
   for (const p of parts) for (const k of picksOf(p)) if (!picks.length || k.from > picks[picks.length - 1].from) picks.push(k);
   return { ticker:recent.ticker, through:recent.through || days.d[days.d.length - 1] || '', status:recent.status || { state:'none' },
-           picks, days, switchers:Object.assign({}, ...parts.map(switchersOf)), whole:take || !recent.part.older || recent.part.older.rows === 0 };
+           picks, days, switchers:Object.assign({}, ...parts.map(switchersOf)), breaks:Object.assign({}, ...parts.map(p => p.break || {})),
+           under:Object.assign({}, ...parts.map(underOf)), valleys:Object.assign({}, ...parts.map(valleysOf)),
+           whole:take || !recent.part.older || recent.part.older.rows === 0 };
 }
 
 /** the pick in force on session date d (the latest pick from or before it), or null */
@@ -84,11 +112,15 @@ export function pickAt(picks: Pick[], d: string): Pick | null {
 export interface OnCandles {
   fol: Float64Array; abs: Float64Array; exp: Float64Array; has: Uint8Array; hasAbs: Uint8Array; hasExp: Uint8Array;
   gz: Float64Array; gm: Uint8Array; sm: Uint8Array; session: Int32Array;
+  /* A4 z, the A4/A6/A7 marks, A6's cost (its marked sessions only: drawn on the price chart) */
+  bz: Float64Array; bm: Uint8Array; um: Uint8Array; vm: Uint8Array; uc: Float64Array;
 }
-export function onCandles(days: Days, N: number, candleOf: (date: string) => number, dayOf?: Int32Array, dayDates?: string[]): OnCandles {
+export function onCandles(days: Days, N: number, candleOf: (date: string) => number, dayOf?: Int32Array, dayDates?: string[],
+                          under?: Record<string, Under>): OnCandles {
   const o: OnCandles = { fol:new Float64Array(N), abs:new Float64Array(N), exp:new Float64Array(N), has:new Uint8Array(N),
     hasAbs:new Uint8Array(N), hasExp:new Uint8Array(N), gz:new Float64Array(N).fill(NaN), gm:new Uint8Array(N), sm:new Uint8Array(N),
-    session:new Int32Array(N).fill(-1) };
+    session:new Int32Array(N).fill(-1), bz:new Float64Array(N).fill(NaN), bm:new Uint8Array(N), um:new Uint8Array(N),
+    vm:new Uint8Array(N), uc:new Float64Array(N).fill(NaN) };
   const put = (i: number, k: number) => {
     const f = days.fol[k], a = days.abs[k], e = days.exp[k];
     if (f !== null && f !== undefined) { o.fol[i] += f; o.has[i] = 1 }
@@ -97,6 +129,10 @@ export function onCandles(days: Days, N: number, candleOf: (date: string) => num
     if (days.gz[k] !== null && days.gz[k] !== undefined) o.gz[i] = days.gz[k] as number;
     if (days.gm[k]) o.gm[i] = 1;
     if (days.sm[k]) o.sm[i] = 1;
+    if (days.bz[k] !== null && days.bz[k] !== undefined) o.bz[i] = days.bz[k] as number;
+    if (days.bm[k]) o.bm[i] = 1;
+    if (days.vm[k]) o.vm[i] = 1;
+    if (days.um[k]) { o.um[i] = 1; const u = under?.[days.d[k]]; if (u) o.uc[i] = u.cost }
     o.session[i] = k;
   };
   if (dayOf && dayDates) {
@@ -122,11 +158,12 @@ export function cumulative(v: Float64Array, has: Uint8Array, start: number, dayO
   return out;
 }
 
-/** A5: the marked sessions in episodes (a marked session within 5 sessions of the episode's last one joins it) */
+/** A4, A5, A6: the marked sessions in episodes (a marked session within 5 sessions of the episode's last one joins it);
+    `mark` the day key of the mark (A5 sm by default) */
 export interface Episode { start: string; last: string; days: string[] }
-export function episodes(days: Days): Episode[] {
+export function episodes(days: Days, mark: 'sm' | 'bm' | 'um' = 'sm'): Episode[] {
   const out: Episode[] = []; let lastK = -99;
-  days.sm.forEach((m, k) => {
+  (days[mark] || []).forEach((m, k) => {
     if (!m) return;
     const e = out[out.length - 1];
     if (e && k - lastK <= 5) { e.last = days.d[k]; e.days.push(days.d[k]) }

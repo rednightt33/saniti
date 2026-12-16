@@ -81,17 +81,31 @@ def members(seed, rets, tvs, betas, noise=0.004):
     return rows
 
 
-def put(conn, ticker, closes, rows, dates=D, highs=None, lows=None):
+F05_DDL = """CREATE TABLE public."Feature_05_Foreign_Domestic_Broker_Detail" (trade_date date, ticker text, broker text,
+             market_board text, investor_type text, buy_value numeric, sell_value numeric, buy_lots numeric NOT NULL DEFAULT 0,
+             sell_lots numeric NOT NULL DEFAULT 0, PRIMARY KEY (ticker, trade_date, broker, investor_type, market_board))"""
+
+
+def f05(cur, ticker, rows, closes, dates=D, scale=1.0):
+    """the broker rows with their lots: each member trades at the session's close (times `scale`: broker prices on another
+    basis than the closes), so a member's average buy price is the value-weighted close of its buying sessions"""
+    cur.executemany('INSERT INTO public."Feature_05_Foreign_Domestic_Broker_Detail" (trade_date, ticker, broker, '
+                    'market_board, investor_type, buy_value, sell_value, buy_lots, sell_lots) '
+                    'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)',
+                    [(dates[i], ticker, b, 'Regular', inv, round(bv, 2), round(sv, 2), round(bv / (closes[i] * scale * 100), 6),
+                      round(sv / (closes[i] * scale * 100), 6)) for i, b, inv, bv, sv in rows])
+
+
+def put(conn, ticker, closes, rows, dates=D, highs=None, lows=None, scale=1.0):
     with conn.cursor() as cur:
         cur.executemany('INSERT INTO public."Price_Stock_Indonesia_IDX" (ticker, date, open, high, low, close) '
                         'VALUES (%s, %s, %s, %s, %s, %s)',
                         [(ticker, dates[i], c, (highs or {}).get(i, c * 1.01), (lows or {}).get(i, c * 0.99), c)
                          for i, c in enumerate(closes)])
-        cur.executemany('INSERT INTO public."Feature_05_Foreign_Domestic_Broker_Detail" (trade_date, ticker, broker, '
-                        'market_board, investor_type, buy_value, sell_value) VALUES (%s, %s, %s, %s, %s, %s, %s)',
-                        [(dates[i], ticker, b, 'Regular', inv, round(bv, 2), round(sv, 2)) for i, b, inv, bv, sv in rows])
+        f05(cur, ticker, rows, closes, dates, scale)
         # a Nego row never counts
-        cur.execute('INSERT INTO public."Feature_05_Foreign_Domestic_Broker_Detail" VALUES (%s, %s, %s, %s, %s, %s, %s)',
+        cur.execute('INSERT INTO public."Feature_05_Foreign_Domestic_Broker_Detail" (trade_date, ticker, broker, market_board, '
+                    'investor_type, buy_value, sell_value) VALUES (%s, %s, %s, %s, %s, %s, %s)',
                     (dates[5], ticker, 'B00', 'Nego', 'Foreign', 9e12, 0))
         cur.execute('INSERT INTO public."IDX_Stock_Universe" ("Ticker", "Security Type") VALUES (%s, %s) ON CONFLICT DO NOTHING',
                     (ticker, 'stock'))
@@ -121,9 +135,7 @@ def db():
                     ratio_old numeric, ratio_new numeric)""")
     conn.execute("""CREATE TABLE public."Price_Stock_Indonesia_IDX" (ticker text, date date, timeframe text DEFAULT 'Daily',
                     is_final boolean DEFAULT true, open numeric, high numeric, low numeric, close numeric, PRIMARY KEY (ticker, date))""")
-    conn.execute("""CREATE TABLE public."Feature_05_Foreign_Domestic_Broker_Detail" (trade_date date, ticker text, broker text,
-                    market_board text, investor_type text, buy_value numeric, sell_value numeric,
-                    PRIMARY KEY (ticker, trade_date, broker, investor_type, market_board))""")
+    conn.execute(F05_DDL)
     conn.execute('CREATE TABLE public."IDX_Stock_Universe" ("Ticker" text PRIMARY KEY, "Security Type" text)')
     conn.execute('\n'.join(between((MIGRATIONS / m).read_text(), 'FUNCTIONS') for m in CORP))
     conn.execute(universe_sql())
@@ -143,11 +155,25 @@ def refresh(conn, through, mode='daily', recompute=None, tickers=None):
                             (through, mode, json.dumps(recompute) if recompute else None, tickers)).fetchall()
 
 
+DAY_COLUMNS = ('trade_date, ret, ret_note, traded_value, pick_from, followers_value, absorbers_value, expected_value, resid, '
+               'gap_z, gap_mark, price_z20, switch_share, switch_mark, switch_members, price_z10, break_pick, break_r20, '
+               'break_r60, break_z, break_mark, under_share, under_cost, under_mark, under_members, valley_mark, valley_low1, '
+               'valley_low2, valley_move, valley_net')
+
+
 def day_rows(conn, ticker, upto=None):
-    return conn.execute('SELECT trade_date, ret, ret_note, traded_value, pick_from, followers_value, absorbers_value, '
-                        'expected_value, resid, gap_z, gap_mark, price_z20, switch_share, switch_mark, switch_members '
+    return conn.execute(f'SELECT {DAY_COLUMNS} '
                         'FROM public.edge_algo_day WHERE ticker = %s AND (%s::date IS NULL OR trade_date <= %s) ORDER BY trade_date',
                         (ticker, upto, upto)).fetchall()
+
+
+def marks(conn, ticker):
+    """{column: [dates]} of the sessions each mark is on"""
+    out = {}
+    for k in ('gap_mark', 'switch_mark', 'break_mark', 'under_mark', 'valley_mark'):
+        out[k] = [r[0] for r in conn.execute(f'SELECT trade_date FROM public.edge_algo_day WHERE ticker = %s AND {k} ORDER BY 1',
+                                             (ticker,)).fetchall()]
+    return out
 
 
 def picks(conn, ticker, upto=None):
@@ -176,6 +202,10 @@ def same(a, b, tol=1e-9):
 # FALL: February 2024 (sessions 284-303, after the pick of 1 February) falls 1.3-3.7 % a day, and every follower keeps
 # buying through it, more on the larger falls (A3: more than the fall explains; A5: their Corr. turns negative)
 FALL = range(284, 304)
+DIV_EX = 289
+# A7's path: returns set on sessions 245-289 (a low on 249, the next lower low on 279)
+VALLEY = {**{i: -0.02 for i in range(245, 250)}, **{i: 0.015 for i in range(250, 260)}, **{i: -0.012 for i in range(260, 280)},
+          **{i: 0.02 for i in range(280, 290)}}
 
 
 @pytest.fixture(scope='module')
@@ -207,8 +237,30 @@ def world(db):
     rows4 = [(i, b, inv, bv + (t4[i] * (0.04 + 1.5 * (-r4[i] - 0.025)) if i in FALL and dict((x, z) for x, _, z in BETAS)[b] > 0 else 0), sv)
              for i, b, inv, bv, sv in members(2, r4, t4, BETAS)]
     put(db, 'FALL', c4, rows4)
+    # A4-A7's point-in-time copies of FALL: its data cut at three sessions, and a copy the daily path builds from session 270
+    # (308: the session the valley after the fall is known on)
+    for cut in (292, 300, 308, 312):
+        put(db, f'FC{cut - 200:02d}', c4[:cut + 1], [r for r in rows4 if r[0] <= cut])
+    put(db, 'FDAY', c4[:270], [r for r in rows4 if r[0] < 270])
+    # A6: the same fall with a cash dividend of Rp 20 going ex on its sixth session (the stored closes from it fall by it),
+    # and the same fall with the broker prices on another basis than the closes (twice: a split the lots do not carry)
+    c5 = list(c4)
+    for i in range(DIV_EX, N):
+        c5[i] = max(60.0, round((c4[i] - 20) / tick(c4[i])) * tick(c4[i]))
+    put(db, 'DVFL', c5, rows4)
+    put_event(db, 'DV-2', 'DVFL', 'DIVIDEND', D[DIV_EX], amount=20)
+    put(db, 'BASF', c4, rows4, scale=2.0)
+    # A7: a low on session 249, a rise of ten sessions, a fall of twenty to a lower low on 279, a rise after it; the
+    # followers buy through the fall (VALL) or only follow the price (VALN)
+    cv, rv, tvv = market(5, falls=VALLEY)
+    base = members(6, rv, tvv, BETAS)
+    up = dict((b, beta) for b, _, beta in BETAS)
+    vall = [(i, b, inv, bv + (tvv[i] * 0.03 if 260 <= i <= 279 and up[b] > 0 else 0), sv) for i, b, inv, bv, sv in base]
+    put(db, 'VALL', cv, vall)
+    put(db, 'VALN', cv, base)
+    put(db, 'VC82', cv[:283], [r for r in vall if r[0] <= 282])
     out = refresh(db, D[-1], 'full')
-    return {'built': {r[0]: r for r in out}, 'closes': closes, 'rows': rows, 'c3': c3}
+    return {'built': {r[0]: r for r in out}, 'closes': closes, 'rows': rows, 'c3': c3, 'c4': c4, 'rows4': rows4, 'c5': c5}
 
 
 def test_followers_move_with_the_price_and_absorbers_against_it(db, world):
@@ -299,8 +351,7 @@ def test_the_daily_path_writes_what_the_full_build_writes(db, world):
             cur.executemany('INSERT INTO public."Price_Stock_Indonesia_IDX" (ticker, date, open, high, low, close) '
                             'VALUES (%s, %s, %s, %s, %s, %s)',
                             [('DAYS', D[i], closes[i], closes[i] * 1.01, closes[i] * 0.99, closes[i]) for i in range(lo, hi)])
-            cur.executemany('INSERT INTO public."Feature_05_Foreign_Domestic_Broker_Detail" VALUES (%s, %s, %s, %s, %s, %s, %s)',
-                            [(D[i], 'DAYS', b, 'Regular', inv, round(bv, 2), round(sv, 2)) for i, b, inv, bv, sv in rows if lo <= i < hi])
+            f05(cur, 'DAYS', [r for r in rows if lo <= r[0] < hi], closes)
         got = refresh(db, D[hi - 1])
         assert [(r[0], r[1]) for r in got] == [('DAYS', D[lo])]
     same(day_rows(db, 'DAYS'), day_rows(db, 'FOLO'))
@@ -371,9 +422,7 @@ def test_daily_does_nothing_before_the_first_full_build(db):
                             ratio_old numeric, ratio_new numeric)""",
                          """CREATE TABLE public."Price_Stock_Indonesia_IDX" (ticker text, date date, timeframe text DEFAULT 'Daily',
                             is_final boolean DEFAULT true, open numeric, high numeric, low numeric, close numeric, PRIMARY KEY (ticker, date))""",
-                         """CREATE TABLE public."Feature_05_Foreign_Domestic_Broker_Detail" (trade_date date, ticker text, broker text,
-                            market_board text, investor_type text, buy_value numeric, sell_value numeric,
-                            PRIMARY KEY (ticker, trade_date, broker, investor_type, market_board))""",
+                         F05_DDL,
                          'CREATE TABLE public."IDX_Stock_Universe" ("Ticker" text PRIMARY KEY, "Security Type" text)'):
                 c.execute(stmt)
             c.execute('\n'.join(between((MIGRATIONS / m).read_text(), 'FUNCTIONS') for m in CORP))
@@ -395,3 +444,148 @@ def test_daily_does_nothing_before_the_first_full_build(db):
     finally:
         with psycopg.connect(URL, autocommit=True) as admin:
             admin.execute(f'DROP DATABASE {name} WITH (FORCE)')
+
+
+def test_a4_a6_a7_mark_the_fall_and_not_the_plain_market(db, world):
+    """A4: the followers chosen before both windows turn against the price in the fall; A6: the followers keep buying
+    below their own average buy price; A7: the low after the fall is a lower low with the followers net buyers since the
+    low before it. FOLO (the same market without the fall) has none of them."""
+    rows = {r[0]: r for r in day_rows(db, 'FALL')}
+    m = marks(db, 'FALL')
+    window = lambda d, lo, hi: D[lo] <= d <= D[hi]
+    # A4: on the fall's later sessions, a Fisher z of -2 or less, the short Corr. negative, the members those of the pick in
+    # force 79 sessions before
+    assert m['break_mark'] and all(window(d, FALL[0] + 10, FALL[-1] + 10) for d in m['break_mark']), m['break_mark']
+    ps = [p[0] for p in picks(db, 'FALL')]
+    for d in m['break_mark']:
+        r = rows[d]
+        assert r[19] <= -2 and r[17] < 0 and r[15] <= -1
+        before = D[D.index(d) - 79]
+        assert r[16] == max(p for p in ps if p <= before) < d
+    # the correlations and z as the rule writes them, from the fixture (one session read back)
+    d = m['break_mark'][0]
+    t = D.index(d)
+    y = db.execute('SELECT f.trade_date, sum(f.buy_value - f.sell_value)::float8 FROM public."Feature_05_Foreign_Domestic_Broker_Detail" AS f '
+                   "WHERE f.ticker = 'FALL' AND f.market_board = 'Regular' AND f.trade_date BETWEEN %s AND %s AND (f.broker, f.investor_type) IN "
+                   "(SELECT broker, investor_type FROM public.edge_algo_member WHERE ticker = 'FALL' AND valid_from = %s AND role = 'F') "
+                   'GROUP BY 1 ORDER BY 1', (D[t - 79], d, rows[d][16])).fetchall()
+    assert len(y) == 80
+    g = [v / rows[k][3] for k, v in y]
+    ret = [rows[k][1] for k, _ in y]
+
+    def pearson(a, b):
+        ma, mb = sum(a) / len(a), sum(b) / len(b)
+        return sum((u - ma) * (v - mb) for u, v in zip(a, b)) / math.sqrt(sum((u - ma) ** 2 for u in a) * sum((v - mb) ** 2 for v in b))
+    r20, r60 = pearson(g[60:], ret[60:]), pearson(g[:60], ret[:60])
+    assert rows[d][17] == pytest.approx(r20, abs=1e-9) and rows[d][18] == pytest.approx(r60, abs=1e-9)
+    clip = lambda x: max(-0.999, min(0.999, x))
+    assert rows[d][19] == pytest.approx((math.atanh(clip(r20)) - math.atanh(clip(r60))) / math.sqrt(1 / 17 + 1 / 57), rel=1e-9)
+    # A6: on the fall, every follower (they buy through it) is below its own cost; the combined cost is above the close
+    assert m['under_mark'] and all(window(d, FALL[0] + 5, FALL[-1] + 5) for d in m['under_mark']), m['under_mark']
+    followers = {(b, i) for b, i, beta in BETAS if beta > 0}
+    c4 = world['c4']
+    for d in m['under_mark']:
+        r = rows[d]
+        assert r[15] <= -1 and r[21] >= 0.22 and r[22] > c4[D.index(d)]
+        listed = {(w[0], w[1]) for w in r[24]}
+        assert len(followers & listed) >= 3, listed
+        assert all(w[2] > c4[D.index(d)] and w[3] > 0 for w in r[24])
+    # deep in the fall every follower is below its own cost
+    assert followers <= {(w[0], w[1]) for w in rows[m['under_mark'][-1]][24]}
+    # A7: one valley after the fall: its second low three sessions before the mark, lower than the first, the followers'
+    # net between them the sum of their session values
+    assert len(m['valley_mark']) >= 1 and all(window(d, FALL[-1], FALL[-1] + 20) for d in m['valley_mark']), m['valley_mark']
+    for d in m['valley_mark']:
+        r = rows[d]
+        assert r[27] == D[D.index(d) - 3] and r[26] < r[27] and r[28] < -0.0295
+        between = [x[5] for k, x in rows.items() if r[26] < k <= r[27]]
+        assert None not in between and r[29] == pytest.approx(sum(between), rel=1e-9)
+    assert marks(db, 'FOLO')['break_mark'] == marks(db, 'FOLO')['under_mark'] == marks(db, 'FOLO')['valley_mark'] == []
+
+
+def test_a4_a6_a7_read_data_up_to_t_only_and_the_daily_path_agrees(db, world):
+    """the look-ahead gate's way for the new lines: FALL rebuilt on its data cut at three sessions inside and after the fall
+    writes the same rows up to the cut; the daily path, a few sessions at a time from session 270, writes the full build's"""
+    for cut in (292, 300, 308, 312):
+        same(day_rows(db, f'FC{cut - 200:02d}'), day_rows(db, 'FALL', D[cut]))
+    assert any(r[20] for r in day_rows(db, 'FC100')) and any(r[23] for r in day_rows(db, 'FC100'))
+    # the valley is marked on the last session of the cut data (its low is three sessions before it)
+    assert day_rows(db, 'FC108')[-1][25] and any(r[25] for r in day_rows(db, 'FC112'))
+    same(day_rows(db, 'VC82'), day_rows(db, 'VALL', D[282]))
+    assert day_rows(db, 'VC82')[-1][25]
+    c4, rows4 = world['c4'], world['rows4']
+    for lo, hi in ((270, 271), (271, 290), (290, 300), (300, 301), (301, 310), (310, N)):
+        with db.cursor() as cur:
+            cur.executemany('INSERT INTO public."Price_Stock_Indonesia_IDX" (ticker, date, open, high, low, close) '
+                            'VALUES (%s, %s, %s, %s, %s, %s)',
+                            [('FDAY', D[i], c4[i], c4[i] * 1.01, c4[i] * 0.99, c4[i]) for i in range(lo, hi)])
+            f05(cur, 'FDAY', [r for r in rows4 if lo <= r[0] < hi], c4)
+        assert [(r[0], r[1]) for r in refresh(db, D[hi - 1], tickers=['FDAY'])] == [('FDAY', D[lo])]
+    same(day_rows(db, 'FDAY'), day_rows(db, 'FALL'))
+
+
+def test_a6_cost_takes_off_a_dividend_and_needs_one_basis(db, world):
+    """a buy before a cash dividend's ex date costs its price less the dividend (the stored closes after it are lower by
+    it); broker prices on another basis than the closes (BASF: twice) give no A6 mark, the other lines unchanged"""
+    rows = {r[0]: r for r in day_rows(db, 'DVFL')}
+    marked = [d for d, r in rows.items() if r[23] and D.index(d) - 59 < DIV_EX]
+    assert marked
+    d = marked[0]
+    t = D.index(d)
+    for b, inv, cost, share in rows[d][24][:3]:
+        bv, bl, before = db.execute(
+            'SELECT sum(buy_value)::float8, sum(buy_lots)::float8, coalesce(sum(buy_lots) FILTER (WHERE trade_date < %s), 0)::float8 '
+            'FROM public."Feature_05_Foreign_Domestic_Broker_Detail" WHERE ticker = %s AND market_board = %s AND broker = %s '
+            'AND investor_type = %s AND trade_date BETWEEN %s AND %s',
+            (D[DIV_EX], 'DVFL', 'Regular', b, inv, D[t - 59], d)).fetchone()
+        assert float(cost) == pytest.approx((bv - before * 100 * 20) / (bl * 100), abs=0.006)
+        assert float(cost) < bv / (bl * 100)
+    # the ex date's drop is no fall: the return adds the dividend back
+    assert rows[D[DIV_EX]][1] == pytest.approx((world['c5'][DIV_EX] + 20) / world['c5'][DIV_EX - 1] - 1, rel=1e-9)
+    # another basis: no A6, A4 and A7 as FALL
+    assert marks(db, 'BASF')['under_mark'] == []
+    assert marks(db, 'BASF')['break_mark'] == marks(db, 'FALL')['break_mark']
+    assert marks(db, 'BASF')['valley_mark'] == marks(db, 'FALL')['valley_mark']
+
+
+def test_a7_a_lower_low_with_the_followers_buying_between(db, world):
+    """the chartist's valley: the low of session 279 is lower than the low of 249 (30 sessions before), and is known on
+    session 282; with the followers buying between them (VALL) it is marked, with them only following the price (VALN) not"""
+    m = marks(db, 'VALL')
+    assert D[282] in m['valley_mark'], m['valley_mark']
+    r = {x[0]: x for x in day_rows(db, 'VALL')}[D[282]]
+    cv = market(5, falls=VALLEY)[0]
+    assert r[26] == D[249] and r[27] == D[279] and r[28] == pytest.approx(cv[279] / cv[249] - 1, rel=1e-9) and r[28] < -0.03
+    assert r[29] > 0
+    # nothing on the sessions before the low is known
+    assert not any(D[279] <= d < D[282] for d in m['valley_mark'])
+    assert D[282] not in marks(db, 'VALN')['valley_mark']
+
+
+def test_the_publisher_reads_the_new_columns_into_both_parts(db, world):
+    """the publisher's statements (edge_algo.py) on the real tables: FALL's two parts carry every session's A4 values and the
+    details of each A4, A6 and A7 mark, each mark in the part of its session"""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import edge_algo as E
+    through, cut, status, recent, older = E.read(db, 'FALL')
+    assert through == D[-1].isoformat() and cut == '2023-01-01' and status['state'] == 'ok'
+    new, old = E.parts('FALL', recent, older, through, status, cut)
+    m = marks(db, 'FALL')
+    iso = lambda ds: sorted(d.isoformat() for d in ds)
+    assert sorted(new['break']) == iso(m['break_mark']) and sorted(new['under']) == iso(m['under_mark'])
+    assert sorted(new['valley']) == iso(m['valley_mark']) and old['break'] == old['under'] == old['valley'] == {}
+    rows = {r[0].isoformat(): r for r in day_rows(db, 'FALL')}
+    days = new['days']
+    for k, d in enumerate(days['d']):
+        r = rows[d]
+        assert days['bm'][k] == int(r[20]) and days['um'][k] == int(r[23]) and days['vm'][k] == int(r[25])
+        assert days['bz'][k] == (None if r[19] is None else round(r[19], 3))
+    d = iso(m['under_mark'])[0]
+    cost, share, n, who = new['under'][d]
+    assert cost == round(rows[d][22], 2) and share == round(rows[d][21], 5) and n == len(rows[d][24])
+    assert [w[0] for w in who] == [w[0] for w in rows[d][24][:E.UNDER_SHOWN]]
+    assert all(w[1] in ('F', 'D') for w in who)
+    d = iso(m['valley_mark'])[0]
+    assert new['valley'][d][:2] == [rows[d][26].isoformat(), rows[d][27].isoformat()]
+    assert new['break'][iso(m['break_mark'])[0]] == rows[iso(m['break_mark'])[0]][16].isoformat()

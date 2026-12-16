@@ -20,11 +20,18 @@ PICKS = [('2025-12-01', None, None, 0, 0, 'short_history', None, None, None, Non
 MEMBERS = [('2026-01-02', 'A', 'YP', 'Domestic', -0.31234, 0.12345),
            ('2026-01-02', 'F', 'AK', 'Foreign', 0.41234, 0.08765), ('2026-01-02', 'F', 'ZP', 'Foreign', 0.20001, 0.03),
            ('2026-01-02', 'F', 'YP', 'Foreign', 0.15, 0.02), ('2026-01-02', 'S', 'AK', 'Foreign', 0.5, 0.09)]
-DAYS = [('2025-12-30', None, 'none', 9.6e11, None, None, None, None, False, None, None, False, None),
-        ('2025-12-31', 0.0123456789, None, 1.0e12, None, None, None, None, False, None, None, False, None),
-        ('2026-01-02', -0.0291262, 'limit', 1.1e12, 2.5e10 + 0.4, -1.0e10, 1.2e10, None, False, -1.234, 0.0, False, None),
+# A4-A7 (UD309) after the A5 columns: price_z10, break_r20, break_r60, break_z, break_mark, under_mark, valley_mark, break_pick,
+# under_share, under_cost, under_members, valley_low1, valley_low2, valley_move, valley_net
+NO_A4_A7 = (None, None, None, None, False, False, False, None, None, None, None, None, None, None, None)
+DAYS = [('2025-12-30', None, 'none', 9.6e11, None, None, None, None, False, None, None, False, None) + NO_A4_A7,
+        ('2025-12-31', 0.0123456789, None, 1.0e12, None, None, None, None, False, None, None, False, None) + NO_A4_A7,
+        ('2026-01-02', -0.0291262, 'limit', 1.1e12, 2.5e10 + 0.4, -1.0e10, 1.2e10, None, False, -1.234, 0.0, False, None,
+         -0.5, 0.31234, 0.4, -0.71234, False, False, False, '2025-09-01', None, None, None, None, None, None, None),
         ('2026-01-05', -0.01, None, 1.2e12, 3.0e10, -2.0e10, 1.1e10, 1.6789, True, -1.2, 0.03, True,
-         [['AK', 'Foreign', 0.5, -0.2, 0.03]])]
+         [['AK', 'Foreign', 0.5, -0.2, 0.03]],
+         -1.23456, -0.21, 0.45, -2.3456, True, True, True, '2025-09-01', 0.2512345, 4210.456,
+         [['ZP', 'Foreign', 4300.5, 0.12], ['YP', 'Domestic', 4100.25, 0.13]],
+         '2025-11-03', '2025-12-29', -0.0612345, 5.4e10 + 0.6)]
 
 
 class AlgoConn(FakeConn):
@@ -88,6 +95,13 @@ def test_the_parts_split_at_the_year_before_and_the_recent_part_names_the_older_
     # rupiah as whole numbers, a return to 6 places, flags as 0/1, the switchers of a marked session by date
     assert days['fol'] == [25000000000, 30000000000] and days['r'] == [-0.029126, -0.01] and days['gm'] == [0, 1]
     assert days['note'] == ['limit', None] and new['switch'] == {'2026-01-05': [['AK', 'F', 0.5, -0.2, 0.03]]}
+    # A4-A7: the 10-session move, the two Corr. and z every session; the marks as 0/1; a marked session's details by date
+    assert days['pz10'] == [-0.5, -1.235] and days['br'] == [0.3123, -0.21] and days['bp'] == [0.4, 0.45]
+    assert days['bz'] == [-0.712, -2.346] and days['bm'] == days['um'] == days['vm'] == [0, 1]
+    assert new['break'] == {'2026-01-05': '2025-09-01'}
+    assert new['under'] == {'2026-01-05': [4210.46, 0.25123, 2, [['ZP', 'F', 4300.5, 0.12], ['YP', 'D', 4100.25, 0.13]]]}
+    assert new['valley'] == {'2026-01-05': ['2025-11-03', '2025-12-29', -0.06123, 54000000001]}
+    assert old['break'] == old['under'] == old['valley'] == {}
 
 
 def test_a_pick_that_is_not_ok_says_why_in_plain_words():
@@ -124,7 +138,7 @@ def test_the_step_refreshes_then_writes_both_parts_and_the_manifest_entry_termin
 def test_a_new_session_rewrites_the_recent_part_only(no_wait, offline):
     _, conn, bucket = publish(mode='daily')
     before, _ = algo_files(bucket)
-    conn.days.append(('2026-01-06', 0.02, None, 1.3e12, 4.0e10, -1.0e10, 2.0e10, 1.0, False, -0.9, 0.0, False, None))
+    conn.days.append(('2026-01-06', 0.02, None, 1.3e12, 4.0e10, -1.0e10, 2.0e10, 1.0, False, -0.9, 0.0, False, None) + NO_A4_A7)
     conn.answer = [('BBCA', '2026-01-06', 1, 0, 'ok', 9)]
     puts = len(bucket.puts)
     publish(conn, bucket, 'daily')
@@ -134,7 +148,7 @@ def test_a_new_session_rewrites_the_recent_part_only(no_wait, offline):
     assert not any(k.startswith('algo/BBCA/older') for k in bucket.puts[puts:])
     # a change before the recent part's first day (a correction) writes the older part again
     conn.answer = [('BBCA', '2024-06-03', 300, 30, 'ok', 900)]
-    conn.days[0] = ('2023-12-29', 0.01, None, 9.0e11, None, None, None, None, False, None, None, False, None)
+    conn.days[0] = ('2023-12-29', 0.01, None, 9.0e11, None, None, None, None, False, None, None, False, None) + NO_A4_A7
     publish(conn, bucket, 'daily')
     again, _ = algo_files(bucket)
     assert again['parts']['older'] != before['parts']['older'] and again['older_digest'] != before['older_digest']
@@ -175,3 +189,12 @@ def test_a_failed_refresh_is_a_partial_publication_and_the_rest_is_published(no_
     out = capsys.readouterr().out
     assert 'edge_algo_failed' in out and 'RuntimeError' in out and 'secret-host' not in out
     assert bucket.get_json('state.json')['finished_at']
+
+
+def test_a6_files_carry_the_largest_buyers_below_their_cost_and_count_the_rest():
+    many = [[f'B{k}', 'Foreign', 4000.0 + k, 0.05 - k / 1000] for k in range(9)]
+    day = DAYS[3][:23] + (many,) + DAYS[3][24:]
+    new, _ = E.parts('BBCA', (PICKS[1:], MEMBERS, [day]), ([], [], []), '2026-01-05',
+                     E.status_of(('2026-01-02', 'ok', 250, 3, 1, '2025-01-02', '2025-12-31')), '2025-01-01')
+    cost, share, n, who = new['under']['2026-01-05']
+    assert n == 9 and len(who) == E.UNDER_SHOWN == 6 and [w[0] for w in who] == [f'B{k}' for k in range(6)]

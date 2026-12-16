@@ -19,6 +19,11 @@
 .ea-sw{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c)}
 .ea-dash{height:2px;background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
 .ea-tri{display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--c);justify-self:center}
+/* A4, A6 squares and A7's circle (UD309): the marks' shapes on the chart */
+.ea-sq,.ea-dot{display:inline-block;width:8px;height:8px;background:var(--c);justify-self:center;flex:none}
+.ea-dot{border-radius:50%}
+/* the Members window's list of groups when the tabs do not fit (as the pick's list beside it) */
+.ea-win .ea-grp{height:28px;max-width:100%}
 .ea-act{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);margin-top:6px;padding-top:8px}
 .ea-act button{height:24px;padding:0 7px;border-radius:5px;font-size:11.5px;font-weight:500;color:var(--text-2)}
 .ea-act button:hover:not(:disabled){background:var(--hover);color:var(--text)}
@@ -50,6 +55,10 @@
 .ea-ty{display:inline-block;font-size:10px;line-height:14px;padding:0 4px;border-radius:3px;font-weight:600;vertical-align:1px;background:var(--sel);color:var(--text-2)}
 .ea-ty.ea-F{background:var(--text);color:var(--surface)}
 .ea-swt .ea-sws{text-align:left;line-height:1.7;white-space:normal}
+/* A4's followers and A6's members under their session: one wrapped line of names, a name never split from its side */
+.ea-swt .ea-who{display:inline-block;line-height:1.5;margin:2px 0 0;color:var(--text-2)}
+.ea-swt .ea-w,.ea-swt .ea-who .ea-n{white-space:nowrap}
+.ea-swt .ea-w small{color:var(--text-3);margin-left:2px}
 .ea-sws small,.ea-n{color:var(--text-3);margin-left:4px}
 .ea-empty{padding:18px 6px;margin:0;color:var(--text-2);font-size:12px;line-height:1.5;text-wrap:pretty}
 .ea-foot{white-space:normal;line-height:1.45;text-wrap:pretty}
