@@ -273,3 +273,16 @@ def test_the_shell_reads_the_same_rule():
     shell = (Path(__file__).resolve().parents[1] / 'static/edge-app.js').read_text()
     assert re.search(r'const navShown = \(\[, r\]\) => Edge\.tabState\(r\) !== "absent"', shell)
     assert shell.count('Edge.tabState(') >= 5
+
+
+def test_the_hourly_release_gives_visitors_and_free_the_hourly_candle_and_nobody_the_10_minute_data(store, next_stage):
+    """SY1b and SY13 B (the user 2026-12-16: "tapi free OK hanya per jam juga"; "bukan live, data kita saat ini maks
+    hanya delay 10 menit"): 20261216_050 gives the visitor's plan and the default plan live_hourly beside what they
+    held, and neither the 10-minute data (live); a plan holding every data set ({"all": true}) is not changed."""
+    rows = db(store, """SELECT p.plan_key, p.is_default, p.for_guests, c.value FROM edge_bff.plans p
+        JOIN edge_bff.plan_capabilities c USING (plan_key) WHERE c.capability_key = 'terminal.dataset' ORDER BY 1""")
+    limited = [r for r in rows if r['is_default'] or r['for_guests']]
+    assert len(limited) == 2
+    assert all('live_hourly' in r['value']['ids'] and 'price' in r['value']['ids'] and 'live' not in r['value']['ids']
+               for r in limited), limited
+    assert all(r['value'] == {'all': True} for r in rows if not (r['is_default'] or r['for_guests'])), rows
