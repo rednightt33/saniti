@@ -21,9 +21,14 @@ export function grammarCatalog(flowOn: boolean): Pick<Catalog, 'flow_indicators'
       const reason = !flowOn ? OFF : clean ? null
         : e?.requires === 'insider' ? 'It needs insider transactions with the date they were made public, which are not published yet.'
         : 'It is drawn on the Terminal only (its value is not a number per day).';
-      // UD306, UD308: the numbers a run computes for each parameter left out, over the whole history (the worker's rule)
-      return { id: r.id, name: r.name, access: 'all' as const, available: reason === null, reason, date_param: null,
-        ...(clean ? { defaults: catalogParams(e, Number.MAX_SAFE_INTEGER) } : {}) };
+      const out: NonNullable<Catalog['flow_indicators']>[number] = { id: r.id, name: r.name, access: 'all' as const, available: reason === null, reason, date_param: null };
+      // UD306, UD308: the numbers a run computes for each parameter left out, over the whole history (the worker's rule),
+      // computed when first read: the smoke stub builds this catalog before the page boots, and the depth probes of about
+      // 40 indicators (some 0.6 s) would delay its first draw, which the slow-catalog step times (the worker computes
+      // them once per publication)
+      let defaults: Record<string, number | string | boolean | string[]> | undefined;
+      if (clean) Object.defineProperty(out, 'defaults', { enumerable: true, get: () => defaults ??= catalogParams(e, Number.MAX_SAFE_INTEGER) });
+      return out;
     }),
     grammar_refusals: {
       universe: 'a universe attribute is a value on the screen date only, so a backtest cannot read it on earlier days',
