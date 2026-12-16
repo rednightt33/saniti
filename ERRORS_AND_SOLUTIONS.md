@@ -8980,6 +8980,22 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M818 — CI red on `2efd0af0` (the beta and the live site run it): the public-build scan read the lab data set "live" as a leaked item (found 2026-12-16 glancing at the CI after the promotion; fixed in `b1d785cd`, on the branch, not deployed (tests and a constant), tested by its author only)
+
+- **Symptom:** Backend tests, job edge-bff (branch run of `2efd0af0`): 1 failed of 1,581,
+  `tests/test_3f_public_bundles.py::test_no_public_file_carries_a_lab_item_of_the_release_file`, 21 hits such as
+  `('static/terminal-app/index.html', 'live')`. The product is not affected: the live site's checks run on the server.
+- **Verified cause:** UD215 A gave data sets release stages (`b6c18cb5`); the public-build scan counts every lab id as a
+  leak. I had exempted data sets in one scan (`test_releases.named_in_code`) but not in the other, and the local run
+  skipped this one (only the Terminal page was built). Reproduced locally: 8 hits in the Terminal build and the shell
+  without the exception, 0 with it.
+- **General class:** an exception written beside one reader of a rule instead of in the rule's own module; every other
+  reader keeps the old rule.
+- **Solution:** `app/releases.py` `SERVED_ONLY_TO_HOLDERS` (the data sets), read by both scans; a test checks that both live
+  routes need their `terminal.dataset` capability, which is what the exception rests on.
+- **Status:** fixed on the branch; reaches `main` and `live` with the next pushes (the edge-bff image changes by a
+  constant only). Tested by its author only (RECHECK.md).
+
 ### M817 — A push of `live` started no deployment: the GitHub push of `2efd0af0` to `live` reached neither live service (found 2026-12-16 at the promotion; worked around the same minute; the cause is Railway's or GitHub's, not seen from here)
 
 - **Symptom:** `live` moved `37ef9a05` → `2efd0af0` at 16:35 UTC (`git ls-remote` read it back); in six minutes neither

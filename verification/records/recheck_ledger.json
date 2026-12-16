@@ -30962,6 +30962,31 @@
    "fix_note": "the browser smoke reads every frame; the example smoke reads the visitor's examples from /api/v1/auth/guest and expects the box on a Sector tab",
    "author_test": "both smoke scripts green on app.edgefinance.id 2026-12-16 after the promotion",
    "evidence": "ERRORS_AND_SOLUTIONS.md M816"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "b1d785cd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Build every page and run tests/test_3f_public_bundles.py and tests/test_releases.py; plant a lab item of another kind named in a public file and check it is still found; look for a third reader of the lab stage that does not read releases.SERVED_ONLY_TO_HOLDERS.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M818"
+   ],
+   "key": "errors/M818",
+   "finding_id": "M818",
+   "area": "CI: pemindai build publik dan dataset lab (EXEC-SYNC-15DES)",
+   "title": "The public-build scan read the lab data set live as a leaked item",
+   "finding": "Backend tests, job edge-bff, branch run of 2efd0af0: tests/test_3f_public_bundles.py::test_no_public_file_carries_a_lab_item_of_the_release_file failed with 21 hits such as ('static/terminal-app/index.html', 'live').",
+   "fix_note": "releases.SERVED_ONLY_TO_HOLDERS read by both scans",
+   "author_test": "the scan on the built Terminal and the shell: 8 hits without the exception, 0 with it; tests/test_releases.py, test_3f_public_bundles.py, test_live_prices.py 55 passed, 2 skipped",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M818"
   }
  ]
 }
