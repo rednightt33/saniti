@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 101 item
+## Fitur baru menunggu cek pertama: 104 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -126,6 +126,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Screener: kotak centang tinta, bukan biru (R22) | `feature/r22-ink-checkbox` | the Screener's Flow multi-select checkboxes in ink | `5a73fc042`, `e272810b7`, `dd1ff891c` | branch |
 | Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) | `feature/ud306-ud308-backtest-flow-numbers` | the Backtest shows the Flow numbers its run computes (baseline 250, SD look-back 120) | `1840c73b4`, `ceafda339`, `48065a44a` | branch |
 | Probe KNOWN SLOP: hanya teks yang tergambar (R23) | `feature/r23-probe-drawn-text` | the KNOWN SLOP probe measures only text that is drawn | `dd1ff891c`, `f01098cc8` | branch |
+| Terminal: satu cincin fokus abu-abu (R25) | `feature/r25-terminal-focus-ring` | one grey keyboard focus ring in the Terminal | `fe9ce1da8`, `c98a2dbff` | branch |
+| Terminal: chip dan petunjuk panel samping utuh (R26) | `feature/r26-panel-chips-hints` | side panel chips and section hints whole at every panel width | `cc539eadb`, `cf211f0da` | branch |
+| Terminal: kotak Arti angka ini tertutup di ponsel (UD297) | `feature/ud297-arti-angka-phone` | the 'Arti angka ini' box starts closed on a phone | `4dbc580e9` | branch |
 
 ## Menunggu uji ulang: 687 item
 
@@ -1775,9 +1778,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 101 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 104 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1162** |
+| **Total** | | **1165** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

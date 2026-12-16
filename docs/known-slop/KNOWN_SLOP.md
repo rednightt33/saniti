@@ -46,7 +46,7 @@ names what to measure.
   preset row gave 46-51 such rows at every width). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
   `apps/edge-bff/sector/tests/look/round2.mjs` step 7 (no clipped column above phone width), Terminal
   `verification/terminal_api/terminal_look/look_check11.mjs`.
-- **Examples.** M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
+- **Examples.** M800 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
   17 px), M761 (A6-06: "By type" wrapped on a phone), M694 (matrix heads cut, 44 px columns), M693, M687, M578 (one
   industry name widened both aligned tables to 1080 px in a 1020 px scroller), M575 (BD-2, MX-1: distances cut "+104…"),
   M580 class 4 (a label measured against no width); ledger `check/C1207/C1207-D01` ("+15...."), `C1207-E04`, `C1207-E07`,
@@ -160,13 +160,13 @@ names what to measure.
   `double-focus-mark`; run it light and `--dark`. `apps/edge-bff/tests/test_focus_ring.py` (no blue in any focus rule),
   `apps/edge-bff/tests/test_ui_consistency.py` (no dark border on a field's focus or a selected tile; `test_native_controls_are_ink`:
   every `accent-color` a page writes is the ink, and every kind of native control a page draws has an ink rule),
-  `verification/edge_states/round2_focus_contrast.mjs` (focus, contrast, touch on every page but the Terminal).
+  `verification/edge_states/round2_focus_contrast.mjs` (focus, contrast, touch on every page but the Terminal); the Terminal: the Terminal block of `apps/edge-bff/tests/test_focus_ring.py` and look_check11 R25 (UD292).
 - **Examples.** M768 (A10-02 a double focus ring and black text in box A's search, A10-06 By type on as an ink fill), M576
   (BD2-1 ring resets, BD2-2 up/down inks on a tint), M580 (SB-2 white text on mid heat steps, asked UD87); ledger
   `check/C1207/C1207-D06` (dark theme dots), `C1207-J05` (the Terminal has no dark theme). Also found by the user: the blue
   border of the "EDGE algo" button and the native blue checkbox in the R7 mockup (EXEC-TERMINAL-REFINE, 2026-12-15: "masukan
   soal temuan warna ini ke slop MD nanti"), M570 (the Backtest and Screener drew a field with their own blue or grey line),
-  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings on the Terminal's Reset zoom and Auto-pick marks). Also found by a builder: the Screener's flow multi-select drew the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22; ink since wave 3, guarded by `test_native_controls_are_ink` and the probe's `native-checkbox-blue`, which the probe's `native-checkbox-colour` alone had not caught: it read only an accent left `auto`).
+  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings in the Terminal: the Reset zoom and Auto-pick marks first, then about 30 more controls, among them the pane fields' blue box and the Flow info marks; closed in full in wave 3 with one focus token and one rule, `fe9ce1da8`). Also found by a builder: the Screener's flow multi-select drew the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22; ink since wave 3, guarded by `test_native_controls_are_ink` and the probe's `native-checkbox-blue`, which the probe's `native-checkbox-colour` alone had not caught: it read only an accent left `auto`).
 - **Code.** M768, `apps/edge-bff/terminal/src/styles/terminal.css:1898` (fix `e5ddf77f`):
   ```css
   /* before */ .btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}   /* plus the page's outline */
@@ -230,7 +230,7 @@ names what to measure.
   (underline, border) adds to the button's size.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
-- **Examples.** a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698; ledger `check/C1207/C1207-J03`.
+- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698; ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -691,6 +691,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M797 | Screener: the Flow parameters' multi-select drew the browser's blue checkbox | KS-06, KS-29 |
 | M798 | Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window | KS-21, KS-24 |
 | M799 | KNOWN SLOP probe: text a box does not draw counted as visible | KS-29 |
+| M800 | Terminal right panel at 280 px: a Broker inventory chip's value cut, Auto-pick past the panel, section hints ending in "…" | KS-01, KS-04 |
 
 ### Checker findings with no ERRORS entry
 

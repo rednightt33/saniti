@@ -17274,6 +17274,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD309 | (answered 2026-12-16: "Ya, jalankan semua": A4, A6, A7 built in wave 3 (S11) in the same unapplied migration; all seven go into the large test) (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW: the user asked whether all seven algorithms can be built so they can be judged visually. Build A4 (correlation break), A6 (buyers below their own cost) and A7 (valley divergence) as extra lab choices in the same, not yet applied migration, with A6 storing only its marks and the cost of the members that trigger them, and test all seven in the large test; or keep the four | 2026-12-16 in the chat with context | the migration apply (one migration for all) | before the migration is applied |
   | UD310 | (asked 2026-12-16 with context) Backtest worker: it hashes a Flow condition (the key that says two tests are the same trial) with the Screener's 60-session cap, so FL08 with its baseline left out (runs 250) and FL08 with 59 typed (runs 59) count as the same trial; typing 59 is now possible from the page. Fix the hash form (every saved FL08, FL09, FL21, FL37 test's hash changes once; results unchanged), or keep | 2026-12-16 in the chat with context | nothing | when convenient |
   | UD311 | (asked 2026-12-16 with context) Backtest page: besides the Flow numbers fixed by UD306/UD308, the page still applies the Screener's 60-session window to "Within" (the number of sessions a condition must hold), to the opening lengths of operators (FL01's percentile opens at 29 sessions) and to their hints, although the Backtest reads the whole history. Apply the Backtest's own (whole-history) numbers there too, or keep | 2026-12-16 in the chat with context | nothing | when convenient |
+  | UD312 | (asked 2026-12-16 with context) EXEC-TERMINAL-REFINE R26: so that no Broker inventory value is cut, the chips take three columns only where three of the widest chip fit (325 px and up); at the default 316 px right panel (screens 1400 px and wider) five brokers now show in three rows of two instead of two rows of three, because a chip with a wide code and a 7-character value ("GW −888.8M") needs 95 px and a column is 93 px. A: keep two columns at 316 (as built); B: three columns at 316 with every chip 3 px narrower | 2026-12-16 in the chat with context | R26's look at 316 px | before R26 goes live |
+  | UD313 | (asked 2026-12-16 with context) Terminal: on a phone, a pane indicator's "Filters" button, while open, has a blue border (`terminal.css:1514`); UD292 covered keyboard focus only, this is an open state. Make it the selected state the Flow filters use (border goes, soft shadow), or leave | 2026-12-16 in the chat with context | nothing | when convenient |
+  | UD314 | (asked 2026-12-16 with context) Terminal: in the colour list, the selected swatch keeps its 2 px ink outline when it has the keyboard focus, so the focus on it is not seen (as before). Add a grey ring outside the ink line for the keyboard focus, or leave | 2026-12-16 in the chat with context | nothing | when convenient |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -23563,6 +23566,21 @@ Backtest memakainya (baseline 250, look-back SD 120), permintaan pada angka bawa
 tersimpan tidak berubah (ERRORS M796); sambil lalu syarat garis referensi FL08, FL21, FL37 di Backtest kini ditawarkan (ERRORS
 M798); R23 probe hanya mengukur teks yang tergambar (ERRORS M799). Commit `5a73fc042`, `dd1ff891c`, `e272810b7`, `1840c73b4`,
 `f01098cc8`, `ceafda339`, `48065a44a`. Pertanyaan baru: UD310, UD311.
+
+**Gelombang 3, S8 selesai 2026-12-16** (digabung ke branch; diuji oleh pembuatnya saja): R25 (UD292) Terminal kini punya satu
+token fokus dan satu aturan cincin abu-abu 2 px, hanya untuk keyboard; sebelumnya sekitar 30 tanda fokus biru di halaman,
+152 dengan jendela Indicators terbuka (ERRORS M790 selesai); R26 (UD293) chip Broker inventory tiga kolom hanya bila chip
+terlebar muat (325 px ke atas), selain itu dua kolom, petunjuk bagian turun ke baris di bawah judul alih-alih "…" (ERRORS
+M800); UD297 kotak "Arti angka ini" tertutup lebih dulu di ponsel (lebar ponsel Terminal sendiri, 640 px). Commit
+`fe9ce1da8`, `cc539eadb`, `4dbc580e9`, `c98a2dbff`, `cf211f0da`. Design system SKILL.md aturan 11 dan 13 membawa kata user;
+salinan claude.ai dibangun ulang bersama penerbitan design system berikutnya. Pertanyaan baru: UD312, UD313, UD314; temuan
+untuk probe: R29.
+
+**R29 (ditemukan subagent S8, 2026-12-16):** probe KNOWN SLOP (1) dengan `--terminal` masih menurunkan `blue-focus-mark` ke
+'look' karena aturan 11, padahal sejak UD292 aturan 13 berlaku juga di Terminal; (2) menghitung teks di bawah jendela atau laci
+ponsel sebagai teks yang menimpa (181 baris di jendela Indicators, 21 dengan laci terbuka, sama pada build lama). Arah: hapus
+pengecualian itu, dan baca lapisan teratas di tengah tumpukan (`elementFromPoint`). Pemilik: sesi ini; pemicu: kata user atau
+perubahan probe berikutnya.
 
 ## EXEC-SYNC-15DES — `live` disinkronkan dengan `main`, hak akses per jenis pengguna, notifikasi registrasi (nama dari user 2026-12-15; langkah 1 dan 2 berjalan di branch sesi; setiap deploy dengan konfirmasi sendiri)
 

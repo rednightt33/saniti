@@ -30440,6 +30440,81 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S10_records.md",
    "from": "feature"
+  },
+  {
+   "key": "feature/r25-terminal-focus-ring",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: satu cincin fokus abu-abu (R25)",
+   "run": "",
+   "finding_id": "R25",
+   "title": "one grey keyboard focus ring in the Terminal",
+   "finding": "Terminal keyboard focus (UD292): every control reached with Tab in the Terminal (page, both side panels, Indicators window, settings dialogs incl. Style tab, colour list, switches and checkboxes, Layout menu and its dialogs, FL51/FL52 boxes, pane legends and move buttons, the FD map's points, the inventory, FD and IR windows; the lab's EDGE algo pop and multi-chart controls) shows one 2 px grey ring, never blue and never two marks; a mouse click or a focus given back after a mouse action shows none; fields keep their own state (no ring); after a timeframe switch the ring is still keyboard-only (ERRORS M790).",
+   "errors": [
+    "M790"
+   ],
+   "fix_commits": [
+    "fe9ce1da8",
+    "c98a2dbff"
+   ],
+   "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_focus_ring.py Terminal block (32 rows on the old CSS); look_check11 R25 public and lab; probe focus walk 0 rows at 1440/1152/390/360",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S8_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r26-panel-chips-hints",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: chip dan petunjuk panel samping utuh (R26)",
+   "run": "",
+   "finding_id": "R26",
+   "title": "side panel chips and section hints whole at every panel width",
+   "finding": "Terminal side panels at 260, 280, 316, 400, 480 px, a 1152 px screen with both panels and the phone's drawer: every Broker inventory chip value whole (also a 7-character value with a wide code), chips and Auto-pick inside the panel and their column, equal columns filling the row (3 from 325 px, else 2); every section hint whole, beside its title or on its own line under it, never '…'; a hint does not jump between its two places while the chart glides; again after the panel is dragged narrower or wider (ERRORS M800).",
+   "errors": [
+    "M800"
+   ],
+   "fix_commits": [
+    "cc539eadb",
+    "cf211f0da"
+   ],
+   "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R26 at 5 panel widths, 1152, the phone drawer and a drag; fails on the old build",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S8_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ud297-arti-angka-phone",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: kotak Arti angka ini tertutup di ponsel (UD297)",
+   "run": "",
+   "finding_id": "UD297",
+   "title": "the 'Arti angka ini' box starts closed on a phone",
+   "finding": "A Flow indicator's settings on a phone (390 and 360 px): 'Arti angka ini' starts closed, its chevron and aria-expanded say so, a tap opens it with its sentences for the current choices; on 641 px and wider it starts open.",
+   "errors": [],
+   "fix_commits": [
+    "4dbc580e9"
+   ],
+   "fix_note": "S8 of wave 3 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R7 step at the phone (closed, opens on a tap) and at 1440/1152 (open)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S8_records.md",
+   "from": "feature"
   }
  ]
 }
