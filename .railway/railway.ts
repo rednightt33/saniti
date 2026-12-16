@@ -214,13 +214,13 @@ export default defineRailway(() => {
   // keep calling terminal-api until their own split.
   // Its source was connected by the user in the dashboard on 2026-12-16 (ERRORS M514; read back, RAILWAY_CHANGELOG.md);
   // never `railway up` to it (LIVE_PROMOTION.md section 6). The user set its limits to 7 vCPU and 7 GB the same day.
-  // healthcheck "/ready" (timeout 120) is set with the promotion of `live` that first runs the code accepting its login:
-  // until then the old code refuses terminal_api_live_login and no healthcheck could pass.
-  // At the promotion edge-bff-live's EDGE_TERMINAL_URL becomes http://terminal-api-live.railway.internal:8080 and its
-  // TERMINAL_PROXY_KEY ${{terminal-api-live.TERMINAL_PROXY_KEY}}; scripts/live_branch_services.py then reports 0 problems.
+  // healthcheck "/ready" (timeout 120) set at the promotion of 2026-12-16 (`live` `2efd0af0`, the first code accepting
+  // its login; ERRORS M813). Since then edge-bff-live calls it (EDGE_TERMINAL_URL, TERMINAL_PROXY_KEY: references to it).
   const terminalApiLive = service("terminal-api-live", {
     source: github("rednightt33/saniti", { branch: "live", checkSuites: false, rootDirectory: "/apps/terminal-api" }),
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "/apps/terminal-api/Dockerfile", watchPatterns: ["/apps/terminal-api/**"] },
+    healthcheck: "/ready",
+    healthcheckTimeout: 120,
     deploy: { limitOverride: { containers: { cpu: 7, memoryBytes: 7000000000 } } },
     env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve() },
   });
