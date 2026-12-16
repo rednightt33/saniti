@@ -72,6 +72,11 @@
      start up to 20 bars back, half further), each drawn with the start A (the engine's), B (the furthest lower low within
      60 bars back, no high at the pole's end between, from which the move still has the pole's least efficiency) and C
      (the lowest low within 60 bars back, no such high between). Answers "S2 s01=B ..." (A, B, C, X = none).
+   --kind faradd (the user 2026-12-16, CP39 "B"): the patterns the pole's far start added (config poleStartFar, gallery
+     S2): confirmed first-of-group patterns of the pole families, strict profile, training set, with no confirmed pattern
+     of their type on the same pole end with the far start off. 6 each of flags and pennants, tight flags, continuation
+     waves and bases. Answers "N1 n01=Y ..." (Y pole and pattern fine, T the pole's start is wrong, P the pole yes, the
+     pattern no, R unsure).
    --kind pstart (the user 2026-12-15: "Lanjut titik awal tiang"): where a pole starts. The six poles the user marked
      "tiang ada, titik awal salah" in the pole gallery (found again by date) and six more short poles (up to 9 bars) of
      the loose profile, each drawn up to three times with a different start: A the engine's; B the lowest low of the
@@ -94,7 +99,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), kind = opt('--kind');
-if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole', 'bandadd', 'tfpause', 'rectmiss', 'longbase', 'sideways', 'rbdlong', 'pstart2'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole|bandadd|tfpause --out <file.html>');
+if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole', 'bandadd', 'tfpause', 'rectmiss', 'longbase', 'sideways', 'rbdlong', 'pstart2', 'faradd'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole|bandadd|tfpause --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const stocks = new Map<string, Stock>(), stock = (t: string) => { if(!stocks.has(t)) stocks.set(t, load(t)); return stocks.get(t)! };
 const r = rng(seed), picked: any[] = [], cells: any[][] = [];
@@ -168,6 +173,16 @@ if(kind === 'cup'){
   }
   poolSize = pool.length; console.error(JSON.stringify({ poles_with_a_far_start: pool.length, base: pool.filter(p => p.k.family === 'base').length, far: pool.filter(p => p.k.C_back > 20).length, B_differs: pool.filter(p => p.c.B !== p.c.C).length }));
   for(const fam of ['base', 'pole']) for(const far of [0, 1]){ const cell = pool.filter(p => p.k.family === fam && (p.k.C_back > 20 ? 1 : 0) === far); for(let i = 0; i < 6 && cell.length; i++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]) }
+} else if(kind === 'faradd'){
+  const on = { ...FLAG_V0, families: ['flag', 'tight_flag', 'base', 'wave'] }, off = { ...on, poleStartFar: false }, pool: any[] = [];
+  const fam = (t: string) => /tight/.test(t) ? 'tight' : /flag|pennant/.test(t) ? 'flag' : /continuation/.test(t) ? 'wave' : 'base';
+  for(const { ticker } of manifest.tickers){
+    const st = stock(ticker), tr = (c: any) => (scanPatterns(st, c).patterns as any[]).filter(p => p.times.confirmed !== null && !p.duplicateOf && setOf(p, st.T, manifest.split.test_from, c.maxOutcomeBars).set === 'train');   // the final-test set stays locked
+    const had = new Set(tr(off).map(p => `${p.type}|${p.anchors[1].index}`));
+    for(const p of tr(on)) if(!had.has(`${p.type}|${p.anchors[1].index}`)){ const f = p.fingerprint; pool.push({ ...p, ticker, k: { family: fam(p.type), pole_bars: p.anchors[1].index - p.anchors[0].index, pole_atr: f.pole_atr ?? f.leg_atr ?? null, pole_efficiency: f.pole_efficiency ?? f.leg_efficiency ?? null, stage: p.stage } }) }
+  }
+  poolSize = pool.length; const tally: Record<string, number> = {}; for(const p of pool) tally[p.k.family] = (tally[p.k.family] ?? 0) + 1; console.error(JSON.stringify({ added_by_far_start: pool.length, by_family: tally }));
+  for(const f of ['flag', 'tight', 'wave', 'base']){ const cell = pool.filter(p => p.k.family === f); for(let n = 0; n < 6 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]) }
 } else if(kind === 'bbpole'){
   const moves: any[] = [], tally = { runs: 0, v0: 0, loose_only: 0, missed: 0 };
   for(const { ticker } of manifest.tickers){
@@ -395,7 +410,7 @@ if(kind === 'cup'){
 }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
 const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', pole_up: 'tiang naik', rectangle_mark: 'tidak ada (ditandai pengintai sebagai rectangle)', resistance_breakout: 'sideway channel, tembus ke atas (rancangan)', support_breakdown: 'sideway channel, tembus ke bawah (rancangan)', pole_down: 'tiang turun', cup_breakout: 'Cup Breakout', cup_short_handle: 'Cup, Short Handle', inverted_cup_short_handle: 'Inverted Cup, Short Handle', inverted_cup_breakout: 'Inverted Cup Breakout', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
-const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' || kind === 'pstart2' ? 's' : kind === 'rbdlong' ? 'd' : kind === 'bbpole' ? 'b' : kind === 'bandadd' ? 'a' : kind === 'tfpause' ? 'f' : kind === 'rectmiss' ? 'r' : kind === 'longbase' ? 'l' : kind === 'sideways' ? 'w' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
+const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' || kind === 'pstart2' ? 's' : kind === 'rbdlong' ? 'd' : kind === 'faradd' ? 'n' : kind === 'bbpole' ? 'b' : kind === 'bandadd' ? 'a' : kind === 'tfpause' ? 'f' : kind === 'rectmiss' ? 'r' : kind === 'longbase' ? 'l' : kind === 'sideways' ? 'w' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
 picked.forEach((p, i) => {
   if(kind === 'pstart' || kind === 'pstart2'){
     const st = stock(p.ticker), c = p.c, opts = [['A', c.A], ...(c.B !== c.A ? [['B', c.B]] : []), ...(c.C !== c.A && c.C !== c.B ? [['C', c.C]] : [])] as [string, number][];
@@ -433,6 +448,9 @@ const TXT = kind === 'cup'
   : kind === 'pstart2' ? { title: 'Galeri titik awal tiang: awal seluruh rally', tag: 'S2', q: 'Garis biru putus-putus = tiang atau kaki. Pilihan mana yang titik AWAL-nya benar?',
       lead: 'Tiang (flag, tight flag, gelombang lanjutan) atau kaki (pola base) dari pola yang sudah dilaporkan mesin. Pilihan A = awal menurut mesin sekarang. Pilihan B = low lebih rendah yang paling jauh (sampai 60 candle ke belakang) yang geraknya masih cukup lurus untuk disebut tiang. Pilihan C = low terendah sampai 60 candle ke belakang, selurus apa pun. Bila B atau C sama dengan pilihan lain, hanya satu yang digambar. Chart berhenti 3 candle sesudah ujung tiang. Bila tidak ada yang benar, pilih "Tidak ada" dan tulis di catatan.',
       btn: [['A', 'A'], ['B', 'B'], ['C', 'C (bila ada)'], ['X', 'Tidak ada']] }
+  : kind === 'faradd' ? { title: 'Galeri pola tambahan dari awal tiang yang jauh', tag: 'N1', q: 'Apakah tiangnya (dari titik awal ini) dan polanya layak dilaporkan?',
+      lead: 'Pola yang BARU muncul karena aturan titik awal tiang (galeri S2): tiang kini mulai dari titik rendah terjauh yang geraknya masih cukup lurus, paling panjang 35 candle. Dengan awal tiang yang lama pola ini tidak dilaporkan. Garis biru putus-putus = tiang (atau kaki) dan garis pola; garis hitam = batas yang ditembus; segitiga ungu = candle breakout. 6 flag / pennant, 6 tight flag, 6 gelombang lanjutan, 6 pola base, diacak.',
+      btn: [['Y', 'Tiang dan pola layak'], ['T', 'Awal tiang salah'], ['P', 'Tiang ya, pola bukan'], ['R', 'Ragu']] }
   : kind === 'rbdlong' ? { title: 'Galeri Rally-Base-Drop', tag: 'D1', q: 'Apakah ini Rally-Base-Drop yang layak dilaporkan?',
       lead: 'Rally-Base-Drop = kaki naik, base mendatar, lalu harga ditutup di BAWAH base (berbalik turun). 16 gambar ber-base panjang (lebih dari 30 candle atau 2,5 kali panjang kaki) dan 8 gambar ber-base biasa, diacak. Garis biru putus-putus = kaki; garis hitam = batas base yang ditembus; segitiga ungu = candle breakdown. Bila pola lain, tulis namanya di kotak catatan.',
       btn: [['Y', 'Ya, layak'], ['P', 'Base terlalu panjang'], ['N', 'Bukan pola'], ['R', 'Ragu']] }
