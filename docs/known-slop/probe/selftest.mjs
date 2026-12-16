@@ -17,8 +17,11 @@ const PLANTED = {
   ks02:['KS-02', ['blank-right-of-controls'], 'ks02-blank-beside-controls.png'],
   ks03:['KS-03', ['last-row-cut'], 'ks03-last-row-cut.png'],
   ks04:['KS-04', ['pop-past-the-screen-y'], 'ks04-pop-past-the-screen.png'],
-  ks06:['KS-06', ['blue-state-line', 'native-checkbox-colour'], 'ks06-state-marks.png'],
+  ks06:['KS-06', ['blue-state-line', 'native-checkbox-colour', 'native-checkbox-blue'], 'ks06-state-marks.png'],
   ks08:['KS-08', ['text-over-text'], 'ks08-control-over-names.png'],
+  // R23: a label over a row the list shows and a clamp that paints its later lines over the next text are caught; rows
+  // scrolled out of the list and the lines a clamp with its overflow hidden cuts are not drawn, so they are not text over text
+  ks08b:['KS-08', ['text-over-text'], 'ks08-clipped-text.png'],
 };
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 const { chromium } = loadPlaywright();

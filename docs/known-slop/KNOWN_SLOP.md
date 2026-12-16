@@ -153,16 +153,18 @@ names what to measure.
   checkbox is ink (`input[type="checkbox"]{accent-color:var(--text)}`, `spec-v1.2.css:140`); a page or mockup without the
   spec gets the browser's blue. A later rule of equal weight can undo a shared one (two `outline:none` resets after the
   focus rule, M576).
-- **Detect (measured).** Probe rows `blue-state-line`, `native-checkbox-colour`, and the Tab walk's `blue-focus-mark`,
+- **Detect (measured).** Probe rows `blue-state-line`, `native-checkbox-colour` (the browser's own), `native-checkbox-blue` (an
+  accent a page sets to a blue), and the Tab walk's `blue-focus-mark`,
   `double-focus-mark`; run it light and `--dark`. `apps/edge-bff/tests/test_focus_ring.py` (no blue in any focus rule),
-  `apps/edge-bff/tests/test_ui_consistency.py` (no dark border on a field's focus or a selected tile),
+  `apps/edge-bff/tests/test_ui_consistency.py` (no dark border on a field's focus or a selected tile; `test_native_controls_are_ink`:
+  every `accent-color` a page writes is the ink, and every kind of native control a page draws has an ink rule),
   `verification/edge_states/round2_focus_contrast.mjs` (focus, contrast, touch on every page but the Terminal).
 - **Examples.** M768 (A10-02 a double focus ring and black text in box A's search, A10-06 By type on as an ink fill), M576
   (BD2-1 ring resets, BD2-2 up/down inks on a tint), M580 (SB-2 white text on mid heat steps, asked UD87); ledger
   `check/C1207/C1207-D06` (dark theme dots), `C1207-J05` (the Terminal has no dark theme). Also found by the user: the blue
   border of the "EDGE algo" button and the native blue checkbox in the R7 mockup (EXEC-TERMINAL-REFINE, 2026-12-15: "masukan
   soal temuan warna ini ke slop MD nanti"), M570 (the Backtest and Screener drew a field with their own blue or grey line),
-  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings on the Terminal's Reset zoom and Auto-pick marks). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
+  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings on the Terminal's Reset zoom and Auto-pick marks). Also found by a builder: the Screener's flow multi-select drew the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22; ink since wave 3, guarded by `test_native_controls_are_ink` and the probe's `native-checkbox-blue`, which the probe's `native-checkbox-colour` alone had not caught: it read only an accent left `auto`).
 - **Code.** M768, `apps/edge-bff/terminal/src/styles/terminal.css:1898` (fix `e5ddf77f`):
   ```css
   /* before */ .btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}   /* plus the page's outline */
@@ -201,7 +203,10 @@ names what to measure.
 - **Why.** A control placed inside a plot that also holds names; labels placed avoiding other labels only (not dots, tiles,
   chips); a shape drawn in a layer under what it must hide (lightweight-charts paints bottom views, tick labels, normal
   views, then labels); an overlay's z-index chosen without the host's own layers.
-- **Detect (measured).** Probe row `text-over-text` (text boxes of two elements that overlap by more than 2 px).
+- **Detect (measured).** Probe row `text-over-text` (text boxes of two elements that overlap by more than 2 px, each cut
+  first to the boxes that clip it: its own and its ancestors' overflow, so a row scrolled out of its list and the lines a
+  clamp with its overflow hidden cuts are not counted, while a clamp whose overflow is visible paints its later lines and
+  is counted; EXEC-TERMINAL-REFINE R23).
   `verification/terminal_api/terminal_look/countdown_box_check.mjs` (the live label), the Sector check scripts (0 names on
   a dot over 11 sectors at four widths, M578).
 - **Examples.** M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
@@ -213,6 +218,7 @@ names what to measure.
   band above the plot holds the button. M762, `apps/edge-bff/terminal/src/app/liveBar.ts:237`: the box drawn in the axis's
   normal layer, over the tick labels, as wide as the labels as drawn.
 - **Picture.** ![KS-08: Reset zoom drawn over the plot's corner name; right: a band above the plot holds it](screenshots/ks08-control-over-names.png)
+  ![KS-08 as the probe measures it: left, a label over a row the list shows and a clamp whose overflow is visible painting its third line over the next text; right, rows scrolled out of the list and the lines a clamp cuts, not drawn and not counted](screenshots/ks08-clipped-text.png)
 
 ### KS-09 A part whose size follows the view or a selection moves the layout
 
@@ -469,7 +475,9 @@ names what to measure.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
   a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
+- **Examples.** EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
+  59 rows in the Broker P&L stock window at 1440, and the lines a clamp hides, the Screener card's summary; found by the
+  wave-1 and wave-2 builders S3 and S6; its text boxes are now cut to what is drawn, fixture pair `ks08b`), M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
   index.
 
