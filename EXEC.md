@@ -23746,19 +23746,85 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    `AGENTS.md`. (dibangun di branch 2026-12-15: `scripts/access_matrix_doc.py`, `verification/records/plan_rights.json`;
    bagian 3-nya memuat selisih yang ditutup langkah 3 dan 4.)
 7. Push `main` (beta) dengan konfirmasi user; promosi `live` menurut `LIVE_PROMOTION.md` dengan konfirmasi user; uji asap.
-   (Push `main` dilakukan 2026-12-16 02:22 UTC, `9938ff02` → `6418e32b`, atas go user; beta SUCCESS; RAILWAY_CHANGELOG
-   2026-12-16. Sisa, menunggu jawaban SY7: unggah terminal-api dari commit itu (melayani kedua situs; ERRORS M779),
-   migrasi `052` dan `053`, pemindahan `live` ke `6418e32b`, uji asap.)
+   (Push `main` dilakukan 2026-12-16 02:22 UTC, `9938ff02` → `6418e32b`, lalu 03:01 UTC → `df7ec5f8` (M780), atas go
+   user; beta SUCCESS, CI `df7ec5f8` hijau; RAILWAY_CHANGELOG 2026-12-16. Sisa, sesudah langkah 4 (SY7 dijawab B) dan
+   dengan konfirmasi user saat itu: unggah terminal-api (melayani kedua situs; ERRORS M779; caranya bergantung SY8),
+   migrasi `052` dan `053`, pemindahan `live` ke commit yang dijalankan beta saat itu, uji asap.)
 8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
 
 **Pertanyaan terbuka.**
-- SY7 (ditanyakan 2026-12-16 di chat dengan konteks; menahan pemindahan `live`, migrasi `052` dan `053`; dibutuhkan
-  sebelum promosi): user 2026-12-15 memilih "harga live BBCA dinyalakan pada sync ini; sync menunggu rilis fitur harga
-  live" ("yang ini."), dan 2026-12-16 menulis "Ok migrasi, deploy dan promote." sementara harga live di live (langkah 4)
-  dan harga BBCA per jam untuk pengunjung belum dibangun. (A) `live` dipindah sekarang tanpa harga live: Free, Paid dan
-  pengunjung melihat harga penutupan harian seperti sekarang, harga live menyusul sebagai promosi tersendiri; selisihnya
-  dicatat di `ACCESS_MATRIX.md` bagian 3. (B) `live` menunggu langkah 4 seperti pilihan 2026-12-15. Bersama pertanyaan
-  itu disampaikan daftar `scripts/live_diff.py --sites` (semua commit `main` ikut pindah).
+- SY9 (ditanyakan 2026-12-16 di chat dengan konteks; menahan langkah (a) "SY8 A"): push `main` yang membawa kode
+  persiapan pemisahan terminal-api (`6a43a888` dan catatannya) ke beta. Yang ter-deploy: edge-bff beta saja (aturan
+  alamat backend); terminal-api bersama tidak (unggahan CLI); situs live tidak berubah. Dibutuhkan sebelum `live` boleh
+  pindah ke kode ini.
+- SY10 (ditanyakan 2026-12-16 di chat dengan konteks; menahan langkah (b) dan (c) "SY8 A"): membuat layanan kosong
+  `terminal-api-live` dengan variabelnya, dan membuat login database `terminal_api_live_login`. Tidak ada situs yang
+  berubah: belum ada yang memanggil layanan itu. Sesudahnya user menghubungkan sumbernya di dashboard (langkah d).
+- Catatan 2026-12-16 14:25 UTC: sesi lain sudah mendorong `main` ke `cbdf6e02` (beta men-deploy `22fab229`, 05:01 UTC)
+  dan mengunggah terminal-api (`f9ec3d32`, 04:40 UTC; dipakai situs live juga, kelas ERRORS M798). Saat dibaca,
+  `deployed_commits.json` dan RAILWAY_CHANGELOG.md di `main` belum mencatat keduanya; itu catatan sesi tersebut.
+- SY8 (ditanyakan 2026-12-16 di chat dengan konteks, atas pertanyaan user sendiri: "terminal API better dipisah khusus
+  live dan main better dipisah atau tidak?"; menahan: tidak ada langkah yang sudah disetujui; dibutuhkan sebelum promosi
+  `live` bila dipilih, paling lambat sebelum uji beban 10.000 pengguna): usul di `FUTURE_PLAN.md` "SHARED-SERVICES-LIVE".
+  (A) terminal-api untuk live sebagai layanan sendiri yang di-deploy dari branch `live` (cara edge-bff-live), dibangun
+  sebelum promosi; pekerja mengikuti aturan yang sama saat fiturnya di live; (B) tetap satu terminal-api dengan aturan
+  "hanya menambah" seperti sekarang; (C) semua layanan bersama dipisah sekarang. Tidak ada yang dibangun sebelum go user.
+
+Diubah user 2026-12-16 (kemudian): SY7 kembali ke Opsi A ("Cancel ya, bukan opsi B...", lalu, menunjuk Opsi B SY7:
+"Opsi B yang saya cancel yang saya remark ini."): `live` dipromosikan tanpa menunggu harga live; pemindahannya tetap
+dengan konfirmasi user tepat sebelum dijalankan. SY8 terjawab A ("We'll go with Opsi A — Pisah terminal-api sekarang,
+pekerja menyusul"): terminal-api khusus live dibangun dulu. Urutan user: "After those settled: Kita bangun saja harga
+live (bergerak terus saat jam bursa) - ini dibangun dulu di LIVE, uji beban koneksi dll, batas aliran per akun, lalu
+preview dan rilis. Once this done baru untuk free user kita bangun mekanisme showing price feed hourly for BBCA."; "harga
+live itu sudah matang di BETA". Baris SY7 dan SY8 di bawah dan di atas dibaca bersama catatan ini.
+
+### SY8 A — terminal-api khusus situs live (disetujui 2026-12-16; persiapan selesai di branch `6a43a888`, belum ada yang di-deploy)
+
+Kata user: "We'll go with Opsi A — Pisah terminal-api sekarang, pekerja menyusul (saran saya)"; go persiapan: "Lanjutken"
+(persiapan di branch sesi, tanpa deploy, tanpa membuat layanan). Usulnya semula di FUTURE_PLAN.md "SHARED-SERVICES-LIVE".
+
+**Akar masalah (terverifikasi).** terminal-api tidak punya sumber GitHub (`.railway/railway.ts`), hanya diunggah lewat
+CLI, dan dipanggil kedua situs (`EDGE_TERMINAL_URL` edge-bff dan edge-bff-live menunjuk alamat yang sama). Jadi kode API
+situs live berubah setiap unggahan, tanpa langkah "beta dulu, lalu `live` dengan go user": lima unggahan sejak `live`
+terakhir pindah (ERRORS M779, M798). **Kelas umumnya:** layanan yang di-deploy dari branch `live` memanggil layanan
+yang di-deploy dengan cara lain; pekerja screener, backtest dan AI kena mekanisme yang sama ("pekerja menyusul").
+
+**Yang sudah dibangun (`6a43a888`, diuji pembuatnya saja, RECHECK.md):**
+1. terminal-api menerima kunci gateway di nama privatnya sendiri (dari `RAILWAY_PRIVATE_DOMAIN` milik Railway), dan
+   login databasenya salah satu dari `API_LOGINS`, dibandingkan persis.
+2. edge-bff: satu aturan untuk semua backend (`config.backend_hosts`): situs boleh memanggil layanan bersama
+   `<layanan>` atau miliknya sendiri `<layanan>-<situs>`. Pemisahan pekerja nanti tidak butuh perubahan kode.
+3. `scripts/provision_terminal_logins.py`: login `terminal_api_live_login` (hak dan setelan sama, batas 20 koneksi
+   sendiri), pilihan `--only`, dan jangkauan login dibandingkan dengan hak grupnya di database (ERRORS M797).
+4. Penjaga `scripts/live_branch_services.py` (dibaca dari `.railway/railway.ts` dan variabel proyek, nama saja). Hari
+   ini hasilnya 1 masalah, yang memang ditutup pemisahan ini: edge-bff-live memanggil terminal-api (unggahan CLI).
+5. LIVE_PROMOTION.md bagian 1a; blok rencana `terminal-api-live` di `.railway/railway.ts` (komentar).
+
+**Langkah berikutnya, masing-masing dengan konfirmasi user saat itu (AGENTS.md "Deploys"):**
+- (a) Push `main` (membawa kode di atas ke beta; edge-bff beta ter-deploy; terminal-api bersama tidak, ia unggahan CLI).
+  Kode ini harus sudah dijalankan beta sebelum `live` boleh pindah ke sana.
+- (b) Membuat layanan kosong `terminal-api-live` dan variabelnya (nama saja di catatan): `PORT`, `TERMINAL_ADMIN_KEY`,
+  `TERMINAL_DB_PASSWORD`, `TERMINAL_DATABASE_URL`, `TERMINAL_PROXY_KEY` (rahasia baru miliknya), serta rujukan ke
+  terminal-api untuk `TERMINAL_PROXY_SUBSCRIBER` dan lima `TERMINAL_BUCKET_*`.
+- (c) Membuat login database `terminal_api_live_login` (`provision_terminal_logins.py --only terminal_api_live_login`,
+  dijalankan sebagai job; hanya menambah satu peran, tidak mengubah tabel atau login lain), lalu dibaca balik.
+- (d) User menghubungkan sumbernya di dashboard Railway (ERRORS M514): repository `rednightt33/saniti`, branch `live`,
+  root directory `/apps/terminal-api`, watch paths `/apps/terminal-api/**`, Wait for CI mati, Dockerfile `Dockerfile`;
+  dibaca balik, lalu `railway config pull --force` dan `railway config plan`. Deploy pertamanya dari `live` yang lama
+  (`37ef9a05`) akan gagal menyala (kode lama menolak login baru): tidak apa-apa, belum ada yang memanggilnya.
+- (e) Promosi `live` (konfirmasi tersendiri, live_diff diceritakan lagi): push `live` men-deploy edge-bff-live dan
+  terminal-api-live; setelah terminal-api-live SUCCESS, `EDGE_TERMINAL_URL` dan `TERMINAL_PROXY_KEY` edge-bff-live
+  diarahkan ke layanan baru (redeploy), migrasi `20261215_052` dan `_053`, smoke, lalu penjaga harus 0 masalah.
+  Jalan mundur: kembalikan dua variabel itu ke terminal-api.
+
+**Tidak dicakup:** pekerja screener, backtest, broker-pnl dan AI tetap bersama (daftar `SHARED` penjaga, dengan kata
+user); pemicunya: sebelum uji beban 10.000 pengguna, ditanyakan lagi ke user.
+
+Terjawab 2026-12-16: SY7 (user: "Opsi B - but before that, answer this: terminal API better dipisah khusus live dan main
+better dipisah atau tidak?"): `live` menunggu harga live (langkah 4), sesuai pilihan 2026-12-15 ("yang ini."). `live`
+tetap `37ef9a05`; terminal-api tidak diunggah; migrasi `20261215_052` dan `_053` tidak diterapkan; `_054` tetap
+ditahan. Beta menjalankan `df7ec5f8` (CI hijau). Go "promote" 2026-12-16 tidak dijalankan dan tidak berlaku untuk
+promosi nanti: promosi ditanyakan lagi saat langkah 4 selesai (AGENTS.md "Deploys").
 
 Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
 aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap

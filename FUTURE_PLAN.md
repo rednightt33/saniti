@@ -243,6 +243,38 @@ Rencana implementasi, keputusan user (UD235, UD237, UD238, M682 2A, M679) dan ca
 EXEC-TERMINAL-MULTICHART (user 2026-12-14: "Siapkan implementation plan"). Catatan mockup lengkap ada di riwayat Git
 berkas ini sebelum commit pemindahan.
 
+## SHARED-SERVICES-LIVE — layanan bersama tanpa tahap beta (usulan 2026-12-16; terminal-api DISETUJUI 2026-12-16, pindah ke EXEC.md EXEC-SYNC-15DES "SY8 A"; yang tersisa di sini: pekerja dan AI, "pekerja menyusul")
+
+Pertanyaan user 2026-12-16: "terminal API better dipisah khusus live dan main better dipisah atau tidak?"
+
+**Fakta (dibaca 2026-12-16).**
+- Satu layanan terminal-api melayani beta, situs live dan tiga pekerja: `EDGE_TERMINAL_URL` edge-bff dan edge-bff-live
+  serta `TERMINAL_URL` screener-worker, backtest-worker dan broker-pnl-worker semuanya
+  `terminal-api.railway.internal:8080` (nama variabel dan alamat saja, `railway variables`).
+- terminal-api tidak punya sumber GitHub (`.railway/railway.ts` `terminalApi`): setiap versinya unggahan CLI, dan
+  langsung melayani situs live. Sejak `live` terakhir dipindah (2026-12-06, `37ef9a05`) terminal-api diunggah 5 kali
+  (12-07, 12-08, 12-10, 12-11, 12-13) untuk kebutuhan beta; situs live menerima kelimanya tanpa tahap uji di beta.
+  Penjaganya: aturan "hanya menambah" (`LIVE_PROMOTION.md` bagian 2 butir 4), tes CI dan healthcheck `/ready`.
+- Satu replika, 2 proses × 8 koneksi = 16 dari batas 20 koneksi `terminal_api_login`
+  (`verification/edge_multiuser/capacity_fairness_scale_cost.md`): layanan kedua butuh login sendiri atau batas baru.
+- Mekanisme yang sama berlaku untuk screener-worker (Screener penuh untuk Paid di live), backtest-worker dan
+  market-ai-orc: di-deploy dari `main` atau unggahan, langsung sampai ke live (AGENTS.md "Deploys").
+- ERRORS M779: urutan "terminal-api dulu, baru migrasi `20261215_053`" diatur tangan dan sempat tertulis keliru.
+
+**Kelas masalah.** Layanan yang dipakai situs live tetapi tidak mengikuti branch `live`: perubahan untuk beta sampai ke
+pengguna live tanpa tahap beta, dan versi halaman live bisa tertinggal dari versi layanan datanya.
+
+**Usul (lapisan: topologi deploy, bukan aturan tertulis).** Setiap layanan yang dipanggil edge-bff-live punya kembaran
+`-live` yang di-deploy dari branch `live` (cara edge-bff-live): satu promosi memindahkan halaman dan layanannya dari
+commit yang sama. Mulai dari terminal-api; pekerja menyusul saat fiturnya ada di live (pemicu UD204). Penjaga yang
+diturunkan dari `.railway/railway.ts`: tes gagal bila edge-bff-live menunjuk layanan yang tidak di-deploy dari `live`.
+Data tetap satu salinan (Postgres, bucket berkas, terminal-publisher): migrasi tetap hanya menambah.
+
+**Tidak tercakup.** Beban Postgres dari beta tetap dirasakan live; perubahan format berkas publisher tetap sampai ke
+keduanya. **Biaya.** Satu layanan kecil tambahan (terminal-api saat diam sekitar 0,14 GB; perkiraan lama sekitar USD 1,5
+per bulan), satu login database, kunci layanan, pembaruan `LIVE_PROMOTION.md`. **Verifikasi.** `/version` terminal-api
+live = commit `live`; perubahan di terminal-api beta tidak mengubah jawaban live; uji asap live; tes penjaga di atas.
+
 ## PRE-RALLY — Terminal: panel untuk mengenali fase pra-reli (usulan 2026-11-07, menunggu pilihan user)
 
 - Kata user, 2026-11-07: "bisa siapkan lagi kira-kira, just using a dummy data, mungkin 20 opsi dalam satu HTML, yang

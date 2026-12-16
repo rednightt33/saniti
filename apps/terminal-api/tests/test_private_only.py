@@ -45,7 +45,7 @@ def private():
 
 def test_starts_private_only_without_a_public_domain_or_origins(monkeypatch):
     """The public domain removed: RAILWAY_PUBLIC_DOMAIN and TERMINAL_ALLOWED_ORIGINS unset is a valid start."""
-    for name in ('RAILWAY_PUBLIC_DOMAIN', 'TERMINAL_ALLOWED_ORIGINS'):
+    for name in ('RAILWAY_PUBLIC_DOMAIN', 'TERMINAL_ALLOWED_ORIGINS', 'RAILWAY_PRIVATE_DOMAIN'):
         monkeypatch.delenv(name, raising=False)
     for name, value in REQUIRED.items():
         monkeypatch.setenv(name, value)
@@ -187,3 +187,60 @@ def test_with_an_origin_the_direct_sign_in_still_works():
     r = client.post(f'{API}/auth/sign-in', headers={'origin': ORIGIN},
                     json={'email': 'sub@example.com', 'password': 'correct horse battery'})
     assert r.status_code == 200 and client.get(f'{API}/auth/session').status_code == 200
+
+
+# ---- EXEC-SYNC-15DES SY8 (the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul") ---------------------
+def test_a_second_service_accepts_the_gateway_key_on_its_own_private_name_only(monkeypatch):
+    """A terminal-api of its own for the live site (terminal-api-live) runs the same code: its private name is the one
+    Railway gives the service (RAILWAY_PRIVATE_DOMAIN), so it accepts the gateway key addressed to itself and refuses
+    one addressed to the other service's name, and the refusal names its own address."""
+    for name in ('RAILWAY_PUBLIC_DOMAIN', 'TERMINAL_ALLOWED_ORIGINS'):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in {**REQUIRED, 'TERMINAL_DATABASE_URL': 'postgresql://terminal_api_live_login:p@db/x',
+                        'RAILWAY_PRIVATE_DOMAIN': 'terminal-api-live.railway.internal'}.items():
+        monkeypatch.setenv(name, value)
+    s = Settings.from_env()
+    assert s.proxy_hosts == ('terminal-api-live.railway.internal',) and s.private_only
+    store = FakeStore()
+    store.add_subscriber(None, 'sub@example.com', 'Owner', None, NOW + dt.timedelta(days=30))
+    client = TestClient(create_app(s, store, FakeBucket()), base_url='http://terminal-api-live.railway.internal:8080')
+    assert client.get(f'{API}/state', headers=GATEWAY).status_code == 200
+    assert client.get(f'{API}/state', headers={**GATEWAY, 'host': 'Terminal-Api-Live.railway.internal'}).status_code == 200
+    r = client.get(f'{API}/state', headers={**GATEWAY, 'host': PRIVATE_HOST})        # the other service's name
+    assert r.status_code == 403 and r.json() == GENERIC
+    closed = client.post(f'{API}/auth/sign-in', json={'email': 'a@example.com', 'password': 'x' * 12})
+    assert closed.status_code == 403 and 'http://terminal-api-live.railway.internal:8080' in closed.json()['message']
+    for bad in ('terminal-api-live.up.railway.app', 'Terminal-Api-Live.railway.internal', 'localhost', '.railway.internal'):
+        monkeypatch.setenv('RAILWAY_PRIVATE_DOMAIN', bad)
+        with pytest.raises(ValueError, match='RAILWAY_PRIVATE_DOMAIN'):
+            Settings.from_env()
+
+
+def test_the_database_login_is_one_of_the_dedicated_terminal_api_logins():
+    """Each terminal-api service signs in as a login of its own (its own connection limit, so one site cannot use up
+    the other's connections). The user of TERMINAL_DATABASE_URL is compared exactly, never as a substring: a login
+    that only contains the name, or the name in the password or the host, is refused; the refusal shows no part of the
+    URL. API_LOGINS is the set of logins scripts/provision_terminal_logins.py gives the group terminal_runtime, each
+    with the same connection limit (ROLE_CONNECTION_LIMIT, which TERMINAL_POOL_MAX is checked against)."""
+    import importlib.util
+    import pathlib
+    from app.config import API_LOGINS, ROLE_CONNECTION_LIMIT
+    for login in API_LOGINS:
+        Settings(**{**SETTINGS.__dict__, 'database_url': f'postgresql://{login}:secretsecret@db/x'}).validate()
+    for bad in ('postgresql://postgres:terminal_api_login@db/x', 'postgresql://x_terminal_api_login@db/x',
+                'postgresql://terminal_api_login_x:p@db/x', 'postgresql://u:p@terminal_api_login/x', 'postgresql://db/x',
+                'not a url'):
+        with pytest.raises(ValueError, match='dedicated terminal-api login') as e:
+            Settings(**{**SETTINGS.__dict__, 'database_url': bad}).validate()
+        assert bad not in str(e.value)
+    path = pathlib.Path(__file__).resolve().parents[3] / 'scripts/provision_terminal_logins.py'
+    spec = importlib.util.spec_from_file_location('provision_terminal_logins', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    runtime = {name: one for name, one in module.LOGINS.items() if 'terminal_runtime' in one['groups']}
+    assert set(runtime) == set(API_LOGINS)
+    assert {one['limit'] for one in runtime.values()} == {ROLE_CONNECTION_LIMIT}
+    assert len({one['env'] for one in module.LOGINS.values()}) == len(module.LOGINS)     # one password variable each
+    first = runtime[API_LOGINS[0]]
+    for one in runtime.values():                                # the same rights and settings, only the name differs
+        assert (one['groups'], one['reach'], one['settings']) == (first['groups'], first['reach'], first['settings'])

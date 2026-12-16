@@ -15,7 +15,8 @@ EXEC-MU-ACCOUNTS Phase 0 (verification/edge_multiuser/access_tiers/CONTRACT.md s
   domain is removed) the direct cookie sign-in and every cookie route answer 403 direct_access_closed; the gateway key,
   the service keys and the admin key keep working;
 - every key (the EDGE gateway key, a service key, the admin key) is accepted only on a request addressed to the private
-  host (Host exactly terminal-api.railway.internal with an optional :port, any letter case) that did not pass Railway's
+  host (Host exactly the service's own private name, terminal-api.railway.internal for the service terminal-api,
+  with an optional :port, any letter case) that did not pass Railway's
   public edge (none of EDGE_HEADERS). Otherwise the answer is 403 gateway_host_not_allowed with one generic message,
   the same whether the key is valid, wrong or absent (C1 M3, L2): the public answer never says a key is real nor names
   the private host or a variable; the detailed reason goes to the server log only (never the key).
@@ -69,7 +70,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from . import broker_pnl, quota
 from .accounts import AccountCache, Caller
 from .bucket import PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
-from .config import PRIVATE_HOST, SERVICE_ACCOUNT_MIGRATIONS, Settings, service_email, service_variable
+from .config import SERVICE_ACCOUNT_MIGRATIONS, Settings, service_email, service_variable
 from .cut import CutCache, CutError, instant, intraday_window, make_cut, make_intraday_cut
 from .refcut import RefError, make_copy
 from .entitlements import (APPLIED_HEADER, CAPS_HEADER, CLIENT_EXAMPLE, CLIENT_HEADER, EXAMPLE as CAPS_EXAMPLE,
@@ -95,7 +96,6 @@ PAGE_FILE_SERVICES = {'broker_pnl': frozenset({'broker-pnl-worker'}),
 # M470: headers Railway's public edge adds to every request it forwards; a call over the private network (edge-bff's
 # httpx client, which sends only content-type and the key) carries none of them. The gateway key is refused with any.
 EDGE_HEADERS = ('x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'forwarded', 'x-railway-edge')
-PRIVATE_URL = f'http://{PRIVATE_HOST}:8080'
 # RFC 9110 7.2: Host = uri-host [":" port]. Only a plain name and an optional port of digits; userinfo, a path, a query,
 # a fragment, a trailing dot or anything else is not a private host (C1 L2). No trailing dot: Railway does not rewrite
 # Host on the private network, it is the name in the caller's URL, and every caller uses the name without one.
@@ -332,6 +332,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     services = tuple((name, key, service_email(name)) for name, key in settings.service_keys)
     accounts = AccountCache()
 
+    private_url = f'http://{settings.proxy_hosts[0]}:8080'     # this service's own private name (config.py)
+
     def direct_closed(what):
         """Private-only mode (Settings.private_only): no browser can reach this service, so a sign-in or a session
         cookie is refused before any database read."""
@@ -339,7 +341,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
               f'{what} is closed: this terminal-api runs private-only (no public domain; TERMINAL_ALLOWED_ORIGINS and '
               f'RAILWAY_PUBLIC_DOMAIN are unset), so a direct sign-in or a session cookie is refused. Fix: open the '
               f'Terminal in EDGE (/terminal), which reaches terminal-api through its gateway; a service calls '
-              f'{PRIVATE_URL} with its key in {PROXY_HEADER}. Example: GET {PRIVATE_URL}{API}/state with '
+              f'{private_url} with its key in {PROXY_HEADER}. Example: GET {private_url}{API}/state with '
               f'{PROXY_HEADER}: <the value of TERMINAL_SERVICE_KEY_<NAME>>.')
 
     def private_call(request: Request):

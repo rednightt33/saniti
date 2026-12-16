@@ -30361,6 +30361,56 @@
    "from": "fix"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "6a43a888"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run scripts/provision_terminal_logins.py on a disposable PostgreSQL that holds the terminal migrations: for every login of LOGINS and with --only; add a grant to a group, to PUBLIC, to the login itself, a default privilege, a view and a partition, and look for a reach the check passes wrongly or refuses wrongly; look for another script or test in the repository that compares roles or grants with a list kept in code.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M797"
+   ],
+   "key": "errors/M797",
+   "finding_id": "M797",
+   "area": "Login database terminal: skrip pembuat login (EXEC-SYNC-15DES SY8)",
+   "title": "The terminal logins' script compared a login's reach with a list the groups had outgrown",
+   "finding": "scripts/provision_terminal_logins.py expects terminal_api_login to reach exactly the 13 relations of its MARKET and TERMINAL lists; on 2026-12-16 the login reaches 40 on the live database (terminal_publisher_login 32), so every run ends with 'reaches unexpected relations; provisioning rolled back' and no password can be rotated nor a login added.",
+   "fix_note": "the expected reach is derived from the relations' access lists (grants to the login's groups by name); --only provisions one login; terminal_api_live_login added",
+   "author_test": "apps/terminal-api/tests/test_provision_logins.py 2 passed on a disposable PostgreSQL; read-only on the live database: got = granted for both logins (40/40, 32/32, 0 beyond)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M797"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "6a43a888"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [
+    "M798"
+   ],
+   "key": "feature/exec-sync-15des-sy8-terminal-api-live-prep",
+   "finding_id": "EXEC-SYNC-15DES-SY8-prep",
+   "area": "Pemisahan terminal-api untuk situs live: persiapan kode dan penjaga (EXEC-SYNC-15DES SY8)",
+   "title": "A terminal-api of the live site's own: code preparation and the live-branch check",
+   "finding": "A checker checks EXEC-SYNC-15DES SY8 A (the user 2026-12-16: \"We'll go with Opsi A — Pisah terminal-api sekarang, pekerja menyusul\"). (1) terminal-api started with RAILWAY_PRIVATE_DOMAIN unset, set to its own name, to terminal-api-live.railway.internal, and to a hostile value (a public domain, upper case, a port, a name with userinfo, an empty or dot-only name): every key (gateway, service, admin) is accepted only on the service's own private name and refused on the other service's, and no refusal or log line shows a key or the database URL. (2) TERMINAL_DATABASE_URL with each login of API_LOGINS and with look-alikes (the name in the password, host, path or query; a prefix or suffix; percent-encoding; upper case): only an exact login passes; TERMINAL_POOL_MAX is still checked against the login's limit. (3) edge-bff as the beta and as the live site, for each of its five backends (terminal-api, the three workers, market-ai-orc): it starts only with http to <service>.railway.internal or <service>-<site>.railway.internal; the beta cannot be pointed at a -live service, nor either site at a public domain, https, another service, or a look-alike host; the pairs with their keys and the live site's 'serves the Terminal' rule still hold. (4) scripts/live_branch_services.py: deploys() on the real .railway/railway.ts for every service (compare with the Railway dashboard), reached() on references, composite values, private addresses and references through another service's variable; a live service pointed at an upload or main service is reported with its fix; nothing but service names is printed, even on an API error; a stale SHARED entry is reported. (5) the pages and workers that call terminal-api (the Terminal relay, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, Leaderboard, the screener, backtest and broker-pnl workers) work unchanged against the shared terminal-api.",
+   "fix_note": "apps/terminal-api/app/config.py, main.py; apps/edge-bff/app/config.py backend_hosts; scripts/live_branch_services.py; LIVE_PROMOTION.md 1a",
+   "author_test": "apps/terminal-api 224 passed (with a disposable PostgreSQL); apps/edge-bff 305 passed of the settings, Terminal, relay, site and switch tests; scripts/tests/test_live_branch_services.py 3 passed; the check run on the live project: 1 problem, the open one (edge-bff-live reaches terminal-api)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M798; EXEC.md EXEC-SYNC-15DES \"SY8 A\""
+  },
+  {
    "key": "feature/r22-ink-checkbox",
    "execution": "EXEC-TERMINAL-REFINE",
    "area": "Screener: kotak centang tinta, bukan biru (R22)",

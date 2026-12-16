@@ -9048,6 +9048,50 @@ in its staleness check.
 - **Checks:** mutation of the guard caught; Screener and Backtest measured at 1440, 1152, 390, 360: every checkbox `rgb(23, 23, 23)`.
 - **Status:** fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only; RECHECK row `feature/r22-ink-checkbox`.
 - **Lesson for new data:** none.
+### M798 — The live site's API changed without a promotion: terminal-api is one CLI-uploaded service called by both sites, and the code pinned its name in three places (found 2026-12-16; preparation in `6a43a888`, on the branch, not deployed; the split itself is open, EXEC.md EXEC-SYNC-15DES "SY8 A"; tested by its author only)
+
+- **Symptom:** `live` moved last on 2026-12-06 (`37ef9a05`), yet the API the live site calls was replaced five times
+  after it (uploads of 12-07, 12-08, 12-10, 12-11 and 12-13), none through "the beta first, then `live` with the user's
+  go". `python3 scripts/live_branch_services.py` (2026-12-16): edge-bff-live reaches terminal-api, a CLI upload.
+- **Verified cause:** both sites' `EDGE_TERMINAL_URL` name the one service `terminal-api` (no GitHub source in
+  `.railway/railway.ts`); and a second service could not have been used: terminal-api accepted the gateway key only
+  on the fixed name `terminal-api.railway.internal` (`app/config.py` `PRIVATE_HOST`), required the text
+  `terminal_api_login` in its database URL, and edge-bff refused any other host (`app/config.py`), as it does for each
+  worker.
+- **General class:** a service deployed from branch `live` that calls a service deployed another way; the screener,
+  backtest and AI workers are the same case (the user 2026-12-16: "pekerja menyusul").
+- **Solution:** the user's decision SY8 A, a terminal-api of the live site's own deployed from `live`. In code: the
+  private name comes from Railway (`RAILWAY_PRIVATE_DOMAIN`); the logins are `API_LOGINS`, compared exactly; one rule
+  for every backend of a site (`backend_hosts`: `<service>` or `<service>-<site>`); the check
+  `scripts/live_branch_services.py` derives the rule from `.railway/railway.ts` and the project's variables, with the
+  still-shared services listed by the user's words; LIVE_PROMOTION.md section 1a.
+- **Open parts (EXEC.md "SY8 A", each with the user's confirmation):** the code on the beta; the service, its
+  variables and its login; the source connected by the user; edge-bff-live pointed at it at the promotion (the check
+  then reports 0 problems). The workers' split: asked again before the 10,000-user load test.
+- **Lesson:** a new service the live site calls is created as `<service>-live` from branch `live`, or enters the
+  check's `SHARED` list with the user's words; the check is a step of every promotion.
+
+### M797 — The terminal logins' script compared a login's reach with a list kept in the script, which the groups had outgrown: every run would have been refused (found 2026-12-16 preparing the live site's own login; fixed in `6a43a888`, on the branch, not deployed (a script, run by hand), tested by its author only)
+
+- **Symptom:** `scripts/provision_terminal_logins.py` ends with "reaches unexpected relations; provisioning rolled back"
+  whenever it is run: it expects `terminal_api_login` to reach exactly 13 relations, and on 2026-12-16 the login reaches
+  40 (read-only read through pgweb; `terminal_publisher_login` 32). Nobody had run it since the first migrations after
+  it, so a password rotation or a new login was not possible with it.
+- **Verified cause:** the expected reach was an enumerated list (`MARKET`, `TERMINAL`), while the reach itself comes
+  from the groups `terminal_runtime` and `terminal_market_reader`, which later migrations granted more relations
+  (Features, the Radar, the pages' tables). The list and the grants had no test between them.
+- **General class:** a guard that compares live state with a list copied into code drifts with every migration; the
+  same holds for any role or grant check (the publisher's login, a worker's login).
+- **Solution (the script, the layer that owns the check):** the expected reach is derived from the database: the
+  relations whose own access list grants one of the login's groups by name. The login must reach exactly those (so a
+  grant to PUBLIC, or to the login itself, is still refused as a leak) and at least the base relations. Checked on the
+  live database read-only for both existing logins (40 of 40 and 32 of 32, none beyond), and on a disposable
+  PostgreSQL by `apps/terminal-api/tests/test_provision_logins.py` (a later grant to a group passes; a grant to PUBLIC
+  rolls the run back and leaves no login). `--only <login>` provisions one login and leaves the others untouched.
+- **Covers / does not cover:** every login of `LOGINS`, new ones included. It does not check that a group itself was
+  granted too much: that stays with the migrations' own `$verify$` blocks.
+- **Status:** fixed on the branch; the script has not been run on the live database yet (the live login waits for the
+  user's confirmation, EXEC.md EXEC-SYNC-15DES "SY8 A" step c). Tested by its author only (RECHECK.md).
 
 ### M796 — Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; open, the user's decision UD308; numbered M784 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 
@@ -9207,7 +9251,7 @@ in its staleness check.
 - **Status:** fixed in `83496c21` on the branch; the same failure was found and fixed on `main` by another session (ERRORS M769, `24080380`, on the beta since 2026-12-16); at the merge of `main` into the branch (2026-12-16) main's entry of `--mc-w` was kept and this branch's second entry removed (the test's object held the key twice: TS1117). Tested by its author only; RECHECK row `errors/M781`.
 - **Lesson for new data:** none. Lesson for the work: after a push to `main` whose CI the next push cancels, run the Terminal's full `tests/data` suite locally before the push.
 
-### M780 — CI red on `main` `6418e32b` (Backend tests, job edge-bff): a registration-notice test failed because of the hour it ran at (found 2026-12-16 reading the CI of the push to its end; fixed in `7f96b404`, on the beta since 2026-12-16 (`df7ec5f8`, then `cbdf6e02`), tested by its author only)
+### M780 — CI red on `main` `6418e32b` (Backend tests, job edge-bff): a registration-notice test failed because of the hour it ran at (found 2026-12-16 reading the CI of the push to its end; fixed in `7f96b404`, on the beta since 2026-12-16 (`df7ec5f8`, then `cbdf6e02` and `34d9e667`; edge-bff `df59d74c`; tests only), tested by its author only)
 
 - **Symptom:** run 49700969958, job 153097943499: 1 failed, 1,550 passed, 1 skipped.
   `tests/test_notices.py::test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day`, line 136:
@@ -9232,8 +9276,9 @@ in its staleness check.
   "today" right after they make their accounts (a run that crosses midnight Jakarta between the two lines), and no
   other service's tests.
 - **Checks:** `tests/test_notices.py` 11 passed at 09:57 Jakarta, the hour the old test failed at.
-- **Status:** fixed in `7f96b404`, on the beta since 2026-12-16 (its edge-bff ran `df7ec5f8` from 03:01 UTC, then `cbdf6e02`; status updated by the session that pushed `cbdf6e02`), tested by its author only. No behaviour of the site
-  changes. `live` is not moved to `6418e32b`: its CI is red (LIVE_PROMOTION.md section 6).
+- **Status:** fixed in `7f96b404`, on the beta since 2026-12-16 (`df7ec5f8`, edge-bff `df59d74c`), tested by its author
+  only (the beta ran `cbdf6e02` from 05:01 UTC and `34d9e667` from 14:33 UTC, both carrying it). No behaviour of the site changes. `live` is not moved to `6418e32b`: its CI is red (LIVE_PROMOTION.md section 6);
+  the promotion's target is `df7ec5f8` once its own CI is green.
 - **Lesson for new data:** none for data. A test of a rule that depends on the time passes the time in; it does not
   read the clock of the machine it runs on.
 

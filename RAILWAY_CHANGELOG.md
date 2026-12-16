@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-16 — The beta on `34d9e667` (another session's push of `main`, EXEC-SYNC-15DES SY8 preparation), carrying this session's `cbdf6e02`
+
+- Read 2026-12-16 15:20 UTC while merging `main` into this session's branch: `main` `cbdf6e02` → `34d9e667` (pushed by
+  the EXEC-SYNC-15DES session at 14:32 UTC, its merge of `cbdf6e02` and its SY8 preparation `6a43a888`); **`edge-bff`
+  (the beta) `ec135c2c`** SUCCESS 14:32:56 UTC on `34d9e667` (rollback `22fab229` on `cbdf6e02`); screener-worker SKIPPED.
+  The beta `/version` `34d9e667`; the live site `/version` `37ef9a05`. terminal-api still `f9ec3d32` (this session's
+  upload of 04:41), backtest-worker `ba67b501`. The deploy's go and checks are that session's (EXEC.md EXEC-SYNC-15DES);
+  this entry records only what runs, so deployed_commits.json and the record statuses follow it.
+
 ## 2026-12-16 — The beta on `cbdf6e02`: waves 1 and 2 of EXEC-TERMINAL-REFINE, EXEC-FL-SD-REF and the EDGE algo code (lab, no data yet); terminal-api, screener-worker, telegram-monitor and backtest-worker
 
 - **The user's go (2026-12-16):** "Ya, jalankan semua", answering "Mulai deploy beta opsi A sekarang, lalu gelombang 3
@@ -32,7 +41,7 @@
   migration and the user's go), broker-pnl-worker (`shared/broker-picker.ts` additions only, no behaviour of the worker);
   no variable; migration `20261215_100_edge_algo.sql` not applied.
 
-## 2026-12-16 — The beta on `6418e32b`: EXEC-SYNC-15DES (tab states, registration notices, multi-chart by right) on `edge-bff`; telegram-monitor's source `EDGE_Account`; migrations 050, 051, 055 applied first
+## 2026-12-16 — The beta on `6418e32b`, then `df7ec5f8`: EXEC-SYNC-15DES (tab states, registration notices, multi-chart by right) on `edge-bff`; telegram-monitor's source `EDGE_Account`; migrations 050, 051, 055 applied first
 
 - **The user's go (2026-12-16):** "Ok migrasi, deploy dan promote.", answering the report that named the three steps
   waiting for a confirmation (apply the migrations, deploy to the beta, promote to live). The promotion of `live` is not
@@ -48,6 +57,10 @@
      **telegram-monitor `b22a5bd5`** SUCCESS first (it accepts the source `EDGE_Account`), then **`edge-bff` (the beta)
      `27b6a027`** SUCCESS 02:23 UTC (rollback `1ea91705`). SKIPPED (no watched path): screener-worker, market-ai-orc,
      market-python-sandbox and the other GitHub-connected services.
+  3. **`main` `6418e32b` → `df7ec5f8`** (fast-forward, 03:01:10 UTC; the test correction of ERRORS M780 and records, no
+     page or server code): **`edge-bff` (the beta) `df59d74c`** SUCCESS 03:01:58 UTC (rollback `27b6a027`);
+     telegram-monitor and the other GitHub-connected services SKIPPED. The beta `/version` `df7ec5f8`, `/ready` 200;
+     the live site `/version` `37ef9a05`.
 - **Checks (after):** the beta `/version` `6418e32b`, `/ready` 200, `/`, `/login` and `/terminal` 200; its Terminal page
   file is the build measured on the branch (1,305,423 bytes, holding the rights keys `terminal.multichart` and
   `terminal.charts_max`). The live site `/version` `37ef9a05`, `/ready` 200. Not checked from the session: the beta as
@@ -55,6 +68,9 @@
 - **CI:** `6418e32b` on `main` read to its end (02:54 UTC): five workflows green (the look-ahead gate among them),
   Backend tests red in one job, edge-bff, 1 failed of 1,552: a registration-notice test that depends on the hour it runs
   at (ERRORS M780; the site's behaviour is not involved), fixed in `7f96b404`. Told to the user.
+  `df7ec5f8` on `main` read to its end (03:30 UTC): all five workflows it started green (Backend tests run 49706409078,
+  the look-ahead gate, Generated files, Record statuses, edge-bff image builds); the Backtest page smoke did not start
+  for this push. The promotion's target meets LIVE_PROMOTION.md section 4 step 4; `live` waits for the user's answer to SY7.
   The branch run of `cd4019f8`: the screener-worker's guide pointer red (ERRORS M778, fixed in `3ca35e2a`, inside this
   push) and its Backend tests job edge-bff cancelled by the next branch push before it ended (the last complete green
   one on the branch: `d508d338`), the rest green.

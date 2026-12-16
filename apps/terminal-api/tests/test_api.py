@@ -1287,8 +1287,8 @@ def test_pool_limit_is_the_login_limit_shared_by_the_processes_of_a_replica(monk
     cmd = re_.search(r'^CMD (\[.*\])$', (root / 'apps/terminal-api/Dockerfile').read_text(), re_.M)
     args = json.loads(cmd.group(1))
     assert int(args[args.index('--workers') + 1]) == PROCESSES_PER_REPLICA
-    limit = re_.search(r"'terminal_api_login': \{.*?'limit': (\d+)", (root / 'scripts/provision_terminal_logins.py').read_text(),
-                       re_.S)
+    limit = re_.search(r"^API_LOGIN = \{.*?'limit': (\d+)", (root / 'scripts/provision_terminal_logins.py').read_text(),
+                       re_.S | re_.M)                 # every terminal-api login (tests/test_private_only.py: all the same)
     assert int(limit.group(1)) == ROLE_CONNECTION_LIMIT
     assert POOL_MAX_LIMIT * PROCESSES_PER_REPLICA <= ROLE_CONNECTION_LIMIT < (POOL_MAX_LIMIT + 1) * PROCESSES_PER_REPLICA
     assert 1 <= POOL_MAX_DEFAULT <= POOL_MAX_LIMIT
