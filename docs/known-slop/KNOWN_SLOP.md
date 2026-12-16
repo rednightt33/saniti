@@ -698,6 +698,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M804 | `shared/table-fit.ts` counted one row too few and left a sliver of the next row | KS-03, KS-15 |
 | M805 | A backtest-worker upload waited for CI, against the user's rule that no deploy waits for CI | KS-30 |
 | M806 | The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role | KS-24 |
+| M807 | Terminal: a pane indicator's open "Filters" button had a blue border on a phone | KS-06 |
+| M808 | Terminal colour list: the keyboard focus on the selected swatch was not seen | KS-06 |
 
 ### Checker findings with no ERRORS entry
 

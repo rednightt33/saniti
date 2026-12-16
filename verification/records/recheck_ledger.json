@@ -30738,6 +30738,56 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M806",
    "from": "fix"
+  },
+  {
+   "key": "errors/M807",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: keadaan terbuka dan fokus (UD313, UD314)",
+   "run": "",
+   "finding_id": "M807",
+   "title": "the open Filters button's blue border on a phone",
+   "finding": "On a phone the open 'Filters' button of a pane indicator drew a blue border (terminal.css .ind-fltbtn[aria-expanded=true] border-color --accent).",
+   "errors": [
+    "M807"
+   ],
+   "fix_commits": [
+    "62f63198a"
+   ],
+   "fix_note": "UD313/UD314 built by the coordinator before the wave 3 deploy",
+   "runs_on": "branch",
+   "author_test": "look_check11 full run PASS (UD313 step, R25 dialog state)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open a pane indicator's Filters on a phone (390 px): border gone, the soft shadow, no blue. Look for other open states in blue.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M807",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M808",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: keadaan terbuka dan fokus (UD313, UD314)",
+   "run": "",
+   "finding_id": "M808",
+   "title": "the selected swatch's keyboard focus not seen",
+   "finding": "In the Style tab's colour list the selected swatch kept its ink outline when focused by the keyboard: no focus shown.",
+   "errors": [
+    "M808"
+   ],
+   "fix_commits": [
+    "62f63198a"
+   ],
+   "fix_note": "UD313/UD314 built by the coordinator before the wave 3 deploy",
+   "runs_on": "branch",
+   "author_test": "look_check11 full run PASS (UD313 step, R25 dialog state)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Tab onto the selected swatch: the grey ring outside its ink line; click it: no ring.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M808",
+   "from": "fix"
   }
  ]
 }

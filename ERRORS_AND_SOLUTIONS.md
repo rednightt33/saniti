@@ -8980,6 +8980,26 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M808 — Terminal colour list: the keyboard focus on the selected swatch was not seen (found 2026-12-16 by the wave-3 sub-agent S8 while building R25; fixed in `62f63198a` on the branch; tested by its author only)
+
+- **Symptom:** in a settings dialog's Style tab, the colour list's selected swatch kept its 2 px ink outline when it took the keyboard focus, so nothing showed where the focus was.
+- **Root cause (VERIFIED):** `.cpk .cpk-sw[aria-pressed="true"]{outline:2px solid var(--text)}` (and `.idlg-cpop button[aria-pressed="true"]`) is more specific than the one focus rule, so the ring never drew on a selected swatch; the look check exempted it as "its own mark".
+- **Class:** a state's mark that hides another state (KS-06).
+- **Solution (UD314, the owner 2026-12-16: "Ok setuju"):** a selected swatch with the keyboard focus draws a surface gap and the 2 px grey `--focus-ring` outside its ink line (transparent after a mouse, pen or finger); the look check's R25 step no longer exempts it.
+- **Checks:** look_check11 R25 (dialog state: no control without its ring), full run PASS.
+- **Status:** fixed in `62f63198a` on the branch; tested by its author only; RECHECK row `errors/M808`.
+- **Lesson for new data:** none.
+
+### M807 — Terminal: a pane indicator's open "Filters" button had a blue border on a phone (found 2026-12-16 by the wave-3 sub-agent S8 while building R25; fixed in `62f63198a` on the branch; tested by its author only)
+
+- **Symptom:** on a narrow legend (a phone) the "Filters" button of a pane indicator, while open, drew a blue border.
+- **Root cause (VERIFIED):** `terminal.css` `.ind-fltbtn[aria-expanded="true"]{border-color:var(--accent)}`, an open state in the accent blue where the Terminal's selected state is the border gone and the soft shadow (design-system rules 8, 11).
+- **Class:** a colour for a state the design system does not have (KS-06).
+- **Solution (UD313, the owner 2026-12-16: "Ok setuju"):** open, the button takes the selected state (border transparent, `--sel-shadow`, surface).
+- **Checks:** look_check11 UD313 step on an iPhone 13 (border transparent, the soft shadow, no blue), full run PASS.
+- **Status:** fixed in `62f63198a` on the branch; tested by its author only; RECHECK row `errors/M807`.
+- **Lesson for new data:** none.
+
 ### M806 — The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role (found 2026-12-16 by the coordinator while merging main's M797 change; fixed in `4d785e316` on the branch; tested by its author only)
 
 - **Symptom (latent, not met):** `scripts/provision_terminal_logins.py` refuses a login that holds a group outside its `groups` and `optional_groups` (line 82); migration `20261215_100_edge_algo.sql` (not applied) grants the NOLOGIN role `edge_algo_refresher` to `terminal_publisher_login`, whose `optional_groups` listed only `broker_pnl_refresher`. After the migration's apply, the next run of the script on that login would have been refused.
