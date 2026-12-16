@@ -23230,6 +23230,20 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     base, cup), di 3.867 tidak ada apa pun. Galeri W1: 24 gambar (3 kelas panjang × 2 arah × ada/tidak ada pola
     mesin × 2). Jawaban `W1 w01=Y …` (Y sideway dan tembus, K sideway ya tapi kotaknya salah, N bukan sideway, R
     ragu). Mesin tidak diubah.
+  - Galeri W1 dijawab (user 2026-12-16): "W1 w01=Y w02=N w03=Y w04=Y w05=R w06=N w07=N w08=R w09=Y w10=Y w11=K w12=Y
+    w13=N w14=Y w15=N w16=Y w17=N w18=Y w19=Y w20=Y w21=N w22=N w23=Y w24=Y"; catatan w05: "kotak sideway terlalu
+    pendek"; w10, w14, w18, w19, w20, w23, w24: "bisa sideway sepertinya kalau di cek di timeframe yang lebih
+    rendah"; w11: "liat SS" (screenshot: rentang yang benar lebih lebar dan lebih panjang dari kotak, mencakup puncak
+    dan dasar sebelum kotak; di rentang itu candle terakhir belum menembus); dan: "spertinya kalau sideway adalah
+    seberapa banyak candle menyentuh tapi tidak close di upper/ lower line BEBERAPA KALI. Coba take this into account
+    on top of existing criteria." (13 Y, 8 N, 2 R, 1 K; `out/gallery3/answers-sideways.json`, kunci
+    `key-sideways-w1.json`). Diukur pada 24 gambar itu: sentuhan = candle yang mencapai 0,15 tinggi kotak dari garis
+    (tak ada yang close di luarnya), sentuhan berjarak lebih dari 2 candle dihitung terpisah; "tiap garis minimal 2
+    sentuhan" dipenuhi 9 dari 13 Y dan 3 dari 8 N (in-sample, lemah tapi searah). Rancangan kedua = rancangan pertama
+    + syarat itu: 6.094 → 3.759 tembusan (15-24 candle 1.778, 25-39 1.152, 40-60 829); 1.413 sudah dilaporkan mesin
+    dengan nama lain, 2.346 tidak. Galeri W2 (24 gambar baru, seed 7) dikirim; jawaban `W2 w01=Y …`. Terbuka: kotak
+    yang bersarang di rentang lebih besar (w11) dan sideway pendek yang sebenarnya milik timeframe lebih rendah (7
+    catatan). Mesin tidak diubah.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

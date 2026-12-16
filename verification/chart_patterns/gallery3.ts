@@ -60,8 +60,9 @@
      box (the next is searched from 5 bars on). Counted against the strict profile's confirmed patterns of the same
      side within 3 bars of the break ("named" = the engine already reports something there). 24 drawn: 3 classes of
      length (15-24, 25-39, 40-60) x 2 sides x 4, half of each cell where the engine reports nothing when there are
-     enough. Answers "W1 w01=Y ..." (Y a sideways channel and its break, K the channel yes but its box is wrong, N no
-     sideways channel, R unsure).
+     enough. Second draft (W2, after the user's answers to W1): each line of the box is also touched at least
+     twice. Answers "W2 w01=Y ..." (Y a sideways channel and its break, K the channel yes but its box is wrong, N no
+     sideways channel, R unsure); the first draft's key is out/gallery3/key-sideways-w1.json.
    --kind pstart (the user 2026-12-15: "Lanjut titik awal tiang"): where a pole starts. The six poles the user marked
      "tiang ada, titik awal salah" in the pole gallery (found again by date) and six more short poles (up to 9 bars) of
      the loose profile, each drawn up to three times with a different start: A the engine's; B the lowest low of the
@@ -246,7 +247,12 @@ if(kind === 'cup'){
         const h = his[N], l = los[N], d = st.C[t] > h ? 1 : st.C[t] < l ? -1 : 0;
         if(!d || !(h > l)) continue;
         const chop = 100 * Math.log10((cum[t] - cum[t - N]) / (h - l)) / Math.log10(N);
-        if(chop >= 61.8 && Math.abs(st.C[t - 1] - st.C[t - N]) <= 0.35 * (h - l)) found = N;
+        if(!(chop >= 61.8 && Math.abs(st.C[t - 1] - st.C[t - N]) <= 0.35 * (h - l))) continue;
+        /* W2 (the user 2026-12-16: "seberapa banyak candle menyentuh tapi tidak close di upper/ lower line BEBERAPA KALI"):
+           each line is touched at least twice: a touch = bars reaching within 0.15 of the box's height of the line (none
+           closes beyond it: the line is the extreme), touches more than 2 bars apart counted apart */
+        const touches = (up: boolean) => { let k = 0, last = -99; for(let x = t - N; x < t; x++) if(up ? st.H[x] >= h - 0.15 * (h - l) : st.L[x] <= l + 0.15 * (h - l)){ if(x - last > 2) k++; last = x } return k };
+        if(Math.min(touches(true), touches(false)) >= 2) found = N;
       }
       if(!found) continue;
       const N = found, h = his[N], l = los[N], d = st.C[t] > h ? 1 : -1, a0 = t - N, a1 = t - 1;
@@ -402,8 +408,8 @@ const TXT = kind === 'cup'
   : kind === 'longbase' ? { title: 'Galeri base yang panjang', tag: 'L1', q: 'Apakah ini pola base yang layak dilaporkan, meski base-nya panjang?',
       lead: 'Pola base (kaki, base mendatar, breakout) yang sekarang TIDAK dilaporkan karena base-nya lebih panjang dari batas (30 candle atau 2,5 kali panjang kaki) dan baru muncul bila batasnya dinaikkan ke 46 candle. Garis biru putus-putus = kaki; garis hitam = batas base yang ditembus; segitiga ungu = candle breakout.',
       btn: [['Y', 'Ya, layak'], ['P', 'Base terlalu panjang'], ['N', 'Bukan pola'], ['R', 'Ragu']] }
-  : kind === 'sideways' ? { title: 'Galeri sideway channel (rancangan)', tag: 'W1', q: 'Apakah kotak ini sideway channel, dan candle terakhir menembusnya?',
-      lead: 'RANCANGAN, belum ada di mesin. Kotak = rentang harga mendatar (15 sampai 60 candle) yang menurut rancangan adalah sideway channel; segitiga ungu = candle yang ditutup di luar kotak (resistance breakout atau support breakdown). Pilih "Kotaknya salah" bila sideway-nya ada tetapi batas atau panjang kotaknya keliru, dan tulis di catatan.',
+  : kind === 'sideways' ? { title: 'Galeri sideway channel (rancangan)', tag: 'W2', q: 'Apakah kotak ini sideway channel, dan candle terakhir menembusnya?',
+      lead: 'RANCANGAN kedua, belum ada di mesin. Kotak = rentang harga mendatar (15 sampai 60 candle) yang batas atas dan batas bawahnya masing-masing disentuh minimal dua kali tanpa ditutup di luarnya; segitiga ungu = candle yang ditutup di luar kotak (resistance breakout atau support breakdown). Pilih "Kotaknya salah" bila sideway-nya ada tetapi batas atau panjang kotaknya keliru, dan tulis di catatan.',
       btn: [['Y', 'Ya, sideway + tembus'], ['K', 'Sideway ya, kotak salah'], ['N', 'Bukan sideway'], ['R', 'Ragu']] }
   : kind === 'cup3' ? { title: `Galeri batas cup (${intraday ? '1 jam' : 'harian'})`, tag: intraday ? 'C3H' : 'C3D', q: 'Lihat SELURUH polanya: apakah ini cup yang layak dilaporkan?',
       lead: 'Cup yang sekarang DITOLAK profil ketat oleh satu batas saja: terlalu dangkal, isi mangkuk kurang (dasar berupa tusukan), atau pegangan lebih panjang dari setengah mangkuk. Garis biru putus-putus = bibir kiri, dasar, bibir kanan, titik terendah pegangan; garis hitam = bibir kanan yang ditembus; segitiga ungu = candle breakout. Bila bukan, tulis alasannya.',
