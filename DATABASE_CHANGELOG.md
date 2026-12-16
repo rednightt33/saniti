@@ -1,5 +1,21 @@
 # Database changelog
 
+## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_052 (the Backtest for the admin only) and _053 (the default plan's intraday) applied with the promotion of `live`
+
+The user 2026-12-16, answering the question that named the promotion and these two migrations: "Ok, sync with main juga sebelum deploy."
+
+- **When:** after `live` moved to `2efd0af0` and edge-bff-live called its own terminal-api (`terminal-api-live`, which
+  runs the intraday-cut code), RAILWAY_CHANGELOG.md this date. No user run (`edge_jobs` 0, `orc_turns` 0).
+- **Jobs (orc-test-runner, `scripts/onboarding/run_job.sh scripts/onboarding/migration_job.py`, `DATABASE_URL` set for
+  the run and removed, `VAR_REMOVED`):** DRYRUN then APPLY,
+  `verification/edge_multiuser/jobs/migration20261215_052_053{,_apply}.params.json` and `_dryrun.log`/`_apply.log`.
+  sha256: `052` `28f71c4a…`, `053` `4db00018…` (APPLIED.sha256).
+- **Read back (the APPLY job's probes, the same as the DRYRUN's):** no `backtest.*` row on the plans free, guest and paid
+  (the admin plan holds `*`); the 9 `backtest.*` capabilities kept; 0 overrides touched; 175 stored backtest jobs kept;
+  the default plan's `terminal.dataset` `{"ids": ["price", "intraday"]}`, the guest plan's `{"ids": ["price"]}`, Paid's
+  `{"all": true}`; 2 accounts.
+- **Not applied:** `20261215_054` (held until the user's go) and `20261215_100` (EDGE algo, another session's).
+
 ## 2026-12-16 — EXEC-SYNC-15DES SY8: login `terminal_api_live_login` for the live site's own terminal-api (a role, no table changed)
 
 The user 2026-12-16: "Oke, proceed." (SY10: create the empty service `terminal-api-live` with its variables, and the

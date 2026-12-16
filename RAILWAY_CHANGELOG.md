@@ -1,5 +1,43 @@
 # Railway changelog
 
+## 2026-12-16 — The live site on `2efd0af0` (`37ef9a05` → `2efd0af0`, 880 commits) with a terminal-api of its own (`terminal-api-live`); the beta (`edge-bff`) on `2efd0af0` first; migrations 052 and 053
+
+- **The user's words (2026-12-16):** "Ok, sync with main juga sebelum deploy.", answering the question that named the push of `main` (the beta only) and
+  then the promotion of `live` (what visitors, Free and Paid see; the push of `live`, the healthcheck of
+  `terminal-api-live`, migrations `052` and `053`, edge-bff-live pointed at `terminal-api-live`, the smoke; `054` and the
+  EDGE algo migration held; the rollback). For Free the same message: "tapi free OK hanya per jam juga" (SY13 B).
+- **Sync (AGENTS.md "Deploys"):** `main` had moved to `07f2d554` (another session; the beta `00909eab` on it, not
+  recorded by it when read: recorded here); merged into the session branch (three record conflicts, both sides kept, the
+  session's ERRORS renumbered M810-M815), the targeted tests on the merged result green (edge-bff 180, Terminal 24,
+  terminal-api 225). Nothing waiting on edge-bff, edge-bff-live, terminal-api-live, telegram-monitor.
+- **The beta, `main` `07f2d554` → `2efd0af0` (16:30 UTC):** `edge-bff` `6afcae9d` SUCCESS on `2efd0af0`, `/version`
+  `2efd0af0`, `/ready` 200; rollback `00909eab`. telegram-monitor and screener-worker SKIPPED.
+- **Before the move of `live`:** no user run (`edge_jobs` 0, `orc_turns` 0); `terminal-api-live`'s healthcheck set to
+  `/ready`, timeout 120 (Railway tool `update-service`, applied at its next deployment).
+- **`live` `37ef9a05` → `2efd0af0` (16:35 UTC, fast-forward):** no deployment started on either live service in six
+  minutes (no GitHub deployment record for the push either; ERRORS M817). Both deployed from their GitHub source at
+  that commit with Railway's `serviceInstanceDeployV2` (16:41, the dashboard's deploy of a commit, not a CLI upload):
+  `terminal-api-live` `532c6fa5` SUCCESS (its healthcheck passed: the new code accepts `terminal_api_live_login`; its
+  `RAILWAY_PRIVATE_DOMAIN` `terminal-api-live.railway.internal`), `edge-bff-live` `c6013a2d` SUCCESS, `/version`
+  `2efd0af0`, `/ready` 200.
+- **edge-bff-live pointed at its own API (16:42):** `EDGE_TERMINAL_URL` `http://${{terminal-api-live.RAILWAY_PRIVATE_DOMAIN}}:8080`
+  (was `${{edge-bff.EDGE_TERMINAL_URL}}`), `TERMINAL_PROXY_KEY` `${{terminal-api-live.TERMINAL_PROXY_KEY}}` (was
+  `${{terminal-api.TERMINAL_PROXY_KEY}}`), one change, `edge-bff-live` `a0a3d1e8` SUCCESS. Read back: the login
+  `terminal_api_live_login` holds 2 database sessions (nothing else calls the service); `scripts/live_branch_services.py`
+  0 problems (the shared workers and telegram-monitor in its SHARED list).
+- **Migrations `052` and `053` (16:47):** DATABASE_CHANGELOG.md this date.
+- **Smoke from outside:** HTTP (`http_smoke.py`): `/ready` 200, CSP and HSTS, a visitor's BBCA 200 and TLKM refused
+  with the sign-in words, 68 routes none unexpected, registration closed, foreign origin and unknown sign-in refused.
+  Browser (`browser_smoke.cjs`, /terminal): BBCA's chart, Statistics and the locked Flow Timeline; no Monitor, no model
+  list; the rail lists Leaderboard; two 401s are a visitor's session read. Examples (`example_smoke.py`): radar,
+  overview, watchlist, screener and sector OK, each click a "Sign in to open <tab>" box; the Backtest has no example for a
+  visitor (052). Both smoke scripts corrected first (ERRORS M816).
+- **Rollback:** `live` back to `37ef9a05` (EXEC option A), edge-bff-live's two variables back to the references above
+  (then `terminal-api-live` is unused), or edge-bff-live redeploy `ac4309fa`. The migrations stay (rights: a plan row can
+  be given back by a new migration).
+- **IaC:** `.railway/railway.ts` declares `terminal-api-live`'s healthcheck; `railway config plan` lists neither live
+  service (the drift of other services, listed in the entry of `terminal-api-live`'s source, remains).
+
 ## 2026-12-16 — `terminal-api-live` source connected by the user; its first deployment `2efba47b` (branch `live`, the old code)
 
 - **The user (2026-12-16):** connected the source in the dashboard as asked, and "saya set ram dan memory 7 GB".

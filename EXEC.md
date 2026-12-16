@@ -23782,6 +23782,16 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   `rednightt33/saniti`, branch `live`, root `/apps/terminal-api`, watch `/apps/terminal-api/**`, Dockerfile
   `/apps/terminal-api/Dockerfile`, Wait for CI mati), batas 7 vCPU / 7 GB disetel user; healthcheck `/ready` belum
   (disetel saat promosi, ERRORS M813).
+- SY12 dan promosi TERJAWAB 2026-12-16 (user: "Ok, sync with main juga sebelum deploy."): beta `2efd0af0`
+  (`6afcae9d`), live `2efd0af0` (langkah (e) di atas).
+- SY13 TERJAWAB 2026-12-16 (user, memilih "Option B — Free juga per jam: pengunjung dan Free sama-sama per jam; harga live
+  hanya untuk Paid", dengan koreksi: "bukan live, data kita saat ini maks hanya delay 10 menit. tapi free OK hanya per jam
+  juga"): Free dan pengunjung mendapat candle per jam (`live_hourly`); data tertunda paling lama 10 menit (`live`) hanya
+  untuk Paid. ACCESS_MATRIX.md bagian 1 diubah dengan kata user. Migrasi rilis nanti: paket bawaan dan tamu mendapat
+  `live_hourly`; Paid memegang keduanya lewat `{"all": true}`.
+- SY14 (ditanyakan 2026-12-16 di chat dengan konteks; tidak menahan apa pun): label di halaman masih "Live · 10 min delay"
+  untuk data tertunda 10 menit; usul diganti agar tidak menyebut "live" (mis. "Delayed 10 min · updated HH:MM WIB"),
+  menunggu kata user.
 - SY12 (ditanyakan 2026-12-16 di chat dengan konteks; diperbarui 2026-12-16 malam): push `main` berisi perbaikan CI
   (M811), aturan CI paralel (M812), aturan sync, catatan, dan kini juga kode Tahap 2/3 (di bawah): edge-bff beta
   ter-deploy; terminal-api bersama tidak; situs live tidak berubah (harga live dan candle per jam tahap lab).
@@ -23858,7 +23868,11 @@ yang di-deploy dengan cara lain; pekerja screener, backtest dan AI kena mekanism
   (`37ef9a05`) akan gagal menyala (kode lama menolak login baru): tidak apa-apa, belum ada yang memanggilnya. Sesudah
   deploy pertama, `RAILWAY_PRIVATE_DOMAIN` layanan itu harus `terminal-api-live.railway.internal` (Railway baru
   memberikannya saat deploy pertama); bila lain, nama privatnya disetel di Settings → Networking sebelum promosi.
-- (e) Promosi `live` (konfirmasi tersendiri, live_diff diceritakan lagi): push `live` men-deploy edge-bff-live dan
+- (e) SELESAI 2026-12-16 (user: "Ok, sync with main juga sebelum deploy."): `live` `37ef9a05` → `2efd0af0`; push `live`
+  tidak memicu deploy (ERRORS M817), keduanya di-deploy dari sumber GitHub pada commit itu; `terminal-api-live` `532c6fa5`
+  dengan healthcheck `/ready`; situs live diarahkan ke `terminal-api-live` (`a0a3d1e8`); migrasi `052` dan `053`;
+  uji asap lulus; pemeriksa cabang live 0 masalah (RAILWAY_CHANGELOG.md, DATABASE_CHANGELOG.md). Rencana semula:
+  Promosi `live` (konfirmasi tersendiri, live_diff diceritakan lagi): push `live` men-deploy edge-bff-live dan
   terminal-api-live; setelah terminal-api-live SUCCESS, `EDGE_TERMINAL_URL` dan `TERMINAL_PROXY_KEY` edge-bff-live
   diarahkan ke layanan baru (redeploy), migrasi `20261215_052` dan `_053`, smoke, lalu penjaga harus 0 masalah.
   Jalan mundur: kembalikan dua variabel itu ke terminal-api.

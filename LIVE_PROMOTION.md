@@ -50,9 +50,10 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
   `scripts/onboarding/terminal_login_job.py` (the login's password given as a Railway reference; first run 2026-12-16).
 - `terminal-api-live` exists since 2026-12-16 (`50afb25b-…`), empty until its source is connected; its private name
   (`RAILWAY_PRIVATE_DOMAIN`) is given by Railway at its first deployment and must read
-  `terminal-api-live.railway.internal` before edge-bff-live is pointed at it. Its healthcheck `/ready` (timeout 120) is
-  set at the first promotion that runs the code accepting its login: without it a start failure shows as SUCCESS
-  (ERRORS M813); the move of edge-bff-live waits for its SUCCESS with the healthcheck and `/ready` 200.
+  `terminal-api-live.railway.internal` (read 2026-12-16). Its healthcheck `/ready` (timeout 120) was set at the
+  promotion of 2026-12-16 (without it a start failure shows as SUCCESS, ERRORS M813). Since that promotion edge-bff-live
+  calls it (`EDGE_TERMINAL_URL` `http://${{terminal-api-live.RAILWAY_PRIVATE_DOMAIN}}:8080`, `TERMINAL_PROXY_KEY`
+  `${{terminal-api-live.TERMINAL_PROXY_KEY}}`).
 - Each API accepts the gateway key only on its own private name (Railway's `RAILWAY_PRIVATE_DOMAIN`), and each site
   accepts only the shared backend `<service>` or its own `<service>-<site>` (`apps/edge-bff/app/config.py`
   `backend_hosts`), for every backend the same way. The workers' split later needs no code change.
@@ -303,7 +304,10 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
    `railway up` to that service: a CLI upload skips both the branch and CI, and the next push to `live` replaces it.
 7. **Wait for SUCCESS.**
    - `railway deployment list -s 3baa0d66-41ce-4986-9b56-93b4d13a4e10 -e dev --json`: the new deployment must reach
-     `SUCCESS`.
+     `SUCCESS` (and `terminal-api-live`'s, `50afb25b-…`, when the commits touch `apps/terminal-api`).
+   - No deployment (not even SKIPPED) within two minutes of the push (ERRORS M817, 2026-12-16): deploy each live service
+     from its GitHub source at the pushed commit, Railway's `serviceInstanceDeployV2(serviceId, environmentId,
+     commitSha)` (the dashboard's deploy of a commit; never `railway up`).
    - `GET https://app.edgefinance.id/version` must show the commit.
    - Never claim the deployment worked before both hold.
 8. **Run the smoke from outside.** Neither script needs credentials.
