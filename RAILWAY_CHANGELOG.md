@@ -27,6 +27,9 @@
 - **CI:** `6418e32b` on `main` read to its end (02:54 UTC): five workflows green (the look-ahead gate among them),
   Backend tests red in one job, edge-bff, 1 failed of 1,552: a registration-notice test that depends on the hour it runs
   at (ERRORS M780; the site's behaviour is not involved), fixed in `7f96b404`. Told to the user.
+  `df7ec5f8` on `main` read to its end (03:30 UTC): all five workflows it started green (Backend tests run 49706409078,
+  the look-ahead gate, Generated files, Record statuses, edge-bff image builds); the Backtest page smoke did not start
+  for this push. The promotion's target meets LIVE_PROMOTION.md section 4 step 4; `live` waits for the user's answer to SY7.
   The branch run of `cd4019f8`: the screener-worker's guide pointer red (ERRORS M778, fixed in `3ca35e2a`, inside this
   push) and its Backend tests job edge-bff cancelled by the next branch push before it ended (the last complete green
   one on the branch: `d508d338`), the rest green.
