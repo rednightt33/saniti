@@ -8980,6 +8980,25 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M801 — The agent stopped at each step to wait for CI, though the user had said more than ten times that CI runs in parallel (found 2026-12-16 by the user: "Kamu lama sekali kerjanya, fokus cek ci atau fokus building?"; fixed in AGENTS.md "Deploys" and three guides the same day; closed)
+
+- **Symptom:** in EXEC-SYNC-15DES SY8/SY9/SY10 the agent spent most of about 40 minutes polling CI runs (one job ran 33
+  minutes) between steps instead of building, after the beta deploy and again after each branch push.
+- **Verified cause:** the written instructions contradicted the user's rule. AGENTS.md "Deploys" said "After every push to
+  `main` or `live` the agent reads that commit's runs to their end and tells the user at once"; LIVE_PROMOTION.md
+  allowed `live` only on "a commit whose own CI run is green" and never on one "still running"; INDICATOR_BETA_TO_LIVE.md
+  step 10 required the branch CI read and fixed before the beta deploy, and step 11 a green look-ahead gate before the
+  backtest-worker upload; `apps/backtest-worker/README.md` kept that gate "still so after" 2026-11-23. The memory note
+  (2026-12-06, 2026-12-14, 2026-12-16) said the opposite, but project instructions were followed over it.
+- **General class:** a user decision recorded only in memory or chat while a project document still prescribes the old
+  behaviour; every guide that copies the old sentence keeps bringing it back.
+- **Solution:** AGENTS.md "Deploys" now carries the rule with the user's words: no step waits for CI; CI is read once at
+  the end of the work, every run of every commit pushed to `main` or `live`, red runs reported and fixed; a known red
+  run is named in the question for the deploy it concerns; a guide that still asks for a green run is out of date. The
+  three guides and the README follow it.
+- **Lesson:** when the user restates a working rule, the project documents that say otherwise are corrected in the same
+  task, not only the memory note. Status: closed.
+
 ### M800 — CI red on `main` `34d9e667` in two jobs, both from the SY8 preparation: seven guide line pointers moved, and a commented service read as declared (found 2026-12-16 reading the CI of the push to its end; fixed in `8b864662` and `f9e15272`, on the branch, not deployed (documents and tests only), tested by its author only)
 
 - **Symptom:** run 49820926322 (Backtest look-ahead gate), job screener-worker: 193 of 194,

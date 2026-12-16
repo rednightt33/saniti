@@ -68,7 +68,9 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
    it".
 2. **Whole commits.** `live` moves to one commit of `main`. Every commit before it goes along. The target must be:
    - a commit the beta already runs (its latest SUCCESS deployment);
-   - a commit whose own CI run is green.
+   - its CI is not waited for (AGENTS.md "Deploys", the user 2026-12-16: "Deploy tidak menunggu ci, ci berjalan
+     pararel dan hasilnya di cek"): a result already known is named to the user before the move (a red run with its
+     fix); the runs are read to their end at the end of the work.
 
    So anything not ready must be switched off on the live site by the code itself (section 3). It is never kept out by
    picking commits.
@@ -294,8 +296,8 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
    ```
 
    Only a fast-forward to the target. Railway deploys `edge-bff-live`, and `terminal-api-live` when the commits
-   touch `apps/terminal-api`, at once (Wait for CI off since 2026-11-23); read
-   that commit's CI to its end and report a red run to the user with a proposal. Never
+   touch `apps/terminal-api`, at once (Wait for CI off since 2026-11-23). Go on with the next
+   step; CI is read at the end of the work (AGENTS.md "Deploys"). Never
    `railway up` to that service: a CLI upload skips both the branch and CI, and the next push to `live` replaces it.
 7. **Wait for SUCCESS.**
    - `railway deployment list -s 3baa0d66-41ce-4986-9b56-93b4d13a4e10 -e dev --json`: the new deployment must reach
@@ -360,7 +362,8 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 ## 6. Never
 
 - Never `railway up` to `edge-bff-live`, or redeploy it from a commit that is not on `live`.
-- Never move `live` to a commit the beta has not run, or to a commit whose CI is red or still running.
+- Never move `live` to a commit the beta has not run, or to a commit with a known red CI run without telling the user
+  (a run still in progress is not waited for, AGENTS.md "Deploys").
 - Never move `live` on a schedule, or together with work the user did not name.
 - Never use a migration that breaks the live site's commit (drop, rename, narrow, or a new NOT NULL without a
   default).
