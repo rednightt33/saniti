@@ -37,6 +37,10 @@
      the band (fingerprint pole_from_band or leg_from_band = 1), 4 groups (tight flag; flag and pennant; base;
      continuation) x 2 sides x 3, drawn with the bands. Answers "B2 a01=Y ..." (Y pole and pattern, T the pole is no
      pole, P the pole is one but the pattern is not, R unsure).
+   --kind tfpause (the user 2026-12-16, CP31: "Galeri tight flag dulu"): tight flags of the strict profile's candidates
+     file by the length of the pause (bars from the pole's end to the breakout bar): 4 classes (3-4, 5-6, 7-10, 11 or
+     more) x pole source (the swings, the band finder) x 3, sides mixed. Answers "F1 f01=Y ..." (Y a clear flag, K not
+     clear but may be, N no flag, R unsure).
    --kind pstart (the user 2026-12-15: "Lanjut titik awal tiang"): where a pole starts. The six poles the user marked
      "tiang ada, titik awal salah" in the pole gallery (found again by date) and six more short poles (up to 9 bars) of
      the loose profile, each drawn up to three times with a different start: A the engine's; B the lowest low of the
@@ -59,7 +63,7 @@ import { DATA_DIR, load, setOf, type Stock } from './replay.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out');
 const opt = (name: string, d = '') => { const k = process.argv.indexOf(name); return k > 0 ? process.argv[k + 1] : d };
 const target = opt('--out'), seed = Number(opt('--seed', '5')), kind = opt('--kind');
-if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole', 'bandadd'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole|bandadd --out <file.html>');
+if(!target || !['cup', 'touch', 'bowl', 'cup2', 'cup3', 'pstart', 'bbpole', 'bandadd', 'tfpause'].includes(kind)) throw new Error('gallery3: --kind cup|touch|bowl|cup2|cup3|pstart|bbpole|bandadd|tfpause --out <file.html>');
 const manifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'manifest.json'), 'utf8'));
 const stocks = new Map<string, Stock>(), stock = (t: string) => { if(!stocks.has(t)) stocks.set(t, load(t)); return stocks.get(t)! };
 const r = rng(seed), picked: any[] = [], cells: any[][] = [];
@@ -165,6 +169,15 @@ if(kind === 'cup'){
   const up = (p: any) => /bullish|_up$|rally$/.test(p.type);
   for(let g = 0; g < 4; g++) for(const d of [true, false]) cells.push(pool.filter((p: any) => p.k.g === g && up(p) === d));
   for(const cell of cells) for(let n = 0; n < 3 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
+} else if(kind === 'tfpause'){
+  const doc = JSON.parse(fs.readFileSync(path.join(OUT, `candidates-${manifest.snapshot_id}-flag-v0-uncalibrated-train.json`), 'utf8'));
+  const pool = doc.patterns.filter((p: any) => p.type.includes('tight_flag') && p.times.confirmed !== null && !p.duplicateOf);
+  const cls = (b: number) => b <= 4 ? 0 : b <= 6 ? 1 : b <= 10 ? 2 : 3, tally = [0, 0, 0, 0];
+  for(const p of pool){ const f = p.fingerprint; tally[cls(f.consolidation_bars)]++;
+    p.k = { pause_bars: f.consolidation_bars, c: cls(f.consolidation_bars), from_band: f.pole_from_band ?? 0, pole_atr: f.pole_atr, pole_bars: f.pole_bars, rollback: f.rollback, duration_ratio: f.duration_ratio } }
+  poolSize = pool.length; console.error(JSON.stringify({ tight_flags: pool.length, by_pause_class: tally }));
+  for(let c = 0; c < 4; c++) for(const b of [0, 1]) cells.push(pool.filter((p: any) => p.k.c === c && p.k.from_band === b));
+  for(const cell of cells) for(let n = 0; n < 3 && cell.length; n++) picked.push(cell.splice(Math.floor(r() * cell.length), 1)[0]);
 } else if(kind === 'cup3'){
   /* scanned here, cups only (the 1-hour set's whole candidates file is too large to write) */
   const k0 = FLAG_V0.cup, config = { ...FLAG_V0_LOOSE, families: ['cup'] }, pool: any[] = [];
@@ -253,7 +266,7 @@ if(kind === 'cup'){
 }
 for(let k = picked.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [picked[k], picked[j]] = [picked[j], picked[k]] }
 const NAME: Record<string, string> = { cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle', pole_up: 'tiang naik', pole_down: 'tiang turun', cup_breakout: 'Cup Breakout', cup_short_handle: 'Cup, Short Handle', inverted_cup_short_handle: 'Inverted Cup, Short Handle', inverted_cup_breakout: 'Inverted Cup Breakout', rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop' };
-const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' ? 's' : kind === 'bbpole' ? 'b' : kind === 'bandadd' ? 'a' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
+const intraday = manifest.timeframe !== '1D', letter = kind === 'cup' ? 'c' : kind === 'cup3' ? (intraday ? 'h' : 'd') : kind === 'pstart' ? 's' : kind === 'bbpole' ? 'b' : kind === 'bandadd' ? 'a' : kind === 'tfpause' ? 'f' : kind === 'cup2' ? 'k' : kind === 'bowl' ? 'm' : 't', shots: string[] = [], key: any[] = [];
 picked.forEach((p, i) => {
   if(kind === 'pstart'){
     const st = stock(p.ticker), c = p.c, opts = [['A', c.A], ...(c.B !== c.A ? [['B', c.B]] : []), ...(c.C !== c.A && c.C !== c.B ? [['C', c.C]] : [])] as [string, number][];
@@ -292,6 +305,9 @@ const TXT = kind === 'cup'
   : kind === 'bandadd' ? { title: 'Galeri pola dari tiang Bollinger', tag: 'B2', q: 'Apakah tiangnya layak disebut tiang, dan polanya layak dilaporkan?',
       lead: 'Pola yang BARU muncul karena pencari tiang Bollinger: tiangnya terlalu kecil untuk aturan lama, tetapi ditutup di luar pita Bollinger (garis oranye) minimal tiga kali. Garis biru putus-putus = tiang dan garis pola; garis hitam = batas yang ditembus; segitiga ungu = candle breakout.',
       btn: [['Y', 'Tiang dan pola layak'], ['T', 'Tiangnya bukan tiang'], ['P', 'Tiang ya, pola bukan'], ['R', 'Ragu']] }
+  : kind === 'tfpause' ? { title: 'Galeri tight flag menurut panjang jeda', tag: 'F1', q: 'Apakah jeda sesudah tiang ini terbaca sebagai flag?',
+      lead: 'Tight flag = tiang, satu jeda (koreksi), lalu breakout. Garis biru putus-putus = tiang dan garis jeda; garis hitam = batas yang ditembus; segitiga ungu = candle breakout. Jedanya dari sangat pendek (3 candle) sampai panjang; nilai apakah jedanya cukup untuk disebut flag.',
+      btn: [['Y', 'Ya, flag jelas'], ['K', 'Kurang jelas, but maybe'], ['N', 'Bukan flag'], ['R', 'Ragu']] }
   : kind === 'cup3' ? { title: `Galeri batas cup (${intraday ? '1 jam' : 'harian'})`, tag: intraday ? 'C3H' : 'C3D', q: 'Lihat SELURUH polanya: apakah ini cup yang layak dilaporkan?',
       lead: 'Cup yang sekarang DITOLAK profil ketat oleh satu batas saja: terlalu dangkal, isi mangkuk kurang (dasar berupa tusukan), atau pegangan lebih panjang dari setengah mangkuk. Garis biru putus-putus = bibir kiri, dasar, bibir kanan, titik terendah pegangan; garis hitam = bibir kanan yang ditembus; segitiga ungu = candle breakout. Bila bukan, tulis alasannya.',
       btn: [['Y', 'Ya, cup'], ['N', 'Bukan cup'], ['R', 'Ragu']] }
