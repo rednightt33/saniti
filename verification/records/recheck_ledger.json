@@ -30515,6 +30515,79 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-TERMINAL-REFINE (rencana gelombang 3); scratchpad wave3/S8_records.md",
    "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-a467-sql",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: A4, A6, A7 di SQL",
+   "run": "",
+   "finding_id": "EA-A467-SQL",
+   "title": "A4, A6, A7 in the unapplied migration 20261215_100",
+   "finding": "Check A4 (members from the pick 79 sessions earlier, Fisher z of the last 20 against the 60 before, the mark), A6 (pool, average buy price less dividends, basis gates, the 0.22 share mark, members stored on marks only), A7 (adjusted swing lows confirmed 3 sessions later, a 10-60 session gap, 0.03, the followers' net), point in time (a rebuild on data cut at the mark sessions equals the rows up to t), daily = full; on PostgreSQL (test_edge_algo_sql.py) and, once applied, on dev for 3 stocks.",
+   "errors": [],
+   "fix_commits": [
+    "a29f72a5d",
+    "45d7db48c"
+   ],
+   "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "test_edge_algo_sql.py 15 on a local PostgreSQL 16, three planted look-ahead bugs caught; a 6-stock real extract: look-ahead identical, daily = full; migration rehearsal 59 catalog columns",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; scratchpad wave3/S11_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-a467-publisher",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: A4, A6, A7 di publisher",
+   "run": "",
+   "finding_id": "EA-A467-PUB",
+   "title": "the publisher's A4, A6, A7 fields",
+   "finding": "Check apps/terminal-publisher/edge_algo.py: the new day columns and break/under/valley in the part of their session, A6's six largest buyers and their count, the digests of the two parts.",
+   "errors": [],
+   "fix_commits": [
+    "a29f72a5d",
+    "45d7db48c"
+   ],
+   "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "publisher tests 429",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; scratchpad wave3/S11_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-a467-terminal",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: A4, A6, A7 di Terminal (lab)",
+   "run": "",
+   "finding_id": "EA-A467-UI",
+   "title": "A4, A6, A7 in the lab Terminal",
+   "finding": "Lab Terminal at 1440, 1152, 390, 360 and after a resize: the pop of seven (A4-A7 marked 'unproven', off by default), the marks per episode or valley in their shapes, A6's cost dots on the price chart (and on a return chart), legend values, a Members tab per mark that is on (a list of choices when they do not fit), whole rows; the public build carries none of it.",
+   "errors": [],
+   "fix_commits": [
+    "a29f72a5d",
+    "45d7db48c",
+    "20ea6de13"
+   ],
+   "fix_note": "S11 of wave 3 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "look_check11 lab at 1440/1152/phone with BUMI's A4 mark; Terminal 1,693; KNOWN SLOP probe 0 real failures",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; scratchpad wave3/S11_records.md",
+   "from": "feature"
   }
  ]
 }

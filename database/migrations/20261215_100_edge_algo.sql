@@ -15,7 +15,14 @@
 --   edge_algo_day     one row per stock and session: the adjusted return, the traded value, the followers' and the
 --                     absorbers' net value, the value the price explains (A3: (a + b x return) x traded value), the
 --                     10-session gap in SD units and its mark, the 20-session price move in SD units, the style-switch
---                     share and its mark (A5) with the members that switched.
+--                     share and its mark (A5) with the members that switched; the 10-session price move in SD units,
+--                     the correlation break (A4: the two correlations, the Fisher z and its mark), the members below their
+--                     own cost (A6: only on a marked session, the members, their share and their cost) and the valley
+--                     divergence (A7: only on a marked session, the two lows, the move between them and the followers'
+--                     net between them).
+--
+-- A4, A6, A7 (the user 2026-12-16, UD309: "possible kalau kita build langsung ketujunya, jadi saya bisa liat visually which
+-- yang works?" and "Ya, jalankan semua"): extra lab lines beside A1, A2, A3, A5, in this same migration (not applied yet).
 --
 -- The rule (FUTURE_PLAN EDGE-ALGO-FLOW, the study of 2026-12-15 and the approved mockup's values):
 --   * Sessions: the dates with Regular broker rows of the stock (traded value > 0) and a final Daily close.
@@ -43,7 +50,29 @@
 --     <= -0.10 (at least 15 sessions without a note), its net over the traded value is > 0 and |net| / gross >= 0.10;
 --     share S = the sum of the switchers' net over the traded value; pz = the 20-session log move / (the population SD of
 --     the 120 daily log returns to t x sqrt(20)); mark when pz <= -1 and S >= 0.02.
---   Not a signal: the study found no proven buy edge (FUTURE_PLAN; UD275: the marks stay lab until the large test).
+--   * Price move over 10 sessions (A4, A6): pz10 = the 10-session log move / (the same 120-session SD x sqrt(10)); a fall
+--     is pz10 <= -1 (the study's advisor 1 and advisor 6 price-down episode).
+--   * Correlation break (A4; the study's advisor 1, FUTURE_PLAN A4): the members are the followers of the pick in force 79
+--     sessions before t, so they were chosen before both windows. Their summed flow y over the 80 sessions to t: r20 =
+--     Corr.(y, return) over the last 20 sessions (at least 18 without a note), r60 = over the 60 before them (at least 58);
+--     z = (atanh r20 - atanh r60) / sqrt(1 / (n20 - 3) + 1 / (n60 - 3)), the correlations clipped to +-0.999. Mark when
+--     z <= -2, r20 < 0, those members net buyers over the last 10 sessions and pz10 <= -1. Stored: z on every session it is
+--     computed (the legend); the two Corr. and the pick on a marked session only.
+--   * Below their own cost (A6; the study's advisor 6, "ADshare", FUTURE_PLAN A6): on a fall (pz10 <= -1), of the 40
+--     members with the largest gross over the 60 sessions to t, those with net lots bought over the 60 sessions > 0, net
+--     lots bought over the last 10 > 0 and the close below their own average buy price over the 60 sessions (buy value /
+--     (buy lots x 100), less the cash dividends that went ex after each buy). share = their net value over the last 10
+--     sessions / the traded value of those sessions; mark when share >= 0.22 (the top third of the study's falls). Only a
+--     window on one basis: no share-count action and no uncertain basis in it, and the broker prices on the closes' scale
+--     (the mean of ln(VWAP / close) over the 60 sessions within ln 1.04, the publisher's BASIS_TOLERANCE). Stored on a
+--     marked session only: the share, the members' combined cost and each member with its cost.
+--   * Valley divergence (A7; the study's advisor 4 "PLD", FUTURE_PLAN A7): a swing low is a session whose adjusted log
+--     price is the lowest of the 3 sessions either side; it is known 3 sessions later. On session t the swing low of t - 3
+--     is a valley when the previous swing low is 10 to 60 sessions before it, the adjusted log price at least 0.03 lower and
+--     the followers' net value between them (each session's own pick) positive on every session counted (a line on each).
+--     Mark on t; stored on the marked session: both lows, the move and the followers' net between them.
+--   Not a signal: the study found no proven buy edge (FUTURE_PLAN; UD275: the marks stay lab until the large test; A4-A7
+--   are unproven, UD305: a description, not a signal).
 --
 -- Functions:
 --   edge_algo_return_basis()               per stock and ex date the return adjustment (from corporate_action_price_basis
@@ -66,7 +95,9 @@
 --                                          updates": a declared job, the cache drop after).
 --
 -- Size (estimate from the study, to be measured by the first full build): day rows one per stock and session since 2018
--- (about 1.9 M for 860 stocks), picks about 110 k, members about 1.5-3 M. Indexes: the primary keys (every reader
+-- (about 1.9 M for 860 stocks), picks about 110 k, members about 1.5-3 M; A4-A7 make a day row about 30 % larger (A4's z
+-- and the 10-session move on most sessions, A6's members on about 3 % of them: measured 188 against 130 bytes a row on a
+-- local extract of 6 stocks, 2026-12-16), about 0.6-0.8 GB in all. Indexes: the primary keys (every reader
 -- filters by ticker first: the publisher reads one stock's rows, refresh probes a stock's last session) and a partial
 -- index of the sessions with an adjusted return (about 6,000 rows: the daily basis check).
 -- Catalog: Table_Catalog and Column_Catalog rows below (category Derived, PARTIAL: verified on a local extract only); not a
@@ -92,6 +123,11 @@ BEGIN
     IF to_regclass('public."Feature_05_Foreign_Domestic_Broker_Detail"') IS NULL OR to_regclass('public."Price_Stock_Indonesia_IDX"') IS NULL
        OR to_regclass('public.idx_event_annotation') IS NULL THEN
         RAISE EXCEPTION 'Feature 05, the price table and idx_event_annotation are required first';
+    END IF;
+    -- A6 reads the lots (a member's average buy price): the columns must be there before the function runs
+    IF (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public'
+          AND table_name = 'Feature_05_Foreign_Domestic_Broker_Detail' AND column_name IN ('buy_lots', 'sell_lots')) <> 2 THEN
+        RAISE EXCEPTION 'Feature_05_Foreign_Domestic_Broker_Detail.buy_lots and sell_lots are required (A6 reads them)';
     END IF;
     IF to_regprocedure('public.corporate_action_price_basis()') IS NULL OR to_regprocedure('public.feature_09_universe()') IS NULL THEN
         RAISE EXCEPTION 'apply 20261130_002 (corporate_action_price_basis) and 20261206_001 (feature_09_universe) first';
@@ -188,13 +224,42 @@ CREATE TABLE public.edge_algo_day (
     switch_share double precision,
     switch_mark boolean NOT NULL,
     switch_members jsonb,
+    price_z10 double precision,
+    break_pick date,
+    break_r20 double precision,
+    break_r60 double precision,
+    break_z double precision,
+    break_mark boolean NOT NULL,
+    under_share double precision,
+    under_cost double precision,
+    under_mark boolean NOT NULL,
+    under_members jsonb,
+    valley_mark boolean NOT NULL,
+    valley_low1 date,
+    valley_low2 date,
+    valley_move double precision,
+    valley_net double precision,
     CONSTRAINT edge_algo_day_pkey PRIMARY KEY (ticker, rule_version, trade_date),
     CONSTRAINT edge_algo_day_note_check CHECK ((ret_note IS NULL OR ret_note = ANY (ARRAY['basis', 'limit', 'none']))
                                                AND (ret IS NULL) = (ret_note IS DISTINCT FROM NULL AND ret_note <> 'limit')
                                                AND traded_value > 0 AND (pick_from IS NULL OR pick_from <= trade_date)
                                                AND (ret_from IS NULL OR ret_from < trade_date)),
     CONSTRAINT edge_algo_day_marks_check CHECK ((NOT gap_mark OR gap_z >= 1.5) AND (NOT switch_mark OR (price_z20 <= -1 AND switch_share >= 0.02))
-                                                AND (switch_mark = (switch_members IS NOT NULL)))
+                                                AND (switch_mark = (switch_members IS NOT NULL))),
+    -- A4: z on every session it is computed; on a mark (a fall with a negative break) the two Corr. and the pick its members
+    -- came from, earlier than the session
+    CONSTRAINT edge_algo_day_break_check CHECK (break_mark = (break_pick IS NOT NULL) AND break_mark = (break_r20 IS NOT NULL)
+                                                AND break_mark = (break_r60 IS NOT NULL)
+                                                AND (NOT break_mark OR (break_z <= -2 AND break_r20 < 0 AND price_z10 <= -1
+                                                                        AND break_pick < trade_date))),
+    -- A6 and A7 keep their details on a marked session only
+    CONSTRAINT edge_algo_day_under_check CHECK (under_mark = (under_members IS NOT NULL) AND under_mark = (under_share IS NOT NULL)
+                                                AND under_mark = (under_cost IS NOT NULL)
+                                                AND (NOT under_mark OR (price_z10 <= -1 AND under_share >= 0.22 AND under_cost > 0))),
+    CONSTRAINT edge_algo_day_valley_check CHECK (valley_mark = (valley_low1 IS NOT NULL) AND valley_mark = (valley_low2 IS NOT NULL)
+                                                 AND valley_mark = (valley_move IS NOT NULL) AND valley_mark = (valley_net IS NOT NULL)
+                                                 AND (NOT valley_mark OR (valley_low1 < valley_low2 AND valley_low2 < trade_date
+                                                                          AND valley_move < 0 AND valley_net > 0)))
 );
 -- the sessions whose return carries a corporate-action adjustment (refresh_edge_algo compares them with the basis of the day)
 CREATE INDEX edge_algo_day_basis_idx ON public.edge_algo_day (ticker, trade_date) WHERE ret_basis IS NOT NULL;
@@ -202,7 +267,9 @@ COMMENT ON TABLE public.edge_algo_day IS
  'FUTURE_PLAN EDGE-ALGO-FLOW: one row per stock and session (Regular broker rows and a final Daily close): the adjusted '
  'return, the traded value, the net value of the followers and the absorbers of the pick in force, the value the price '
  'explains (A3), the 10-session gap and its mark, the 20-session price move in SD units, the style-switch share and its '
- 'mark (A5). Every value of a session reads data up to that session. Written by refresh_edge_algo.';
+ 'mark (A5), the 10-session price move in SD units, the correlation break (A4), the members below their own cost (A6) and '
+ 'the valley divergence (A7), the last two with their details on a marked session only. Every value of a session reads '
+ 'data up to that session. Written by refresh_edge_algo.';
 -- TABLES-END
 
 -- FUNCTIONS-BEGIN (apps/terminal-publisher/tests/test_edge_algo_sql.py loads the text between these markers)
@@ -278,6 +345,18 @@ DECLARE
     c_sw_active constant double precision := 0.6;
     c_sw_long constant double precision := 0.15;
     c_limit constant double precision := 0.065;  -- a limit-like session: a move at least this large closing at its extreme
+    c_back constant integer := 79;               -- sessions before the first written one the rolling windows read (A4's 80)
+    c_brk_short constant integer := 20;          -- A4: the last sessions of the break test ...
+    c_brk_long constant integer := 60;           -- ... against the sessions before them
+    c_brk_z constant double precision := -2;     -- A4: Fisher z of a break
+    c_ad_window constant integer := 60;          -- A6: sessions of a member's position and average buy price
+    c_ad_recent constant integer := 10;          -- A6: sessions of "still buying"
+    c_ad_share constant double precision := 0.22;  -- A6: their net over the traded value of a mark
+    c_ad_basis constant double precision := ln(1.04);  -- A6: broker prices on the closes' scale (BASIS_TOLERANCE)
+    c_vl_side constant integer := 3;             -- A7: sessions either side of a swing low
+    c_vl_min constant integer := 10;             -- A7: sessions between two lows, at least ...
+    c_vl_max constant integer := 60;             -- ... and at most
+    c_vl_drop constant double precision := 0.03; -- A7: the second low lower by this much (log price)
     v_from date := p_from;
     v_full boolean;
     v_first integer;                             -- the first session (index) written
@@ -322,7 +401,8 @@ BEGIN
     -- index i runs over this list, a window is a range of i
     CREATE TEMP TABLE IF NOT EXISTS ea_s (i integer, d date, pd date, pc double precision, c double precision,
         h double precision, l double precision, r double precision, ok boolean, note text, tv double precision,
-        ms boolean, tag text) ON COMMIT DROP;
+        ms boolean, tag text, lots double precision, sh boolean, dv double precision, la double precision,
+        lp double precision, nb bigint, cd double precision) ON COMMIT DROP;
     TRUNCATE ea_s;
     INSERT INTO ea_s (i, d, ms)
     SELECT row_number() OVER (ORDER BY x.d), x.d,
@@ -365,13 +445,19 @@ BEGIN
         r = CASE WHEN s.pc IS NULL OR s.pc <= 0 OR b.unc THEN NULL
                  ELSE (s.c * coalesce(b.mult, 1) + coalesce(b.add_amount, 0)) / s.pc - 1 END,
         note = CASE WHEN s.pc IS NULL OR s.pc <= 0 THEN 'none' WHEN b.unc THEN 'basis' END,
-        tag = CASE WHEN s.pd IS NOT NULL THEN public.edge_algo_tag(b.mult, b.add_amount, b.unc) END
+        tag = CASE WHEN s.pd IS NOT NULL THEN public.edge_algo_tag(b.mult, b.add_amount, b.unc) END,
+        -- A6: a share-count action (a basis row without a dividend) or an uncertain basis on the span; else the cash
+        -- dividend per share on the stored scale. A7: the log of the adjustment the return adds to the stored close
+        sh = coalesce(b.sh, false) OR b.unc,
+        dv = CASE WHEN NOT (coalesce(b.sh, false) OR b.unc) THEN b.add_amount END,
+        la = CASE WHEN b.mult IS NOT NULL AND NOT b.unc AND s.c > 0 AND s.c * b.mult + b.add_amount > 0
+                  THEN ln((s.c * b.mult + b.add_amount) / s.c) END
     FROM (SELECT s2.i, exp(sum(ln(x.mult))) AS mult, sum(x.add_amount) AS add_amount,
-                 bool_or(x.uncertain) OR count(*) > 1 AS unc
+                 bool_or(x.uncertain) OR count(*) > 1 AS unc, bool_or(x.add_amount = 0) AS sh
           FROM ea_s AS s2 JOIN pg_temp.ea_basis AS x ON x.ticker = p_ticker AND x.ex_date > s2.pd AND x.ex_date <= s2.d
           GROUP BY s2.i
           UNION ALL
-          SELECT s3.i, NULL, NULL, false FROM ea_s AS s3
+          SELECT s3.i, NULL, NULL, false, false FROM ea_s AS s3
           WHERE NOT EXISTS (SELECT 1 FROM pg_temp.ea_basis AS x WHERE x.ticker = p_ticker AND x.ex_date > s3.pd AND x.ex_date <= s3.d)) AS b
     WHERE b.i = s.i;
     UPDATE ea_s AS s SET r = CASE WHEN s.r <= -1 THEN NULL ELSE s.r END,
@@ -379,26 +465,36 @@ BEGIN
                                      WHEN s.note IS NULL AND ((s.r >= c_limit AND s.c >= s.h) OR (s.r <= -c_limit AND s.c <= s.l)) THEN 'limit'
                                      ELSE s.note END;
     UPDATE ea_s AS s SET ok = s.r IS NOT NULL AND s.note IS NULL;
+    -- A7: the adjusted log price (the stored close's log plus the adjustments so far: two sessions without an action
+    -- between them compare their closes exactly) and the sessions without a return so far (a comparison across one is not
+    -- made); A6: the cash dividends so far (the difference of two sessions' is the dividend between them)
+    UPDATE ea_s AS s SET lp = ln(s.c) + x.cla, nb = x.nb, cd = x.cd
+    FROM (SELECT s2.i, sum(coalesce(s2.la, 0)) OVER w AS cla, count(*) FILTER (WHERE s2.r IS NULL) OVER w AS nb,
+                 sum(coalesce(s2.dv, 0)) OVER w AS cd
+          FROM ea_s AS s2 WINDOW w AS (ORDER BY s2.i)) AS x
+    WHERE x.i = s.i AND s.c > 0;
 
-    -- the broker rows read: back to the window of the first pick to compute, else the 19 sessions the 20-session A5 test
-    -- and the 10-session gap need
+    -- the broker rows read: back to the window of the first pick to compute, else the 79 sessions the rolling windows need
+    -- (A4's 80 sessions; A6's 60; A7's 63; the 20-session A5 test and the 10-session gap)
     SELECT EXISTS (SELECT 1 FROM ea_s AS s WHERE s.ms AND s.i >= v_first) INTO v_need_pick;
-    SELECT greatest(1, CASE WHEN v_need_pick THEN least((SELECT min(s.i) FROM ea_s AS s WHERE s.ms AND s.i >= v_first) - c_window, v_first - 19)
-                            ELSE v_first - 19 END) INTO v_mlo;
+    SELECT greatest(1, CASE WHEN v_need_pick THEN least((SELECT min(s.i) FROM ea_s AS s WHERE s.ms AND s.i >= v_first) - c_window, v_first - c_back)
+                            ELSE v_first - c_back END) INTO v_mlo;
     CREATE TEMP TABLE IF NOT EXISTS ea_m (i integer, b text, v text, net double precision, gross double precision,
-        buy double precision) ON COMMIT DROP;
+        buy double precision, bl double precision, nl double precision) ON COMMIT DROP;
     CREATE INDEX IF NOT EXISTS ea_m_i ON ea_m (i);
     TRUNCATE ea_m;
-    INSERT INTO ea_m (i, b, v, net, gross, buy)
+    INSERT INTO ea_m (i, b, v, net, gross, buy, bl, nl)
     SELECT s.i, f.broker, f.investor_type, (f.buy_value - f.sell_value)::double precision, (f.buy_value + f.sell_value)::double precision,
-           f.buy_value::double precision
+           f.buy_value::double precision, f.buy_lots::double precision, (f.buy_lots - f.sell_lots)::double precision
     FROM public."Feature_05_Foreign_Domestic_Broker_Detail" AS f JOIN ea_s AS s ON s.d = f.trade_date
     WHERE f.ticker = p_ticker AND f.market_board = 'Regular' AND s.i >= v_mlo
       AND f.trade_date >= (SELECT s2.d FROM ea_s AS s2 WHERE s2.i = v_mlo) AND f.trade_date <= p_through;
     IF v_need_pick THEN
         ANALYZE ea_m;
     END IF;
-    UPDATE ea_s AS s SET tv = x.tv FROM (SELECT m.i, sum(m.buy ORDER BY m.b, m.v) AS tv FROM ea_m AS m GROUP BY m.i) AS x WHERE x.i = s.i;
+    UPDATE ea_s AS s SET tv = x.tv, lots = x.lots
+    FROM (SELECT m.i, sum(m.buy ORDER BY m.b, m.v) AS tv, sum(m.bl ORDER BY m.b, m.v) AS lots FROM ea_m AS m GROUP BY m.i) AS x
+    WHERE x.i = s.i;
 
     CREATE TEMP TABLE IF NOT EXISTS ea_c (b text, v text, g double precision, corr double precision) ON COMMIT DROP;
     -- the picks, in order (a pick keeps members of the one before it)
@@ -499,7 +595,7 @@ BEGIN
         WHERE p.ticker = p_ticker AND p.rule_version = c_rule AND p.valid_from = v_p.d;
     END LOOP;
 
-    -- the sessions' rows: the pick in force, the members' net, the gap (A3) and the style switch (A5); the 19 sessions
+    -- the sessions' rows: the pick in force, the members' net, the gap (A3) and the style switch (A5); the 79 sessions
     -- before the first written one are computed too (the rolling windows read them) and not written
     CREATE TEMP TABLE IF NOT EXISTS ea_d (i integer, d date, pd date, tag text, r double precision, ok boolean, note text, tv double precision,
         pick date, st text, fa double precision, fb double precision, fsd double precision, nab smallint,
@@ -511,7 +607,7 @@ BEGIN
                 LEFT JOIN LATERAL (SELECT q.valid_from, q.status, q.fit_a, q.fit_b, q.fit_sd, q.absorbers FROM public.edge_algo_pick AS q
                                    WHERE q.ticker = p_ticker AND q.rule_version = c_rule AND q.valid_from <= s.d
                                    ORDER BY q.valid_from DESC LIMIT 1) AS p ON true
-                WHERE s.i >= v_first - 19 AND s.i >= v_mlo),
+                WHERE s.i >= v_first - c_back AND s.i >= v_mlo),
          mv AS (SELECT pk.i, sum(e.net ORDER BY e.b, e.v) FILTER (WHERE m.role = 'F') AS fol,
                        sum(e.net ORDER BY e.b, e.v) FILTER (WHERE m.role = 'A') AS abs
                 FROM pk JOIN public.edge_algo_member AS m
@@ -526,17 +622,123 @@ BEGIN
         exp = CASE WHEN d.st = 'ok' AND d.r IS NOT NULL THEN (d.fa + d.fb * d.r) * d.tv END,
         res = CASE WHEN d.st = 'ok' AND d.ok THEN (coalesce(d.fol, 0) / d.tv - d.fa - d.fb * d.r) / d.fsd END;
 
+    -- the price moves over the whole list (the 120-session SD reaches back before the first written session): pz over 20
+    -- sessions (A5), pz10 over 10 (A4, A6)
+    CREATE TEMP TABLE IF NOT EXISTS ea_px (i integer PRIMARY KEY, m10 double precision, nr10 bigint, n10 bigint,
+        pz double precision, pz10 double precision) ON COMMIT DROP;
+    TRUNCATE ea_px;
+    INSERT INTO ea_px (i, m10, nr10, n10, pz, pz10)
+    SELECT x.i, x.m10, x.nr10, x.n10,
+           CASE WHEN x.n20 = 20 AND x.nr20 = 20 AND x.n120 = 120 AND x.nr120 >= 100 AND x.sg > 0 THEN x.m20 / (x.sg * sqrt(20)) END,
+           CASE WHEN x.n10 = 10 AND x.nr10 = 10 AND x.n120 = 120 AND x.nr120 >= 100 AND x.sg > 0 THEN x.m10 / (x.sg * sqrt(10)) END
+    FROM (SELECT s.i, sum(ln(1 + s.r)) OVER w10 AS m10, count(s.r) OVER w10 AS nr10, count(*) OVER w10 AS n10,
+                 sum(ln(1 + s.r)) OVER w20 AS m20, count(s.r) OVER w20 AS nr20, count(*) OVER w20 AS n20,
+                 stddev_pop(ln(1 + s.r)) OVER w120 AS sg, count(s.r) OVER w120 AS nr120, count(*) OVER w120 AS n120
+          FROM ea_s AS s
+          WINDOW w10 AS (ORDER BY s.i ROWS 9 PRECEDING), w20 AS (ORDER BY s.i ROWS 19 PRECEDING),
+                 w120 AS (ORDER BY s.i ROWS 119 PRECEDING)) AS x;
+
+    -- A4, A6, A7 of the written sessions
+    CREATE TEMP TABLE IF NOT EXISTS ea_x (i integer PRIMARY KEY, bq date, br20 double precision, br60 double precision,
+        bz double precision, bm boolean, us double precision, uc double precision, umem jsonb, v1 date, v2 date,
+        vmove double precision, vnet double precision) ON COMMIT DROP;
+    TRUNCATE ea_x;
+    INSERT INTO ea_x (i) SELECT s.i FROM ea_s AS s WHERE s.i >= v_first;
+
+    -- A4: the followers of the pick in force c_back (79) sessions before each written session t (chosen before both
+    -- windows), their summed flow over the 80 sessions to t; one partition per pick, every session of it listed, so a frame
+    -- of rows is a frame of sessions
+    CREATE TEMP TABLE IF NOT EXISTS ea_b (q date, i integer, y double precision, net double precision, r double precision,
+        ok boolean) ON COMMIT DROP;
+    TRUNCATE ea_b;
+    INSERT INTO ea_b (q, i, y, net, r, ok)
+    WITH tq AS (SELECT d.i AS ti, p.pick AS q FROM ea_d AS d JOIN ea_d AS p ON p.i = d.i - c_back
+                WHERE d.i >= v_first AND p.st = 'ok'),
+         rg AS (SELECT tq.q, min(tq.ti) - c_back AS lo, max(tq.ti) AS hi FROM tq GROUP BY tq.q),
+         fm AS (SELECT rg.q, rg.lo, rg.hi, m.broker AS b, m.investor_type AS v FROM rg JOIN public.edge_algo_member AS m
+                  ON m.ticker = p_ticker AND m.rule_version = c_rule AND m.valid_from = rg.q AND m.role = 'F'),
+         nt AS (SELECT fm.q, e.i, sum(e.net ORDER BY e.b, e.v) AS net FROM fm JOIN ea_m AS e
+                  ON e.b = fm.b AND e.v = fm.v AND e.i BETWEEN fm.lo AND fm.hi GROUP BY fm.q, e.i)
+    SELECT rg.q, s.i, coalesce(nt.net, 0) / s.tv, coalesce(nt.net, 0), s.r, s.ok
+    FROM rg JOIN ea_s AS s ON s.i BETWEEN rg.lo AND rg.hi LEFT JOIN nt ON nt.q = rg.q AND nt.i = s.i;
+    -- the Corr. over the last 20 sessions (c_brk_short) against the 60 before them (c_brk_long), at most 2 of each without
+    -- a usable return (the study's rule); Fisher z; the mark on a fall with those members net buyers over 10 sessions
+    UPDATE ea_x AS x SET bq = k.q, br20 = k.r20, br60 = k.r60, bz = k.z,
+                         bm = k.z <= c_brk_z AND k.r20 < 0 AND k.c10 = 10 AND k.f10 > 0 AND coalesce(p.pz10 <= -1, false)
+    FROM (SELECT w.i, w.q, w.r20, w.r60, w.f10, w.c10,
+                 (atanh(greatest(-0.999, least(0.999, w.r20))) - atanh(greatest(-0.999, least(0.999, w.r60))))
+                   / sqrt(1 / (w.n20 - 3)::double precision + 1 / (w.n60 - 3)::double precision) AS z
+          FROM (SELECT b.q, b.i, corr(b.y, b.r) FILTER (WHERE b.ok) OVER w20 AS r20, count(*) FILTER (WHERE b.ok) OVER w20 AS n20,
+                       count(*) OVER w20 AS c20,
+                       corr(b.y, b.r) FILTER (WHERE b.ok) OVER w60 AS r60, count(*) FILTER (WHERE b.ok) OVER w60 AS n60,
+                       count(*) OVER w60 AS c60, sum(b.net) OVER w10 AS f10, count(*) OVER w10 AS c10
+                FROM ea_b AS b
+                WINDOW w20 AS (PARTITION BY b.q ORDER BY b.i ROWS 19 PRECEDING),
+                       w60 AS (PARTITION BY b.q ORDER BY b.i ROWS BETWEEN 79 PRECEDING AND 20 PRECEDING),
+                       w10 AS (PARTITION BY b.q ORDER BY b.i ROWS 9 PRECEDING)) AS w
+          JOIN ea_d AS dq ON dq.i = w.i - c_back AND dq.pick = w.q
+          WHERE w.i >= v_first AND w.c20 = c_brk_short AND w.c60 = c_brk_long AND w.n20 >= c_brk_short - 2
+            AND w.n60 >= c_brk_long - 2 AND w.r20 IS NOT NULL AND w.r60 IS NOT NULL) AS k
+    LEFT JOIN ea_px AS p ON p.i = k.i
+    WHERE x.i = k.i;
+
+    -- A6: on a fall, of the 40 members with the largest gross over the 60 sessions to t, those with a net position bought
+    -- over the 60 sessions, still net buyers over the last 10 and the close below their own average buy price (buy value
+    -- over bought shares, less each cash dividend that went ex after a buy); only a window on one basis
+    UPDATE ea_x AS x SET us = u.share, uc = u.cost, umem = u.members
+    FROM (WITH g AS (SELECT s.i, count(*) OVER w60 AS n60,
+                            count(*) FILTER (WHERE s.tv > 0 AND s.lots > 0 AND s.c > 0) OVER w60 AS nl60,
+                            avg(ln(s.tv / (s.lots * 100) / s.c)) FILTER (WHERE s.tv > 0 AND s.lots > 0 AND s.c > 0) OVER w60 AS bas,
+                            count(*) FILTER (WHERE s.sh OR s.note = 'basis') OVER w59 AS nsh, sum(s.tv) OVER w10 AS tv10
+                     FROM ea_s AS s
+                     WINDOW w60 AS (ORDER BY s.i ROWS 59 PRECEDING), w59 AS (ORDER BY s.i ROWS 58 PRECEDING),
+                            w10 AS (ORDER BY s.i ROWS 9 PRECEDING)),
+               el AS (SELECT g.i AS ti, g.tv10 FROM g JOIN ea_px AS p ON p.i = g.i
+                      WHERE g.i >= v_first AND p.pz10 <= -1 AND g.n60 = c_ad_window AND g.nl60 = c_ad_window AND g.nsh = 0
+                        AND abs(g.bas) <= c_ad_basis),
+               ag AS (SELECT el.ti, e.b, e.v, sum(e.gross ORDER BY e.i) AS g60, sum(e.buy ORDER BY e.i) AS bv,
+                             sum(e.bl ORDER BY e.i) AS bl, sum(e.bl * (st.cd - s.cd) ORDER BY e.i) AS bld, sum(e.nl ORDER BY e.i) AS nl,
+                             sum(e.nl ORDER BY e.i) FILTER (WHERE e.i > el.ti - c_ad_recent) AS nl10,
+                             sum(e.net ORDER BY e.i) FILTER (WHERE e.i > el.ti - c_ad_recent) AS nv10
+                      FROM el JOIN ea_s AS st ON st.i = el.ti
+                      JOIN ea_m AS e ON e.i BETWEEN el.ti - (c_ad_window - 1) AND el.ti JOIN ea_s AS s ON s.i = e.i
+                      GROUP BY el.ti, e.b, e.v),
+               pl AS (SELECT ag.*, row_number() OVER (PARTITION BY ag.ti ORDER BY ag.g60 DESC, ag.b, ag.v) AS rk FROM ag),
+               bel AS (SELECT pl.ti, pl.b, pl.v, pl.bv, pl.bl, pl.bld, pl.nv10, pl.bv / (pl.bl * 100) - pl.bld / pl.bl AS cost
+                       FROM pl JOIN ea_s AS st ON st.i = pl.ti
+                       WHERE pl.rk <= c_pool AND pl.nl > 0 AND pl.bl > 0 AND pl.nl10 > 0
+                         AND st.c < pl.bv / (pl.bl * 100) - pl.bld / pl.bl)
+          SELECT bel.ti AS i, sum(bel.nv10 ORDER BY bel.b, bel.v) / el.tv10 AS share,
+                 (sum(bel.bv ORDER BY bel.b, bel.v) - 100 * sum(bel.bld ORDER BY bel.b, bel.v)) / (100 * sum(bel.bl ORDER BY bel.b, bel.v)) AS cost,
+                 jsonb_agg(jsonb_build_array(bel.b, bel.v, round(bel.cost::numeric, 2), round((bel.nv10 / el.tv10)::numeric, 5))
+                           ORDER BY bel.nv10 DESC, bel.b, bel.v) AS members
+          FROM bel JOIN el ON el.ti = bel.ti GROUP BY bel.ti, el.tv10) AS u
+    WHERE x.i = u.i AND u.share >= c_ad_share;
+
+    -- A7: the swing lows (the lowest adjusted log price of the 3 sessions either side, no session without a return among
+    -- them), each with the swing low before it; on the session 3 after a swing low, a valley when the one before is 10 to
+    -- 60 sessions earlier, 0.03 higher in log price, and the followers net buyers between them with a line on each session
+    UPDATE ea_x AS x SET v1 = v.d1, v2 = v.d2, vmove = v.mv, vnet = v.net
+    FROM (WITH lw AS (SELECT s.i, s.d, s.lp, s.nb, min(s.lp) OVER w7 AS mn, count(s.lp) OVER w7 AS n7, count(*) OVER w7 AS c7,
+                             first_value(s.nb) OVER w7 AS nbf, last_value(s.nb) OVER w7 AS nbl
+                      FROM ea_s AS s WINDOW w7 AS (ORDER BY s.i ROWS BETWEEN 3 PRECEDING AND 3 FOLLOWING)),
+               sl AS (SELECT lw.i, lw.d, lw.lp, lw.nb, lag(lw.i) OVER o AS i1, lag(lw.d) OVER o AS d1, lag(lw.lp) OVER o AS lp1,
+                             lag(lw.nb) OVER o AS nb1
+                      FROM lw WHERE lw.c7 = 2 * c_vl_side + 1 AND lw.n7 = lw.c7 AND lw.nbf = lw.nbl AND lw.lp <= lw.mn
+                      WINDOW o AS (ORDER BY lw.i))
+          SELECT sl.i + c_vl_side AS i, sl.d1, sl.d AS d2, exp(sl.lp - sl.lp1) - 1 AS mv, f.net
+          FROM sl CROSS JOIN LATERAL (SELECT sum(d.fol ORDER BY d.i) AS net, count(d.fol) AS nf FROM ea_d AS d
+                                      WHERE d.i > sl.i1 AND d.i <= sl.i) AS f
+          WHERE sl.i + c_vl_side >= v_first AND sl.i - sl.i1 BETWEEN c_vl_min AND c_vl_max AND sl.nb = sl.nb1
+            AND sl.lp - sl.lp1 <= -c_vl_drop AND f.nf = sl.i - sl.i1 AND f.net > 0) AS v
+    WHERE x.i = v.i;
+
     INSERT INTO public.edge_algo_day (ticker, rule_version, trade_date, ret, ret_note, ret_from, ret_basis, traded_value, pick_from,
                                       followers_value, absorbers_value, expected_value, resid, gap_z, gap_mark, price_z20,
-                                      switch_share, switch_mark, switch_members)
-    WITH px AS (   -- the price moves over the whole list (the 120-session SD reaches back before the first written session)
-             SELECT s.i, sum(ln(1 + s.r)) OVER w10 AS m10, count(s.r) OVER w10 AS nr10, count(*) OVER w10 AS n10,
-                    sum(ln(1 + s.r)) OVER w20 AS m20, count(s.r) OVER w20 AS nr20, count(*) OVER w20 AS n20,
-                    stddev_pop(ln(1 + s.r)) OVER w120 AS sg, count(s.r) OVER w120 AS nr120, count(*) OVER w120 AS n120
-             FROM ea_s AS s
-             WINDOW w10 AS (ORDER BY s.i ROWS 9 PRECEDING), w20 AS (ORDER BY s.i ROWS 19 PRECEDING),
-                    w120 AS (ORDER BY s.i ROWS 119 PRECEDING)),
-         gp AS (
+                                      switch_share, switch_mark, switch_members, price_z10, break_pick, break_r20, break_r60,
+                                      break_z, break_mark, under_share, under_cost, under_mark, under_members, valley_mark,
+                                      valley_low1, valley_low2, valley_move, valley_net)
+    WITH gp AS (
              SELECT d.*, sum(d.res) OVER w AS rs10, count(d.res) OVER w AS nres, count(*) OVER w AS n,
                     sum(d.fol) OVER w AS f10, count(d.fol) OVER w AS nf
              FROM ea_d AS d WINDOW w AS (ORDER BY d.i ROWS 9 PRECEDING)),
@@ -563,17 +765,18 @@ BEGIN
              FROM a GROUP BY a.ti),
          z AS (
              SELECT gp.*, CASE WHEN gp.n = 10 AND gp.nres = 10 THEN gp.rs10 / sqrt(10) END AS gz,
-                    CASE WHEN px.n20 = 20 AND px.nr20 = 20 AND px.n120 = 120 AND px.nr120 >= 100 AND px.sg > 0
-                         THEN px.m20 / (px.sg * sqrt(20)) END AS pz,
-                    px.m10, px.nr10, px.n10, sw.share, sw.members
-             FROM gp JOIN px ON px.i = gp.i LEFT JOIN sw ON sw.ti = gp.i
+                    px.pz, px.pz10, px.m10, px.nr10, px.n10, sw.share, sw.members
+             FROM gp JOIN ea_px AS px ON px.i = gp.i LEFT JOIN sw ON sw.ti = gp.i
              WHERE gp.i >= v_first)
     SELECT p_ticker, c_rule, z.d, z.r, z.note, z.pd, z.tag, z.tv, z.pick, z.fol, z.abs, z.exp, z.res, z.gz,
            coalesce(z.gz >= 1.5 AND z.n10 = 10 AND z.nr10 = 10 AND z.m10 <= ln(0.95) AND z.nf = 10 AND z.f10 > 0, false),
            z.pz, z.share,
            coalesce(z.pz <= -1 AND z.share >= 0.02, false),
-           CASE WHEN coalesce(z.pz <= -1 AND z.share >= 0.02, false) THEN z.members END
-    FROM z ORDER BY z.i;
+           CASE WHEN coalesce(z.pz <= -1 AND z.share >= 0.02, false) THEN z.members END,
+           z.pz10, CASE WHEN x.bm THEN x.bq END, CASE WHEN x.bm THEN x.br20 END, CASE WHEN x.bm THEN x.br60 END, x.bz,
+           coalesce(x.bm, false), x.us, x.uc, x.us IS NOT NULL, x.umem,
+           x.v1 IS NOT NULL, x.v1, x.v2, x.vmove, x.vnet
+    FROM z JOIN ea_x AS x ON x.i = z.i ORDER BY z.i;
 
     changed_from := (SELECT s.d FROM ea_s AS s WHERE s.i = v_first);
     sessions := v_sessions;
@@ -729,7 +932,7 @@ WITH t(table_name, definition, grain, pk) AS (VALUES
   'EDGE algo members (FUTURE_PLAN EDGE-ALGO-FLOW): the brokers on one investor side chosen by each pick: followers (their net buying moves with the price), absorbers (against it) and style-switch candidates, each with its rank, Corr. and share of activity.',
   'One row per pick, role and member (broker and investor type)', ARRAY['ticker', 'rule_version', 'valid_from', 'role', 'broker', 'investor_type']),
  ('edge_algo_day',
-  'EDGE algo per session (FUTURE_PLAN EDGE-ALGO-FLOW): the adjusted return, the traded value, the net value of the followers and absorbers of the pick in force, the value the price explains, the 10-session gap and the style switch with their marks. Descriptive lines of the Terminal''s Flow Timeline, not signals.',
+  'EDGE algo per session (FUTURE_PLAN EDGE-ALGO-FLOW): the adjusted return, the traded value, the net value of the followers and absorbers of the pick in force, the value the price explains, the 10-session gap, the style switch, the correlation break, the members below their own cost and the valley divergence with their marks. Descriptive lines of the Terminal''s Flow Timeline, not signals.',
   'One row per stock, rule version and session', ARRAY['ticker', 'rule_version', 'trade_date']))
 INSERT INTO public."Table_Catalog" (table_schema, table_name, category, definition, grain, primary_key_columns,
     source_system, source_tables, source_code_paths, update_rule, related_functions, documentation_status,
@@ -791,7 +994,22 @@ WITH d(table_name, column_name, definition, unit, null_rule) AS (VALUES
  ('edge_algo_day', 'price_z20', 'A5: the 20-session log price move over (the population SD of the last 120 daily log returns x sqrt 20).', 'SD', 'NULL without 120 sessions or with a missing return in the last 20.'),
  ('edge_algo_day', 'switch_share', 'A5: sum of the switched candidates'' net / traded value over the 20 sessions (0 when none switched).', 'ratio', 'NULL when the pick has no candidate.'),
  ('edge_algo_day', 'switch_mark', 'A5 mark: price_z20 <= -1 and switch_share >= 0.02. Description, not a signal (UD275: lab until the large test).', 'flag', 'Never NULL.'),
- ('edge_algo_day', 'switch_members', 'A5: [broker, investor type, long Corr., 20-session Corr., net / traded value] of each switched member on a marked session.', 'json', 'NULL unless switch_mark.'))
+ ('edge_algo_day', 'switch_members', 'A5: [broker, investor type, long Corr., 20-session Corr., net / traded value] of each switched member on a marked session.', 'json', 'NULL unless switch_mark.'),
+ ('edge_algo_day', 'price_z10', 'A4, A6: the 10-session log price move over (the population SD of the last 120 daily log returns x sqrt 10); a fall is -1 or less.', 'SD', 'NULL without 120 sessions or with a missing return in the last 10.'),
+ ('edge_algo_day', 'break_pick', 'A4: the pick whose followers the correlation break reads (the pick in force 79 sessions before, chosen before both windows).', 'date', 'NULL unless break_mark.'),
+ ('edge_algo_day', 'break_r20', 'A4: Corr. of those followers'' summed flow (net / traded value) with the daily return over the last 20 sessions.', 'correlation', 'NULL unless break_mark.'),
+ ('edge_algo_day', 'break_r60', 'A4: the same Corr. over the 60 sessions before those 20.', 'correlation', 'NULL unless break_mark.'),
+ ('edge_algo_day', 'break_z', 'A4: Fisher z of the change, (atanh break_r20 - atanh break_r60) / sqrt(1 / (n20 - 3) + 1 / (n60 - 3)).', 'z', 'NULL without an ok pick 79 sessions before, or with more than 2 sessions without a usable return in either window.'),
+ ('edge_algo_day', 'break_mark', 'A4 mark: break_z <= -2, break_r20 < 0, the followers net buyers over the last 10 sessions and price_z10 <= -1. Description, not a signal (lab, unproven).', 'flag', 'Never NULL.'),
+ ('edge_algo_day', 'under_share', 'A6: the net value over the last 10 sessions of the members below their own cost, over the traded value of those sessions.', 'ratio', 'NULL unless under_mark.'),
+ ('edge_algo_day', 'under_cost', 'A6: those members'' combined average buy price over the 60 sessions (buy value over bought shares, less the cash dividends that went ex after each buy), on the stored closes'' scale.', 'IDR per share', 'NULL unless under_mark.'),
+ ('edge_algo_day', 'under_mark', 'A6 mark: on a fall (price_z10 <= -1), members of the 40 most active over 60 sessions with a net position bought, still net buyers over 10 sessions and the close below their own average buy price, together under_share >= 0.22. Description, not a signal (lab, unproven).', 'flag', 'Never NULL.'),
+ ('edge_algo_day', 'under_members', 'A6: [broker, investor type, own average buy price, net over the last 10 sessions / traded value] of each member below its cost on a marked session.', 'json', 'NULL unless under_mark.'),
+ ('edge_algo_day', 'valley_mark', 'A7 mark: the swing low of 3 sessions before is at least 0.03 lower in log price than the previous swing low 10 to 60 sessions earlier, and the followers were net buyers between them. Description, not a signal (lab, unproven).', 'flag', 'Never NULL.'),
+ ('edge_algo_day', 'valley_low1', 'A7: the earlier swing low.', 'date', 'NULL unless valley_mark.'),
+ ('edge_algo_day', 'valley_low2', 'A7: the later, lower swing low (3 sessions before the session).', 'date', 'NULL unless valley_mark.'),
+ ('edge_algo_day', 'valley_move', 'A7: the adjusted price move from the first low to the second.', 'ratio', 'NULL unless valley_mark.'),
+ ('edge_algo_day', 'valley_net', 'A7: the followers'' net value (each session''s own pick) from the session after the first low to the second low.', 'IDR', 'NULL unless valley_mark.'))
 INSERT INTO public."Column_Catalog" (table_schema, table_name, column_name, ordinal_position, data_type, is_nullable,
     default_expression, is_primary_key, definition, source_column_or_expression, unit, null_rule, source_code_paths,
     documentation_status)
@@ -808,8 +1026,8 @@ DECLARE v_n integer;
 BEGIN
     SELECT count(*) INTO v_n FROM public."Column_Catalog" WHERE table_schema = 'public'
        AND table_name IN ('edge_algo_pick', 'edge_algo_member', 'edge_algo_day');
-    IF v_n <> 44 THEN
-        RAISE EXCEPTION 'catalog: % Column_Catalog rows for the edge_algo tables, 44 expected', v_n;
+    IF v_n <> 59 THEN
+        RAISE EXCEPTION 'catalog: % Column_Catalog rows for the edge_algo tables, 59 expected', v_n;
     END IF;
 END
 $check$;

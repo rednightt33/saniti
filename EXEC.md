@@ -17277,6 +17277,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD312 | (asked 2026-12-16 with context) EXEC-TERMINAL-REFINE R26: so that no Broker inventory value is cut, the chips take three columns only where three of the widest chip fit (325 px and up); at the default 316 px right panel (screens 1400 px and wider) five brokers now show in three rows of two instead of two rows of three, because a chip with a wide code and a 7-character value ("GW −888.8M") needs 95 px and a column is 93 px. A: keep two columns at 316 (as built); B: three columns at 316 with every chip 3 px narrower | 2026-12-16 in the chat with context | R26's look at 316 px | before R26 goes live |
   | UD313 | (asked 2026-12-16 with context) Terminal: on a phone, a pane indicator's "Filters" button, while open, has a blue border (`terminal.css:1514`); UD292 covered keyboard focus only, this is an open state. Make it the selected state the Flow filters use (border goes, soft shadow), or leave | 2026-12-16 in the chat with context | nothing | when convenient |
   | UD314 | (asked 2026-12-16 with context) Terminal: in the colour list, the selected swatch keeps its 2 px ink outline when it has the keyboard focus, so the focus on it is not seen (as before). Add a grey ring outside the ink line for the keyboard focus, or leave | 2026-12-16 in the chat with context | nothing | when convenient |
+  | UD315 | (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW A6 (buyers below their own cost): "cost" is built as each member's average buy price (the wording of the A6 row of FUTURE_PLAN's proposal table, "di bawah harga rata-rata belinya sendiri", which the user chose to build); the study tested the net cost (what the member still holds after its sells). Keep the average buy price, or use the net cost | 2026-12-16 in the chat with context | the migration apply | before the migration is applied |
+  | UD316 | (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW A6: a session is marked when members below their cost bought at least 22 % of the traded value while the price fell; the study gave no threshold, so S11 took the top third of the study's falls. Keep 22 %, or another share | 2026-12-16 in the chat with context | the migration apply | before the migration is applied |
+  | UD317 | (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW: in the EDGE algo pop, A1, A2, A3, A5 start as before and the new A4, A6, A7 start unticked (the user ticks them). Keep, or tick all seven at the start | 2026-12-16 in the chat with context | nothing | before EDGE algo leaves lab |
+  | UD318 | (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW: with A4, A6, A7 the tables take about 0.6-0.8 GB on dev (UD302 accepted 0.5-0.7) and the daily publisher step about 1 minute (from 25-30 seconds). Accept, or store fewer A6 members | 2026-12-16 in the chat with context | the migration apply | before the migration is applied |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -23442,9 +23446,23 @@ selesai"; database hanya dibaca ("You are feel free to read the database, not wr
 - Perkiraan di dev: harian sekitar 30 detik; sesi pertama tiap bulan 2-3 menit; bangun penuh pertama 1-1,5 jam, membaca
   sekitar 35 juta baris Feature 05, menyimpan 0,5-0,7 GB.
 
-**Menunggu go user, berurutan, masing-masing go sendiri:** (1) terapkan migrasi di dev; (2) deploy telegram-monitor;
-(3) deploy terminal-api; (4) deploy terminal-publisher; (5) bangun penuh pertama sebagai job yang dideklarasikan, lalu cache
-Postgres dibuang (boleh 3 saham dulu); (6) deploy beta (edge-bff); (7) uji besar (UD275, sekitar 47 juta baris).
+**A4, A6, A7 (UD309, go user 2026-12-16 "Ya, jalankan semua") dibangun oleh subagent S11 (gelombang 3), digabung ke branch;
+diuji oleh pembuatnya saja:** `a29f72a5d`, `45d7db48c`, `20ea6de13`. Migrasi yang sama (`20261215_100`, belum diterapkan)
+mendapat 15 kolom baru di `edge_algo_day` (katalog 59 kolom): A4 menyimpan z setiap sesi dan dua korelasi serta pick yang
+dibacanya hanya pada sesi bertanda; A6 dan A7 menyimpan rinciannya hanya pada sesi bertanda (bukan modal harian per anggota).
+Publisher menulis nilainya di dua bagian berkas yang sama (A6 membawa enam pembeli terbesar dan jumlahnya). Terminal lab: pop
+tujuh pilihan, A4-A7 bertulisan "(unproven)" dan mulai tidak dicentang; penanda di Flow Timeline, modal A6 berupa titik di
+chart harga, nilai di legenda, tab Members per penanda yang menyala. Uji SQL 15 (uji look-ahead dipotong di sesi penanda;
+tiga bug look-ahead yang ditanam tertangkap), publisher 429, Terminal 1.693, potongan data nyata 6 saham: A4 2 penanda, A6
+141, A7 14. Waktu dan ukuran baru (lawan S7 pada mesin yang sama): bangun penuh di dev 1,2-1,8 jam, langkah harian sekitar 1
+menit (dari 25-30 detik), penyimpanan 0,6-0,8 GB (dari 0,5-0,7). Uji besar sekarang menguji ketujuhnya dengan satu protokol:
+A1/A2 sebagai kemiripan dengan harga, A3-A7 sebagai lima uji kejadian dengan koreksi Holm dan 200 placebo masing-masing.
+Pertanyaan baru: UD315-UD318.
+
+**Menunggu go user, berurutan, masing-masing go sendiri:** (1) terapkan migrasi di dev; (2) deploy telegram-monitor (sudah
+2026-12-16, `e70fea54`); (3) deploy terminal-api (sudah 2026-12-16, `f9ec3d32`); (4) deploy terminal-publisher; (5) bangun
+penuh pertama sebagai job yang dideklarasikan, sekitar 1,2-1,8 jam, lalu cache Postgres dibuang (boleh 3 saham dulu);
+(6) deploy beta (edge-bff) dengan tujuh pilihan; (7) uji besar (UD275, UD309, sekitar 47 juta baris).
 
 **Urutan deploy yang wajib (dibaca dari kode 2026-12-15 saat penggabungan):** build lab Terminal selalu mengirim
 `"algo": true` ke `/bundle` (`data/live.ts`, `algoHooks.algo` dipasang oleh `app/algo/index.ts`; `labHooks` sejak penggabungan `main` 2026-12-16), sedangkan terminal-api
