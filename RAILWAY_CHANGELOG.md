@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-16 — The beta (`edge-bff`) and the live site (`edge-bff-live`) on `ae193e65`: the hourly candle at preview (the admin only), the live site reads the Redis of the 10-minute prices; telegram-monitor and idx-redis-worker with the silence notice
+
+- **The user's words (2026-12-16):** "Opsi A\nOk deploy sync dulu.", answering the question that named (1) the push of
+  `main` (the beta and telegram-monitor), (2) the upload of idx-redis-worker after telegram-monitor, (3) the preview of the
+  hourly candle on the live site (`live_hourly` at preview, `EDGE_LIVE_REDIS_URL` on edge-bff-live, `live` moved), and
+  the load test's way (SY15 A).
+- **Sync:** `main` and `live` both `2efd0af0`, nothing new from another session; the beta and the live site on
+  `2efd0af0`; nothing waiting on edge-bff, telegram-monitor, idx-redis-worker, edge-bff-live, terminal-api-live. Tests of
+  the content: edge-bff 88 (live prices, releases, preview stage, tab states, routes, live switch, public bundles),
+  telegram-monitor 66, idx-redis-worker 65.
+- **(1) `main` `2efd0af0` → `ae193e65` (17:28 UTC):** `edge-bff` `b152514b` SUCCESS, `/version` `ae193e65`; telegram-monitor
+  `5cd1e209` SUCCESS (the source `IDX_Redis_Watch`). Rollback: edge-bff `6afcae9d`, telegram-monitor its deployment before.
+- **(2) idx-redis-worker (17:38 UTC):** CLI upload of `git archive ae193e65 apps/idx-redis-worker` (`ae193e65` = `main`),
+  deployment `ad98ef4a` SUCCESS: `ready universe=951 daily=951 intraday=908 sockets=56 restored_bars=64602 reader=on`;
+  the silence watch sends nothing outside a session. Rollback: `3f88a261`.
+- **(3) the live site (17:39 UTC):** `EDGE_LIVE_REDIS_URL` set on edge-bff-live with `--skip-deploys`, the beta's
+  template (`redis://edge_live_reader:${{idx-redis-worker.REDIS_READER_PASSWORD}}@${{Redis.RAILWAY_PRIVATE_DOMAIN}}:6379/0`,
+  references only); `live` `2efd0af0` → `ae193e65`: this time the push started the deployment itself, `edge-bff-live`
+  `6abcea6e` SUCCESS, `/version` `ae193e65`, `/ready` 200; terminal-api-live unchanged (no file of `apps/terminal-api`
+  moved). No Redis or live-price warning in the log since its start.
+- **Read from outside:** `GET /api/v1/live/hourly?tickers=BBCA` as a visitor 403 `CAPABILITY_REQUIRED`
+  (`terminal.dataset:live_hourly`, the sign-in words): at preview the admin only; `GET /api/v1/live/bars` 404 (lab).
+  HTTP smoke: `/ready` 200, 68 routes none unexpected, a visitor's BBCA 200, registration closed.
+  `scripts/live_branch_services.py` 0 problems.
+- **IaC:** `.railway/railway.ts` declares edge-bff-live's `EDGE_LIVE_REDIS_URL`; `railway config plan` lists neither
+  site (idx-redis-worker's builder and restart policy, set by its `railway.json`, remain as before).
+- **Rollback:** `live` back to `2efd0af0` (and `EDGE_LIVE_REDIS_URL` removed from edge-bff-live), or edge-bff-live
+  redeploy `a0a3d1e8`.
+
 ## 2026-12-16 — The live site on `2efd0af0` (`37ef9a05` → `2efd0af0`, 880 commits) with a terminal-api of its own (`terminal-api-live`); the beta (`edge-bff`) on `2efd0af0` first; migrations 052 and 053
 
 - **The user's words (2026-12-16):** "Ok, sync with main juga sebelum deploy.", answering the question that named the push of `main` (the beta only) and

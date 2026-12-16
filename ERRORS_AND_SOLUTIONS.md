@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M818 — CI red on `2efd0af0` (the beta and the live site run it): the public-build scan read the lab data set "live" as a leaked item (found 2026-12-16 glancing at the CI after the promotion; fixed in `b1d785cd`, on the branch, not deployed (tests and a constant), tested by its author only)
+### M818 — CI red on `2efd0af0` (the beta and the live site run it): the public-build scan read the lab data set "live" as a leaked item (found 2026-12-16 glancing at the CI after the promotion; fixed in `b1d785cd`, on the live site since 2026-12-16 (`live` `ae193e65`), tested by its author only)
 
 - **Symptom:** Backend tests, job edge-bff (branch run of `2efd0af0`): 1 failed of 1,581,
   `tests/test_3f_public_bundles.py::test_no_public_file_carries_a_lab_item_of_the_release_file`, 21 hits such as
@@ -8993,8 +8993,7 @@ in its staleness check.
   reader keeps the old rule.
 - **Solution:** `app/releases.py` `SERVED_ONLY_TO_HOLDERS` (the data sets), read by both scans; a test checks that both live
   routes need their `terminal.dataset` capability, which is what the exception rests on.
-- **Status:** fixed on the branch; reaches `main` and `live` with the next pushes (the edge-bff image changes by a
-  constant only). Tested by its author only (RECHECK.md).
+- **Status:** fixed; on the beta and the live site since 2026-12-16 (`ae193e65`). Tested by its author only (RECHECK.md).
 
 ### M817 — A push of `live` started no deployment: the GitHub push of `2efd0af0` to `live` reached neither live service (found 2026-12-16 at the promotion; worked around the same minute; the cause is Railway's or GitHub's, not seen from here)
 
@@ -9009,7 +9008,7 @@ in its staleness check.
   two minutes of the push is read as this case and handled the same way.
 - **Status:** closed for this promotion; the step is in LIVE_PROMOTION.md.
 
-### M816 — Two smoke scripts of the promotion judged the live site by older rules: the Terminal's text read outside its frame, the examples of a tab the visitor no longer holds, and a Sector click the user's decision now locks (found 2026-12-16 at the promotion; fixed in `d735b7b7`, on the branch, not deployed (scripts run from a session), tested by its author only)
+### M816 — Two smoke scripts of the promotion judged the live site by older rules: the Terminal's text read outside its frame, the examples of a tab the visitor no longer holds, and a Sector click the user's decision now locks (found 2026-12-16 at the promotion; fixed in `d735b7b7`, on the live site since 2026-12-16 (`live` `ae193e65`; scripts run from a session), tested by its author only)
 
 - **Symptom:** `browser_smoke.cjs` printed `shows_bbca: false` while its screenshot showed BBCA's chart;
   `example_smoke.py` failed on `backtest` (a timeout: no example page) and on `sector` ("an internal tab opened the

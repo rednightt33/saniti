@@ -30943,7 +30943,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "fix_commits": [
     "d735b7b7"
    ],
@@ -30968,7 +30968,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "fix_commits": [
     "b1d785cd"
    ],
@@ -30993,7 +30993,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "recheck_action": "",
    "from": "feature",
@@ -31016,7 +31016,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "recheck_action": "",
    "from": "feature",

@@ -23792,6 +23792,13 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 - Dibangun 2026-12-16 malam sesudah promosi (diuji pembuatnya saja): peringatan Telegram "harga 10 menit berhenti di jam
   bursa" (`60218abe`: idx-redis-worker dan telegram-monitor, belum di-deploy); migrasi rilis `20261216_050` (`f9f521dc`,
   ditahan sampai rilis `live_hourly`); perbaikan CI M818 (`b1d785cd`) dan uji asap M816 (`d735b7b7`).
+- SY15 TERJAWAB 2026-12-16 (user: "Opsi A"): batas aliran per akun menjadi data paket (`terminal.live_streams`, bawaan
+  6); uji beban memakai satu akun tes dengan pengecualian sementara yang diaudit, dihapus sesudahnya. Dibangun sesudah
+  deploy di bawah; uji bebannya sendiri dan rilis harga 10 menit untuk Paid masing-masing dengan go user.
+- Deploy 2026-12-16 (user: "Ok deploy sync dulu."): beta dan live `ae193e65`; telegram-monitor `5cd1e209`;
+  idx-redis-worker `ad98ef4a` (peringatan diam aktif); `live_hourly` preview di live (admin saja), `EDGE_LIVE_REDIS_URL`
+  di situs live (RAILWAY_CHANGELOG.md). Menunggu: pengecekan admin di jam bursa 2026-12-17 (candle per jam muncul mulai
+  10:20 WIB), lalu rilis ke pengunjung dan Free (migrasi `20261216_050`, status `released`) dengan go user.
 - SY15 (ditanyakan 2026-12-16 di chat dengan konteks; menahan uji beban dan rilis harga 10 menit untuk Paid): cara uji beban
   1.000 aliran. Batas 6 aliran per akun ada di kode (`MAX_STREAMS_PER_OWNER`). Usul: batas itu menjadi data paket
   (`terminal.live_streams`, bawaan 6) sehingga satu akun tes diberi pengecualian sementara yang diaudit, lalu dihapus;
