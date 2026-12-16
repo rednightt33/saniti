@@ -8980,6 +8980,36 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M780 — CI red on `main` `6418e32b` (Backend tests, job edge-bff): a registration-notice test failed because of the hour it ran at (found 2026-12-16 reading the CI of the push to its end; fixed in `7f96b404`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** run 49700969958, job 153097943499: 1 failed, 1,550 passed, 1 skipped.
+  `tests/test_notices.py::test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day`, line 136:
+  `assert len(accepting.seen) == 1` got 2 ("older than a day: left"). The other 21 jobs of the run and the five other
+  workflows of the commit were green. The same test was green on the branch run of `d508d338` (2026-12-15 22:01 UTC).
+- **Verified cause:** the test dates a registration notice 25 hours back and then runs the housekeeping turn on the real
+  clock. After 08:50 Jakarta time (`notices.DIGEST_AT`) that turn also writes the summary of "yesterday", which now holds
+  the back-dated registration, and sends it to Telegram: the second send is the summary (log line `notice_no_recipient`
+  for `registration_digest`, notice 84), not the old notice. The code did what it is meant to; the test counted every
+  send. Reproduced on the session's machine at 02:56 UTC (09:56 Jakarta): 1 failed. Every earlier complete run of the
+  job since the test was written (2026-12-15, runs started 17:29 to 22:01 UTC, 00:29 to 05:01 Jakarta) ended before
+  08:50 Jakarta, so the test passed in them; the runs of `cd4019f8` and `4e9a7a8d` were cancelled by the next push
+  before they ended.
+- **Class:** a test that moves a row's time against the real clock while the code under test decides by the hour of the
+  day. In edge-bff only `app/notices.py` decides by the hour (searched `app/*.py` for hour, time-of-day and weekday
+  comparisons: no other); a service with a market-hours or schedule rule can hold the same.
+- **Solution (`7f96b404`, tests only):** the file's `turn` helper runs a delivery turn at today's start (Jakarta), a time
+  derived from the code's own `digest_day` (asserted to be before the summary's hour), so no summary is written whatever
+  the hour the suite runs at; a test of the summary passes its own `now`, as the two summary tests already did. A new
+  test pins the two rules meeting: a notice a day old is left, the summary of its day is sent once.
+- **Covers / does not cover:** every turn of `tests/test_notices.py`, now and later. Not the two summary tests' read of
+  "today" right after they make their accounts (a run that crosses midnight Jakarta between the two lines), and no
+  other service's tests.
+- **Checks:** `tests/test_notices.py` 11 passed at 09:57 Jakarta, the hour the old test failed at.
+- **Status:** fixed in `7f96b404`, on the branch, not deployed, tested by its author only. No behaviour of the site
+  changes. `live` is not moved to `6418e32b`: its CI is red (LIVE_PROMOTION.md section 6).
+- **Lesson for new data:** none for data. A test of a rule that depends on the time passes the time in; it does not
+  read the clock of the machine it runs on.
+
 ### M779 — The promotion note of EXEC-SYNC-15DES said a push of `main` deploys terminal-api; it does not (found 2026-12-16 while preparing the deploy, before any step relied on it; corrected in the same commit as this entry, a document only)
 
 - **Symptom:** `LIVE_PROMOTION.md` section 7 (the row of EXEC-SYNC-15DES) and EXEC.md step 3 (e) ordered migration

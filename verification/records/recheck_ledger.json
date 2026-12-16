@@ -29434,6 +29434,30 @@
    "fix_note": "SCREENER_ONBOARDING.md:1583 cites line 18; the class (a guide's line pointer after an edit of the cited file) is the open question UD227",
    "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts 2 passed",
    "evidence": "ERRORS_AND_SOLUTIONS.md M778"
+  },
+  {
+   "run": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "7f96b404"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run apps/edge-bff tests/test_notices.py at an hour after 08:50 Jakarta and before it (or with the machine's clock set), and read every turn of the file for a read of the real clock; look for another test in the repository that dates a row against the real clock under a rule that decides by the hour.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M780"
+   ],
+   "key": "errors/M780",
+   "finding_id": "M780",
+   "area": "CI: tes notifikasi registrasi bergantung jam (EXEC-SYNC-15DES)",
+   "title": "CI red on main 6418e32b: a registration-notice test failed because of the hour it ran at",
+   "finding": "Run 49700969958, job edge-bff 153097943499 of 6418e32b: 1 failed of 1,552, tests/test_notices.py::test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day line 136, assert len(accepting.seen) == 1 got 2 (\"older than a day: left\"); the same test passed on the branch run of d508d338 (2026-12-15 22:01 UTC).",
+   "fix_note": "apps/edge-bff/tests/test_notices.py: a delivery turn runs before the summary's hour (derived from notices.digest_day); a new test of a day-old notice meeting its day's summary",
+   "author_test": "tests/test_notices.py 11 passed at 09:57 Jakarta, the hour the old test failed at (reproduced first: 1 failed)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M780"
   }
  ]
 }

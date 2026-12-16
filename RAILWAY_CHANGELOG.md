@@ -20,9 +20,12 @@
   file is the build measured on the branch (1,305,423 bytes, holding the rights keys `terminal.multichart` and
   `terminal.charts_max`). The live site `/version` `37ef9a05`, `/ready` 200. Not checked from the session: the beta as
   its signed-in admin (the owner's own login).
-- **CI:** `6418e32b` read to its end after the push (EXEC.md EXEC-SYNC-15DES; a red run is told to the user at once).
-  The branch run of `cd4019f8`: 31 of 32 green, the screener-worker's guide pointer red (ERRORS M778, fixed in
-  `3ca35e2a`, inside this push).
+- **CI:** `6418e32b` on `main` read to its end (02:54 UTC): five workflows green (the look-ahead gate among them),
+  Backend tests red in one job, edge-bff, 1 failed of 1,552: a registration-notice test that depends on the hour it runs
+  at (ERRORS M780; the site's behaviour is not involved), fixed in `7f96b404`. Told to the user.
+  The branch run of `cd4019f8`: the screener-worker's guide pointer red (ERRORS M778, fixed in `3ca35e2a`, inside this
+  push) and its Backend tests job edge-bff cancelled by the next branch push before it ended (the last complete green
+  one on the branch: `d508d338`), the rest green.
 - **Not changed:** edge-bff-live (branch `live` `37ef9a05`), terminal-api, terminal-publisher, the workers; no variable;
   migrations `20261215_052`, `_053` (with the promotion) and `_054` (held) not applied.
 

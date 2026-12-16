@@ -10,7 +10,7 @@ deploy to the beta, promote to live): "Ok migrasi, deploy dan promote."
   the runner free (its last job ended `JOB_EXIT 0`).
 - **DRYRUN** job `e2ff3059` (orc-test-runner, `scripts/onboarding/migration_job.py`, one transaction, rolled back): the
   three bodies OK, each file's own `$verify$` block passed, 10 probes.
-- **APPLY** job `9c12025b`, 2026-12-16 about 02:25 UTC; `DATABASE_URL` removed from the runner after each job
+- **APPLY** job `9c12025b`, 2026-12-16 about 02:19 UTC (between the pgweb read of 02:16 and the push of 02:22); `DATABASE_URL` removed from the runner after each job
   (`VAR_REMOVED`). sha256: `37b2ca60…` `20261215_050_edge_bff_admin_notices.sql`, `2b993cf8…`
   `20261215_051_edge_bff_tab_teasers.sql`, `e73f4e3a…` `20261215_055_edge_bff_terminal_multichart.sql`
   (`database/migrations/APPLIED.sha256`).
