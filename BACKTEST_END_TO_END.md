@@ -982,8 +982,10 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
   derived from the series it checks (`apps/edge-bff/screener/tests/core/cuts.ts`, both gates; re-check of 2026-11-25:
   on four fixed cuts a read of the next bar in a sparse series passed), and each check fails when one of its series
   changes in none of its cases (CONTRACT.md 13.10). edge-bff and
-  screener-worker are to deploy only on green checks (K10 a, applied with the deploy after Gate 3; not live yet, M459); the worker, a CLI upload,
-  only after a green run on the uploaded commit, its ID recorded (`apps/backtest-worker/README.md`, Deploy).
+  screener-worker were to deploy only on green checks (K10 a); since the user's decisions of 2026-11-23 (Wait for CI off)
+  and 2026-12-16 ("Tidak ada menunggu CI untuk deploy ya ... Menunggu result CI tidak harus dilakukan untuk mengizinkan
+  deployment") no deploy waits for CI, the worker's CLI upload included: the gate runs in parallel on the uploaded commit,
+  is read to its end and a red run is reported at once (`apps/backtest-worker/README.md`, Deploy).
 - **Stage C review (ERRORS M458).** An independent review found what the gate did not test; fixed on the branch: the
   engine-level look-ahead case runs grammar, Flow and point-in-time conditions and a late series; `dSignal` is
   truncation-tested; a named broker whose first row is after the period's end is refused per stock; an unused
