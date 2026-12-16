@@ -58,9 +58,25 @@ def test_every_add_broker_menu_writes_the_shared_row():
         'backtest/src/brokerfield.ts': 'brokerRow(b, dots)',             # the Backtest's broker field
         'leaderboard/src/dialogs.ts': 'brokerRow({ code: r.c',           # the Leaderboard's Nego broker picker
         'terminal/src/app/brokerTypePicker.ts': 'class="fl-dot k-',      # the Terminal's box A (the filter's own classes)
+        'broker_pnl/src/controls.ts': 'brokerRow({ code: it.v',          # UD287: the Broker P&L stock window's broker menu
     }
     for f, mark in reads.items():
         assert mark in (ROOT / f).read_text(), f
     # each page that shows one imports the shared look
     for f in ('screener/src/main.ts', 'backtest/src/main.ts', 'broker_pnl/src/main.ts', 'leaderboard/src/main.ts'):
         assert 'shared/broker-row.css' in (ROOT / f).read_text(), f
+
+
+def test_the_broker_pnl_window_menu_takes_the_row():
+    """UD287 (the owner 2026-12-16: "287 = OK setuju"): the stock window's broker menu (Brokers, Add to the layers) writes
+    the shared row for its broker-sides, the code with the side letter, the lots held in the hover (no side-coloured tag in
+    the row), two columns on the left; its list shows whole 28 px rows (256 = 4 + 9 x 28; stacked 172 = 4 + 6 x 28)"""
+    src = (ROOT / 'broker_pnl' / 'src' / 'controls.ts').read_text()
+    assert "class=\"pk-r brow\" title=" in src and "' brow-grid'" in src
+    assert 'it.sub].filter(Boolean)' in src                     # the lots held go into the hover
+    css = rules((ROOT / 'broker_pnl' / 'src' / 'styles' / 'broker_pnl.css').read_text())
+    assert css['.pk-r.brow']['display'] == 'flex' and css['.pk-r.brow']['min-height'] == '28px'
+    raw = (ROOT / 'broker_pnl' / 'src' / 'styles' / 'broker_pnl.css').read_text()
+    assert re.search(r'^\.pk-list\{height:256px;', raw, re.M)      # the desktop list (rules() reads the media rules over it)
+    stacked = re.search(r'@media \(max-width:760px\)\{.*?\.pk-list\{height:(\d+)px\}', raw, re.S)
+    assert stacked and (int(stacked.group(1)) - 4) % 28 == 0, stacked and stacked.group(1)
