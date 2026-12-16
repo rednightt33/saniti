@@ -23165,6 +23165,14 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     (CP30; jawaban ini hanya tentang tight flag). Yang bertanda menjadi 2.017 dari 4.358 (1.966 + 51; dihitung dari
     berkas kandidat yang sama, replay tidak diulang karena tanda tidak mengubah deteksi). `npm test` 69 dari 69 (1
     baru di `poles.test.ts`). Diuji penulisnya saja (baris RECHECK yang sama).
+  - Rectangle yang terlewat (butir terakhir urutan CP24) dimulai 2026-12-16. Riset standar sudah ada
+    (`reports/pattern_standards.md` bagian 3: dua garis mendatar, minimal 2 sentuhan per sisi, minimal 3 minggu; di
+    bawah itu flag). Ukur ulang 48 tanda rectangle para pengintai putaran 2 (tanda model, tidak diverifikasi) terhadap
+    berkas kandidat v0 sekarang (`gallery3.ts --kind rectmiss`): 0 dilaporkan sebagai rectangle dengan breakout di
+    dalam tanda (sampai 5 bar sesudahnya), 23 dilaporkan dengan nama lain (continuation, tight flag, base, triangle,
+    double bottom, cup), 25 tidak dilaporkan sama sekali. Galeri K1: ke-25 yang tidak dilaporkan, daerah tanda
+    digambar sebagai kotak, 8 bar sesudahnya. Jawaban `K1 r01=Y …` (Y rectangle, L pola lain, N bukan pola, R ragu).
+    Mesin tidak diubah.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
