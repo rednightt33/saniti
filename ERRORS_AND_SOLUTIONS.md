@@ -8986,7 +8986,7 @@ in its staleness check.
 - **Root cause (VERIFIED):** the Backtest page uses the Screener's catalog (whose numbers are capped to the window it holds) and sends a parameter only when it differs from the default it shows; `resolveFlowParams` with the Screener window gives 59/59/59/40, left out over the whole history 250/250/250/250 (S6's script `baseline_check.mjs` in the session's scratch folder).
 - **Class:** the number shown differs from the number computed (KS-21, KS-23).
 - **Solution:** none yet. The new Reference line numbers of EXEC-FL-SD-REF avoid it (stated in the request while their line is chosen). Fixing the four changes what saved Backtest tests compute at those defaults (from 250 to the shown number, or the card shows 250): the user's decision (register UD308).
-- **Status:** open; owner row EXEC-FL-SD-REF (UD308).
+- **Status:** open; decided 2026-12-16 (UD308, the user: "306 307 308 setuju"): the Backtest card shows 250, the number the run computes, so saved results do not change; to be built in wave 3 (owner row EXEC.md EXEC-TERMINAL-REFINE, "rencana gelombang 3").
 - **Lesson for new data:** none. Lesson for the work: a page that shows a default the worker does not use states the number in the request.
 
 ### M783 — Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off, so the gate tested nothing about it (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; fixed in `68ce81f8a` on the branch; tested by its author only)
