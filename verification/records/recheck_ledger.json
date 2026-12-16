@@ -31033,6 +31033,52 @@
    "fix_note": "",
    "author_test": "tests/test_tab_states.py (held change applied in a rolled-back transaction) 15 passed",
    "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "79a387e5"
+   ],
+   "key": "feature/exec-sync-15des-sy15-live-streams-limit",
+   "finding_id": "EXEC-SYNC-15DES-SY15",
+   "area": "Batas aliran harga per akun sebagai data paket (SY15 A)",
+   "title": "Live-price streams per account as a right of the plan, terminal.live_streams",
+   "finding": "A checker checks SY15 A (the user 2026-12-16: 'Opsi A'): migration 20261216_051 and app/live_prices.streams_allowed. (1) Every account keeps 6 streams after the migration (plans of accounts), visitors none, the beta's owner 6; a plan's other number and an account's override are read, never above STREAMS_CEILING 1000, a wrong value (text, negative, a boolean) reads 6. (2) The 429 names the number that applies and its Retry-After; a closed stream frees its place at once. (3) The override of the load test is audited (reason), affects that account only and is removed afterwards. (4) The migration is expand only for the live site's older code, refuses a second run, its rollback block works.",
+   "fix_note": "",
+   "author_test": "tests/test_live_prices.py (the rule, the rows, a plan's 0 and 2, an override of 1000 beside an account of the same plan), test_plan_catalog.py; 122 of 125 of the rights tests (the three others: the local browser path and unbuilt pages)",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "e2b5d415"
+   ],
+   "key": "feature/exec-idx-redis-pilot-load-test-script",
+   "finding_id": "EXEC-IDX-REDIS-PILOT-T2-LOAD",
+   "area": "Skrip uji beban aliran harga",
+   "title": "Load test of the live-price streams through the public domain",
+   "finding": "A checker checks verification/live_prices/load_test/sse_load.py before its run: it counts a stream as opened only on status 200 and a snapshot, reads chunked and plain answers, separates refusals by status and code, early ends and errors, never prints a cookie, a token or the password (also on a sign-in refusal and a connection error), opens at the set rate, and its verdict cannot read OK when a stream was refused or ended early.",
+   "fix_note": "",
+   "author_test": "the SSE event parser on a split stream; no run yet",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
   }
  ]
 }

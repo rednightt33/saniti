@@ -23803,6 +23803,13 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   1.000 aliran. Batas 6 aliran per akun ada di kode (`MAX_STREAMS_PER_OWNER`). Usul: batas itu menjadi data paket
   (`terminal.live_streams`, bawaan 6) sehingga satu akun tes diberi pengecualian sementara yang diaudit, lalu dihapus;
   alternatif: ±170 akun tes. Dibutuhkan sebelum uji beban.
+- Dibangun 2026-12-16 sesudah deploy (diuji pembuatnya saja): batas aliran sebagai data paket (`79a387e5`, migrasi
+  `20261216_051` belum diterapkan) dan skrip uji beban (`e2b5d415`).
+- SY16 (ditanyakan 2026-12-16 di chat dengan konteks; menahan uji beban): akun untuk uji beban. Akun tes pra-peluncuran
+  dibuat untuk alamat user sendiri dan kata sandinya disetel user (EXEC-MU-ACCOUNTS); uji beban dari job Railway perlu
+  akun yang bisa login sendiri. Usul: satu akun tes khusus uji beban (alamat buatan, ditandai test account lewat audit,
+  kata sandi dibuat di dalam job dan tidak pernah tercetak, `terminal.dataset` `live` dan `terminal.live_streams` 1000
+  sebagai pengecualian beralasan), dicabut dan dinonaktifkan sesudah uji. Dibutuhkan sebelum uji beban.
 - SY14 (ditanyakan 2026-12-16 di chat dengan konteks; tidak menahan apa pun): label di halaman masih "Live · 10 min delay"
   untuk data tertunda 10 menit; usul diganti agar tidak menyebut "live" (mis. "Delayed 10 min · updated HH:MM WIB"),
   menunggu kata user.
