@@ -387,7 +387,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M796 (the Backtest card shows a capped 59, the run reads 250), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -479,7 +479,7 @@ names what to measure.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
   a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
+- **Examples.** M809 (a change tested on a helper's path, `seriesOfRef` with raw parameters, while the run fills numbers first), EXEC-TERMINAL-REFINE R23 (the KNOWN SLOP probe counted as text over text the rows scrolled out of a list,
   59 rows in the Broker P&L stock window at 1440, and the lines a clamp hides, the Screener card's summary; found by the
   wave-1 and wave-2 builders S3 and S6; its text boxes are now cut to what is drawn, fixture pair `ks08b`), M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
@@ -689,7 +689,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M793 | Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 | KS-21, KS-30 |
 | M794 | Screener smoke `f4_timeframes.mjs`: a card sometimes offers no timeframe after the base moves to 15m | KS-29 |
 | M795 | Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off | KS-29 |
-| M796 | Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number | KS-21, KS-23 |
+| M796 | Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number | KS-21, KS-23 (premise found false 2026-12-16; the defect is M809) |
 | M799 | Screener: the Flow parameters' multi-select drew the browser's blue checkbox | KS-06, KS-29 |
 | M800 | Backtest page: Reference line conditions of FL08, FL21 and FL37 "not offered", judged by the Screener's 60-session window | KS-21, KS-24 |
 | M801 | KNOWN SLOP probe: text a box does not draw counted as visible | KS-29 |
@@ -700,6 +700,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M806 | The terminal logins' script would refuse the publisher's login once the EDGE algo migration grants it its refresher role | KS-24 |
 | M807 | Terminal: a pane indicator's open "Filters" button had a blue border on a phone | KS-06 |
 | M808 | Terminal colour list: the keyboard focus on the selected swatch was not seen | KS-06 |
+| M809 | Backtest page: a Flow card showed a baseline of 250 while its run computed 59 | KS-21, KS-23, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

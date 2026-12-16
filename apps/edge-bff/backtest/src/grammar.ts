@@ -28,31 +28,32 @@ export function setScreenerCatalog(cat: CatalogResponse) {
     on the strategy keeps its settings: before this catalog no Flow row can be added, refusalOf) */
 export function backtestCatalogArrived() { if (SC.cat) setScreenerCatalog(SC.cat) }
 
-/* UD306, UD308 (the user 2026-12-16: "306 307 308 setuju"; ERRORS M796). The Screener holds the last 60 sessions of broker
-   data and its catalog caps a Flow number to them (K1): FL08, FL09 and FL21's built-in baseline at 59 and FL37's at 40
-   where the registry's is 250, a Reference line's look-back at 59 where it is 120 (UD282), the Average and Percentile
-   look-backs of FL08, FL21, FL33 and FL37 lower too. The Backtest reads the whole history: a number left out of the
-   request is the registry's there, so this page showed 59 and the run computed 250. One rule, derived, never listed: a
-   Flow condition on this page opens at the number the Backtest's run computes for each parameter left out (its own
-   catalog's flow_indicators[].defaults, the Screener core's rule over the whole history), over the Screener catalog's.
-   The wire is as before (forms.ts flowRef: a number at its default is left out, a Reference line's look-back stated with
-   its line), so a request made before computes and hashes as it did (the run took 250 then too: the card now says so),
-   and a number the user changes is stated and run as shown. A Backtest catalog without `defaults` (an older worker)
-   keeps the Screener's numbers. The Screener page is not touched: it reads its own catalog.
-   The same window also judged which Reference line conditions this page offers: the Screener catalog's `ref_depth` (the
-   sessions each line reads at the Screener's capped numbers) against its 60 sessions, so FL08, FL21 and FL37's lines
-   showed "The Screener holds the last 60 sessions ... not offered" here although the Backtest computes them (its run
-   has no session cap, and its validation takes them: a line at 120 reads more than 60 on every indicator). With the
-   Backtest's numbers the entry carries no `ref_depth`: every line is offered (entries.ts flowEntry offers a line whose
-   depth it is not given). */
+/* UD306, UD308, UD311 (the user 2026-12-16: "306 307 308 setuju", "Ok setuju"; ERRORS M796). The Screener holds the last
+   60 sessions of broker data, and its catalog fits a Flow condition to them (K1): FL08, FL09 and FL21's built-in baseline
+   opens at 59 and FL37's at 40 where the registry's is 250, a Reference line's look-back at 59 where it is 120 (UD282),
+   a "Within" or an operator's length above what the window leaves is refused, an operator opens within half of it (FL01's
+   percentile at 29 sessions), and a line that reads more than 60 sessions is not offered. The Backtest reads the whole
+   history. One rule, derived from the Backtest catalog (its flow_indicators[]), never listed: on this page a Flow
+   condition has the Backtest's window, the whole history:
+   - its numbers open at the Backtest's (`defaults`: the registry's, no session cap);
+   - the window holds every session (`sessions` Infinity), so nothing is refused, left out or opened smaller for it (the
+     shared entries.ts, operators.ts and forms.ts read the window from here; the worker's own limits still hold);
+   - a number the window lowers (`filled`: what a run takes when the request leaves it out at the default setup) is
+     stated on the wire unless the card is at its default setup and shows exactly `filled` (forms.ts flowRef). A run
+     fills a left-out number at the Screener's window (the worker's validation, grammar.ts checkTest), so FL08's baseline
+     left out runs at 59 (measured on the run's own path; M796 said 250, wrongly): stated, the 250 the card shows runs,
+     and a request saved before (left out) computes and hashes as it did.
+   A Reference line's numbers are stated with their line (forms.ts flowRef `when`). A Backtest catalog without `defaults`
+   (an older worker) keeps the Screener's catalog as it is. The Screener page is not touched: it reads its own catalog. */
 export function withBacktestDefaults(cat: CatalogResponse, flows: Catalog['flow_indicators'] = CAT?.flow_indicators): CatalogResponse {
-  const by = new Map((flows ?? []).flatMap(f => f.defaults ? [[f.id, f.defaults] as const] : []));
+  const by = new Map((flows ?? []).flatMap(f => f.defaults ? [[f.id, f] as const] : []));
   if (!by.size) return cat;
   const own = (m: CatalogMetric): CatalogMetric => {
-    const d = m.flow ? by.get(m.id) : undefined;
-    if (!d || !m.flow) return m;
-    const { ref_depth: _window, ...flow } = m.flow;
-    return { ...m, flow: { ...flow, params: flow.params.map(p => Object.prototype.hasOwnProperty.call(d, p.key) ? { ...p, default: d[p.key] } : p) } };
+    const f = m.flow ? by.get(m.id) : undefined;
+    if (!f || !m.flow) return m;
+    const d = f.defaults!, filled = f.filled ?? {}, has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+    return { ...m, flow: { ...m.flow, sessions: Number.POSITIVE_INFINITY,
+      params: m.flow.params.map(p => has(d, p.key) ? { ...p, default: d[p.key], ...(has(filled, p.key) ? { filled: filled[p.key] } : {}) } : p) } };
   };
   return { ...cat, metrics: cat.metrics.map(own) };
 }

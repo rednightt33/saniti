@@ -89,11 +89,19 @@ const changed = (e: Entry, p: ParamMap): ParamMap => Object.fromEntries(e.params
     or a date for an anchor, the select's value, the number. */
 export function flowRef(e: Entry, params: ParamMap, output: string): MetricRef {
   const out: Record<string, unknown> = {};
+  // UD306, UD308 (the Backtest page: a parameter with `filled`): the setup at which the worker fills a left-out number with
+  // `filled`: every other parameter the card shows at its default (a pinned one is its condition's; a `when` one does not
+  // move the window's cut)
+  const atDefaults = (k: string) => e.params.every(q => q.key === k || q.pinned || q.when || isDefP(q, params[q.key]));
   for (const p of e.params) {
+    const v = params[p.key];
+    // the Backtest page: a number the Screener's window lowers is left out only where the run fills in exactly it, so the
+    // number shown is the number run (a request saved before, left out, keeps its form)
+    if (p.filled !== undefined) { if (String(v) === String(p.filled) && atDefaults(p.key)) continue }
     // EXEC-FL-SD-REF: a number shown with a choice (a Reference line's look-back) is stated while its choice is made, even
-    // at the catalog's default: the catalog caps it to the Screener's window, and a reader of the whole history (the
-    // Backtest) would otherwise take the registry's
-    const v = params[p.key]; if (isDefP(p, v) && !(p.when && whenHolds(p, params, e.params))) continue;
+    // at the catalog's default: the worker fills a left-out one at the Screener's window, which a Backtest card (the whole
+    // history) does not show
+    else if (isDefP(p, v) && !(p.when && whenHolds(p, params, e.params))) continue;
     out[p.key] = p.type === 'multi' || p.type === 'brokers' ? listOf(v) : p.type === 'date' ? (v === '' || v == null ? 'view' : v) : v;
   }
   return { kind:'flow', metric:e.key, output, ...(Object.keys(out).length ? { params:out } : {}) } as MetricRef;

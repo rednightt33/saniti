@@ -30444,15 +30444,17 @@
    "run": "",
    "finding_id": "UD306-UD308",
    "title": "the Backtest shows the Flow numbers its run computes (baseline 250, SD look-back 120)",
-   "finding": "Open the Backtest condition window, FL08/FL09/FL21/FL37 at defaults: the card and Customize show baseline 250 and the run computes 250 (left out of the request); any Reference line's SD look-back opens at 120 and is stated; FL08/FL21/FL37's Reference line conditions are offered; a request saved before has the same variant hash; the Screener still shows 59/40 and its own 'not offered' (ERRORS M796, M800).",
+   "finding": "Open the Backtest condition window, FL08/FL09/FL21/FL37 at defaults: the card and Customize show baseline 250 and the run computes 250 (stated in the request; checked through the run's own signal path, not a helper's); any Reference line's SD look-back opens at 120 and is stated; FL08/FL21/FL37's Reference line conditions are offered; a request saved before has the same variant hash; the Screener still shows 59/40 and its own 'not offered' (ERRORS M796, M800).",
    "errors": [
     "M796",
-    "M800"
+    "M800",
+    "M809"
    ],
    "fix_commits": [
     "1840c73b4",
     "ceafda339",
-    "48065a44a"
+    "48065a44a",
+    "478ca2cf8"
    ],
    "fix_note": "S10 of wave 3 (sub-agent), merged into the session branch",
    "runs_on": "branch",
@@ -30788,6 +30790,54 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M808",
    "from": "fix"
+  },
+  {
+   "key": "errors/M809",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308)",
+   "run": "",
+   "finding_id": "M809",
+   "title": "a Backtest Flow card showed 250 while its run computed 59",
+   "finding": "After 1840c73b4 the Backtest cards of FL08, FL09, FL21, FL37 at defaults showed a baseline of 250 while the request left it out and the run filled 59 (40): the change was tested on seriesOfRef with raw parameters, not on the run's signal path.",
+   "errors": [
+    "M809"
+   ],
+   "fix_commits": [
+    "478ca2cf8"
+   ],
+   "fix_note": "the worker catalog's defaults and filled; the page states a number unless it equals filled at the default setup",
+   "runs_on": "branch",
+   "author_test": "page and worker flow-defaults tests through the run's own path, mutations caught; worker suite 324/325; Backtest page 147; smoke 61",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open FL08 at defaults on the Backtest: the card shows 250; run it and read the series the run uses (signal path): 250. Run a saved FL08 test made before: same hash, same result (59).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M809",
+   "from": "fix"
+  },
+  {
+   "key": "feature/ud311-backtest-whole-history-window",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: jendela seluruh riwayat untuk kartu Flow (UD311)",
+   "run": "",
+   "finding_id": "UD311",
+   "title": "the Backtest page's Flow cards use the whole history",
+   "finding": "On the Backtest page a Flow card refuses no 'Within' above 60, opens operators at the measure's own length (FL01's percentile 60, not 29), offers FL08/FL21/FL37 crosses and lines; the Screener still refuses and caps at 60.",
+   "errors": [],
+   "fix_commits": [
+    "478ca2cf8"
+   ],
+   "fix_note": "S10 (wave 3, second round), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "page flow-defaults UD311 cases (mutation: no Infinity window, 3 red); browser at 4 widths",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md (UD311); scratchpad wave3/S10b_records.md",
+   "from": "feature"
   }
  ]
 }

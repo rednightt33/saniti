@@ -216,7 +216,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
 The Screener never queries PostgreSQL for market data. What it uses reaches it through the publisher, which reads with
 the read-only login `terminal_publisher_login` (member of `terminal_market_reader` only;
 `default_transaction_read_only on`, `statement_timeout 120s`, connection limit 4:
-`scripts/provision_terminal_logins.py:39-46` `terminal_publisher_login`).
+`scripts/provision_terminal_logins.py:41-47` `terminal_publisher_login`).
 
 | Table | Read by the publisher | Used by the Screener for | Phase |
 |---|---|---|---|
@@ -1428,9 +1428,11 @@ series'), and the page builds one condition per line from them ("Above the Avera
 and a number shows only with its choice: `when`). The Backtest reads them through the grammar, and the look-ahead gate
 computes every `ref` choice. In the Screener (60 sessions of broker data) a look-back longer than the window leaves is
 refused (`LIMIT_EXCEEDED broker_depth`: the Standard deviation's 120 sessions on a one-session series); the Backtest
-reads the whole history, so its page opens a Flow condition at the numbers its run computes there, not at the catalog's
-capped ones (UD306, UD308, the user 2026-12-16; ERRORS M796: the backtest catalog's `flow_indicators[].defaults` laid
-over this catalog's, `apps/edge-bff/backtest/src/grammar.ts` `withBacktestDefaults`; the Screener page is unchanged).
+reads the whole history, so its page gives a Flow condition that window: its numbers open at the registry's, nothing is
+refused or shortened for 60 sessions, and a number this catalog's window lowers is stated (a left-out one the Backtest
+worker fills at this window) (UD306, UD308, UD311, the user 2026-12-16; ERRORS M796: the backtest catalog's
+`flow_indicators[].defaults` and `filled`, `apps/edge-bff/backtest/src/grammar.ts` `withBacktestDefaults`; the Screener
+page is unchanged).
 The rest of this section is the October design; its rules
 on boards, identities and completeness still hold for any flow formula.
 
