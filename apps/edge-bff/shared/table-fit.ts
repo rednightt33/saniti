@@ -24,12 +24,21 @@ export function gapExtras(med: number[], max: number[], free: number): number[] 
   return extra;
 }
 
+/** the browser lays boxes out on a grid of 1/64 px: a height between two of its steps is laid at the lower one, so k rows of
+    a height off the grid add up to less than k times it, and a list cut to k times it showed a sliver of the next row
+    (EXEC-TERMINAL-REFINE R28, KNOWN SLOP KS-03) */
+export const LAYOUT_STEP = 1 / 64;
+export const onGrid = (v: number) => Math.floor(v / LAYOUT_STEP + 1e-6) * LAYOUT_STEP;
 /** the rows a list of height h shows and the height of each: k whole rows of natural height `row` under a header `head`,
-    stretched to fill h (at most 1.5x); `n` the rows it holds */
-export function rowFit(h: number, head: number, row: number, n: number): { k: number; rh: number; height: number } {
-  const k = Math.max(1, Math.min(Math.max(1, n), Math.floor((h - head) / row)));
-  const rh = Math.min(row * 1.5, Math.max(row, (h - head) / k));
-  return { k, rh, height: head + rh * k };
+    stretched to fill h (at most 1.5x) on the layout's grid; `n` the rows it holds. `first`: what the first row has over the
+    others while it keeps its natural height (a border-collapse table gives it half of the header's bottom border); a
+    stretched first row holds it inside its height. `height`: the k rows and the header as they are laid out (never over h) */
+export function rowFit(h: number, head: number, row: number, n: number, first = 0): { k: number; rh: number; height: number } {
+  const k = Math.max(1, Math.min(Math.max(1, n), Math.floor((h - head - first + 1e-6) / row)));
+  let rh = Math.max(row, onGrid(Math.min(row * 1.5, (h - head) / k)));
+  if (rh < row + first) rh = row;                    // too little to stretch past the first row's own extra: natural rows
+  const height = head + (rh === row ? first + row * k : rh * k);
+  return { k, rh, height };
 }
 
 /** heights for lists that share `avail` pixels: each gets what its rows need, the short ones first, the rest shared evenly;
@@ -71,31 +80,70 @@ export function equalGaps(table: HTMLTableElement): void {
   table.prepend(cg); table.style.tableLayout = 'fixed'; table.style.width = '100%';
 }
 
-/** the natural heights of a scrolling list (`sc` holds one table): a body row, the header, the number of rows, and the
-    list box's own frame (its borders: EXEC-IR-TIDY, a bordered list cut its last row by 1 px when they were left out) */
-export function listMetrics(sc: HTMLElement): { row: number; head: number; n: number; fr: number } {
-  const trs = [...sc.querySelectorAll('tbody tr')] as HTMLElement[];
-  trs.forEach(r => (r.style.height = ''));
+/** how a list's rows are found and sized: `rows` the body rows (default every `tbody tr`; a list drawn in a window of its
+    rows names them, its spacer rows left out), `setRow` a list that sizes its rows itself (its spacers follow): null gives
+    the natural height back */
+export interface ListRows { rows?: string; setRow?: (rh: number | null) => void }
+const bodyRows = (sc: HTMLElement, o: ListRows) => [...sc.querySelectorAll(o.rows ?? 'tbody tr')] as HTMLElement[];
+/** the natural heights of a scrolling list (`sc` holds one table), as the browser lays them out (rendered boxes: an
+    offsetHeight rounds to a whole pixel, EXEC-TERMINAL-REFINE R28): a body row (the second: the first of a border-collapse
+    table also holds half of the header's bottom border, `first`), the header (with the table's place in the box), the
+    number of rows (`n`: `total` when the list draws only some), and the list box's own frame (its borders: EXEC-IR-TIDY, a
+    bordered list cut its last row by 1 px when they were left out) */
+export function listMetrics(sc: HTMLElement, o: ListRows & { total?: number } = {}): { row: number; head: number; n: number; fr: number; first: number } {
+  if (o.setRow) o.setRow(null); else bodyRows(sc, o).forEach(r => (r.style.height = ''));
+  const trs = bodyRows(sc, o).filter(r => r.offsetParent !== null || r.getClientRects().length > 0);
   const cs = getComputedStyle(sc), fr = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-  return { row: trs[0] ? trs[0].offsetHeight : 24, head: (sc.querySelector('thead') as HTMLElement | null)?.offsetHeight || 0, n: trs.length, fr };
+  const t = sc.querySelector('table'), th = sc.querySelector('thead') as HTMLElement | null, top = sc.getBoundingClientRect().top + sc.clientTop - sc.scrollTop;
+  const at = t ? t.getBoundingClientRect().top - top : 0, hh = th ? th.getBoundingClientRect().height : 0;
+  const h0 = trs[0]?.getBoundingClientRect().height ?? 24, h1 = trs[1]?.getBoundingClientRect().height ?? h0;
+  return { row: h1 || 24, head: at + hh, n: o.total ?? trs.length, fr, first: Math.max(0, h0 - h1) };
 }
 
-/** a scrolling list `sc` of height h: whole rows, each stretched to fill h */
-export function fillList(sc: HTMLElement, h: number): void {
-  const m = listMetrics(sc), f = rowFit(h - m.fr, m.head, m.row, m.n);
-  sc.querySelectorAll('tbody tr').forEach(r => ((r as HTMLElement).style.height = f.rh.toFixed(2) + 'px'));
-  sc.style.maxHeight = 'none'; sc.style.height = (f.height + m.fr).toFixed(2) + 'px';
+/** a scrolling list `sc` of height h: whole rows, each stretched (at most 1.5x, on the layout's grid) to fill h; the list
+    ends on the foot of its last whole row as the browser lays it out, so no sliver of the next row shows under it (R28) */
+export function fillList(sc: HTMLElement, h: number, o: ListRows & { total?: number } = {}): void {
+  const m = listMetrics(sc, o), f = rowFit(h - m.fr, m.head, m.row, m.n, m.first), grown = f.rh !== m.row;
+  if (o.setRow) o.setRow(grown ? f.rh : null);
+  else if (grown) bodyRows(sc, o).forEach(r => (r.style.height = f.rh + 'px'));
+  sc.style.maxHeight = 'none'; sc.style.height = f.height + m.fr + 'px';
+  // the k-th row's foot where the browser put it (a list that draws all its rows): the list ends there exactly
+  const trs = o.setRow ? [] : bodyRows(sc, o).filter(r => r.getClientRects().length > 0);
+  if (trs[f.k - 1] && sc.scrollTop === 0) {
+    const top = sc.getBoundingClientRect().top + sc.clientTop, foot = (i: number) => trs[i].getBoundingClientRect().bottom - top;
+    let end = foot(f.k - 1);
+    if (end + m.fr > h + 0.01 && f.k > 1) end = foot(f.k - 2);          // never past the room: one row fewer
+    if (Math.abs(end - f.height) > 0.01 && end > 0) sc.style.height = end + m.fr + 'px';
+  }
+}
+
+/** a list whose room its layout gives (a flex share, a split the viewer drags; UI_TABLES_LAYOUT T2, EXEC-TERMINAL-REFINE
+    R24): the room as laid out with the list's own height taken off, then whole rows in it (fillList). Again after each
+    drawing and each change of the room */
+export function fitList(sc: HTMLElement, o: ListRows & { total?: number } = {}): void {
+  /* a box that is still moving in (a window's scale-in, `.xw`): its rendered sizes are scaled, not the layout's: fit it once
+     it rests (the Leaderboard's windows measured 0.99 of their rows while they opened) */
+  const moving = typeof document.getAnimations === 'function' ? document.getAnimations().filter(a => { const t = (a.effect as KeyframeEffect | null)?.target; return a.playState === 'running' && !!t && t !== sc && t.contains(sc) }) : [];
+  if (moving.length) { Promise.all(moving.map(a => a.finished.catch(() => null))).then(() => { if (sc.isConnected) fitList(sc, o) }); return }
+  sc.style.height = ''; sc.style.maxHeight = ''; sc.style.flex = '';
+  const h = sc.getBoundingClientRect().height;
+  if (!(h > 0)) return;
+  // a list whose rows all fit keeps them as they are (the room under them is the window's, not the list's)
+  const m = listMetrics(sc, o);
+  if (m.head + m.first + m.n * m.row + m.fr <= h + 0.01) return;
+  sc.style.flex = 'none';
+  fillList(sc, h, o);
 }
 
 /** lists that share `avail` pixels beside a chart */
 export function shareLists(lists: HTMLElement[], avail: number): void {
-  const ms = lists.map(listMetrics), hs = shareHeights(ms.map(m => m.head + m.n * m.row + m.fr), avail);
+  const ms = lists.map(sc => listMetrics(sc)), hs = shareHeights(ms.map(m => m.head + m.first + m.n * m.row + m.fr), avail);
   lists.forEach((sc, i) => fillList(sc, hs[i]));
 }
 
 /** a list of at most `k` whole rows (a narrow layout, the lists stacked) */
 export function capList(sc: HTMLElement, k: number): void {
-  const m = listMetrics(sc); fillList(sc, m.head + Math.min(k, Math.max(1, m.n)) * m.row + m.fr);
+  const m = listMetrics(sc); fillList(sc, m.head + m.first + Math.min(k, Math.max(1, m.n)) * m.row + m.fr);
 }
 
 /** scrolls list `sc` by whole rows so that row `i` sits `above` rows under the header (smooth) */

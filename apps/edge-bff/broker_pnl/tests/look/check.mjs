@@ -1802,6 +1802,37 @@ for (const w of [1440, 1152, 390]) await step(`R16 the stock window: Enlarge tab
   must(!bad.length, bad.slice(0, 5).join(' | '));
 });
 
+/* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows; found by sub-agent S3 2026-12-15): each
+   table of a window shows whole rows only: the lowest row in view ends on its box's foot (±0.5 px, the foot read from the
+   box's own edges), the stock window's two tables at first, after the split between them is dragged, with one enlarged and
+   after a group is opened; the cost and depth windows too. The boxes took a flex share and cut their last row by 5-34 px
+   (measured 2026-12-16 at 1440, 1152, 390 before the fix) */
+const T2 = () => page.evaluate(() => [...document.querySelectorAll('.fw .fw-tw')].filter(tw => tw.offsetParent && tw.scrollHeight > tw.clientHeight + 1).map(tw => {
+  const r = tw.getBoundingClientRect(), foot = r.bottom - (tw.offsetHeight - tw.clientHeight - tw.clientTop), th = tw.querySelector('thead').getBoundingClientRect();
+  const seen = [...tw.querySelectorAll('tbody tr')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5 && x.bottom > th.bottom + 0.5);
+  return `${tw.querySelector('table').dataset.tb}:${seen.length ? +(Math.max(...seen.map(x => x.bottom)) - foot).toFixed(2) : 'none'}` }));
+const cutOf = a => a.filter(x => { const v = +x.split(':')[1]; return !Number.isFinite(v) || Math.abs(v) > 0.5 });
+for (const w of [1440, 1152, 390]) await step(`R24 the windows' tables show whole rows: at first, after the split is dragged, enlarged, a group opened (${w})`, async () => {
+  const bad = [], at = async what => { const a = await T2(); if (cutOf(a).length) bad.push(`${what}: ${cutOf(a).join(' ')} px`); return a };
+  await open(w, 'light', { hash: '#/stock/AAAA', wait: 1800 });
+  const a = await at('stock'); if (w !== 390 && a.length < 2) bad.push(`stock: ${a.length} scrolling tables (${a.join(' ')})`);
+  if (w !== 390) {
+    const sp = await page.locator('.fw .fw-split').boundingBox();
+    await page.mouse.move(sp.x + sp.width / 2, sp.y + sp.height / 2); await page.mouse.down(); await page.mouse.move(sp.x + sp.width / 2, sp.y + sp.height / 2 + 57, { steps: 4 }); await page.mouse.up(); await settle(300);
+    await at('stock, the split dragged');
+    await page.click('#fw-big-M'); await settle(300); await at('stock, the second enlarged'); await page.click('#fw-big-M'); await settle(300);
+  }
+  const g = page.locator('.fw table[data-tb="stockL"] tbody tr.fw-gr').first();
+  if (await g.count()) { await g.click(); await settle(300); await at('stock, a group toggled'); await g.click(); await settle(200) }
+  await page.keyboard.press('Escape'); await settle(300);
+  for (const [fw, btn] of [['trap', '#trap .fwx[data-fw="trap"]'], ['depth', '.fwx[data-fw="depth"]']]) {
+    await open(w, 'light', { query: 'many=40', wait: 1200 });
+    await page.click(btn); await settle(1100);
+    await at(fw);
+  }
+  must(!bad.length, bad.slice(0, 8).join('; '));
+});
+
 await ctx?.close(); await browser.close(); local.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log(`\n${fails.length} failed:\n` + fails.join('\n')); process.exit(1) }

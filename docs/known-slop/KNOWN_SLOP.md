@@ -94,8 +94,10 @@ names what to measure.
   `check/C1207/C1207-J04` (the Loaders box on a shorter window). Also found by the user: M628 (Loaders box, 2 of 3 sellers
   shown), M612 (the broker picker of a settings dialog, two rows visible).
 - **Code.** M692, `apps/edge-bff/sector/src/xv.ts:384` `t.fitRows` (rows grow at most 1.5 times to whole rows after each
-  drawing and resize); the shared arithmetic `apps/edge-bff/shared/table-fit.ts:29` `rowFit`, `:84` `fillList`, `:97`
-  `capList`.
+  drawing and resize); the shared arithmetic `apps/edge-bff/shared/table-fit.ts:36` `rowFit`, `:105` `fillList`, `:145`
+  `capList`, and `:123` `fitList` for a list whose room its layout gives (EXEC-TERMINAL-REFINE R24, R28: the Leaderboard's
+  and Broker P&L's window tables took a flex share and cut their last row by 2-34 px; an off-grid row height and a header
+  read with `offsetHeight` left a sliver of the next row).
 - **Picture.** ![KS-03: a list cut through its fourth row; right: the header plus four whole rows](screenshots/ks03-last-row-cut.png)
 
 ### KS-04 Drawn outside its box, past the screen, or hidden in a scroller without a cue

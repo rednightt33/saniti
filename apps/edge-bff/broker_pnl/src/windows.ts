@@ -19,6 +19,7 @@ import { BEH, W } from './words.ts';
 import { logo } from './logos.ts';
 import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.ts';
 import { htmlText } from '../../shared/html-text.ts';
+import { fitList } from '../../shared/table-fit.ts';
 import { ariaSort, clickSort, keysOf, markHtml, noteHtml, orderBy, roomAttr, type SortKey } from './sort.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
@@ -113,7 +114,32 @@ export function fwDraw() {
   if (!FW) return; const { id, el } = FW, fk = winFocusKey(el); el._box = null; DRAW[id](el, FW.arg); const l = $('.fw-l', el) as HTMLElement, b = el._box;
   const moved = b && (() => { const cs = getComputedStyle(l); return Math.abs(l.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - b[1]) > 1 || Math.abs(l.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - b[0]) > 1 })();
   if (FW && (l.scrollHeight > l.clientHeight + 1 || moved)) DRAW[id](el, FW.arg);
+  fwFitRows(el);
   if (fk && FW?.el === el && !el.contains(document.activeElement)) (el.querySelector(fk) as HTMLElement | null)?.focus({ preventScroll: true });
+}
+/* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows): each table of a window shows whole rows
+   only (shared/table-fit.ts fitList: its rows grow at most 1.5x, on the layout's grid, the box ending on its last whole row;
+   the boxes took a flex share and cut their last row by 5-34 px). Again when a table's room changes (the split between the
+   stock window's two tables, Enlarge table, a fold, the window resized) and when its rows do (a search, a group opened) */
+const FIT = new WeakMap<HTMLElement, ResizeObserver>();
+function fwFitRows(el: HTMLElement) {
+  const boxes = $$('.fw-tw', el);
+  boxes.forEach(sc => fitList(sc));
+  if (typeof ResizeObserver === 'undefined') return;
+  let ro = FIT.get(el);
+  if (!ro) {
+    let raf = 0; const seen = new WeakMap<Element, number>();
+    ro = new ResizeObserver(es => {
+      let moved = false;
+      for (const e of es) { const h = e.contentRect.height; if (Math.abs((seen.get(e.target) ?? -1) - h) > 0.01) { seen.set(e.target, h); moved = true } }
+      if (!moved) return;
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (el.isConnected) $$('.fw-tw', el).forEach(sc => fitList(sc)) });
+    });
+    FIT.set(el, ro);
+  }
+  const obs = ro;
+  obs.disconnect();
+  boxes.forEach(sc => { const p = sc.parentElement; if (p) obs.observe(p) });
 }
 /** check C1207-H07: the control of the window that has the focus, as a selector that finds its twin in the window's next
     drawing (fwDraw rebuilds the window: after a period, an Investor or a stock picked there the focus fell to the page's
@@ -154,7 +180,10 @@ function fwTable<T extends { _id: string; _q?: string }>(id: string, cols: Col<T
 function fwWireTable(el: HTMLElement, id: string, o: { onRow?: (k: string) => void; onHover?: (k: string | null) => void } = {}) {
   const t = $(`table[data-tb="${id}"]`, el); if (!t) return;
   const qi = ((t.closest('.fw-tw') as HTMLElement).parentElement as HTMLElement).querySelector(':scope>.fw-dh .fw-q input') as HTMLInputElement | null;
-  if (qi) qi.oninput = () => { FWS[id].q = qi.value; fwFilterRows(t, qi.value, qi.dataset.noun || 'stock') };
+  const box = t.closest('.fw-tw') as HTMLElement;
+  if (qi) qi.oninput = () => { FWS[id].q = qi.value; fwFilterRows(t, qi.value, qi.dataset.noun || 'stock'); fitList(box) };
+  // a group opened or closed shows or hides its rows: whole rows again (R24)
+  t.addEventListener('click', e => { if ((e.target as Element).closest('tr.fw-gr')) requestAnimationFrame(() => { if (box.isConnected) fitList(box) }) });
   $$('th', t).forEach(th => { const go = () => { const s = FWS[id], k = th.dataset.k as string; s.keys = clickSort(s.keys, s.base, k, th.classList.contains('l')); fwDraw() }; th.onclick = go; th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } });
   const clr = ((t.closest('.fw-tw') as HTMLElement).parentElement as HTMLElement).querySelector(':scope>.fw-dh [data-sclr]') as HTMLElement | null;
   if (clr) clr.onclick = e => { e.stopPropagation(); FWS[id].keys = []; fwDraw() };

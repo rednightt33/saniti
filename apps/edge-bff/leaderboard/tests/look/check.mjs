@@ -781,6 +781,39 @@ for (const w of [1440, 1280, 390]) {
     must(seen >= 20 && !fails.length, `${seen} tables; ${fails.slice(0, 6).join('; ')}`);
   });
 }
+/* EXEC-TERMINAL-REFINE R24 (UI_TABLES_LAYOUT T2, the user 2026-12-10: whole rows; found by sub-agent S3 2026-12-15): every
+   window's table shows whole rows only: the lowest row in view ends on its box's foot (±0.5 px, the foot read from the box's
+   own edges: clientHeight rounds to a whole pixel), at its top, after a sort and after the screen is resized. The boxes took
+   a flex share of the window and cut their last row by 2-34 px (measured 2026-12-16 at 1440, 1152, 390 before the fix) */
+const T2 = () => page.evaluate(() => [...document.querySelectorAll('.fw .tw')].filter(tw => tw.querySelector('tbody tr[data-t]') && tw.scrollHeight > tw.clientHeight + 1).map(tw => {
+  const r = tw.getBoundingClientRect(), foot = r.bottom - (tw.offsetHeight - tw.clientHeight - tw.clientTop), th = tw.querySelector('thead').getBoundingClientRect();
+  const seen = [...tw.querySelectorAll('tbody tr[data-t]')].map(x => x.getBoundingClientRect()).filter(x => x.top < foot - 0.5 && x.bottom > th.bottom + 0.5);
+  return seen.length ? +(Math.max(...seen.map(x => x.bottom)) - foot).toFixed(2) : null }));
+for (const w of [1440, 1152, 390]) await step(`R24 every window table shows whole rows: its last row in view ends on the box's foot, after a sort and a resize too (${w})`, async () => {
+  const bad = [];
+  await open(w);
+  for (const t of ['flow', 'who', 'blk']) {
+    if (t !== 'flow') await tab(t);
+    for (const id of IDS[t]) {
+      await page.click(`#card-${id} .fwx`); await settle(700);
+      if (id === 'p2' || id === 'p3') { await page.locator('.fw-l [data-sec]').first().click(); await settle(500) }
+      const a = await T2();
+      if (a.some(c => c === null || Math.abs(c) > 0.5)) bad.push(`${id}: ${a.join(' ')} px`);
+      if (a.length && w !== 390) {
+        await page.locator('.fw .fw-r th.sort:not(.l)').first().click(); await settle(200);
+        const b = await T2(); if (b.some(c => c === null || Math.abs(c) > 0.5)) bad.push(`${id} after a sort: ${b.join(' ')} px`);
+      }
+      if (a.length && (id === 'f1' || id === 'p1' || id === 'b4')) {
+        const vp = page.viewportSize(); await page.setViewportSize({ width: vp.width, height: vp.height - 77 }); await settle(500);
+        const c = await T2(); if (c.some(x => x === null || Math.abs(x) > 0.5)) bad.push(`${id} after a resize: ${c.join(' ')} px`);
+        await page.setViewportSize(vp); await settle(400);
+      }
+      await page.keyboard.press('Escape'); await settle(200);
+    }
+  }
+  must(!bad.length, bad.slice(0, 8).join('; '));
+});
+
 await step('R1 at 390 and 800 px every window table scrolls in its own box: the rows in view are drawn at its top, middle and end, and a sort takes <= 100 ms (C1207-F01)', async () => {
   const fails = [];
   for (const w of [390, 800]) {

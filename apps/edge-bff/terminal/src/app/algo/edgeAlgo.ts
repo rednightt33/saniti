@@ -220,18 +220,11 @@ export function initEdgeAlgo(ctx: Ctx) {
     sc.style.flex = ''; sc.style.height = '';
     sc.querySelectorAll('tbody tr').forEach(r => ((r as HTMLElement).style.height = ''));
     equalGaps(t);
-    const avail = sc.clientHeight, natural = t.offsetHeight;
+    /* whole rows (shared/table-fit.ts fillList: the first row's half border of a collapsed table counted, the rows on the
+       layout's grid and the list ending on its last whole row; EXEC-TERMINAL-REFINE R28 moved this window's own fix there) */
+    const avail = sc.getBoundingClientRect().height;
     sc.style.flex = 'none';
-    /* every row fits (the first open fits the window to them): the list is the table's own height; a collapsed border gives
-       the first row half a pixel more than the others, which fillList's one row height would count as a row too many */
-    if (natural <= avail + 1 && avail - natural <= 2) { sc.style.height = natural + 'px'; return }
     fillList(sc, avail);
-    /* the browser lays rows out on its own 1/64 px grid: the list ends on the bottom of its last whole row, so no sliver of
-       the next row shows under it (KNOWN SLOP KS-03: a row cut at the list's foot) */
-    const top = sc.getBoundingClientRect().top + sc.clientTop, bottom = top + sc.clientHeight;
-    const rows = [...t.tBodies[0].rows].map(r => r.getBoundingClientRect());
-    const k = rows.findIndex(r => r.bottom > bottom + 0.25);
-    if (k > 0 && rows[k].top < bottom - 0.25) sc.style.height = (rows[k - 1].bottom - top + sc.offsetHeight - sc.clientHeight) + 'px';
   }
   function paintMembers() {
     const w = getWin('edgeAlgo'); if (!w || !data) return;
