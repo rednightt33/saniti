@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-16 — `terminal-api-live` source connected by the user; its first deployment `2efba47b` (branch `live`, the old code)
+
+- **The user (2026-12-16):** connected the source in the dashboard as asked, and "saya set ram dan memory 7 GB".
+- **Read back (GraphQL `serviceInstance`, `serviceInstanceLimits`):** repository `rednightt33/saniti`, branch `live`,
+  root directory `/apps/terminal-api`, watch paths `/apps/terminal-api/**`, Dockerfile `/apps/terminal-api/Dockerfile`,
+  Wait for CI off (`checkSuites: false`, no difference in `railway config plan`), limits 7 vCPU and 7 GB, no healthcheck
+  path, restart policy ON_FAILURE, no public domain.
+- **Deployment `2efba47b-4669-49c4-8fe7-453d1599728d`, 15:50 UTC, on `37ef9a05`:** SUCCESS, but the app refuses its login
+  (`TERMINAL_DATABASE_URL requires the dedicated terminal_api_login`): the code on `live` predates `API_LOGINS`. Expected
+  and harmless (nothing calls the service); SUCCESS only because there is no healthcheck (ERRORS M802).
+- **For the 7 GB:** a limit is a ceiling, billed only as used; terminal-api used 0.30 GB on average and 0.52 GB at most over
+  7 days (CPU 0.006 vCPU average, 0.39 at most).
+- **IaC:** `.railway/railway.ts` declares the source, the build and the limits by hand (`config pull --force` rewrites the
+  whole file, M341); `railway config plan` lists nothing for `terminal-api-live`.
+- **Check:** `scripts/live_branch_services.py`: 1 problem, the open one (edge-bff-live calls terminal-api).
+
 ## 2026-12-16 — The beta (`edge-bff`) on `34d9e667` (EXEC-SYNC-15DES SY8 preparation); `terminal-api-live` created empty with its variables; login `terminal_api_live_login`
 
 - **The user's go (2026-12-16):** "Oke, proceed.", answering the question that named SY9 (push `main`, which redeploys

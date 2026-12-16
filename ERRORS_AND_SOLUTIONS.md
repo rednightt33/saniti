@@ -8980,6 +8980,21 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M802 — A deployment whose app refuses to start is SUCCESS when the service has no healthcheck: terminal-api-live `2efba47b` (found 2026-12-16 reading the first deployment after the user connected the source; open until the promotion sets its healthcheck, EXEC.md EXEC-SYNC-15DES "SY8 A")
+
+- **Symptom:** deployment `2efba47b` of `terminal-api-live` (branch `live`, `37ef9a05`) SUCCESS, while its log shows
+  `ValueError: TERMINAL_DATABASE_URL requires the dedicated terminal_api_login` and "Child process died" again and again.
+- **Verified cause:** uvicorn runs `--workers 2` under a supervisor process that keeps living and respawns each worker
+  that dies at start; with no healthcheck path on the service (the user's settings did not include it, and the
+  declaration had it only as a comment), Railway takes a running container as success. The refusal itself is expected:
+  the code on `live` accepts only `terminal_api_login` until the promotion.
+- **General class:** any HTTP service started with a worker supervisor (`--workers N`) and no healthcheck: a start
+  failure turns into a quiet loop with a SUCCESS deployment.
+- **Solution (open part, owner this session, trigger the promotion of `live`):** the promotion sets `/ready` (timeout 120)
+  on `terminal-api-live` and reads its SUCCESS and `/ready` 200 before edge-bff-live is pointed at it
+  (LIVE_PROMOTION.md section 1a). Until then nothing calls the service.
+- **Status:** open (see the trigger above).
+
 ### M801 — The agent stopped at each step to wait for CI, though the user had said more than ten times that CI runs in parallel (found 2026-12-16 by the user: "Kamu lama sekali kerjanya, fokus cek ci atau fokus building?"; fixed in AGENTS.md "Deploys" and three guides the same day; closed)
 
 - **Symptom:** in EXEC-SYNC-15DES SY8/SY9/SY10 the agent spent most of about 40 minutes polling CI runs (one job ran 33
