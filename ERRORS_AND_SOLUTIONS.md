@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M780 — CI red on `main` `6418e32b` (Backend tests, job edge-bff): a registration-notice test failed because of the hour it ran at (found 2026-12-16 reading the CI of the push to its end; fixed in `7f96b404`, on the branch, not deployed, tested by its author only)
+### M780 — CI red on `main` `6418e32b` (Backend tests, job edge-bff): a registration-notice test failed because of the hour it ran at (found 2026-12-16 reading the CI of the push to its end; fixed in `7f96b404`, on the beta since 2026-12-16 (`df7ec5f8`, edge-bff `df59d74c`; tests only), tested by its author only)
 
 - **Symptom:** run 49700969958, job 153097943499: 1 failed, 1,550 passed, 1 skipped.
   `tests/test_notices.py::test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day`, line 136:
@@ -9005,8 +9005,9 @@ in its staleness check.
   "today" right after they make their accounts (a run that crosses midnight Jakarta between the two lines), and no
   other service's tests.
 - **Checks:** `tests/test_notices.py` 11 passed at 09:57 Jakarta, the hour the old test failed at.
-- **Status:** fixed in `7f96b404`, on the branch, not deployed, tested by its author only. No behaviour of the site
-  changes. `live` is not moved to `6418e32b`: its CI is red (LIVE_PROMOTION.md section 6).
+- **Status:** fixed in `7f96b404`, on the beta since 2026-12-16 (`df7ec5f8`, edge-bff `df59d74c`), tested by its author
+  only. No behaviour of the site changes. `live` is not moved to `6418e32b`: its CI is red (LIVE_PROMOTION.md section 6);
+  the promotion's target is `df7ec5f8` once its own CI is green.
 - **Lesson for new data:** none for data. A test of a rule that depends on the time passes the time in; it does not
   read the clock of the machine it runs on.
 
