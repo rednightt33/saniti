@@ -249,7 +249,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal multi-chart: chart baru meminta kotak upgrade tanpa diminta (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: tes notifikasi registrasi bergantung jam (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: tes notifikasi registrasi bergantung jam (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1679,7 +1679,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M780` | CI red on main 6418e32b: a registration-notice test failed because of the hour it ran at | `7f96b404` | beta | M780 | 0 |
+| `errors/M780` | CI red on main 6418e32b: a registration-notice test failed because of the hour it ran at | `7f96b404` | branch | M780 | 0 |
 
 ## Hitungan per status
 
