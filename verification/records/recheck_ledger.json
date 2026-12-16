@@ -25882,6 +25882,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (Galeri L1 dijawab); apps/edge-bff/chartpatterns/tests/base.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-sideways",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: sideway channel",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-SIDEWAYS",
+   "title": "The sideways channel family: Resistance Breakout and Support Breakdown, with the lower-timeframe mark (sideways.ts; core.ts quietBeforeBreakout)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP35 and CP36, galleries W1 and W2): (1) a box of 15 to 60 bars that is flat (Choppiness Index >= 61.8, close drift <= 0.35 of its height) and whose two lines are each touched at least twice gives one signal on the first close beyond a line, never earlier; (2) a close beyond the line of a box that is not yet a channel widens the box and is no signal; (3) the mark flags.lowerTimeframe is set under 30 bars and gates nothing; (4) nothing of the family is announced before the break and an unbroken box is never listed; (5) no pattern of another family changes (CP22); (6) look-ahead: the box's running figures in the candidate's data never read a bar after the one asked; (7) judge whether a second break of the same side within a few bars should be one signal, and whether the unbroken channel should be listed.",
+   "errors": [],
+   "fix_commits": [
+    "551b0666"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/sideways.ts, core.ts, config.ts, types.ts, engine.ts; tests/sideways.test.ts; verification/chart_patterns/sideways_check.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 73 of 73 (3 new in sideways.test.ts); replay --probe 60 on idx_1d_300 (v0): 5,060 cuts pass; sideways_check.ts: all 24 pictures of gallery W2 found with the same box length; 20,184 confirmed patterns of the other families unchanged",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP36 dijawab); apps/edge-bff/chartpatterns/tests/sideways.test.ts",
+   "from": "feature"
   }
  ]
 }
