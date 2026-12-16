@@ -7,7 +7,7 @@ import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
 import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
-import { inCell } from '../app/labHooks';
+import { inCell } from '../app/gridHooks';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session';
 import { numberFormat } from './intlCache';
 import { feedTimeframe, handOff, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';

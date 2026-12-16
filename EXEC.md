@@ -22684,17 +22684,22 @@ life global).
   butuh `terminal.multichart` (tanpa hak: 403 `CAPABILITY_REQUIRED` atau `PLAN_EXPIRED`, grid tersimpan tetap ada),
   jumlah chart paling banyak `terminal.charts_max` paket (403 `LIMIT_REACHED`), plafon kode tetap 4 (422).
   `tests/test_layouts.py` 78 lulus.
-- **Belum dibangun, bagian halaman (fase 2):** grid masih hanya ada di build lab (admin di beta). Agar akun di situs
-  live melihat multi-chart: kode grid masuk build publik dengan gerbang hak (`terminal.multichart`, jumlah susunan
-  dibatasi `terminal.charts_max`), tombolnya untuk pengunjung (pertanyaan SY6), pengukuran memori 4 chart (1.7), cek
-  `multichart_check.mjs` dan `look_check11.mjs` di build publik, penjaga bundle publik (`tests/test_3f_public_bundles.py`)
-  disesuaikan, aliran harga live per chart. Menunggu go user (register EXEC-SYNC-15DES, SY6).
+- **1.6 dan 1.7, bagian halaman (dibangun di branch 2026-12-16 dalam EXEC-SYNC-15DES, SY6: user "boleh" dan "A";
+  belum di-deploy; diuji pembuatnya saja):** grid masuk build publik dengan gerbang hak (`app/grid/rights.ts`:
+  `terminal.multichart`, jumlah susunan dibatasi `terminal.charts_max`); tombol susunan untuk yang tidak memegang hak
+  tampil terkunci dan membuka kotak EDGE. `multichart_check.mjs` kini berjalan di build publik (build lab dengan
+  `MULTICHART_BUILD=lab`), `multichart_rights_check.mjs` baru, tombol terkunci masuk `look_check11.mjs`. Memori 4 chart
+  diukur (PAGE_PERFORMANCE.md): 182 MB dengan data broker penuh, 42 MB dengan data harga saja; sama di build lab.
+  Rinciannya di EXEC-SYNC-15DES langkah 3 (i). Belum dibangun: aliran harga live per chart di situs live (harga live
+  masih lab; EXEC-SYNC-15DES langkah 4), pengukuran di beta sesudah deploy.
 
 ### Risiko dan batas
 - Memori: Terminal tersembunyi sekitar 40 MB (PAGE_PERFORMANCE.md tabel shell); 4 chart diperkirakan 120–200 MB per tab
-  EDGE, diukur di 1.7 sebelum deploy.
+  EDGE. Diukur 2026-12-16 di tiruan server: 182 MB dengan data broker penuh, 42 MB dengan data harga saja.
 - Kuota plan (PAGE_PERFORMANCE.md aturan 7): tiap chart membaca berkasnya sendiri, jadi 4 chart memakai kuota ticker dan
-  berkas per jam lebih cepat; dicek dengan akun plan di fase 2.
+  berkas per jam lebih cepat; dicek dengan akun plan di fase 2. Diukur 2026-12-16 dengan akun Free di tes server
+  sungguhan: 4 chart satu ticker meminta `/bundle` 4 kali dan membaca potongan harga 1 kali (chart lain memakai salinan
+  browser); penjaganya di `tests/test_tab_states_browser.py`.
 - Serah-terima pointer: seret yang melintasi dua chart dan layar sentuh diuji khusus; di HP (≤ 720 px) grid tidak
   ditawarkan (satu chart).
 - Tab workspace: 8 tab × 4 chart mungkin berat; halaman tersembunyi sudah menutup aliran live dan tidak mengirim apa pun.
@@ -22975,9 +22980,26 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    ("Sampai saya kasih go nanti"). Halaman dan terminal-api tidak perlu diubah: keduanya mengikuti data paket.
    (h) multi-chart sebagai hak paket, bagian server (EXEC-TERMINAL-MULTICHART 1.6; user 2026-12-15: "free 4, paid 4"):
    migrasi `20261215_055` (expand-only, diterapkan sebelum deploy beta bersama 051) dan `app/layouts.py` memeriksa hak
-   dan batas paket, bukan situs. Halaman Terminal di situs live belum menampilkan multi-chart: grid masih di build
-   lab (pertanyaan SY6).
-   Sisa langkah 3, belum dibangun: bagian halaman multi-chart (SY6) dan harga live BBCA untuk Free (langkah 4).
+   dan batas paket, bukan situs.
+   (i) multi-chart, bagian halaman (SY6, user 2026-12-16: "boleh" dan "A"; dibangun di branch, diuji pembuatnya saja,
+   belum di-deploy): kode grid masuk build publik (`terminal/src/app/grid/`, sambungan `app/gridHooks.ts`; alias
+   `@edge-lab-page` dihapus) dan mengikuti hak yang dibawa jawaban sesi, bukan nama paket
+   (`app/grid/rights.ts`): tanpa `terminal.multichart` satu chart, tombol susunan tampil terkunci dan membuka kotak
+   Sign in (pengunjung) atau kotak upgrade; dengan hak, sampai `terminal.charts_max` chart (paling banyak 4), susunan
+   di atas jumlah paket tampil terkunci di pemilih. Sebelum jawaban sesi datang halaman membuka susunan yang
+   tersimpan tanpa menulis apa pun (awal serentak, ERRORS M703); jawaban lalu menguatkan atau mengambilnya, beserta
+   semua yang disimpan grid di browser (`ml.grid`, `mc.<k>.`; keduanya kini kunci milik akun, hilang saat sign-out).
+   Layout tersimpan hanya mengirim grid selagi halaman menampilkan grid yang dipegang paket. Cacat yang ditemukan dan
+   diperbaiki dalam pembangunan ini: ERRORS M775 (kotak terkunci dari chart 2-4 tidak sampai ke EDGE), M776 (chart
+   baru meminta kotak upgrade intraday tanpa diminta), M777 (tiruan terminal-api di tes memegang aturan lama).
+   Pemeriksaan: `multichart_check.mjs` PASS di build publik dan build lab; `multichart_rights_check.mjs` PASS (baru:
+   pengunjung, akun 4 chart, akun 2 chart, akun tanpa intraday); `look_check11.mjs` hanya gagal di dua butir Broker
+   inventory yang sudah tercatat (ERRORS M773); `tests/test_tab_states_browser.py` (server sungguhan: pengunjung,
+   Free 4 chart, batas 2 chart, layout Paid memuat grid) lulus; vitest Terminal 1.563 lulus. Ukuran dan memori:
+   PAGE_PERFORMANCE.md (4 chart: 42 MB dengan data harga saja, 182 MB dengan data broker penuh; bundle publik +29 kB).
+   Asumsi yang bisa diubah user: susunan di atas jumlah paket ditampilkan sebagai satu chart dan pilihannya tetap
+   disimpan; HP (≤ 720 px) tidak menawarkan grid; kotak "Change interval" lewat ketikan ikut ke build publik.
+   Sisa langkah 3, belum dibangun: harga live BBCA untuk Free (langkah 4).
    Nilai rancangan yang dipakai, boleh diubah user: "halaman login atau paywall" = kotak Sign in dan kotak upgrade yang
    sudah ada; Corporate Actions dan Broker P&L tetap tampil terkunci di menu seperti sekarang.)
 4. Harga live ke live: tahap 2 EXEC-IDX-REDIS-PILOT. Multi-chart ke live: langkah 1.6 EXEC-TERMINAL-MULTICHART.
@@ -22994,14 +23016,16 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 7. Push `main` (beta) dengan konfirmasi user; promosi `live` menurut `LIVE_PROMOTION.md` dengan konfirmasi user; uji asap.
 8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
 
-**Pertanyaan terbuka (ditanyakan ke user 2026-12-15 dengan konteks).**
-
-| Id | Pertanyaan | Menahan | Dibutuhkan |
-|---|---|---|---|
-| SY6 | Multi-chart di halaman Terminal situs live. Hak dan batasnya sudah dibangun di server (migrasi `20261215_055`, Free 4 dan Paid 4), tetapi tombol dan grid multi-chart masih hanya ada di build lab yang dilihat admin di beta; build publik (yang diunduh semua orang) belum membawanya. Yang perlu dibangun: grid masuk build publik dengan gerbang hak, cek tampilan dan interaksi di build publik, pengukuran memori 4 chart (perkiraan 120-200 MB per tab, belum diukur), kuota Free (300 berkas per jam; 4 chart memakainya lebih cepat) | (a) go membangun bagian halaman di branch; (b) tombol susunan chart untuk pengunjung (tanpa hak): tampil terkunci dan membuka kotak Sign in (usul, sama dengan alat gambar) atau tidak tampil | sebelum promosi `live` (user: `live` pindah sesudah harga live dan multi-chart siap) |
+**Pertanyaan terbuka.** Tidak ada yang terbuka per 2026-12-16 (SY6 terjawab, di bawah).
 
 Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
 aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap
 berstatus diuji pembuatnya saja), SY4 (hilang sepenuhnya), SY2b dan SY5 (user 2026-12-15: "free 4, paid 4. Tombol alat
 gambar membuka kotak sign in atau upgrade.": `terminal.charts_max` 4 untuk paket default dan Paid; alat gambar tanpa hak
 membuka kotak, pilihan A).
+
+Terjawab 2026-12-16: SY6 (user: "boleh" dan "A"): (a) bagian halaman multi-chart dibangun di branch, tanpa deploy;
+(b) tombol susunan chart untuk pengunjung (tanpa hak `terminal.multichart`) tampil terkunci dan membuka kotak Sign in,
+sama dengan alat gambar. Pertanyaan aslinya: "Multi-chart di halaman Terminal situs live. Hak dan batasnya sudah
+dibangun di server (migrasi `20261215_055`, Free 4 dan Paid 4), tetapi tombol dan grid multi-chart masih hanya ada di
+build lab yang dilihat admin di beta; build publik belum membawanya." Deploy tetap ditanyakan tersendiri.

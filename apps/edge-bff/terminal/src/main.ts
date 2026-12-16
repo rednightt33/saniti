@@ -8,8 +8,9 @@
 // 3f (CONTRACT.md 8 "Lab code"): the lab formulas, registered before anything reads the formula maps; nothing in the
 // public build (src/lab/none.ts), src/lab/index.ts in the lab build edge-bff serves only to the admin on the beta
 import '@edge-lab';
-// EXEC-TERMINAL-MULTICHART: the page's own lab code (the multi-chart Terminal), the lab build only; none in the public one
-import '@edge-lab-page';
+// EXEC-TERMINAL-MULTICHART: the multi-chart Terminal (it joins through app/gridHooks.ts; who sees several charts is the
+// plan's right, app/grid/rights.ts). Here, as it was imported before: its style sheet stands before the Terminal's
+import './app/grid/index';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/terminal.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
@@ -44,7 +45,7 @@ import { quoteOf, symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
 import { initLive } from './app/liveBar';
-import { inCell, labHooks } from './app/labHooks';
+import { inCell, gridHooks } from './app/gridHooks';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
 import { asTimeframe, isIntraday, periodsPerYear, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
@@ -61,7 +62,7 @@ import { disposeLife, lifeId, ownChart, pageShipped, restorePage, shipPage, trac
 let liveCtx: Ctx | null = null;
 /* what <html> says about where the page is opened, carried over a switch (life.ts restorePage): a reload learns it again
    at its load, from ?in=edge (boot) or from EDGE's hello sent at the frame's load event (stats.ts); a switch has no load */
-const EMBEDDING = ['edge-rail','ml-cell'];   // ml-cell: a chart frame of a multi-chart Terminal (lab code, app/labHooks.ts)
+const EMBEDDING = ['edge-rail','ml-cell'];   // ml-cell: a chart frame of a multi-chart Terminal (app/gridHooks.ts)
 let switching = 0;                                         // the newest timeframe click (an older one's data is dropped)
 let pendingTf: string | null = null;                       // the timeframe whose data is loading
 /* EXEC-INTRADAY-FEATURES C3 (user 2026-11-01): the intraday timeframes before D, W and M, those the ticker's /bundle
@@ -144,7 +145,9 @@ function lockedPage(M: MarketData) {
     // the capture phase: the Events popover's own handler never opens it
     ev?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); askLocked(LOCKED_DATA.events) }, true);
   }
-  if (locked.has('intraday')) { store.set('ml.tf', 'D'); askLocked(LOCKED_DATA.intraday) }
+  /* a timeframe the grid gave a new chart (nobody chose it) falls to the daily chart without the box */
+  const own = !!gridHooks.ownDefault?.('ml.tf');
+  if (locked.has('intraday')) { store.set('ml.tf', 'D'); if (!own) askLocked(LOCKED_DATA.intraday) }
 }
 /* the history window the server cut the price to (MarketData.history): said on the chart, so the first candle is not
    read as the ticker's first day */
@@ -216,7 +219,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   }
   // EXEC-IDX-REDIS-PILOT tahap 1 (1.5): the live prices, once every part that draws the candles is there (app/liveBar.ts)
   if (M.mode === 'live' && M.live) initLive(ctx, liveRebuild);
-  labHooks.life?.(ctx);                                     // EXEC-TERMINAL-MULTICHART (lab build): before the bar is fitted (its button is on it)
+  gridHooks.life?.(ctx);                                     // EXEC-TERMINAL-MULTICHART: before the bar is fitted (its button is on it)
   fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // C1207-J02: every control on the bar's line
   // EXEC-INTRADAY-FEATURES C4 (user 2026-11-01): on an intraday chart Broker activity and the Bandar detector are daily
   if (M.intraday) document.querySelector('#brokerPanel .side-title strong')?.insertAdjacentHTML('afterend',
@@ -273,7 +276,7 @@ const fail = (message: string) => notice(message, 'alert');
 const FIXTURE_BUILD = import.meta.env.MODE === 'fixture';
 
 function boot() {
-  labHooks.boot?.();                                        // EXEC-TERMINAL-MULTICHART (lab build): before any stored setting is read
+  gridHooks.boot?.();                                        // EXEC-TERMINAL-MULTICHART: before any stored setting is read
   const stored = symbolNow(() => store.get('ml.symbol'));   // WORKSPACE-TABS: an EDGE tab's own ticker first (app/tab.ts)
   const params = new URLSearchParams(location.search);
   trackLives();

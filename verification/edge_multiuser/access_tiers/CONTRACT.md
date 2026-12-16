@@ -824,6 +824,10 @@ is built, checked, and deployed on its own.
   same rule holds the charts of a multi-chart layout: the flag `terminal.multichart` and the limit
   `terminal.charts_max`, HARD `layouts.CHARTS_MAX` (4). A grid without the flag is refused by the plan
   (`CAPABILITY_REQUIRED` or `PLAN_EXPIRED`); more charts than the plan's number is `LIMIT_REACHED`.
+  The page follows the same two keys since EXEC-SYNC-15DES SY6 (the user 2026-12-16: "boleh", "A";
+  `terminal/src/app/grid/rights.ts`): without the flag one chart and the arrangement button locked (EDGE's box: sign
+  in for a visitor, upgrade for an account), an arrangement above the plan's number locked in the picker; a save
+  names a grid only while the page shows the grid the plan holds.
   - The paid seed gets today's values (decision D6).
   - The capability check comes before the limit (a free plan has no row).
   - A plan lowered below what a user already holds keeps reads; new items are refused (decision D5).

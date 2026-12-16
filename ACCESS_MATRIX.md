@@ -18,7 +18,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Modul | Tidak login | Login Free | Paid | Admin |
 |---|---|---|---|---|
 | Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
-| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja.") | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker; paling banyak 4 chart, untuk Free dan Paid sama ("free 4, paid 4") | semua yang rilis |
+| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja."); tombol susunan chart tampil terkunci dan membuka kotak Sign in (user 2026-12-16: "A") | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker; paling banyak 4 chart, untuk Free dan Paid sama ("free 4, paid 4") | semua yang rilis |
 | Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
 | Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
@@ -34,7 +34,10 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
 (Free); keadaan hover tetap aktif. Terminal "tahap berikutnya" dibangun tetapi mati sampai user memberi go ("Sampai saya
 kasih go nanti"). Alat gambar Terminal: tombolnya membuka kotak Sign in (tidak login) atau kotak upgrade (Free)
-(user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."). Pertanyaan terbuka pada tabel ini: SY6, bagian halaman multi-chart (`EXEC.md`, EXEC-SYNC-15DES).
+(user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."). Multi-chart (SY6, user 2026-12-16: "boleh" dan "A"): halaman
+Terminal membuka beberapa chart menurut hak `terminal.multichart` dan jumlah `terminal.charts_max`, bukan menurut nama
+paket; tanpa hak, tombol susunan chart tampil terkunci dan membuka kotak Sign in (tidak login) atau kotak upgrade.
+Tidak ada pertanyaan terbuka pada tabel ini.
 
 ## 2. Hak sekarang, menurut kode di commit ini
 
@@ -125,9 +128,9 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 
 | Modul | Sekarang | Dituju | Ditutup oleh |
 |---|---|---|---|
-| Terminal, Free | harga penutupan BBCA, D/W/M dan intraday (dalam 730 hari); hak multi-chart 4 chart sudah ada di paket (migrasi `20261215_055`) tetapi halaman situs live masih satu chart (grid hanya di build lab) | ditambah harga live BBCA di jam bursa dan multi-chart sampai 4 chart di halaman ("free 4, paid 4") | EXEC-SYNC-15DES langkah 4 (harga live tahap 2); bagian halaman multi-chart, pertanyaan SY6 |
+| Terminal, Free | harga penutupan BBCA, D/W/M dan intraday (dalam 730 hari); satu chart (situs live menjalankan kode lama; migrasi `20261215_055` belum diterapkan) | ditambah harga live BBCA di jam bursa dan multi-chart sampai 4 chart di halaman ("free 4, paid 4") | EXEC-SYNC-15DES langkah 4 (harga live tahap 2); multi-chart: migrasi `20261215_055` lalu promosi `live` (kode sudah di branch) |
 | Terminal, tidak login | harga penutupan BBCA, diperbarui sesudah penutupan | candle hari ini diperbarui per jam, berjeda di atas 10 menit (user: "Ok A saja.") | langkah 4 (mekanisme per jam, baru) |
-| Terminal, Paid | tanpa harga live; hak multi-chart 4 chart sudah ada di paket (migrasi `20261215_055`) tetapi halaman situs live masih satu chart (grid hanya di build lab) | harga live dan multi-chart di semua ticker (user: "Y"), sampai 4 chart ("free 4, paid 4") | langkah 4; bagian halaman multi-chart, pertanyaan SY6 |
+| Terminal, Paid | tanpa harga live; satu chart (situs live menjalankan kode lama; migrasi `20261215_055` belum diterapkan) | harga live dan multi-chart di semua ticker (user: "Y"), sampai 4 chart ("free 4, paid 4") | langkah 4; multi-chart: migrasi `20261215_055` lalu promosi `live` (kode sudah di branch) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 
@@ -145,6 +148,7 @@ seperti kolom "Sebelumnya".
 | Backtest | contoh untuk tidak login dan Free, penuh untuk Paid | hanya admin; tidak ada di menu dan alamatnya dialihkan untuk yang lain | migrasi `20261215_052`, diterapkan bersama promosi `live` |
 | Leaderboard | tersembunyi untuk semua (hanya beta) | kartu Sign in (tidak login) dan kotak upgrade (Free); tidak ada untuk Paid dan admin | migrasi `20261215_051` lalu promosi `live` |
 | Terminal, alat gambar (tidak login dan Free) | tombol alat gambar berjalan tanpa kotak; gambarnya tidak disimpan | setiap tombol alat gambar, isi menunya dan pintasan Alt membuka kotak Sign in (tidak login) atau kotak upgrade (Free); tombol kursor, Magnet dan hapus gambar tetap; Paid menggambar seperti biasa. Diukur di browser 2026-12-15: klik lain di luar hak (Add asset, Corporate actions, Saved layouts, Broker data, ticker selain BBCA, indikator) sudah membuka kotak; Statistics, D/W/M, Candle/Line, Price/Return dan layar penuh memang hak Free | promosi `live` |
+| Terminal, multi-chart | satu chart untuk semua (grid hanya di build lab, yang dilihat admin di beta) | grid ada di build publik dan mengikuti hak: tidak login satu chart, tombol susunan tampil terkunci dan membuka kotak Sign in; Free dan Paid sampai 4 chart (jumlah dari `terminal.charts_max`; susunan di atas jumlah paket tampil terkunci dan membuka kotak upgrade); layout tersimpan memuat susunannya hanya untuk pemegang `terminal.layouts` (Paid). Chart baru memakai timeframe yang dipegang paket, tanpa kotak. Diukur di browser 2026-12-16 (`multichart_rights_check.mjs`, `tests/test_tab_states_browser.py`) | migrasi `20261215_055`, lalu promosi `live` |
 | Terminal, Free: intraday | timeframe intraday terkunci | timeframe intraday BBCA terbuka, dipotong ke 730 hari terakhir | deploy terminal-api commit ini, lalu migrasi `20261215_053` bersama promosi `live` |
 
 "Halaman login atau paywall" di tabel user dibangun sebagai kotak Sign in dan kotak upgrade yang sudah ada (belum ada

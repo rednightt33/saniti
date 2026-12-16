@@ -188,6 +188,18 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 - **EXEC-TERMINAL-MULTICHART (lab, 2026-12-14, stand-in `serve.mjs`, Chromium 1440 × 900):** charts 2-4 are the Terminal
   again in frames. One chart: ready 0.3 s, JS heap 15 MB, 3,515 nodes; two: 0.8 s, 18 MB, 4,145 nodes; four: 1.1-1.3 s,
   50-57 MB, 9,117-9,705 nodes. To be measured on the beta after its deploy (the stand-in serves from the same machine).
+- **Multi-chart in the public build (EXEC-SYNC-15DES SY6, 2026-12-16, the same stand-in, headless Chromium 1440 × 900 on a
+  4-core container, BBRI with its broker data 2018-2026, three loads each, heap read after a forced collection):** one
+  chart: every chart drawn at 1.1-1.2 s, JS heap 45 MB, 1,572 elements; two: 2.4-3.0 s, 96 MB, 2,863; four: 4.5-4.8 s,
+  182 MB, 5,553. The lab build measures the same (1.1-1.2 s / 2.4-2.5 s / 4.5-5.3 s; 45 / 96 / 182 MB): moving the grid to
+  the public build changed no cost. With the price data only (what the default plan holds: no broker, no events): one
+  chart 0.2-0.3 s and 9 MB, two 0.5-0.6 s and 25 MB, four 0.8-1.0 s and 42 MB. So the cost of a chart is its broker
+  data (each chart reads it for its legend line), not the grid. Requests: one `/bundle` per chart; the files are
+  downloaded once and read by the other charts from the browser's copy (15 files for one chart, 17 for four). The public
+  bundle grew by 29 kB (1,276 → 1,305 kB; 398 → 409 kB gzip) and its style sheet by 4 kB. Quota (rule 7): the four
+  charts of a Free account on one ticker ask `/bundle` four times and read the price cut once
+  (`tests/test_tab_states_browser.py`, a guard). The numbers of 2026-12-14 above were taken on other data and are not
+  comparable. To be measured on the beta after its deploy.
 
 ## 6. Updating this document
 

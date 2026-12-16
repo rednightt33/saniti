@@ -179,7 +179,7 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 7. It is measured at the real size with `verification/page_load/measure_ab.py` (a first visit and a reload) and its
    numbers are entered in `PAGE_PERFORMANCE.md`.
 
-## 7a. The multi-chart Terminal (lab on the beta; ERRORS M703, the user's go 2026-12-14)
+## 7a. The multi-chart Terminal (every build, by the plan's right since EXEC-SYNC-15DES SY6; ERRORS M703, the user's go 2026-12-14)
 
 Charts 2-4 are the Terminal page again in frames of chart 1's page (EXEC-TERMINAL-MULTICHART). Measured on the beta on
 2026-12-14 before this change (ABMM, chart 1 D, chart 2 15M): chart 2 was drawn 1.3-1.8 s after a reload (chart 1
@@ -201,6 +201,15 @@ read the session again and downloaded its broker files beside its price. Now:
   3.89 s on a first visit (before 4.27 s). It still lags chart 1 (0.58-0.73 s) by 0.4-0.65 s: a same-origin frame shares
   the page's one browser thread, so its code waits while chart 1 builds, and its four reference lists, read beside chart
   1's, answer in 350-500 ms. Taking those lists from chart 1 too (the part of item B not built) is the next step if wanted.
+- **By right (EXEC-SYNC-15DES SY6, 2026-12-16).** The grid is in the public build; who sees several charts is the
+  session answer's `terminal.multichart` and `terminal.charts_max` (`app/grid/rights.ts`; the server enforces the same
+  on a saved layout, `app/layouts.py`). Item A stays: before the session answer the page starts the charts kept in
+  `ml.grid` and writes nothing; the answer then confirms them, or takes them away with everything of the grid this
+  browser kept (`ml.grid`, the `mc.<k>.` settings). A visitor whose browser kept no grid starts no chart frame. Both
+  keys are the account's (`shared/edge-session.ts` `STORAGE`, kind `user`): they go at sign-out and when another
+  identity uses the browser. A chart frame's parent is chart 1's page, not EDGE's shell: a box it asks for (a locked
+  ticker, indicator or data set) is passed on by chart 1 (ERRORS M775). A new chart starts on the grid's own timeframe
+  (1H, 15M, W); when the plan does not hold it the chart opens on the daily chart without a box (ERRORS M776).
 
 ## 8. What is still open
 
