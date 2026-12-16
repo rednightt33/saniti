@@ -23697,9 +23697,24 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
   `rednightt33/saniti`, branch `live`, root `/apps/terminal-api`, watch `/apps/terminal-api/**`, Dockerfile
   `/apps/terminal-api/Dockerfile`, Wait for CI mati), batas 7 vCPU / 7 GB disetel user; healthcheck `/ready` belum
   (disetel saat promosi, ERRORS M802).
-- SY12 (ditanyakan 2026-12-16 di chat dengan konteks; menahan perbaikan CI di `main`): push `main` berisi perbaikan CI
-  (M800), aturan CI paralel (M801), aturan sync sebelum deploy, dan catatan; tidak ada layanan yang ter-deploy (tak ada
-  berkas yang dipantau layanan). Dibutuhkan sebelum promosi `live`.
+- SY12 (ditanyakan 2026-12-16 di chat dengan konteks; diperbarui 2026-12-16 malam): push `main` berisi perbaikan CI
+  (M800), aturan CI paralel (M801), aturan sync, catatan, dan kini juga kode Tahap 2/3 (di bawah): edge-bff beta
+  ter-deploy; terminal-api bersama tidak; situs live tidak berubah (harga live dan candle per jam tahap lab).
+  Dibutuhkan sebelum promosi `live`.
+- Dibangun 2026-12-16 malam di branch (Opsi C), diuji pembuatnya saja (RECHECK.md):
+  - UD215 A: jenis `dataset` di `catalog/releases.json` (`b6c18cb5`): `price`, `broker`, `events`, `yield`, `intraday`,
+    `reference` released; `live` dan `live_hourly` lab. Pengecualian kode situs live di rute harga live dicabut.
+  - SY1b: candle harian BBCA per jam untuk pengunjung (`b6c18cb5` server, `cfa88f4f` halaman):
+    `GET /api/v1/live/hourly`, hak `terminal.dataset:live_hourly`, batas jam bulat terakhir yang lewat >= 20 menit
+    (umur 20-80 menit; BEI: <= 10 menit = real-time), satu bacaan Redis per jam per proses.
+  - M803: halaman hanya meminta ticker yang dipegang sesi (Free dan tamu hanya BBCA).
+  - Belum: peringatan Telegram "worker diam > 60 detik di jam bursa" (butuh telegram-monitor dan worker); uji beban
+    1.000 koneksi; migrasi rilis (Free `live`, tamu `live_hourly`) dan pemindahan tahap ke preview lalu released, masing-
+    masing dengan go user.
+- Pertanyaan terbuka SY13 (ditanyakan 2026-12-16 di chat dengan konteks): pesan user "untuk free user kita bangun
+  mekanisme showing price feed hourly for BBCA" berbeda dengan keputusan tercatat (SY1b dan ACCESS_MATRIX bagian 1:
+  pengunjung tanpa login per jam; Free harga live BBCA). Mekanisme dibangun sebagai data hak paket, jadi jawaban user
+  hanya mengubah migrasi rilis. Dibutuhkan sebelum migrasi rilis.
 - SY11 (ditanyakan 2026-12-16 di chat dengan konteks; tidak menahan apa pun): `search_path` kedua login terminal
   tersimpan sebagai satu nama berkutip (`"terminal,pg_catalog"`), skema yang tidak ada (ERRORS M797). Tidak berdampak
   hari ini karena semua tabel ditulis dengan skemanya. Usul: dibiarkan (ia malah menolak nama tabel tanpa skema);

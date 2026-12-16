@@ -30436,6 +30436,78 @@
    "fix_note": "SCREENER_ONBOARDING.md pointers moved; test_railway_ts_patterns drops line comments before reading declarations",
    "author_test": "onboarding_pointers 2 of 2; test_railway_ts_patterns 9 passed, and on the file at 34d9e667 it reports nothing",
    "evidence": "ERRORS_AND_SOLUTIONS.md M800"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "b6c18cb5"
+   ],
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-sync-15des-ud215-dataset-stages",
+   "finding_id": "EXEC-SYNC-15DES-UD215",
+   "area": "Tahap rilis dataset di releases.json (UD215 A)",
+   "title": "Data sets get release stages (kind dataset), the live prices' stage as data",
+   "finding": "A checker checks UD215 A (the user 2026-12-16: \"UD215 ok\"): the kind dataset in apps/edge-bff/catalog/releases.json and app/releases.py. (1) Every plan's Terminal data on the live site and the beta is unchanged for price, broker, events, yield, intraday and reference (visitor, Free, Paid, admin; the Terminal, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, Leaderboard and the workers that read terminal-api). (2) /api/v1/live/bars on the live site: lab answers 404 before any session; preview is held only by a grant naming live (an id list, '*'), never by {\"all\": true}; released by every plan holding it; the beta's owner always. (3) The catalog endpoint, the stored examples (examples.not_released), the lab builds (catalog.holds_every_item) and the access matrix behave as before for the other kinds. (4) The shipped-code scan's exception for datasets (SERVED_ONLY_TO_HOLDERS) holds only because every data set is served through a server check: look for a data set reachable without one.",
+   "fix_note": "",
+   "author_test": "tests/test_live_prices.py, test_releases.py, test_route_table.py, test_guest.py 74 passed; 313 of 315 of the tests touching data-set rights (the two others: test_3f_lab_pages[dataset], fixed in the test; M804, before the change)",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "b6c18cb5",
+    "cfa88f4f"
+   ],
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-sync-15des-hourly-candle",
+   "finding_id": "EXEC-SYNC-15DES-SY1b",
+   "area": "Candle BBCA per jam untuk pengunjung (SY1b)",
+   "title": "Today's daily candle once an hour, more than 10 minutes behind, for a visitor",
+   "finding": "A checker checks SY1b (the user 2026-12-15: \"Ok A saja.\"; ACCESS_MATRIX.md section 1): GET /api/v1/live/hourly and the Terminal's hourly mode. (1) What is shown is never 10 minutes old or less, at any minute of the day, a holiday, before and after the sessions, across midnight WIB and with a feed that runs late (feed_delay_s above 10 minutes); the candle holds only the day's own 5m bars ended by the cut, its open the day bar's. (2) One Redis read per cut and process whatever the number of visitors; Redis away answers 503 and the page keeps the stored prices. (3) Only a principal holding terminal.dataset:live_hourly gets it, only for its tickers and the daily data set; at lab the live site answers 404; never the live stream. (4) The page: the visitor's daily chart (D, W, M) takes today's candle, storage still wins once the day is published, an intraday chart asks nothing, the badge reads 'Hourly · prices as of HH:MM WIB', the next ask comes at next_at with jitter, a refusal stops; the look and PAGE_PERFORMANCE budgets hold.",
+   "fix_note": "",
+   "author_test": "tests/test_live_prices.py (the cut, the candle, the memo, the failures, the visitor by stage); terminal tests/data/live_candles.test.ts 24 passed; the Terminal build",
+   "evidence": "EXEC.md EXEC-SYNC-15DES register, 2026-12-16"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "cfa88f4f"
+   ],
+   "recheck_action": "Plant a plan with terminal.tickers [\"BBCA\"] and open the Terminal on BBCA with live prices and with the hourly candle: the request names BBCA only; add an asset and pick a ticker outside the list; look for another page request that names several tickers or data sets for a limited plan.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M803"
+   ],
+   "key": "errors/M803",
+   "finding_id": "M803",
+   "area": "Harga live: ticker yang diminta halaman (EXEC-SYNC-15DES)",
+   "title": "The live feed asked for IHSG and added assets the session does not hold",
+   "finding": "terminal/src/data/liveFeed.ts chart() always asks for the chart's ticker and IHSG (and the added assets); /api/v1/live/bars refuses the whole request with 403 terminal.tickers when one ticker is not held and the feed stops for good; the guest and Free plans hold [\"BBCA\"] only (verification/records/plan_rights.json).",
+   "fix_note": "LiveFeed.setHolds keeps only the session's terminal.tickers",
+   "author_test": "tests/data/live_candles.test.ts 'the hourly candle' 2 cases",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M803"
   }
  ]
 }

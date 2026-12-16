@@ -8980,6 +8980,32 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M804 — `test_a_browser_copy_named_only_by_its_etag_counts_once_an_hour` fails at some hours of the day, with or without the session's changes (found 2026-12-16 ~16:45 UTC running the release tests; open, owner this session, trigger: after the promotion of `live`)
+
+- **Symptom:** `apps/edge-bff/tests/test_terminal_fix_round.py:390`: the third read (after the test moves its monotonic
+  clock past `pages.COUNT_SECONDS`) records 3 counts, not 2. The same at the commit before the session's changes
+  (`git stash`), so not caused by them; the CI run of `main` `34d9e667` (edge-bff job, 14:33-15:05 UTC) passed it.
+- **Suspected cause (not verified):** a count path that reads the wall clock (an hour bucket) beside the monotonic one the
+  test sets, so the result depends on the hour the test runs at, as ERRORS M780. **Check that would confirm:** run the
+  test with `time.time` frozen at two hours of the day, and read which call makes the extra count.
+- **Status:** open.
+
+### M803 — The live feed asked for IHSG and added assets the session does not hold: a plan limited to some tickers would be refused the whole live request (found 2026-12-16 building the hourly candle; fixed in `cfa88f4f`, on the branch, not deployed, tested by its author only)
+
+- **Symptom (read in the code, before any plan held live prices):** `terminal/src/data/liveFeed.ts` `chart()` always asks
+  for the chart's ticker and `IHSG` (and the added assets); `/api/v1/live/bars` checks every ticker
+  (`terminal_access._ticker`) and refuses the request with 403 `terminal.tickers` when one is not held; the feed then stops
+  for good. The guest plan and the Free plan hold `["BBCA"]` only (`verification/records/plan_rights.json`), so at the
+  release Free's live prices, and a visitor's hourly candle, would never have shown.
+- **Verified cause:** the page built its request from what the chart shows, not from what the session holds.
+- **General class:** any page request that names several items for a principal whose plan lists items one by one (tickers,
+  data sets): one item not held refuses the whole request.
+- **Solution (the page, the layer that builds the request; the server's refusal stays the guarantee):** `LiveFeed.setHolds`
+  keeps only the session's `terminal.tickers` (every ticker without a list), read from the session in `data/live.ts`;
+  no request is made when none is left. Tests: `tests/data/live_candles.test.ts` "the hourly candle" (a visitor's
+  BBCA only; a stream for Free's BBCA only).
+- **Status:** fixed on the branch; tested by its author only (RECHECK.md).
+
 ### M802 — A deployment whose app refuses to start is SUCCESS when the service has no healthcheck: terminal-api-live `2efba47b` (found 2026-12-16 reading the first deployment after the user connected the source; open until the promotion sets its healthcheck, EXEC.md EXEC-SYNC-15DES "SY8 A")
 
 - **Symptom:** deployment `2efba47b` of `terminal-api-live` (branch `live`, `37ef9a05`) SUCCESS, while its log shows
