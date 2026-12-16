@@ -11,7 +11,7 @@ import dataclasses
 import importlib.util
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -49,10 +49,20 @@ def notice_emails(store):
     return db(store, "SELECT * FROM edge_bff.email_outbox WHERE purpose = 'notice' ORDER BY outbox_id")
 
 
+def before_the_summary():
+    """Today (Jakarta) before the summary's hour. A turn that tests delivery runs at this time, so it writes no
+    summary whatever the hour the suite runs at (ERRORS M780: after 08:50 Jakarta the real clock wrote the summary of
+    a notice the test had dated a day back, and a count of sends was one too many). A test of the summary passes its
+    own `now`."""
+    start = datetime.combine(datetime.now(JAKARTA).date(), datetime.min.time(), JAKARTA)
+    assert notices_module.digest_day(start) is None
+    return start
+
+
 def turn(settings, store, telegram, now=None):
     async def run():
-        n = notices_module.Notices(settings, store, transport=telegram.transport(),
-                                   clock=(lambda: now) if now else (lambda: datetime.now(timezone.utc)))
+        at = now or before_the_summary()
+        n = notices_module.Notices(settings, store, transport=telegram.transport(), clock=lambda: at)
         await n.turn()
         await n.aclose()
     asyncio.run(run())
@@ -134,6 +144,28 @@ def test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day(on
     db(store, "UPDATE edge_bff.admin_notices SET telegram_sent_at = NULL, created_at = now() - interval '25 hours'")
     turn(on, store, accepting)
     assert len(accepting.seen) == 1                                                  # older than a day: left
+
+
+def test_a_notice_older_than_a_day_is_left_while_the_summary_of_its_day_is_sent(on, store):
+    """ERRORS M780: the two rules meet when the summary's hour has passed. The registration that Telegram never accepted
+    is not sent again once it is a day old; the summary of its day is written and sent, once."""
+    failing = Telegram(status=500)
+    with TestClient(app_of(on, store, failing)) as c:
+        make_account(c, store)
+        assert wait_for(lambda: rows(store)[0]['telegram_attempts'] == 1)
+    old = rows(store)[0]['notice_id']
+    today = datetime.now(JAKARTA).date()
+    yesterday = datetime.combine(today - timedelta(days=1), datetime.min.time(), JAKARTA)   # a day old at any hour of today
+    with store.connect() as c:
+        c.execute('UPDATE edge_bff.admin_notices SET created_at = %s', (yesterday,))
+    due = datetime.combine(today, datetime.min.time(), JAKARTA) + timedelta(hours=9)
+    accepting = Telegram()
+    turn(on, store, accepting, now=due)
+    turn(on, store, accepting, now=due + timedelta(hours=1))
+    sent = [s['body']['details'] for s in accepting.seen]
+    assert [d['kind'] for d in sent] == [DIGEST] and old not in [d['notice_id'] for d in sent]
+    assert sent[0]['date'] == (today - timedelta(days=1)).isoformat() and sent[0]['count'] == 1
+    assert {r['notice_id']: r['telegram_sent_at'] is None for r in rows(store)}[old]      # never accepted, left
 
 
 def test_no_summary_without_telegram_monitors_address_or_secret(on, store):
