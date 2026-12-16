@@ -22980,4 +22980,4 @@ Round bayangan pertama dengan B3 membaca mentah dua kali (lebih lama); round ked
 
 **Round bayangan kedua, user 2026-12-15: "Oke, jalankan."** Migration 030 diterapkan di dev (DRYRUN `5a13381c`, APPLY,
 dibaca balik); stockbit-updater `ad6165e0` dari `4d61ea535`, lalu `3473c629` dengan `INDEX_STAGE_MODE=SHADOW`
-(`FEATURE_BATCH_MODE=SHADOW` tetap). Menunggu Run Now dari user.
+(`FEATURE_BATCH_MODE=SHADOW` tetap). Run Now oleh user 2026-12-16 02:52 UTC: execution `f6e06e78` (deployment `3473c629`). Publisher (UD275): user "Publisher nanti saja".
