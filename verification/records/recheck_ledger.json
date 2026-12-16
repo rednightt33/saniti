@@ -30410,6 +30410,32 @@
    "fix_note": "apps/terminal-api/app/config.py, main.py; apps/edge-bff/app/config.py backend_hosts; scripts/live_branch_services.py; LIVE_PROMOTION.md 1a",
    "author_test": "apps/terminal-api 224 passed (with a disposable PostgreSQL); apps/edge-bff 305 passed of the settings, Terminal, relay, site and switch tests; scripts/tests/test_live_branch_services.py 3 passed; the check run on the live project: 1 problem, the open one (edge-bff-live reaches terminal-api)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M798; EXEC.md EXEC-SYNC-15DES \"SY8 A\""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "8b864662",
+    "f9e15272"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run apps/screener-worker tests/onboarding_pointers.test.ts and scripts/tests/test_railway_ts_patterns.py on main; plant a commented service block and a declared one left out of resources in a copy of .railway/railway.ts and check each reader of the file (the tests and scripts/live_branch_services.py) counts only the declared one.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M800"
+   ],
+   "key": "errors/M800",
+   "finding_id": "M800",
+   "area": "CI: penunjuk baris dan deklarasi Railway (EXEC-SYNC-15DES SY8)",
+   "title": "CI red on main 34d9e667: guide line pointers moved, and a commented service read as declared",
+   "finding": "Run 49820926322 job screener-worker: tests/onboarding_pointers.test.ts 193 of 194, seven SCREENER_ONBOARDING.md pointers to apps/terminal-api/app/main.py, apps/edge-bff/app/config.py and scripts/provision_terminal_logins.py off their symbol. Run 49820926457 job railway-cli-scope: scripts/tests/test_railway_ts_patterns.py::test_every_declared_resource_is_in_the_resources_list named terminalApiLive, a commented planned block.",
+   "fix_note": "SCREENER_ONBOARDING.md pointers moved; test_railway_ts_patterns drops line comments before reading declarations",
+   "author_test": "onboarding_pointers 2 of 2; test_railway_ts_patterns 9 passed, and on the file at 34d9e667 it reports nothing",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M800"
   }
  ]
 }

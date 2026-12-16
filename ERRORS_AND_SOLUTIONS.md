@@ -8980,6 +8980,28 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M800 — CI red on `main` `34d9e667` in two jobs, both from the SY8 preparation: seven guide line pointers moved, and a commented service read as declared (found 2026-12-16 reading the CI of the push to its end; fixed in `8b864662` and `f9e15272`, on the branch, not deployed (documents and tests only), tested by its author only)
+
+- **Symptom:** run 49820926322 (Backtest look-ahead gate), job screener-worker: 193 of 194,
+  `tests/onboarding_pointers.test.ts`, seven pointers of `SCREENER_ONBOARDING.md` to `apps/terminal-api/app/main.py`,
+  `apps/edge-bff/app/config.py` and `scripts/provision_terminal_logins.py` off their symbol. Run 49820926457 (Backend
+  tests), job railway-cli-scope: `test_every_declared_resource_is_in_the_resources_list` named `terminalApiLive`, the
+  planned service kept as a commented block. Every other job of both runs and the three other workflows green. The
+  beta (`ec135c2c`) is not affected: only documents and tests are wrong.
+- **Verified cause:** (1) the guide cites code by line number and the preparation moved those lines; the pointer test
+  was not run before the push (the class of ERRORS M778, M715, M729, M750, M467). (2) the resources test searched the
+  whole file, comments included, though a planned service is kept there as a comment (the same mistake fixed in
+  `apps/terminal-api/tests/test_api.py` `railway_declarations`). I ran neither test before pushing `main`; the
+  session branch had run them only on its earlier commits.
+- **General class:** (1) any document whose line pointers a test checks, after any code edit; (2) any reader of
+  `.railway/railway.ts` that does not drop comments.
+- **Solution:** (1) the seven pointers moved to their symbols (`8b864662`; the test 2 of 2). (2) the test drops line
+  comments first and tests a planned and a made block (`f9e15272`); on the file as it was at `34d9e667` it now reports
+  nothing. The other readers of the file checked: `_services` matches only uncommented lines, the others read no
+  declaration. The general guard for (1) is the open question UD227 (a pre-push check, `scripts/preflight.py`).
+- **Status:** fixed on the branch; reaches `main` with the next push, which deploys no service (no watched path).
+  Tested by its author only (RECHECK.md).
+
 ### M799 — A Railway service created twice: `railway add` created `terminal-api-live`, then failed on the folder link, and a second tool made `terminal-api-live-ZNTa` (found 2026-12-16 at once; the duplicate deleted the same minute; closed)
 
 - **Symptom:** the Railway tool's `create-service` answered with the name `terminal-api-live-ZNTa`; the project then held
