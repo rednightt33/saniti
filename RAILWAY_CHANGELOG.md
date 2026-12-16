@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-16 — terminal-publisher uploaded from `07f2d554`: the EDGE algo step (EXEC-EDGE-ALGO-FLOW step 4) and the EXEC-MCAP stamp fix (MC21 part 2, ERRORS M717); no run started
+
+- **The user's go (2026-12-16):** "Deploy publisher", answering "Boleh saya deploy terminal-publisher sekarang?" asked
+  with what the upload carries: (1) the EDGE algo step (nothing is built by the daily mode before the first full build,
+  its own go), (2) MC21 part 2 (ERRORS M717: the first run rebuilds every Overview, Sector, Leaderboard and Broker P&L
+  file once, `refresh_feature_09` about 1-2 minutes; the same numbers).
+- **Before (16:28 UTC):** terminal-publisher **`1d46e4bd`** SUCCESS (a redeploy of 2026-12-15 23:04 UTC of the upload
+  `10e2031b` of 07:01 UTC by the EXEC-MCAP session, not recorded in this file; its last run ended `done`, none running);
+  `TERMINAL_PUBLISH_MODE=daily`, `TERMINAL_RUN_TIMES_WIB=07:30,19:00`. No publisher code on any branch is missing from
+  `07f2d554` (the merge base of every remote branch with a publisher change holds it; `claude/project-thread-k91bfk`'s
+  October commits are older history). No deployment waiting or building in the project. Migration `20261215_100` applied
+  the same day (DATABASE_CHANGELOG): `terminal_publisher_login` holds `edge_algo_refresher` (EXECUTE of
+  `refresh_edge_algo`) and reads the three tables.
+- **How:** a clean `git archive 07f2d554 apps/terminal-publisher` (its tree `5314c9f2`) in the scratchpad, then
+  `railway up <dir>/apps/terminal-publisher --path-as-root -p <project> -e <dev> -s <service id> --detach` (the CLI with
+  `RAILWAY_TOKEN` unset, ERRORS M589); not waiting for CI (the user's rule of 2026-12-16).
+- **Result:** **terminal-publisher `6dc97c51`** SUCCESS 16:30 UTC (rollback `1d46e4bd`). A cron service: the upload
+  started no run (its deployment log is empty); schedule `0,30 0,1,12 * * *`, the 12 variable names and nothing staged
+  (read back). Local tests on `07f2d554`: 398 passed, 31 skipped (they need a disposable PostgreSQL).
+- **What its first run changes (the next scheduled one, 07:30 WIB 2026-12-17 at the latest):** the Overview, Sector,
+  Leaderboard and Broker P&L files rebuilt once (their stamps now cover the functions their functions call, M717), the
+  same numbers; the EDGE algo step calls `refresh_edge_algo(<broker date>, 'daily')`, which builds nothing before the
+  first full build (DRYRUN `3d9059e3`: 0 stocks in 1.2 s), so no EDGE algo file is written and the beta's lab Terminal
+  still answers "Not available".
+- **What the live site sees:** the same pages and numbers (the rebuilt files are re-made, not changed); the Sector
+  weight label "market cap" that was waiting on this upload (EXEC-MCAP).
+- **Not changed:** no edge-bff, edge-bff-live, terminal-api or worker deploy, no variable, no migration, no publisher run
+  started, no Postgres restart.
+
 ## 2026-12-16 — The beta on `07f2d554`: wave 3 of EXEC-TERMINAL-REFINE, the Backtest's Flow numbers as run (UD310, UD311), UD313, UD314, EDGE algo A4/A6/A7 code (lab, no data yet); screener-worker and backtest-worker
 
 - **The user's go (2026-12-16):** "Ok setuju. Kerjakan ini dulu then jalankan gelombang 3", answering the open questions
