@@ -17270,7 +17270,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD305 | (answered 2026-12-16: "UD300-305 OK setuju": as built and recommended) (asked 2026-12-15 with context) EXEC-EDGE-ALGO-FLOW: the three tables are catalogued as Derived and not exposed to the AI (no Feature_Catalog onboarding); the Style switch window's foot calls it a description, not a signal (UD275's neutral wording). Keep both, or onboard the tables for the AI later and other words | 2026-12-15 in the chat with context | nothing | when convenient |
   | UD306 | (answered 2026-12-16: "306 307 308 setuju": the Backtest opens the SD look-back at 120 (a catalog of its own reading the whole history); into wave 3) (asked 2026-12-15 with context) EXEC-FL-SD-REF: the Screener holds 60 sessions of broker data, so its SD band conditions open with a look-back of 59 (not 120); the Backtest page uses the Screener's catalog and also opens at 59 (it sends the number, so it runs what it shows; the user can type 120). Keep, or make the Backtest open at 120 (a catalog of its own) | 2026-12-15 in the chat with context | nothing (built) | when convenient |
   | UD307 | (answered 2026-12-16: "306 307 308 setuju": the extra "Below ..." and "Above/Below the SD band" conditions kept) (asked 2026-12-15 with context) EXEC-FL-SD-REF: besides what the user listed (above the Average line, above the Percentile line, outside the SD band), S6 added the natural pairs "Below the Average line", "Below the Percentile line" and "Above/Below the SD band". Keep them, or remove the extra ones (one line) | 2026-12-15 in the chat with context | nothing (built) | before EXEC-FL-SD-REF reaches the beta |
-  | UD308 | (answered 2026-12-16: "306 307 308 setuju": the Backtest card shows 250 for FL08, FL09, FL21, FL37 at their defaults, the number the run computes; saved results unchanged; into wave 3, ERRORS M784) (asked 2026-12-15 with context) ERRORS M784: the Backtest card shows FL08, FL09, FL21 at 59 sessions and FL37 at 40 (the Screener's cap) but the run computes 250. Make the run use the shown number (saved Backtest results at those defaults change), or show 250 on the Backtest card | 2026-12-15 in the chat with context | M784 | when convenient |
+  | UD308 | (answered 2026-12-16: "306 307 308 setuju": the Backtest card shows 250 for FL08, FL09, FL21, FL37 at their defaults, the number the run computes; saved results unchanged; into wave 3, ERRORS M796) (asked 2026-12-15 with context) ERRORS M796: the Backtest card shows FL08, FL09, FL21 at 59 sessions and FL37 at 40 (the Screener's cap) but the run computes 250. Make the run use the shown number (saved Backtest results at those defaults change), or show 250 on the Backtest card | 2026-12-15 in the chat with context | M796 | when convenient |
   | UD309 | (answered 2026-12-16: "Ya, jalankan semua": A4, A6, A7 built in wave 3 (S11) in the same unapplied migration; all seven go into the large test) (asked 2026-12-16 with context) EXEC-EDGE-ALGO-FLOW: the user asked whether all seven algorithms can be built so they can be judged visually. Build A4 (correlation break), A6 (buyers below their own cost) and A7 (valley divergence) as extra lab choices in the same, not yet applied migration, with A6 storing only its marks and the cost of the members that trigger them, and test all seven in the large test; or keep the four | 2026-12-16 in the chat with context | the migration apply (one migration for all) | before the migration is applied |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
@@ -22952,7 +22952,7 @@ WAJIBagar dokumen ini diupdate terus ketika ada slop2 baru."
 - Sumber yang sudah ada: `verification/records/recheck_ledger.json` (satu baris per temuan, kunci run + id) dan baris
   "Class" entri ERRORS. Contoh slop yang terulang hari ini: teks yang terlipat atau terpotong di lebar 316 px (ditemukan
   lagi di opsi R1 sendiri sebelum dikirim), ruang kosong di samping kontrol, keadaan baru di <html> yang tidak didaftarkan
-  di tesnya (ERRORS M769).
+  di tesnya (ERRORS M781).
 - Detail terbuka (ditanyakan saat rencana eksekusi disiapkan): nama dan letak folder; cakupan (semua temuan checker sejak
   ledger ada, atau mulai sekarang); apakah sebuah tes menolak entri ERRORS temuan checker yang belum dicatat di KNOWN SLOP.
 - Dikerjakan 2026-12-15 oleh subagent S5 (gelombang 1), `743402dc`, di branch sesi: `docs/known-slop/` (KNOWN_SLOP.md 32
@@ -22995,7 +22995,7 @@ broker di daftar, `INV_COLORS[k]` dengan k = posisi (`apps/edge-bff/terminal/src
 belakangnya.
 - Dikerjakan 2026-12-15 oleh subagent S1, `a7dcbaa8e`: warna milik broker, bukan urutannya
   (`apps/edge-bff/terminal/src/data/brokerColors.ts`); panel, jendela, FL23 dan FL52 sepakat; menghapus satu broker tidak
-  mengubah warna broker lain; warna yang dipilih user di Style tetap (ERRORS M774). Diuji oleh pembuatnya saja;
+  mengubah warna broker lain; warna yang dipilih user di Style tetap (ERRORS M786). Diuji oleh pembuatnya saja;
   `feature/r4-broker-colours`.
 
 **R5. Jendela Broker inventory: garis harga dan interaksi halus.** Kata-kata user 2026-12-15: "di subpanel broker
@@ -23023,8 +23023,8 @@ Usulan: F; alternatif A. Pilihan user (UD278, 2026-12-15): **B**, "Halaman di be
   warna keadaan yang tidak ada di design system.
 - Dikerjakan 2026-12-15 oleh subagent S1, `a7dcbaa8e`: satu lapisan redup di bawah semua jendela yang terbuka (berapa pun
   jumlahnya, yang disematkan juga), chart di belakang tetap bisa dipakai, menu dan tooltip tetap di atas. Ditemukan saat
-  mengecek: kotak indikator FL51/FL52 tergambar di atas jendela; sekarang di bawahnya (ERRORS M775). Diuji oleh pembuatnya
-  saja; `feature/r6-window-dim`, `errors/M775`.
+  mengecek: kotak indikator FL51/FL52 tergambar di atas jendela; sekarang di bawahnya (ERRORS M787). Diuji oleh pembuatnya
+  saja; `feature/r6-window-dim`, `errors/M787`.
 
 **R7. Definisi indikator yang ramah pemula dan "Arti angka ini".** Kata-kata user 2026-12-15: "banyak indikator-indikator
 yang kalau kita klik settings, misalkan share volume seperti screenshot terlampir. Bisa nggak kamu refine definisi dari
@@ -23068,7 +23068,7 @@ apa?"
   (volume papan Regular), FL31 (orang dalam termasuk pemegang 5% KSEI), FL51 (bawaan 3 penambah dan 3 pengurang), FL56
   (saklar Default); FL14, FL28, FL30, FL53, FL54 dicek ke rumus dan dipertahankan. Registry Screener dibangun ulang dan
   catatan tripwire Screener dibuat ulang (sesudah penggabungan, untuk R9 dan R7 bersama). Sambil lalu: catatan FL19/FL20
-  "Top 3 hold no net position" tidak pernah tampil (ERRORS M779) dan label "4 movers + 3 net sellers" (ERRORS M781).
+  "Top 3 hold no net position" tidak pernah tampil (ERRORS M791) dan label "4 movers + 3 net sellers" (ERRORS M793).
   Diuji oleh pembuatnya saja; `feature/r7-texts`, `feature/r7-arti-angka`, `feature/r7-indicator-list`. Terbuka (register):
   UD296 (Side Both dua paragraf), UD297 (kotak terbuka di ponsel), UD298 (pemilih Screener dan Backtest menampilkan baris
   daftar atau definisi).
@@ -23117,8 +23117,8 @@ saja. Jadi cek juga module2 lain."
   (`apps/screener-worker/src/refresh.ts`, tambahan saja); tanpa deploy screener-worker titik kelas di Screener dan Backtest
   belum tampil. Penjaga: `tests/test_broker_row_look.py`, cek look_check11 "R9 box A list rows",
   `verification/terminal_refine/broker_rows_check.mjs` (`UI_TABLES_LAYOUT.md` bagian 5). Sambil lalu: cincin fokus di
-  kolom cari jendela Brokers dihapus (ERRORS M770). Diuji oleh pembuatnya saja; baris ledger `feature/r9-broker-rows`
-  (to_check) dan `errors/M770`.
+  kolom cari jendela Brokers dihapus (ERRORS M782). Diuji oleh pembuatnya saja; baris ledger `feature/r9-broker-rows`
+  (to_check) dan `errors/M782`.
 - Terbuka (register UD287): menu broker di jendela saham Broker P&L (`broker_pnl/src/controls.ts` `openPicker`: "Brokers",
   "Add to the layers") barisnya sisi broker ("BK-D", berwarna menurut sisi) dengan "Domestic · 1.2K lots held", bukan
   broker; belum diubah sampai user memilih.
@@ -23144,7 +23144,7 @@ diefisiensikan dan kalau bisa dibuat lebih pendek untuk mempertipis jarak kotak 
 - Pilihan format: UD280. Sesudah diperbaiki, kolom kanan kembali ke lebar bawaan (82-90 px).
 - Dikerjakan 2026-12-15 oleh subagent S2 (gelombang 1), `7f7f55fdb`, di branch sesi: satu bentuk pendek, `idr` menulis Rp
   dengan T, B, M atau K dan paling banyak satu desimal ("Rp 8T", "Rp 13.3B", "Rp 200M", "Rp 540K"); `rupiah` sekarang
-  fungsi yang sama (ERRORS M780). Aturan "never M" hanya ada di `specFormat.ts` dan tesnya (design system rule 7 sudah
+  fungsi yang sama (ERRORS M792). Aturan "never M" hanya ada di `specFormat.ts` dan tesnya (design system rule 7 sudah
   menulis "Rp 4.2M"), jadi design system tidak berubah. Diukur sesudahnya: BBRI + FL02 90 px (bawaannya), EMAS + FL02 86 px
   (bawaan 82; label sumbu "Rp 100M"/"Rp 200M" 4 px lebih lebar). Harga per saham pada detail event dan satuan tetap tabel
   Foreign × Domestic tidak diubah. Diuji oleh pembuatnya saja; `feature/r10-rupiah-short`. Terbuka: UD294 (86 px pada
@@ -23178,11 +23178,11 @@ refine"; kata-kata di bawah adalah tulisan user pada screenshotnya).**
   - R12 (`7b1728ea2`): kartu terpilih tanpa garis hitam, hanya bayangan lembut (juga saat hover).
     `feature/r12-radar-card-selected`.
   - R13 (`3fa71824a`): Shift + scroll dan geser samping trackpad menggeser grafik peringkat dengan lebar tetap (ERRORS
-    M772: grafik itu punya penangan roda sendiri tanpa cabang Shift). `feature/r13-rank-chart-shift-wheel`. Tidak
+    M784: grafik itu punya penangan roda sendiri tanpa cabang Shift). `feature/r13-rank-chart-shift-wheel`. Tidak
     dibangun karena tidak diminta: Shift + seret dan scrollbar tipis C3 (register UD289).
   - R14 (`52c23d4ff`): kartu Momentum dan stock momentum quadrant: titik terpilih satu titik tinta seukuran titiknya, tanpa
     cincin warna, halo atau nama tebal, seperti "Net foreign vs price" (grafik f4 Leaderboard; Broker P&L tidak punya
-    grafik bernama itu) (ERRORS M773). `feature/r14-sector-selected-dot`. Kartu Rotation map ditahan (`57094a605`,
+    grafik bernama itu) (ERRORS M785). `feature/r14-sector-selected-dot`. Kartu Rotation map ditahan (`57094a605`,
     tidak ikut digabung) karena pengecualian user 2026-12-13 untuk jendela Rotation map (register UD288).
   - R15 (`e782d0fb5`, `15fd10aed`): garis 1 px di atas kepala kolom tabel Stocks, tetap saat digulir ke bawah dan ke
     samping; versi pertama (garis pada kotak gulir) memotong baris terakhir 1 px di 390/360, ditangkap probe KNOWN SLOP dan
@@ -23266,16 +23266,16 @@ backtest indicator search ya."
   bertumpuk pada 390 dan 360 px.
 - R19 dikerjakan 2026-12-15 oleh subagent S1, `6d1ed6e05`: baris legenda membungkus di antara unitnya di dalam chart yang
   sempit, dengan tinggi tetap supaya tombol di bawahnya tidak melompat saat crosshair bergerak; satu baris di desktop
-  (ERRORS M776). `feature/r19-legend-wrap`.
+  (ERRORS M788). `feature/r19-legend-wrap`.
 - R20 dikonfirmasi dan dikerjakan 2026-12-15 oleh subagent S1, `6d1ed6e05`: di ponsel panel Flow Timeline menjaga
   bagiannya (chart harga tetap setinggi sekarang) dan bergulir di dalam dirinya; legenda dan plot minimal 86 px terlihat
-  setelah digulir (ERRORS M777). `feature/r20-flow-phone`. Terbuka (register UD291): tata letak ponsel ini, atau panel Flow
+  setelah digulir (ERRORS M789). `feature/r20-flow-phone`. Terbuka (register UD291): tata letak ponsel ini, atau panel Flow
   lebih tinggi (chart harga mengecil), atau kepala Flow yang ringkas (sekitar 125 px, bukan 200).
 - User 2026-12-15: "masukkan R19-R21 ke exec refine juga": ketiganya masuk eksekusi gelombang 1; R19 dan R20 diberikan ke
   S1 (Terminal), R21 ke S3, hari yang sama.
 - R21 dikerjakan 2026-12-15 oleh subagent S3, `547bb821d`: kolom signal matrix paling sempit selebar kata kepalanya,
   kolom saham mengalah dulu, gulir sendiri sebagai jalan terakhir; disalin ke lima salinan `edge-canonical.css` halaman;
-  probe pada showcase 0 baris gagal (sebelumnya 3) (ERRORS M771). `feature/r21-signal-matrix`. Sisa: salinan design
+  probe pada showcase 0 baris gagal (sebelumnya 3) (ERRORS M783). `feature/r21-signal-matrix`. Sisa: salinan design
   system di claude.ai dibangun ulang dan diterbitkan bersama penerbitan design system berikutnya (README langkah 3-4,
   EXEC-DESIGN-SYSTEM).
 
@@ -23295,7 +23295,7 @@ membaca `clipsX`/`clipsY`). Kelas KS-29 (cek yang tidak memegang yang diklaimnya
 **R25 (ditemukan subagent S1 dengan probe KNOWN SLOP, 2026-12-15):** sekitar sepuluh garis fokus keyboard di Terminal
 masih biru (`terminal.css`: `.im-nav button`, `.im-row`, `.fdm-fold`, `.fdm-pt .dot`, `.ind-move button`, `.legend-fold`,
 `.ldb-b`/`.ldb-btn`, `.ldb-x`, `.ldb-sw`/`.ldb-auto`/`.ldb-chk`, `.ldb-dd`; bawaan browser di `#layoutBtn`, `#indRow`).
-S1 mengubah empat yang disentuh itemnya (ERRORS M778). Design system rule 11 menjaga tampilan Terminal, rule 13 (abu-abu,
+S1 mengubah empat yang disentuh itemnya (ERRORS M790). Design system rule 11 menjaga tampilan Terminal, rule 13 (abu-abu,
 bukan biru) untuk halaman lain; KNOWN SLOP KS-06 mencatat biru sebagai slop. Menunggu kata user (register UD292).
 
 **R26 (ditemukan subagent S1, sudah ada sebelum gelombang 1):** panel kanan Terminal pada lebar 280 px (bawaan di bawah
@@ -23306,7 +23306,7 @@ tabelnya (tabelnya bergulir ke samping di dalam jendela), dan jendela yang dibuk
 sampai laci ditutup.
 
 **R27 (ditemukan CI 2026-12-15, sudah ada sebelum gelombang 1):** smoke Screener `tests/smoke/f4_timeframes.mjs` kadang
-gagal: sesudah dasar waktu dipindah ke 15m, kartu tidak menawarkan pilihan waktu dalam 15 detik (ERRORS M782). Gagal 1 dari 8
+gagal: sesudah dasar waktu dipindah ke 15m, kartu tidak menawarkan pilihan waktu dalam 15 detik (ERRORS M794). Gagal 1 dari 8
 kali pada commit sebelum gelombang 1 dan 1 dari 7 pada hasil gabungan; penyebabnya belum dipastikan (halaman atau tes).
 Pemilik: sesi ini; pemicu: perubahan Screener berikutnya atau kata user. Sampai itu, merahnya diulang (re-run), tidak
 dilewati.
@@ -23378,14 +23378,14 @@ luar pita SD" (sekarang Reference line hanya di Terminal).
 - Screener dan Backtest: per seri "Above/Below the Average line", "Above/Below the Percentile line", "Above/Below/Outside
   the SD band"; tiap syarat memasang garisnya sendiri dan hanya menampilkan angka garis itu; look-back dikirim bersama
   syarat, jadi Backtest menghitung angka yang tampil di kartu. Syarat Flow tanpa garis tetap bentuk dan hash lamanya.
-  Gerbang look-ahead sekarang benar-benar menguji angka garis referensi (ERRORS M783). Registry Screener dibangun ulang;
+  Gerbang look-ahead sekarang benar-benar menguji angka garis referensi (ERRORS M795). Registry Screener dibangun ulang;
   catatan tripwire Screener dan worker dibuat dengan keputusan ini.
 - Pemeriksaan: Terminal 1.680, Screener core dan halaman, Backtest 140, gerbang backtest-worker 67, screener-worker 192
   (2 tes batas heap yang memang gagal di container ini), registry dan berkas generator 10/10, tripwire OK, look_check11
   penuh lulus; uji mutasi: pita yang membaca t+1 gagal di gerbang, kontras satu sisi gagal di look check.
 - Terbuka (register): UD299 (FL34 juga mendapat pilihan baru), UD306 (look-back SD di Backtest dibuka di 59, batas
   Screener 60 sesi), UD307 (syarat "Below ..." dan "Above/Below the SD band" tambahan di luar daftar user), UD308 (ERRORS
-  M784: kartu Backtest menampilkan baseline 59/40 untuk FL08, FL09, FL21, FL37 tetapi run memakai 250).
+  M796: kartu Backtest menampilkan baseline 59/40 untuk FL08, FL09, FL21, FL37 tetapi run memakai 250).
 
 ## EXEC-EDGE-ALGO-FLOW — mode "EDGE algo" di Flow Timeline (dibangun 2026-12-15 oleh subagent S7, gelombang 2; belum diterapkan atau di-deploy)
 
@@ -23474,7 +23474,7 @@ dicatat (ERRORS, ledger `to_check` per fitur, changelog); tidak ada deploy dan t
   - S5 Dokumen KNOWN SLOP (R2) dan kewajibannya di AGENTS.md.
 - Gelombang 2, sesudah gelombang 1 digabung: S6 EXEC-FL-SD-REF (memakai generator registry yang sama dengan S2); S7
   EDGE-ALGO-FLOW (sesudah tulisan database dan nilai gerbang disetujui).
-- Sesudahnya: deploy ke beta (dengan perbaikan M769) atas go user; pengecekan ulang oleh subagent hanya atas persetujuan
+- Sesudahnya: deploy ke beta (dengan perbaikan M781) atas go user; pengecekan ulang oleh subagent hanya atas persetujuan
   user (aturan 8).
 
 **Pertanyaan yang dibawa ke user bersama go (register UD283-UD286).**
@@ -23489,11 +23489,11 @@ publisher dan menjalankan uji besar (job yang membaca sekitar 47 juta baris) men
 user menyatakan database hanya untuk dibaca ("You are feel free to read the database, not write").
 
 **Gelombang 1 selesai 2026-12-15.** S1-S5 digabung ke branch sesi (`055de7e4` S5, `bc29f64e` S4, `95a036f2` S3, `546ef4ad`
-S1, `0277b307` S2), dengan catatannya di commit yang sama (ERRORS M770-M781, ledger, RECHECK.md, register UD287-UD298).
+S1, `0277b307` S2), dengan catatannya di commit yang sama (ERRORS M782-M793, ledger, RECHECK.md, register UD287-UD298).
 Pemeriksaan sesudah semua digabung: Terminal tsc dan seluruh suite (94 berkas, 1.673 tes), look_check11 penuh pada build
 gabungan, tripwire Backtest (catatan Screener dibuat ulang untuk R9 dan R7), flow registry `--check`. CI branch merah dua
 kali: penunjuk baris `SCREENER_ONBOARDING.md` (ERRORS M711 kambuh, diperbaiki `1cf69e47`) dan smoke Screener yang memang
-kadang gagal sejak sebelum gelombang 1 (ERRORS M782, R27). Belum ada deploy; push ke `main` menunggu go user.
+kadang gagal sejak sebelum gelombang 1 (ERRORS M794, R27). Belum ada deploy; push ke `main` menunggu go user.
 
 **Gelombang 2 dimulai 2026-12-15** (sesudah gelombang 1 digabung, sesuai kata user): S6 EXEC-FL-SD-REF (kode saja; FL34
 mendapat pilihan baru secara turunan dengan satu bendera pengecualian, ditanyakan ke user) dan S7 EDGE-ALGO-FLOW (migrasi,
@@ -23501,7 +23501,7 @@ fungsi SQL, langkah publisher, tampilan Terminal; diuji dengan bacaan saja dan P
 ke database, deploy, atau uji besar. R22-R27 belum masuk gelombang 2 (menunggu kata user).
 
 **Gelombang 2 selesai 2026-12-15.** S7 digabung di `9e7070248`, S6 di `f92d51014`, dengan catatannya (EXEC-EDGE-ALGO-FLOW,
-EXEC-FL-SD-REF, ERRORS M783-M784, ledger, register UD299-UD308). Pemeriksaan pada pohon akhir: tripwire OK, sumber registry
+EXEC-FL-SD-REF, ERRORS M795-M796, ledger, register UD299-UD308). Pemeriksaan pada pohon akhir: tripwire OK, sumber registry
 Screener sama, Terminal 1.689 tes, look_check11 penuh lulus pada build publik dan build lab (langkah EDGE algo), gerbang
 look-ahead, Screener, Backtest 140, screener-worker (sesudah 40 penunjuk baris `SCREENER_ONBOARDING.md` dipindah: ERRORS
 M711 kambuh lagi). Belum ada deploy, tulisan database, atau uji besar; semuanya menunggu go user.
@@ -23519,7 +23519,7 @@ yang diusulkan:
   per jendela.
 - Probe KNOWN SLOP: teks yang tergulir keluar kotak gulir dan baris `line-clamp` yang tersembunyi (R23).
 - Screener dan Backtest (jawaban user 2026-12-16 "306 307 308 setuju"): Backtest membuka look-back pita SD di 120 sesi
-  (UD306); kartu Backtest menampilkan 250 untuk FL08, FL09, FL21, FL37, angka yang dihitung run (UD308, ERRORS M784).
+  (UD306); kartu Backtest menampilkan 250 untuk FL08, FL09, FL21, FL37, angka yang dihitung run (UD308, ERRORS M796).
   UD290 dijawab A (tetap seperti dibangun), UD307 tetap.
 - Tidak masuk: R27 (smoke Screener yang kadang gagal) belum dijawab.
 

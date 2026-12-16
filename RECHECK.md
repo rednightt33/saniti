@@ -1663,43 +1663,43 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M769` | the page-life test did not decide --mc-w, the grid's new <html> state | `83496c21` | branch | M769 | 0 |
+| `errors/M781` | the page-life test did not decide --mc-w, the grid's new <html> state | `83496c21` | branch | M781 | 0 |
 
 ### Jendela Brokers bersama: cincin fokus di kolom cari (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M770` | the shared Brokers window's search field showed the grey keyboard focus ring | `8603bd064` | branch | M770 | 0 |
+| `errors/M782` | the shared Brokers window's search field showed the grey keyboard focus ring | `8603bd064` | branch | M782 | 0 |
 
 ### Terminal: kotak FL51/FL52 di atas jendela (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M775` | the FL51/FL52 indicator boxes drawn over the floating windows | `a7dcbaa8e` | branch | M775 | 0 |
+| `errors/M787` | the FL51/FL52 indicator boxes drawn over the floating windows | `a7dcbaa8e` | branch | M787 | 0 |
 
 ### Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M778` | blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | `a7dcbaa8e` | branch | M778 | 0 |
+| `errors/M790` | blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | `a7dcbaa8e` | branch | M790 | 0 |
 
 ### Terminal: catatan FL19/FL20 tanpa posisi bersih (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M779` | FL19 and FL20: the legend's no-net-position note never showed | `37cbb3620` | branch | M779 | 0 |
+| `errors/M791` | FL19 and FL20: the legend's no-net-position note never showed | `37cbb3620` | branch | M791 | 0 |
 
 ### Terminal: label daftar tumbuh 4 + 3 (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M781` | a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2 | `37cbb3620` | branch | M781 | 0 |
+| `errors/M793` | a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2 | `37cbb3620` | branch | M793 | 0 |
 
 ### Gerbang look-ahead: parameter dengan when (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M783` | the look-ahead gate varied a 'when' number with its choice off | `68ce81f8a` | branch | M783 | 0 |
+| `errors/M795` | the look-ahead gate varied a 'when' number with its choice off | `68ce81f8a` | branch | M795 | 0 |
 
 ## Hitungan per status
 

@@ -29049,15 +29049,15 @@
    "evidence": "ERRORS M767; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
   },
   {
-   "key": "errors/M769",
+   "key": "errors/M781",
    "execution": "EXEC-FL-UPDATE",
    "area": "Terminal: tes keadaan halaman (page life)",
    "run": "",
-   "finding_id": "M769",
+   "finding_id": "M781",
    "title": "the page-life test did not decide --mc-w, the grid's new <html> state",
    "finding": "CI Backend tests run 49538814223 (main, 9938ff02), job edge-bff-pages: tests/data/life.test.ts 'decides every state the page puts on <html>: rebuilt by the new life, or carried' failed: the code puts --mc-w on <html> (app/grid/coordinator.ts place, the M767 fix) and the test's list did not hold it.",
    "errors": [
-    "M769"
+    "M781"
    ],
    "fix_commits": [
     "83496c21"
@@ -29071,7 +29071,7 @@
    "tested_out_by": "none",
    "from": "fix",
    "recheck_action": "Run the Terminal's tests/data suite; in a 2-chart grid switch the ticker of chart 1 and read --mc-w on <html> after the switch (set again, the cell's width).",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M781"
   },
   {
    "key": "feature/known-slop-r2",
@@ -29168,15 +29168,15 @@
    "from": "feature"
   },
   {
-   "key": "errors/M770",
+   "key": "errors/M782",
    "execution": "EXEC-TERMINAL-REFINE",
    "area": "Jendela Brokers bersama: cincin fokus di kolom cari",
    "run": "",
-   "finding_id": "M770",
+   "finding_id": "M782",
    "title": "the shared Brokers window's search field showed the grey keyboard focus ring",
    "finding": "In the shared Brokers window (Broker P&L, Leaderboard), the search field drew a 2 px grey outline when it took the focus, beside the field's soft shadow (S4's harness at 390 px): shared/broker-picker.css '.bpk :focus-visible' reached the input; rule 8 says a field takes no ring.",
    "errors": [
-    "M770"
+    "M782"
    ],
    "fix_commits": [
     "8603bd064"
@@ -29189,7 +29189,7 @@
    "recheck": [],
    "recheck_action": "Open the Brokers window in Broker P&L and in the Leaderboard; click the search field and reach it with Tab: no outline, the soft shadow only; Tab to a button: one grey ring. Look for other window-wide ':focus-visible' rules that reach fields.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M770",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M782",
    "from": "fix"
   },
   {
@@ -29245,9 +29245,9 @@
    "run": "",
    "finding_id": "R13",
    "title": "Shift + wheel moves the rank chart along the ranks",
-   "finding": "Leaderboard rank windows (e.g. Foreign buy ÷ sell): zoom the 'Whole universe in rank order' chart with the wheel, then Shift + wheel and a trackpad sideways swipe move along the ranks with the span kept; at the whole universe nothing moves; the plain wheel still zooms (ERRORS M772).",
+   "finding": "Leaderboard rank windows (e.g. Foreign buy ÷ sell): zoom the 'Whole universe in rank order' chart with the wheel, then Shift + wheel and a trackpad sideways swipe move along the ranks with the span kept; at the whole universe nothing moves; the plain wheel still zooms (ERRORS M784).",
    "errors": [
-    "M772"
+    "M784"
    ],
    "fix_commits": [
     "3fa71824a"
@@ -29270,9 +29270,9 @@
    "run": "",
    "finding_id": "R14",
    "title": "the selected dot of the Sector card scatters as the Leaderboard's Net foreign vs price",
-   "finding": "Sector Analysis cards Momentum and stock momentum quadrant: the selected dot is one ink dot at its own size, no coloured ring, halo or larger dot, its name not bold, guides and chips as the Leaderboard's Net foreign vs price; 1440, 1152, 390, 360 (ERRORS M773). The Rotation map card is held for the user (UD288) and not in this merge.",
+   "finding": "Sector Analysis cards Momentum and stock momentum quadrant: the selected dot is one ink dot at its own size, no coloured ring, halo or larger dot, its name not bold, guides and chips as the Leaderboard's Net foreign vs price; 1440, 1152, 390, 360 (ERRORS M785). The Rotation map card is held for the user (UD288) and not in this merge.",
    "errors": [
-    "M773"
+    "M785"
    ],
    "fix_commits": [
     "52c23d4ff"
@@ -29366,9 +29366,9 @@
    "run": "",
    "finding_id": "R21",
    "title": "the signal matrix's column heads never run into each other",
-   "finding": "Design system showcase (.claude/skills/edge-design-system/assets/showcase.html): the signal matrix's heads never run into each other or past their cells at 1440, 1152, 390, 360 (light, dark); no sideways scroll of the matrix or the page at 360; the KNOWN SLOP probe on the showcase has no failing row (ERRORS M771).",
+   "finding": "Design system showcase (.claude/skills/edge-design-system/assets/showcase.html): the signal matrix's heads never run into each other or past their cells at 1440, 1152, 390, 360 (light, dark); no sideways scroll of the matrix or the page at 360; the KNOWN SLOP probe on the showcase has no failing row (ERRORS M783).",
    "errors": [
-    "M771"
+    "M783"
    ],
    "fix_commits": [
     "547bb821d"
@@ -29437,9 +29437,9 @@
    "run": "",
    "finding_id": "R4",
    "title": "a broker keeps one colour on the panel, its window, FL23 and FL52",
-   "finding": "A broker has one colour on the Broker inventory panel, its window, FL23 and FL52 (lines, box, legend); removing any broker (×, the broker list, undo/redo, Auto-pick) never changes another broker's colour; a colour picked in Style stays (ERRORS M774).",
+   "finding": "A broker has one colour on the Broker inventory panel, its window, FL23 and FL52 (lines, box, legend); removing any broker (×, the broker list, undo/redo, Auto-pick) never changes another broker's colour; a colour picked in Style stays (ERRORS M786).",
    "errors": [
-    "M774"
+    "M786"
    ],
    "fix_commits": [
     "a7dcbaa8e"
@@ -29488,7 +29488,7 @@
    "title": "one dim layer under every open window, the chart behind still usable",
    "finding": "Every Terminal window dims the page behind (one layer, any number of windows, pinned too; the dim does not darken with more windows), the chart behind stays usable (wheel, click), nothing of the page (FL51/FL52 boxes included) is drawn over a window, menus, tooltips, dialogs and the phone drawer stay above.",
    "errors": [
-    "M775"
+    "M787"
    ],
    "fix_commits": [
     "a7dcbaa8e"
@@ -29511,9 +29511,9 @@
    "run": "",
    "finding_id": "R19",
    "title": "legend lines wrap between their units inside narrow charts, with a steady height",
-   "finding": "On 390 and 360 px phones and narrow charts the main legend line and the asset panes' lines wrap between units inside the chart, nothing past the screen or cut; one line on desktops; the rows under the legend do not move as the crosshair moves; the Session lines switch stays after the date (5M/15M/1H) (ERRORS M776).",
+   "finding": "On 390 and 360 px phones and narrow charts the main legend line and the asset panes' lines wrap between units inside the chart, nothing past the screen or cut; one line on desktops; the rows under the legend do not move as the crosshair moves; the Session lines switch stays after the date (5M/15M/1H) (ERRORS M788).",
    "errors": [
-    "M776"
+    "M788"
    ],
    "fix_commits": [
     "6d1ed6e05"
@@ -29536,9 +29536,9 @@
    "run": "",
    "finding_id": "R20",
    "title": "the Flow Timeline scrolls inside itself on a phone",
-   "finding": "At 360 × 740, 390 × 844 and 390 × 664 the Flow Timeline panel scrolls inside itself and, scrolled, shows its legend and a plot of at least 86 px; the price chart keeps its height; the desktop needs no scroll; the split still drags; the chart's crosshair and gestures work inside the scrolled panel; a finger swipe on the Flow head scrolls the panel (not tested by its author on a real phone) (ERRORS M777).",
+   "finding": "At 360 × 740, 390 × 844 and 390 × 664 the Flow Timeline panel scrolls inside itself and, scrolled, shows its legend and a plot of at least 86 px; the price chart keeps its height; the desktop needs no scroll; the split still drags; the chart's crosshair and gestures work inside the scrolled panel; a finger swipe on the Flow head scrolls the panel (not tested by its author on a real phone) (ERRORS M789).",
    "errors": [
-    "M777"
+    "M789"
    ],
    "fix_commits": [
     "6d1ed6e05"
@@ -29555,15 +29555,15 @@
    "from": "feature"
   },
   {
-   "key": "errors/M775",
+   "key": "errors/M787",
    "execution": "EXEC-TERMINAL-REFINE",
    "area": "Terminal: kotak FL51/FL52 di atas jendela",
    "run": "",
-   "finding_id": "M775",
+   "finding_id": "M787",
    "title": "the FL51/FL52 indicator boxes drawn over the floating windows",
    "finding": "The FL52 box covered the Broker inventory window's chart and took its wheel: `.ind-box` fixed at z 60, the windows at 50-59 (terminal.css).",
    "errors": [
-    "M775"
+    "M787"
    ],
    "fix_commits": [
     "a7dcbaa8e"
@@ -29576,19 +29576,19 @@
    "recheck": [],
    "recheck_action": "Open FL51 or FL52 with its box and a Broker inventory window over it: the window and its wheel are on top; menus and tooltips stay above both. Look for other fixed page parts above z 50.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M775",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M787",
    "from": "fix"
   },
   {
-   "key": "errors/M778",
+   "key": "errors/M790",
    "execution": "EXEC-TERMINAL-REFINE",
    "area": "Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick)",
    "run": "",
-   "finding_id": "M778",
+   "finding_id": "M790",
    "title": "blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks",
    "finding": "Reached with Tab, the chart's Reset zoom (.zrs) and the Auto-pick A marks (.rp-am, .ldb-am, .ind-am) drew a blue outline (KNOWN SLOP probe focus walk).",
    "errors": [
-    "M778"
+    "M790"
    ],
    "fix_commits": [
     "a7dcbaa8e"
@@ -29601,7 +29601,7 @@
    "recheck": [],
    "recheck_action": "Tab to Reset zoom and to each A mark: one grey ring. The Terminal's other blue outlines are open (UD292).",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M778",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M790",
    "from": "fix"
   },
   {
@@ -29611,9 +29611,9 @@
    "run": "",
    "finding_id": "R10",
    "title": "one rupiah short form: Rp 200M, Rp 13.3B, Rp 8T",
-   "finding": "In the Terminal (beta), add FL02 alone on EMAS and on BBRI: the right column of the chart is no wider than without it (EMAS 82-86 px, BBRI 90 px); every rupiah value in the Flow indicators' legends, pane axes and settings sentences, the Flow Timeline and the Institutional vs Retail window reads Rp + T/B/M/K with at most one decimal; no value below Rp 1B is written in full; event prices per share stay whole (ERRORS M780).",
+   "finding": "In the Terminal (beta), add FL02 alone on EMAS and on BBRI: the right column of the chart is no wider than without it (EMAS 82-86 px, BBRI 90 px); every rupiah value in the Flow indicators' legends, pane axes and settings sentences, the Flow Timeline and the Institutional vs Retail window reads Rp + T/B/M/K with at most one decimal; no value below Rp 1B is written in full; event prices per share stay whole (ERRORS M792).",
    "errors": [
-    "M780"
+    "M792"
    ],
    "fix_commits": [
     "7f7f55fdb"
@@ -29699,15 +29699,15 @@
    "from": "feature"
   },
   {
-   "key": "errors/M779",
+   "key": "errors/M791",
    "execution": "EXEC-TERMINAL-REFINE",
    "area": "Terminal: catatan FL19/FL20 tanpa posisi bersih",
    "run": "",
-   "finding_id": "M779",
+   "finding_id": "M791",
    "title": "FL19 and FL20: the legend's no-net-position note never showed",
    "finding": "FL19 and FL20 never showed 'Top 3 hold no net position since ...' nor 'Loading broker data' / 'No broker data for this ticker': isBrokerFree counted their internal _noPos array as a value.",
    "errors": [
-    "M779"
+    "M791"
    ],
    "fix_commits": [
     "37cbb3620"
@@ -29720,19 +29720,19 @@
    "recheck": [],
    "recheck_action": "FL19 and FL20 with Rank = Top net sellers where the top 3 sold at least what they bought: the note shows; on a ticker with no broker rows: 'No broker data for this ticker'. Look for other probes that read internal fields as outputs.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M779",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M791",
    "from": "fix"
   },
   {
-   "key": "errors/M781",
+   "key": "errors/M793",
    "execution": "EXEC-TERMINAL-REFINE",
    "area": "Terminal: label daftar tumbuh 4 + 3",
    "run": "",
-   "finding_id": "M781",
+   "finding_id": "M793",
    "title": "a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2",
    "finding": "The token label of a growing list read 'Auto: 4 movers + 3 net sellers of the period' and calc/flow.ts autoInventoryBrokers' comment '4 penggerak + 3 penjual', while calc/invPick.ts picks MOVERS = 3, SELLERS = 2.",
    "errors": [
-    "M781"
+    "M793"
    ],
    "fix_commits": [
     "37cbb3620"
@@ -29745,7 +29745,7 @@
    "recheck": [],
    "recheck_action": "Read the token label of a growing list (a broker list left on Auto) and the pick: 3 movers + 2 net sellers. Look for other labels that state a count in words.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M781",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M793",
    "from": "fix"
   },
   {
@@ -29923,15 +29923,15 @@
    "from": "feature"
   },
   {
-   "key": "errors/M783",
+   "key": "errors/M795",
    "execution": "EXEC-FL-SD-REF",
    "area": "Gerbang look-ahead: parameter dengan when",
    "run": "",
-   "finding_id": "M783",
+   "finding_id": "M795",
    "title": "the look-ahead gate varied a 'when' number with its choice off",
    "finding": "lookahead.test.ts varied the Reference line's look-backs with the Reference line Off, so no reference value was computed under the gate (numericVariants single-key variants).",
    "errors": [
-    "M783"
+    "M795"
    ],
    "fix_commits": [
     "68ce81f8a"
@@ -29944,7 +29944,7 @@
    "recheck": [],
    "recheck_action": "Plant a read of t+1 in any Reference line choice (Average, Percentile, SD): the gate fails. Look for other parameters with when that the gate varies alone.",
    "tested_out_by": "none",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M783",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M795",
    "from": "fix"
   }
  ]

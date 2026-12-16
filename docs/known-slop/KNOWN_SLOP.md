@@ -110,7 +110,7 @@ names what to measure.
   or dialog first: `--click`). `verification/terminal_api/terminal_look/flupdate_check.mjs` (By type and "+ Add broker"
   whole in the window at 1440 × 900, 1152 × 720 and a phone; FL52's dialog on a 360 × 740 phone). `UI_TABLES_LAYOUT.md` L2,
   L5, L7.
-- **Examples.** M776 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M777 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
+- **Examples.** M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
   dialog of 844 px on a 740 px phone), M688 (body overflowed between 700 and 1300 px), M586 (V-1 the Remarks and Status
   columns off screen at laptop widths; V-2 a hidden inner scroller), M575 class 2 (a table wider than its card, no cue),
   M576 (OV2-1), M580 (RD-1: the Radar filter page scrolled 72-102 px sideways), M558 (the colour box off the screen), M408
@@ -162,7 +162,7 @@ names what to measure.
   `check/C1207/C1207-D06` (dark theme dots), `C1207-J05` (the Terminal has no dark theme). Also found by the user: the blue
   border of the "EDGE algo" button and the native blue checkbox in the R7 mockup (EXEC-TERMINAL-REFINE, 2026-12-15: "masukan
   soal temuan warna ini ke slop MD nanti"), M570 (the Backtest and Screener drew a field with their own blue or grey line),
-  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M770 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M773 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M778 (blue keyboard rings on the Terminal's Reset zoom and Auto-pick marks). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
+  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings on the Terminal's Reset zoom and Auto-pick marks). Also found by a builder: the Screener's flow multi-select draws the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22).
 - **Code.** M768, `apps/edge-bff/terminal/src/styles/terminal.css:1898` (fix `e5ddf77f`):
   ```css
   /* before */ .btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}   /* plus the page's outline */
@@ -184,7 +184,7 @@ names what to measure.
 - **Detect (measured).** `apps/edge-bff/tests/test_ui_consistency.py` (a page's own number formats, sort rule or window
   frame refused), `apps/edge-bff/tests/test_touch_words.py`; for a new control, compare its computed size, radius, font and
   states with the shared one's on the same page (M768's checkers measured row 34 px against 32, radius 10 against 8).
-- **Examples.** M780 (the Terminal's `idr` wrote rupiah in full beside the compact `rupiah`, widening the shared right axis), M772 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
+- **Examples.** M792 (the Terminal's `idr` wrote rupiah in full beside the compact `rupiah`, widening the shared right axis), M784 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
   code), M699 (B-11, H-09: one thing named two ways; H-07 an ASCII hyphen for a minus), M576, M578 (mouse words on a touch
   screen, UD81), M568 (a repeated badge name); ledger `check/C1207/C1207-D09`, `C1207-E02`, `agents_20261215-mcap/E-05`.
   Also found by the user: M657 (the pages showed the same thing in different ways: sort marks, selected states, windows,
@@ -204,7 +204,7 @@ names what to measure.
 - **Detect (measured).** Probe row `text-over-text` (text boxes of two elements that overlap by more than 2 px).
   `verification/terminal_api/terminal_look/countdown_box_check.mjs` (the live label), the Sector check scripts (0 names on
   a dot over 11 sectors at four widths, M578).
-- **Examples.** M775 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M771 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
+- **Examples.** M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick
   labels over the live box), M767 (A9-09 the fold chevron over the axis's top label), M699 (B-01 tooltip behind the window,
   A-04 the selected tile under its neighbours' shadow), M578 (quadrant names on a dot on phones), M576 (44 px touch areas
   overlapping), M580 class 3, M408 (U1 the Loaders box under the pane separators); ledger `check/C1207/C1207-D08`,
@@ -254,7 +254,7 @@ names what to measure.
 - **Detect (measured).** For each state: remove, reorder or replace its subject and read the state back; leave the chart and
   read the other charts' crosshair; change the period and read the selection.
   `verification/terminal_api/terminal_look/flupdate_check.mjs` (M758, M763 steps).
-- **Examples.** M774 (Broker inventory colours read by the broker's place in the list, so a removal shifted them), M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
+- **Examples.** M786 (Broker inventory colours read by the broker's place in the list, so a removal shifted them), M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
   category), M699; ledger `check/C1207/C1207-H02`, `C1207-H06`, `C1207-I02`, `C1207-I04`.
 - **Code.** M758, `apps/edge-bff/terminal/src/app/indicators.ts:533-538` (fix `e5ddf77f`): "the maximised pane is held by
   its owner" (`maxBy`; `maxPaneNow()` reads the owner's pane index now, an owner gone ends it).
@@ -262,7 +262,7 @@ names what to measure.
 ### KS-12 Page or browser state not registered with its guard, set once, or not cleared
 
 - **Looks like.** A new class or CSS variable on `<html>` that no test says whether a new page life rebuilds or carries
-  (CI red, M769); a second render that stops at "Cannot read properties of null"; after sign-out the next person inherits
+  (CI red, M781); a second render that stops at "Cannot read properties of null"; after sign-out the next person inherits
   the last account's data; a raised plan's preferences lost; a visitor reads the ended account's browser state; lab files
   left in the browser cache.
 - **Why.** One-time DOM changes inside a render that runs again; per-user state stored per browser; a new storage key or
@@ -273,8 +273,8 @@ names what to measure.
   browser test.
 - **Examples.** M311, M473, M490, M477 (C1 M1, C2 #2/#3), M478 (C2 #2/#3), M506, M518 (SHELL-1); ledger
   `check-3c/wf_02484734-f40/C3-6`, `a2-3e/wf_0f14e7f0-edd/SHELL-1`, `SHELL-2`,
-  `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`. Also found by CI: M769 (`--mc-w` on `<html>` without its life decision).
-- **Code.** M769, `apps/edge-bff/terminal/tests/data/life.test.ts:137` `REBUILT` (fix `83496c21`):
+  `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`. Also found by CI: M781 (`--mc-w` on `<html>` without its life decision).
+- **Code.** M781, `apps/edge-bff/terminal/tests/data/life.test.ts:137` `REBUILT` (fix `83496c21`):
   ```ts
   '--mc-w': 'chart 1\'s cell width in a grid (app/grid/coordinator.ts place, ERRORS M767): the new life\'s grid.life clears S.key, so the next frame sets it again',
   ```
@@ -302,7 +302,7 @@ names what to measure.
   0; a locked or refused file read as an empty one; a guard around the fetch but not the parsing.
 - **Detect (measured).** A poison probe (a field of some bars set to missing: the Screener generator's), an empty view, a
   view past the last data date, a refused file, in the unit tests and the page check.
-- **Examples.** M779 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
+- **Examples.** M791 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
   `C1207-C03`, `C1207-F02`, `C1207-F03`, `C1207-F04`, `C1207-I03`, `3f/SERVE-4`, `3f/SERVE-8`,
   `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`.
 
@@ -377,7 +377,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M784 (the Backtest card shows a capped 59, the run reads 250), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M796 (the Backtest card shows a capped 59, the run reads 250), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -400,7 +400,7 @@ names what to measure.
 - **Why.** The rule (a broker list's form, a day count, a figure) was copied per validator or per window instead of read
   from one module.
 - **Detect (measured).** Name the rule's one home; grep for a second implementation; feed both paths the same input.
-- **Examples.** M780 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
+- **Examples.** M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
   source), M699 (each window wrote its own), M558, M477; ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
 
 ### KS-24 A change or gate on one path, the sibling paths left out
@@ -412,7 +412,7 @@ names what to measure.
   fixes", rule 1: done means every part).
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
-- **Examples.** M772 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
+- **Examples.** M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
   ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`.
 
 ## E. Access, accounts and services
@@ -469,7 +469,7 @@ names what to measure.
 - **Why.** The test was written to pass, not to fail on the defect; nobody ran it against the old code.
 - **Detect (measured).** Every new test fails on the code before its fix (a mutation: remove the fix, watch it go red), and
   a workflow runs it (`apps/edge-bff/tests/test_cdb_ci_coverage.py`).
-- **Examples.** M783 (the look-ahead gate varied the Reference line's look-backs with the line Off), M773 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
+- **Examples.** M795 (the look-ahead gate varied the Reference line's look-backs with the line Off), M785 (the Sector look check read the new ink dot's presence, never the old coloured ring's absence under it), M502, M726, M417, M728, M509, M510, M541, M546, M525, M534, M523, M716 (a tripwire whose only way to pass
   was to re-record its record); ledger `3f/TR-4`, `3f/B2`, `example-mode/wf_33a88511-3e1/tests-ci-5` and the rest in the
   index.
 
@@ -480,7 +480,7 @@ names what to measure.
 - **Why.** The record was updated where the change was written, not where the same fact is told.
 - **Detect (measured).** `scripts/tests/test_record_status.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`,
   the `*_formulas_doc.py --check` generators; grep the old fact across the repository.
-- **Examples.** M781 (a token label and a comment kept "4 + 3" after the pick became 3 + 2), M503, M508, M722, M723, M737, M748, M711, M729, M549, M586 (B-2), M638; ledger `check/C1207/C1207-A02`,
+- **Examples.** M793 (a token label and a comment kept "4 + 3" after the pick became 3 + 2), M503, M508, M722, M723, M737, M748, M711, M729, M549, M586 (B-2), M638; ledger `check/C1207/C1207-A02`,
   `C1207-B03`, `C1207-F08`.
 
 ### KS-31 A finding closed with parts open, or work outside the user's decision
@@ -663,21 +663,21 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M766 | Backtest: a typed broker list in a 96 px text field, its problem not shown | KS-01, KS-22 |
 | M767 | Terminal multi-chart cells: the legend cut hard at a cell's edge and the fold chevron over a narrow axis's top… | KS-01, KS-08 |
 | M768 | box A, the By type control and the Screener picker: look, words and keys apart from the Terminal and the desig… | KS-01, KS-06, KS-07, KS-10 |
-| M770 | the shared Brokers window's search field showed the grey keyboard focus ring (Broker P&L, Leaderboard) | KS-06 |
-| M771 | design system signal matrix: column heads drawn over each other at 390 and 360 px | KS-01, KS-08 |
-| M772 | Leaderboard rank chart: Shift + wheel zoomed instead of moving along the ranks | KS-07, KS-24 |
-| M773 | Sector Analysis card scatters: an extra coloured ring, halo and bold name under the selected ink dot | KS-06, KS-29 |
-| M774 | Terminal Broker inventory: removing a broker gave the next broker its colour | KS-11 |
-| M775 | Terminal: the FL51/FL52 indicator boxes drawn over the floating windows | KS-08 |
-| M776 | Terminal on a phone: the chart's legend line ran past the screen | KS-01, KS-04 |
-| M777 | Terminal at 360 × 740: the Flow Timeline's legend cut by the page's frame | KS-04 |
-| M778 | Terminal: blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | KS-06 |
-| M779 | FL19 and FL20: the legend's "Top 3 hold no net position" note never showed | KS-14 |
-| M780 | Terminal: the right axis widened by rupiah written in full below Rp 1B (two rupiah formatters) | KS-07, KS-23 |
-| M781 | Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 | KS-21, KS-30 |
-| M782 | Screener smoke `f4_timeframes.mjs`: a card sometimes offers no timeframe after the base moves to 15m | KS-29 |
-| M783 | Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off | KS-29 |
-| M784 | Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number | KS-21, KS-23 |
+| M782 | the shared Brokers window's search field showed the grey keyboard focus ring (Broker P&L, Leaderboard) | KS-06 |
+| M783 | design system signal matrix: column heads drawn over each other at 390 and 360 px | KS-01, KS-08 |
+| M784 | Leaderboard rank chart: Shift + wheel zoomed instead of moving along the ranks | KS-07, KS-24 |
+| M785 | Sector Analysis card scatters: an extra coloured ring, halo and bold name under the selected ink dot | KS-06, KS-29 |
+| M786 | Terminal Broker inventory: removing a broker gave the next broker its colour | KS-11 |
+| M787 | Terminal: the FL51/FL52 indicator boxes drawn over the floating windows | KS-08 |
+| M788 | Terminal on a phone: the chart's legend line ran past the screen | KS-01, KS-04 |
+| M789 | Terminal at 360 × 740: the Flow Timeline's legend cut by the page's frame | KS-04 |
+| M790 | Terminal: blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks | KS-06 |
+| M791 | FL19 and FL20: the legend's "Top 3 hold no net position" note never showed | KS-14 |
+| M792 | Terminal: the right axis widened by rupiah written in full below Rp 1B (two rupiah formatters) | KS-07, KS-23 |
+| M793 | Terminal: a growing broker list's token read "Auto: 4 movers + 3 net sellers" while the code picks 3 + 2 | KS-21, KS-30 |
+| M794 | Screener smoke `f4_timeframes.mjs`: a card sometimes offers no timeframe after the base moves to 15m | KS-29 |
+| M795 | Backtest look-ahead gate: a number shown only with another parameter's choice was varied with that choice off | KS-29 |
+| M796 | Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number | KS-21, KS-23 |
 
 ### Checker findings with no ERRORS entry
 
