@@ -584,3 +584,72 @@ def test_a_visitor_gets_the_hourly_candle_only_when_released_and_granted(stage, 
         db(store, "UPDATE edge_bff.plan_capabilities SET value = %s::jsonb WHERE plan_key = 'guest' "
                   "AND capability_key = 'terminal.dataset'", next(iter(before[0].values())) if isinstance(before[0], dict)
            else before[0][0])
+
+
+# ---- EXEC-SYNC-15DES SY15 ("Opsi A"): the streams an account may hold are a right of its plan ------------------------
+class Holder:
+    def __init__(self, limits):
+        self.limits = limits
+
+    def limit(self, capability, default=None):
+        return self.limits.get(capability, default)
+
+
+def test_the_streams_allowed_are_the_plans_number_within_the_codes_ceiling():
+    from app.live_prices import LIVE_STREAMS, MAX_STREAMS_PER_OWNER, STREAMS_CEILING, streams_allowed
+    assert streams_allowed(Holder({})) == MAX_STREAMS_PER_OWNER == 6                  # no row: the code's default
+    assert streams_allowed(Holder({LIVE_STREAMS: 2})) == 2
+    assert streams_allowed(Holder({LIVE_STREAMS: 0})) == 0                            # none
+    assert streams_allowed(Holder({LIVE_STREAMS: 1000})) == 1000 == STREAMS_CEILING   # the load test's override
+    assert streams_allowed(Holder({LIVE_STREAMS: 5000})) == STREAMS_CEILING           # never above the ceiling
+    for wrong in (True, -1, '7', 2.5, None):
+        assert streams_allowed(Holder({LIVE_STREAMS: wrong})) == MAX_STREAMS_PER_OWNER, wrong
+
+
+def test_the_migration_gives_every_plan_of_accounts_six_streams_and_visitors_none(store):
+    rows = db(store, """SELECT p.plan_key, p.for_guests, c.value FROM edge_bff.plans p
+        LEFT JOIN edge_bff.plan_capabilities c ON c.plan_key = p.plan_key AND c.capability_key = 'terminal.live_streams'
+        WHERE NOT EXISTS (SELECT 1 FROM edge_bff.plan_capabilities h WHERE h.plan_key = p.plan_key AND h.capability_key = '*')
+        ORDER BY 1""")
+    assert rows and all((r['value'] is None) == r['for_guests'] for r in rows), rows
+    assert {r['value'] for r in rows if not r['for_guests']} == {6}
+
+
+def test_an_accounts_number_of_streams_is_its_plans_and_the_refusal_names_it(on, store, fake_redis, live_plan):
+    fake_redis.bar('D', 'BBCA', 1796868000, close=6025, seq=1)
+    lia = make_user(store, 'lim', 'lim-password-1', role='user')
+    subscribe(store, lia, live_plan)
+    db(store, "INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES ('live_test', 'terminal.live_streams', '0')")
+    try:
+        with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+            sign_in(c, 'lim', 'lim-password-1')
+            r = c.get('/api/v1/live/bars?tf=D&tickers=BBCA')
+            assert (r.status_code, r.json()['error']['code']) == (429, 'LIVE_STREAMS_LIMIT'), r.text
+            assert r.json()['error']['details']['limit'] == 0 and r.headers['retry-after']
+        db(store, "UPDATE edge_bff.plan_capabilities SET value = '2' WHERE plan_key = 'live_test' AND capability_key = 'terminal.live_streams'")
+        with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+            sign_in(c, 'lim', 'lim-password-1')
+            assert get_live(c, 'tf=D&tickers=BBCA').status_code == 200                 # within the plan's 2
+    finally:
+        db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'live_test' AND capability_key = 'terminal.live_streams'")
+
+
+def test_an_audited_override_raises_one_accounts_streams_for_the_load_test(on, store, fake_redis, live_plan):
+    """SY15 A: the load test's account takes an override of terminal.live_streams (user_capability_overrides, with a
+    reason), read by the route; the plan's other accounts keep the plan's number."""
+    from test_phase3a_gates import override
+    one = make_user(store, 'ldt', 'ldt-password-1', role='user')
+    other = make_user(store, 'oth', 'oth-password-1', role='user')
+    subscribe(store, one, live_plan)
+    subscribe(store, other, live_plan)
+    db(store, "INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES ('live_test', 'terminal.live_streams', '0')")
+    try:
+        override(store, one['user_id'] if isinstance(one, dict) else one, 'terminal.live_streams', '1000')
+        for name, password, want in (('ldt', 'ldt-password-1', 200), ('oth', 'oth-password-1', 429)):
+            with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+                sign_in(c, name, password)
+                r = get_live(c, 'tf=D&tickers=BBCA') if want == 200 else c.get('/api/v1/live/bars?tf=D&tickers=BBCA')
+                assert r.status_code == want, (name, r.text)
+    finally:
+        db(store, "DELETE FROM edge_bff.user_capability_overrides WHERE capability_key = 'terminal.live_streams'")
+        db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'live_test' AND capability_key = 'terminal.live_streams'")

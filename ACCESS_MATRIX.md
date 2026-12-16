@@ -106,6 +106,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `terminal.indicator` | Terminal indicators | tidak ada | tidak ada | tahap released | - |
 | `terminal.layouts` | Saved layouts | - | - | ya | - |
 | `terminal.layouts_max` | Saved layouts (layouts) | - | - | 50 | - |
+| `terminal.live_streams` | Live price streams (streams) | - | 6 | 6 | - |
 | `terminal.megabytes_per_day` | Data per day (megabytes) | - | 500 | 500 | - |
 | `terminal.multichart` | Multi-chart | - | ya | ya | - |
 | `terminal.presets` | Indicator presets | - | - | ya | - |

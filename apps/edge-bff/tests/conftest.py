@@ -153,6 +153,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_050_edge_bff_admin_notices.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_051_edge_bff_tab_teasers.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261215_055_edge_bff_terminal_multichart.sql').read_text())
+            # EXEC-SYNC-15DES SY15 ("Opsi A"): the live-price streams an account holds, a right of the plan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261216_051_edge_bff_live_streams.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
