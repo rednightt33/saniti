@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-16 — The beta on `6418e32b`: EXEC-SYNC-15DES (tab states, registration notices, multi-chart by right) on `edge-bff`; telegram-monitor's source `EDGE_Account`; migrations 050, 051, 055 applied first
+
+- **The user's go (2026-12-16):** "Ok migrasi, deploy dan promote.", answering the report that named the three steps
+  waiting for a confirmation (apply the migrations, deploy to the beta, promote to live). The promotion of `live` is not
+  part of this entry (EXEC.md EXEC-SYNC-15DES, SY7).
+- **Before (02:10 UTC):** `main` `9938ff02`; edge-bff (the beta) `1ea91705` on `3fae4d05`; telegram-monitor's previous build
+  `e5bb499a` (as this file records it); terminal-api `1c6438ab` (upload of 2026-12-13); edge-bff-live `ac4309fa` on `37ef9a05`. No deployment
+  waiting or building in the project; no user run (`edge_jobs` 0, `orc_turns` 0).
+- **Order:**
+  1. **orc-test-runner**, two job uploads (`scripts/onboarding/run_job.sh`, `DATABASE_URL` set for the run and removed,
+     `VAR_REMOVED` twice): DRYRUN `e2ff3059`, APPLY `9c12025b` of migrations `20261215_050`, `_051`, `_055` (expand only;
+     DATABASE_CHANGELOG 2026-12-16). Both sites `/ready` 200 after it.
+  2. **`main` `9938ff02` → `6418e32b`** (fast-forward of the session branch, 28 commits, 02:22:39 UTC):
+     **telegram-monitor `b22a5bd5`** SUCCESS first (it accepts the source `EDGE_Account`), then **`edge-bff` (the beta)
+     `27b6a027`** SUCCESS 02:23 UTC (rollback `1ea91705`). SKIPPED (no watched path): screener-worker, market-ai-orc,
+     market-python-sandbox and the other GitHub-connected services.
+- **Checks (after):** the beta `/version` `6418e32b`, `/ready` 200, `/`, `/login` and `/terminal` 200; its Terminal page
+  file is the build measured on the branch (1,305,423 bytes, holding the rights keys `terminal.multichart` and
+  `terminal.charts_max`). The live site `/version` `37ef9a05`, `/ready` 200. Not checked from the session: the beta as
+  its signed-in admin (the owner's own login).
+- **CI:** `6418e32b` on `main` read to its end (02:54 UTC): five workflows green (the look-ahead gate among them),
+  Backend tests red in one job, edge-bff, 1 failed of 1,552: a registration-notice test that depends on the hour it runs
+  at (ERRORS M780; the site's behaviour is not involved), fixed in `7f96b404`. Told to the user.
+  The branch run of `cd4019f8`: the screener-worker's guide pointer red (ERRORS M778, fixed in `3ca35e2a`, inside this
+  push) and its Backend tests job edge-bff cancelled by the next branch push before it ended (the last complete green
+  one on the branch: `d508d338`), the rest green.
+- **Not changed:** edge-bff-live (branch `live` `37ef9a05`), terminal-api, terminal-publisher, the workers; no variable;
+  migrations `20261215_052`, `_053` (with the promotion) and `_054` (held) not applied.
+
 ## 2026-12-15 — The beta on `3fae4d05`: the fixes of check round agents_20261215-flupdate-r1 (ERRORS M756-M768); backtest-worker uploaded
 
 - **The user's go (2026-12-15):** "Setelah itu assign 10 sonnet 5,5, tingkat berpikir medium ... Setiap temuan kamu validasi

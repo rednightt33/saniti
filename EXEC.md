@@ -17194,7 +17194,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD238 | (asked 2026-12-14) FUTURE_PLAN.md TERMINAL-MULTICHART: which style for the arrangement icons of the picker (the user: "Saya perlu minta 10 opsi in terms of icon2 ini, karna its fat and ugly"). Answered 2026-12-14 (the user: "Opsi 1"): a 1 px outline, one frame, single dividers, the selected one filled black (not the ringed option 7 proposed) | 2026-12-14; answered 2026-12-14 | the picker of the multi-chart build | done |
   | UD239 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: the go to build phase 0 and phase 1 on the session branch. Answered 2026-12-14 (the user: "go fase 0 dan 1 ... goal for now adalah BETA dulu"); each beta deploy is still asked | 2026-12-14; answered 2026-12-14 | the whole execution | done |
   | UD240 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: the main chart. Answered 2026-12-14 (the user: "chart utama selalu chart 1 - paling banyak 4"): always chart 1 at the top left, at most 4 charts | 2026-12-14; answered 2026-12-14 | phase 1 step 1.2 | done |
-  | UD241 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: charts per layout per plan on the live site. Answered 2026-12-14 (the user: "free user 1, guest 1, paid user 4. ini nanti saja ... nanti akan kita finalize backend beta dan kita migrasi all at once. disiapkan saja dulu"): free 1, guest 1, paid 4, prepared in the catalog; applied to the live site when the beta backend is finalized and migrated at once (trigger: that migration) | 2026-12-14; answered 2026-12-14 | phase 2 | at the beta-to-live migration |
+  | UD241 | (asked 2026-12-14 with the plan) EXEC-TERMINAL-MULTICHART: charts per layout per plan on the live site. Answered 2026-12-14 (the user: "free user 1, guest 1, paid user 4. ini nanti saja ... nanti akan kita finalize backend beta dan kita migrasi all at once. disiapkan saja dulu"): free 1, guest 1, paid 4, prepared in the catalog; applied to the live site when the beta backend is finalized and migrated at once (trigger: that migration). Changed by the user 2026-12-15 (EXEC-SYNC-15DES: "free 4, paid 4"): free 4, paid 4, a visitor one chart; written as migration `20261215_055`, not applied | 2026-12-14; answered 2026-12-14 | phase 2 | at the beta-to-live migration |
   | UD242 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: the window takes over everything the card shows (sort, coloured picks, matrix order, the page pair in Stretched pairs, the Breadth card's all stocks and compared lines, the Advancers count mode); built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 A-07, A-09, D-07, D-10, E-01, E-11 (ERRORS M684): what a Sector expand window takes over from its card when it opens. Today it takes the period, the horizon and the chosen sector; it does not take the card's sort (A-07), the stocks picked in colour on the card (A-09), the pair matrix's row order (D-07), "Stretched pairs" on the page's own pair (D-10), the Breadth card's "all stocks" and compared lines (E-01), nor the count mode of Advancers and decliners (E-11). Options: (A) the window takes all of them, as the card shows them; (B) only the selection ones (picks, pair, compared lines), the sort and the modes start fresh; (C) as today (the window starts from the mockup's defaults) | 2026-12-14 in the report | the six findings stay open (RECHECK rows open) | before the Sector windows' release |
   | UD243 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: on a phone the chooser comes first, then the stocks; built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 E-10, B-12 (ERRORS M684): on a phone every table-only Sector window (12 of the 22, among them Breadth table, Advancers and decliners, Rank change, Weekly excess, Sector drill-down) stacks the chooser table under the stock table (`sector.css` `.xv-wb.narrow>.xv-r{order:-1}`), so the viewer scrolls past every stock before choosing a sector. Options: (A) the chooser first, then the stocks; (B) as today (the stocks first, as on a wide screen's right side) | 2026-12-14 in the report | the phone order of 12 windows | before the Sector windows' release on phones |
   | UD244 | (answered 2026-12-14: "1A 2A 3A 4A ... Deploy alongside pilihan saya 1-4 diatas." = A: a long press compares; built in `8d6da210`, on the beta since 2026-12-14 (`f2bfda5b`, edge-bff `858351b4`)) (asked 2026-12-14) SECTOR-QA-20261214 D-14 (ERRORS M684): comparing a second sector needs Ctrl or Cmd + click, which a touch screen has no way to do. Options: (A) a long press compares; (B) a "Compare" switch in the window's rail turns a tap into compare; (C) none on touch (compare stays a desktop action) | 2026-12-14 in the report | compare on phones and tablets | before the Sector windows' release on phones |
@@ -22712,15 +22712,30 @@ life global).
   Pemeriksaan: `multichart_check.mjs` PASS, `look_check11.mjs` PASS di build publik; di build lab berhenti di jendela
   Indicators, sudah begitu sebelum perubahan ini (ERRORS M708, terbuka: dibaca di perubahan tampilan Terminal lab
   berikutnya).
-- **Belum dibangun dari fase 1:** 1.6 hak akses per plan (kapabilitas `terminal.multichart`, batas
-  `terminal.charts_max`): di beta cukup build lab (admin), nilai plan disiapkan (UD241) untuk migrasi beta ke live; saat
-  itu pemeriksaan situs di `layouts.py` diganti pemeriksaan kapabilitas dan batas plan.
+- **1.6 hak akses per plan, bagian server (dibangun 2026-12-15 dalam EXEC-SYNC-15DES; di beta sejak 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); situs live belum; migrasi `20261215_055`
+  diterapkan 2026-12-16; diuji pembuatnya saja):** migrasi `20261215_055` (expand-only): kapabilitas `terminal.multichart` dan
+  batas `terminal.charts_max`; setiap paket akun (bukan paket pengunjung, bukan paket ber-`*`) mendapat keduanya dengan
+  nilai 4 (user 2026-12-15: "free 4, paid 4"; ini mengganti nilai UD241 "free user 1, guest 1, paid user 4" yang belum
+  pernah diterapkan; pengunjung tetap satu chart). `app/layouts.py`: pemeriksaan situs diganti pemeriksaan hak: grid
+  butuh `terminal.multichart` (tanpa hak: 403 `CAPABILITY_REQUIRED` atau `PLAN_EXPIRED`, grid tersimpan tetap ada),
+  jumlah chart paling banyak `terminal.charts_max` paket (403 `LIMIT_REACHED`), plafon kode tetap 4 (422).
+  `tests/test_layouts.py` 78 lulus.
+- **1.6 dan 1.7, bagian halaman (dibangun 2026-12-16 dalam EXEC-SYNC-15DES, SY6: user "boleh" dan "A";
+  di beta sejak 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); situs live belum; diuji pembuatnya saja):** grid masuk build publik dengan gerbang hak (`app/grid/rights.ts`:
+  `terminal.multichart`, jumlah susunan dibatasi `terminal.charts_max`); tombol susunan untuk yang tidak memegang hak
+  tampil terkunci dan membuka kotak EDGE. `multichart_check.mjs` kini berjalan di build publik (build lab dengan
+  `MULTICHART_BUILD=lab`), `multichart_rights_check.mjs` baru, tombol terkunci masuk `look_check11.mjs`. Memori 4 chart
+  diukur (PAGE_PERFORMANCE.md): 182 MB dengan data broker penuh, 42 MB dengan data harga saja; sama di build lab.
+  Rinciannya di EXEC-SYNC-15DES langkah 3 (i). Belum dibangun: aliran harga live per chart di situs live (harga live
+  masih lab; EXEC-SYNC-15DES langkah 4), pengukuran di beta sesudah deploy.
 
 ### Risiko dan batas
 - Memori: Terminal tersembunyi sekitar 40 MB (PAGE_PERFORMANCE.md tabel shell); 4 chart diperkirakan 120–200 MB per tab
-  EDGE, diukur di 1.7 sebelum deploy.
+  EDGE. Diukur 2026-12-16 di tiruan server: 182 MB dengan data broker penuh, 42 MB dengan data harga saja.
 - Kuota plan (PAGE_PERFORMANCE.md aturan 7): tiap chart membaca berkasnya sendiri, jadi 4 chart memakai kuota ticker dan
-  berkas per jam lebih cepat; dicek dengan akun plan di fase 2.
+  berkas per jam lebih cepat; dicek dengan akun plan di fase 2. Diukur 2026-12-16 dengan akun Free di tes server
+  sungguhan: 4 chart satu ticker meminta `/bundle` 4 kali dan membaca potongan harga 1 kali (chart lain memakai salinan
+  browser); penjaganya di `tests/test_tab_states_browser.py`.
 - Serah-terima pointer: seret yang melintasi dua chart dan layar sentuh diuji khusus; di HP (≤ 720 px) grid tidak
   ditawarkan (satu chart).
 - Tab workspace: 8 tab × 4 chart mungkin berat; halaman tersembunyi sudah menutup aliran live dan tidak mengirim apa pun.
@@ -23529,3 +23544,165 @@ telegram-monitor), lalu backtest-worker di-upload; situs live tidak dipindah; (2
 R26, UD297), S9 Sector, Broker P&L, Leaderboard dan `shared/table-fit.ts` (UD288 B, UD287, R24, R28), S10 Screener, Backtest
 dan probe (R22, UD306, UD308, R23), S11 EDGE algo A4, A6, A7 di migrasi yang sama yang belum diterapkan (UD309 ya). Langkah
 database EDGE algo (migrasi, deploy publisher, bangun penuh), uji besar, cek ulang dan promosi live tidak termasuk go ini.
+
+## EXEC-SYNC-15DES — `live` disinkronkan dengan `main`, hak akses per jenis pengguna, notifikasi registrasi (nama dari user 2026-12-15; langkah 1 dan 2 berjalan di branch sesi; setiap deploy dengan konfirmasi sendiri)
+
+**Keadaan yang diperiksa 2026-12-15.** `live` di `37ef9a05` (6 Des), beta menjalankan `3fae4d05`: 720 commit, maju lurus
+(`scripts/live_diff.py --sites`), 17 migrasi, tab baru `leaderboard`, 12 item lab. CI `3fae4d05` merah pada satu tes
+(ERRORS M769, diperbaiki di `24080380`, di branch). Halaman live memakai cara muat lama: skrip `no-store` tanpa nama
+ber-hash, tanpa petunjuk muat; reload `/terminal` sebagai pengunjung 27 permintaan dan 205 KB (beta 9-20 KB,
+`PAGE_LOAD_ARCHITECTURE.md` bagian 6). Registrasi tidak memberi tahu admin (`apps/edge-bff/app/auth_flows.py`); live
+dalam mode pra-peluncuran (`registration:false`). Hak paket dibaca dari migrasi (`20261117_003` sampai `20261210_050`):
+peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lewat halaman admin tidak terbaca.
+
+**Kata user 2026-12-15.**
+- "saya mau sync it tapi ensure user tetap dapat fitur sesuai haknya masing2."
+- Cara muat baru: "Ok apply juga perbaikan ini ke live". Uji beban 10.000 pengguna: "Sesudah".
+- Notifikasi registrasi: "Kirimkan juga ke email saya juga, kita sudah pakai service resend, utilize itu saja"; per
+  pendaftaran dan ringkasan harian: "Both - agree alamat admin".
+- Tes CI merah: "Ok"; lalu "coba rekap dulu dan confirm sebelom jalanin apapun, termasuk test CI merah"; dijalankan
+  sesudah pertanyaan rekap dijawab.
+- Tabel hak akses: "kalau bisa ini terus kita simpan dan perlu diupdate agar kita tahu hak akses setiap paket ada apa saja."
+- Terminal: "Kita pakai as is (kondisi di live) tapi Ini nextnya, tapi disiapkan sampai port dibuka: Tampil dengan data
+  broker BBCA ... user allowed to click yang saya SS untuk buka statistics dan broker summary" (kotak hitam: Statistics dan
+  Broker activity); pemicunya: "Sampai saya kasih go nanti".
+- Overview dan Sector lebih sempit: "OK". Backtest: "Remove kecuali tuk admin." Leaderboard: "No, maksudnya follow my
+  table". Homepage: "OK" (tetap tidak ada di live).
+- Harga live BBCA: "BBCA juga sudah pakai harga live ya berarti di terminal, apabila itu jam bursa"; atas pilihan "harga
+  live BBCA dinyalakan pada sync ini; sync menunggu rilis fitur harga live": "yang ini."
+- Free: "untuk free boleh pilih timeframe dan layout", diluruskan: "bukan layout, tapi multi window seperti SS"
+  (multi-chart, sampai 4 chart), "INtraday juga."
+- Jawaban 2026-12-15 atas SY1-SY4: SY1 (pengunjung tanpa login) "Data update per jam saja for now."; SY2 (Paid mendapat
+  harga live dan multi-chart di semua ticker) "Y"; SY3 (putaran cek sebelum promosi) "Langsung promote dulu saja"; SY4
+  (Backtest untuk Paid, Free, pengunjung) "Fully gone". SY3 bukan konfirmasi deploy: push `main` dan pemindahan `live`
+  tetap ditanyakan masing-masing (AGENTS.md "Deploys").
+- Go 2026-12-16, sesudah laporan bagian halaman multi-chart (yang menyebut harga live di live belum dibangun dan
+  menutup dengan "Langkah berikutnya yang butuh konfirmasi Anda satu per satu tetap sama: menerapkan migrasi, deploy ke
+  beta, lalu promosi ke live"): "Ok migrasi, deploy dan promote." Dibaca sebagai konfirmasi untuk: migrasi `20261215_050`,
+  `051`, `055` di database bersama; deploy telegram-monitor; push `main` (beta dan layanan bersama). Untuk pemindahan
+  `live` (dengan `052` dan `053`) go ini bertentangan dengan pilihan user 2026-12-15 "yang ini." (sync menunggu rilis
+  harga live) dan `LIVE_PROMOTION.md` bagian 4 langkah 3 meminta daftar yang ikut pindah disampaikan dulu: ditanyakan
+  sebagai SY7 (di bawah), sementara beta di-deploy dan CI commit-nya dibaca. `054` tetap ditahan.
+
+**Hak akses yang dituju di live** (menggantikan keadaan sekarang; dokumen hidupnya `ACCESS_MATRIX.md`, langkah 6).
+
+| Modul | Tidak login | Login Free | Paid | Admin |
+|---|---|---|---|---|
+| Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
+| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja.") | sama, klik lain membuka paywall; ditambah harga live BBCA di jam bursa, timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga live dan multi-chart di semua ticker; paling banyak 4 chart, untuk Free dan Paid sama ("free 4, paid 4") | semua yang rilis |
+| Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
+| Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
+| Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
+| Radar, Screener | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh (Screener 50 screen tersimpan) | penuh |
+| Backtest | hilang sepenuhnya (tidak di menu, tidak ada kartu) | hilang sepenuhnya | hilang sepenuhnya | penuh |
+| Corporate Actions | kartu Sign in | kotak upgrade | penuh | penuh |
+| Broker P&L | kartu Sign in | kotak upgrade | terkunci (belum ada paket) | terbuka |
+| Leaderboard | kartu Sign in | kotak upgrade | tersembunyi | tersembunyi |
+| Monitor, Admin | tersembunyi | tersembunyi | tersembunyi | tersembunyi (hanya beta) |
+| Contact support | tidak | ya | ya | ya |
+| Indikator lab, timeframe intraday Screener dan Backtest | tidak | tidak | tidak | tidak |
+
+**Pertentangan dengan keputusan lama, disampaikan ke user 2026-12-15.**
+- Harga live, multi-chart dan intraday untuk Free menggantikan baris tabel user sendiri ("harga live, multi-chart: tidak")
+  dan tahap lab ketiganya. Harga live di live adalah tahap 2 EXEC-IDX-REDIS-PILOT (uji beban koneksi, batas aliran per
+  akun, D-3 tamu tanpa akun dan aturan BEI, D-4 replika kedua, lab → preview → released); multi-chart butuh langkah 1.6
+  EXEC-TERMINAL-MULTICHART (`terminal.multichart`, `terminal.charts_max`). Karena user memilih harga live pada sync ini,
+  `live` baru dipindah sesudah semuanya siap; keputusan "uji beban sesudah sync" berlaku untuk uji 10.000 pengguna, uji
+  koneksi harga live tetap sebelum rilisnya.
+- Leaderboard: kunci `principal.BETA_ONLY_PAGES` (user 2026-12-07: "cukup di beta dulu") diganti kartu untuk pengunjung dan
+  Free, sedangkan tidak ada paket yang membukanya.
+- Backtest dicabut dari Paid, yang memegangnya sejak `20261117_003`; backtest tersimpan tetap di database.
+- Overview dan Sector untuk pengunjung dan Free menjadi lebih sempit dari contoh yang sekarang (filter dan tab jalan).
+
+**Langkah.**
+1. Catatan ini. (selesai 2026-12-15)
+2. Tes CI merah: ERRORS M769, `24080380`, di branch; diuji pembuatnya saja. (selesai di branch)
+3. Hak akses: tahap tab "admin saja di live" (Backtest), Leaderboard menurut tabel, Overview dan Sector tampilan depan
+   saja lewat satu mekanisme klik bersama halaman contoh, hak Free (dataset `intraday` BBCA, multi-chart, harga live BBCA)
+   lewat migrasi paket; tahap berikutnya Terminal (data broker BBCA) di balik sakelar yang mati.
+   (user 2026-12-15: "Mulai bangun. Saya akan away for few hours." Diuji pembuatnya saja. Keadaan 2026-12-16 (go user
+   "Ok migrasi, deploy dan promote."): di beta sejak 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); situs live belum (SY7); migrasi `20261215_051` dan `_055` diterapkan
+   (DRYRUN `e2ff3059`, APPLY `9c12025b`), `_052` dan `_053` bersama promosi `live`, `_054` ditahan:
+   (a) keadaan tab, satu aturan untuk server dan shell: yang pertama dipegang dari `<tab>.view` (terbuka),
+   `<tab>.example` (contoh), `<tab>.teaser` (ada di menu, halaman terkunci), selain itu tab tidak ada
+   (`app/principal.py` `tab_state`, `static/edge-client.js` `Edge.tabState`, migrasi `20261215_051`);
+   (b) Backtest hanya admin: migrasi `20261215_052` menghapus setiap hak `backtest.*` dari paket tanpa `*`; diterapkan
+   bersama promosi `live` (`LIVE_PROMOTION.md` bagian 7);
+   (c) Leaderboard: `leaderboard.teaser` untuk pengunjung dan paket default, tidak ada untuk Paid dan admin di live;
+   (d) Overview dan Sector: tampilan depan lewat `coverOnly` (`shared/example-view.ts`), hover tetap, setiap klik
+   membuka kotak Sign in atau kotak upgrade.
+   (e) intraday untuk Free: terminal-api memotong bar intraday ke jendela riwayat paket (ERRORS M771; sebelumnya paket
+   berbatas riwayat selalu terkunci dari intraday) dan migrasi `20261215_053` menambah `intraday` ke paket default;
+   diterapkan bersama promosi `live`, sesudah terminal-api menjalankan commit ini (terminal-api diunggah lewat CLI,
+   bukan oleh push `main`: ERRORS M779; unggahannya deploy tersendiri dengan konfirmasi user, SY7).
+   (f) klik Terminal di luar hak diukur di browser untuk tidak login dan Free (`ACCESS_MATRIX.md` bagian 3). Alat
+   gambar (SY5, user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): tanpa hak
+   `terminal.drawings` (dibaca dari hak akun, bukan dari nama paket), mengaktifkan alat gambar lewat jalur mana pun
+   (tombol, isi menu, pintasan Alt) membuka kotak; gerbangnya satu, `setTool` milik pengelola gambar
+   (`terminal/src/app/drawings.ts`). Tombolnya diredupkan dan tooltip-nya menyebut "Locked" (nilai rancangan, boleh
+   diubah user). Tombol kursor, Magnet dan hapus gambar tetap. Dibangun di branch, diuji pembuatnya saja.
+   (g) tahap berikutnya Terminal (data broker BBCA untuk tidak login dan Free): "sakelar mati"-nya adalah migrasi
+   `20261215_054` yang ditulis tetapi DITAHAN: tidak diterapkan bersama promosi, hanya dengan go user tersendiri
+   ("Sampai saya kasih go nanti"). Halaman dan terminal-api tidak perlu diubah: keduanya mengikuti data paket.
+   (h) multi-chart sebagai hak paket, bagian server (EXEC-TERMINAL-MULTICHART 1.6; user 2026-12-15: "free 4, paid 4"):
+   migrasi `20261215_055` (expand-only, diterapkan sebelum deploy beta bersama 051) dan `app/layouts.py` memeriksa hak
+   dan batas paket, bukan situs.
+   (i) multi-chart, bagian halaman (SY6, user 2026-12-16: "boleh" dan "A"; diuji pembuatnya saja; di beta sejak
+   2026-12-16, `6418e32b`): kode grid masuk build publik (`terminal/src/app/grid/`, sambungan `app/gridHooks.ts`; alias
+   `@edge-lab-page` dihapus) dan mengikuti hak yang dibawa jawaban sesi, bukan nama paket
+   (`app/grid/rights.ts`): tanpa `terminal.multichart` satu chart, tombol susunan tampil terkunci dan membuka kotak
+   Sign in (pengunjung) atau kotak upgrade; dengan hak, sampai `terminal.charts_max` chart (paling banyak 4), susunan
+   di atas jumlah paket tampil terkunci di pemilih. Sebelum jawaban sesi datang halaman membuka susunan yang
+   tersimpan tanpa menulis apa pun (awal serentak, ERRORS M703); jawaban lalu menguatkan atau mengambilnya, beserta
+   semua yang disimpan grid di browser (`ml.grid`, `mc.<k>.`; keduanya kini kunci milik akun, hilang saat sign-out).
+   Layout tersimpan hanya mengirim grid selagi halaman menampilkan grid yang dipegang paket. Cacat yang ditemukan dan
+   diperbaiki dalam pembangunan ini: ERRORS M775 (kotak terkunci dari chart 2-4 tidak sampai ke EDGE), M776 (chart
+   baru meminta kotak upgrade intraday tanpa diminta), M777 (tiruan terminal-api di tes memegang aturan lama).
+   Pemeriksaan: `multichart_check.mjs` PASS di build publik dan build lab; `multichart_rights_check.mjs` PASS (baru:
+   pengunjung, akun 4 chart, akun 2 chart, akun tanpa intraday); `look_check11.mjs` hanya gagal di dua butir Broker
+   inventory yang sudah tercatat (ERRORS M773); `tests/test_tab_states_browser.py` (server sungguhan: pengunjung,
+   Free 4 chart, batas 2 chart, layout Paid memuat grid) lulus; vitest Terminal 1.563 lulus. Ukuran dan memori:
+   PAGE_PERFORMANCE.md (4 chart: 42 MB dengan data harga saja, 182 MB dengan data broker penuh; bundle publik +29 kB).
+   Asumsi yang bisa diubah user: susunan di atas jumlah paket ditampilkan sebagai satu chart dan pilihannya tetap
+   disimpan; HP (≤ 720 px) tidak menawarkan grid; kotak "Change interval" lewat ketikan ikut ke build publik.
+   Sisa langkah 3, belum dibangun: harga live BBCA untuk Free (langkah 4).
+   Nilai rancangan yang dipakai, boleh diubah user: "halaman login atau paywall" = kotak Sign in dan kotak upgrade yang
+   sudah ada; Corporate Actions dan Broker P&L tetap tampil terkunci di menu seperti sekarang.)
+4. Harga live ke live: tahap 2 EXEC-IDX-REDIS-PILOT. Multi-chart ke live: langkah 1.6 EXEC-TERMINAL-MULTICHART.
+5. Notifikasi registrasi: saat pendaftaran terverifikasi, Telegram dan email Resend ke alamat admin, per pendaftaran dan
+   ringkasan harian. (user 2026-12-15: "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch"; dibangun di branch,
+   diuji pembuatnya saja: `app/notices.py`, migrasi `20261215_050`, sumber Telegram `EDGE_Account`. Dijalankan
+   2026-12-16 atas go user ("Ok migrasi, deploy dan promote."): (a) migrasi `20261215_050` diterapkan (APPLY `9c12025b`);
+   (b) telegram-monitor `b22a5bd5` SUCCESS sebelum edge-bff; (c) edge-bff beta `27b6a027` pada `6418e32b`. Pendaftaran
+   hanya terjadi di situs live, yang masih menjalankan kode lama: notifikasi baru terkirim sesudah promosi `live` (SY7).
+   Nilai rancangan yang dipakai, boleh diubah user: ringkasan harian sesudah 08:50 WIB
+   untuk hari sebelumnya; hari tanpa pendaftaran tidak mengirim ringkasan; notifikasi dikirim saat email terverifikasi.)
+6. `ACCESS_MATRIX.md`: kolom paket diturunkan dari data paket dan `catalog/releases.json`, dijaga tes; dirujuk dari
+   `AGENTS.md`. (dibangun di branch 2026-12-15: `scripts/access_matrix_doc.py`, `verification/records/plan_rights.json`;
+   bagian 3-nya memuat selisih yang ditutup langkah 3 dan 4.)
+7. Push `main` (beta) dengan konfirmasi user; promosi `live` menurut `LIVE_PROMOTION.md` dengan konfirmasi user; uji asap.
+   (Push `main` dilakukan 2026-12-16 02:22 UTC, `9938ff02` → `6418e32b`, atas go user; beta SUCCESS; RAILWAY_CHANGELOG
+   2026-12-16. Sisa, menunggu jawaban SY7: unggah terminal-api dari commit itu (melayani kedua situs; ERRORS M779),
+   migrasi `052` dan `053`, pemindahan `live` ke `6418e32b`, uji asap.)
+8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
+
+**Pertanyaan terbuka.**
+- SY7 (ditanyakan 2026-12-16 di chat dengan konteks; menahan pemindahan `live`, migrasi `052` dan `053`; dibutuhkan
+  sebelum promosi): user 2026-12-15 memilih "harga live BBCA dinyalakan pada sync ini; sync menunggu rilis fitur harga
+  live" ("yang ini."), dan 2026-12-16 menulis "Ok migrasi, deploy dan promote." sementara harga live di live (langkah 4)
+  dan harga BBCA per jam untuk pengunjung belum dibangun. (A) `live` dipindah sekarang tanpa harga live: Free, Paid dan
+  pengunjung melihat harga penutupan harian seperti sekarang, harga live menyusul sebagai promosi tersendiri; selisihnya
+  dicatat di `ACCESS_MATRIX.md` bagian 3. (B) `live` menunggu langkah 4 seperti pilihan 2026-12-15. Bersama pertanyaan
+  itu disampaikan daftar `scripts/live_diff.py --sites` (semua commit `main` ikut pindah).
+
+Terjawab 2026-12-15: SY1b ("Ok A saja.": candle hari ini BBCA bergerak tiap jam, berjeda lebih dari 10 menit karena
+aturan BEI D-3, satu chart harian; mekanisme per jam ini baru dan masuk langkah 4), SY1, SY2 ("Y"), SY3 (promosi dulu; fitur dan perbaikan di RECHECK.md tetap
+berstatus diuji pembuatnya saja), SY4 (hilang sepenuhnya), SY2b dan SY5 (user 2026-12-15: "free 4, paid 4. Tombol alat
+gambar membuka kotak sign in atau upgrade.": `terminal.charts_max` 4 untuk paket default dan Paid; alat gambar tanpa hak
+membuka kotak, pilihan A).
+
+Terjawab 2026-12-16: SY6 (user: "boleh" dan "A"): (a) bagian halaman multi-chart dibangun di branch, tanpa deploy;
+(b) tombol susunan chart untuk pengunjung (tanpa hak `terminal.multichart`) tampil terkunci dan membuka kotak Sign in,
+sama dengan alat gambar. Pertanyaan aslinya: "Multi-chart di halaman Terminal situs live. Hak dan batasnya sudah
+dibangun di server (migrasi `20261215_055`, Free 4 dan Paid 4), tetapi tombol dan grid multi-chart masih hanya ada di
+build lab yang dilihat admin di beta; build publik belum membawanya." Deploy tetap ditanyakan tersendiri.

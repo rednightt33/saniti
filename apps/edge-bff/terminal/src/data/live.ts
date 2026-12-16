@@ -7,7 +7,8 @@ import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
 import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
-import { inCell, labHooks } from '../app/labHooks';
+import { inCell } from '../app/gridHooks';
+import { algoHooks } from '../app/algoHooks';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session';
 import { numberFormat } from './intlCache';
 import { feedTimeframe, handOff, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';
@@ -136,7 +137,7 @@ type Dataset = 'price' | 'broker' | 'events' | 'yield';
 /* EXEC-TERMINAL-SPEED step 2: with packs the price is one file and the broker the archive plus the last two years (5
    objects instead of 21); each file carries its sha256, the key of the browser cache */
 async function bundle(ticker: string, datasets: Dataset[], csrf: string, timeframe?: string, algo = false) {
-  /* FUTURE_PLAN EDGE-ALGO-FLOW: the chart's own ticker in the lab build (labHooks.algo) also asks its EDGE algo parts */
+  /* FUTURE_PLAN EDGE-ALGO-FLOW: the chart's own ticker in the lab build (algoHooks.algo) also asks its EDGE algo parts */
   const answer = await api('/bundle', csrf, { ticker, datasets, packs:true, ...(timeframe ? { timeframe } : {}), ...(algo ? { algo:true } : {}) });
   // EXEC-MU-RUNTIME T7: each file with the sha256 and size /bundle announces; the worker draws only bytes that match both
   const refs = (name: Dataset): FileRef[] => (answer.datasets?.[name]?.files || []).map((f: any) =>
@@ -405,7 +406,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      ticker's first answer also asks for a bond's yield files, so a bond needs no second /bundle (a stock has none) */
   const bondsP = reference('fixed_income').catch(() => []) as Promise<any[]>;
   // a terminal-api from before the bonds refuses `yield` (400): the stock datasets alone, as before
-  const algo = !!labHooks.algo;                              // FUTURE_PLAN EDGE-ALGO-FLOW: the lab build's EDGE algo parts
+  const algo = !!algoHooks.algo;                              // FUTURE_PLAN EDGE-ALGO-FLOW: the lab build's EDGE algo parts
   const guessP = reusing ? Promise.resolve(reusing.first) : bundle(guess, ['price', 'broker', 'events', 'yield'], csrf, want, algo)
     .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want, algo) : Promise.reject(e));
   guessP.catch(() => {});

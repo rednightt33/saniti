@@ -1,6 +1,6 @@
 /* EXEC-TERMINAL-MULTICHART step 1.7 (the user 2026-12-14: "maybe untuk datanya bisa pake continous data dummy agar
-   pengecekan tidak rely dengan data real time dan bisa dijlanakn kapanpun"): the multi-chart Terminal of the lab build on
-   serve.mjs's stand-in, with a dummy live session that keeps moving (made up here from the data's last close, so it runs
+   pengecekan tidak rely dengan data real time dan bisa dijlanakn kapanpun"): the multi-chart Terminal (the public build;
+   MULTICHART_BUILD=lab for the lab build) on serve.mjs's stand-in, with a dummy live session that keeps moving (made up here from the data's last close, so it runs
    at any hour). Checked in the browser:
      - the arrangement button and its menu (UD237 option 1): 13 arrangements in rows 1-4, every button the same size, the
        columns in line, the icons 22 × 16 (UD238 option 1);
@@ -16,7 +16,9 @@
      - Maximise (Alt+Enter) and full screen (M679) stay after a reload; a pane maximised by a double click stays after a
        timeframe switch and a reload, and Sync Crosshair takes the value under the pointer (ERRORS M755); no page error in
        any frame.
-   Usage: node multichart_check.mjs OUT DATA   (DATA as the other look checks: px_/ix_/bk_ files of BBRI and IHSG) */
+   Who may open several charts (the plan's right) is multichart_rights_check.mjs; here the session holds every right.
+   Usage: node multichart_check.mjs OUT DATA   (DATA as the other look checks: px_/ix_/bk_ files of BBRI and IHSG: both
+   tickers' daily rows and their 5m, 15m, 1h and 4h bars; without IHSG's the layout and session-line items fail) */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -32,14 +34,21 @@ const playwright = (() => {
 const HERE = dirname(fileURLToPath(import.meta.url)), STATIC = join(HERE, '../../../apps/edge-bff/static');
 const OUT = process.argv[2] || mkdtempSync(join(tmpdir(), 'mc-')), DATA = process.argv[3] || join(OUT, 'look');
 mkdirSync(OUT, { recursive:true });
-/* the lab build as serve.mjs's TERMINAL_BUILD: its index at /terminal-app/, its assets at /terminal-app/lab/ */
-const BUILD = join(OUT, 'build', 'terminal-app');
-if (!existsSync(join(STATIC, 'terminal-app-lab', 'index.html'))) throw new Error('multichart_check: no lab build (npx vite build --mode lab in apps/edge-bff/terminal)');
-mkdirSync(join(BUILD, 'lab'), { recursive:true });
-cpSync(join(STATIC, 'terminal-app-lab', 'index.html'), join(BUILD, 'index.html'));
-cpSync(join(STATIC, 'terminal-app-lab', 'assets'), join(BUILD, 'lab', 'assets'), { recursive:true });
-cpSync(join(STATIC, 'fonts'), join(OUT, 'build', 'fonts'), { recursive:true });
-process.env.TERMINAL_BUILD = BUILD;
+/* EXEC-SYNC-15DES step 3 (SY6, the user 2026-12-16: "boleh"): the grid is in every build. The check runs on the public
+   build (static/terminal-app, what every visitor and account is served); MULTICHART_BUILD=lab runs it on the lab build
+   instead, laid out as serve.mjs's TERMINAL_BUILD: its index at /terminal-app/, its assets at /terminal-app/lab/ */
+const LAB = process.env.MULTICHART_BUILD === 'lab';
+if (LAB) {
+  const BUILD = join(OUT, 'build', 'terminal-app');
+  if (!existsSync(join(STATIC, 'terminal-app-lab', 'index.html'))) throw new Error('multichart_check: no lab build (npm run build in apps/edge-bff/terminal)');
+  mkdirSync(join(BUILD, 'lab'), { recursive:true });
+  cpSync(join(STATIC, 'terminal-app-lab', 'index.html'), join(BUILD, 'index.html'));
+  cpSync(join(STATIC, 'terminal-app-lab', 'assets'), join(BUILD, 'lab', 'assets'), { recursive:true });
+  cpSync(join(STATIC, 'fonts'), join(OUT, 'build', 'fonts'), { recursive:true });
+  process.env.TERMINAL_BUILD = BUILD;
+} else if (!existsSync(join(STATIC, 'terminal-app', 'index.html'))) throw new Error('multichart_check: no build (npm run build in apps/edge-bff/terminal)');
+for (const f of ['px_BBRI.json', 'px_IHSG.json', 'ix_BBRI_15m.json', 'ix_IHSG_15m.json', 'ix_BBRI_1h.json', 'ix_IHSG_1h.json'])
+  if (!existsSync(join(DATA, f))) throw new Error(`multichart_check: ${f} is not in ${DATA} (the check needs BBRI's and IHSG's daily rows and intraday bars)`);
 const { serve } = await import('./serve.mjs');
 
 /* ---- the dummy session: the weekday after the data, 09:00 WIB to the clock, one path of 5-minute steps per ticker ---- */
@@ -71,6 +80,9 @@ const mover = setInterval(() => { const out = []; for (const b of LIVE.bars) if 
 
 const b = await playwright.chromium.launch(), errs = [], R = {}, bad = [];
 const check = (name, ok, got) => { R[name] = got; if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
+/* a step that throws (a click that never lands) says where the check stopped and leaves a picture of the page */
+process.on('uncaughtException', async e => { console.log(`STOPPED after "${Object.keys(R).at(-1)}"` + (bad.length ? '\nFAIL so far\n' + bad.join('\n') : '')); console.error(String(e?.message || e).slice(0, 600));
+  try { await p.screenshot({ path:join(OUT, 'stopped.png') }) } catch { /* no page yet */ } process.exit(1) });
 const ctx = await b.newContext({ viewport:{ width:1440, height:900 } });
 await ctx.addInitScript(shift => { const Dt = Date, real = Dt.now.bind(Dt);
   globalThis.Date = class extends Dt { constructor(...a) { if (a.length) super(...a); else super(real() + shift) } static now() { return real() + shift } } }, NOW - Date.now());

@@ -267,6 +267,16 @@ A question that only makes sense to someone who has read the earlier turns or EX
      every panel, decision 8). No formula
      lives in the database, so there is no daily check on dev (as for the Watchlist). The contract the page reads is
      `verification/leaderboard/CONTRACT.md`.
+   - Access rights (user decision 2026-12-15, EXEC-SYNC-15DES: "kalau bisa ini terus kita simpan dan perlu diupdate agar
+     kita tahu hak akses setiap paket ada apa saja"): `ACCESS_MATRIX.md` says what each kind of user (not signed in, Free,
+     Paid, admin) may open on the live site: the rights the user decided (written by hand), the rights now (generated)
+     and the differences. Read it before changing a plan, a capability, a tab's stage, `principal.BETA_ONLY_PAGES`, or
+     what a page shows a visitor or a Free account. Such a change updates it in the same commit: when a plan or a
+     capability changed, `EDGE_WRITE_PLAN_RIGHTS=1 pytest apps/edge-bff/tests/test_plan_rights_snapshot.py` (rewrites
+     `verification/records/plan_rights.json` from the migrated test database), then
+     `python3 scripts/access_matrix_doc.py --write`, then its hand-written sections 1 and 3. A right the user decided
+     changes only with the user's words; a difference from the decided rights is listed in its section 3 and told to
+     the user. `scripts/tests/test_access_matrix_doc.py` and `tests/test_plan_rights_snapshot.py` fail when it is stale.
    - EDGE page performance (user 2026-12-06: "ok, setuju buat PAGE_PERFORMANCE.md"; budgets adopted "Oke, kalau gitu"): a
      new or changed EDGE page follows `PAGE_PERFORMANCE.md` (its rules, its budgets, its checks and the new page's
      checklist): data prepared by the publisher or a worker, view changes that redraw only what changed, long lists

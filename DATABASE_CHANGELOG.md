@@ -1,5 +1,106 @@
 # Database changelog
 
+## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_050, _051 and _055 applied on the shared database (expand only)
+
+The user 2026-12-16, after the report that named the three steps waiting for a confirmation (apply the migrations,
+deploy to the beta, promote to live): "Ok migrasi, deploy dan promote."
+
+- **Before:** no deployment of another session waiting or building (`list-deployments`, 02:10 UTC); no user run
+  (`scripts/restart_postgres.py`: `edge_jobs` 0, `orc_turns` 0); `edge_bff.admin_notices` absent (pgweb catalog read);
+  the runner free (its last job ended `JOB_EXIT 0`).
+- **DRYRUN** job `e2ff3059` (orc-test-runner, `scripts/onboarding/migration_job.py`, one transaction, rolled back): the
+  three bodies OK, each file's own `$verify$` block passed, 10 probes.
+- **APPLY** job `9c12025b`, 2026-12-16 about 02:19 UTC (between the pgweb read of 02:16 and the push of 02:22); `DATABASE_URL` removed from the runner after each job
+  (`VAR_REMOVED`). sha256: `37b2ca60…` `20261215_050_edge_bff_admin_notices.sql`, `2b993cf8…`
+  `20261215_051_edge_bff_tab_teasers.sql`, `e73f4e3a…` `20261215_055_edge_bff_terminal_multichart.sql`
+  (`database/migrations/APPLIED.sha256`).
+- **Read back after APPLY (the same job, read-only):**
+  - `edge_bff.admin_notices`: 10 columns as written, 0 rows; `edge_bff_runtime` holds DELETE, INSERT, SELECT, UPDATE and
+    reads it; nothing for PUBLIC;
+  - 11 `<tab>.teaser` flags for 11 `<tab>.view`; held by `free` and `guest` (`broker_pnl`, `corp_actions`,
+    `leaderboard`) and `paid` (`broker_pnl`);
+  - `terminal.multichart` (flag) and `terminal.charts_max` (limit, charts): `free` and `paid` true and 4; the visitors'
+    plan and `admin` (`*`) hold no row;
+  - plan rows now: admin 1, free 22, guest 14, paid 39; no account override names a new key; 2 accounts;
+  - the `backtest.*` rows are untouched (guest 1, free 1, paid 4): 052 is not applied.
+- **The sites after it:** the beta (`3fae4d05`) and the live site (`37ef9a05`) answer `/ready` 200; their code reads
+  none of the new keys or the table.
+- **Not applied:** `20261215_052` and `_053` (with the promotion of `live`, the user's answer to SY7), `_054` (held: the
+  user's own go).
+- Not a large write (Postgres memory 1.67 GB before and after; no restart). `DATABASE_SCHEMA.md` lists the schema
+  `public` only and does not change. Logs:
+  `verification/edge_multiuser/jobs/migration20261215_050_051_055_{dryrun,apply}.log`.
+
+## 2026-12-15 — EDGE plans: a tab's lock page becomes a right, the Backtest for the admin only (EXEC-SYNC-15DES step 3) — 051 and 055 APPLIED 2026-12-16 (entry above); 052, 053 and 054 WRITTEN, NOT APPLIED
+
+The user 2026-12-15: the access table per kind of user; Backtest "Remove kecuali tuk admin." and, for Paid, Free and
+visitors, "Fully gone"; Leaderboard "No, maksudnya follow my table" (a card for a visitor and Free, hidden for Paid and
+the admin); "Mulai bangun."
+
+- **Migrations (session branch only, applied to no shared database, 2026-12-15):**
+  - `20261215_051_edge_bff_tab_teasers.sql`, expand only: one flag `<tab>.teaser` for each of the 11 tabs with a
+    `<tab>.view` (derived from the catalog, not listed); plan rows that keep today's lock pages (guest and free:
+    `corp_actions.teaser`, `broker_pnl.teaser`; paid: `broker_pnl.teaser`) and add the Leaderboard's card
+    (`leaderboard.teaser` for the guest plan and the default plan); the description of `overview.example` and
+    `sector.example` (both are covers now). The older edge-bff on the live site does not read the new keys: nothing
+    changes there until the code of this commit runs.
+  - `20261215_052_edge_bff_backtest_admin_only.sql`, **a rights change, not expand only**: every `backtest.*` row of a
+    plan without `*` is deleted (guest and free `backtest.example`; paid `backtest.view`, `backtest.run`,
+    `backtest.queued_jobs`, `backtest.candle_pattern`). The capabilities, every account's own override and every stored
+    backtest stay. It takes effect on the next request of whichever edge-bff reads the database (the older live code
+    would show the Backtest's lock page to everyone but the admin), so it is applied **with the live promotion**
+    (EXEC-SYNC-15DES step 7), on the user's go.
+  - `20261215_053_edge_bff_default_plan_intraday.sql`, **a rights change**: the default plan's (`is_default`, today
+    `free`) `terminal.dataset` list gains `intraday` (`{"ids": ["price", "intraday"]}`); the visitor's plan is not
+    changed. With the older terminal-api the bars stay locked for a plan with a history limit, so nothing breaks;
+    with the terminal-api of this commit they open, cut to the plan's window. Applied **with the live promotion**, after
+    terminal-api runs this commit. Written, not applied.
+  - `20261215_054_edge_bff_terminal_next_stage_broker.sql`, **held, a rights change**: the visitor's plan and the default
+    plan gain the data set `broker` (Flow Timeline and Broker activity on the tickers and inside the window they already
+    hold; corporate actions stay locked). **Not applied with the promotion**: only on the user's own go for the
+    Terminal's next stage ("Sampai saya kasih go nanti"). Written, not applied; the tests keep it out of the plan
+    snapshot (`tests/conftest.py` `HELD_CHANGES`).
+  - `20261215_055_edge_bff_terminal_multichart.sql`, expand only (EXEC-TERMINAL-MULTICHART step 1.6; the user
+    2026-12-15: "free 4, paid 4", a visitor one chart): the flag `terminal.multichart` and the limit
+    `terminal.charts_max`; every plan of accounts (not the visitors' plan, not a plan that holds `*`: today `free` and
+    `paid`) gets the flag and 4. The older edge-bff on the live site reads neither key. With the edge-bff of this
+    commit `app/layouts.py` takes a layout's grid by these rights instead of by the site. It replaces the values
+    prepared on 2026-12-14 (UD241: free 1, guest 1, paid 4), never applied. Written, not applied.
+- **What reads them:** `apps/edge-bff/app/principal.py` (`tab_state`, `beta_only`, `live_view`) and the shell
+  (`static/edge-client.js` `Edge.tabState`): view opens, example shows the example, teaser keeps the rail entry and the
+  lock page, none: the tab is absent. Not public data tables: no `Table_Catalog` row (schema `edge_bff`).
+- **Verified so far:** on a disposable Postgres 16 only: `apps/edge-bff/tests/test_tab_states.py` (each plan against its
+  own rows on both sites; 052 applied, checked and taken back by its own rollback block; both refuse a second run),
+  `tests/test_plan_rights_snapshot.py` (`verification/records/plan_rights.json`, the source of `ACCESS_MATRIX.md`,
+  holds the rows after both migrations). The shared test database of the other tests leaves 052 out
+  (`tests/conftest.py` `RIGHTS_CHANGES`): they test the mechanics with a paid account that runs a backtest.
+- **Rollback:** the commented block at the end of each file (052 first, then 051 after edge-bff runs code that shows
+  the lock page of every released tab again).
+
+## 2026-12-15 — EDGE: notices to the admins, table `edge_bff.admin_notices` (EXEC-SYNC-15DES step 5) — APPLIED 2026-12-16 (entry above)
+
+The user 2026-12-15: "Kirimkan juga ke email saya juga, kita sudah pakai service resend, utilize itu saja"; "Both - agree
+alamat admin"; "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch".
+
+- **Migration:** `20261215_050_edge_bff_admin_notices.sql`, on the session branch only. **Not applied to the shared
+  database** (2026-12-15): it is applied, with the user's go, before an edge-bff that carries this code is deployed,
+  because that code's readiness check reads the table (`app/store.py`). Expand-only: the live site's older code does not
+  read it.
+- **What it adds:** one table, `edge_bff.admin_notices` (one row per thing the admins are told: its kind, a unique key
+  per event such as `registration:<user id>` or `registration_digest:<date>`, the site, the account when there is one,
+  a small JSON payload of at most 1,024 bytes, how many emails were queued, and the Telegram delivery), two indexes
+  (undelivered rows, rows of one account) and the grants SELECT, INSERT, UPDATE, DELETE to `edge_bff_runtime`. A row of
+  a deleted account goes with it (cascade). No existing table, row or grant changes.
+- **Who reads and writes it:** only edge-bff (`app/notices.py`); not a public data table, so no `Table_Catalog` row
+  (schema `edge_bff`, as the support tables). `scripts/provision_edge_bff_login.py` lists it (`NOTICE_GRANTS`).
+- **Size and plans:** one row per registration and one per day; rows older than 90 days are deleted by the hourly
+  housekeeping. No large index, no plan measured (hundreds of rows).
+- **Verified so far:** on a disposable Postgres 16 only (`apps/edge-bff/tests/conftest.py` applies it;
+  `tests/test_notices.py` 10 tests, `tests/test_edge.py::test_provisioned_login_can_only_access_operational_schema`).
+  (Corrected 2026-12-16: `DATABASE_SCHEMA.md` lists the schema `public` only and holds no `edge_bff` table, so it
+  does not change with this migration.)
+- **Rollback:** the commented block at the end of the file (drop the table), after edge-bff runs code that does not read it.
+
 ## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
 
 The user 2026-12-15: "Setuju untuk MC18-MC20 dan MC22 untuk di benarkan sesuai advice" (MC18: rewrite, after the

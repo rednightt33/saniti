@@ -7,7 +7,7 @@
    view (model.ts); the members and values come from the database through the stock's EDGE algo file. Not blue anywhere
    (design system rules 8, 11, 13; the user 2026-12-15): the button keeps the grey border, "On" is ink and bold, the open
    button takes the soft shadow (terminal.css .fl-btn[aria-expanded="true"]).
-   Lab: the lab build only (app/algo/index.ts through labHooks.algo); its state lives for the page's life (not stored). */
+   Lab: the lab build only (app/algo/index.ts through algoHooks.algo); its state lives for the page's life (not stored). */
 import type { Ctx } from '../context';
 import { $, rupiah, store } from '../context';
 import { lifeId } from '../life';

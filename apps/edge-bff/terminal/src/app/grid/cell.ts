@@ -10,7 +10,14 @@ import { TF_LIST } from './interval';
 const P = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 /** 1..3 for chart 2..4, 0 outside a chart frame */
 export const CELL = (() => { if (typeof window === 'undefined') return 0; const k = +(P.get('cell') || 0); return Number.isInteger(k) && k >= 1 && k <= 3 && window.parent !== window ? k : 0 })();
-export const cellSpace = (k: number) => `mc.${k}.`;
+export const CELL_SPACE = 'mc.';
+export const cellSpace = (k: number) => `${CELL_SPACE}${k}.`;
+
+/* settings this chart starts on that nobody chose: the grid's own value for a new chart (its timeframe, the address's
+   `tf`). EXEC-SYNC-15DES SY6: when the plan does not hold such a value the chart takes what the plan holds without asking
+   for EDGE's box; the box is for what the user asks for. Told once: the next build of the page is the user's own. */
+const OWN = new Set<string>();
+export const ownDefault = (key: string) => OWN.delete(key);
 
 export function cellBoot() {
   setStoreSpace(cellSpace(CELL));
@@ -20,6 +27,6 @@ export function cellBoot() {
   if (opener) edge.adopt(async () => { const s = await opener.session(); return s && !s.guest ? { raw:s.raw, version:opener.version } : null });
   document.documentElement.classList.add('ml-cell');
   const tf = P.get('tf');
-  if (tf && TF_LIST.includes(tf) && !store.get('ml.tf')) store.set('ml.tf', tf);
+  if (tf && TF_LIST.includes(tf) && !store.get('ml.tf')) { store.set('ml.tf', tf); OWN.add('ml.tf') }
   if (!document.getElementById('mc-size')) { const st = document.createElement('style'); st.id = 'mc-size'; document.head.appendChild(st) }
 }

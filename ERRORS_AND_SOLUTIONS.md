@@ -9135,8 +9135,321 @@ in its staleness check.
 - **Class:** a new state on <html> added without its life decision; the test is the guard and worked.
 - **Solution:** the entry `--mc-w` in REBUILT, with why: `restorePage` puts <html> back as shipped, and the grid's `life()` clears its key (`coordinator.ts` `S.key = ''`), so the next frame's `place()` sets it again. No change of the page: nothing a user sees was wrong.
 - **Checks:** `npx vitest run tests/data/life.test.ts` 5 passed.
-- **Status:** fixed in `83496c21` on the branch; `main` stays red until it is pushed there (with the user's go, a deploy: edge-bff watches the folder; the user 2026-12-15: "Push dilakukan nanti secara bersamaan", pushed with the next executions); tested by its author only; RECHECK row `errors/M781`.
+- **Status:** fixed in `83496c21` on the branch; the same failure was found and fixed on `main` by another session (ERRORS M769, `24080380`, on the beta since 2026-12-16); at the merge of `main` into the branch (2026-12-16) main's entry of `--mc-w` was kept and this branch's second entry removed (the test's object held the key twice: TS1117). Tested by its author only; RECHECK row `errors/M781`.
 - **Lesson for new data:** none. Lesson for the work: after a push to `main` whose CI the next push cancels, run the Terminal's full `tests/data` suite locally before the push.
+
+### M780 — CI red on `main` `6418e32b` (Backend tests, job edge-bff): a registration-notice test failed because of the hour it ran at (found 2026-12-16 reading the CI of the push to its end; fixed in `7f96b404`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** run 49700969958, job 153097943499: 1 failed, 1,550 passed, 1 skipped.
+  `tests/test_notices.py::test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day`, line 136:
+  `assert len(accepting.seen) == 1` got 2 ("older than a day: left"). The other 21 jobs of the run and the five other
+  workflows of the commit were green. The same test was green on the branch run of `d508d338` (2026-12-15 22:01 UTC).
+- **Verified cause:** the test dates a registration notice 25 hours back and then runs the housekeeping turn on the real
+  clock. After 08:50 Jakarta time (`notices.DIGEST_AT`) that turn also writes the summary of "yesterday", which now holds
+  the back-dated registration, and sends it to Telegram: the second send is the summary (log line `notice_no_recipient`
+  for `registration_digest`, notice 84), not the old notice. The code did what it is meant to; the test counted every
+  send. Reproduced on the session's machine at 02:56 UTC (09:56 Jakarta): 1 failed. Every earlier complete run of the
+  job since the test was written (2026-12-15, runs started 17:29 to 22:01 UTC, 00:29 to 05:01 Jakarta) ended before
+  08:50 Jakarta, so the test passed in them; the runs of `cd4019f8` and `4e9a7a8d` were cancelled by the next push
+  before they ended.
+- **Class:** a test that moves a row's time against the real clock while the code under test decides by the hour of the
+  day. In edge-bff only `app/notices.py` decides by the hour (searched `app/*.py` for hour, time-of-day and weekday
+  comparisons: no other); a service with a market-hours or schedule rule can hold the same.
+- **Solution (`7f96b404`, tests only):** the file's `turn` helper runs a delivery turn at today's start (Jakarta), a time
+  derived from the code's own `digest_day` (asserted to be before the summary's hour), so no summary is written whatever
+  the hour the suite runs at; a test of the summary passes its own `now`, as the two summary tests already did. A new
+  test pins the two rules meeting: a notice a day old is left, the summary of its day is sent once.
+- **Covers / does not cover:** every turn of `tests/test_notices.py`, now and later. Not the two summary tests' read of
+  "today" right after they make their accounts (a run that crosses midnight Jakarta between the two lines), and no
+  other service's tests.
+- **Checks:** `tests/test_notices.py` 11 passed at 09:57 Jakarta, the hour the old test failed at.
+- **Status:** fixed in `7f96b404`, on the branch, not deployed, tested by its author only. No behaviour of the site
+  changes. `live` is not moved to `6418e32b`: its CI is red (LIVE_PROMOTION.md section 6).
+- **Lesson for new data:** none for data. A test of a rule that depends on the time passes the time in; it does not
+  read the clock of the machine it runs on.
+
+### M779 — The promotion note of EXEC-SYNC-15DES said a push of `main` deploys terminal-api; it does not (found 2026-12-16 while preparing the deploy, before any step relied on it; corrected in the same commit as this entry, a document only)
+
+- **Symptom:** `LIVE_PROMOTION.md` section 7 (the row of EXEC-SYNC-15DES) and EXEC.md step 3 (e) ordered migration
+  `20261215_053` "after terminal-api runs the commit ... (a push of `main` deploys terminal-api for both sites)".
+- **Verified cause:** written from memory of AGENTS.md "Deploys" without reading the service: `.railway/railway.ts`
+  `terminalApi` has no `source: github(...)`; the push of `main` `9938ff02` made SKIPPED deployments on 18
+  GitHub-connected services and none on terminal-api (`ba235c68`), terminal-publisher or backtest-worker; every
+  terminal-api deployment in RAILWAY_CHANGELOG.md is a CLI upload of `git archive <commit> apps/terminal-api`.
+- **What it would have done:** 053 applied while terminal-api still ran the older commit: a Free account's intraday bars
+  stay locked (nothing breaks), so the right the user decided would not have been delivered, silently.
+- **Class:** a deploy order written from a rule's wording instead of from the service's own source setting. The same
+  can hold for every service without a GitHub source (terminal-publisher, backtest-worker, postgres-memory-cron,
+  orc-test-runner, broker-pnl-worker).
+- **Solution:** both documents name the CLI upload as its own deploy with the user's confirmation; the upload is part of
+  the question SY7. Before a deploy order is written, the services a change touches are read from `.railway/railway.ts`
+  (GitHub source and watch paths, or none).
+- **Status:** the documents corrected on the branch; no deploy relied on the wrong sentence. AGENTS.md "Deploys" lists
+  terminal-api and the publisher among the services a push of `main` deploys: told to the user 2026-12-16 (the rule
+  text is the user's; not changed here).
+- **Lesson for new data:** none for data.
+
+### M778 — CI red on the session branch `cd4019f8` (Backtest look-ahead gate, job screener-worker): the guide pointer to the Terminal's `IND_REG` after `main.ts` gained an import line (found 2026-12-16 reading the CI of the push; fixed in `3ca35e2a`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`), tested by its author only)
+
+- **Symptom:** job 153086045003, 193 of 194 passed: `tests/onboarding_pointers.test.ts` "`IND_REG` is not on the first
+  cited line of apps/edge-bff/terminal/src/main.ts:17 (it is on line 18, 175, 182)" (`SCREENER_ONBOARDING.md:1583`).
+- **Verified cause:** `8020c8fd` (EXEC-SYNC-15DES SY6) added one import line near the top of
+  `apps/edge-bff/terminal/src/main.ts` (the grid, now in every build); the guide cites that file by line. The pointer
+  test lives in the screener-worker's suite, which a change of the Terminal does not run.
+- **Class:** M715's, M729's and M750's (and M467's recurrence of 2026-12-11), again: an edit of any file a guide cites by line, pushed without the
+  guide's pointer test. A lesson alone has not held; the check that runs by itself before a push is the open question
+  UD227 (EXEC-IDX-REDIS-PILOT register, proposal (b) `scripts/preflight.py`), told to the user again 2026-12-16.
+- **Solution (`3ca35e2a`):** the pointer cites line 18; pointer test 2 of 2. No behaviour of a page or a worker is
+  involved; no deploy carried the stale pointer.
+- **Status:** fixed in `3ca35e2a`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`) (a document: no service reads it), tested by its author only.
+- **Lesson for new data:** none for data. Until UD227 is answered: after the last edit of a file, search the guides for
+  a line pointer into it (`grep -n "<path>:[0-9]" *.md`) and run the pointer test of each guide that has one.
+
+### M777 — The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets (found 2026-12-16 in EXEC-SYNC-15DES SY6; fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
+
+- **Symptom:** in the new browser test of multi-chart a Free account's second chart (timeframe 1H) was answered "Intraday
+  charts is not in your plan", although the default plan holds the data set `intraday` since migration `20261215_053`.
+- **Root cause (verified):** `apps/edge-bff/tests/e2e_people.py` `FakeTerminalApi` (the stand-in of terminal-api that
+  the browser tests run against) locked an asked intraday timeframe when the plan had a history cap
+  (`caps.history_days is not None`). That was terminal-api's rule until `08d58a68` (ERRORS M771), which cuts the bars to
+  the plan's window instead (`apps/terminal-api/app/main.py` bundle: a lock only when `caps.dataset_ok('intraday')` is
+  false). The stand-in's copy of the rule was written by hand on 2026-11-20 and was not changed with the service.
+- **General class:** a test stand-in that copies a service's rule by hand drifts from the service; every test through
+  it then checks the old behaviour. The same mechanism can hit the stand-in's other hand-written answers (the quota
+  refusals, the page files, `verification/terminal_api/terminal_look/serve.mjs`).
+- **Solution:** the stand-in decides the lock with terminal-api's own `caps.dataset_ok('intraday')` alone, as the route
+  does. No test relied on the old lock (`tests/` searched). Not general yet: the shape of the answer is still written by
+  hand in the stand-in; taking the route's own function would close the class (PLAN.md STANDIN-RULES).
+- **Status:** fixed in `8020c8fd` for this rule; the class is open (PLAN.md STANDIN-RULES). Tested by its author only.
+- **Lesson:** when a service's rule changes, search the test stand-ins for the old rule in the same commit.
+
+### M776 — A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data (found 2026-12-16 in EXEC-SYNC-15DES SY6, before any deploy; fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
+
+- **Symptom:** an account with `terminal.multichart` and without the intraday data picks "2 charts" and gets the box
+  "Intraday charts is not in your plan" at once, one box per new chart, without having asked for an intraday chart.
+  Seen in `tests/test_tab_states_browser.py` (while the stand-in still locked intraday, M777) and reproduced in
+  `multichart_rights_check.mjs` with the fix taken out: two asks for `terminal.dataset:intraday` on opening four charts.
+- **Root cause (verified):** the grid gives a new chart a timeframe of its own (`app/grid/coordinator.ts` `NEW_TF`: 1H,
+  15M, W), the chart frame takes it as its stored timeframe (`app/grid/cell.ts` `cellBoot`), and the page asks for the
+  box whenever the timeframe it loads is locked (`main.ts` `lockedPage`), whoever chose it. Latent while the grid was in
+  the lab build only: the beta's admin holds every data set. With the box now passed on from a chart frame (M775) it
+  became visible.
+- **General class:** a page that picks a value on its own (a default) and then treats the plan's refusal of it as the
+  user's request. The same mechanism: a remembered ticker the plan does not hold (already handled, `data/live.ts`: the
+  first ticker of the plan), a saved layout opened under a smaller plan, a default indicator set. It does not apply to
+  a timeframe the user chose earlier and the plan lost since: there the box is the right answer.
+- **Solution (the page, the layer that owns the default):** the chart frame remembers that its timeframe is the grid's
+  own (`cell.ts` `ownDefault`, told once for the first build); `lockedPage` then falls to the daily chart without the
+  box. A timeframe the user picks for that chart afterwards asks as before. The server is unchanged: it never served
+  the bars.
+- **Verification:** `multichart_rights_check.mjs`: four charts without the intraday data open on D with no ask; 15M
+  picked for chart 2 asks once. With `ownDefault` forced to false the first item fails (two asks).
+- **Status:** fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); the live site runs the older code. Tested by its author only.
+- **Lesson:** a default must be a value the principal holds, or fail silently to one; the box is for what the user asks.
+
+### M775 — A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box (found 2026-12-16 in EXEC-SYNC-15DES SY6, before any deploy; fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
+
+- **Symptom:** in a multi-chart Terminal, a click on an indicator, a ticker or a data set the plan does not hold inside
+  chart 2-4 (for example a row of that chart's Indicators window) did nothing: no Sign-in box, no upgrade box.
+- **Root cause (verified):** the page asks for the box with a message to its parent window (`app/locked.ts`
+  `askLocked`). A chart frame's parent is chart 1's page, not EDGE's shell, and chart 1's page had no listener for it;
+  the shell accepts the message only from its own Terminal frames (`static/edge-app.js`). Latent while the grid was in
+  the lab build only: the beta's admin holds everything, so nothing was ever locked there.
+- **General class:** a page that talks to "its parent" assumes the parent is the shell; any page nested one level
+  deeper (the chart frames; a future pop-out or embedded panel) loses every message meant for the shell (the lock box
+  today; any later shell message the same way).
+- **Solution:** chart 1's coordinator passes on a lock ask that comes from one of its own chart frames, same origin, of a
+  known kind (`app/grid/coordinator.ts`), through the same `askLocked`. Only that message is passed on; other messages
+  to the shell from a chart frame are not known to exist (`src/` searched for `parent.postMessage`).
+- **Verification:** `multichart_rights_check.mjs` (an indicator the plan does not hold, clicked in chart 2's window:
+  one ask reaches the shell's stand-in from the Terminal frame, the indicator is not added) and
+  `tests/test_tab_states_browser.py` (the real shell shows "… is not in your plan" for a Free account's chart 2).
+- **Status:** fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); the live site runs the older code. Tested by its author only.
+- **Lesson:** a frame inside a page of EDGE reaches the shell only through that page; check every shell message when a
+  page starts to hold frames of its own.
+
+### M774 — Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `fccd4909` and `d6de3ca5`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
+
+- **Symptom:** the job edge-bff failed on every push of the session branch from `2189023b` to `39d94dbf` (check runs
+  152796797202, 152825023735, 152884719365, 152908949083) with the same two tests of
+  `apps/edge-bff/tests/test_3e_example_browser.py`, three times each (two reruns):
+  `test_without_its_example_the_tab_is_locked_as_before` (20 s wait for the lock card) and
+  `test_a_visitor_sees_the_latest_overview_as_a_cover_every_press_asks_and_hover_stays` (line 361, `#unipop` not
+  hidden). The agent's reports of step 3, of the drawing lock and of the multi-chart right said the browser files
+  passed.
+- **Root cause (VERIFIED, reproduced locally after building the Radar page: 2 failed, 6 passed):**
+  - The file's `site` fixture skips every test when `radar/dist/index.html` is missing. The Radar page was not built on
+    the session's machine, so the file's 12 tests were skipped in every local run of step 3 (`1afda0bf`); the report
+    read "12 skipped" as nothing wrong and the tab-states row of the re-check ledger named "the rewritten Overview
+    tests" as green.
+  - The first test still held the rule from before step 3: a visitor without `radar.example` sees the lock card. By
+    the rule step 3 built (`app/principal.py` `tab_state`, `static/edge-client.js` `tabState`) a tab the plan holds
+    nothing of is absent and its address shows the Terminal; the card needs `<tab>.teaser`. The page did what was
+    decided; the test was not rewritten with it.
+  - The second test, rewritten in step 3, asserted `#unipop.hidden`: the Overview's index menu is an empty box while
+    closed and never carries `hidden` (`overview/src/app.ts` `uniMenu`). It also hovered a top-movers row (`.tmv-r`)
+    for the map's tooltip, which only a map tile (`#tm .tile`) shows. The cover itself held: no menu opened.
+  - The red job was not read to its end after those pushes: the first log read (`2189023b`, five failures) was used for
+    the three failures of M772 only.
+- **Class:** a test that leaves itself out at run time (`pytest.skip` in its body or a fixture: a page not built, no
+  node, no Chromium, no database) was not run, and a summary counts it beside "passed". It reaches any browser test of
+  any page (23 such skips in edge-bff's suite), a page added later, and CI itself if a page is ever missing from the
+  job's build list.
+- **Solution:**
+  - The tests (`fccd4909`): the first holds the three cases of the rule (nothing held: the Terminal's address, no lock
+    page; the teaser: the card; the example held but none stored: the card) and gives the plan rows back; the second
+    reads that no control is expanded, the index menu's box is empty and the date menu hidden, and hovers a map tile.
+    No page code changed.
+  - The class (`d6de3ca5`, `apps/edge-bff/tests/conftest.py` `pytest_runtest_makereport`): with
+    `EDGE_TEST_REQUIRE_NODE=1` (CI's edge-bff job sets it and builds every page) a test that skips itself at run time
+    fails with its own reason, in every test file; a skip set by a mark (`skip`, `skipif`: the measurement run by
+    hand) stays a skip; without the switch nothing changes. `tests/test_required_run.py` holds both.
+  - The working rule that follows: the tests of a change are run with `EDGE_TEST_REQUIRE_NODE=1`, or with `-rs` and
+    every skip of a changed test read as "not run" in the report; after each push the red job's log is read to its end
+    and every failing test is named before any is fixed.
+- **Covers / does not cover:** every edge-bff test, now and later, where the switch is set. Not a local run without the
+  switch (the skip stays, by design: a developer without every page built can still run the rest), not the other
+  services' suites (terminal-api, the workers: they have no such skips today), and not a module skipped at collection
+  (`allow_module_level`, two files that wait for code of another branch).
+- **Checks:** `tests/test_3e_example_browser.py` 8 passed, 4 skipped (the Watchlist, Backtest and Screener pages are
+  not built here; CI runs them and they passed in every run above); with the cover's `stopImmediatePropagation`
+  removed the Overview test fails (the page acts on the press); `tests/test_required_run.py` 2 passed; with the switch
+  the four skipped tests fail with their reason and the mark-skipped measurement stays skipped; the generated-file
+  selection of `.github/workflows/generated-files.yml` (the same switch, no database) still 2 passed; CI's one skipped
+  test is the mark-skipped measurement (position 903 of 1,549 in run 49646961762), so the hook changes nothing there.
+  The 15 test files this branch changed: 272 passed, 5 skipped.
+- **Status:** `fccd4909`, `d6de3ca5` on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`) (tests only); tested by its author only;
+  RECHECK row `errors/M774`.
+- **Lesson for new data:** none.
+
+### M773 — The Terminal look check fails two Broker inventory items on today's export, whatever the code (found 2026-12-15 in EXEC-SYNC-15DES while checking the drawing tools' lock; open, not caused by this branch)
+
+- **Symptom:** `node verification/terminal_api/terminal_look/look_check11.mjs` ends FAIL on two items of the right
+  panel's Broker inventory: "the rule's 5 chips ..." reads 6 chips (YU, XL, NI, ZP, AK, LG, every one marked A) and
+  "Keep fades the A (UD170), × leaves 4" follows from it. Every other item passes.
+- **Verified:** the same two items fail, with the same six codes, on three code states with BBRI's rows read read-only
+  on 2026-12-15 (2,162 price days, 246,209 broker rows, the intraday bars of the four timeframes, the broker profile):
+  the build of `6eaa1c13` (before the drawing change), the build with the drawing change, and the build of `f042f750`
+  with its own copy of the check (the state EXEC.md records as PASS on 2026-12-14). The rows cut at 2026-12-14 give the
+  same result. So neither this branch nor the commits of 2026-12-15 on `main` cause it.
+- **Root cause (SUSPECTED, not verified):** the panel's list keeps the brokers the rule added for each view the chart
+  settled on, up to 7 (`apps/edge-bff/terminal/src/app/broker.ts:136-143`), and the check moves the view (its FL52
+  steps wheel the chart) before it counts the panel's chips; with an export where two of those views pick different
+  brokers the panel holds 6, and the check's "5" holds only while every view picks the same five. The check that would
+  confirm it: print the panel's chips after each wheel step of the FL52 block.
+- **Class:** a look check whose expected value depends on the exported rows (as M680, the newest-candle items): it can
+  pass on one day's export and fail on another's with no change of the page.
+- **Solution:** none yet. If confirmed: the check counts the rule's brokers of the view it measures (Auto-pick pressed
+  again, or the count read from `pickInventory` for that view) instead of a fixed 5.
+- **Status:** open; `PLAN.md` "Look check: Broker inventory items" (owner: the next change of the Terminal's right panel
+  or of the look check; trigger: that change, or the user's go to fix the check alone). Reported to the user 2026-12-15.
+- **Lesson for new data:** none.
+
+### M772 — CI red on the session branch for the registration notice, and a plan snapshot that depended on test order (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `d3838bac`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
+
+- **Symptom:** the job edge-bff failed on `a1089698` (check run 152751102588, 3 of 1,531): the purge list test did not
+  know `notices`; `test_every_reference_to_an_account_has_an_index` named `edge_bff.admin_notices.user_id`;
+  `test_the_deletion_procedure_names_every_store_that_names_an_account` missed the table in CONTRACT section 10. A full
+  local run after the fixes then failed `test_plan_rights_snapshot.py` (the plan `paid` without `broker_pnl.teaser`),
+  though the test passed alone.
+- **Root cause (VERIFIED):**
+  - The notice (`18b4560f`) added a table that names an account. Its index on `user_id` was partial (`WHERE user_id IS
+    NOT NULL`), which the foreign-key guard does not count, and the deletion procedure had no row for it. Only the tests
+    of the changed files were run before the push; the three guards read every migration and the contract (the class of
+    M769 and M770, register UD227).
+  - The snapshot reads the plan rows of the session's shared test database as "what the migrations leave".
+    `tests/test_broker_pnl_criteria.py` cleaned up with `DELETE ... WHERE plan_key = 'paid' AND capability_key LIKE
+    'broker\_pnl%'`, which since migration `20261215_051` also removes the plan's own `broker_pnl.teaser`. Every test
+    that ran after it saw a plan the migrations never leave.
+- **Class:** (1) a repository-wide guard no targeted run reaches; (2) shared state of the test database (plans,
+  capabilities, rights) changed by one test and read by another as the migrated state; a cleanup by pattern takes rows
+  it did not add as soon as a migration adds one that matches.
+- **Solution:** the index of `admin_notices.user_id` is whole (migration `20261215_050` corrected in place: it is applied
+  nowhere and not in `APPLIED.sha256`); CONTRACT section 10 names the table and what a deletion does with it; the purge
+  list test was corrected in `1afda0bf`. The cleanup removes the two rows its test added. `tests/conftest.py`
+  `plan_rows_kept` (every test that uses the database): the plans, the capabilities and the rights are read before and
+  after, and the test that leaves them changed fails by name with the rows.
+- **Covers / does not cover:** any test, plan, capability or right, now and later, in edge-bff's suite. Not other shared
+  state of that database (accounts, throttle rows: the `store` fixture already clears those), and not class (1): UD227
+  stays open.
+- **Checks:** the three CI guards pass; a probe test that deletes one plan row is failed by the new guard with the row
+  named; the 34 test files that touch plan rows pass with it (572 passed); the whole suite ran once before the guard
+  (1,518 passed, 3 failed: the snapshot, fixed here; `test_admin_page` for the Backtest page not built on the session's
+  machine; `test_visual` once in the full run, passing alone).
+- **Status:** `d3838bac` on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only; RECHECK row `errors/M772`.
+- **Lesson for new data:** none.
+
+### M771 — A plan with a history limit could never read intraday bars, whatever its data sets (found 2026-12-15 in EXEC-SYNC-15DES step 3; fixed in `08d58a68`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); its terminal-api half waits for terminal-api's upload and migration `20261215_053`; tested by its author only)
+
+- **Symptom:** the user's access table gives a Free account the intraday timeframes of BBCA. Adding `intraday` to the
+  plan's `terminal.dataset` would have changed nothing: `/bundle` answered the timeframe `{locked, capability
+  terminal.history_days}` for every plan with a history limit (Free and the visitor: 730 days).
+- **Root cause (VERIFIED):** `apps/terminal-api/app/main.py` (before: lines 1095-1097) locked the asked timeframe whenever
+  `history_days` was set, with the reason "intraday bars are not cut to a window of days"; `cut.py` knew only the date
+  column `d` (an ISO date), and an intraday file is dated by `t` (seconds since 1970 UTC). `tests/test_phase3c.py` held
+  the lock as the expected behaviour.
+- **Class:** the history window was a rule of the dated per-ticker files, not of every series a capped plan reads; any
+  series dated another way (intraday now; a cross-asset or macro series with timestamps later) falls outside it and
+  can only be locked or served whole.
+- **Solution (terminal-api, the layer that owns the window):** one cut for every series (`cut.py` `_cut`, `build` with
+  the series' date column and day rule). An intraday series derives its rule from its own manifest entry: the column
+  `t`, the bar's day on the exchange's clock (`utc_offset_seconds`), its files (archive, current) and its last bar
+  (`make_intraday_cut`, `intraday_window`). `/bundle` answers the timeframe as one cut, `GET /cut/<TICKER>/intraday`
+  takes `timeframe`, `/manifest` lists each timeframe with its window. A series that cannot give a window is locked,
+  never served whole. edge-bff relays it (`terminal_access.CUT_DATASETS`). The right itself is plan data: migration
+  `20261215_053` (the default plan gains `intraday`). The page needed no change: it reads the files and the locks the
+  server answers (`terminal/src/data/live.ts`).
+- **Covers / does not cover:** every ticker and timeframe the manifest lists, any plan and any window; a visitor's plan
+  if it is given the data set later. Not the cross-sectional intraday files of `/state` (the Screener's and the
+  Backtest's; still null for a capped owner), and not a live bar (EXEC-IDX-REDIS-PILOT).
+- **Checks:** `apps/terminal-api/tests/test_phase3c.py` (the bar either side of the window's start on the exchange's
+  clock, the same bytes twice, a 7-day window, a series without a clock, a file unlike its manifest, a plan without a
+  cap still gets the published files; 46 pass, the suite 214); `apps/edge-bff/tests/test_terminal_access.py` (the relay
+  with `timeframe`, refused before terminal-api without the data set); `tests/test_tab_states.py` (the plan rows after
+  053). Not tested: a real intraday file of the bucket (its size and build time for 730 days of 5-minute bars), the
+  Terminal page in a browser on an intraday timeframe as a Free account.
+- **Status:** `08d58a68` on `main` since 2026-12-16 (`6418e32b`); terminal-api, the service that runs this fix, still runs its upload of 2026-12-13 (`1c6438ab`) and migration 053 is written, not applied (both with the promotion of `live`, SY7);
+  tested by its author only; RECHECK row `feature/exec-sync-15des-intraday-cut`.
+- **Lesson for new data (Part D):** a series a capped plan may read needs a date rule the cut can derive from its
+  manifest entry (its date column, how a value gives the day, its last day). A new kind of series (cross-asset, macro)
+  states these in its manifest, or it stays locked under a history limit.
+
+### M770 — CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two `main.py` files (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `08d58a68`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
+
+- **Symptom:** the job screener-worker failed on `a1089698` and `8dcdb974` (check runs 152751151992, 152782755823):
+  `tests/onboarding_pointers.test.ts`, 5 pointers into `apps/edge-bff/app/main.py` one or eleven lines off (and 2 into
+  `apps/terminal-api/app/main.py` once the intraday cut was written).
+- **Root cause (VERIFIED):** `18b4560f` (the registration notice) added lines to `apps/edge-bff/app/main.py`; the
+  document cites that file by line number and the guard compares them. The guard was not among the tests run before the
+  push: the same class as M769 and M467 (a repository-wide guard a targeted run does not reach; register UD227, not
+  answered).
+- **Solution:** the seven pointers updated to the lines the symbols are on now; the guard run before this commit. The
+  general fix stays UD227.
+- **Status:** `08d58a68` on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); `onboarding_pointers.test.ts` 2 of 2 pass; tested by its
+  author only; RECHECK row `errors/M770`.
+- **Lesson for new data:** none.
+
+### M769 — CI red on `main` `3fae4d05`: the Terminal's page-state guard did not know `--mc-w` (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `24080380`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
+
+- **Symptom:** the job edge-bff-pages failed on `3fae4d05` and on `9938ff02` (runs 49535012198 and 49535006365): 1 of
+  1,557 Terminal tests, `tests/data/life.test.ts` "decides every state the page puts on <html>", received `--mc-w` beside
+  the eleven states it lists. The beta runs `3fae4d05`; `live` may not move to a commit whose CI is red
+  (`LIVE_PROMOTION.md` principle 2). No ERRORS entry named it before the live sync was asked.
+- **Root cause (VERIFIED):** the fix of M767 (`e5ddf77f`) writes chart 1's cell width on `<html>`
+  (`apps/edge-bff/terminal/src/app/grid/coordinator.ts:124`). The guard scans every source file for a state put on
+  `<html>` and holds each to a decision, rebuilt or carried; the new state had none. The guard worked as built: it was
+  not run before the push, and its red run on `main` was not read to its end.
+- **Class:** a guard that reads every source file is not among the tests "relevant" to one fix, so a targeted run misses
+  it; the same as the guide pointer tests of M729 and the lesson above M768's group (register UD227: the guards whose
+  inputs a diff touches run by themselves before a push). Other guards of the kind: `test_live_switch.py`,
+  `test_3f_public_bundles.py`, `test_storage_registry.py`.
+- **Solution:** `--mc-w` decided as rebuilt: a new life starts the grid again (`startGrid`) with an empty key, so its
+  first `place()` writes the width again, as after a reload; the test's list says so. No page code changed. The general
+  fix stays UD227 (not answered).
+- **Status:** `24080380` on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); `life.test.ts` 5 of 5
+  pass; tested by its author only; RECHECK row `errors/M769`. That the width is right after a timeframe switch in a
+  multi-chart Terminal was read from the code, not measured in a browser.
+- **Lesson for new data:** none.
 
 ### M768 — box A, the By type control and the Screener picker: look, words and keys apart from the Terminal and the design system (found 2026-12-15 by check round agents_20261215-flupdate-r1, A10-02..10, A6-01, A6-03..05, A5-03, A5-04, A9-05, A9-06, A3-02, A8-02; fixed in `e5ddf77f` (and `5f95a6bb`), on the beta since 2026-12-15 (`3fae4d05`); tested by its author only)
 

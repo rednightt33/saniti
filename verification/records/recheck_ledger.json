@@ -29049,6 +29049,419 @@
    "evidence": "ERRORS M767; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "24080380"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M769",
+   "finding_id": "M769",
+   "title": "CI red on main 3fae4d05: the Terminal's page-state guard did not know --mc-w",
+   "finding": "The job edge-bff-pages failed on main 3fae4d05 (run 49535012198): tests/data/life.test.ts \"decides every state the page puts on <html>\" received --mc-w (written by app/grid/coordinator.ts place since the fix of M767) beside the states it lists.",
+   "errors": [
+    "M769"
+   ],
+   "fix_note": "--mc-w added to the test's REBUILT list (set again by the new life's grid); no page code changed",
+   "author_test": "vitest tests/data/life.test.ts 5 of 5; the rebuild read from startGrid and place, not measured in a browser",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "08d58a68"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M770",
+   "finding_id": "M770",
+   "title": "CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two main.py files",
+   "finding": "The job screener-worker failed on a1089698 and 8dcdb974: tests/onboarding_pointers.test.ts, 5 line pointers of SCREENER_ONBOARDING.md into apps/edge-bff/app/main.py and 2 into apps/terminal-api/app/main.py no longer on the cited symbol's line.",
+   "errors": [
+    "M770"
+   ],
+   "fix_note": "SCREENER_ONBOARDING.md",
+   "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts 2 of 2 pass",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "1afda0bf",
+    "d3838bac"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M772",
+   "finding_id": "M772",
+   "title": "CI red on the session branch for the registration notice, and a plan snapshot that depended on test order",
+   "finding": "The job edge-bff failed on a1089698 (3 of 1,531): the purge list test did not know `notices`, test_every_reference_to_an_account_has_an_index named edge_bff.admin_notices.user_id, and test_the_deletion_procedure_names_every_store_that_names_an_account missed the table in CONTRACT section 10. A full local run then failed tests/test_plan_rights_snapshot.py by order: tests/test_broker_pnl_criteria.py cleaned up with a DELETE by pattern that also removed the paid plan's broker_pnl.teaser, so later tests read a plan the migrations never leave.",
+   "errors": [
+    "M772"
+   ],
+   "fix_note": "database/migrations/20261215_050, verification/edge_multiuser/access_tiers/CONTRACT.md section 10, apps/edge-bff/tests/conftest.py plan_rows_kept, tests/test_broker_pnl_criteria.py",
+   "author_test": "the three guards pass; a probe test that deletes a plan row is failed by plan_rows_kept; 34 test files that touch plan rows pass with it (572); the whole edge-bff suite was run once before the guard was added, not after",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-registration-notice",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Akun: notifikasi registrasi ke admin (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-5",
+   "title": "A verified registration tells the admins by email and Telegram, at once and as a daily summary",
+   "finding": "A checker checks EXEC-SYNC-15DES step 5 (the user 2026-12-15): when a registration's email is verified, exactly one notice is written (a repeated verification writes none), one email per active admin account with an address is queued in the same transaction (name, address, phone number, time in WIB, site) and a Telegram summary with the username only reaches telegram-monitor's source EDGE_Account after the commit; a failure of the notice never stops the registration; a summary not answered 200 is sent again at most 5 times within a day; the day's summary is written once after 08:50 WIB for the previous Jakarta day, by one instance only when two run, and not for a day without a registration; telegram-monitor refuses the source with the general notify secret, refuses any field outside the fixed shape and sends one message per notice; rows older than 90 days are deleted; an account deleted before the summary is counted as deleted, and no personal data reaches Telegram or a log.",
+   "fix_commits": [
+    "18b4560f"
+   ],
+   "fix_note": "apps/edge-bff/app/notices.py, email_texts.py, auth_flows.py, store.py, main.py; migration 20261215_050 (not applied); apps/telegram-monitor/telegram_monitor.py; scripts/provision_edge_bff_login.py",
+   "runs_on": "beta",
+   "author_test": "tests/test_notices.py 10, test_auth_flows.py and test_edge.py green on a disposable Postgres 16; telegram-monitor 63; no real email or Telegram message was sent and the migration ran on no shared database",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-access-matrix",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: ACCESS_MATRIX.md (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-6",
+   "title": "ACCESS_MATRIX.md: the rights per kind of user, generated from the plan data and guarded",
+   "finding": "A checker checks EXEC-SYNC-15DES step 6 (the user 2026-12-15): section 2 of ACCESS_MATRIX.md equals what a real visitor, a Free account, a Paid account and the admin get on the live site from the same commit (each tab's cell against the shell's rail and the page's answer; each limit against the server's refusal), verification/records/plan_rights.json equals the plan rows of the deployed database (a change made on the admin page is not in the file), section 1 equals the user's words of 2026-12-15 in EXEC.md, and section 3 lists every difference between the two (none missing, none already closed); a new plan, tab or capability appears without a change of the script.",
+   "fix_commits": [
+    "18b4560f"
+   ],
+   "fix_note": "scripts/access_matrix_doc.py, verification/records/plan_rights.json, ACCESS_MATRIX.md, AGENTS.md",
+   "runs_on": "beta",
+   "author_test": "scripts/tests/test_access_matrix_doc.py 4 and tests/test_plan_rights_snapshot.py green; the cells were not compared with a browser session of each kind of user, nor the snapshot with the deployed database (pgweb may not read the plan tables)",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-tab-states",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: keadaan tab per jenis pengguna (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3a",
+   "title": "Tab states: Backtest for the admin only, the Leaderboard's card, Overview and Sector as covers",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 parts a-d (the user 2026-12-15: Backtest \"Fully gone\" but for the admin; Leaderboard \"follow my table\"; Overview and Sector a cover whose every press opens the sign-in or the upgrade box). As a visitor, a Free account, a Paid account and the admin, on the live site's configuration with migrations 20261215_051 and 20261215_052 applied: (1) the rail and every address (typed, reloaded, reached by a link or an edge-nav message of a page) follow the first held of <tab>.view, .example, .teaser, and the server refuses each data route of a tab the principal does not open (the Backtest's routes for a Paid account included: runs, saved strategies, queued jobs, results kept from before); (2) nothing of the Backtest remains for a Paid account that used it (rail, landing, links from other pages, stored tabs or preferences that reopen it, emails or help texts naming it); (3) the Leaderboard is a card for the visitor and the Free account and absent for Paid and the admin on the live site, open for the admin on the beta; (4) on the Overview and Sector covers hover works, every press, key and wheel action asks and none changes the view, on a phone width too; (5) each migration refuses a second run, its rollback block restores the rows, and the older live commit (37ef9a05) runs unharmed on a database that holds 051; (6) an override of one account (user_capability_overrides) and a plan added later follow the same rule without a code change.",
+   "fix_commits": [
+    "1afda0bf"
+   ],
+   "fix_note": "database/migrations/20261215_051 and _052, apps/edge-bff/app/principal.py, static/edge-client.js, static/edge-app.js, shared/example-view.ts, overview and sector apps, ACCESS_MATRIX.md",
+   "runs_on": "beta",
+   "author_test": "tests/test_tab_states.py 11, tests/test_tab_states_browser.py 1 (visitor, Free, Paid in Chromium; not the admin, not a phone width), sector and overview vitest green; 84 passed in the plan and browser files, 12 skipped (the Radar page not built locally). Not tested: the migrations on the shared database, the older live commit against 051, the Backtest's data routes for a Paid account after 052, the Sector cover in a browser. Correction 2026-12-15 (ERRORS M774): tests/test_3e_example_browser.py was skipped whole in those runs (the Radar page not built), so its rewritten Overview tests were not run; two of them were wrong and are corrected in fccd4909 (8 passed, 4 skipped there).",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-terminal-next-stage",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: tahap berikutnya Terminal, ditahan (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3g",
+   "title": "The Terminal's next stage as a held rights change: broker data for the visitor and the default plan",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 parts f and g (the user 2026-12-15: \"Tampil dengan data broker BBCA ... user allowed to click ... statistics dan broker summary\"; \"Sampai saya kasih go nanti\"). (1) Without migration 20261215_054 nothing of the broker data reaches a visitor or a Free account (Flow Timeline and Broker activity show their lock, no broker file or cut is served). (2) With it applied on a disposable database, as a visitor and as a Free account in a browser: the Flow Timeline and Broker activity of BBCA draw inside the plan's 730 days, corporate actions stay locked, another ticker still asks to sign in or upgrade, the visitor's shared quotas hold for the broker cut's size (megabytes and files per hour, the guest ceiling), and no control that was locked before opens besides those two. (3) The migration finds the plans by their flags, refuses a second run and its rollback block restores the rows; it is in no promotion step and no test database or snapshot holds it (conftest HELD_CHANGES). (4) The click measurement of ACCESS_MATRIX.md section 3 (apps/edge-bff/tests/test_measure_terminal_clicks.py) is right for a visitor and a Free account on a real Terminal: every control outside the plan opens the sign-in or the upgrade box, and the list of controls that work without a box is complete (drawing tools: question SY5).",
+   "fix_commits": [
+    "8ad699e1"
+   ],
+   "fix_note": "database/migrations/20261215_054, apps/edge-bff/tests/conftest.py HELD_CHANGES, tests/test_tab_states.py, tests/test_measure_terminal_clicks.py",
+   "runs_on": "beta",
+   "author_test": "tests/test_tab_states.py green (the plan rows and what terminal-api is sent, with and without 054; second run; rollback). The click measurement ran once on the local harness with a fake data service (34 controls per kind of user). Not tested: the page in a browser with 054 applied, the broker cut's size against the visitor's quotas, a real data service.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [
+    "M771"
+   ],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-intraday-cut",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: intraday untuk paket berbatas riwayat (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3e",
+   "title": "Intraday bars cut to a plan's history window; the default plan gains intraday",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 part e (the user 2026-12-15: a Free account opens the intraday timeframes of BBCA; a visitor does not). With terminal-api and edge-bff of the commit and migration 20261215_053 applied: (1) as a Free account in a browser, each intraday timeframe the ticker has draws, its first bar is inside the plan's last 730 days counted from the series' last bar and no request of the page reaches a published intraday file or a presigned URL (only /cut); switching timeframes and reloading keeps working and the cached copy is reused; (2) a visitor and a Free account before 053 still meet the lock box on an intraday timeframe; a Paid account still gets the published files; (3) the bar either side of the window's start is kept or dropped by its day on the exchange's clock, for a real series of the bucket (not a fixture), and the cut's size and build time for 730 days of the smallest timeframe stay inside terminal-api's limits (memory, the 64 MB relay cap of edge-bff, the request timeout, the cut cache); (4) the quotas and the audit row count a cut once; a wrong sha256, a missing or extra timeframe and a ticker outside the plan are refused in the contract's shape; (5) a series whose manifest entry lacks its clock or last bar is locked, never served whole; (6) /manifest and /state answer a capped owner as the README says and nothing that read the old lock (the Backtest's published-data check, the Screener) breaks; (7) the same mechanism elsewhere: any other route that serves intraday bars to a capped plan (live prices, the Backtest worker's reads) keeps the window.",
+   "fix_commits": [
+    "08d58a68"
+   ],
+   "fix_note": "apps/terminal-api/app/cut.py and main.py, apps/edge-bff/app/terminal_access.py, database/migrations/20261215_053",
+   "runs_on": "beta",
+   "author_test": "apps/terminal-api/tests/test_phase3c.py 46 (suite 214), apps/edge-bff/tests/test_terminal_access.py and tests/test_tab_states.py green. Not tested: a real intraday file of the bucket (size, build time), the Terminal page in a browser on an intraday timeframe as a Free account, the migration on the shared database.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-drawing-lock",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3f",
+   "title": "Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings",
+   "finding": "A checker checks EXEC-SYNC-15DES SY5 (the user 2026-12-15: \"Tombol alat gambar membuka kotak sign in atau upgrade.\"). As a visitor, a Free account, a Paid account and the admin, on the live site's configuration and on the beta: (1) for a principal without terminal.drawings every way of arming a drawing tool opens the box (sign in for a visitor, upgrade for an account) and no tool is armed and nothing is drawn: each toolbar tool button, each item of a tool menu if one can still be opened, the shortcuts Alt+T, Alt+H, Alt+J, Alt+V and Alt+Shift+R, the same on the Flow Timeline and on an indicator pane, on an intraday timeframe, in full screen, at a phone width and with the keyboard alone (Tab, Enter, Space); look for a path that does not go through the manager's setTool (a stored armed tool, a paste, an undo or redo of a drawing, a saved layout that holds drawings, the multi-chart cells of the lab build); (2) the cursor button and its menu, Magnet and Remove drawings still work and say nothing wrong; (3) a Paid account and the admin draw, save and reload drawings as before, tool menus and shortcuts included; an account whose plan changes from Paid to Free while the page is open, and one that held drawings before, sees no error and loses no stored drawing; (4) the locked buttons' look: dimmed, the tooltip names the lock, the icon in the middle, no menu corner mark, readable in the dark theme, a screen reader hears the tool and that it is locked; (5) the box names \"Chart drawings\", closes with Escape and gives the focus back to the button.",
+   "fix_commits": [
+    "e5e8ec09"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/drawings.ts, terminal/src/styles/terminal.css, static/edge-labels.js, tests/test_tab_states_browser.py, verification/terminal_api/terminal_look/look_check11.mjs",
+   "runs_on": "beta",
+   "author_test": "tests/test_tab_states_browser.py::test_a_drawing_tool_opens_the_box_for_whoever_does_not_hold_the_drawings (visitor, Free, Paid; every tool button and Alt+H) green; look_check11.mjs: the new locked-drawing item passes at 1440, 1280 and phone and fails on the build of 6eaa1c13; its two Broker inventory items fail on this export before and after the change (ERRORS M773, open); Terminal vitest 1,557 green. Not tested: the Flow Timeline and indicator panes, the dark theme, a screen reader, a plan change while the page is open, the lab build's multi-chart cells.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-multichart-right",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: multi-chart sebagai hak paket, bagian server (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3h",
+   "title": "Multi-chart layouts follow the plan: terminal.multichart and terminal.charts_max (server part)",
+   "finding": "A checker checks EXEC-TERMINAL-MULTICHART step 1.6, server part (the user 2026-12-15: \"free 4, paid 4\", a visitor one chart). On the live site's configuration and on the beta, with migration 20261215_055 applied, as a visitor, a Free account, a Paid account, an account with an override and the admin: (1) /api/v1/terminal/layouts takes and returns a grid only for a principal that holds terminal.multichart; without it a PUT with a grid is 403 CAPABILITY_REQUIRED (PLAN_EXPIRED for an ended plan that held it), the GET has no grid, and a grid stored before is neither lost nor changed by any save, PATCH or DELETE of another layout; (2) the number of charts: more than the account's terminal.charts_max is 403 LIMIT_REACHED naming the key, allowed and needed; more than 4 is 422 whatever the plan or an override says; an override or plan value of 0, 1, a negative number, a text or a huge number cannot open more than 4 charts nor crash the route; grid.sizes and grid.cells cannot smuggle a fifth chart; (3) the session answer's access.capabilities and access.limits report the flag and min(plan, 4) for each kind of user, and nothing for a visitor; (4) the migration: refuses a second run, its rollback block restores the catalog, a plan added later gets no row by itself, the older live commit (37ef9a05) runs unharmed on a database that holds the rows, and the beta owner (EDGE_MULTIUSER off) saves four charts as before; (5) the refusal messages name the problem and the fix in plain words (sign in, upgrade, renew, fewer charts); (6) ACCESS_MATRIX.md and plan_rights.json say what the database holds.",
+   "fix_commits": [
+    "9bd13cdf"
+   ],
+   "fix_note": "database/migrations/20261215_055_edge_bff_terminal_multichart.sql, apps/edge-bff/app/layouts.py, tests/test_layouts.py, tests/test_plan_catalog.py, tests/conftest.py, verification/records/plan_rights.json, ACCESS_MATRIX.md",
+   "runs_on": "beta",
+   "author_test": "tests/test_layouts.py 78 green (the right, the plan's number 2 against 4 charts, the ceiling with an override of 100, a lost right keeps the stored grid, the migration's rows and its second run); the whole edge-bff suite: 1,520 passed, 3 failed, of which two were tests/test_plan_catalog.py expectations of the default plan's limits and the capability count (updated, green) and one is tests/test_admin_page.py needing the Backtest page built on the machine. Not tested: the migration on the shared database, the older live commit against it, an ended plan (PLAN_EXPIRED), a plan value of 0 or 1, the Terminal page saving a grid as a Paid account in a browser.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "fccd4909",
+    "d6de3ca5"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES)",
+   "key": "errors/M774",
+   "finding_id": "M774",
+   "title": "Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine",
+   "finding": "The job edge-bff failed on every push from 2189023b to 39d94dbf with two tests of apps/edge-bff/tests/test_3e_example_browser.py: test_without_its_example_the_tab_is_locked_as_before (a visitor without radar.example was expected to see the lock card; by the tab-state rule of step 3 the tab is absent and its address shows the Terminal) and test_a_visitor_sees_the_latest_overview_as_a_cover_every_press_asks_and_hover_stays (it read #unipop.hidden, which the Overview never sets, and hovered a top-movers row for the map's tooltip). On the author's machine the whole file was skipped (the Radar page not built) and the reports said the browser files passed.",
+   "errors": [
+    "M774"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_3e_example_browser.py, apps/edge-bff/tests/conftest.py pytest_runtest_makereport (EDGE_TEST_REQUIRE_NODE=1), apps/edge-bff/tests/test_required_run.py",
+   "author_test": "test_3e_example_browser.py 8 passed, 4 skipped (the Watchlist, Backtest and Screener pages not built locally); the Overview test fails with the cover's stop removed; test_required_run.py 2 passed; the 15 test files this branch changed 272 passed, 5 skipped. Not run by the author: the whole suite with the switch and every page built (CI does).",
+   "recheck_action": "Build every page and run tests/test_3e_example_browser.py with EDGE_TEST_REQUIRE_NODE=1: no skip, no failure. As a visitor on the live configuration: /radar without radar.example and without radar.teaser shows the Terminal and no Radar entry in the rail; with radar.teaser the lock card; the Overview cover opens no menu on any press and a map tile still shows its tooltip. Look for other tests of the suite that skip themselves in CI or assert a state the page never sets (a .hidden read of an element that is emptied instead).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M774; check runs 152796797202, 152825023735, 152884719365, 152908949083"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-sync-15des-multichart-page",
+   "area": "Hak akses: multi-chart di halaman Terminal build publik (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3i",
+   "title": "Multi-chart in the public Terminal build, shown by the plan's right (page part)",
+   "finding": "A checker checks EXEC-SYNC-15DES SY6 (the user 2026-12-16: \"boleh\", and \"A\": a visitor's arrangement button is shown locked and opens the Sign-in box; 2026-12-15: \"free 4, paid 4\"). On the public build, on the live site's configuration and on the beta, with migrations 20261215_053 and 055 applied and without them, as a visitor, a Free account, a Paid account, an account with terminal.charts_max overridden to 1, 2 and 3, an account whose terminal.multichart is overridden to false, and the admin: (1) what the page shows equals what the session answer holds: without terminal.multichart exactly one chart, no chart frame, the arrangement button locked, its click and its keyboard use (Tab, Enter, Space) open EDGE's box (Sign in for a visitor, upgrade for an account) and no menu; Alt+Enter, the \"Change interval\" box by typing, a saved layout that holds a grid, a grid left in the browser by another account, a second tab, a workspace tab and a reload cannot open a second chart; nothing of the grid stays in localStorage (ml.grid, mc.*) after the answer; (2) with the right: up to the plan's number of charts, the arrangements above it locked in the picker (they ask for the box of terminal.charts_max and change nothing), the stored choice shown as one chart; a plan change while the page is open (an override, an upgrade, an expiry) is followed without a reload or at the next session read; (3) each chart of charts 2-4 reads its data under the same plan (a ticker, a data set, an indicator, a timeframe the plan does not hold is refused there as in chart 1) and its box reaches EDGE (ERRORS M775); a new chart never asks for a box by itself (ERRORS M776); look for any other message a chart frame sends to \"its parent\" that the shell should get; (4) saved layouts: a save sends the grid only while the page shows the grid the plan holds; a layout with four charts opened by an account of two charts keeps its grid on the server through that account's saves and autosaves, and shows its line; Free (no terminal.layouts) gets the layouts box, not an error; (5) identity: sign-out, sign-in as another account and a visitor after an account on the same browser never see the previous identity's arrangement, tickers or settings of charts 2-4 (the keys are kind user in shared/edge-session.ts), also when chart frames were already started before the session answer; (6) the start before the answer (ERRORS M703 kept): how long charts the principal does not hold are on screen and whether they download data meanwhile, on a slow network and when the session read fails or times out; (7) cost: memory and time of four charts on the real data size and on a phone-class device, the file and ticker quotas of a Free account with four charts and frequent timeframe switches (PAGE_PERFORMANCE.md), the public bundle's size; (8) look and interaction by CHART_INTERACTIONS.md and UI_TABLES_LAYOUT.md on the public build at 1440, 1280, 1024 and the phone width (no grid at 720 px and below): the locked button and the locked picker rows, with the keyboard and a screen reader's names; (9) collateral: the Terminal of one chart, the lab build on the beta, the Terminal's drawings, presets and layouts for every kind of user; run the tests of the files the commit touched.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/ (rights.ts, coordinator.ts, cell.ts, index.ts, grid.css), app/gridHooks.ts, app/layouts.ts, main.ts, vite.config.ts, tsconfig.json; shared/edge-session.ts and static/edge-session.js; static/edge-labels.js; tests/test_tab_states_browser.py, terminal/tests/data/multichart.test.ts; verification/terminal_api/terminal_look/ (multichart_rights_check.mjs, multichart_check.mjs, look_check11.mjs, serve.mjs)",
+   "author_test": "vitest of the Terminal 1,563 passed; multichart_check.mjs PASS on the public and on the lab build; multichart_rights_check.mjs PASS (a visitor, 4 charts, 2 charts, no intraday data; with ownDefault forced off its item fails); look_check11.mjs fails only the two Broker inventory items of ERRORS M773; tests/test_tab_states_browser.py 3 passed against the real server (a visitor, Free 4 charts, a plan of 2, a Paid layout with its grid); 46 edge-bff test files that touch the Terminal, the stand-in or the storage registry: 447 passed, 9 skipped (pages not built locally, run by CI), the one failure (a storage key the registry test could not read) fixed before the commit. Not checked by the author: a phone, a slow network, a plan change while the page is open, the beta and the live site (nothing is deployed).",
+   "evidence": "EXEC.md EXEC-SYNC-15DES step 3 (i); PAGE_PERFORMANCE.md (measured 2026-12-16); ACCESS_MATRIX.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "As a visitor (if a grid can be opened at all), a Free and a Paid account with several charts: in each of charts 2-4 ask for every kind of locked item (a ticker, an indicator, a Flow indicator, a drawing tool, an intraday timeframe, broker data, events, an added asset) by pointer and keyboard; each opens the right box once at the shell and nothing is added. Look for other messages a chart frame sends to its parent that the shell should get, and for a way to make chart 1 pass on a message that did not come from its own frames.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M775"
+   ],
+   "key": "errors/M775",
+   "finding_id": "M775",
+   "area": "Terminal multi-chart: kotak terkunci dari chart 2-4 (EXEC-SYNC-15DES)",
+   "title": "A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box",
+   "finding": "In a multi-chart Terminal, a click on an indicator, a ticker or a data set the plan does not hold inside chart 2-4 (for example a row of that chart's Indicators window) did nothing: no Sign-in box, no upgrade box. The chart frame's parent is chart 1's page, not EDGE's shell, and chart 1's page had no listener for the ask.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/coordinator.ts (the message listener that passes a chart frame's lock ask on through askLocked)",
+   "author_test": "multichart_rights_check.mjs (an indicator the plan does not hold clicked in chart 2: one ask reaches the shell's stand-in from the Terminal frame, the indicator is not added); tests/test_tab_states_browser.py (the real shell shows the upgrade box for a Free account's chart 2)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M775"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "With a plan that holds multi-chart and not the intraday data (the default plan before migration 20261215_053, or an override): open 2, 3 and 4 charts, reload, open a saved layout whose charts are intraday, switch the arrangement back and forth: no box appears unasked and every chart shows the daily chart; a timeframe the user picks or picked earlier and the plan lost still asks once. Look for other defaults the page picks that the plan may not hold (a ticker, an indicator, a data set) and asks a box for.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M776"
+   ],
+   "key": "errors/M776",
+   "finding_id": "M776",
+   "area": "Terminal multi-chart: chart baru meminta kotak upgrade tanpa diminta (EXEC-SYNC-15DES)",
+   "title": "A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data",
+   "finding": "An account with terminal.multichart and without the intraday data picks \"2 charts\" and gets the box \"Intraday charts is not in your plan\" at once, one box per new chart, without having asked for an intraday chart: the grid gives a new chart the timeframes 1H and 15M, and the page asked for the box whenever the timeframe it loads is locked, whoever chose it.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/cell.ts (ownDefault), app/grid/index.ts, app/gridHooks.ts, main.ts lockedPage",
+   "author_test": "multichart_rights_check.mjs: four charts without the intraday data open on D with no ask, 15M picked for chart 2 asks once; with ownDefault forced to false the first item fails (two asks)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M776"
+  },
+  {
+   "run": "",
+   "open_row": "PLAN.md STANDIN-RULES",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Compare every answer FakeTerminalApi writes by hand with what apps/terminal-api/app/main.py answers for the same request and plan (bundle, cut, reference, the quota refusals, the page files) and name each difference; the same for verification/terminal_api/terminal_look/serve.mjs.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M777"
+   ],
+   "key": "errors/M777",
+   "finding_id": "M777",
+   "area": "Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES)",
+   "title": "The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets",
+   "finding": "In the browser test of multi-chart a Free account's second chart (timeframe 1H) was answered \"Intraday charts is not in your plan\", although the default plan holds the data set intraday since migration 20261215_053: tests/e2e_people.py FakeTerminalApi locked an asked intraday timeframe under a history cap, terminal-api's rule until 08d58a68.",
+   "fix_note": "apps/edge-bff/tests/e2e_people.py (the lock decided by terminal-api's own caps.dataset_ok alone); the class is open in PLAN.md STANDIN-RULES",
+   "author_test": "tests/test_tab_states_browser.py 3 passed; the 46 edge-bff test files that use the stand-in: 447 passed, 9 skipped (pages not built locally); no test relied on the old lock (tests/ searched)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M777"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md UD227 (EXEC-IDX-REDIS-PILOT register)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "3ca35e2a"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run apps/screener-worker tests/onboarding_pointers.test.ts on the commit; search every guide for a line pointer into a file 8020c8fd changed and check each one cites its symbol's line.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M778"
+   ],
+   "key": "errors/M778",
+   "finding_id": "M778",
+   "area": "CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES)",
+   "title": "CI red on the session branch cd4019f8: the guide pointer to the Terminal's IND_REG after main.ts gained an import line",
+   "finding": "Job screener-worker 153086045003 of cd4019f8, 193 of 194: tests/onboarding_pointers.test.ts \"IND_REG is not on the first cited line of apps/edge-bff/terminal/src/main.ts:17 (it is on line 18, 175, 182)\" (SCREENER_ONBOARDING.md:1583).",
+   "fix_note": "SCREENER_ONBOARDING.md:1583 cites line 18; the class (a guide's line pointer after an edit of the cited file) is the open question UD227",
+   "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts 2 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M778"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "7f96b404"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run apps/edge-bff tests/test_notices.py at an hour after 08:50 Jakarta and before it (or with the machine's clock set), and read every turn of the file for a read of the real clock; look for another test in the repository that dates a row against the real clock under a rule that decides by the hour.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M780"
+   ],
+   "key": "errors/M780",
+   "finding_id": "M780",
+   "area": "CI: tes notifikasi registrasi bergantung jam (EXEC-SYNC-15DES)",
+   "title": "CI red on main 6418e32b: a registration-notice test failed because of the hour it ran at",
+   "finding": "Run 49700969958, job edge-bff 153097943499 of 6418e32b: 1 failed of 1,552, tests/test_notices.py::test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day line 136, assert len(accepting.seen) == 1 got 2 (\"older than a day: left\"); the same test passed on the branch run of d508d338 (2026-12-15 22:01 UTC).",
+   "fix_note": "apps/edge-bff/tests/test_notices.py: a delivery turn runs before the summary's hour (derived from notices.digest_day); a new test of a day-old notice meeting its day's summary",
+   "author_test": "tests/test_notices.py 11 passed at 09:57 Jakarta, the hour the old test failed at (reproduced first: 1 failed)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M780"
+  },
+  {
    "key": "errors/M781",
    "execution": "EXEC-FL-UPDATE",
    "area": "Terminal: tes keadaan halaman (page life)",
