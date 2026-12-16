@@ -270,3 +270,29 @@ https://app.unpkg.com/@cmike444/supply-and-demand-zones@1.3.1/files/README.md
 | Units (percent of price) | measured, not changed: on 300 stocks the engine's extremes differ by a median 1.4-2.4% of price, 87-100% within 6%, and 92-100% of patterns are at least 10% of price high |
 
 Still open: the books (Edwards & Magee, Murphy, O'Neil) were not opened; rows marked [recall] wait for that check.
+
+## 7. Sideways channel (trading range) and the support / resistance break (2026-12-16, CP35)
+
+The user (2026-12-15 and 2026-12-16): a support breakdown and a resistance breakout as patterns of their own, and the
+"sideway channel" as a remark (gallery K1: six areas "bukan rectangle, tapi lebih ke sideway saja"). Verification: read
+directly: StockCharts ChartSchool (Rectangle, Support and Resistance, ADX, Bollinger BandWidth, KAMA, Price Channels,
+Wyckoff tutorial), TradingView help (Choppiness Index), TrendSpider help (Horizontal Channel). Not readable:
+thepatternsite.com and Investopedia; everything from Bulkowski and on Darvas is a search snippet. No primary text of
+Murphy, Edwards & Magee or Darvas was found.
+
+| Aspect | What the sources say | Source |
+|---|---|---|
+| What it is | Two parallel horizontal lines over the highs and the lows of a price range; "prices move within a relatively tight range". No figure for how flat or how tight. | TrendSpider; StockCharts S&R |
+| Against the rectangle | StockCharts: the same thing ("rectangles are sometimes referred to as trading ranges, consolidation zones, or congestion areas"). Bulkowski keeps a looser "horizontal consolidation region": much overlap from day to day, shared tops or bottoms. | StockCharts; Bulkowski (snippet) |
+| Length | A few weeks to many months; under three weeks it is a flag; ideally three months. | StockCharts Rectangle |
+| Touches | Rectangle: two highs and two lows (StockCharts), three a line (Bulkowski, snippet). Consolidation region: three peaks or three valleys near one price (snippet). | as named |
+| Width | No percent or ATR figure anywhere read; wide, long ranges are read as zones. | StockCharts S&R |
+| Volume | No standard; rarely rises as the range matures. | StockCharts Rectangle |
+| Indicators of "no trend" | ADX(14) under 20 (Wilder; many sites 25). Choppiness Index(14) = 100 x log10(sum of true ranges / (highest high - lowest low)) / log10(n): above 61.8 sideways, under 38.2 trending. Efficiency ratio (net move / sum of moves), no threshold. Darvas box: a top not exceeded for three days, then a bottom that holds three days (snippet). | StockCharts ADX, KAMA; TradingView; Bulkowski (snippet) |
+| A level | No fixed count: "after the second test ... well established"; the tighter the range, the more exact the level. Spacing between touches: nothing stated. | StockCharts S&R |
+| A valid break | On a closing basis; some add a 3% filter, three days, or volume. A close a hair beyond is no break. Murphy (an unofficial summary): 1-3% or two closes. | StockCharts; snippet |
+| Target | The range's height from the break. Rectangle targets met 78-79% up, 54-55% down (Bulkowski, snippet). | StockCharts; snippet |
+| False break | Wyckoff's spring and upthrust: beyond the range, then a close back inside; no bar count. Throwbacks or pullbacks after 64-66% of rectangle breaks (Bulkowski, snippet). | StockCharts Wyckoff; snippet |
+
+Not stated in any source read: the range's width, an ATR filter for the break, the spacing of touches, the bars within
+which a false break closes back inside. Those are the user's eye (CP18).
