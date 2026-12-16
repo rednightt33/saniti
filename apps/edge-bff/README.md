@@ -1298,7 +1298,7 @@ plan's rows (migration `20261215_051`), never by a list in the code:
 
 The user, 2026-12-15: a registration tells the admins, by Telegram and by email through Resend, at once and as a daily
 summary ("Kirimkan juga ke email saya juga, kita sudah pakai service resend"; "Both - agree alamat admin").
-`app/notices.py`, migration `20261215_050` (not applied yet: DATABASE_CHANGELOG), `tests/test_notices.py`.
+`app/notices.py`, migration `20261215_050` (applied 2026-12-16: DATABASE_CHANGELOG), `tests/test_notices.py`.
 
 - **One mechanism for every account event.** A notice is a row of `edge_bff.admin_notices`: its kind, a unique key per
   event, the site, the account and a small payload. `notices.KINDS` maps a kind to what it reads and to its email text

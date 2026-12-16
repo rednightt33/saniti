@@ -85,14 +85,14 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART, lab di beta) | `feature/terminal-multichart-batch-20261214` | Multi-chart batch of 2026-12-14 evening: Main badge, candle change, draggable borders, no menu scroll bar; full-height column borders (Corporate Actions) | `7f41db98` | beta |
-| Akun: notifikasi registrasi ke admin (EXEC-SYNC-15DES) | `feature/exec-sync-15des-registration-notice` | A verified registration tells the admins by email and Telegram, at once and as a daily summary | `18b4560f` | branch |
-| Hak akses: ACCESS_MATRIX.md (EXEC-SYNC-15DES) | `feature/exec-sync-15des-access-matrix` | ACCESS_MATRIX.md: the rights per kind of user, generated from the plan data and guarded | `18b4560f` | branch |
-| Hak akses: keadaan tab per jenis pengguna (EXEC-SYNC-15DES) | `feature/exec-sync-15des-tab-states` | Tab states: Backtest for the admin only, the Leaderboard's card, Overview and Sector as covers | `1afda0bf` | branch |
-| Hak akses: tahap berikutnya Terminal, ditahan (EXEC-SYNC-15DES) | `feature/exec-sync-15des-terminal-next-stage` | The Terminal's next stage as a held rights change: broker data for the visitor and the default plan | `8ad699e1` | branch |
-| Hak akses: intraday untuk paket berbatas riwayat (EXEC-SYNC-15DES) | `feature/exec-sync-15des-intraday-cut` | Intraday bars cut to a plan's history window; the default plan gains intraday | `08d58a68` | branch |
-| Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES) | `feature/exec-sync-15des-drawing-lock` | Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings | `e5e8ec09` | branch |
-| Hak akses: multi-chart sebagai hak paket, bagian server (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-right` | Multi-chart layouts follow the plan: terminal.multichart and terminal.charts_max (server part) | `9bd13cdf` | branch |
-| Hak akses: multi-chart di halaman Terminal build publik (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-page` | Multi-chart in the public Terminal build, shown by the plan's right (page part) | `8020c8fd` | branch |
+| Akun: notifikasi registrasi ke admin (EXEC-SYNC-15DES) | `feature/exec-sync-15des-registration-notice` | A verified registration tells the admins by email and Telegram, at once and as a daily summary | `18b4560f` | beta |
+| Hak akses: ACCESS_MATRIX.md (EXEC-SYNC-15DES) | `feature/exec-sync-15des-access-matrix` | ACCESS_MATRIX.md: the rights per kind of user, generated from the plan data and guarded | `18b4560f` | beta |
+| Hak akses: keadaan tab per jenis pengguna (EXEC-SYNC-15DES) | `feature/exec-sync-15des-tab-states` | Tab states: Backtest for the admin only, the Leaderboard's card, Overview and Sector as covers | `1afda0bf` | beta |
+| Hak akses: tahap berikutnya Terminal, ditahan (EXEC-SYNC-15DES) | `feature/exec-sync-15des-terminal-next-stage` | The Terminal's next stage as a held rights change: broker data for the visitor and the default plan | `8ad699e1` | beta |
+| Hak akses: intraday untuk paket berbatas riwayat (EXEC-SYNC-15DES) | `feature/exec-sync-15des-intraday-cut` | Intraday bars cut to a plan's history window; the default plan gains intraday | `08d58a68` | beta |
+| Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES) | `feature/exec-sync-15des-drawing-lock` | Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings | `e5e8ec09` | beta |
+| Hak akses: multi-chart sebagai hak paket, bagian server (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-right` | Multi-chart layouts follow the plan: terminal.multichart and terminal.charts_max (server part) | `9bd13cdf` | beta |
+| Hak akses: multi-chart di halaman Terminal build publik (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-page` | Multi-chart in the public Terminal build, shown by the plan's right (page part) | `8020c8fd` | beta |
 
 ## Menunggu uji ulang: 679 item
 
@@ -243,12 +243,12 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272) | EXEC-FL-UPDATE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1 | EXEC-FL-UPDATE | 47 | 0 | 47 | 0 | 0 | 0 |
-| Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 3 | 0 | 0 | 3 | 0 | 0 |
-| Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal multi-chart: kotak terkunci dari chart 2-4 (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal multi-chart: chart baru meminta kotak upgrade tanpa diminta (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
-| Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 3 | 0 | 3 | 0 | 0 | 0 |
+| Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal multi-chart: kotak terkunci dari chart 2-4 (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal multi-chart: chart baru meminta kotak upgrade tanpa diminta (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1640,39 +1640,39 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M769` | CI red on main 3fae4d05: the Terminal's page-state guard did not know --mc-w | `24080380` | branch | M769 | 0 |
-| `errors/M770` | CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two main.py files | `08d58a68` | branch | M770 | 0 |
-| `errors/M772` | CI red on the session branch for the registration notice, and a plan snapshot that depended on test order | `1afda0bf`, `d3838bac` | branch | M772 | 0 |
+| `errors/M769` | CI red on main 3fae4d05: the Terminal's page-state guard did not know --mc-w | `24080380` | beta | M769 | 0 |
+| `errors/M770` | CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two main.py files | `08d58a68` | beta | M770 | 0 |
+| `errors/M772` | CI red on the session branch for the registration notice, and a plan snapshot that depended on test order | `1afda0bf`, `d3838bac` | beta | M772 | 0 |
 
 ### Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M774` | Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine | `fccd4909`, `d6de3ca5` | branch | M774 | 0 |
+| `errors/M774` | Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine | `fccd4909`, `d6de3ca5` | beta | M774 | 0 |
 
 ### Terminal multi-chart: kotak terkunci dari chart 2-4 (EXEC-SYNC-15DES) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M775` | A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box | `8020c8fd` | branch | M775 | 0 |
+| `errors/M775` | A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box | `8020c8fd` | beta | M775 | 0 |
 
 ### Terminal multi-chart: chart baru meminta kotak upgrade tanpa diminta (EXEC-SYNC-15DES) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M776` | A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data | `8020c8fd` | branch | M776 | 0 |
+| `errors/M776` | A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data | `8020c8fd` | beta | M776 | 0 |
 
 ### Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M777` | The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets | `8020c8fd` | branch | M777 | 0 |
+| `errors/M777` | The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets | `8020c8fd` | beta | M777 | 0 |
 
 ### CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M778` | CI red on the session branch cd4019f8: the guide pointer to the Terminal's IND_REG after main.ts gained an import line | `3ca35e2a` | branch | M778 | 0 |
+| `errors/M778` | CI red on the session branch cd4019f8: the guide pointer to the Terminal's IND_REG after main.ts gained an import line | `3ca35e2a` | beta | M778 | 0 |
 
 ## Hitungan per status
 

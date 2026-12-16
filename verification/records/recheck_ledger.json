@@ -29052,7 +29052,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "24080380"
    ],
@@ -29077,7 +29077,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "08d58a68"
    ],
@@ -29102,7 +29102,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "1afda0bf",
     "d3838bac"
@@ -29141,7 +29141,7 @@
     "18b4560f"
    ],
    "fix_note": "apps/edge-bff/app/notices.py, email_texts.py, auth_flows.py, store.py, main.py; migration 20261215_050 (not applied); apps/telegram-monitor/telegram_monitor.py; scripts/provision_edge_bff_login.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_notices.py 10, test_auth_flows.py and test_edge.py green on a disposable Postgres 16; telegram-monitor 63; no real email or Telegram message was sent and the migration ran on no shared database",
    "recheck_action": "",
    "evidence": ""
@@ -29164,7 +29164,7 @@
     "18b4560f"
    ],
    "fix_note": "scripts/access_matrix_doc.py, verification/records/plan_rights.json, ACCESS_MATRIX.md, AGENTS.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "scripts/tests/test_access_matrix_doc.py 4 and tests/test_plan_rights_snapshot.py green; the cells were not compared with a browser session of each kind of user, nor the snapshot with the deployed database (pgweb may not read the plan tables)",
    "recheck_action": "",
    "evidence": ""
@@ -29187,7 +29187,7 @@
     "1afda0bf"
    ],
    "fix_note": "database/migrations/20261215_051 and _052, apps/edge-bff/app/principal.py, static/edge-client.js, static/edge-app.js, shared/example-view.ts, overview and sector apps, ACCESS_MATRIX.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_tab_states.py 11, tests/test_tab_states_browser.py 1 (visitor, Free, Paid in Chromium; not the admin, not a phone width), sector and overview vitest green; 84 passed in the plan and browser files, 12 skipped (the Radar page not built locally). Not tested: the migrations on the shared database, the older live commit against 051, the Backtest's data routes for a Paid account after 052, the Sector cover in a browser. Correction 2026-12-15 (ERRORS M774): tests/test_3e_example_browser.py was skipped whole in those runs (the Radar page not built), so its rewritten Overview tests were not run; two of them were wrong and are corrected in fccd4909 (8 passed, 4 skipped there).",
    "recheck_action": "",
    "evidence": ""
@@ -29210,7 +29210,7 @@
     "8ad699e1"
    ],
    "fix_note": "database/migrations/20261215_054, apps/edge-bff/tests/conftest.py HELD_CHANGES, tests/test_tab_states.py, tests/test_measure_terminal_clicks.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_tab_states.py green (the plan rows and what terminal-api is sent, with and without 054; second run; rollback). The click measurement ran once on the local harness with a fake data service (34 controls per kind of user). Not tested: the page in a browser with 054 applied, the broker cut's size against the visitor's quotas, a real data service.",
    "recheck_action": "",
    "evidence": ""
@@ -29235,7 +29235,7 @@
     "08d58a68"
    ],
    "fix_note": "apps/terminal-api/app/cut.py and main.py, apps/edge-bff/app/terminal_access.py, database/migrations/20261215_053",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-api/tests/test_phase3c.py 46 (suite 214), apps/edge-bff/tests/test_terminal_access.py and tests/test_tab_states.py green. Not tested: a real intraday file of the bucket (size, build time), the Terminal page in a browser on an intraday timeframe as a Free account, the migration on the shared database.",
    "recheck_action": "",
    "evidence": ""
@@ -29258,7 +29258,7 @@
     "e5e8ec09"
    ],
    "fix_note": "apps/edge-bff/terminal/src/app/drawings.ts, terminal/src/styles/terminal.css, static/edge-labels.js, tests/test_tab_states_browser.py, verification/terminal_api/terminal_look/look_check11.mjs",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_tab_states_browser.py::test_a_drawing_tool_opens_the_box_for_whoever_does_not_hold_the_drawings (visitor, Free, Paid; every tool button and Alt+H) green; look_check11.mjs: the new locked-drawing item passes at 1440, 1280 and phone and fails on the build of 6eaa1c13; its two Broker inventory items fail on this export before and after the change (ERRORS M773, open); Terminal vitest 1,557 green. Not tested: the Flow Timeline and indicator panes, the dark theme, a screen reader, a plan change while the page is open, the lab build's multi-chart cells.",
    "recheck_action": "",
    "evidence": ""
@@ -29281,7 +29281,7 @@
     "9bd13cdf"
    ],
    "fix_note": "database/migrations/20261215_055_edge_bff_terminal_multichart.sql, apps/edge-bff/app/layouts.py, tests/test_layouts.py, tests/test_plan_catalog.py, tests/conftest.py, verification/records/plan_rights.json, ACCESS_MATRIX.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/test_layouts.py 78 green (the right, the plan's number 2 against 4 charts, the ceiling with an override of 100, a lost right keeps the stored grid, the migration's rows and its second run); the whole edge-bff suite: 1,520 passed, 3 failed, of which two were tests/test_plan_catalog.py expectations of the default plan's limits and the capability count (updated, green) and one is tests/test_admin_page.py needing the Backtest page built on the machine. Not tested: the migration on the shared database, the older live commit against it, an ended plan (PLAN_EXPIRED), a plan value of 0 or 1, the Terminal page saving a grid as a Paid account in a browser.",
    "recheck_action": "",
    "evidence": ""
@@ -29291,7 +29291,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "fccd4909",
     "d6de3ca5"
@@ -29317,7 +29317,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "8020c8fd"
    ],
@@ -29340,7 +29340,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "8020c8fd"
    ],
@@ -29365,7 +29365,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "8020c8fd"
    ],
@@ -29390,7 +29390,7 @@
    "open_row": "PLAN.md STANDIN-RULES",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "8020c8fd"
    ],
@@ -29415,7 +29415,7 @@
    "open_row": "EXEC.md UD227 (EXEC-IDX-REDIS-PILOT register)",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "3ca35e2a"
    ],

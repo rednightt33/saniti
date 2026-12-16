@@ -9001,7 +9001,7 @@ in its staleness check.
   text is the user's; not changed here).
 - **Lesson for new data:** none for data.
 
-### M778 — CI red on the session branch `cd4019f8` (Backtest look-ahead gate, job screener-worker): the guide pointer to the Terminal's `IND_REG` after `main.ts` gained an import line (found 2026-12-16 reading the CI of the push; fixed in `3ca35e2a`, on the branch, not deployed, tested by its author only)
+### M778 — CI red on the session branch `cd4019f8` (Backtest look-ahead gate, job screener-worker): the guide pointer to the Terminal's `IND_REG` after `main.ts` gained an import line (found 2026-12-16 reading the CI of the push; fixed in `3ca35e2a`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`), tested by its author only)
 
 - **Symptom:** job 153086045003, 193 of 194 passed: `tests/onboarding_pointers.test.ts` "`IND_REG` is not on the first
   cited line of apps/edge-bff/terminal/src/main.ts:17 (it is on line 18, 175, 182)" (`SCREENER_ONBOARDING.md:1583`).
@@ -9013,11 +9013,11 @@ in its staleness check.
   UD227 (EXEC-IDX-REDIS-PILOT register, proposal (b) `scripts/preflight.py`), told to the user again 2026-12-16.
 - **Solution (`3ca35e2a`):** the pointer cites line 18; pointer test 2 of 2. No behaviour of a page or a worker is
   involved; no deploy carried the stale pointer.
-- **Status:** fixed in `3ca35e2a`, on the branch, not deployed, tested by its author only.
+- **Status:** fixed in `3ca35e2a`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`) (a document: no service reads it), tested by its author only.
 - **Lesson for new data:** none for data. Until UD227 is answered: after the last edit of a file, search the guides for
   a line pointer into it (`grep -n "<path>:[0-9]" *.md`) and run the pointer test of each guide that has one.
 
-### M777 — The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets (found 2026-12-16 in EXEC-SYNC-15DES SY6; fixed in `8020c8fd`, on the branch, not deployed; tested by its author only)
+### M777 — The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets (found 2026-12-16 in EXEC-SYNC-15DES SY6; fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
 
 - **Symptom:** in the new browser test of multi-chart a Free account's second chart (timeframe 1H) was answered "Intraday
   charts is not in your plan", although the default plan holds the data set `intraday` since migration `20261215_053`.
@@ -9035,7 +9035,7 @@ in its staleness check.
 - **Status:** fixed in `8020c8fd` for this rule; the class is open (PLAN.md STANDIN-RULES). Tested by its author only.
 - **Lesson:** when a service's rule changes, search the test stand-ins for the old rule in the same commit.
 
-### M776 — A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data (found 2026-12-16 in EXEC-SYNC-15DES SY6, before any deploy; fixed in `8020c8fd`, on the branch, not deployed; tested by its author only)
+### M776 — A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data (found 2026-12-16 in EXEC-SYNC-15DES SY6, before any deploy; fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
 
 - **Symptom:** an account with `terminal.multichart` and without the intraday data picks "2 charts" and gets the box
   "Intraday charts is not in your plan" at once, one box per new chart, without having asked for an intraday chart.
@@ -9056,10 +9056,10 @@ in its staleness check.
   the bars.
 - **Verification:** `multichart_rights_check.mjs`: four charts without the intraday data open on D with no ask; 15M
   picked for chart 2 asks once. With `ownDefault` forced to false the first item fails (two asks).
-- **Status:** fixed in `8020c8fd`, on the branch, not deployed. Tested by its author only.
+- **Status:** fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); the live site runs the older code. Tested by its author only.
 - **Lesson:** a default must be a value the principal holds, or fail silently to one; the box is for what the user asks.
 
-### M775 — A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box (found 2026-12-16 in EXEC-SYNC-15DES SY6, before any deploy; fixed in `8020c8fd`, on the branch, not deployed; tested by its author only)
+### M775 — A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box (found 2026-12-16 in EXEC-SYNC-15DES SY6, before any deploy; fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
 
 - **Symptom:** in a multi-chart Terminal, a click on an indicator, a ticker or a data set the plan does not hold inside
   chart 2-4 (for example a row of that chart's Indicators window) did nothing: no Sign-in box, no upgrade box.
@@ -9076,11 +9076,11 @@ in its staleness check.
 - **Verification:** `multichart_rights_check.mjs` (an indicator the plan does not hold, clicked in chart 2's window:
   one ask reaches the shell's stand-in from the Terminal frame, the indicator is not added) and
   `tests/test_tab_states_browser.py` (the real shell shows "… is not in your plan" for a Free account's chart 2).
-- **Status:** fixed in `8020c8fd`, on the branch, not deployed. Tested by its author only.
+- **Status:** fixed in `8020c8fd`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); the live site runs the older code. Tested by its author only.
 - **Lesson:** a frame inside a page of EDGE reaches the shell only through that page; check every shell message when a
   page starts to hold frames of its own.
 
-### M774 — Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `fccd4909` and `d6de3ca5`, on the branch, not deployed; tested by its author only)
+### M774 — Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `fccd4909` and `d6de3ca5`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
 
 - **Symptom:** the job edge-bff failed on every push of the session branch from `2189023b` to `39d94dbf` (check runs
   152796797202, 152825023735, 152884719365, 152908949083) with the same two tests of
@@ -9130,7 +9130,7 @@ in its staleness check.
   selection of `.github/workflows/generated-files.yml` (the same switch, no database) still 2 passed; CI's one skipped
   test is the mark-skipped measurement (position 903 of 1,549 in run 49646961762), so the hook changes nothing there.
   The 15 test files this branch changed: 272 passed, 5 skipped.
-- **Status:** `fccd4909`, `d6de3ca5` on the session branch, not deployed (tests only); tested by its author only;
+- **Status:** `fccd4909`, `d6de3ca5` on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`) (tests only); tested by its author only;
   RECHECK row `errors/M774`.
 - **Lesson for new data:** none.
 
@@ -9157,7 +9157,7 @@ in its staleness check.
   or of the look check; trigger: that change, or the user's go to fix the check alone). Reported to the user 2026-12-15.
 - **Lesson for new data:** none.
 
-### M772 — CI red on the session branch for the registration notice, and a plan snapshot that depended on test order (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `d3838bac`, on the branch, not deployed; tested by its author only)
+### M772 — CI red on the session branch for the registration notice, and a plan snapshot that depended on test order (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `d3838bac`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
 
 - **Symptom:** the job edge-bff failed on `a1089698` (check run 152751102588, 3 of 1,531): the purge list test did not
   know `notices`; `test_every_reference_to_an_account_has_an_index` named `edge_bff.admin_notices.user_id`;
@@ -9188,10 +9188,10 @@ in its staleness check.
   named; the 34 test files that touch plan rows pass with it (572 passed); the whole suite ran once before the guard
   (1,518 passed, 3 failed: the snapshot, fixed here; `test_admin_page` for the Backtest page not built on the session's
   machine; `test_visual` once in the full run, passing alone).
-- **Status:** `d3838bac` on the session branch, not deployed; tested by its author only; RECHECK row `errors/M772`.
+- **Status:** `d3838bac` on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only; RECHECK row `errors/M772`.
 - **Lesson for new data:** none.
 
-### M771 — A plan with a history limit could never read intraday bars, whatever its data sets (found 2026-12-15 in EXEC-SYNC-15DES step 3; fixed in `08d58a68`, on the branch, not deployed; tested by its author only)
+### M771 — A plan with a history limit could never read intraday bars, whatever its data sets (found 2026-12-15 in EXEC-SYNC-15DES step 3; fixed in `08d58a68`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); its terminal-api half waits for terminal-api's upload and migration `20261215_053`; tested by its author only)
 
 - **Symptom:** the user's access table gives a Free account the intraday timeframes of BBCA. Adding `intraday` to the
   plan's `terminal.dataset` would have changed nothing: `/bundle` answered the timeframe `{locked, capability
@@ -9220,13 +9220,13 @@ in its staleness check.
   with `timeframe`, refused before terminal-api without the data set); `tests/test_tab_states.py` (the plan rows after
   053). Not tested: a real intraday file of the bucket (its size and build time for 730 days of 5-minute bars), the
   Terminal page in a browser on an intraday timeframe as a Free account.
-- **Status:** `08d58a68` on the session branch `claude/blissful-noether-8k4zho`, not deployed; migration 053 written, not applied;
+- **Status:** `08d58a68` on `main` since 2026-12-16 (`6418e32b`); terminal-api, the service that runs this fix, still runs its upload of 2026-12-13 (`1c6438ab`) and migration 053 is written, not applied (both with the promotion of `live`, SY7);
   tested by its author only; RECHECK row `feature/exec-sync-15des-intraday-cut`.
 - **Lesson for new data (Part D):** a series a capped plan may read needs a date rule the cut can derive from its
   manifest entry (its date column, how a value gives the day, its last day). A new kind of series (cross-asset, macro)
   states these in its manifest, or it stays locked under a history limit.
 
-### M770 — CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two `main.py` files (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `08d58a68`, on the branch, not deployed; tested by its author only)
+### M770 — CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two `main.py` files (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `08d58a68`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
 
 - **Symptom:** the job screener-worker failed on `a1089698` and `8dcdb974` (check runs 152751151992, 152782755823):
   `tests/onboarding_pointers.test.ts`, 5 pointers into `apps/edge-bff/app/main.py` one or eleven lines off (and 2 into
@@ -9237,11 +9237,11 @@ in its staleness check.
   answered).
 - **Solution:** the seven pointers updated to the lines the symbols are on now; the guard run before this commit. The
   general fix stays UD227.
-- **Status:** `08d58a68` on the session branch, not deployed; `onboarding_pointers.test.ts` 2 of 2 pass; tested by its
+- **Status:** `08d58a68` on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); `onboarding_pointers.test.ts` 2 of 2 pass; tested by its
   author only; RECHECK row `errors/M770`.
 - **Lesson for new data:** none.
 
-### M769 — CI red on `main` `3fae4d05`: the Terminal's page-state guard did not know `--mc-w` (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `24080380`, on the branch, not deployed; tested by its author only)
+### M769 — CI red on `main` `3fae4d05`: the Terminal's page-state guard did not know `--mc-w` (found 2026-12-15 in EXEC-SYNC-15DES; fixed in `24080380`, on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); tested by its author only)
 
 - **Symptom:** the job edge-bff-pages failed on `3fae4d05` and on `9938ff02` (runs 49535012198 and 49535006365): 1 of
   1,557 Terminal tests, `tests/data/life.test.ts` "decides every state the page puts on <html>", received `--mc-w` beside
@@ -9258,7 +9258,7 @@ in its staleness check.
 - **Solution:** `--mc-w` decided as rebuilt: a new life starts the grid again (`startGrid`) with an empty key, so its
   first `place()` writes the width again, as after a reload; the test's list says so. No page code changed. The general
   fix stays UD227 (not answered).
-- **Status:** `24080380` on the session branch `claude/blissful-noether-8k4zho`, not deployed; `life.test.ts` 5 of 5
+- **Status:** `24080380` on the beta since 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); `life.test.ts` 5 of 5
   pass; tested by its author only; RECHECK row `errors/M769`. That the width is right after a timeframe switch in a
   multi-chart Terminal was read from the code, not measured in a browser.
 - **Lesson for new data:** none.

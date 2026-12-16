@@ -22676,16 +22676,16 @@ life global).
   Pemeriksaan: `multichart_check.mjs` PASS, `look_check11.mjs` PASS di build publik; di build lab berhenti di jendela
   Indicators, sudah begitu sebelum perubahan ini (ERRORS M708, terbuka: dibaca di perubahan tampilan Terminal lab
   berikutnya).
-- **1.6 hak akses per plan, bagian server (dibangun di branch 2026-12-15 dalam EXEC-SYNC-15DES, belum di-deploy, migrasi
-  belum diterapkan; diuji pembuatnya saja):** migrasi `20261215_055` (expand-only): kapabilitas `terminal.multichart` dan
+- **1.6 hak akses per plan, bagian server (dibangun 2026-12-15 dalam EXEC-SYNC-15DES; di beta sejak 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); situs live belum; migrasi `20261215_055`
+  diterapkan 2026-12-16; diuji pembuatnya saja):** migrasi `20261215_055` (expand-only): kapabilitas `terminal.multichart` dan
   batas `terminal.charts_max`; setiap paket akun (bukan paket pengunjung, bukan paket ber-`*`) mendapat keduanya dengan
   nilai 4 (user 2026-12-15: "free 4, paid 4"; ini mengganti nilai UD241 "free user 1, guest 1, paid user 4" yang belum
   pernah diterapkan; pengunjung tetap satu chart). `app/layouts.py`: pemeriksaan situs diganti pemeriksaan hak: grid
   butuh `terminal.multichart` (tanpa hak: 403 `CAPABILITY_REQUIRED` atau `PLAN_EXPIRED`, grid tersimpan tetap ada),
   jumlah chart paling banyak `terminal.charts_max` paket (403 `LIMIT_REACHED`), plafon kode tetap 4 (422).
   `tests/test_layouts.py` 78 lulus.
-- **1.6 dan 1.7, bagian halaman (dibangun di branch 2026-12-16 dalam EXEC-SYNC-15DES, SY6: user "boleh" dan "A";
-  belum di-deploy; diuji pembuatnya saja):** grid masuk build publik dengan gerbang hak (`app/grid/rights.ts`:
+- **1.6 dan 1.7, bagian halaman (dibangun 2026-12-16 dalam EXEC-SYNC-15DES, SY6: user "boleh" dan "A";
+  di beta sejak 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); situs live belum; diuji pembuatnya saja):** grid masuk build publik dengan gerbang hak (`app/grid/rights.ts`:
   `terminal.multichart`, jumlah susunan dibatasi `terminal.charts_max`); tombol susunan untuk yang tidak memegang hak
   tampil terkunci dan membuka kotak EDGE. `multichart_check.mjs` kini berjalan di build publik (build lab dengan
   `MULTICHART_BUILD=lab`), `multichart_rights_check.mjs` baru, tombol terkunci masuk `look_check11.mjs`. Memori 4 chart
@@ -22963,8 +22963,9 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 3. Hak akses: tahap tab "admin saja di live" (Backtest), Leaderboard menurut tabel, Overview dan Sector tampilan depan
    saja lewat satu mekanisme klik bersama halaman contoh, hak Free (dataset `intraday` BBCA, multi-chart, harga live BBCA)
    lewat migrasi paket; tahap berikutnya Terminal (data broker BBCA) di balik sakelar yang mati.
-   (user 2026-12-15: "Mulai bangun. Saya akan away for few hours." Dibangun di branch, diuji pembuatnya saja, belum
-   di-deploy dan migrasinya belum diterapkan di database mana pun:
+   (user 2026-12-15: "Mulai bangun. Saya akan away for few hours." Diuji pembuatnya saja. Keadaan 2026-12-16 (go user
+   "Ok migrasi, deploy dan promote."): di beta sejak 2026-12-16 (`6418e32b`, edge-bff `27b6a027`); situs live belum (SY7); migrasi `20261215_051` dan `_055` diterapkan
+   (DRYRUN `e2ff3059`, APPLY `9c12025b`), `_052` dan `_053` bersama promosi `live`, `_054` ditahan:
    (a) keadaan tab, satu aturan untuk server dan shell: yang pertama dipegang dari `<tab>.view` (terbuka),
    `<tab>.example` (contoh), `<tab>.teaser` (ada di menu, halaman terkunci), selain itu tab tidak ada
    (`app/principal.py` `tab_state`, `static/edge-client.js` `Edge.tabState`, migrasi `20261215_051`);
@@ -22989,8 +22990,8 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    (h) multi-chart sebagai hak paket, bagian server (EXEC-TERMINAL-MULTICHART 1.6; user 2026-12-15: "free 4, paid 4"):
    migrasi `20261215_055` (expand-only, diterapkan sebelum deploy beta bersama 051) dan `app/layouts.py` memeriksa hak
    dan batas paket, bukan situs.
-   (i) multi-chart, bagian halaman (SY6, user 2026-12-16: "boleh" dan "A"; dibangun di branch, diuji pembuatnya saja,
-   belum di-deploy): kode grid masuk build publik (`terminal/src/app/grid/`, sambungan `app/gridHooks.ts`; alias
+   (i) multi-chart, bagian halaman (SY6, user 2026-12-16: "boleh" dan "A"; diuji pembuatnya saja; di beta sejak
+   2026-12-16, `6418e32b`): kode grid masuk build publik (`terminal/src/app/grid/`, sambungan `app/gridHooks.ts`; alias
    `@edge-lab-page` dihapus) dan mengikuti hak yang dibawa jawaban sesi, bukan nama paket
    (`app/grid/rights.ts`): tanpa `terminal.multichart` satu chart, tombol susunan tampil terkunci dan membuka kotak
    Sign in (pengunjung) atau kotak upgrade; dengan hak, sampai `terminal.charts_max` chart (paling banyak 4), susunan
@@ -23013,15 +23014,19 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
 4. Harga live ke live: tahap 2 EXEC-IDX-REDIS-PILOT. Multi-chart ke live: langkah 1.6 EXEC-TERMINAL-MULTICHART.
 5. Notifikasi registrasi: saat pendaftaran terverifikasi, Telegram dan email Resend ke alamat admin, per pendaftaran dan
    ringkasan harian. (user 2026-12-15: "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch"; dibangun di branch,
-   diuji pembuatnya saja: `app/notices.py`, migrasi `20261215_050`, sumber Telegram `EDGE_Account`. Sisa, masing-masing
-   dengan konfirmasi user: (a) migrasi diterapkan di database bersama sebelum edge-bff dengan kode ini di-deploy;
-   (b) telegram-monitor di-deploy sebelum edge-bff, kalau tidak ringkasan Telegram ditolak dan dicoba lagi sampai 5 kali;
-   (c) ikut push `main` langkah 7. Nilai rancangan yang dipakai, boleh diubah user: ringkasan harian sesudah 08:50 WIB
+   diuji pembuatnya saja: `app/notices.py`, migrasi `20261215_050`, sumber Telegram `EDGE_Account`. Dijalankan
+   2026-12-16 atas go user ("Ok migrasi, deploy dan promote."): (a) migrasi `20261215_050` diterapkan (APPLY `9c12025b`);
+   (b) telegram-monitor `b22a5bd5` SUCCESS sebelum edge-bff; (c) edge-bff beta `27b6a027` pada `6418e32b`. Pendaftaran
+   hanya terjadi di situs live, yang masih menjalankan kode lama: notifikasi baru terkirim sesudah promosi `live` (SY7).
+   Nilai rancangan yang dipakai, boleh diubah user: ringkasan harian sesudah 08:50 WIB
    untuk hari sebelumnya; hari tanpa pendaftaran tidak mengirim ringkasan; notifikasi dikirim saat email terverifikasi.)
 6. `ACCESS_MATRIX.md`: kolom paket diturunkan dari data paket dan `catalog/releases.json`, dijaga tes; dirujuk dari
    `AGENTS.md`. (dibangun di branch 2026-12-15: `scripts/access_matrix_doc.py`, `verification/records/plan_rights.json`;
    bagian 3-nya memuat selisih yang ditutup langkah 3 dan 4.)
 7. Push `main` (beta) dengan konfirmasi user; promosi `live` menurut `LIVE_PROMOTION.md` dengan konfirmasi user; uji asap.
+   (Push `main` dilakukan 2026-12-16 02:22 UTC, `9938ff02` → `6418e32b`, atas go user; beta SUCCESS; RAILWAY_CHANGELOG
+   2026-12-16. Sisa, menunggu jawaban SY7: unggah terminal-api dari commit itu (melayani kedua situs; ERRORS M779),
+   migrasi `052` dan `053`, pemindahan `live` ke `6418e32b`, uji asap.)
 8. Uji beban 10.000 pengguna; UD214 (replika kedua) ditanyakan lagi dengan hasilnya.
 
 **Pertanyaan terbuka.**
