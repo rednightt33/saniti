@@ -1240,6 +1240,103 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   }
   R.refineIr = R1p;
 }
+/* EXEC-TERMINAL-REFINE R25 (UD292, the owner 2026-12-16: "yes, ini penting for consistency"; design system rule 13; ERRORS
+   M790): the Terminal's keyboard focus is EDGE's one grey ring, owned by one rule (terminal.css :focus-visible). Every control
+   that takes the focus, in the page (FL02's pane, FL51's and FL52's boxes, ADX's pane, both side panels), the Indicators
+   window, a settings dialog's Style tab with its colour list, the Layout menu and the Broker inventory window, is focused as
+   the keyboard does and read where its focus shows: itself, what it holds, its three parents and their children (a switch
+   draws it on its track, a checkbox on its label, an SVG point on its dot). No blue line anywhere (outline, ring, border,
+   stroke, fill); a control that is not a field shows the ring (a 2 px line or ring in --text-3), unless its mark is its
+   own by design (OWN below); a field shows its own state. Then the real keys: Tab through the page's first controls (the
+   ring, data-modality "keyboard"), and a click (no ring, "pointer"). Derived from the page, not from a list of controls: a
+   new control is read as soon as it is in the page. */
+{
+  const ringBlue = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return false; const [r, g, b_, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); if (a < .25) return false;
+    const R_ = r / 255, G = g / 255, B = b_ / 255, mx = Math.max(R_, G, B), mn = Math.min(R_, G, B), l = (mx + mn) / 2; if (mx === mn) return false; const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    let h = mx === R_ ? (G - B) / d + (G < B ? 6 : 0) : mx === G ? (B - R_) / d + 2 : (R_ - G) / d + 4; h *= 60; return h >= 190 && h <= 260 && s >= .35 };
+  /* a mark that is its own by design: a resize handle's line or fill, a menu row's fill, the selected state's soft shadow
+     (design system rule 11: the Terminal's selected state, also its dropdown buttons' focus), a selected swatch's ink line */
+  const OWN = /side-resize|im-split|im-rz|lay-orow|im-pmenu|cs-opt|\bfl-btn\b|idlg-cbtn|cpk-sw\[sel\]/;
+  const STATES = {
+    page: async () => {},
+    indicators: async p => { await p.click('#indBtn'); await p.waitForSelector('#indMenu:not([hidden])'); await p.waitForTimeout(300) },
+    dialog: async p => { await p.evaluate(() => document.querySelector('.ind-row[data-def="FL02"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg', { timeout:5000 });
+      await p.click('.idlg [data-tab="Style"]'); await p.waitForTimeout(300); const c = await p.$('.idlg .idlg-cbtn'); if (c) { await c.click(); await p.waitForTimeout(300) } },
+    layout: async p => { await p.click('#layoutBtn'); await p.waitForTimeout(400) },
+    window: async p => { await p.locator('.st[data-sec="inv"] .st-pop').click(); await p.waitForTimeout(1200) },
+  };
+  const F = {};
+  for (const [st, open] of Object.entries(STATES)) {
+    const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('r25 ' + st + ' ' + e.message));
+    await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '0');
+      localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }, { def:'FL51', params:{} }, { def:'FL52', params:{} }, { def:'I07', params:{} }])) } });
+    await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+    await p.waitForFunction(() => document.querySelector('.ind-box[data-def="FL51"] .ldb-b'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1200);
+    await open(p);
+    await p.keyboard.press('Shift');                                   // the keyboard's modality (a key that moves nothing)
+    F[st] = await p.evaluate(() => {
+      const PROPS = ['outlineStyle', 'outlineWidth', 'outlineColor', 'boxShadow', 'borderTopColor', 'borderLeftColor', 'stroke', 'backgroundColor'];
+      const ring = getComputedStyle(document.documentElement).getPropertyValue('--text-3').trim();
+      const probe = document.createElement('i'); probe.style.color = ring; document.body.appendChild(probe); const RING = getComputedStyle(probe).color; probe.remove();
+      const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' };
+      const els = [...document.querySelectorAll('button, [tabindex]:not([tabindex="-1"]), input, select, textarea, a[href], summary')].filter(e => !e.disabled && vis(e));
+      const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ((typeof e.className === 'string' ? e.className : e.className?.baseVal || '').trim().split(/\s+/).filter(Boolean).map(c => '.' + c).join(''))
+        + (e.matches('.cpk-sw[aria-pressed="true"]') ? '[sel]' : '');
+      const group = e => { const s = new Set([e, ...[...e.querySelectorAll('*')].slice(0, 40)]); let a = e; for (let k = 0; k < 3 && a.parentElement; k++) { a = a.parentElement; s.add(a); [...a.children].slice(0, 30).forEach(c => s.add(c)) } return [...s] };
+      const snap = g => g.map(x => { const c = getComputedStyle(x); return PROPS.map(k => c[k]) });
+      const out = [], seen = new Set();
+      document.activeElement?.blur?.();
+      for (const e of els) {
+        const key = name(e) + '|' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 16);
+        if (seen.has(key)) continue; seen.add(key);
+        const g = group(e), before = snap(g);
+        e.focus({ preventScroll:true }); if (document.activeElement !== e) continue;
+        const after = snap(g), ch = [];
+        g.forEach((x, i) => PROPS.forEach((k, j) => { if (before[i][j] !== after[i][j]) ch.push([x === e ? 'self' : name(x), k, after[i][j]]) }));
+        e.blur();
+        const field = e.matches('input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image]),select,textarea');
+        // the ring: a 2 px solid line in the ring's grey on the control or a part of it, or a ring-like shadow or stroke in that grey
+        const hasRing = g.some((x, i) => after[i][0] === 'solid' && after[i][1] === '2px' && after[i][2] === RING && after[i].slice(0, 3).join() !== before[i].slice(0, 3).join())
+          || ch.some(([, k, v]) => (k === 'boxShadow' || k === 'stroke') && v.includes(RING));
+        out.push({ el:key, field, ring:hasRing, changes:ch });
+      }
+      return { RING, n:out.length, modality:document.documentElement.dataset.modality || null, list:out };
+    });
+    const list = F[st].list;
+    F[st].blue = list.filter(x => x.changes.some(([, k, v]) => /Color|boxShadow|stroke/.test(k) && ringBlue(v))).map(x => [x.el, x.changes.filter(([, k, v]) => ringBlue(v))]);
+    F[st].noRing = list.filter(x => !x.field && !x.ring && !OWN.test(x.el)).map(x => [x.el, x.changes]);
+    check(`R25 keyboard focus (${st}): ${F[st].n} controls; no blue line on any; every control that is not a field shows the grey ring (${F[st].RING})`,
+      F[st].n > 20 && F[st].modality === 'keyboard' && !F[st].blue.length && !F[st].noRing.length, { n:F[st].n, modality:F[st].modality, blue:F[st].blue.slice(0, 8), noRing:F[st].noRing.slice(0, 8) });
+    if (st === 'page') {
+      /* the real keys: Tab through the first controls; each shows the ring (a field its own state) */
+      await p.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0) });
+      const T = [];
+      for (let k = 0; k < 14; k++) { await p.keyboard.press('Tab'); T.push(await p.evaluate(() => { const e = document.activeElement, c = e && getComputedStyle(e);
+        return e && e !== document.body ? { el:e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ')[0] : ''), fv:e.matches(':focus-visible'),
+          field:e.matches('input:not([type=checkbox],[type=radio]),select,textarea'), line:[c.outlineStyle, c.outlineWidth, c.outlineColor].join(' '), shadow:c.boxShadow, mod:document.documentElement.dataset.modality } : null })) }
+      const T2 = T.filter(Boolean);
+      F.tab = T2;
+      check('R25 Tab (page): each stop shows the grey ring (a field its own state), the modality "keyboard"',
+        T2.length >= 8 && T2.every(t => t.fv && t.mod === 'keyboard' && (t.field || t.line === `solid 2px ${F.page.RING}` || t.shadow.includes(F.page.RING) || OWN.test(t.el))), T2);
+      /* a click: the control has the focus and no ring */
+      const C = [];
+      for (const sel of ['#invUnit button[data-unit="value"]', '.legend-fold', '#indBtn']) {
+        const el = p.locator(sel).first(); if (!(await el.count())) continue; await el.scrollIntoViewIfNeeded().catch(() => {});
+        await el.click(); await p.waitForTimeout(150);
+        C.push(await p.evaluate(sel => { const e = document.querySelector(sel), c = getComputedStyle(e);
+          /* a focus given back by script after the mouse (a window closed with it): Chrome may mark it :focus-visible; the ring is still none */
+          const back = document.querySelector('#statsExpand'); back.focus({ preventScroll:true, focusVisible:true }); const bc = getComputedStyle(back), shown = back.matches(':focus-visible') ? [bc.outlineStyle, bc.outlineColor].join(' ') : 'none'; back.blur();
+          return { sel, mod:document.documentElement.dataset.modality, ringVar:getComputedStyle(document.documentElement).getPropertyValue('--focus-ring').trim(), line:[c.outlineStyle, c.outlineColor].join(' '), back:shown } }, sel));
+        await p.keyboard.press('Escape').catch(() => {}); await p.mouse.click(2, 450); await p.waitForTimeout(100);
+      }
+      F.click = C;
+      check('R25 click (page): a button clicked shows no ring (data-modality "pointer", the ring transparent)',
+        C.length === 3 && C.every(c => c.mod === 'pointer' && c.ringVar === 'transparent' && [c.line, c.back].every(l => /^none/.test(l) || /rgba\(0, 0, 0, 0\)$/.test(l))), C);
+    }
+    await ctx.close();
+  }
+  R.r25 = Object.fromEntries(Object.entries(F).map(([k, v]) => [k, v && v.list ? { n:v.n, blue:v.blue, noRing:v.noRing } : v]));
+}
 /* EXEC-TERMINAL-REFINE R19, R20 (the KNOWN SLOP probe, 2026-12-15): on a phone the main chart's legend line ran past the
    screen (its candle change 92 px at 390 px, 122 px at 360 px, "−Rp 8T" cut) and at 360 × 740 the Flow Timeline's chart was
    8 px tall, its legend (Net buy, Net sell, Cumulative) under the screen's foot with no way to reach it. Every legend line

@@ -13,6 +13,10 @@ import '@edge-lab-page';
 // FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo of the Flow Timeline, the lab build only; none in the public one
 import '@edge-lab-algo';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
+/* EXEC-TERMINAL-REFINE R25 (UD292): the kind of the last input on <html> (data-modality), so the grey keyboard ring shows
+   for the keyboard only (terminal.css --focus-ring); the page frame has its own <html>, so it does not come from EDGE's
+   shell. Loaded before trackLives(): its listeners live as long as the page (app/life.ts PAGE_ATTRS keeps its attribute) */
+import '../../shared/focus-modality.ts';
 import './styles/terminal.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
