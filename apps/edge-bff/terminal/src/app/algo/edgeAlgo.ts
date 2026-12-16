@@ -68,6 +68,9 @@ export function initEdgeAlgo(ctx: Ctx) {
   let data: AlgoData | null = null, on: OnCandles | null = null, loading = !!ref?.files?.length, failed = false;
   let start = -1, cums: Record<'fol' | 'abs' | 'exp', Float64Array> | null = null, eps: ReturnType<typeof episodes> = [];
   let epsB: ReturnType<typeof episodes> = [], epsU: ReturnType<typeof episodes> = [];
+  /* each mark's candle (A4, A5, A6: an episode's first session; A7: a valley), found once per file (PAGE_PERFORMANCE.md:
+     the pointer's legend and the markers read them, they never look a date up again) */
+  let markAt: Record<'brk' | 'sw' | 'und' | 'val', number[]> = { brk:[], sw:[], und:[], val:[] };
   const dayOf = M.intraday?.dayOf;
 
   /* ---- the button, left of Board (the user 2026-12-15) ---- */
@@ -163,8 +166,7 @@ export function initEdgeAlgo(ctx: Ctx) {
       /* one mark per episode (A4, A5, A6: its first session) or per valley (A7), each kind once on a candle, in time order */
       const list: { i: number; k: number; color: string; shape: string }[] = [], at = new Set<string>();
       MARKS.forEach(([k, , , shape], n) => { if (!S.opt[k]) return;
-        const dates = k === 'val' ? Object.keys(data!.valleys) : (k === 'brk' ? epsB : k === 'und' ? epsU : eps).map(e => e.start);
-        for (const d of dates) { const i = candleOfDate(d); if (i < 0 || i > ctx.brokerEnd || at.has(k + i)) continue; at.add(k + i); list.push({ i, k:n, color:C[k], shape }) } });
+        for (const i of markAt[k as keyof typeof markAt]) { if (i < 0 || i > ctx.brokerEnd || at.has(k + i)) continue; at.add(k + i); list.push({ i, k:n, color:C[k], shape }) } });
       list.sort((a, b) => a.i - b.i || a.k - b.k);
       marks.setMarkers(list.map(m => ({ time:times[m.i], position:'aboveBar', color:m.color, shape:m.shape, text:'' })) as any);
       if (S.opt.und) drawCost();
@@ -218,16 +220,16 @@ export function initEdgeAlgo(ctx: Ctx) {
     const x = legendRow.querySelector('.ea-leg[data-o="exp"] .ea-x') as HTMLElement | null;
     if (x) x.textContent = Number.isFinite(gz) ? `gap ${signed(gz, 1)} sd` : '';
     const s = on!.session[k], d = s >= 0 ? data!.days.d[s] : null, who = d && data!.days.sm[s] ? data!.switchers[d] : null;
-    const inView = (dates: string[]) => dates.filter(x => { const c = candleOfDate(x); return c >= firstVisible() && c <= lastVisible() }).length;
-    put('sw', who ? who.map(w => `${w.code} ${w.side}`).join(', ') : `${inView(eps.map(e => e.start))} in view`);
+    const a = firstVisible(), b = lastVisible(), inView = (at: number[]) => at.filter(c => c >= a && c <= b).length;
+    put('sw', who ? who.map(w => `${w.code} ${w.side}`).join(', ') : `${inView(markAt.sw)} in view`);
     /* A4: the break's z at the pointer; A6: on a marked session the members' cost and how many, else the marks in view;
        A7: on a marked session the move from low to low, else the valleys in view */
     const bz = on!.bz[k];
     put('brk', Number.isFinite(bz) ? `z ${signed(bz, 1)}` : '—', Number.isFinite(bz) ? tone(bz) : '');
     const u = d && data!.days.um[s] ? data!.under[d] : null;
-    put('und', u ? `${ctx.priceText(u.cost)} · ${u.count}` : `${inView(epsU.map(e => e.start))} in view`);
+    put('und', u ? `${ctx.priceText(u.cost)} · ${u.count}` : `${inView(markAt.und)} in view`);
     const vl = d && data!.days.vm[s] ? data!.valleys[d] : null;
-    put('val', vl ? `${signed(vl.move * 100, 1)}%` : `${inView(Object.keys(data!.valleys))} in view`, vl ? tone(vl.move) : '');
+    put('val', vl ? `${signed(vl.move * 100, 1)}%` : `${inView(markAt.val)} in view`, vl ? tone(vl.move) : '');
   }
   ctx.onCross(i => legend(i));
 
@@ -399,6 +401,8 @@ export function initEdgeAlgo(ctx: Ctx) {
     data = d; loading = false;
     on = onCandles(d.days, N, candleOfDate, dayOf, M.intraday?.days, d.under);
     eps = episodes(d.days); epsB = episodes(d.days, 'bm'); epsU = episodes(d.days, 'um'); start = -1; cums = null;
+    markAt = { brk:epsB.map(e => candleOfDate(e.start)), sw:eps.map(e => candleOfDate(e.start)), und:epsU.map(e => candleOfDate(e.start)),
+               val:Object.keys(d.valleys).sort().map(candleOfDate) };
     paint();
   }
   paint();

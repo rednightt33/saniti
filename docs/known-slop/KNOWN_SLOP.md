@@ -90,7 +90,7 @@ names what to measure.
   whole number of rows; the list's own borders are counted as row room.
 - **Detect (measured).** Probe row `last-row-cut` (every scroll box with rows: the bottom of the last row in view against
   the box's bottom, ±0.5 px, `UI_TABLES_LAYOUT.md` T2). `apps/edge-bff/sector/tests/look/windows.mjs` XW-2/XW-3.
-- **Examples.** a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
+- **Examples.** a border added to a scroll box takes height from a fixed-height list and cut its last row by 1 px at 390/360 (EXEC-TERMINAL-REFINE R15, first version `e782d0fb5`, caught by the probe and replaced by an inset line in `15fd10aed` before the merge), rows of different heights (the members named under each session) given the first row's stretched height by `fillList`, which assumes one row height, so a 200 px row grew by half and left blank bands inside the rows (EDGE algo A6 tab, UD309, found by its builder in the browser before the commit; `edgeAlgo.ts` `fitRows` now fits rows of different heights whole, each given the same extra), M692 (Sector windows' lists, `flex:1`), M727 (Pair matrix at 390 px, 4 px, open), ledger
   `check/C1207/C1207-J04` (the Loaders box on a shorter window). Also found by the user: M628 (Loaders box, 2 of 3 sellers
   shown), M612 (the broker picker of a settings dialog, two rows visible).
 - **Code.** M692, `apps/edge-bff/sector/src/xv.ts:384` `t.fitRows` (rows grow at most 1.5 times to whole rows after each
@@ -110,7 +110,7 @@ names what to measure.
   or dialog first: `--click`). `verification/terminal_api/terminal_look/flupdate_check.mjs` (By type and "+ Add broker"
   whole in the window at 1440 × 900, 1152 × 720 and a phone; FL52's dialog on a 360 × 740 phone). `UI_TABLES_LAYOUT.md` L2,
   L5, L7.
-- **Examples.** M776 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M777 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
+- **Examples.** M776 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M777 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), a table of four columns wider than its window once the window was dragged to 300 px (EDGE algo A6 tab, UD309, caught by look_check11's step after a resize before the commit: a tiny window drops the price column), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
   dialog of 844 px on a 740 px phone), M688 (body overflowed between 700 and 1300 px), M586 (V-1 the Remarks and Status
   columns off screen at laptop widths; V-2 a hidden inner scroller), M575 class 2 (a table wider than its card, no cue),
   M576 (OV2-1), M580 (RD-1: the Radar filter page scrolled 72-102 px sideways), M558 (the colour box off the screen), M408
