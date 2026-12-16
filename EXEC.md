@@ -17756,6 +17756,13 @@ melakukan desain"):** `SKILL.md` rule 15 sends a designer to `CHART_INTERACTIONS
 claude.ai copy (`standards/`). The look of pages does not change by it (no token, no canonical choice); the claude.ai copy
 is rebuilt from this folder as README.md says once the branch reaches `main`.
 
+
+**Salinan claude.ai dibangun ulang 2026-12-16** (README langkah 3): artifact Design System (`SQwji2RLWXAf8ZKEcfcNww`) belum
+pernah dibangun ulang sejak bangunan pertama 2026-11-27 (misalnya `--text-3` masih `#8f8f8f`); sekarang dibangun dari folder di
+branch sesi (versi `1797434409-4627` untuk 53 berkas, lalu indeks `1797434438-51ce`), membawa EXEC-TERMINAL-REFINE R21 (kolom
+signal matrix; user 2026-12-15: "masukkan R19-R21 ke exec refine juga") dan R25 (user 2026-12-16, UD292: "yes, ini penting for
+consistency": aturan 11 dan 13 kini menjangkau cincin fokus keyboard Terminal), serta semua perubahan sejak bangunan pertama.
+Berkas yang dibuat halaman sendiri (`tokens.css`, `manifest.json`, `api/`) tidak dikirim (aturan tipe artifact).
 ## EXEC-FL51-TITLE — judul indikator Flow menulis sisi dari pilihan registry (ERRORS M540; disetujui 2026-11-23)
 
 User 2026-11-23: "M540 masukan exec untuk diperbaiki." Masalah (ERRORS M540, terverifikasi di kode): judul indikator Flow
