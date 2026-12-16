@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
-  "base_commit": "9938ff025355ab5ab6edc2ed38824d0030e60552",
-  "recorded_on": "696d8ef56617c011c6a39e979b665be3b1824045",
-  "recorded_at": "2026-12-15",
-  "engine_version": "eb4fc36a21ad5df6",
+  "base_commit": "df7ec5f8a826473169f3880fc443f8ad2cb5c136",
+  "recorded_on": "dd1ff891ce08449baadb2e5fb793450745926f45",
+  "recorded_at": "2026-12-16",
+  "engine_version": "ec48d3d8b2935cb1",
   "base_engine_version": "66718cf389a72494",
   "registry_version": "1ad987acb792159a",
-  "worker_tree": "3264712cd7a86c45e2160526170efb0cd31b52d08c2eb03e4e05133129b298aa",
-  "worker_files": 72,
+  "worker_tree": "4613f46edac01749d33886a8057b23bfb4773ae2592de738d75e6d6f22f19606",
+  "worker_files": 73,
   "exec": {
     "section": "EXEC-FL-SD-REF",
-    "decision": "the Backtest reads the Reference line conditions on day t from data up to t, entering the look-ahead gate through the registries (AGENTS.md \"Backtest look-ahead gate\"; Screener and Backtest: \"ya, termasuk diatas percentile dan average line juga\")"
+    "decision": "UD306, UD307, UD308: \"306 307 308 setuju\" (2026-12-16)"
   },
-  "note": "tests/lookahead.test.ts: a Flow number shown only with another parameter choice (when: the Reference line look-backs) is varied with that choice made; without it the Standard deviation tests had no value on the fixture and their coverage failed"
+  "note": "UD306, UD308 (ERRORS M796): catalog.ts flowIndicators gives each Flow indicator the grammar computes its defaults (the Screener core's catalogParams with no session cap); tests/flow-defaults.test.ts (the run computes them from a request that leaves them out)"
 }

@@ -5,7 +5,7 @@
    Imports nothing that only a browser build can read. */
 import type { Catalog } from '../src/core/contract.ts';
 import FLOW_REGISTRY from '../../terminal/src/data/flowRegistry.json' with { type: 'json' };
-import { FLOW_BY_ID } from '../../screener/src/core/flowmetrics.ts';
+import { FLOW_BY_ID, catalogParams } from '../../screener/src/core/flowmetrics.ts';
 
 const OFF = 'Flow conditions are not available: the broker data is switched off on the backtest worker.';
 /** the worker's admin-only entries: the point-in-time ones (its pit/spec.ts D_SPECS, named here because the page's
@@ -21,7 +21,9 @@ export function grammarCatalog(flowOn: boolean): Pick<Catalog, 'flow_indicators'
       const reason = !flowOn ? OFF : clean ? null
         : e?.requires === 'insider' ? 'It needs insider transactions with the date they were made public, which are not published yet.'
         : 'It is drawn on the Terminal only (its value is not a number per day).';
-      return { id: r.id, name: r.name, access: 'all' as const, available: reason === null, reason, date_param: null };
+      // UD306, UD308: the numbers a run computes for each parameter left out, over the whole history (the worker's rule)
+      return { id: r.id, name: r.name, access: 'all' as const, available: reason === null, reason, date_param: null,
+        ...(clean ? { defaults: catalogParams(e, Number.MAX_SAFE_INTEGER) } : {}) };
     }),
     grammar_refusals: {
       universe: 'a universe attribute is a value on the screen date only, so a backtest cannot read it on earlier days',

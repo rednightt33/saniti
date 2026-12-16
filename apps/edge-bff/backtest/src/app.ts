@@ -11,7 +11,7 @@ import { needsFlow } from './reg.ts';
 import { applyCatalog, edits, S } from './state.ts';
 import { applyTheme, bindFocusEscape, bindLayout, bindTheme, initResize, restorePanel } from './layout.ts';
 import { bindHeader, setDataNote } from './header.ts';
-import { screenerCatalogFailed, setScreenerCatalog } from './grammar.ts';
+import { backtestCatalogArrived, screenerCatalogFailed, setScreenerCatalog } from './grammar.ts';
 import { refreshCondWin } from './condwin.ts';
 import { bindMenuClose, bindViewSeg, renderBuilder } from './builder.ts';
 import { bindSignals, bindTicker, initPriceChart, refreshSignals } from './signals.ts';
@@ -81,6 +81,7 @@ function catalogArrived(api: BacktestApi, cat: Catalog) {
   const untouched = edits.n === 0, ticker = S.ticker;
   setEnv(api, cat);
   setDataNote(api.texts.dataNote(CAT));
+  backtestCatalogArrived();                                // its Flow numbers over the Screener's (UD306, UD308)
   refreshCondWin();                                        // what the Backtest can read comes with this catalog
   if (untouched) applyCatalog();
   else {
