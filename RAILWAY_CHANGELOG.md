@@ -1,5 +1,37 @@
 # Railway changelog
 
+## 2026-12-16 — The beta on `cbdf6e02`: waves 1 and 2 of EXEC-TERMINAL-REFINE, EXEC-FL-SD-REF and the EDGE algo code (lab, no data yet); terminal-api, screener-worker, telegram-monitor and backtest-worker
+
+- **The user's go (2026-12-16):** "Ya, jalankan semua", answering "Mulai deploy beta opsi A sekarang, lalu gelombang 3
+  dengan A4, A6, A7?" (option A: terminal-api first, then `main`, then backtest-worker; the live site not moved).
+- **Before:** `main` `df7ec5f8` (another session's EXEC-SYNC-15DES, pushed 02:22 and 03:01 UTC); edge-bff (the beta)
+  `df59d74c` on `df7ec5f8`; terminal-api `1c6438ab` (upload of 2026-12-13); backtest-worker `0ea8e46b` on `f134ed34`;
+  edge-bff-live on `37ef9a05`. No deployment waiting or building.
+- **Order:**
+  1. **terminal-api `f9ec3d32`** SUCCESS 04:41 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive e41804537 apps/terminal-api` (the session branch before `main` was merged into it). Change: `/bundle`
+     takes `"algo": true` (EDGE algo parts, the unlimited caller only); the lab Terminal sends it on every load, which the
+     terminal-api it replaced refused (`extra='forbid'`, EXEC.md EXEC-EDGE-ALGO-FLOW, deploy order). It does NOT carry
+     `main`'s terminal-api changes of EXEC-SYNC-15DES (`08d58a68` and later: the intraday cut by plan), which were not
+     deployed before either (ERRORS M779, that session's SY7 question). The next upload from `main` (from `cbdf6e02` on)
+     carries both. Rollback: `1c6438ab` (the lab Terminal on the beta then fails to load: upload `e41804537` again).
+  2. **`main` `df7ec5f8` → `cbdf6e02`** (fast-forward of the session branch after merging `main` into it, 05:00:56 UTC):
+     **`edge-bff` (the beta) `22fab229`** SUCCESS (rollback `df59d74c`), **screener-worker `99489537`** SUCCESS (the
+     Reference line conditions and the broker classes in the catalog), **telegram-monitor `e70fea54`** SUCCESS (the step
+     name `edge_algo`). SKIPPED: the services without a watched path.
+  3. **backtest-worker `ba67b501`** SUCCESS 05:20 UTC: CLI upload of `git archive cbdf6e02` of its Dockerfile's COPY paths
+     with the Dockerfile at its path and at the root (84 files); the Backtest look-ahead gate green on exactly that commit
+     (run `49722872040`); start line `engine_version="eb4fc36a21ad5df6"` `registry_version="1ad987acb792159a"`, the values the
+     tripwire approves. Rollback: `0ea8e46b`.
+- **Checks (after):** the beta `/version` `cbdf6e02`, `/ready` 200, `/terminal` 200; the live site `/version` `37ef9a05`.
+  Not checked from the session: the beta as its signed-in admin (the owner's login), so the lab Terminal's EDGE algo
+  button ("Not available" until the migration and the first build) and the Backtest's new conditions are seen first by
+  the user. CI on `cbdf6e02`: five workflows green (Generated files, the look-ahead gate, edge-bff image builds, Record
+  statuses, Backtest page smoke); Backend tests still running at this entry (read to its end and reported).
+- **Not changed:** edge-bff-live (branch `live` `37ef9a05`), terminal-publisher (its EDGE algo step waits for the
+  migration and the user's go), broker-pnl-worker (`shared/broker-picker.ts` additions only, no behaviour of the worker);
+  no variable; migration `20261215_100_edge_algo.sql` not applied.
+
 ## 2026-12-16 — The beta on `6418e32b`: EXEC-SYNC-15DES (tab states, registration notices, multi-chart by right) on `edge-bff`; telegram-monitor's source `EDGE_Account`; migrations 050, 051, 055 applied first
 
 - **The user's go (2026-12-16):** "Ok migrasi, deploy dan promote.", answering the report that named the three steps

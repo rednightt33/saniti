@@ -23442,7 +23442,7 @@ selesai"; database hanya dibaca ("You are feel free to read the database, not wr
 Postgres dibuang (boleh 3 saham dulu); (6) deploy beta (edge-bff); (7) uji besar (UD275, sekitar 47 juta baris).
 
 **Urutan deploy yang wajib (dibaca dari kode 2026-12-15 saat penggabungan):** build lab Terminal selalu mengirim
-`"algo": true` ke `/bundle` (`data/live.ts:408`, `labHooks.algo` dipasang oleh `app/algo/index.ts`), sedangkan terminal-api
+`"algo": true` ke `/bundle` (`data/live.ts`, `algoHooks.algo` dipasang oleh `app/algo/index.ts`; `labHooks` sejak penggabungan `main` 2026-12-16), sedangkan terminal-api
 yang berjalan menolak kolom yang tidak dikenalnya (`extra='forbid'`, `BundleRequest`). Jadi push `main` yang membawa
 `73003cef8` sebelum terminal-api di-upload membuat Terminal lab di beta (admin) gagal memuat saham. terminal-api di-upload
 lebih dulu (perubahannya hanya tambahan; build publik dan situs live tidak mengirim kolom itu), baru push `main`. Kelas
@@ -23544,6 +23544,15 @@ telegram-monitor), lalu backtest-worker di-upload; situs live tidak dipindah; (2
 R26, UD297), S9 Sector, Broker P&L, Leaderboard dan `shared/table-fit.ts` (UD288 B, UD287, R24, R28), S10 Screener, Backtest
 dan probe (R22, UD306, UD308, R23), S11 EDGE algo A4, A6, A7 di migrasi yang sama yang belum diterapkan (UD309 ya). Langkah
 database EDGE algo (migrasi, deploy publisher, bangun penuh), uji besar, cek ulang dan promosi live tidak termasuk go ini.
+
+**Deploy beta opsi A selesai 2026-12-16** (RAILWAY_CHANGELOG.md): terminal-api `f9ec3d32` (upload `e41804537`, 04:41 UTC),
+`main` `df7ec5f8` → `cbdf6e02` (05:00 UTC; edge-bff beta `22fab229`, screener-worker `99489537`, telegram-monitor `e70fea54`),
+backtest-worker `ba67b501` (upload `cbdf6e02`, gerbang look-ahead hijau pada commit itu, `engine_version` `eb4fc36a21ad5df6`).
+Sebelum push, `main` (33 commit sesi lain, EXEC-SYNC-15DES) digabung ke branch (`cbdf6e02c`): nomor ERRORS sesi ini
+M769-M784 menjadi M781-M796 (sesi lain memakai M769-M780), kait EDGE algo pindah ke `app/algoHooks.ts` karena `main`
+menghapus `app/labHooks.ts` (multi-chart masuk semua build). Situs live tidak berubah. terminal-api yang berjalan belum
+membawa perubahan terminal-api EXEC-SYNC-15DES di `main` (memang belum di-deploy sebelumnya; pertanyaan SY7 sesi itu);
+upload berikutnya dari `main` membawa keduanya.
 
 ## EXEC-SYNC-15DES — `live` disinkronkan dengan `main`, hak akses per jenis pengguna, notifikasi registrasi (nama dari user 2026-12-15; langkah 1 dan 2 berjalan di branch sesi; setiap deploy dengan konfirmasi sendiri)
 
