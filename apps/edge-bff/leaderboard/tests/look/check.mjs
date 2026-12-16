@@ -496,7 +496,8 @@ await step('U1 the treemap: a selected tile has no border, only a shadow, drawn 
   const far = tiles.find(x => rows.indexOf(x) > 12) ?? tiles[tiles.length - 1];
   await page.click(`.fw .tl[data-t="${far}"]`); await settle(900);
   const r = await page.evaluate(t => { const tr = document.querySelector(`.fw .fw-r tbody tr[data-t="${t}"]`), tw = document.querySelector('.fw .fw-r .tw'); if (!tr) return null; const a = tr.getBoundingClientRect(), b = tw.getBoundingClientRect(), c = getComputedStyle(tr.cells[0]); return { on: tr.classList.contains('on'), inView: a.top >= b.top && a.bottom <= b.bottom + 1, ribbon: c.boxShadow, h: a.height } }, far);
-  must(r && r.on && r.inView && /inset/.test(r.ribbon) && Math.round(r.h) === 36, `the row of a clicked tile ${JSON.stringify(r)}`);
+  // the row is 36 px (T5), grown at most 1.5x so the window's table shows whole rows (T2, EXEC-TERMINAL-REFINE R24)
+  must(r && r.on && r.inView && /inset/.test(r.ribbon) && r.h >= 35.5 && r.h <= 54, `the row of a clicked tile ${JSON.stringify(r)}`);
 });
 await step('U2 the scatters (UI-ENHANCE-BATCH 2, 7): f4 marks its selected dot as opsi 2 on the card (filled, guides from the axes stopping at the dot, chips held); p5 and b3 mark none on the card, opsi 2 in their window', async () => {
   await open();
@@ -678,8 +679,9 @@ await step('M1 390 px: every tab without sideways scroll, a window fits', async 
 /* ---------- K, L, R: check C1207 (2026-12-07): the tables, the windows' keyboard, the filter bar ---------- */
 const tabOf = id => Object.keys(IDS).find(t => IDS[t].includes(id));
 const LONG = ['f4', 'p5', 'p6', 'spnet', 'spcons', 'b3', 'b4', 'b5', 'b6'];
-/** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above) */
-const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.offsetHeight) : null, tag: `${e?.tagName}.${e?.className}` } });
+/** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above; the
+    row's height as laid out: a row grown to whole rows, R24, is 37.55 px, and offsetHeight's 38 put row 42 at 41.5) */
+const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.getBoundingClientRect().height) : null, tag: `${e?.tagName}.${e?.className}` } });
 /* UD245 A (the user 2026-12-14: "4A", one Tab stop per table on every EDGE page; UI_TABLES_LAYOUT T11): the arrow keys walk a
    table's rows, a Tab leaves the table and the focus stays inside the window (it walked the rows by Tab before) */
 await step('K1 the arrow keys walk the rows of every long window table and never leave the window; Tab leaves the table, not the window; a far scroll keeps the focus inside (C1207-D04, E03, F05; UD245 A)', async () => {
@@ -689,7 +691,7 @@ await step('K1 the arrow keys walk the rows of every long window table and never
       const t = tabOf(id); if (t !== cur) { await tab(t); cur = t }
       await page.click(`#card-${id} .fwx`); await settle(700);
       await page.focus('.fw .fw-r tbody tr[data-t]');
-      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
+      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.getBoundingClientRect().height), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].getBoundingClientRect().height) + rows.length });
       let last = 0;
       for (let k = 1; k <= Math.min(60, total - 1); k++) {
         await page.keyboard.press('ArrowDown'); await settle(40);
@@ -830,7 +832,7 @@ await step('R1 at 390 and 800 px every window table scrolls in its own box: the 
           await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await settle(60);
           const v = await page.evaluate(() => {
             const tw = document.querySelector('.fw .fw-r .tw'), r = tw.getBoundingClientRect(), top = Math.max(r.top + 40, 0), bot = Math.min(r.bottom, innerHeight);
-            const rows = [...tw.querySelectorAll('tbody tr[data-t]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rh = rows[0]?.offsetHeight || 40;
+            const rows = [...tw.querySelectorAll('tbody tr[data-t]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.getBoundingClientRect().height), rh = rows[0]?.getBoundingClientRect().height || 40;
             const total = Math.round((sp[0] + sp[1]) / rh) + rows.length;
             return { total, own: tw.scrollHeight > tw.clientHeight + 1, vis: rows.filter(x => { const b = x.getBoundingClientRect(); return b.bottom > top && b.top < bot }).length, need: Math.max(0, Math.min(total, Math.floor((bot - top) / rh))), last: Math.max(-1, ...rows.map(x => Math.round((x.getBoundingClientRect().top - x.parentElement.getBoundingClientRect().top) / rh))) };
           });
