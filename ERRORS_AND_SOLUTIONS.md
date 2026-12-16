@@ -8980,6 +8980,31 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M816 — EDGE algo's first full build is far slower than its estimate: the build waits on disk reads (found 2026-12-16 by the coordinator watching the build; OPEN: the user's choice UD320)
+
+- **Symptom:** the publisher's run in mode `edge_algo` (deployment `b3d43083`, Run Now 16:41 UTC, the user's "Langsung
+  semua saham") had not finished its first batch of 40 stocks after 18 minutes (`edge_algo_day` 0 rows at 17:00 UTC), against
+  an estimate of 1.2-1.8 hours for all 951 (about 3-5 minutes a batch). Postgres used 0.03 vCPU and its whole 2.0 GB limit.
+- **Root cause (VERIFIED):** `edge_algo_ticker` reads each stock's whole Feature 05 history through the primary key (ticker
+  first), while the table's rows are stored in date order (`pg_stats` correlation: `trade_date` 0.99, `ticker` 0.08). One
+  stock's ~50,000 rows lie on tens of thousands of pages spread over the 5.75 GB table, which does not fit in the 2 GB
+  container, so almost every page is read from disk: the session waits on `IO`/`DataFileRead` in three samples, no lock
+  waits (read-only diagnostic job `a19f7c69`, `verification/edge_algo/jobs/diag_full_build_20261216.log`). The estimate
+  was measured on a local extract of 6 stocks that fit in memory (EXEC-EDGE-ALGO-FLOW), not on dev's layout and limit.
+- **General class:** a per-entity read of the whole history of a large table stored in date order, under a memory limit
+  smaller than the table: this full build and the first build of a stock added later, the large test (UD275, about 47 M
+  rows), and any later full build that reads Feature 05, 06 or a planned cross-asset or macro table per entity (whether
+  Broker P&L's full rebuild reads this way is not checked yet); and every duration estimated on an extract that fits in
+  memory. Reads by date (the publisher's daily steps, the daily EDGE algo step reading the last 250 sessions) follow the
+  storage order and are not affected the same way.
+- **Solution:** open, the user's choice (UD320): stop the run and (A) change the full build to read Feature 05 once in
+  storage order into a work table ordered by stock, or (B, TEMPORARY) raise the Postgres limit for the build so the table
+  stays cached, or (C) let the run go on and stop it before the 07:30 WIB publication. Whatever is chosen, the publisher
+  goes back to mode `daily` (a second upload) before 00:00 UTC, the next time its schedule fires.
+- **Lesson for new data:** the duration of a full build is measured on dev's storage order and memory limit (or a copy with
+  the same order and a cache smaller than the table), never on an extract that fits in memory; a full read per entity of a
+  table stored by date is planned as one pass in storage order.
+
 ### M815 — `test_a_browser_copy_named_only_by_its_etag_counts_once_an_hour` fails at some hours of the day, with or without the session's changes (found 2026-12-16 ~16:45 UTC running the release tests; open, owner this session, trigger: after the promotion of `live`)
 
 - **Symptom:** `apps/edge-bff/tests/test_terminal_fix_round.py:390`: the third read (after the test moves its monotonic
