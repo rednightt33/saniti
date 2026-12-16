@@ -59,7 +59,7 @@ function limits(env: { config: { base: any } }, c: Cand, v: View, u: number) {
 }
 
 export const base: Detector = {
-  family: 'base', alsoOnLows: true,
+  family: 'base', alsoOnLows: true, usesPole: true,
   propose(env, v, sw, _t) {
     const m = sw.length; if(m < 2) return [];
     const last = sw[m - 1], kind = last.kind === 'H' ? 0 : 1, name = (i: number) => env.key(i) ?? String(i);
@@ -74,8 +74,8 @@ export const base: Detector = {
     const bad = staticChecks.find(x => !x.pass);
     if(bad) return [{ refused: bad.rule, anchors }];
     const type = NAMES[kind][v.d === 1 ? 0 : 1], pivot = sw[m - 1 - 1 - 2 * pole.skips],
-      /* a band pole starts at a bar that is no swing point: the leg starts where the pole does */
-      start = pole.band ? { ...pivot, index: pole.l0.index, price: kind === 0 ? pole.l0.price : -pole.l0.price } : pivot;
+      /* the leg starts where the pole does (a band pole's start, or a start pole.ts moved back, is no swing point) */
+      start = { ...pivot, index: pole.l0.index, price: kind === 0 ? pole.l0.price : -pole.l0.price };
     return [{ id: `${type}:${name(start.index)}:${name(last.index)}`, type, anchorsKey: `${kind}|${anchors.join('|')}`,
       pts: [{ role: 'leg_start', x: start.index, p: start.price, kind: start.kind, knownAt: start.knownAt }, { role: 'leg_end', x: last.index, p: last.price, kind: last.kind, knownAt: last.knownAt }],
       runRole: 'base_low', data: { kind, P: pole.P, legBars: pole.poleBars, atrRef: pole.atrRef, eff: pole.eff, prior: pole.prior, band: pole.band, lvl: NaN, minBars: env.config.base.minBaseBars }, staticChecks } satisfies Draft];

@@ -119,6 +119,8 @@ export interface FlagConfig {
   maxPriorMove: number; priorMoveBars: number;
   /** the pole's start moves back to a lower low within this many bars before its swing low (0 = never) */
   poleStartBack: number;
+  /** then further back, to the furthest lower low from which the move keeps minPoleEff and maxPoleBars (pole.ts) */
+  poleStartFar: boolean;
   /** the band pole finder (pole.ts bandPole), asked where the swings give no pole: at least minCloses closes outside the
       Bollinger band on the pole's side, each at most maxGap bars after the one before; the start is the lowest low of
       startBack bars before the first; its own least height in ATR. null = off */
@@ -190,7 +192,7 @@ export const FLAG_V0: FlagConfig = {
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
-  minPoleAtr: 4.5, maxPoleBars: 35, minPoleEff: 0.4, maxPoleSkips: 2, maxPolePause: 0.25, maxPriorMove: 1.5, priorMoveBars: 20, poleStartBack: 10,
+  minPoleAtr: 4.5, maxPoleBars: 35, minPoleEff: 0.4, maxPoleSkips: 2, maxPolePause: 0.25, maxPriorMove: 1.5, priorMoveBars: 20, poleStartBack: 10, poleStartFar: true,
   /* the user's gallery B1 (2026-12-15, 18 band moves the swings miss): 3 closes outside the band keep 5 of 7 accepted
      and none of the 3 refused; the accepted ones ran from 2.6 ATR */
   bandPole: { minCloses: 3, maxGap: 2, startBack: 10, minAtr: 2.5 },
@@ -254,7 +256,7 @@ export function configProblems(c: FlagConfig): string[] {
     const v = c?.bandPole?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`bandPole.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
-  for(const k of ['requireDrift', 'diagnostics'] as const) if(typeof c?.[k] !== 'boolean') out.push(`${k}: true or false`);
+  for(const k of ['requireDrift', 'diagnostics', 'poleStartFar'] as const) if(typeof c?.[k] !== 'boolean') out.push(`${k}: true or false`);
   if(!Array.isArray(c?.families) || !c.families.length || c.families.some(f => !FAMILIES.includes(f)) || new Set(c.families).size !== c.families.length) out.push(`families: one or more of ${FAMILIES.join(', ')}`);
   for(const [k, lo, hi, int] of REVERSAL_RULES){
     const v = c?.reversal?.[k] as unknown;

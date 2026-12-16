@@ -81,7 +81,23 @@ function swingPole(env: Env, v: View, sw: Pivot[], hi: number): Pole | { refused
     if(v.hi[x] >= h1.price) break;
     if(v.lo[x] < l0.price) l0 = { ...sw[s], index: x, price: v.lo[x] };
   }
-  return measure(env, v, l0, h1, (hi - 1 - s) / 2, 0, config.minPoleAtr, []);
+  const near = measure(env, v, l0, h1, (hi - 1 - s) / 2, 0, config.minPoleAtr, []);
+  if(!config.poleStartFar) return near;
+  /* the start of the whole move (the user's gallery S2 of 2026-12-16, 24 poles and legs): the furthest lower low before
+     that start, no high at the pole's end between, from which the move still runs with the pole's least efficiency
+     and within the pole's most bars. Where the whole pole stayed within maxPoleBars this start was chosen in 9 of 11
+     pictures; a longer one kept the nearer start in 8 of 8; a far low reached only by an uneven move was refused in 4
+     of 6. The far pole stands when it passes every pole check; else the nearer one does. */
+  let best = l0.price, far = -1, path = 0;
+  for(let x = l0.index + 1; x <= h1.index; x++) path += Math.abs(v.cl[x] - v.cl[x - 1]);
+  for(let x = l0.index - 1; x >= 0 && h1.index - x <= config.maxPoleBars; x--){
+    if(v.hi[x] >= h1.price) break;
+    path += Math.abs(v.cl[x + 1] - v.cl[x]);
+    if(v.lo[x] < best){ best = v.lo[x]; if(path > 0 && Math.abs(v.cl[h1.index] - v.cl[x]) / path >= config.minPoleEff) far = x }
+  }
+  if(far < 0) return near;
+  const pole = measure(env, v, { ...sw[s], index: far, price: v.lo[far] }, h1, (hi - 1 - s) / 2, 0, config.minPoleAtr, []);
+  return !('refused' in pole) && pole.checks.every(c => c.pass) ? pole : near;
 }
 
 /** How each indicator moves through the three phases of a pole pattern (the user 2026-12-14, a table of what a textbook

@@ -17129,6 +17129,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP35 | (answered 2026-12-16: "Rancang sideway channel" = A; research done, draft gallery W1 sent) EXEC-CHART-PATTERNS: what comes after the base length (asked 2026-12-16). Facts: the base may now run to 46 bars; open from the galleries: (a) the sideways channel as a remark (6 pictures of K1, "potentially") with the support-breakdown / resistance-breakout pattern approved for later; (b) the Rally-Base-Drop with a long base, accepted in 2 of 6 pictures of L1; (c) the leg or pole that should start at the start of the whole rally (L1 l22, S1 choice C: beyond the 10 bars of today). Options: A design the sideways channel with the support / resistance break (research, then a gallery); B a gallery of long Rally-Base-Drops; C the pole's start beyond 10 bars. Holds back: the next build. Needed: before the next build. |
   | CP36 | (answered 2026-12-16: "Bangun harian dulu, tapi untuk yang saya remark tadi bisa di remark as potential sideway lower TF. Lanjut." = A with the short boxes kept and marked; built) EXEC-CHART-PATTERNS: how the sideways channel (with its resistance breakout / support breakdown) enters the engine (asked 2026-12-16). Facts: the second draft (a flat box of 15-60 daily candles, each line touched at least twice, broken on a close) was accepted in 17 of 24 pictures of gallery W2 (13 of 24 in W1); boxes of 29-60 candles 10 Y, 4 R, 0 N; boxes of 15-25 candles 7 Y, 3 N, and all 7 Y carry the note "ya lower TF"; not measured on 4h and 1h. Options: A build it now on the daily chart with a floor near 30 candles, shorter boxes searched on 4h / 1h later; B first a 4h and 1h gallery of the draft, then build for all three; C build now with the 15-candle floor on every timeframe, short daily boxes marked as lower-timeframe. Holds back: the sideways family in the engine. Needed: before it is built. |
   | CP37 | (answered 2026-12-16: "Opsi C"; galleries D1 and S2 sent) EXEC-CHART-PATTERNS: what comes after the sideways channel on the daily chart (asked 2026-12-16). Facts: the engine now reports 4,088 sideways breaks on the daily training set, 2,421 of them marked "potential sideways of a lower timeframe"; on the 4-hour set it counts 4,102, none judged by eye; open shape items: the Rally-Base-Drop with a long base (2 of 6 accepted), the pole that should start at the start of the whole rally (L1 l22); the quality of every pattern (reached against failed, against a random entry) was last measured before the cups, band poles, long bases and sideways channels were added. Options: A a 4-hour and 1-hour gallery of the sideways channel; B measure every pattern again (quality table); C the two open shape items. Holds back: the next step. Needed: before the next build. |
+  | CP38 | EXEC-CHART-PATTERNS: how the base length of a Rally-Base-Drop is used (asked 2026-12-16). Facts: gallery D1, 24 Rally-Base-Drops: base of 21 candles or more 11 Y, 0 R; base of 20 or fewer 2 Y, 11 R; no N at all; the 8 "sangat layak" have bases of 31 to 43 candles. Gallery L1 said the opposite on 6 pictures (31 candles or more: 0 of 4 accepted). Of 417 confirmed Rally-Base-Drops of the training set 83 have a base of 21 candles or more. The mirror, Drop-Base-Rally, and the two continuation bases were not judged by length. Options: A a quality mark on a Rally-Base-Drop whose base has 21 candles or more, every one still reported; B a rule: under 21 candles it is not reported (334 of 417 go); C a second gallery first, with the Drop-Base-Rally beside it. Holds back: the Rally-Base-Drop rule. Needed: before it is built. |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -23286,6 +23287,47 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
       rendah terjauh yang geraknya masih berefisiensi >= 0,4, syarat tiang) dan C (low terendah, selurus apa pun).
       Kunci menyimpan mundur, tambahan tinggi, efisiensi tiap pilihan dan koreksi terdalam di antaranya, agar pemisah
       yang tidak ketemu di S1 (9 gambar) bisa dicari. Jawaban `S2 s01=B …` (A, B, C, X).
+  - Galeri D1 dijawab (user 2026-12-16, dua gambar): "D1 d01=R d02=Y d03=R d04=R d05=Y d06=R d07=Y d08=R d09=R d10=Y
+    d11=Y d12=R d13=R d14=Y d15=Y d16=R d17=Y d18=Y d19=Y d20=Y d21=R d22=Y d23=R d24=Y"; d01 "liat comment"; d02,
+    d07, d10, d11, d20, d22, d24 "sangat layak"; d19 "sangat layak, bisa juga double top"; d04 "base belum terbentuk.";
+    dan: "ada point yang saya note liat SS saya, jarak dari titik 1 ke titik 2 juga bisa di pertimbangkan, kalau
+    terlalu pendek seperti bukan termasuk pattern. juga ideally spt SS A, dimana ada beberapa titik dalam 1 base"
+    (gambar d01: titik 1 = ujung kaki, titik 2 = puncak base, satu candle sesudahnya; sketsa A: rally, puncak, turun
+    ke dasar pertama sejauh A, beberapa ayunan di dalam base, puncak kedua di dekat garis atas, lalu turun)
+    (`out/gallery3/answers-rbdlong.json`). 13 Y, 11 R, 0 N. Diukur pada 24 gambar itu:
+    - panjang base memisahkan: base >= 21 candle 11 Y, 0 R; base <= 20 candle 2 Y (d17 14 candle, d18 19), 11 R.
+      Kedelapan "sangat layak" ber-base 31-43 candle; kedelapan gambar ber-base biasa semuanya R. Berlawanan arah
+      dengan L1 (RBD ber-base >= 31 candle: 0 dari 4 diterima; 12 dan 19 candle: 2 dari 2); gabungan kedua galeri:
+      >= 21 candle 11 Y dari 15, <= 20 candle 4 Y dari 15.
+    - "beberapa titik dalam 1 base": titik ayun (skala 2) di dalam base >= 6 pada 9 dari 13 Y dan 0 dari 11 R.
+    - "jarak titik 1 ke titik 2" seperti digambar mesin (ujung kaki ke puncak base) tidak memisahkan: 8 dari 13 Y
+      berpuncak base satu candle sesudah ujung kaki (4 di antaranya "sangat layak"), 5 dari 11 R juga.
+    - Di set latihan: rally_base_drop 417, 83 ber-base >= 21 candle. Mesin tidak diubah; cara memakainya ditanyakan
+      (CP38).
+  - Galeri S2 dijawab (user 2026-12-16): "S2 s01=A s02=A s03=A s04=B s05=A s06=B s07=B s08=B s09=A s10=B s11=A s12=B
+    s13=B s14=B s15=B s16=B s17=B s18=B s19=C s20=B s21=C s22=A s23=X s24=B"; s08 "a dan B bisa"; s10 "both bisa"; s12,
+    s14, s15, s16 "a dan B" (`out/gallery3/answers-pstart2.json`). Bacaan (kunci `key-pstart2.json`):
+    - awal jauh yang geraknya tidak lurus (hanya A dan C digambar, 6 gambar): A 4, C 1, dan s15 "B / a dan B" (di
+      gambar itu tidak ada pilihan B; dibaca sebagai pilihan kedua, tidak pasti);
+    - awal jauh yang geraknya masih lurus (pilihan B, 18 gambar): B 13 (5 di antaranya "A juga bisa"), A 3, C 1, X 1.
+      Pemisah: panjang tiang seluruhnya. Sampai 35 candle (11 gambar): B 9, C 1, X 1; lebih dari 35 candle (7): A
+      diterima di semuanya (3 hanya A, 4 "A dan B"). 35 = `maxPoleBars` yang sudah ada.
+    - Dibangun (`pole.ts` `swingPole`, `config.ts` `poleStartFar` true): sesudah aturan 10 candle, awal tiang pindah
+      ke low lebih rendah terjauh (tanpa high setinggi ujung tiang di antaranya) yang geraknya masih berefisiensi >=
+      `minPoleEff` dan tiangnya <= `maxPoleBars`; tiang jauh dipakai bila lulus semua syarat tiang, kalau tidak tiang
+      dekat. Satu tempat untuk flag, pennant, tight flag, base, gelombang lanjutan dan `scanPoles`. `base.ts`: titik
+      `leg_start` kini selalu awal tiang (sebelumnya titik ayun, meski tinggi kaki sudah dihitung dari awal yang
+      digeser: gambar L1 l22).
+    - CP22: versi pertama menghilangkan 71 dari 24.273 pola terkonfirmasi (53 tidak ada lagi; akar terverifikasi
+      dengan `onoff.ts`: syarat yang diukur terhadap tiang, mis. koreksi minimal tight flag, gagal pada tiang yang
+      lebih tinggi). Perbaikan di `core.ts`: keluarga bertiang (`usesPole`) ditanya dua kali, dan kandidat pada awal
+      dekat berdiri di samping kandidat awal jauh (kunci `|near`, id `:near`); bila keduanya terkonfirmasi di candle
+      yang sama, yang awal jauh yang tampil. Sesudahnya 0 hilang; 14 menjadi duplikat atau terkonfirmasi lebih awal
+      pada tiang yang sama.
+    - Dampak v0, harian 300 saham, set latihan (`onoff.ts '{"poleStartFar":false}'`): 24.273 → 26.584 terkonfirmasi
+      tanpa duplikat (tight flag 4.358 → 5.135, gelombang lanjutan 7.426 → 8.139, flag dan pennant 907 → 1.199, base
+      3.352 → 3.881); pada 4.054 dari 24.259 pola yang tetap di candle yang sama, target bergeser (tiang lebih
+      tinggi). Tambahan itu belum dinilai mata.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

@@ -13,7 +13,7 @@ import { check, type Detector, type Draft } from './core.ts';
 import { findPole, poleFingerprint } from './pole.ts';
 
 export const wave: Detector = {
-  family: 'wave',
+  family: 'wave', usesPole: true,
   propose(env, v, sw, _t) {
     const m = sw.length;
     if(m < 2 || sw[m - 1].kind !== 'H') return [];

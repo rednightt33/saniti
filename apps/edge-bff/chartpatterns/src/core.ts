@@ -60,6 +60,8 @@ export interface Detector {
   /** nothing of a candidate is announced before its breakout (a family whose candidates overlap by the hundred while
       they form: sideways.ts, one box per start bar); one that ends unbroken is never listed */
   quietBeforeBreakout?: boolean;
+  /** its candidates start with a pole of pole.ts (asked a second time for the pole's nearer start: config.poleStartFar) */
+  usesPole?: boolean;
   /** also asked when the newest point is a view low (a pattern whose first leg runs against its breakout: base.ts) */
   alsoOnLows?: boolean;
   /** New candidates from one scale's swing view (highs and lows in turn, view kinds), called at the bar its newest
@@ -117,6 +119,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
 
   const atr = F.atr(bars, { length: config.atrLength }).atr;
   const env: Env = { n, config, atr, key, pctb: config.bandPole ? F.bollinger_pctb(bars, {}).percent_b : undefined };
+  const envNear: Env | null = config.poleStartFar ? { ...env, config: { ...config, poleStartFar: false } } : null;
   const neg = (a: Float64Array) => a.map(v => -v);
   const views: View[] = [{ d: 1, hi: H, lo: L, cl: C, op: O }, { d: -1, hi: neg(L), lo: neg(H), cl: neg(C), op: neg(O) }];
   const viewOf = (c: Cand) => views[c.d === 1 ? 0 : 1], detOf = new Map(detectors.map(d => [d.family, d]));
@@ -191,20 +194,30 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       const h = highPivotAt(v.hi, t, scale), l = lowPivotAt(v.lo, t, scale);
       const lastKind = sw.points[sw.points.length - 1]?.kind;
       const order = lastKind === 'H' ? [l, h] : [h, l];                   // the kind that alternates first
-      for(const p of order) if(p && sw.add(p)) for(const det of detectors) if(p.kind === 'H' || det.alsoOnLows) for(const draft of det.propose(env, v, sw.points, t)){
+      for(const p of order) if(p && sw.add(p)) for(const det of detectors) if(p.kind === 'H' || det.alsoOnLows){
+       const drafts = det.propose(env, v, sw.points, t);
+       /* a pole whose start pole.ts moved far back (config.poleStartFar) changes the pattern's size, and a rule measured
+          against the pole can fail on it: the candidate on the nearer start is kept beside it, so that what the engine
+          reported before that rule still is (the user 2026-12-15, CP22) */
+       if(envNear && det.usesPole) for(const d of det.propose(envNear, v, sw.points, t)){
+         if('refused' in d || drafts.some(x => !('refused' in x) && x.anchorsKey === d.anchorsKey && x.data.P === d.data.P && x.data.band === d.data.band)) continue;
+         d.data.near = 1; drafts.push(d);
+       }
+       for(const draft of drafts){
         if('refused' in draft) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: ${draft.refused}`, anchors: draft.anchors }); continue }
         /* a candidate on a pole the band finder found (pole.ts) is one of its own beside the swings' candidate on the same
            anchors: it never takes that one's place (the swings' pole may only be known later, at a larger scale) */
-        const viaBand = draft.data.band === 1;
-        const k = `${det.family}|${v.d}|${draft.anchorsKey}${viaBand ? '|band' : ''}`, seen = byAnchors.get(k);
+        const viaBand = draft.data.band === 1, sfx = (viaBand ? '|band' : '') + (draft.data.near === 1 ? '|near' : '');
+        const k = `${det.family}|${v.d}|${draft.anchorsKey}${sfx}`, seen = byAnchors.get(k);
         /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
         if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
-        const c: Cand = { ...draft, id: viaBand ? `${draft.id}:band` : draft.id, family: det.family, d: v.d, scale, scales: [scale], x4: -1, p4: NaN, lineAt: -1, state: 'pending', reported: false,
+        const c: Cand = { ...draft, id: draft.id + sfx.replaceAll('|', ':'), family: det.family, d: v.d, scale, scales: [scale], x4: -1, p4: NaN, lineAt: -1, state: 'pending', reported: false,
           firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
           checks: draft.staticChecks, passedAtConfirm: false, deadReason: null };
         delete (c as unknown as { anchorsKey?: string }).anchorsKey;
         byAnchors.set(k, c); all.push(c); live.push(c);
         for(let u = c.pts[c.pts.length - 1].x + 1; u <= t && !TERMINAL.has(c.state); u++) step(det, c, v, u, u === t);
+       }
       }
     }
     for(let k = live.length - 1; k >= 0; k--) if(TERMINAL.has(live[k].state)) live.splice(k, 1);
@@ -221,12 +234,13 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   }
   /* one pattern per group in an inventory: the first whose breakout was confirmed (so a confirmed one never loses its
      place later), then, of two confirmed at the same bar, the one whose pole the swings found before the one
-     the band finder found (pole.ts: what the engine reported before that finder keeps its place), then the family's own
+     the band finder found (pole.ts: what the engine reported before that finder keeps its place) and the one on the
+     pole's far start before the one on its nearer start, then the family's own
      order; the others of the group name it */
   const groups = new Map<string, { c: Cand; p: Pattern }[]>();
   for(const x of listed){ const k = `${x.c.family}|${x.c.d}|${detOf.get(x.c.family)!.group(x.c)}`; groups.set(k, [...(groups.get(k) ?? []), x]) }
   for(const g of groups.values()){
-    const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, ...det.order(x.c)];
+    const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...det.order(x.c)];
     const first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; return a.p.id < b.p.id ? -1 : 1 })[0];
     for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id;
   }

@@ -16,7 +16,7 @@ const geom = (c: Cand) => {
 };
 
 export const flag: Detector = {
-  family: 'flag',
+  family: 'flag', usesPole: true,
   propose(env, v, sw, t) {
     const { config, key } = env, m = sw.length;
     if(m < 4 || sw[m - 1].kind !== 'H') return [];

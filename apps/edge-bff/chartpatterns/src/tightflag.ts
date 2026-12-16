@@ -35,7 +35,7 @@ function edge(c: Cand, v: View, minBars: number, minRollback: number): { slope: 
 }
 
 export const tightFlag: Detector = {
-  family: 'tight_flag',
+  family: 'tight_flag', usesPole: true,
   propose(env, v, sw, _t) {
     const m = sw.length;
     if(m < 2 || sw[m - 1].kind !== 'H') return [];
