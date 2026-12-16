@@ -58,6 +58,12 @@ GRANT_STAGES = (LAB, RELEASED)
 # lab -> preview -> released as data in the release file, like an indicator, never by a code change
 KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'screener_preset', 'broker_pnl_criterion',
          'timeframe', 'dataset')
+# Kinds the server hands out only to a principal holding the item, so a public page may name them: no definition or
+# formula of theirs is in a page (UD215 A, 2026-12-16). A data set reaches a page only through a server check
+# (terminal_access._dataset for terminal-api's, auth.need for /api/v1/live/bars and /api/v1/live/hourly); a page names
+# "live" to ask for it and is refused. The scans of shipped code and public builds leave these kinds out
+# (tests/test_releases.py named_in_code, tests/test_3f_public_bundles.py lab_markers; ERRORS M818).
+SERVED_ONLY_TO_HOLDERS = frozenset({'dataset'})
 KIND_OF_FAMILY = {
     # the indicator and Flow items of every tab are granted by the Terminal's families (3b follow-up, user decision
     # 2026-11-18; migration 20261118_001 removed backtest/screener.indicator and backtest/screener.flow_indicator)
