@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 77 item
+## Fitur baru menunggu cek pertama: 78 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -102,6 +102,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Mesin chart pattern: tanda kualitas tight flag | `feature/chart-patterns-tight-flag-mark` | The textbook mark of a tight flag: a pause of at least tight.textbookMinPauseBars (tightflag.ts marks) | `b49fd51d`, `1f81f598` | branch |
 | Mesin chart pattern: batas panjang base | `feature/chart-patterns-base-length` | A base may run to 46 bars and 3.5 legs (config base.maxBaseBars, maxBaseToLeg; both profiles) | `cf3fa75a` | branch |
 | Mesin chart pattern: sideway channel | `feature/chart-patterns-sideways` | The sideways channel family: Resistance Breakout and Support Breakdown, with the lower-timeframe mark (sideways.ts; core.ts quietBeforeBreakout) | `551b0666` | branch |
+| Mesin chart pattern: awal tiang di awal seluruh gerak | `feature/chart-patterns-pole-far-start` | The pole starts at the furthest lower low from which the move keeps the pole's efficiency and bars (config poleStartFar); the candidate on the nearer start is kept beside it | `8dca0e4d` | branch |
 
 ## Menunggu uji ulang: 593 item
 
@@ -1441,9 +1442,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 77 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 78 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 6 |
-| **Total** | | **995** |
+| **Total** | | **996** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

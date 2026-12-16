@@ -23327,7 +23327,9 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     - Dampak v0, harian 300 saham, set latihan (`onoff.ts '{"poleStartFar":false}'`): 24.273 → 26.584 terkonfirmasi
       tanpa duplikat (tight flag 4.358 → 5.135, gelombang lanjutan 7.426 → 8.139, flag dan pennant 907 → 1.199, base
       3.352 → 3.881); pada 4.054 dari 24.259 pola yang tetap di candle yang sama, target bergeser (tiang lebih
-      tinggi). Tambahan itu belum dinilai mata.
+      tinggi). Tambahan itu belum dinilai mata. `npm test` 73 dari 73 (`tests/poles.test.ts` diperluas); `replay --profile v0
+      --probe 60`: uji sebab-akibat lulus (5.031 potongan). Diuji penulisnya saja (RECHECK
+      `feature/chart-patterns-pole-far-start`). Belum diukur: profil loose, 4 jam, 1 jam.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

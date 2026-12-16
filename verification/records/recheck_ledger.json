@@ -25905,6 +25905,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP36 dijawab); apps/edge-bff/chartpatterns/tests/sideways.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-pole-far-start",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: awal tiang di awal seluruh gerak",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-POLE-FAR-START",
+   "title": "The pole starts at the furthest lower low from which the move keeps the pole's efficiency and bars (config poleStartFar); the candidate on the nearer start is kept beside it",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP37, gallery S2; CP22): (1) pole.ts swingPole moves the start back only to a lower low with no high at the pole's end between, from which the efficiency is at least minPoleEff and the pole at most maxPoleBars, and only when the far pole passes every pole check; (2) it reads bars up to the pole's end only; (3) core.ts asks a pole family (usesPole) a second time with poleStartFar off and keeps that candidate (key |near, id :near) only when it differs; of two confirmed at one bar the far one is first; (4) nothing the engine confirmed with poleStartFar off is absent with it on (onoff.ts: 0 absent, 14 of 24,273 superseded by an earlier signal on the same pole); (5) base.ts leg_start is the pole's start in every case, its price right in the mirrored and the flipped view; (6) targets move on about 4,054 kept patterns: judge whether the page should show the nearer start's target too; (7) the added patterns (2,311) were not judged by eye.",
+   "errors": [],
+   "fix_commits": [
+    "8dca0e4d"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/pole.ts, core.ts, base.ts, config.ts, flag.ts, tightflag.ts, wave.ts; tests/poles.test.ts; verification/chart_patterns/onoff.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 73 of 73; replay --probe 60 on idx_1d_300 (v0): 5,031 cuts pass; onoff.ts with poleStartFar off against on: 24,273 to 26,584 confirmed, 0 absent",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (Galeri S2 dijawab); apps/edge-bff/chartpatterns/tests/poles.test.ts",
+   "from": "feature"
   }
  ]
 }
