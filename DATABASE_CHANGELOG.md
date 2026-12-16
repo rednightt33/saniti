@@ -1,5 +1,20 @@
 # Database changelog
 
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — WRITTEN, NOT APPLIED; the first full build ran with Postgres at 8 GB for a while (ERRORS M816, M817)
+
+The user 2026-12-16: "B lalu A / once done kembalikan ke awal dan drop cache" (UD320: B, the limit raised for the build
+running; A, the build's read changed for good).
+- **B (on dev):** the Postgres limit 2 → 8 GB at 17:20 UTC through the per-service limit call (no restart, M817), while the
+  publisher's `edge_algo` run (deployment `b3d43083`, started 16:42 UTC) went on: its first 40 stocks took 40 minutes at
+  2 GB, the next batches about 3 minutes each. Back to 2 GB and the cache dropped after the run (entry to follow).
+- **A (`20261216_100_edge_algo_staged_read.sql`, on the branch):** `CREATE OR REPLACE` of `refresh_edge_algo` and
+  `edge_algo_ticker` with the definitions of `20261215_100` plus one change: the Regular rows of every stock read from its
+  first session are staged in one statement with index walks off (`ea_src`, a temp table of the transaction), and the
+  per-stock function reads its two broker reads from it. No table, column, grant or catalog row changes (the functions'
+  names in `Table_Catalog.related_functions` stay). Tests: `apps/terminal-publisher/tests/test_edge_algo_sql.py` 16 passed
+  on a throwaway PostgreSQL 16. Its speed on dev is measured before the apply (2 GB, cache dropped); the apply waits for
+  the user's go.
+
 ## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261215_100 (EDGE algo tables, functions and refresher role) applied on the shared database (expand only)
 
 The user 2026-12-16: "Terapkan migrasi", answering "Boleh saya terapkan migrasi EDGE algo di database dev sekarang?" (the

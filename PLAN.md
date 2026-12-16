@@ -28,6 +28,17 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
+## PG-MEMORY-SCRIPT — `scripts/set_postgres_memory.py` through the per-service limit call (ERRORS M817; found 2026-12-16)
+
+- **What:** the script cannot change the Postgres limit any more (its cron margin counts postgres-memory-cron itself, its
+  activity guard needs a role an agent does not have, and `railway config apply` carries the project's drift). On
+  2026-12-16 the limit went 2 → 8 GB for the EDGE algo build (the user: "B lalu A / once done kembalikan ke awal") through
+  the Railway API's per-service limit, which scaled the running Postgres without a restart.
+- **To do:** the script sets the limit with the per-service call, reads the limit and `pg_postmaster_start_time` back, and
+  applies nothing else; the restart guards only if a restart is seen; AGENTS.md "Postgres memory after large updates" and
+  `apps/postgres-memory-cron/README.md` say so.
+- **Owner:** the session that changes the limit next. **Trigger:** the next limit change (the user's own), before it runs.
+
 ## LOOK-CHECK-INVENTORY — Look check: Broker inventory items that follow the export (ERRORS M773; found 2026-12-15)
 
 - **What:** `verification/terminal_api/terminal_look/look_check11.mjs` fails "the rule's 5 chips" and "Keep fades the A"

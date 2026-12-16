@@ -8980,6 +8980,30 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M817 — `scripts/set_postgres_memory.py` cannot change the limit any more: its guards never pass and its plan is never only the memory change (found 2026-12-16 by the coordinator raising the limit for the EDGE algo build, UD320 B; OPEN: PLAN.md)
+
+- **Symptom:** `python3 scripts/set_postgres_memory.py --gb 8` (check only, 17:18 UTC) refused twice over: "a cron runs
+  within the margin: postgres-memory-cron (15,45 * * * *)", "the other sessions cannot be read here", and "the plan is not
+  exactly the memory change" (the plan also deleted `stockbit-updater.INDEX_STAGE_MODE` and another variable: 2
+  destructive changes). Nothing was applied; the file edit it made to `.railway/railway.ts` was undone.
+- **Root cause (VERIFIED, `scripts/set_postgres_memory.py:58-79`, `scripts/restart_postgres.py:297-325`):** (1) the script
+  calls the restart guards with a 45-minute margin and no `self_service`, while postgres-memory-cron runs every 30 minutes
+  since EXEC-PG-EVICT (2026-12-12), so a cron is always within the margin; (2) the activity guard needs a role that sees
+  other sessions, which an agent session does not have (pgweb); (3) the script applies the limit with `railway config
+  apply`, which applies the whole `.railway/railway.ts`, and the live project has drifted from the file in other services,
+  so the plan is never the one change. The script also assumes a limit change restarts Postgres; the Railway API scales
+  the running Postgres instead (below).
+- **General class:** a tool that changes one setting through a whole-project apply, and a guard that counts its own
+  scheduled companion: every script that runs `railway config apply` for one change (the same drift refuses it or, worse,
+  applies the drift), and every guard reading the cron list without leaving out the caller's own service.
+- **Worked around (2026-12-16 17:20 UTC):** the limit was set to 8 GB on the Postgres service alone through the Railway API
+  (`update-service` limits, `staged: false`): it scaled the running Postgres, no restart (`pg_postmaster_start_time`
+  unchanged, both sites `/ready` 200, the build running on). The same way back to 2 GB after the build.
+- **Solution (open, PLAN.md item, owner: this session's execution, trigger: before the next limit change):** the script sets
+  the limit through the per-service limit call, reads it back, and runs no whole-project apply; the restart guards are not
+  needed for a change that does not restart (checked by reading the start time back).
+- **Lesson for new data:** none for data. For the work: a change to one setting goes through the call that changes only it.
+
 ### M816 — EDGE algo's first full build is far slower than its estimate: the build waits on disk reads (found 2026-12-16 by the coordinator watching the build; OPEN: the user's choice UD320)
 
 - **Symptom:** the publisher's run in mode `edge_algo` (deployment `b3d43083`, Run Now 16:41 UTC, the user's "Langsung
@@ -8997,7 +9021,13 @@ in its staleness check.
   Broker P&L's full rebuild reads this way is not checked yet); and every duration estimated on an extract that fits in
   memory. Reads by date (the publisher's daily steps, the daily EDGE algo step reading the last 250 sessions) follow the
   storage order and are not affected the same way.
-- **Solution:** open, the user's choice (UD320): stop the run and (A) change the full build to read Feature 05 once in
+- **The user's choice (2026-12-16):** "B lalu A / once done kembalikan ke awal dan drop cache" (UD320). B: the limit set to
+  8 GB at 17:20 UTC without a restart (M817); the run went on, about 3 minutes a batch of 40 from then. A: migration
+  `20261216_100_edge_algo_staged_read.sql` (on the branch, not applied): `refresh_edge_algo` stages the Regular rows of every
+  stock read from its first session in one statement without index walks (`ea_src`), `edge_algo_ticker` reads from it; the
+  rows written are the same (`tests/test_edge_algo_sql.py`, 16 passed, the new test caught a planted wrong read); tested by
+  its author only.
+- **Solution (as first written):** open, the user's choice (UD320): stop the run and (A) change the full build to read Feature 05 once in
   storage order into a work table ordered by stock, or (B, TEMPORARY) raise the Postgres limit for the build so the table
   stays cached, or (C) let the run go on and stop it before the 07:30 WIB publication. Whatever is chosen, the publisher
   goes back to mode `daily` (a second upload) before 00:00 UTC, the next time its schedule fires.

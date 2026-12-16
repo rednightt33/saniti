@@ -30937,6 +30937,31 @@
    "fix_note": "LiveFeed.setHolds keeps only the session's terminal.tickers",
    "author_test": "tests/data/live_candles.test.ts 'the hourly candle' 2 cases",
    "evidence": "ERRORS_AND_SOLUTIONS.md M814"
+  },
+  {
+   "key": "errors/M816",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: bangun penuh membaca data broker",
+   "run": "",
+   "finding_id": "M816",
+   "title": "EDGE algo's full build waits on disk reads: Feature 05 stored by date, read per stock",
+   "finding": "The first full build on dev (publisher mode edge_algo, 2 GB container) took 40 minutes for its first 40 of 862 stocks against an estimate of 1.2-1.8 h for all: edge_algo_ticker read each stock's whole Feature 05 history through the primary key while the table is stored in date order (correlation trade_date 0.99, ticker 0.08); the session waited on IO/DataFileRead (job a19f7c69). The estimate came from a local extract that fit in memory.",
+   "errors": [
+    "M816"
+   ],
+   "fix_commits": [
+    "55893203e"
+   ],
+   "fix_note": "migration 20261216_100 (not applied): refresh_edge_algo stages the batch's full reads in one statement without index walks (ea_src), edge_algo_ticker reads from it",
+   "runs_on": "branch",
+   "author_test": "tests/test_edge_algo_sql.py 16 passed on a throwaway PostgreSQL 16 (the new test compares the staged and unstaged path on eight stocks and caught a planted wrong read); the speed on dev's layout and 2 GB limit measured before the apply",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On dev at 2 GB with a dropped cache, time a full build of a batch of 40 stocks with the new functions against the old per-stock read (EXPLAIN ANALYZE BUFFERS of both reads); compare the rows written with the stored ones. Look for other full builds that read a date-ordered table per entity (Broker P&L's feature_09_*, the large test).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M816",
+   "from": "fix"
   }
  ]
 }
