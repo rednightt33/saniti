@@ -23,11 +23,40 @@ User decisions (EXEC.md, option A):
 
 What is shared and what is not:
 
-- **Shared:** one code base (`apps/edge-bff`). One PostgreSQL database, so both sites see the same users, sessions,
-  watchlists, layouts and jobs. One bucket. terminal-api, the workers, the publisher and market-ai-orc. A change to a
-  shared service is live for both sites the moment it deploys.
+- **Shared:** one code base (`apps/edge-bff`, `apps/terminal-api`). One PostgreSQL database, so both sites see the same
+  users, sessions, watchlists, layouts and jobs. One bucket, written once by the publisher. The workers, the publisher
+  and market-ai-orc. A change to a shared service is live for both sites the moment it deploys.
 - **Separate:** each site runs the commit of its own branch, with its own variables. Each site's `GET /version` shows
-  its commit.
+  its commit. From the promotion of EXEC-SYNC-15DES on, the live site also has a terminal-api of its own (section 1a).
+
+### 1a. Services of the live site's own
+
+User decision 2026-12-16 (EXEC-SYNC-15DES SY8): "We'll go with Opsi A — Pisah terminal-api sekarang, pekerja menyusul".
+
+The rule: **a service deployed from branch `live` reaches only services deployed from `live`.** A backend the live site
+calls that is deployed another way (a CLI upload, branch `main`) changes on the live site without a promotion:
+terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M782).
+
+| Service | What it is | How it deploys |
+|---|---|---|
+| `terminal-api` | the API of the beta and of the shared workers | CLI upload of `git archive <commit> apps/terminal-api`, as before |
+| `terminal-api-live` | the API of the live site: the same code (`apps/terminal-api`), the same bucket and database | branch `live`, root `/apps/terminal-api`, watch `/apps/terminal-api/**`, Wait for CI off; a move of `live` that touches the API deploys it with the site |
+
+- One copy of the data. Both APIs read the same bucket and the same PostgreSQL; the publisher writes once.
+- Each API signs in to the database as a login of its own (`terminal_api_login`, `terminal_api_live_login`: the same
+  rights and settings, its own password and its own limit of 20 connections), so one site cannot use up the other's
+  connections. `scripts/provision_terminal_logins.py --only <login>` creates or rotates one login without touching the
+  others; it refuses a login that reaches a relation its groups were not granted.
+- Each API accepts the gateway key only on its own private name (Railway's `RAILWAY_PRIVATE_DOMAIN`), and each site
+  accepts only the shared backend `<service>` or its own `<service>-<site>` (`apps/edge-bff/app/config.py`
+  `backend_hosts`), for every backend the same way. The workers' split later needs no code change.
+- **The check:** `python3 scripts/live_branch_services.py` reads how each service deploys from `.railway/railway.ts` and
+  what each `live` service reaches from its variables on Railway (names only), and exits 1 with the fix when the rule
+  breaks. Services still shared by the user's decision are its `SHARED` list, each with the user's words: the screener
+  and backtest workers ("pekerja menyusul"), telegram-monitor and the beta's settings read by reference. A new shared
+  service enters that list only with the user's decision.
+- A service of the live site's own is named `<service>-live`. The user connects its source in the dashboard (ERRORS
+  M514); the fields are read back and `railway config pull --force` records them.
 
 ## 2. Principles
 
@@ -46,7 +75,8 @@ What is shared and what is not:
    - remove an old column or table only after `live` has moved past every reader.
 
    A known side effect (ERRORS M511): an expand migration fails each open connection's cached query plan once (0A000).
-4. **Compatible shared services.** terminal-api, the workers and the AI serve both sites.
+4. **Compatible shared services.** The workers and the AI serve both sites; terminal-api does until the live site runs
+   its own (section 1a), and the workers keep calling the shared terminal-api after that.
    - Add fields; never remove or rename one that the live site's commit reads.
    - A new route serves both sites. The live site reaches it only once its own code calls it.
 5. **Switches live in the code, not in variables.** The release file decides what is lab and what is released (section
@@ -251,13 +281,16 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 5. **No active user run (ERRORS M340).** Run `python3 scripts/restart_postgres.py` without `--apply`; this only
    checks. Its `user_runs` must show `edge_jobs` 0 and `orc_turns` 0. A memory or `activity_unreadable` refusal in the
    same output does not matter here (an agent session reads through pgweb, EXEC-PG-EVICT). If a run is active, wait until it ends.
+   Then run `python3 scripts/live_branch_services.py` (section 1a): 0 problems, or only the ones this promotion's own
+   steps close, named to the user before the move.
 6. **Move `live`:**
 
    ```
    git push origin <commit>:refs/heads/live
    ```
 
-   Only a fast-forward to the target. Railway deploys `edge-bff-live` at once (Wait for CI off since 2026-11-23); read
+   Only a fast-forward to the target. Railway deploys `edge-bff-live`, and `terminal-api-live` when the commits
+   touch `apps/terminal-api`, at once (Wait for CI off since 2026-11-23); read
    that commit's CI to its end and report a red run to the user with a proposal. Never
    `railway up` to that service: a CLI upload skips both the branch and CI, and the next push to `live` replaces it.
 7. **Wait for SUCCESS.**
@@ -328,6 +361,8 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 - Never use a migration that breaks the live site's commit (drop, rename, narrow, or a new NOT NULL without a
   default).
 - Never switch a tab or an item for one site with a variable. The stage lives in the release file.
+- Never point a service deployed from `live` at a backend deployed another way, and never `railway up` to
+  `terminal-api-live` (section 1a); a shared service is added to the check's `SHARED` list only with the user's words.
 - Never change the live service's trigger or source from a session. Its token cannot (ERRORS M514), so ask the user,
   naming every field.
 
