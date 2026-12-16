@@ -37,6 +37,26 @@ first of the four EDGE algo steps, each with its own go: migration, publisher de
 - Not a large write (empty tables; Postgres memory 0.34 GB before and after; no restart). `DATABASE_SCHEMA.md`: the three
   tables are written by the daily schema refresh (`database-schema-docs.yml`, 18:17 UTC; a large read, ERRORS M350), not
   by hand. Logs: `verification/edge_algo/jobs/migration20261215_100_{dryrun,apply}.log`.
+## 2026-12-16 — EXEC-SYNC-15DES SY8: login `terminal_api_live_login` for the live site's own terminal-api (a role, no table changed)
+
+The user 2026-12-16: "Oke, proceed." (SY10: create the empty service `terminal-api-live` with its variables, and the
+database login `terminal_api_live_login`).
+
+- **How:** `scripts/provision_terminal_logins.py --only terminal_api_live_login` (`6a43a888`, ERRORS M797) run by
+  `scripts/onboarding/terminal_login_job.py` on orc-test-runner, job `12041323-f561-463e-9003-93b3f07ffed6`
+  (`verification/edge_multiuser/jobs/terminal_api_live_login.{params.json,log}`). The password is the service's
+  `TERMINAL_DB_PASSWORD`, given to the job as a Railway reference and removed after it. No other login was read or
+  changed; no migration (the terminal logins are provisioned by the script, as `terminal_api_login` on 2026-10-25).
+- **What:** `CREATE ROLE terminal_api_live_login LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+  CONNECTION LIMIT 20`; member of `terminal_runtime` and `terminal_market_reader`; `statement_timeout` 10s,
+  `lock_timeout` 2s, `idle_in_transaction_session_timeout` 15s, `search_path` as `terminal_api_login`'s.
+- **Verified:** the job signed in as the login (settings as above, the 13 base relations readable, a public table outside
+  its groups refused), VERDICT OK. Read back through pgweb (read-only): `terminal_api_live_login` and
+  `terminal_api_login` both limit 20, no elevated right, the same role settings; each reaches 40 relations and they
+  differ on 0; no session of the new login yet. Logins with a limit now total 102 of `max_connections` 500.
+- **Observed, not changed:** `search_path` of both terminal logins is stored as one quoted name
+  (`"terminal,pg_catalog"`), a schema that does not exist, so only `pg_catalog` is searched. Harmless today: every
+  table the API names carries its schema (`terminal.`, `public.`). Recorded in ERRORS M797.
 
 ## 2026-12-16 — EXEC-SYNC-15DES: migrations 20261215_050, _051 and _055 applied on the shared database (expand only)
 

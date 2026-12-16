@@ -46,7 +46,13 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
 - Each API signs in to the database as a login of its own (`terminal_api_login`, `terminal_api_live_login`: the same
   rights and settings, its own password and its own limit of 20 connections), so one site cannot use up the other's
   connections. `scripts/provision_terminal_logins.py --only <login>` creates or rotates one login without touching the
-  others; it refuses a login that reaches a relation its groups were not granted.
+  others; it refuses a login that reaches a relation its groups were not granted. It runs on the private network as
+  `scripts/onboarding/terminal_login_job.py` (the login's password given as a Railway reference; first run 2026-12-16).
+- `terminal-api-live` exists since 2026-12-16 (`50afb25b-…`), empty until its source is connected; its private name
+  (`RAILWAY_PRIVATE_DOMAIN`) is given by Railway at its first deployment and must read
+  `terminal-api-live.railway.internal` before edge-bff-live is pointed at it. Its healthcheck `/ready` (timeout 120) is
+  set at the first promotion that runs the code accepting its login: without it a start failure shows as SUCCESS
+  (ERRORS M813); the move of edge-bff-live waits for its SUCCESS with the healthcheck and `/ready` 200.
 - Each API accepts the gateway key only on its own private name (Railway's `RAILWAY_PRIVATE_DOMAIN`), and each site
   accepts only the shared backend `<service>` or its own `<service>-<site>` (`apps/edge-bff/app/config.py`
   `backend_hosts`), for every backend the same way. The workers' split later needs no code change.
@@ -64,7 +70,9 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
    it".
 2. **Whole commits.** `live` moves to one commit of `main`. Every commit before it goes along. The target must be:
    - a commit the beta already runs (its latest SUCCESS deployment);
-   - a commit whose own CI run is green.
+   - its CI is not waited for (AGENTS.md "Deploys", the user 2026-12-16: "Deploy tidak menunggu ci, ci berjalan
+     pararel dan hasilnya di cek"): a result already known is named to the user before the move (a red run with its
+     fix); the runs are read to their end at the end of the work.
 
    So anything not ready must be switched off on the live site by the code itself (section 3). It is never kept out by
    picking commits.
@@ -290,8 +298,8 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
    ```
 
    Only a fast-forward to the target. Railway deploys `edge-bff-live`, and `terminal-api-live` when the commits
-   touch `apps/terminal-api`, at once (Wait for CI off since 2026-11-23); read
-   that commit's CI to its end and report a red run to the user with a proposal. Never
+   touch `apps/terminal-api`, at once (Wait for CI off since 2026-11-23). Go on with the next
+   step; CI is read at the end of the work (AGENTS.md "Deploys"). Never
    `railway up` to that service: a CLI upload skips both the branch and CI, and the next push to `live` replaces it.
 7. **Wait for SUCCESS.**
    - `railway deployment list -s 3baa0d66-41ce-4986-9b56-93b4d13a4e10 -e dev --json`: the new deployment must reach
@@ -356,7 +364,8 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 ## 6. Never
 
 - Never `railway up` to `edge-bff-live`, or redeploy it from a commit that is not on `live`.
-- Never move `live` to a commit the beta has not run, or to a commit whose CI is red or still running.
+- Never move `live` to a commit the beta has not run, or to a commit with a known red CI run without telling the user
+  (a run still in progress is not waited for, AGENTS.md "Deploys").
 - Never move `live` on a schedule, or together with work the user did not name.
 - Never use a migration that breaks the live site's commit (drop, rename, narrow, or a new NOT NULL without a
   default).

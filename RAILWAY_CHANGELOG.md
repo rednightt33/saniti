@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-16 — The beta on `2efd0af0` (another session's push of `main`, EXEC-SYNC-15DES SY1b and UD215 A), carrying this session's `07f2d554`
+
+- Read 2026-12-16 16:35 UTC while merging `main` into this session's branch: `main` `07f2d554` → `2efd0af0` (pushed by
+  the EXEC-SYNC-15DES session about 16:30 UTC: its merge of `07f2d554`, the data-set stages UD215 A and the hourly candle
+  SY1b); **`edge-bff` (the beta) `6afcae9d`** SUCCESS 16:30:33 UTC on `2efd0af0` (rollback `00909eab` on `07f2d554`);
+  screener-worker `e2b01e20` SKIPPED. The beta `/version` `2efd0af0`; the live site `37ef9a05`. That push cancelled the
+  CI runs of `07f2d554` still running (Backend tests, Generated files, the look-ahead gate: `cancel-in-progress` per
+  branch); the runs of `2efd0af0` cover its code. The deploy's go and checks are that session's (EXEC.md
+  EXEC-SYNC-15DES); this entry records only what runs, so deployed_commits.json and the record statuses follow it.
+
 ## 2026-12-16 — terminal-publisher uploaded from `07f2d554`: the EDGE algo step (EXEC-EDGE-ALGO-FLOW step 4) and the EXEC-MCAP stamp fix (MC21 part 2, ERRORS M717); no run started
 
 - **The user's go (2026-12-16):** "Deploy publisher", answering "Boleh saya deploy terminal-publisher sekarang?" asked
@@ -55,6 +65,62 @@
   steps, ERRORS M779),
   terminal-publisher (its EDGE algo step waits for the migration and the user's go), telegram-monitor, broker-pnl-worker;
   no variable; migration `20261215_100_edge_algo.sql` not applied.
+## 2026-12-16 — `terminal-api-live` source connected by the user; its first deployment `2efba47b` (branch `live`, the old code)
+
+- **The user (2026-12-16):** connected the source in the dashboard as asked, and "saya set ram dan memory 7 GB".
+- **Read back (GraphQL `serviceInstance`, `serviceInstanceLimits`):** repository `rednightt33/saniti`, branch `live`,
+  root directory `/apps/terminal-api`, watch paths `/apps/terminal-api/**`, Dockerfile `/apps/terminal-api/Dockerfile`,
+  Wait for CI off (`checkSuites: false`, no difference in `railway config plan`), limits 7 vCPU and 7 GB, no healthcheck
+  path, restart policy ON_FAILURE, no public domain.
+- **Deployment `2efba47b-4669-49c4-8fe7-453d1599728d`, 15:50 UTC, on `37ef9a05`:** SUCCESS, but the app refuses its login
+  (`TERMINAL_DATABASE_URL requires the dedicated terminal_api_login`): the code on `live` predates `API_LOGINS`. Expected
+  and harmless (nothing calls the service); SUCCESS only because there is no healthcheck (ERRORS M813).
+- **For the 7 GB:** a limit is a ceiling, billed only as used; terminal-api used 0.30 GB on average and 0.52 GB at most over
+  7 days (CPU 0.006 vCPU average, 0.39 at most).
+- **IaC:** `.railway/railway.ts` declares the source, the build and the limits by hand (`config pull --force` rewrites the
+  whole file, M341); `railway config plan` lists nothing for `terminal-api-live`.
+- **Check:** `scripts/live_branch_services.py`: 1 problem, the open one (edge-bff-live calls terminal-api).
+
+## 2026-12-16 — The beta (`edge-bff`) on `34d9e667` (EXEC-SYNC-15DES SY8 preparation); `terminal-api-live` created empty with its variables; login `terminal_api_live_login`
+
+- **The user's go (2026-12-16):** "Oke, proceed.", answering the question that named SY9 (push `main`, which redeploys
+  the beta) and SY10 (create the empty service `terminal-api-live` with its variables, and the database login
+  `terminal_api_live_login`). The source of the new service and the promotion of `live` are not part of this entry.
+- **Before (14:30 UTC):** `main` `cbdf6e02`, pushed by another session; edge-bff (the beta) `22fab229` on `cbdf6e02`
+  (05:01 UTC) and terminal-api `f9ec3d32` (an upload, 04:40 UTC), both by that session and not recorded in this file
+  by it when read (the headings of its ERRORS M782-M793 and M795 now say where their fixes run); edge-bff-live
+  `ac4309fa` on `37ef9a05`. No deployment waiting or building on edge-bff, edge-bff-live
+  or terminal-api. The backend addresses stored on both sites checked against the new rule (`backend_hosts`, host
+  names only): all accepted, so neither site is refused at its next start.
+- **SY9, push `main` `cbdf6e02` → `34d9e667` (14:32:54 UTC):** `edge-bff` `ec135c2c` SUCCESS on `34d9e667`, `/version`
+  `34d9e667…`, `/ready` 200; rollback target `22fab229`. Every other GitHub-connected service SKIPPED (their watch
+  paths: only `apps/edge-bff/**` was touched). terminal-api not deployed (a CLI upload): the shared API still runs
+  `f9ec3d32`; its code change (`RAILWAY_PRIVATE_DOMAIN`) reaches it at its next upload, where Railway gives it
+  `terminal-api.railway.internal` (read 2026-12-16), the name it accepts today.
+- **SY10, the service.** `railway add --service terminal-api-live` created the service (`50afb25b-c610-439e-aac7-
+  2c7eb9ee1b58`, 14:34:01 UTC) and then stopped at "Run `railway link`" (it links the folder after creating; ERRORS
+  M603's class). Read as a failure, so the Railway tool made a second one, named `terminal-api-live-ZNTa`
+  (`3472a287-…`, 14:34:12 UTC). Both were read back (no deployment, no variable, no source, environment dev only) and the
+  duplicate deleted (ERRORS M810). The kept service: no source, no deployment, no public domain.
+- **Variables of `terminal-api-live` (names only, set with `--skip-deploys`):** `TERMINAL_ADMIN_KEY`,
+  `TERMINAL_DB_PASSWORD`, `TERMINAL_PROXY_KEY` (new secrets, 48 characters, generated in memory and sent on stdin, never
+  printed; each differs from terminal-api's); `PORT` 8080; `TERMINAL_DATABASE_URL` (template:
+  `terminal_api_live_login` with `${{TERMINAL_DB_PASSWORD}}` on `${{Postgres.PGHOST}}`, `PGPORT`, `PGDATABASE`, as
+  terminal-api's); `TERMINAL_PROXY_SUBSCRIBER` and the five `TERMINAL_BUCKET_*` as references to terminal-api's (read
+  back: resolved, equal). The API's own settings check (`Settings.from_env`) passes on them.
+  `RAILWAY_PRIVATE_DOMAIN` is not given yet: Railway gives it with the first deployment (every running service has it).
+  After that deployment it must read `terminal-api-live.railway.internal` (EXEC.md "SY8 A" step d); without it the API
+  refuses the gateway key (closed, not open).
+- **SY10, the login:** orc-test-runner job `12041323-f561-463e-9003-93b3f07ffed6` (`scripts/onboarding/terminal_login_job.py`,
+  `TERMINAL_LIVE_DB_PASSWORD` set as `${{terminal-api-live.TERMINAL_DB_PASSWORD}}` for the run, `VAR_REMOVED`):
+  VERDICT OK (DATABASE_CHANGELOG.md, this date).
+- **IaC:** `npm install` (the repository's `package.json`, the Railway SDK; `node_modules` ignored), then
+  `railway config plan`: before the declaration "Delete service terminal-api-live"; after it the service is not in the
+  plan. Drift not of this entry, left as is and told to the user: Redis (volume mount), idx-redis-worker (builder,
+  restart policy), redis-volume (size), Postgres CPU limit (live 8, file 4), stockbit-updater `FEATURE_BATCH_MODE` and
+  `INDEX_STAGE_MODE` (on Railway, not in the file). No `config apply`.
+- **Check:** `python3 scripts/live_branch_services.py`: 1 problem, the open one (edge-bff-live reaches terminal-api,
+  an upload), closed at the promotion.
 
 ## 2026-12-16 — The beta on `34d9e667` (another session's push of `main`, EXEC-SYNC-15DES SY8 preparation), carrying this session's `cbdf6e02`
 

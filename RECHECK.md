@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 112 item
+## Fitur baru menunggu cek pertama: 114 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -123,7 +123,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: garis referensi Standard deviation | `feature/sdref-terminal` | the Standard deviation Reference line in the Terminal | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | beta |
 | Screener: syarat garis Average, Percentile dan pita SD | `feature/sdref-screener` | Reference line conditions in the Screener | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | beta |
 | Backtest: syarat garis referensi | `feature/sdref-backtest` | Reference line conditions in the Backtest | `54b60b7d4`, `68ce81f8a`, `24648484a`, `696d8ef56`, `db539b041` | beta |
-| Pemisahan terminal-api untuk situs live: persiapan kode dan penjaga (EXEC-SYNC-15DES SY8) | `feature/exec-sync-15des-sy8-terminal-api-live-prep` | A terminal-api of the live site's own: code preparation and the live-branch check | `6a43a888` | beta |
+| Pemisahan terminal-api untuk situs live: persiapan kode dan penjaga (EXEC-SYNC-15DES SY8) | `feature/exec-sync-15des-sy8-terminal-api-live-prep` | A terminal-api of the live site's own: code preparation and the live-branch check | `6a43a888`, `481a2bfd` | beta |
 | Screener: kotak centang tinta, bukan biru (R22) | `feature/r22-ink-checkbox` | the Screener's Flow multi-select checkboxes in ink | `5a73fc042`, `e272810b7`, `dd1ff891c` | beta |
 | Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) | `feature/ud306-ud308-backtest-flow-numbers` | the Backtest shows the Flow numbers its run computes (baseline 250, SD look-back 120) | `1840c73b4`, `ceafda339`, `48065a44a`, `478ca2cf8` | beta |
 | Probe KNOWN SLOP: hanya teks yang tergambar (R23) | `feature/r23-probe-drawn-text` | the KNOWN SLOP probe measures only text that is drawn | `dd1ff891c`, `f01098cc8` | beta |
@@ -137,8 +137,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: menu broker jendela saham gaya opsi 1 (UD287) | `feature/ud287-bpnl-stock-broker-menu` | the Broker P&L stock window's broker menu takes the shared broker row | `8b6831b24` | beta |
 | Tabel jendela Leaderboard dan Broker P&L: baris utuh (R24, R28) | `feature/r24-r28-whole-rows` | whole rows in the Leaderboard and Broker P&L windows' tables and the shared fit | `d38599d37`, `f8de3f747` | beta |
 | Backtest: jendela seluruh riwayat untuk kartu Flow (UD311) | `feature/ud311-backtest-whole-history-window` | the Backtest page's Flow cards use the whole history | `478ca2cf8` | beta |
+| Tahap rilis dataset di releases.json (UD215 A) | `feature/exec-sync-15des-ud215-dataset-stages` | Data sets get release stages (kind dataset), the live prices' stage as data | `b6c18cb5` | beta |
+| Candle BBCA per jam untuk pengunjung (SY1b) | `feature/exec-sync-15des-hourly-candle` | Today's daily candle once an hour, more than 10 minutes behind, for a visitor | `b6c18cb5`, `cfa88f4f` | beta |
 
-## Menunggu uji ulang: 692 item
+## Menunggu uji ulang: 694 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -305,6 +307,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | EDGE algo: login publisher dan peran refresher | EXEC-EDGE-ALGO-FLOW | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: keadaan terbuka dan fokus (UD313, UD314) | EXEC-TERMINAL-REFINE | 2 | 0 | 2 | 0 | 0 | 0 |
 | Backtest: angka bawaan Flow sama dengan yang dihitung (UD306, UD308) | EXEC-FL-SD-REF | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: penunjuk baris dan deklarasi Railway (EXEC-SYNC-15DES SY8) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Harga live: ticker yang diminta halaman (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1803,11 +1807,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M809` | a Backtest Flow card showed 250 while its run computed 59 | `478ca2cf8` | beta | M809 | 0 |
 
+### CI: penunjuk baris dan deklarasi Railway (EXEC-SYNC-15DES SY8) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M811` | CI red on main 34d9e667: guide line pointers moved, and a commented service read as declared | `8b864662`, `f9e15272` | beta | M811 | 0 |
+
+### Harga live: ticker yang diminta halaman (EXEC-SYNC-15DES) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M814` | The live feed asked for IHSG and added assets the session does not hold | `cfa88f4f` | beta | M814 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 692 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 694 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1815,9 +1831,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 112 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 114 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1178** |
+| **Total** | | **1182** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

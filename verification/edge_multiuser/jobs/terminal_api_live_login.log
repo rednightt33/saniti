@@ -1,0 +1,11 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT login=terminal_api_live_login reason=EXEC-SYNC-15DES SY8 step c, SY10: the user 2026-12-16 "Oke, proceed."
+terminal_api_live_login provisioned; reaches exactly the 40 relations its groups were granted
+OUT signed_in_as=terminal_api_live_login settings={"statement_timeout": "10s", "lock_timeout": "2s", "idle_in_transaction_session_timeout": "15s", "search_path": "\"terminal,pg_catalog\""}
+OUT base_relations_readable=13
+OUT outside_relation_refused=true
+OUT role limit=20 login=True elevated=False groups=terminal_market_reader,terminal_runtime
+VERDICT OK
+JOB_DONE
+JOB_EXIT 0

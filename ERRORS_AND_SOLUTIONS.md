@@ -8980,6 +8980,105 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M815 — `test_a_browser_copy_named_only_by_its_etag_counts_once_an_hour` fails at some hours of the day, with or without the session's changes (found 2026-12-16 ~16:45 UTC running the release tests; open, owner this session, trigger: after the promotion of `live`)
+
+- **Symptom:** `apps/edge-bff/tests/test_terminal_fix_round.py:390`: the third read (after the test moves its monotonic
+  clock past `pages.COUNT_SECONDS`) records 3 counts, not 2. The same at the commit before the session's changes
+  (`git stash`), so not caused by them; the CI run of `main` `34d9e667` (edge-bff job, 14:33-15:05 UTC) passed it.
+- **Suspected cause (not verified):** a count path that reads the wall clock (an hour bucket) beside the monotonic one the
+  test sets, so the result depends on the hour the test runs at, as ERRORS M780. **Check that would confirm:** run the
+  test with `time.time` frozen at two hours of the day, and read which call makes the extra count.
+- **Status:** open.
+
+### M814 — The live feed asked for IHSG and added assets the session does not hold: a plan limited to some tickers would be refused the whole live request (found 2026-12-16 building the hourly candle; fixed in `cfa88f4f`, on the beta since 2026-12-16 (`2efd0af0`), tested by its author only)
+
+- **Symptom (read in the code, before any plan held live prices):** `terminal/src/data/liveFeed.ts` `chart()` always asks
+  for the chart's ticker and `IHSG` (and the added assets); `/api/v1/live/bars` checks every ticker
+  (`terminal_access._ticker`) and refuses the request with 403 `terminal.tickers` when one is not held; the feed then stops
+  for good. The guest plan and the Free plan hold `["BBCA"]` only (`verification/records/plan_rights.json`), so at the
+  release Free's live prices, and a visitor's hourly candle, would never have shown.
+- **Verified cause:** the page built its request from what the chart shows, not from what the session holds.
+- **General class:** any page request that names several items for a principal whose plan lists items one by one (tickers,
+  data sets): one item not held refuses the whole request.
+- **Solution (the page, the layer that builds the request; the server's refusal stays the guarantee):** `LiveFeed.setHolds`
+  keeps only the session's `terminal.tickers` (every ticker without a list), read from the session in `data/live.ts`;
+  no request is made when none is left. Tests: `tests/data/live_candles.test.ts` "the hourly candle" (a visitor's
+  BBCA only; a stream for Free's BBCA only).
+- **Status:** fixed on the branch; tested by its author only (RECHECK.md).
+
+### M813 — A deployment whose app refuses to start is SUCCESS when the service has no healthcheck: terminal-api-live `2efba47b` (found 2026-12-16 reading the first deployment after the user connected the source; open until the promotion sets its healthcheck, EXEC.md EXEC-SYNC-15DES "SY8 A")
+
+- **Symptom:** deployment `2efba47b` of `terminal-api-live` (branch `live`, `37ef9a05`) SUCCESS, while its log shows
+  `ValueError: TERMINAL_DATABASE_URL requires the dedicated terminal_api_login` and "Child process died" again and again.
+- **Verified cause:** uvicorn runs `--workers 2` under a supervisor process that keeps living and respawns each worker
+  that dies at start; with no healthcheck path on the service (the user's settings did not include it, and the
+  declaration had it only as a comment), Railway takes a running container as success. The refusal itself is expected:
+  the code on `live` accepts only `terminal_api_login` until the promotion.
+- **General class:** any HTTP service started with a worker supervisor (`--workers N`) and no healthcheck: a start
+  failure turns into a quiet loop with a SUCCESS deployment.
+- **Solution (open part, owner this session, trigger the promotion of `live`):** the promotion sets `/ready` (timeout 120)
+  on `terminal-api-live` and reads its SUCCESS and `/ready` 200 before edge-bff-live is pointed at it
+  (LIVE_PROMOTION.md section 1a). Until then nothing calls the service.
+- **Status:** open (see the trigger above).
+
+### M812 — The agent stopped at each step to wait for CI, though the user had said more than ten times that CI runs in parallel (found 2026-12-16 by the user: "Kamu lama sekali kerjanya, fokus cek ci atau fokus building?"; fixed in AGENTS.md "Deploys" and three guides the same day; closed)
+
+- **Symptom:** in EXEC-SYNC-15DES SY8/SY9/SY10 the agent spent most of about 40 minutes polling CI runs (one job ran 33
+  minutes) between steps instead of building, after the beta deploy and again after each branch push.
+- **Verified cause:** the written instructions contradicted the user's rule. AGENTS.md "Deploys" said "After every push to
+  `main` or `live` the agent reads that commit's runs to their end and tells the user at once"; LIVE_PROMOTION.md
+  allowed `live` only on "a commit whose own CI run is green" and never on one "still running"; INDICATOR_BETA_TO_LIVE.md
+  step 10 required the branch CI read and fixed before the beta deploy, and step 11 a green look-ahead gate before the
+  backtest-worker upload; `apps/backtest-worker/README.md` kept that gate "still so after" 2026-11-23. The memory note
+  (2026-12-06, 2026-12-14, 2026-12-16) said the opposite, but project instructions were followed over it.
+- **General class:** a user decision recorded only in memory or chat while a project document still prescribes the old
+  behaviour; every guide that copies the old sentence keeps bringing it back.
+- **Solution:** AGENTS.md "Deploys" now carries the rule with the user's words: no step waits for CI; CI is read once at
+  the end of the work, every run of every commit pushed to `main` or `live`, red runs reported and fixed; a known red
+  run is named in the question for the deploy it concerns; a guide that still asks for a green run is out of date. The
+  three guides and the README follow it.
+- **Lesson:** when the user restates a working rule, the project documents that say otherwise are corrected in the same
+  task, not only the memory note. Status: closed.
+
+### M811 — CI red on `main` `34d9e667` in two jobs, both from the SY8 preparation: seven guide line pointers moved, and a commented service read as declared (found 2026-12-16 reading the CI of the push to its end; fixed in `8b864662` and `f9e15272`, on the beta since 2026-12-16 (`2efd0af0`; documents and tests only), tested by its author only)
+
+- **Symptom:** run 49820926322 (Backtest look-ahead gate), job screener-worker: 193 of 194,
+  `tests/onboarding_pointers.test.ts`, seven pointers of `SCREENER_ONBOARDING.md` to `apps/terminal-api/app/main.py`,
+  `apps/edge-bff/app/config.py` and `scripts/provision_terminal_logins.py` off their symbol. Run 49820926457 (Backend
+  tests), job railway-cli-scope: `test_every_declared_resource_is_in_the_resources_list` named `terminalApiLive`, the
+  planned service kept as a commented block. Every other job of both runs and the three other workflows green. The
+  beta (`ec135c2c`) is not affected: only documents and tests are wrong.
+- **Verified cause:** (1) the guide cites code by line number and the preparation moved those lines; the pointer test
+  was not run before the push (the class of ERRORS M778, M715, M729, M750, M467). (2) the resources test searched the
+  whole file, comments included, though a planned service is kept there as a comment (the same mistake fixed in
+  `apps/terminal-api/tests/test_api.py` `railway_declarations`). I ran neither test before pushing `main`; the
+  session branch had run them only on its earlier commits.
+- **General class:** (1) any document whose line pointers a test checks, after any code edit; (2) any reader of
+  `.railway/railway.ts` that does not drop comments.
+- **Solution:** (1) the seven pointers moved to their symbols (`8b864662`; the test 2 of 2). (2) the test drops line
+  comments first and tests a planned and a made block (`f9e15272`); on the file as it was at `34d9e667` it now reports
+  nothing. The other readers of the file checked: `_services` matches only uncommented lines, the others read no
+  declaration. The general guard for (1) is the open question UD227 (a pre-push check, `scripts/preflight.py`).
+- **Status:** fixed on the branch; reaches `main` with the next push, which deploys no service (no watched path).
+  Tested by its author only (RECHECK.md).
+
+### M810 — A Railway service created twice: `railway add` created `terminal-api-live`, then failed on the folder link, and a second tool made `terminal-api-live-ZNTa` (found 2026-12-16 at once; the duplicate deleted the same minute; closed)
+
+- **Symptom:** the Railway tool's `create-service` answered with the name `terminal-api-live-ZNTa`; the project then held
+  `terminal-api-live` (`50afb25b-…`, 14:34:01 UTC) and `terminal-api-live-ZNTa` (`3472a287-…`, 14:34:12 UTC).
+- **Verified cause:** `railway add --service <name>` (CLI 5.88.0) creates the service first and then links the local
+  folder; with no linked folder it prints "Run `railway link` to connect to a project." and exits 1. The first service
+  was therefore made. I read the exit code as "nothing done" and created it again by another path without reading the
+  project first. Railway gave the second one a suffix because the name was taken.
+- **General class:** a write that reports a failure may have changed state part way (the CLI's other create commands, a
+  variable set that times out, a deploy that errors after upload). The same mistake would double a volume, a domain or
+  a job.
+- **Solution:** both read back (no deployment, no variable, no source, environment dev only); the duplicate, made by me
+  and referenced by nothing, deleted; the variables set on `50afb25b`. `scripts/railway_cli.py` now says that
+  `railway add` needs a linked folder and creates before it links. **Rule kept:** after a failed write, read the state
+  before any retry by another path.
+- **Lesson:** none for data. Status: closed.
+
 ### M809 — Backtest page: a Flow card showed a baseline of 250 while its run computed 59 (introduced by `1840c73b4` before any deploy of it, found 2026-12-16 by the wave-3 sub-agent S10 measuring the run's own path; fixed in `478ca2cf8`, on the beta since 2026-12-16 (`07f2d554`); tested by its author only)
 
 - **Symptom:** after `1840c73b4` (UD306/UD308, built on M796's false premise), the Backtest cards of FL08, FL09, FL21 and FL37 at their defaults showed a baseline of 250 (FL37 250 for 40) while the request left the number out and the run filled 59 (40).
@@ -9088,7 +9187,7 @@ in its staleness check.
 - **Checks:** mutation of the guard caught; Screener and Backtest measured at 1440, 1152, 390, 360: every checkbox `rgb(23, 23, 23)`.
 - **Status:** fixed in `5a73fc042`, `dd1ff891c` and `e272810b7` on the branch; tested by its author only; RECHECK row `feature/r22-ink-checkbox`.
 - **Lesson for new data:** none.
-### M798 — The live site's API changed without a promotion: terminal-api is one CLI-uploaded service called by both sites, and the code pinned its name in three places (found 2026-12-16; preparation in `6a43a888`, on the beta since 2026-12-16 (`34d9e667`; status updated by the session that merged it); the split itself is open, EXEC.md EXEC-SYNC-15DES "SY8 A"; tested by its author only)
+### M798 — The live site's API changed without a promotion: terminal-api is one CLI-uploaded service called by both sites, and the code pinned its name in three places (found 2026-12-16; preparation in `6a43a888`, on the beta since 2026-12-16 (`34d9e667`, edge-bff `ec135c2c`); service `terminal-api-live` and login `terminal_api_live_login` made 2026-12-16; the split itself is open, EXEC.md EXEC-SYNC-15DES "SY8 A"; tested by its author only)
 
 - **Symptom:** `live` moved last on 2026-12-06 (`37ef9a05`), yet the API the live site calls was replaced five times
   after it (uploads of 12-07, 12-08, 12-10, 12-11 and 12-13), none through "the beta first, then `live` with the user's
@@ -9111,7 +9210,7 @@ in its staleness check.
 - **Lesson:** a new service the live site calls is created as `<service>-live` from branch `live`, or enters the
   check's `SHARED` list with the user's words; the check is a step of every promotion.
 
-### M797 — The terminal logins' script compared a login's reach with a list kept in the script, which the groups had outgrown: every run would have been refused (found 2026-12-16 preparing the live site's own login; fixed in `6a43a888`, on the beta since 2026-12-16 (`34d9e667`; a script, run by hand), tested by its author only)
+### M797 — The terminal logins' script compared a login's reach with a list kept in the script, which the groups had outgrown: every run would have been refused (found 2026-12-16 preparing the live site's own login; fixed in `6a43a888`, on the beta since 2026-12-16 (`34d9e667`; a script run by hand, first run 2026-12-16 job `12041323`, VERDICT OK), tested by its author only)
 
 - **Symptom:** `scripts/provision_terminal_logins.py` ends with "reaches unexpected relations; provisioning rolled back"
   whenever it is run: it expects `terminal_api_login` to reach exactly 13 relations, and on 2026-12-16 the login reaches
@@ -9130,8 +9229,12 @@ in its staleness check.
   rolls the run back and leaves no login). `--only <login>` provisions one login and leaves the others untouched.
 - **Covers / does not cover:** every login of `LOGINS`, new ones included. It does not check that a group itself was
   granted too much: that stays with the migrations' own `$verify$` blocks.
-- **Status:** fixed on the branch; the script has not been run on the live database yet (the live login waits for the
-  user's confirmation, EXEC.md EXEC-SYNC-15DES "SY8 A" step c). Tested by its author only (RECHECK.md).
+- **Status:** fixed; run on the live database 2026-12-16 for `terminal_api_live_login` only (job `12041323`, VERDICT
+  OK: 40 relations, the same as `terminal_api_login`; DATABASE_CHANGELOG.md). Tested by its author only (RECHECK.md).
+- **Observed while reading back (not changed, harmless today):** both terminal logins store `search_path` as one quoted
+  name, `"terminal,pg_catalog"` (`sql.Literal` of the whole list), a schema that does not exist, so only `pg_catalog`
+  is searched. Every table the API names carries its schema (`terminal.`, `public.`), so nothing depends on it; an
+  unqualified name in new code would fail at once rather than read the wrong table. Asked in the register (SY11).
 
 ### M796 — Backtest page: a Flow indicator's capped baseline shown on the card but not sent, so the run computes another number (found 2026-12-15 by the wave-2 sub-agent S6 while building EXEC-FL-SD-REF; open, the user's decision UD308; numbered M784 until the merge of `main` `df7ec5f8`, whose other session took M769-M780)
 

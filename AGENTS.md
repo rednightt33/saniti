@@ -389,14 +389,43 @@ Before asking, read what is already waiting: a deployment of another session in 
 when its CI turns green (`railway deployment list`), and is named in the question. The session branch is pushed
 freely: no service deploys from it. A scheduled cron run and the user's own Telegram buttons are not deploys.
 
+Sync before every push or deploy to `main` or `live` (the user 2026-12-16: "tambah aturan di agents md push/ deploy ke
+main atau live harus terlebih dahulu di dahului dengan sync dengan konrisi latest commit main/ live di backend."). Other
+sessions push `main` and upload services while a session works (2026-12-16: `main` moved to `cbdf6e02` and terminal-api
+was uploaded during EXEC-SYNC-15DES, neither recorded when read). So before asking for the deploy, and again right
+before running it:
+1. `git fetch origin main live`. Merge the latest `origin/main` into the session branch (`git merge`; never a rebase or a
+   force push over another session's commits; a conflict is resolved keeping both sides, an id taken twice renumbered).
+   A move of `live` targets a commit that contains `origin/live` (a fast-forward only).
+2. Read what runs now: the beta's and the live site's `/version`, and the latest deployment of each service the push or
+   upload reaches (`railway deployment list`: SUCCESS, WAITING, BUILDING). Compare them with `origin/main`,
+   `origin/live` and `verification/records/deployed_commits.json`. A deploy another session made and did not record is
+   named in the question and recorded with this deploy.
+3. Run the targeted tests on the merged result, not on the branch as it was before the merge.
+4. Push as a fast-forward of the head just fetched. If the remote moved after the user's confirmation, sync again; when
+   the new commits change which services deploy or what the live site sees, tell the user before pushing.
+A CLI upload of a shared service (terminal-api, a worker) is made from a commit that contains the latest `origin/main`,
+never from an older branch state.
+
 Wait for CI (user decision 2026-11-23: "Untuk live dan beta matikan wait for CI. Kamu tetap lihat hasil CI dan lapor kalau
 merah. Akan kita buat wait for CI ini aktif untuk live ketika dekat2 launch."): edge-bff, edge-bff-live and screener-worker
 deploy without waiting for GitHub Actions (`.railway/railway.ts` `checkSuites: false`; the user switched it in the
-dashboard, ERRORS M514). CI still runs on every push. After every push to `main` or `live` the agent reads that commit's
-runs to their end and tells the user at once when one is red, with what failed and a proposal (a fix, or a rollback to
-the deployment RAILWAY_CHANGELOG names). Wait for CI comes back on edge-bff-live near the launch (EXEC-MU-ACCOUNTS,
-Carried open parts). A change of Wait for CI updates this paragraph, `LIVE_PROMOTION.md` and
+dashboard, ERRORS M514). CI still runs on every push. Wait for CI comes back on edge-bff-live near the launch
+(EXEC-MU-ACCOUNTS, Carried open parts). A change of Wait for CI updates this paragraph, `LIVE_PROMOTION.md` and
 `INDICATOR_BETA_TO_LIVE.md` (Part A step 11) in the same commit.
+
+CI runs in parallel; the agent does not stop for it (the user 2026-12-16: "Catat ini di agents md terkait pengecekan CI. Sudah di note lebih dari 10x. Deploy tidak menunggu ci, ci berjalan pararel dan hasilnya di cek. Fokus building. Baru once done sampai akhir pengecekan ci. Ini ibarat kita berhenti di tiap belokan." The same rule, said before: 2026-12-06 "deploy
+tidak perlu menunggu ci hijau tapi Ci tetap di monitor apabila merah"; 2026-12-16 "Menunggu result CI tidak harus
+dilakukan untuk mengizinkan deployment"; ERRORS M812):
+- No deploy, upload, push, report or next build step waits for a CI run, on any service or site (`live` included, a CLI
+  upload included). The agent never sleeps, polls or waits on CI between steps; it goes on building.
+- CI is read once, at the end of the work the user asked for (all of it built, deployed and recorded): every run of
+  every commit pushed to `main` or `live` in that work, to its end. Each red run is reported with what failed and a
+  proposal (a fix, or a rollback to the deployment RAILWAY_CHANGELOG names), and fixed in the same work. Work only on
+  the session branch has no CI watch at all.
+- A result already known when a step comes (a red run seen in passing, without waiting) is used: a red run on the
+  commit about to be deployed is named in the question for that deploy, with its fix. A guide or README that still
+  makes a green run a condition of a step is out of date: this paragraph wins, and the guide is corrected.
 
 ## The live site
 

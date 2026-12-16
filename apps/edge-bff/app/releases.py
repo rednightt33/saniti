@@ -53,8 +53,11 @@ GRANT_STAGES = (LAB, RELEASED)
 # timekey.ts; daily is no item). Its ids are the timeframes the publisher lists from the database (state.json intraday),
 # never a list in code: one the file does not name is lab (fail closed), so a new timeframe in the data is on the beta
 # for the admin only until it is given a stage here with the user's go (tests/test_releases.py checks each id's form)
+# dataset (EXEC-IDX-REDIS-PILOT tahap 2, UD215 answered "UD215 ok" 2026-12-16: option A): the Terminal's data sets
+# (terminal_access.DATASET_IDS and the live prices of app/live_prices.py, `terminal.dataset:<id>`), so a data set moves
+# lab -> preview -> released as data in the release file, like an indicator, never by a code change
 KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'screener_preset', 'broker_pnl_criterion',
-         'timeframe')
+         'timeframe', 'dataset')
 KIND_OF_FAMILY = {
     # the indicator and Flow items of every tab are granted by the Terminal's families (3b follow-up, user decision
     # 2026-11-18; migration 20261118_001 removed backtest/screener.indicator and backtest/screener.flow_indicator)
@@ -64,6 +67,7 @@ KIND_OF_FAMILY = {
     'screener.preset': 'screener_preset',
     'broker_pnl.criterion': 'broker_pnl_criterion',
     'backtest.timeframe': 'timeframe', 'screener.timeframe': 'timeframe',
+    'terminal.dataset': 'dataset',
 }
 FAMILIES_OF_KIND = {kind: tuple(f for f, k in KIND_OF_FAMILY.items() if k == kind) for kind in KINDS}
 TAB = re.compile(r'[a-z][a-z0-9_]{0,31}')

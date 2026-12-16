@@ -11,7 +11,7 @@ import { inCell } from '../app/gridHooks';
 import { algoHooks } from '../app/algoHooks';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session';
 import { numberFormat } from './intlCache';
-import { feedTimeframe, handOff, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';
+import { feedTimeframe, handOff, HOURLY_CAPABILITY, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';
 import { volumePoint } from './liveCandles';
 
 const API = '/api/terminal/v1';
@@ -397,7 +397,10 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
   /* EXEC-IDX-REDIS-PILOT tahap 1: the live stream opens beside the files (its first snapshot is waited for below, at most
      LIVE_WAIT_MS), for an account that holds the live prices (the beta's owner: lab stage, UD215) */
-  const live = edge.can(LIVE_CAPABILITY) ? liveFeed : null;
+  const streamed = edge.can(LIVE_CAPABILITY), hourly = !streamed && edge.can(HOURLY_CAPABILITY);  // SY1b: a visitor's
+  liveFeed.setMode(hourly);
+  liveFeed.setHolds(t => !Array.isArray(planTickers) || planTickers.includes(t));    // the session's terminal.tickers
+  const live = streamed || hourly ? liveFeed : null;
   const askLive = (t: Timeframe, sym: string, isBond: boolean) => { const ftf = live && !isBond ? feedTimeframe(t) : null;
     if (ftf) live!.chart(ftf, sym); else liveFeed.stop(); return ftf };
   askLive(tf, guess, false);

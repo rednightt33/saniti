@@ -54,8 +54,13 @@ def test_a_reach_is_read_from_addresses_and_references_and_followed_through_them
                  'BACKTEST_WORKER_URL': '${{edge-bff.BACKTEST_WORKER_URL}}', 'EDGE_SECRET': '${{ edge-bff.EDGE_SECRET }}',
                  'DB': 'postgresql://u:${{Postgres.PGPASSWORD}}@Postgres.railway.internal:5432/x',
                  'OWN': '${{RAILWAY.PRIVATE_DOMAIN}} ${{shared.X}}'}
+    # a call: a private address, or a reference to RAILWAY_PRIVATE_DOMAIN, followed through referenced variables;
+    # a copied setting (edge-bff's secret, Postgres' password) calls no code and is listed apart
     assert guard.reached(variables, lambda service: others.get(service, {})) == {
-        'terminal-api', 'edge-bff', 'backtest-worker', 'postgres'}
+        'terminal-api', 'backtest-worker', 'postgres'}
+    assert guard.settings_from(variables) == {'edge-bff', 'postgres'}
+    bucket = {'TERMINAL_BUCKET_NAME': '${{terminal-api.TERMINAL_BUCKET_NAME}}'}          # terminal-api-live's case
+    assert guard.reached(bucket, lambda service: {'TERMINAL_BUCKET_NAME': 'b'}) == set()
 
 
 def test_a_live_service_that_reaches_an_upload_or_main_service_is_a_problem_with_its_fix():

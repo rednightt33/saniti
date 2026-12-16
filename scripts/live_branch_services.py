@@ -10,8 +10,10 @@ of pairs kept here:
 - how each service is deployed: .railway/railway.ts (`source: github(..., { branch: "live" })` is `live`; a GitHub
   source without a branch is `main`; `source: image(...)` is an image that holds none of our code; no source is a
   CLI upload);
-- which services a `live` service reaches: its variables on Railway, unrendered, where a value holds
-  `${{service.NAME}}` or `service.railway.internal`. Only service names leave this script, never a value.
+- which services a `live` service calls: its variables on Railway, unrendered, where a value holds
+  `service.railway.internal` or `${{service.RAILWAY_PRIVATE_DOMAIN}}`, references followed. A reference to another
+  service's setting copies a value and calls no code: it is listed, not judged. Only service names leave this script,
+  never a value.
 
 A service that is still shared by the user's decision is listed in SHARED with that decision and what ends it; the
 check fails on a shared entry nothing reaches any more (it is removed in the same commit as the split).
@@ -36,8 +38,6 @@ SHARED = {
     "backtest-worker": WORKERS,
     "telegram-monitor": "the one Telegram bot of the project: it sends the notices of both sites (EXEC.md option A, "
                         "2026-11-22); no page of the live site is built from its code",
-    "edge-bff": "the live site reads the beta's own settings by reference (session and code secrets, the database "
-                "login: EXEC.md option A, one account store); it calls no code of the beta",
 }
 SERVICE = re.compile(r'service\("([^"]+)", \{(.*?)\n  \}\);', re.S)
 REFERENCE = re.compile(r"\$\{\{\s*([A-Za-z0-9_.-]+?)\.([A-Za-z0-9_]+)\s*\}\}")
@@ -67,9 +67,12 @@ def deploys(text: str) -> dict[str, str]:
 
 
 def reached(variables: dict, fetch) -> set[str]:
-    """The services a service's unrendered variables name: by private address, or by reference, followed through the
-    referenced variable (edge-bff-live read backtest-worker through a reference to edge-bff's variable: the live
-    checker's F7). variables: {name: unrendered value}; fetch(service) gives another service's, {} when unknown."""
+    """The services a service CALLS: a private address `<service>.railway.internal` in a variable's value, or a reference
+    to another service's RAILWAY_PRIVATE_DOMAIN, followed through referenced variables (edge-bff-live read
+    backtest-worker's address through a reference to edge-bff's variable: the live checker's F7). A reference to another
+    service's setting (a secret, a bucket name) copies a value and runs none of that service's code: it is listed by
+    settings_from(), not here. variables: {name: unrendered value}; fetch(service) gives another service's, {} when
+    unknown."""
     out, seen, values = set(), set(), list(variables.values())
     while values:
         value = values.pop()
@@ -79,11 +82,19 @@ def reached(variables: dict, fetch) -> set[str]:
         for service, name in REFERENCE.findall(value):
             if service in ("shared", "RAILWAY"):
                 continue
-            out.add(service.lower())
+            if name == "RAILWAY_PRIVATE_DOMAIN":
+                out.add(service.lower())
             if (service, name) not in seen:
                 seen.add((service, name))
                 values.append(fetch(service).get(name))
     return out
+
+
+def settings_from(variables: dict) -> set[str]:
+    """The services whose settings a service copies by reference (no call): shown for information only."""
+    return {service.lower() for value in variables.values() if isinstance(value, str)
+            for service, name in REFERENCE.findall(value)
+            if service not in ("shared", "RAILWAY") and name != "RAILWAY_PRIVATE_DOMAIN"}
 
 
 def problems(kinds: dict[str, str], reach: dict[str, set[str]], shared: dict[str, str] = SHARED) -> list[str]:
@@ -138,6 +149,9 @@ def main() -> int:
             kind = {k.lower(): v for k, v in kinds.items()}.get(target, "not declared")
             shared = target in SHARED and kind not in (LIVE, "image")
             print(f"{name} -> {target}: {kind}{' (shared, see SHARED)' if shared else ''}")
+        copied = sorted(settings_from(fetch(name)) - {name.lower()})
+        if copied:
+            print(f"{name} copies settings of (no call): {', '.join(copied)}")
     found = problems(kinds, reach)
     for line in found:
         print("PROBLEM: " + line)
