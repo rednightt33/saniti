@@ -23202,6 +23202,19 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     menjadi 46 bar dan 3,5 kaki (sekarang 30 dan 2,5), yang terkonfirmasi bertambah 196: drop_base_rally 612 → 698,
     rally_base_drop 383 → 417, rally_base_rally 900 → 942, drop_base_drop 1.260 → 1.294. Galeri L1: 24 dari 196 itu
     (6 per nama). Jawaban `L1 l01=Y …` (Y layak, P base terlalu panjang, N bukan pola, R ragu). Mesin tidak diubah.
+  - Galeri L1 dijawab (user 2026-12-16): "L1 l01=Y l02=N l03=Y l04=Y l05=Y l06=Y l07=Y l08=Y l09=Y l10=Y l11=R l12=N
+    l13=Y l14=Y l15=Y l16=Y l17=Y l18=Y l19=Y l20=Y l21=Y l22=R l23=Y l24=N"; catatan l06: "bisa, potentially flag
+    juga"; l13: "bisa, potentially flag jg"; l22: "liat SS" (screenshot: kaki digambar dari awal seluruh reli, jauh
+    sebelum awal kaki mesin, lalu base, lalu turun); l24: "Bukan, ini lebih ke flag yang belum jadi/ belum breakout"
+    (19 Y, 3 N, 2 R, tidak ada "base terlalu panjang"; `out/gallery3/answers-longbase.json`). Per nama: RBR 6 Y dari
+    6, DBR 6 dari 6, DBD 5 dari 6, RBD 2 dari 6 (l02 N, l24 N, l11 R, l22 R). Diadopsi: `base.maxBaseBars` 30 → 46 dan
+    `maxBaseToLeg` 2,5 → 3,5 (v0; loose 30 → 46 dan 3 → 3,5), satu aturan untuk keempat nama (mesin dicerminkan: RBD
+    dan DBR satu aturan; 6 gambar per nama terlalu sedikit untuk membedakan). Hasil (v0, harian, set latihan,
+    terkonfirmasi): rally_base_rally 900 → 942, drop_base_drop 1.260 → 1.294, drop_base_rally 612 → 698,
+    rally_base_drop 383 → 417. `npm test` 70 dari 70 (1 baru di `base.test.ts`; tes rute sentuhan memakai batas lama
+    di config tesnya); `replay --profile v0 --probe 60` lulus (5.034 potongan). Diuji penulisnya saja (RECHECK
+    `feature/chart-patterns-base-length`). Terbuka: RBD berbase panjang lemah (2 dari 6); l22 = awal kaki seharusnya
+    awal seluruh reli (butir "awal tiang lebih dari 10 bar" yang masih terbuka).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

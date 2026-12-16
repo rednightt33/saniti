@@ -25859,6 +25859,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP32 dijawab); apps/edge-bff/chartpatterns/tests/tightflag.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-base-length",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: batas panjang base",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-BASE-LENGTH",
+   "title": "A base may run to 46 bars and 3.5 legs (config base.maxBaseBars, maxBaseToLeg; both profiles)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP34, gallery L1): (1) the four base names confirm bases up to 46 bars and 3.5 legs and a longer one still expires as 'base too long'; (2) nothing the strict profile confirmed before is lost (a base that broke out within the old caps still does, at the same bar); (3) the touch route (CP23) still matters only through its depth limit, and its test now runs on the old caps on purpose; (4) the Rally-Base-Drop with a long base, which the user accepted in 2 of 6 pictures: judge on more pictures whether it needs its own limit; (5) look-ahead unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "cf3fa75a"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/config.ts; tests/base.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 70 of 70 (1 new in base.test.ts); replay --probe 60 on idx_1d_300 (v0): 5,034 cuts pass; confirmed bases 3,155 before, 3,351 after",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (Galeri L1 dijawab); apps/edge-bff/chartpatterns/tests/base.test.ts",
+   "from": "feature"
   }
  ]
 }
