@@ -126,6 +126,17 @@ describe('a Backtest Flow condition shows the numbers its run computes', () => {
     expect(n).toBeGreaterThan(50);
   });
 
+  it('every Reference line condition the Backtest computes is offered here; the Screener\'s window still judges its own page', () => {
+    // (the Screener's catalog: FL08, FL21 and FL37's lines read more than its 60 sessions at its capped numbers)
+    on(older);
+    const was = flowEntries(SC.entries).flatMap(e => e.opts.filter(o => o.pin && o.disabled).map(o => `${e.key} ${o.key}`));
+    on(backtestCatalog);
+    const now = flowEntries(SC.entries).flatMap(e => e.opts.filter(o => o.pin && o.disabled).map(o => `${e.key} ${o.key}: ${o.disabled}`));
+    expect(was.length).toBeGreaterThan(0);
+    expect(now).toEqual([]);
+    for (const k of was) { const [id, key] = k.split(' '); expect([k, mkTest(SC.by.get(id)!, 'l1', key).sc.opt]).toEqual([k, key]) }
+  });
+
   it('the Backtest catalog answering after the Screener\'s gives the entries its numbers', () => {
     setEnv({} as never, PROVISIONAL);
     setScreenerCatalog(raw);

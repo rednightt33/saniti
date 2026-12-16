@@ -1026,7 +1026,10 @@ condition window (`condwin.ts`, replacing the entry workspace):
   withBacktestDefaults`; again when the backtest catalog answers after the Screener's). The wire is the Screener's
   (`forms.ts flowRef`): a number at its default is left out, so a request made before computes and hashes as it did (the
   run took 250 then too), a Reference line's numbers are stated with their line, and a number the user changes is
-  stated. A backtest catalog without `defaults` (an older worker) keeps the Screener's numbers. Checks:
+  stated. A backtest catalog without `defaults` (an older worker) keeps the Screener's numbers. With them, a Reference
+  line condition is offered wherever the Backtest computes it: the Screener catalog's `ref_depth` (the sessions a line
+  reads at the Screener's capped numbers, judged against its 60 sessions) is left out, so FL08, FL21 and FL37's lines
+  are no longer "not offered" here. Checks:
   `tests/flow-defaults.test.ts` (every Flow condition the window offers: each number shown is the number the run reads;
   the wire of a condition without a line is the one made before, its variant hash and lineage key too) and the worker's
   `tests/flow-defaults.test.ts` (the run's series with the numbers left out equals the one with `defaults` stated, and
