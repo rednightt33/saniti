@@ -56,7 +56,8 @@
 --     sessions before t, so they were chosen before both windows. Their summed flow y over the 80 sessions to t: r20 =
 --     Corr.(y, return) over the last 20 sessions (at least 18 without a note), r60 = over the 60 before them (at least 58);
 --     z = (atanh r20 - atanh r60) / sqrt(1 / (n20 - 3) + 1 / (n60 - 3)), the correlations clipped to +-0.999. Mark when
---     z <= -2, r20 < 0, those members net buyers over the last 10 sessions and pz10 <= -1.
+--     z <= -2, r20 < 0, those members net buyers over the last 10 sessions and pz10 <= -1. Stored: z on every session it is
+--     computed (the legend); the two Corr. and the pick on a marked session only.
 --   * Below their own cost (A6; the study's advisor 6, "ADshare", FUTURE_PLAN A6): on a fall (pz10 <= -1), of the 40
 --     members with the largest gross over the 60 sessions to t, those with net lots bought over the 60 sessions > 0, net
 --     lots bought over the last 10 > 0 and the close below their own average buy price over the 60 sessions (buy value /
@@ -94,7 +95,9 @@
 --                                          updates": a declared job, the cache drop after).
 --
 -- Size (estimate from the study, to be measured by the first full build): day rows one per stock and session since 2018
--- (about 1.9 M for 860 stocks), picks about 110 k, members about 1.5-3 M. Indexes: the primary keys (every reader
+-- (about 1.9 M for 860 stocks), picks about 110 k, members about 1.5-3 M; A4-A7 make a day row about 30 % larger (A4's z
+-- and the 10-session move on most sessions, A6's members on about 3 % of them: measured 188 against 130 bytes a row on a
+-- local extract of 6 stocks, 2026-12-16), about 0.6-0.8 GB in all. Indexes: the primary keys (every reader
 -- filters by ticker first: the publisher reads one stock's rows, refresh probes a stock's last session) and a partial
 -- index of the sessions with an adjusted return (about 6,000 rows: the daily basis check).
 -- Catalog: Table_Catalog and Column_Catalog rows below (category Derived, PARTIAL: verified on a local extract only); not a
@@ -120,6 +123,11 @@ BEGIN
     IF to_regclass('public."Feature_05_Foreign_Domestic_Broker_Detail"') IS NULL OR to_regclass('public."Price_Stock_Indonesia_IDX"') IS NULL
        OR to_regclass('public.idx_event_annotation') IS NULL THEN
         RAISE EXCEPTION 'Feature 05, the price table and idx_event_annotation are required first';
+    END IF;
+    -- A6 reads the lots (a member's average buy price): the columns must be there before the function runs
+    IF (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public'
+          AND table_name = 'Feature_05_Foreign_Domestic_Broker_Detail' AND column_name IN ('buy_lots', 'sell_lots')) <> 2 THEN
+        RAISE EXCEPTION 'Feature_05_Foreign_Domestic_Broker_Detail.buy_lots and sell_lots are required (A6 reads them)';
     END IF;
     IF to_regprocedure('public.corporate_action_price_basis()') IS NULL OR to_regprocedure('public.feature_09_universe()') IS NULL THEN
         RAISE EXCEPTION 'apply 20261130_002 (corporate_action_price_basis) and 20261206_001 (feature_09_universe) first';
@@ -238,9 +246,12 @@ CREATE TABLE public.edge_algo_day (
                                                AND (ret_from IS NULL OR ret_from < trade_date)),
     CONSTRAINT edge_algo_day_marks_check CHECK ((NOT gap_mark OR gap_z >= 1.5) AND (NOT switch_mark OR (price_z20 <= -1 AND switch_share >= 0.02))
                                                 AND (switch_mark = (switch_members IS NOT NULL))),
-    -- A4: the pick its members came from is earlier than the session; a mark is a fall with a negative break
-    CONSTRAINT edge_algo_day_break_check CHECK ((break_pick IS NULL OR break_pick < trade_date) AND (break_z IS NULL OR break_pick IS NOT NULL)
-                                                AND (NOT break_mark OR (break_z <= -2 AND break_r20 < 0 AND price_z10 <= -1))),
+    -- A4: z on every session it is computed; on a mark (a fall with a negative break) the two Corr. and the pick its members
+    -- came from, earlier than the session
+    CONSTRAINT edge_algo_day_break_check CHECK (break_mark = (break_pick IS NOT NULL) AND break_mark = (break_r20 IS NOT NULL)
+                                                AND break_mark = (break_r60 IS NOT NULL)
+                                                AND (NOT break_mark OR (break_z <= -2 AND break_r20 < 0 AND price_z10 <= -1
+                                                                        AND break_pick < trade_date))),
     -- A6 and A7 keep their details on a marked session only
     CONSTRAINT edge_algo_day_under_check CHECK (under_mark = (under_members IS NOT NULL) AND under_mark = (under_share IS NOT NULL)
                                                 AND under_mark = (under_cost IS NOT NULL)
@@ -762,7 +773,8 @@ BEGIN
            z.pz, z.share,
            coalesce(z.pz <= -1 AND z.share >= 0.02, false),
            CASE WHEN coalesce(z.pz <= -1 AND z.share >= 0.02, false) THEN z.members END,
-           z.pz10, x.bq, x.br20, x.br60, x.bz, coalesce(x.bm, false), x.us, x.uc, x.us IS NOT NULL, x.umem,
+           z.pz10, CASE WHEN x.bm THEN x.bq END, CASE WHEN x.bm THEN x.br20 END, CASE WHEN x.bm THEN x.br60 END, x.bz,
+           coalesce(x.bm, false), x.us, x.uc, x.us IS NOT NULL, x.umem,
            x.v1 IS NOT NULL, x.v1, x.v2, x.vmove, x.vnet
     FROM z JOIN ea_x AS x ON x.i = z.i ORDER BY z.i;
 
@@ -984,9 +996,9 @@ WITH d(table_name, column_name, definition, unit, null_rule) AS (VALUES
  ('edge_algo_day', 'switch_mark', 'A5 mark: price_z20 <= -1 and switch_share >= 0.02. Description, not a signal (UD275: lab until the large test).', 'flag', 'Never NULL.'),
  ('edge_algo_day', 'switch_members', 'A5: [broker, investor type, long Corr., 20-session Corr., net / traded value] of each switched member on a marked session.', 'json', 'NULL unless switch_mark.'),
  ('edge_algo_day', 'price_z10', 'A4, A6: the 10-session log price move over (the population SD of the last 120 daily log returns x sqrt 10); a fall is -1 or less.', 'SD', 'NULL without 120 sessions or with a missing return in the last 10.'),
- ('edge_algo_day', 'break_pick', 'A4: the pick whose followers the correlation break reads (the pick in force 79 sessions before, chosen before both windows).', 'date', 'NULL unless break_z is computed.'),
- ('edge_algo_day', 'break_r20', 'A4: Corr. of those followers'' summed flow (net / traded value) with the daily return over the last 20 sessions.', 'correlation', 'NULL unless break_z is computed.'),
- ('edge_algo_day', 'break_r60', 'A4: the same Corr. over the 60 sessions before those 20.', 'correlation', 'NULL unless break_z is computed.'),
+ ('edge_algo_day', 'break_pick', 'A4: the pick whose followers the correlation break reads (the pick in force 79 sessions before, chosen before both windows).', 'date', 'NULL unless break_mark.'),
+ ('edge_algo_day', 'break_r20', 'A4: Corr. of those followers'' summed flow (net / traded value) with the daily return over the last 20 sessions.', 'correlation', 'NULL unless break_mark.'),
+ ('edge_algo_day', 'break_r60', 'A4: the same Corr. over the 60 sessions before those 20.', 'correlation', 'NULL unless break_mark.'),
  ('edge_algo_day', 'break_z', 'A4: Fisher z of the change, (atanh break_r20 - atanh break_r60) / sqrt(1 / (n20 - 3) + 1 / (n60 - 3)).', 'z', 'NULL without an ok pick 79 sessions before, or with more than 2 sessions without a usable return in either window.'),
  ('edge_algo_day', 'break_mark', 'A4 mark: break_z <= -2, break_r20 < 0, the followers net buyers over the last 10 sessions and price_z10 <= -1. Description, not a signal (lab, unproven).', 'flag', 'Never NULL.'),
  ('edge_algo_day', 'under_share', 'A6: the net value over the last 10 sessions of the members below their own cost, over the traded value of those sessions.', 'ratio', 'NULL unless under_mark.'),

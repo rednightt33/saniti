@@ -61,14 +61,14 @@ MEMBERS_SQL = ('SELECT m.valid_from::text, m.role, m.broker, m.investor_type, m.
                'ORDER BY m.valid_from, m.role, m.rank')
 DAYS_SQL = ('SELECT d.trade_date::text, d.ret, d.ret_note, d.traded_value, d.followers_value, d.absorbers_value, '
             'd.expected_value, d.gap_z, d.gap_mark, d.price_z20, d.switch_share, d.switch_mark, d.switch_members, '
-            'd.price_z10, d.break_r20, d.break_r60, d.break_z, d.break_mark, d.under_mark, d.valley_mark, '
-            'd.break_pick::text, d.under_share, d.under_cost, d.under_members, d.valley_low1::text, d.valley_low2::text, '
+            'd.price_z10, d.break_z, d.break_mark, d.under_mark, d.valley_mark, d.break_pick::text, d.break_r20, '
+            'd.break_r60, d.under_share, d.under_cost, d.under_members, d.valley_low1::text, d.valley_low2::text, '
             'd.valley_move, d.valley_net '
             'FROM public.edge_algo_day AS d WHERE d.ticker = %(t)s AND d.rule_version = %(r)s AND d.trade_date >= %(lo)s '
             'AND d.trade_date < %(hi)s ORDER BY d.trade_date')
-# the sessions' columns; A4-A7 (UD309): pz10 the 10-session price move in SD units, br/bp the followers' Corr. over the last
-# 20 sessions and the 60 before (A4), bz its Fisher z, bm/um/vm the A4/A6/A7 marks
-DAY_COLUMNS = ['d', 'r', 'note', 'tv', 'fol', 'abs', 'exp', 'gz', 'gm', 'pz', 'ss', 'sm', 'pz10', 'br', 'bp', 'bz', 'bm', 'um', 'vm']
+# the sessions' columns; A4-A7 (UD309): pz10 the 10-session price move in SD units, bz A4's Fisher z, bm/um/vm the A4/A6/A7
+# marks
+DAY_COLUMNS = ['d', 'r', 'note', 'tv', 'fol', 'abs', 'exp', 'gz', 'gm', 'pz', 'ss', 'sm', 'pz10', 'bz', 'bm', 'um', 'vm']
 PICK_COLUMNS = ['from', 'window_from', 'window_to', 'sessions', 'pool', 'status', 'a', 'b', 'sd', 'n', 'F', 'A', 'S']
 SIDE = {'Foreign': 'F', 'Domestic': 'D'}
 # A6: the members below their cost a file carries per marked session (the largest buyers first; the table keeps them all):
@@ -126,7 +126,8 @@ def status_of(row):
 def part_doc(ticker, picks, members, days, through=None):
     """One part's content (without `part`): a member dictionary ("AK:F"), the picks with their members as [member index,
     Corr., share of activity] by role (rank order), the sessions columnar, and by marked session: the A5 switchers
-    (`switch`), the pick whose followers the A4 break read (`break`), the A6 members' combined cost, their share, their
+    (`switch`), the pick whose followers the A4 break read and their Corr. over the last 20 sessions and the 60 before
+    (`break`), the A6 members' combined cost, their share, their
     number and the UNDER_SHOWN largest buyers below their cost as [code, side, own cost, share] (`under`), the A7 lows, the
     move and the followers' net between them (`valley`)."""
     names, index = [], {}
@@ -146,16 +147,16 @@ def part_doc(ticker, picks, members, days, through=None):
     cols = {c: [] for c in DAY_COLUMNS}
     switch, brk, under, valley = {}, {}, {}, {}
     listed = lambda v: json.loads(v) if isinstance(v, str) else v
-    for (d, r, note, tv, fol, ab, ex, gz, gm, pz, ss, sm, who, pz10, br, bp, bz, bm, um, vm, bpick, us, uc, uwho, v1, v2,
+    for (d, r, note, tv, fol, ab, ex, gz, gm, pz, ss, sm, who, pz10, bz, bm, um, vm, bpick, br, bp, us, uc, uwho, v1, v2,
          vmove, vnet) in days:
         for c, v in zip(DAY_COLUMNS, (d, num(r, 6), note, rupiah(tv), rupiah(fol), rupiah(ab), rupiah(ex), num(gz, 3),
-                                      1 if gm else 0, num(pz, 3), num(ss, 5), 1 if sm else 0, num(pz10, 3), num(br, 4),
-                                      num(bp, 4), num(bz, 3), 1 if bm else 0, 1 if um else 0, 1 if vm else 0)):
+                                      1 if gm else 0, num(pz, 3), num(ss, 5), 1 if sm else 0, num(pz10, 3), num(bz, 3),
+                                      1 if bm else 0, 1 if um else 0, 1 if vm else 0)):
             cols[c].append(v)
         if sm and who:
             switch[d] = [[w[0], SIDE.get(w[1], w[1][:1]), w[2], w[3], w[4]] for w in listed(who)]
         if bm and bpick:
-            brk[d] = bpick
+            brk[d] = [bpick, num(br, 4), num(bp, 4)]
         if um and uwho:
             who_all = listed(uwho)
             under[d] = [num(uc, 2), num(us, 5), len(who_all),

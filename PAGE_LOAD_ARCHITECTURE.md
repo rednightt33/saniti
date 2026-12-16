@@ -151,7 +151,9 @@ part with the chart and the older part after it (`terminal/src/app/algo/edgeAlgo
 whole document in both parts, the older part carries the digest of its own content and the recent part names it
 (`part.older.digest`): the page joins only a matching pair (`app/algo/model.ts` `joinParts`), so parts of two publications
 are still never joined, and the older part is written again only when its own content changes (a correction before the
-recent part, the full build, a new year), not with every new session of 861 stocks.
+recent part, the full build, a new year), not with every new session of 861 stocks. A4, A6 and A7 (UD309, 2026-12-16) add
+five numbers a session and the details of their marked sessions to the same two parts (A6: its six largest buyers and their
+count); measured on BBRI's stand-in, the recent part grows from about 23 to 28 KB gzip.
 
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 

@@ -20,16 +20,16 @@ PICKS = [('2025-12-01', None, None, 0, 0, 'short_history', None, None, None, Non
 MEMBERS = [('2026-01-02', 'A', 'YP', 'Domestic', -0.31234, 0.12345),
            ('2026-01-02', 'F', 'AK', 'Foreign', 0.41234, 0.08765), ('2026-01-02', 'F', 'ZP', 'Foreign', 0.20001, 0.03),
            ('2026-01-02', 'F', 'YP', 'Foreign', 0.15, 0.02), ('2026-01-02', 'S', 'AK', 'Foreign', 0.5, 0.09)]
-# A4-A7 (UD309) after the A5 columns: price_z10, break_r20, break_r60, break_z, break_mark, under_mark, valley_mark, break_pick,
+# A4-A7 (UD309) after the A5 columns: price_z10, break_z, break_mark, under_mark, valley_mark, break_pick, break_r20, break_r60,
 # under_share, under_cost, under_members, valley_low1, valley_low2, valley_move, valley_net
 NO_A4_A7 = (None, None, None, None, False, False, False, None, None, None, None, None, None, None, None)
 DAYS = [('2025-12-30', None, 'none', 9.6e11, None, None, None, None, False, None, None, False, None) + NO_A4_A7,
         ('2025-12-31', 0.0123456789, None, 1.0e12, None, None, None, None, False, None, None, False, None) + NO_A4_A7,
         ('2026-01-02', -0.0291262, 'limit', 1.1e12, 2.5e10 + 0.4, -1.0e10, 1.2e10, None, False, -1.234, 0.0, False, None,
-         -0.5, 0.31234, 0.4, -0.71234, False, False, False, '2025-09-01', None, None, None, None, None, None, None),
+         -0.5, -0.71234, False, False, False, None, None, None, None, None, None, None, None, None, None),
         ('2026-01-05', -0.01, None, 1.2e12, 3.0e10, -2.0e10, 1.1e10, 1.6789, True, -1.2, 0.03, True,
          [['AK', 'Foreign', 0.5, -0.2, 0.03]],
-         -1.23456, -0.21, 0.45, -2.3456, True, True, True, '2025-09-01', 0.2512345, 4210.456,
+         -1.23456, -2.3456, True, True, True, '2025-09-01', -0.21, 0.45, 0.2512345, 4210.456,
          [['ZP', 'Foreign', 4300.5, 0.12], ['YP', 'Domestic', 4100.25, 0.13]],
          '2025-11-03', '2025-12-29', -0.0612345, 5.4e10 + 0.6)]
 
@@ -96,9 +96,9 @@ def test_the_parts_split_at_the_year_before_and_the_recent_part_names_the_older_
     assert days['fol'] == [25000000000, 30000000000] and days['r'] == [-0.029126, -0.01] and days['gm'] == [0, 1]
     assert days['note'] == ['limit', None] and new['switch'] == {'2026-01-05': [['AK', 'F', 0.5, -0.2, 0.03]]}
     # A4-A7: the 10-session move, the two Corr. and z every session; the marks as 0/1; a marked session's details by date
-    assert days['pz10'] == [-0.5, -1.235] and days['br'] == [0.3123, -0.21] and days['bp'] == [0.4, 0.45]
+    assert days['pz10'] == [-0.5, -1.235] and 'br' not in days and 'bp' not in days
     assert days['bz'] == [-0.712, -2.346] and days['bm'] == days['um'] == days['vm'] == [0, 1]
-    assert new['break'] == {'2026-01-05': '2025-09-01'}
+    assert new['break'] == {'2026-01-05': ['2025-09-01', -0.21, 0.45]}
     assert new['under'] == {'2026-01-05': [4210.46, 0.25123, 2, [['ZP', 'F', 4300.5, 0.12], ['YP', 'D', 4100.25, 0.13]]]}
     assert new['valley'] == {'2026-01-05': ['2025-11-03', '2025-12-29', -0.06123, 54000000001]}
     assert old['break'] == old['under'] == old['valley'] == {}

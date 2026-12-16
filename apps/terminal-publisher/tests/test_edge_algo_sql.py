@@ -588,4 +588,8 @@ def test_the_publisher_reads_the_new_columns_into_both_parts(db, world):
     assert all(w[1] in ('F', 'D') for w in who)
     d = iso(m['valley_mark'])[0]
     assert new['valley'][d][:2] == [rows[d][26].isoformat(), rows[d][27].isoformat()]
-    assert new['break'][iso(m['break_mark'])[0]] == rows[iso(m['break_mark'])[0]][16].isoformat()
+    b0 = iso(m['break_mark'])[0]
+    assert new['break'][b0] == [rows[b0][16].isoformat(), round(rows[b0][17], 4), round(rows[b0][18], 4)]
+    # the two Corr. and the pick on a marked session only; z on every session it is computed
+    assert all((r[16] is None) == (not r[20]) and (r[17] is None) == (not r[20]) for r in rows.values())
+    assert sum(r[19] is not None for r in rows.values()) > 100

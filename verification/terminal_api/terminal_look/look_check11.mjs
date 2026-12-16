@@ -1407,10 +1407,17 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
      candle), the Default line thin grey, each legend value whole inside the legend at the pointer and moving with it;
    - the Members window whole inside the window, its tabs counting their rows, no x or + in a row, equal column gaps and
      whole rows (UI_TABLES_LAYOUT.md T1, T2), again after a resize;
-   - a stock whose newest pick is not ok (the stand-in JECX: 103 sessions) says "Not available" with its reason, its switch off. */
+   - a stock whose newest pick is not ok (the stand-in JECX: 103 sessions) says "Not available" with its reason, its switch off;
+   - A4, A6, A7 (UD309, the user 2026-12-16): the pop lists seven choices; ticked, "On · 6", each mark on the Flow Timeline
+     in its own shape and colour (one per episode or valley, on a candle with broker data), A6's members' cost as dots on the
+     price chart's own scale (one per marked session), every legend value whole inside the legend; the Members window adds
+     one tab per mark that is on (a list of choices when the tabs do not fit the window, never a tab cut), each tab counting
+     its rows or saying why there is none, nothing cut, no sideways scroll, the list ending on a whole row; with a stock that
+     has a correlation break (the stand-in serves BUMI's parts) its square and its row (z -2 or less, the last 20 sessions'
+     Corr. below 0). */
 const blue = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || ''); return !!m && (m[4] === undefined || +m[4] > 0) && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
-  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
+  const ctx = await b.newContext(opt); let p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   if (!await p.evaluate(() => !!document.querySelector('#flEdge'))) { R['edge_algo_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
   const hasData = await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
@@ -1435,7 +1442,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   check(`EDGE algo pop (${nm}, lab): open, the button's border goes and the soft shadow comes (not blue); the pop whole inside the window, the switch's knob centred, each name on one line, checkboxes in ink`,
     E.open.expanded === 'true' && /rgba\(0, 0, 0, 0\)|transparent/.test(E.open.border) && E.open.shadow !== 'none' && (E.open.outline === 'none' || !blue(E.open.outline))
       && E.pop.box[0] >= 0 && E.pop.box[1] >= 0 && E.pop.box[2] <= E.pop.vw && E.pop.box[3] <= E.pop.vh && Math.abs(E.pop.knob) <= 0.5 && E.pop.outside === 0
-      && E.pop.names.length === 4 && E.pop.names.every(n => n.h <= n.lh * 1.4) && E.pop.checks.every(c => !blue(c)), { open:E.open, pop:E.pop });
+      && E.pop.names.length === 7 && E.pop.names.every(n => n.h <= n.lh * 1.4) && E.pop.checks.every(c => !blue(c)), { open:E.open, pop:E.pop });
   await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}_pop.png` });
   await p.click('.ea-tg'); await p.waitForTimeout(700);
   E.on = await btnState();
@@ -1495,8 +1502,67 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   if (grip) { await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await p.mouse.move(grip.x - 60, grip.y - 70, { steps:5 }); await p.mouse.up(); await p.waitForTimeout(500) }
   E.resized = { ...(await win()), t:await UDT(p, W + ' .ea-t') };
   check(`EDGE algo Members after a resize (${nm}, lab): whole rows and equal gaps again, nothing cut`, !!grip && E.resized.cut === 0 && E.resized.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), E.resized);
+  /* A4, A6, A7 (UD309): ticked in the pop; their marks, A6's cost on the price chart, the legend, the window's new tabs */
+  const markCheck = async (tag, want) => {
+    await p.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p.click('#flEdge .fl-btn'); await p.waitForTimeout(250);
+    for (const k of ['brk', 'und', 'val']) if (!await p.isChecked(`.ea-pop input[data-o="${k}"]`)) { await p.click(`.ea-pop input[data-o="${k}"]`); await p.waitForTimeout(120) }
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.locator('#flowChart').scrollIntoViewIfNeeded();
+    const M = await p.evaluate(() => { const a = document.querySelector('#flowChart').__edgeAlgo, st = a.state(), d = st.data, mk = a.markers(), times = [];
+      for (let i = 0; a.timeOf(i) !== undefined; i++) times.push(a.timeOf(i));
+      const kinds = [...new Set(mk.map(m => m.shape + ' ' + m.color))].sort(), cost = a.series.cost.data().filter(x => x.value !== undefined);
+      const lg = document.querySelector('#flowBody .flow-legend').getBoundingClientRect(), fc = document.querySelector('#flowChart').getBoundingClientRect();
+      const items = [...document.querySelectorAll('.ea-leg, .ea-mem')].map(e => { const r = e.getBoundingClientRect(); return { t:e.textContent, whole:[...e.querySelectorAll('b, .ea-ln')].every(x => x.scrollWidth <= x.clientWidth + 1),
+        inside:r.left >= lg.left - 0.5 && r.right <= lg.right + 0.5 && r.top >= lg.top - 0.5 && r.bottom <= lg.bottom + 0.5 } });
+      const marked = k => d.days.d.filter((x, i) => d.days[k][i] && times.includes(x)).length;
+      return { text:document.querySelector('#flEdge .fl-v').textContent, kinds, markers:mk.length, sorted:mk.every((m, i) => !i || m.time >= mk[i - 1].time),
+        cost:cost.length, costScale:a.series.cost.options().priceScaleId, costVisible:a.series.cost.options().visible, uMarked:marked('um'), bMarked:marked('bm'), vMarked:marked('vm'),
+        items, legendIn:lg.left >= fc.left - 0.5 && lg.right <= fc.right + 0.5 } });
+    const kindsWanted = [...(M.bMarked ? ['square #17348c'] : []), ...(M.uMarked ? ['square #f5a623'] : []), ...(M.vMarked ? ['circle #0070f3'] : [])];
+    check(`EDGE algo A4, A6, A7 on (${nm}${tag}, lab): "On · 6"; each mark that has sessions drawn in its own shape and colour, in time order; A6's cost one dot per marked session on the price chart's scale; seven legend items whole inside the legend`,
+      M.text === 'On · 6' && kindsWanted.every(k => M.kinds.includes(k)) && M.sorted && M.costVisible && M.costScale === 'left' && M.cost === M.uMarked
+        && M.items.length === 7 && M.items.every(i => i.whole && i.inside) && M.legendIn && (!want || M.kinds.includes(want)), M);
+    await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}${tag}_a467.png` });
+    if (!await p.evaluate(W => !!document.querySelector(W), W)) { await p.mouse.move(2, 2); await p.locator('.ea-mem').click(); await p.waitForTimeout(500) }
+    const tabsNow = () => p.evaluate(W => { const w = document.querySelector(W), ctl = w.querySelector('.ea-ctl'), seg = ctl.querySelector('.seg'), grp = ctl.querySelector('.ea-grp');
+      const c = ctl.getBoundingClientRect(), x = (seg || grp).getBoundingClientRect();
+      return { seg:seg ? [...seg.querySelectorAll('[data-tab]')].map(t => t.dataset.tab) : null, grp:grp ? [...grp.options].map(o => o.value) : null,
+        whole:x.left >= c.left - 0.5 && x.right <= c.right + 0.5, overflow:seg ? seg.scrollWidth > seg.clientWidth + 1 : false } }, W);
+    const T = await tabsNow(), out = { tabs:T };
+    for (const t of ['B', 'U', 'V']) {
+      if (T.grp) await p.selectOption(W + ' .ea-grp', t); else await p.click(`${W} [data-tab="${t}"]`);
+      await p.waitForTimeout(300);
+      out[t] = await p.evaluate(([W, t]) => { const w = document.querySelector(W), r = w.getBoundingClientRect(), sel = w.querySelector('.ea-grp');
+        const label = sel ? sel.selectedOptions[0].textContent : w.querySelector('[data-tab].active')?.textContent;
+        return { label, box:[r.left, r.top, r.right, r.bottom].map(Math.round), vw:innerWidth, vh:innerHeight, rows:w.querySelectorAll('.ea-t tbody tr').length, empty:w.querySelector('.ea-empty')?.textContent || null,
+          cut:[...w.querySelectorAll('.ea-t th, .ea-t td')].filter(c => c.scrollWidth > c.clientWidth + 1).length, sideways:(w.querySelector('.pw-scroll')?.scrollWidth || 0) > (w.querySelector('.pw-scroll')?.clientWidth || 0) + 1,
+          pick:!!w.querySelector('.ea-pick'), z:t === 'B' ? [...w.querySelectorAll('.ea-t tbody tr')].map(x => [x.cells[1].textContent, x.cells[3].textContent]) : null } }, [W, t]);
+      out[t].t = out[t].rows ? await UDT(p, W + ' .ea-t') : [];
+      if (t === 'U') await p.screenshot({ path:`${SP}/look11_edgealgo_${nm}${tag}_win_U.png` });
+    }
+    const okTab = x => x.box[0] >= 0 && x.box[1] >= 0 && x.box[2] <= x.vw && x.box[3] <= x.vh && x.cut === 0 && !x.sideways && !x.pick
+      && (count(x.label) === 0 ? !!x.empty : x.rows === count(x.label)) && x.t.every(t => Math.abs(t.cut) <= 0.6);
+    check(`EDGE algo Members, A4, A6, A7 (${nm}${tag}, lab): one tab per mark that is on (F A B S U V), the tabs whole or a list of choices, each tab counting its rows or saying why there is none, the pick's list only on the members' tabs, nothing cut, no sideways scroll, whole rows`,
+      (T.seg || T.grp).join() === 'F,A,B,S,U,V' && T.whole && !T.overflow && ['B', 'U', 'V'].every(t => okTab(out[t]))
+        && (!want || (out.B.rows > 0 && out.B.z.every(([r20, z]) => /^−/.test(r20) && parseFloat(z.replace('−', '-')) <= -2))), out);
+    R['edge_algo_a467_' + nm + tag] = { M, out };
+  };
+  await markCheck('', null);
   R['edge_algo_' + nm] = E;
   await ctx.close();
+  /* a stock with a correlation break (A4): the stand-in serves BUMI's parts on the chart's dates */
+  ALGO.as = 'BUMI';
+  {
+    const c3 = await b.newContext(opt), p3 = await c3.newPage(); p3.on('pageerror', e => errs.push('edge algo A4 ' + nm + ' ' + e.message));
+    await p3.goto(origin + '/terminal-app/'); await p3.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+    await p3.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 });
+    await p3.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p3.click('#flEdge .fl-btn'); await p3.waitForTimeout(250); await p3.click('.ea-tg'); await p3.waitForTimeout(300);
+    await p3.keyboard.press('Escape'); await p3.waitForTimeout(200);
+    /* the whole history in view (the break is in February 2025) */
+    await p3.evaluate(() => { const ts = document.querySelector('#chart').__smoothNav.chart.timeScale(); ts.setVisibleLogicalRange({ from:0, to:ts.getVisibleLogicalRange().to }) }); await p3.waitForTimeout(500);
+    const pSave = p; p = p3; await markCheck('_a4', 'square #17348c'); p = pSave;
+    await c3.close();
+  }
+  ALGO.as = null;
   /* a stock whose newest pick is not ok: the reason on the button and in the pop, the switch off and disabled */
   ALGO.as = 'JECX';
   const c2 = await b.newContext(opt), q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));

@@ -102,14 +102,14 @@ describe('the Members window', () => {
 
 /* A4-A7 (UD309): the new columns and the marked sessions' details, as the publisher writes them (edge_algo.py part_doc) */
 describe('A4, A6, A7', () => {
-  const COLS2 = [...COLS, 'pz10', 'br', 'bp', 'bz', 'bm', 'um', 'vm'];
+  const COLS2 = [...COLS, 'pz10', 'bz', 'bm', 'um', 'vm'];
   const at = (d: string, v: Record<string, unknown>) => COLS2.map(c => c === 'd' ? d : c === 'fol' ? 5 : c === 'r' ? -0.01 : c === 'tv' ? 1e12
     : ['gm', 'sm', 'bm', 'um', 'vm'].includes(c) ? (v[c] ?? 0) : c === 'note' ? null : (v[c] ?? null));
-  const rows = [at('2026-01-02', { bz:-0.5, br:0.3, bp:0.4, pz10:-0.2 }), at('2026-01-05', { bz:-2.4, br:-0.2, bp:0.5, bm:1, um:1, pz10:-1.6 }),
+  const rows = [at('2026-01-02', { bz:-0.5, pz10:-0.2 }), at('2026-01-05', { bz:-2.4, bm:1, um:1, pz10:-1.6 }),
                 at('2026-01-06', { bz:-2.1, bm:1, um:1 }), at('2026-02-02', { vm:1 })];
   const rec: AlgoPart = { schema_version:1, dataset:'algo', ticker:'BBRI', rule:1, members:['AK:F'], picks:{ columns:PICK_COLS, rows:[P2, P3] },
     days:{ columns:COLS2, ...Object.fromEntries(COLS2.map((c, k) => [c, rows.map(r => r[k])])) } as any, switch:{},
-    break:{ '2026-01-05':'2025-09-01', '2026-01-06':'2025-09-01' },
+    break:{ '2026-01-05':['2025-09-01', -0.2, 0.5], '2026-01-06':['2025-09-01', -0.15, 0.48] },
     under:{ '2026-01-05':[4210.5, 0.25, 9, [['ZP', 'F', 4300.5, 0.12], ['YP', 'D', 4100.25, 0.13]]], '2026-01-06':[4180, 0.23, 1, [['ZP', 'F', 4290, 0.23]]] },
     valley:{ '2026-02-02':['2025-11-03', '2025-12-29', -0.061, 5.4e10] },
     part:{ name:'recent', from:'2026-01-01', rows:4, older:{ digest:'d9', rows:2 } } };
@@ -117,7 +117,7 @@ describe('A4, A6, A7', () => {
     const d = joinParts(rec);
     expect(d.days.bz).toEqual([-0.5, -2.4, -2.1, null]);
     expect(d.days.bm).toEqual([0, 1, 1, 0]);
-    expect(d.breaks['2026-01-05']).toBe('2025-09-01');
+    expect(d.breaks['2026-01-05']).toEqual({ pick:'2025-09-01', r20:-0.2, r60:0.5 });
     expect(d.under['2026-01-05']).toEqual({ cost:4210.5, share:0.25, count:9, members:[{ code:'ZP', side:'F', cost:4300.5, share:0.12 }, { code:'YP', side:'D', cost:4100.25, share:0.13 }] });
     expect(d.valleys['2026-02-02']).toEqual({ low1:'2025-11-03', low2:'2025-12-29', move:-0.061, net:5.4e10 });
   });

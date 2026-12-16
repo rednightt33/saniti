@@ -15,10 +15,11 @@ export interface AlgoPart {
   picks: { columns: string[]; rows: unknown[][] };
   days: { columns: string[]; [column: string]: unknown[] };
   switch: Record<string, unknown[][]>;
-  /* A4-A7 (UD309), by marked session: the pick whose followers the A4 break read; A6 the members' combined cost, their
+  /* A4-A7 (UD309), by marked session: the pick whose followers the A4 break read, their Corr. over the last 20 sessions and
+     the 60 before; A6 the members' combined cost, their
      share, their number and the largest buyers [code, side, own cost, share]; A7 the two lows, the move between them and the
      followers' net */
-  break?: Record<string, string>;
+  break?: Record<string, [string, number, number]>;
   under?: Record<string, [number, number, number, unknown[][]]>;
   valley?: Record<string, [string, string, number, number]>;
   part: { name: 'recent' | 'older'; from?: string; to?: string; rows: number; digest?: string; older?: { digest: string; rows: number } };
@@ -34,22 +35,24 @@ export interface Switcher { code: string; side: 'F' | 'D'; long: number; short: 
 /** A6: the members below their own cost on a marked session: their combined cost, their share of the traded value, how
     many they are and the largest buyers among them (the file carries six, edge_algo.py UNDER_SHOWN) */
 export interface Under { cost: number; share: number; count: number; members: { code: string; side: 'F' | 'D'; cost: number; share: number }[] }
+/** A4: on a marked session, the pick whose followers it read (chosen before both windows) and their Corr. now and before */
+export interface Break { pick: string; r20: number; r60: number }
 /** A7: the two lows (the second three sessions before the mark), the price move between them, the followers' net */
 export interface Valley { low1: string; low2: string; move: number; net: number }
 export interface Days {
   d: string[]; r: (number | null)[]; note: (string | null)[]; tv: number[]; fol: (number | null)[]; abs: (number | null)[];
   exp: (number | null)[]; gz: (number | null)[]; gm: number[]; pz: (number | null)[]; ss: (number | null)[]; sm: number[];
-  /* A4-A7: the 10-session price move in SD units; A4's Corr. over the last 20 sessions, the 60 before, its z; the marks */
-  pz10: (number | null)[]; br: (number | null)[]; bp: (number | null)[]; bz: (number | null)[]; bm: number[]; um: number[]; vm: number[];
+  /* A4-A7: the 10-session price move in SD units; A4's z; the A4, A6, A7 marks */
+  pz10: (number | null)[]; bz: (number | null)[]; bm: number[]; um: number[]; vm: number[];
 }
 export interface AlgoData {
   ticker: string; through: string; status: AlgoStatus; picks: Pick[]; days: Days; switchers: Record<string, Switcher[]>;
-  breaks: Record<string, string>; under: Record<string, Under>; valleys: Record<string, Valley>;
+  breaks: Record<string, Break>; under: Record<string, Under>; valleys: Record<string, Valley>;
   /** the older part is joined: the whole history (else the recent years only) */
   whole: boolean;
 }
 
-const DAY_KEYS = ['d', 'r', 'note', 'tv', 'fol', 'abs', 'exp', 'gz', 'gm', 'pz', 'ss', 'sm', 'pz10', 'br', 'bp', 'bz', 'bm', 'um', 'vm'] as const;
+const DAY_KEYS = ['d', 'r', 'note', 'tv', 'fol', 'abs', 'exp', 'gz', 'gm', 'pz', 'ss', 'sm', 'pz10', 'bz', 'bm', 'um', 'vm'] as const;
 
 function memberOf(names: string[], e: unknown[]): Member {
   const [code, side] = String(names[Number(e[0])] ?? '?:?').split(':');
@@ -68,6 +71,11 @@ function underOf(p: AlgoPart): Record<string, Under> {
   const out: Record<string, Under> = {};
   for (const [d, [cost, share, count, list]] of Object.entries(p.under || {}))
     out[d] = { cost:Number(cost), share:Number(share), count:Number(count), members:(list || []).map(w => ({ code:String(w[0]), side:w[1] === 'F' ? 'F' : 'D', cost:Number(w[2]), share:Number(w[3]) })) };
+  return out;
+}
+function breaksOf(p: AlgoPart): Record<string, Break> {
+  const out: Record<string, Break> = {};
+  for (const [d, [pick, r20, r60]] of Object.entries(p.break || {})) out[d] = { pick, r20:Number(r20), r60:Number(r60) };
   return out;
 }
 function valleysOf(p: AlgoPart): Record<string, Valley> {
@@ -93,7 +101,7 @@ export function joinParts(recent: AlgoPart, older?: AlgoPart | null): AlgoData {
   const picks: Pick[] = [];
   for (const p of parts) for (const k of picksOf(p)) if (!picks.length || k.from > picks[picks.length - 1].from) picks.push(k);
   return { ticker:recent.ticker, through:recent.through || days.d[days.d.length - 1] || '', status:recent.status || { state:'none' },
-           picks, days, switchers:Object.assign({}, ...parts.map(switchersOf)), breaks:Object.assign({}, ...parts.map(p => p.break || {})),
+           picks, days, switchers:Object.assign({}, ...parts.map(switchersOf)), breaks:Object.assign({}, ...parts.map(breaksOf)),
            under:Object.assign({}, ...parts.map(underOf)), valleys:Object.assign({}, ...parts.map(valleysOf)),
            whole:take || !recent.part.older || recent.part.older.rows === 0 };
 }
