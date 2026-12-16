@@ -113,6 +113,7 @@ export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | n
     : joinedLast                                                             // UD226 (a): drawn up to the hole
       ? `Live stopped at ${storedDay(joinedLast)} · live feed missed bars; back after the next price update`
       : 'Live off · live feed missed bars; back after the next price update';
+  if (s.status === 'live' && s.hourly) return `Hourly · prices as of ${wibTime(s.hourly.asOf * 1000)} WIB`;   // SY1b
   if (s.status === 'live') {
     const parts = ['Live'];
     if (delay != null && delay > 0) parts.push(`${Math.round(delay / 60)} min delay`);

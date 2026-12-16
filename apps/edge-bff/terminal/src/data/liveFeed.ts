@@ -24,6 +24,12 @@ import type { PriceRow } from './worker';
 
 export const LIVE_CAPABILITY = 'terminal.dataset:live';
 export const LIVE_URL = '/api/v1/live/bars';
+/* EXEC-SYNC-15DES SY1b (the user 2026-12-15: "Ok A saja."): today's daily candle once an hour, more than 10 minutes
+   behind, for a principal without the live prices (a visitor): edge-bff's GET /api/v1/live/hourly (live_prices.py
+   hourly_cutoff), asked again at its next_at; no stream. The daily chart only (D, W, M). */
+export const HOURLY_CAPABILITY = 'terminal.dataset:live_hourly';
+export const HOURLY_URL = '/api/v1/live/hourly';
+const HOURLY_JITTER_MS = 60_000;           // visitors spread their next ask over a minute after next_at
 /** the stream's timeframes (live_prices.TIMEFRAMES); a weekly or monthly chart is built from the daily bars */
 export const LIVE_TIMEFRAMES = ['5m', '15m', '1h', '4h', 'D'] as const;
 export const LIVE_WAIT_MS = 1500;          // a load waits at most this long for the first snapshot
@@ -45,6 +51,8 @@ export interface LiveState {
   delay: Record<string, number | null>;
   /** the page's clock (ms) of the last change of each ticker's bars */
   changedAt: Record<string, number>;
+  /** the hourly candle (HOURLY_URL): the cut it stands at and when the next one comes (Unix seconds); absent when streamed */
+  hourly?: { asOf: number; nextAt: number } | null;
 }
 
 /** the stream's timeframe for a chart's: its own for an intraday chart the stream carries, the daily bars for D, W, M */
@@ -157,6 +165,11 @@ export class LiveFeed {
   private base: { tf: string; symbol: string } | null = null;
   private extra: string[] = [];
   private refused = false;
+  /** hourly mode (setMode): the hourly candle instead of the stream */
+  private hourlyMode = false;
+  /** the tickers this principal holds (setHolds; the session's terminal.tickers): a request names no other, so a plan
+     limited to some tickers (a visitor's, Free's) is never refused for IHSG or an added asset it does not hold */
+  private holds: (ticker: string) => boolean = () => true;
   private ctl: AbortController | null = null;
   private gen = 0;
   private hidden = false;
@@ -186,13 +199,19 @@ export class LiveFeed {
   /** the stream for these tickers of the timeframe; the same request keeps the open stream */
   want(tf: string, tickers: string[]) {
     if (this.refused) return;
-    const names = [...new Set(tickers.filter(Boolean))].slice(0, MAX_TICKERS);
+    if (this.hourlyMode && tf !== 'D') { this.stop(); return }          // the hourly candle is a daily one
+    const names = [...new Set(tickers.filter(t => t && this.holds(t)))].slice(0, MAX_TICKERS);
+    if (!names.length) { this.stop(); return }
     if (this.wanted && this.wanted.tf === tf && this.wanted.tickers.join(',') === names.join(',')) return;
     const sameTf = this.wanted?.tf === tf;
     this.wanted = { tf, tickers:names };
     if (!sameTf) { this.store.clear(); this.state = { status:'off', delay:{}, changedAt:{} } }
     this.open();
   }
+  /** the hourly candle instead of the stream (a principal holding HOURLY_CAPABILITY and not LIVE_CAPABILITY) */
+  setMode(hourly: boolean) { if (hourly !== this.hourlyMode) { this.hourlyMode = hourly; this.refused = false; this.stop() } }
+  /** which tickers a request may name (the session's terminal.tickers; every one when it has no list) */
+  setHolds(holds: (ticker: string) => boolean) { this.holds = holds }
   /** no stream (a bond, a chart the feed does not carry, an account without the live prices) */
   stop() { this.wanted = null; this.base = null; this.extra = []; this.close(); if (this.state.status !== 'off') this.setState({ status:'off' }) }
   /** the tickers streamed now */
@@ -228,6 +247,7 @@ export class LiveFeed {
   }
 
   private async run(gen: number, wanted: { tf: string; tickers: string[] }) {
+    if (this.hourlyMode) return this.runHourly(gen, wanted);
     let backoff = BACKOFF_FIRST_MS;
     while (gen === this.gen) {
       const ctl = this.ctl = new AbortController();
@@ -252,6 +272,41 @@ export class LiveFeed {
       if (this.state.status !== 'off') this.setState({ status:'retrying' });
       await this.sleep(wait + Math.random() * 500, ctl.signal);
       backoff = Math.min(BACKOFF_MAX_MS, backoff * 2);
+    }
+  }
+
+  /** the hourly candle: one answer, then the next at its next_at (with a little jitter); a refusal stops for good */
+  private async runHourly(gen: number, wanted: { tf: string; tickers: string[] }) {
+    let backoff = BACKOFF_FIRST_MS;
+    while (gen === this.gen) {
+      const ctl = this.ctl = new AbortController();
+      let wait = backoff;
+      try {
+        const url = `${HOURLY_URL}?tickers=${encodeURIComponent(wanted.tickers.join(','))}`;
+        const res = await this.fetchFn(url, { signal:ctl.signal, credentials:'same-origin', headers:{ Accept:'application/json' } });
+        if (gen !== this.gen) return;
+        if (res.status === 401 || res.status === 403 || res.status === 404) {
+          this.refused = true; this.wanted = null; this.settleFirst(); this.setState({ status:'off' }); return;
+        }
+        if (!res.ok) { wait = res.status === 429 ? retryAfterMs(res) : backoff; throw new Error(`hourly ${res.status}`) }
+        const data: any = await res.json();
+        if (gen !== this.gen) return;
+        const changed = this.accept(Array.isArray(data?.bars) ? data.bars : []);
+        const asOf = num(data?.as_of) ? data.as_of as number : 0, nextAt = num(data?.next_at) ? data.next_at as number : 0;
+        const delay: Record<string, number | null> = {};
+        for (const t of wanted.tickers) delay[t] = asOf ? Math.max(0, Math.round(this.now() / 1000) - asOf) : null;
+        this.setState({ status:'live', delay, hourly:asOf ? { asOf, nextAt } : null });
+        this.settleFirst();
+        this.emit(changed);
+        backoff = BACKOFF_FIRST_MS;
+        wait = Math.max(60_000, nextAt * 1000 - this.now()) + Math.random() * HOURLY_JITTER_MS;
+      } catch (_) {
+        if (gen !== this.gen) return;
+        this.settleFirst();
+        if (this.state.status !== 'off') this.setState({ status:'retrying' });
+        backoff = Math.min(BACKOFF_MAX_MS, backoff * 2);
+      }
+      await this.sleep(wait, ctl.signal);
     }
   }
 

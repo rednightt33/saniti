@@ -254,3 +254,56 @@ describe('the feed', () => {
     f.stop();
   });
 });
+
+// EXEC-SYNC-15DES SY1b (the user 2026-12-15: "Ok A saja."): today's daily candle once an hour for a visitor.
+describe('the hourly candle', () => {
+  const hourlyGateway = (answers: { status: number; body?: unknown }[]) => {
+    const calls: string[] = [], sleeps: number[] = [];
+    let k = 0;
+    const fetch = vi.fn(async (url: string) => {
+      calls.push(url);
+      const a = answers[Math.min(k++, answers.length - 1)];
+      return new Response(a.body === undefined ? '' : JSON.stringify(a.body), { status:a.status, headers:{ 'Content-Type':'application/json' } });
+    });
+    const sleep = vi.fn(async (ms: number) => { sleeps.push(ms); await new Promise(r => setTimeout(r, 1)) });
+    return { fetch, sleep, calls, sleeps };
+  };
+  it('asks the hourly route for the tickers the principal holds only, takes the candle, and asks again at next_at', async () => {
+    const now = Date.parse('2026-12-10T05:25:00Z');
+    const asOf = Date.parse('2026-12-10T05:00:00Z') / 1000;
+    const g = hourlyGateway([{ status:200, body:{ tf:'D', as_of:asOf, next_at:asOf + 4800, bars:[wire('D', 'BBCA', '2026-12-10T02:00:00Z', 9100, asOf)] } }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep, now:() => now });
+    f.setMode(true);
+    f.setHolds(t => t === 'BBCA');                                    // a visitor's plan: BBCA only, no IHSG
+    const seen: number[] = [];
+    f.onBars(b => seen.push(...b.map(x => x.c)));
+    f.chart('D', 'BBCA');
+    await f.ready(1000); await settle();
+    expect(g.calls[0]).toBe('/api/v1/live/hourly?tickers=BBCA');      // never IHSG: it would be refused
+    expect(seen).toEqual([9100]);
+    expect(f.state.hourly).toEqual({ asOf, nextAt:asOf + 4800 });
+    expect(g.sleeps[0]).toBeGreaterThanOrEqual((asOf + 4800) * 1000 - now);   // the next ask at next_at, not before
+    expect(badgeText(f.state, 'BBCA')).toBe(`Hourly · prices as of ${wibTime(asOf * 1000)} WIB`);
+    f.chart('15m', 'BBCA');                                           // an intraday chart: no hourly candle
+    expect(f.state.status).toBe('off');
+    f.stop();
+  });
+  it('stops for good on a refusal, and holds a stream to the tickers the principal holds too', async () => {
+    const g = hourlyGateway([{ status:404 }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
+    f.setMode(true);
+    f.chart('D', 'BBCA');
+    await f.ready(1000); await settle();
+    expect(f.state.status).toBe('off');
+    f.chart('D', 'BBCA');
+    await settle();
+    expect(g.fetch).toHaveBeenCalledTimes(1);
+    const s = hourlyGateway([{ status:403 }]);
+    const streamed = new LiveFeed({ fetch:s.fetch as any, sleep:s.sleep });
+    streamed.setHolds(t => t === 'BBCA');                              // Free at the release: BBCA only
+    streamed.chart('D', 'BBCA');
+    await settle();
+    expect(s.calls[0]).toMatch(/^\/api\/v1\/live\/bars\?tf=D&tickers=BBCA&since=\d+$/);
+    streamed.stop();
+  });
+});
