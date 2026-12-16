@@ -1271,6 +1271,10 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
       await p.click('.idlg [data-tab="Style"]'); await p.waitForTimeout(300); const c = await p.$('.idlg .idlg-cbtn'); if (c) { await c.click(); await p.waitForTimeout(300) } },
     layout: async p => { await p.click('#layoutBtn'); await p.waitForTimeout(400) },
     window: async p => { await p.locator('.st[data-sec="inv"] .st-pop').click(); await p.waitForTimeout(1200) },
+    /* the lab build (EDGE algo, FUTURE_PLAN EDGE-ALGO-FLOW): its pop beside the Flow filters; none in the public build */
+    edgeAlgo: async p => { if (!(await p.$('#flEdge .fl-btn'))) return false;
+      await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).catch(() => {});
+      await p.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p.click('#flEdge .fl-btn'); await p.waitForTimeout(300) },
   };
   const F = {};
   for (const [st, open] of Object.entries(STATES)) {
@@ -1279,7 +1283,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
       localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL02', params:{} }, { def:'FL51', params:{} }, { def:'FL52', params:{} }, { def:'I07', params:{} }])) } });
     await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
     await p.waitForFunction(() => document.querySelector('.ind-box[data-def="FL51"] .ldb-b'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1200);
-    await open(p);
+    if (await open(p) === false) { F[st] = 'not in this build (public)'; await ctx.close(); continue }
     await p.keyboard.press('Shift');                                   // the keyboard's modality (a key that moves nothing)
     F[st] = await p.evaluate(() => {
       const PROPS = ['outlineStyle', 'outlineWidth', 'outlineColor', 'boxShadow', 'borderTopColor', 'borderLeftColor', 'stroke', 'backgroundColor'];
