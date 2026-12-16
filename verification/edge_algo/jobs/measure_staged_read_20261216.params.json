@@ -8,6 +8,21 @@
    "SELECT pg_postmaster_start_time(), now()"
   ],
   [
+   "daily_one_stock_80_sessions",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.ticker = 'BBRI' AND f.market_board = 'Regular' AND f.trade_date >= (SELECT min(x.trade_date) FROM (SELECT DISTINCT trade_date FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" WHERE trade_date <= DATE '2026-12-15' ORDER BY trade_date DESC LIMIT 80) AS x) AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
+   "daily_all_stocks_80_sessions",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT count(*) FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.market_board = 'Regular' AND f.trade_date >= (SELECT min(x.trade_date) FROM (SELECT DISTINCT trade_date FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" WHERE trade_date <= DATE '2026-12-15' ORDER BY trade_date DESC LIMIT 80) AS x) AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
+   "month_start_all_stocks_250_sessions",
+   null,
+   "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT count(*) FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.market_board = 'Regular' AND f.trade_date >= (SELECT min(x.trade_date) FROM (SELECT DISTINCT trade_date FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" WHERE trade_date <= DATE '2026-12-15' ORDER BY trade_date DESC LIMIT 250) AS x) AND f.trade_date <= DATE '2026-12-15'"
+  ],
+  [
    "per_stock_FPNI",
    null,
    "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public.\"Feature_05_Foreign_Domestic_Broker_Detail\" AS f WHERE f.ticker = 'FPNI' AND f.market_board = 'Regular' AND f.trade_date <= DATE '2026-12-15'"
