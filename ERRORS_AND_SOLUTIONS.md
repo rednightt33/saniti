@@ -8980,6 +8980,27 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M779 — The promotion note of EXEC-SYNC-15DES said a push of `main` deploys terminal-api; it does not (found 2026-12-16 while preparing the deploy, before any step relied on it; corrected in the same commit as this entry, a document only)
+
+- **Symptom:** `LIVE_PROMOTION.md` section 7 (the row of EXEC-SYNC-15DES) and EXEC.md step 3 (e) ordered migration
+  `20261215_053` "after terminal-api runs the commit ... (a push of `main` deploys terminal-api for both sites)".
+- **Verified cause:** written from memory of AGENTS.md "Deploys" without reading the service: `.railway/railway.ts`
+  `terminalApi` has no `source: github(...)`; the push of `main` `9938ff02` made SKIPPED deployments on 18
+  GitHub-connected services and none on terminal-api (`ba235c68`), terminal-publisher or backtest-worker; every
+  terminal-api deployment in RAILWAY_CHANGELOG.md is a CLI upload of `git archive <commit> apps/terminal-api`.
+- **What it would have done:** 053 applied while terminal-api still ran the older commit: a Free account's intraday bars
+  stay locked (nothing breaks), so the right the user decided would not have been delivered, silently.
+- **Class:** a deploy order written from a rule's wording instead of from the service's own source setting. The same
+  can hold for every service without a GitHub source (terminal-publisher, backtest-worker, postgres-memory-cron,
+  orc-test-runner, broker-pnl-worker).
+- **Solution:** both documents name the CLI upload as its own deploy with the user's confirmation; the upload is part of
+  the question SY7. Before a deploy order is written, the services a change touches are read from `.railway/railway.ts`
+  (GitHub source and watch paths, or none).
+- **Status:** the documents corrected on the branch; no deploy relied on the wrong sentence. AGENTS.md "Deploys" lists
+  terminal-api and the publisher among the services a push of `main` deploys: told to the user 2026-12-16 (the rule
+  text is the user's; not changed here).
+- **Lesson for new data:** none for data.
+
 ### M778 — CI red on the session branch `cd4019f8` (Backtest look-ahead gate, job screener-worker): the guide pointer to the Terminal's `IND_REG` after `main.ts` gained an import line (found 2026-12-16 reading the CI of the push; fixed in `3ca35e2a`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** job 153086045003, 193 of 194 passed: `tests/onboarding_pointers.test.ts` "`IND_REG` is not on the first

@@ -22975,7 +22975,8 @@ peran pgweb tidak boleh membaca `edge_bff.plan_capabilities`, jadi perubahan lew
    membuka kotak Sign in atau kotak upgrade.
    (e) intraday untuk Free: terminal-api memotong bar intraday ke jendela riwayat paket (ERRORS M771; sebelumnya paket
    berbatas riwayat selalu terkunci dari intraday) dan migrasi `20261215_053` menambah `intraday` ke paket default;
-   diterapkan bersama promosi `live`, sesudah terminal-api menjalankan commit ini.
+   diterapkan bersama promosi `live`, sesudah terminal-api menjalankan commit ini (terminal-api diunggah lewat CLI,
+   bukan oleh push `main`: ERRORS M779; unggahannya deploy tersendiri dengan konfirmasi user, SY7).
    (f) klik Terminal di luar hak diukur di browser untuk tidak login dan Free (`ACCESS_MATRIX.md` bagian 3). Alat
    gambar (SY5, user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): tanpa hak
    `terminal.drawings` (dibaca dari hak akun, bukan dari nama paket), mengaktifkan alat gambar lewat jalur mana pun
