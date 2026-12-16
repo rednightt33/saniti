@@ -243,7 +243,7 @@ Rencana implementasi, keputusan user (UD235, UD237, UD238, M682 2A, M679) dan ca
 EXEC-TERMINAL-MULTICHART (user 2026-12-14: "Siapkan implementation plan"). Catatan mockup lengkap ada di riwayat Git
 berkas ini sebelum commit pemindahan.
 
-## SHARED-SERVICES-LIVE — layanan bersama tanpa tahap beta (usulan 2026-12-16, menunggu keputusan user: EXEC-SYNC-15DES SY8)
+## SHARED-SERVICES-LIVE — layanan bersama tanpa tahap beta (usulan 2026-12-16; terminal-api DISETUJUI 2026-12-16, pindah ke EXEC.md EXEC-SYNC-15DES "SY8 A"; yang tersisa di sini: pekerja dan AI, "pekerja menyusul")
 
 Pertanyaan user 2026-12-16: "terminal API better dipisah khusus live dan main better dipisah atau tidak?"
 

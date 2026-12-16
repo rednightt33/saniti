@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 68 item
+## Fitur baru menunggu cek pertama: 69 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -93,8 +93,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES) | `feature/exec-sync-15des-drawing-lock` | Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings | `e5e8ec09` | beta |
 | Hak akses: multi-chart sebagai hak paket, bagian server (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-right` | Multi-chart layouts follow the plan: terminal.multichart and terminal.charts_max (server part) | `9bd13cdf` | beta |
 | Hak akses: multi-chart di halaman Terminal build publik (EXEC-SYNC-15DES) | `feature/exec-sync-15des-multichart-page` | Multi-chart in the public Terminal build, shown by the plan's right (page part) | `8020c8fd` | beta |
+| Pemisahan terminal-api untuk situs live: persiapan kode dan penjaga (EXEC-SYNC-15DES SY8) | `feature/exec-sync-15des-sy8-terminal-api-live-prep` | A terminal-api of the live site's own: code preparation and the live-branch check | `6a43a888` | branch |
 
-## Menunggu uji ulang: 680 item
+## Menunggu uji ulang: 681 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -250,6 +251,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes notifikasi registrasi bergantung jam (EXEC-SYNC-15DES) | EXEC-SYNC-15DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Login database terminal: skrip pembuat login (EXEC-SYNC-15DES SY8) | EXEC-SYNC-15DES | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1681,11 +1683,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M780` | CI red on main 6418e32b: a registration-notice test failed because of the hour it ran at | `7f96b404` | beta | M780 | 0 |
 
+### Login database terminal: skrip pembuat login (EXEC-SYNC-15DES SY8) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M781` | The terminal logins' script compared a login's reach with a list the groups had outgrown | `6a43a888` | branch | M781 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 680 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 681 |
 | `fixed` | diuji ulang agen lain: beres | 226 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1693,9 +1701,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 110 |
 | `accepted` | diterima user apa adanya | 8 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 68 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 69 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 15 |
-| **Total** | | **1122** |
+| **Total** | | **1124** |
 
 Dari 110 baris `open`, 45 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
