@@ -3,6 +3,7 @@
    the sellers, the fill) is calc/invPick.ts, one implementation the Backtest's point-in-time FL23 shares; this module
    feeds it the panel's broker sessions and closes, and holds the list rules of the three places (`growList`: the
    user's saved list kept, the rule's brokers added; user 2026-12-07 B, "A, ketiganya"). */
+import { parseEntry } from '../../../shared/broker-entries';
 import type { BrokerRow } from './types';
 import { viewFollower, type FollowOptions } from '../app/viewFollow';
 import { InvPick, closeReturn, type PickOptions, type PickResult } from '../calc/invPick';
@@ -83,8 +84,16 @@ export interface AutoPart { add: string[]; off: string[]; on?: boolean; kept?: s
 export interface GrowList { saved: string[]; auto: AutoPart }
 export const NO_AUTO: AutoPart = Object.freeze({ add:[], off:[] }) as AutoPart;
 const uniq = (xs: Iterable<string>) => [...new Set(xs)];
-/** the list drawn: the saved brokers, then the added ones, at most `cap` */
-export const drawnList = (l: GrowList, cap: number): string[] => uniq([...l.saved, ...l.auto.add]).slice(0, cap);
+/* EXEC-FL-UPDATE (UD270): a saved broker of FL23 or FL52 may carry its investor type ("AK:F", shared/broker-entries.ts); the
+   rule's brokers are codes. A broker is one broker whatever its type: the rule does not add AK beside a saved "AK:F", and
+   a dismissed "AK:F" keeps AK off. A group ("@inst:D") is its own entry. */
+const codeOf = (x: string) => parseEntry(x)?.code ?? x;
+const codes = (xs: readonly string[]) => new Set(xs.map(codeOf));
+/** the list drawn: the saved brokers, then the added ones (a broker saved with its type is not drawn twice), at most `cap` */
+/* ERRORS M765 (check round agents_20261215-flupdate-r1, A3-04): a list holding a group (EXEC-FL-UPDATE "@inst:D") takes no
+   broker the rule picks, as box A never mixes brokers and groups; a saved or preset group list drew both */
+const holdsGroup = (l: GrowList) => l.saved.some(x => x.startsWith('@'));
+export const drawnList = (l: GrowList, cap: number): string[] => { if (holdsGroup(l)) return l.saved.slice(0, cap); const s = codes(l.saved); return uniq([...l.saved, ...l.auto.add.filter(b => !s.has(codeOf(b)))]).slice(0, cap) };
 /** whether broker b is on the list because the rule added it */
 export const isAuto = (l: GrowList, b: string) => !l.saved.includes(b) && l.auto.add.includes(b);
 /** whether broker b is on the list because its A was clicked (kept from the rule; its A drawn faded) */
@@ -93,14 +102,14 @@ const notKept = (a: AutoPart, b: string): AutoPart => (a.kept?.includes(b) ? { .
 /** the rule's brokers of a period (`picks`, in the rule's order) added to the list: not twice, not a dismissed one, while
     the list draws fewer than `cap` */
 export function growList(l: GrowList, picks: readonly string[], cap: number): GrowList {
-  if (l.auto.on === false) return l;                         // Auto-pick off: the list stays as it is
-  const off = new Set(l.auto.off), add = l.auto.add.filter(b => !l.saved.includes(b)), on = new Set([...l.saved, ...add]), now = new Set(picks);
+  if (l.auto.on === false || holdsGroup(l)) return l;      // Auto-pick off, or a group list (M765): the list stays as it is
+  const sv = codes(l.saved), off = codes(l.auto.off), add = l.auto.add.filter(b => !sv.has(codeOf(b))), on = new Set([...sv, ...add.map(codeOf)]), now = new Set(picks);
   for (const b of picks) {
     if (on.has(b) || off.has(b)) continue;
     if (on.size >= cap) {                                  // full: the oldest added broker not chosen this time leaves
       const k = add.findIndex(x => !now.has(x));
       if (k < 0) break;                                    // only saved brokers, or added ones chosen again: none leaves
-      on.delete(add[k]); add.splice(k, 1);
+      on.delete(codeOf(add[k])); add.splice(k, 1);
     }
     add.push(b); on.add(b);
   }

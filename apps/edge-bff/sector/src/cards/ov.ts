@@ -129,7 +129,7 @@ export const mmCard: Card = {
       // W4 (handoff v2 1B): the chart draws for its zoom window; the window is kept per card and per window until the
       // horizons, the sectors or their values change
       scatter(box, { id: 'mm' + (c.win ? ':w' : ''), key: `${S.mmX}|${S.mmY}|${pts.map(p => p.f + p.x + ',' + p.y).join(';')}`, F, plot: { L, R, T, B: H - B },
-        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), sel: () => { const q = pts.find(p => p.f === S.pin); return q ? { x: q.x, y: q.y } : null }, draw: (z, full) => {
+        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), sel: () => { const q = pts.find(p => p.f === S.pin); return q ? { x: q.x, y: q.y, r: 5 } : null }, draw: (z, full) => {
       const { x0, x1, y0, y1 } = z;
       const X = (v: number) => L + ((v - x0) / (x1 - x0)) * (R - L), Y = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
       const ytk = axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 5)), xtk = axisTicks(x0, x1, Wd < 360 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 360 ? 3 : 5));
@@ -148,7 +148,8 @@ export const mmCard: Card = {
         k.axis('x', { ticks: xtk.v, fmt: xtk.f, at: H - B + 14, grid: 'var(--chart-grid)', zero: 'var(--chart-base)' });
         k.text(`${xl} →`, (L + R) / 2, H - 6, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
         k.vtext(`${yl} →`, 13, (T + H - B) / 2, { font: '700 11.5px', c: 'var(--text)' });
-        const qf = '600 10px', boxes: number[][] = [], rr = (pk: boolean) => k.r(pk ? 8 : 5), dots = inView.map(p => { const r = rr(p.f === S.pin) + 1; return [X(p.x) - r, Y(p.y) - r, X(p.x) + r, Y(p.y) + r] });
+        // EXEC-TERMINAL-REFINE R14: the selected sector keeps its dot's size (no larger coloured dot ringing the ink one)
+        const qf = '600 10px', boxes: number[][] = [], rr = () => k.r(5), dots = inView.map(p => { const r = rr() + 1; return [X(p.x) - r, Y(p.y) - r, X(p.x) + r, Y(p.y) + r] });
         if (!full) boxes.push([R - 96, T, R, T + 30]);        // the Reset zoom button sits in the plot's top right corner while zoomed
         const hit = (b: number[], q: number[]) => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3];
         // a quadrant's name sits in its corner of the plot, drawn only where its own quadrant reaches that corner and no dot
@@ -167,12 +168,13 @@ export const mmCard: Card = {
         hid = 0;
         const hot = box.dataset.hot;
         k.clip(() => inView.slice().sort((p, q) => Y(p.y) - Y(q.y)).forEach(p => {
-          const x = X(p.x), y = Y(p.y), col = p.x >= 0 && p.y >= 0 ? 'var(--green)' : p.x < 0 && p.y < 0 ? 'var(--red)' : 'var(--amber)', pk = p.f === S.pin, r = rr(pk), w = k.textW(p.n, '600 11px'), op = hot && hot !== p.f ? 0.35 : 1;
-          k.dot(x, y, r, { fill: col, op: 0.85 * op, stroke: 'var(--surface)', sw: 1.5, sop: op, n: p.f, tag: pk ? 'dot pk' : 'dot' });
+          const x = X(p.x), y = Y(p.y), col = p.x >= 0 && p.y >= 0 ? 'var(--green)' : p.x < 0 && p.y < 0 ? 'var(--red)' : 'var(--amber)', pk = p.f === S.pin, r = rr(), w = k.textW(p.n, '600 11px'), op = hot && hot !== p.f ? 0.35 : 1;
+          // the selected sector is drawn once, in ink at its own size, by the scatter (scat.ts, opsi 2); its name stays
+          if (!pk) k.dot(x, y, r, { fill: col, op: 0.85 * op, stroke: 'var(--surface)', sw: 1.5, sop: op, n: p.f, tag: 'dot' });
           const e = r - 5;
           for (const q of [[x + 8 + e, y + 3.5, 'start'], [x - 8 - e, y + 3.5, 'end'], [x, y - 9 - e, 'middle'], [x, y + 16 + e, 'middle'], [x + 8 + e, y - 7 - e, 'start'], [x - 8 - e, y - 7 - e, 'end'], [x + 8 + e, y + 13 + e, 'start'], [x - 8 - e, y + 13 + e, 'end']] as [number, number, 'start' | 'end' | 'middle'][]) {
             const bx = q[2] === 'start' ? q[0] : q[2] === 'end' ? q[0] - w : q[0] - w / 2, b = [bx, q[1] - 10, bx + w, q[1] + 2];
-            if (bx >= L && bx + w <= R && b[1] >= T && b[3] <= H - B && !boxes.some(z2 => hit(b, z2))) { boxes.push(b); k.text(p.n, q[0], q[1], { a: q[2], font: pk ? '700 11px' : '600 11px', c: 'var(--text)', op, tag: 'dl' }); return }
+            if (bx >= L && bx + w <= R && b[1] >= T && b[3] <= H - B && !boxes.some(z2 => hit(b, z2))) { boxes.push(b); k.text(p.n, q[0], q[1], { a: q[2], font: '600 11px', c: 'var(--text)', op, tag: 'dl' }); return }
           }
           hid++;
         }));

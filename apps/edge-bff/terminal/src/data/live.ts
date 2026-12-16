@@ -1,13 +1,14 @@
 /* Live data: the pre-published files of the rack (bucket terminal-display) reached through EDGE's /api/terminal
    gateway (FRONTEND_HANDOFF.md). The page asks for presigned URLs and downloads the gzip JSON files itself.
    Everything is mapped into the reference page's own shapes (types.ts). */
-import type { AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
+import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
 import { barRows, brokerData, download, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
 import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
-import { inCell } from '../app/labHooks';
+import { inCell } from '../app/gridHooks';
+import { algoHooks } from '../app/algoHooks';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session';
 import { numberFormat } from './intlCache';
 import { feedTimeframe, handOff, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';
@@ -135,8 +136,9 @@ function sessionFailure(e: unknown): unknown {
 type Dataset = 'price' | 'broker' | 'events' | 'yield';
 /* EXEC-TERMINAL-SPEED step 2: with packs the price is one file and the broker the archive plus the last two years (5
    objects instead of 21); each file carries its sha256, the key of the browser cache */
-async function bundle(ticker: string, datasets: Dataset[], csrf: string, timeframe?: string) {
-  const answer = await api('/bundle', csrf, { ticker, datasets, packs:true, ...(timeframe ? { timeframe } : {}) });
+async function bundle(ticker: string, datasets: Dataset[], csrf: string, timeframe?: string, algo = false) {
+  /* FUTURE_PLAN EDGE-ALGO-FLOW: the chart's own ticker in the lab build (algoHooks.algo) also asks its EDGE algo parts */
+  const answer = await api('/bundle', csrf, { ticker, datasets, packs:true, ...(timeframe ? { timeframe } : {}), ...(algo ? { algo:true } : {}) });
   // EXEC-MU-RUNTIME T7: each file with the sha256 and size /bundle announces; the worker draws only bytes that match both
   const refs = (name: Dataset): FileRef[] => (answer.datasets?.[name]?.files || []).map((f: any) =>
     ({ url:f.url, sha:f.sha256, bytes:f.bytes, name:`${name}/${f.pack || f.year || 'all'}` }));
@@ -157,7 +159,8 @@ async function bundle(ticker: string, datasets: Dataset[], csrf: string, timefra
            locked, history,
            timeframes:(answer.timeframes || {}) as Record<string, { first?: string; last?: string; rows?: number; bars_per_year?: number }>,
            // EXEC-FI-TERMINAL: a government bond: its yield files beside its price files, and what it is
-           yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any };
+           yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any,
+           algo:answer.datasets?.algo as AlgoRef | undefined };
 }
 
 /* EXEC-FI-TERMINAL (user go 2026-11-01): a bond's files as a price job reads them: the chosen metric's files (the yield by
@@ -403,8 +406,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      ticker's first answer also asks for a bond's yield files, so a bond needs no second /bundle (a stock has none) */
   const bondsP = reference('fixed_income').catch(() => []) as Promise<any[]>;
   // a terminal-api from before the bonds refuses `yield` (400): the stock datasets alone, as before
-  const guessP = reusing ? Promise.resolve(reusing.first) : bundle(guess, ['price', 'broker', 'events', 'yield'], csrf, want)
-    .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want) : Promise.reject(e));
+  const algo = !!algoHooks.algo;                              // FUTURE_PLAN EDGE-ALGO-FLOW: the lab build's EDGE algo parts
+  const guessP = reusing ? Promise.resolve(reusing.first) : bundle(guess, ['price', 'broker', 'events', 'yield'], csrf, want, algo)
+    .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want, algo) : Promise.reject(e));
   guessP.catch(() => {});
   const metric = bondMetric;                                  // a bond's metric (main.ts: remembered as ml.fi.metric)
   type Answer = Awaited<ReturnType<typeof bundle>>;
@@ -452,7 +456,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const bond = bondOf.get(SYMBOL);
   const isIndex = tickers.some(t => t.ticker === SYMBOL && t.type === 'index');     // EXEC-IHSG-FLOW
   const ready = SYMBOL === guess && (await guessP.then(f => isBondAnswer(f) === !!bond, () => false)) ? await early
-    : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : ['price', 'broker', 'events'], csrf, want), !!bond);
+    : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : ['price', 'broker', 'events'], csrf, want, algo && !bond), !!bond);
   const { files, intraday, job } = ready;
   tf = ready.tf;
   if (SYMBOL === guess) LAST = { stored, tf:asked, metric:bondMetric, first:await guessP, ready, at:reusing ? reusing.at : Date.now() };
@@ -601,6 +605,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     loadInsider, brokerClass, brokerInfo,
     loadAsset, loadAssetFlow, isBond:(t: string) => bondOf.has(t),
     combos:[], flowSource:'real', flowFrom:N,
+    ...(files.algo && !bond ? { algo:files.algo } : {}),     // FUTURE_PLAN EDGE-ALGO-FLOW (lab build only)
     broker: { dates:[], rows:() => [], label:SYMBOL, category:() => 'L' },
     later: { broker, brokerAll },
     tf, endDates:ends, barOf,

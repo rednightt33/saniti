@@ -38,7 +38,7 @@ import { DAILY, isIntradayTf, tfMinutes } from '../../edge-bff/backtest/src/core
 import { conditionTf, runScreen } from '../../edge-bff/screener/src/core/screen.ts';
 import type { ScreenEnv, ScreenFrame } from '../../edge-bff/screener/src/core/screen.ts';
 import { applyUniverse } from '../../edge-bff/screener/src/core/universe.ts';
-import { FLOW_BY_ID, FLOW_PRESENCE } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { FLOW_BY_ID, FLOW_PRESENCE } from '../../edge-bff/screener/src/core/flowmetrics.ts'; import { isRefParam } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { operandReach, resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
 import { definitionHash, validateDefinition } from '../../edge-bff/screener/src/core/validate.ts';
 import type { ValidateContext } from '../../edge-bff/screener/src/core/validate.ts';
@@ -515,7 +515,7 @@ export function costUnits(ref: unknown, sessions = BROKER_DAY_SESSIONS, reach?: 
       const id = String(ref.metric), e = FLOW_BY_ID[id];
       if (`flow:${id}` === PRESENCE_KEY) return [{ key: PRESENCE_KEY, costClass: 'O(N)', length: 1, flow: { rows: 1, brokers: 0 } }];
       const p = obj(ref.params) ? ref.params : {};
-      const choices = (e?.params ?? []).filter(q => q.condition && (q.kind === 'select' || q.kind === 'bool')).map(q => `${q.key}=${String(p[q.key] ?? q.default)}`);
+      const choices = (e?.params ?? []).filter(q => q.condition && (q.kind === 'select' || q.kind === 'bool') && !isRefParam(q)).map(q => `${q.key}=${String(p[q.key] ?? q.default)}`);   // EXEC-FL-SD-REF: not the Reference line's choice (a test over the computed series, not a computation)
       const key = `flow:${id}${choices.length ? `{${choices.join(',')}}` : ''}`;
       if (e?.compute === 'anchored') {
         const n = Number(p.anchor_sessions ?? e.params.find(q => q.key === 'anchor_sessions')?.default) || 1;

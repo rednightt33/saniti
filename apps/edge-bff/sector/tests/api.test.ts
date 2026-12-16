@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FILE, SectorError, cached, example, live } from '../src/api.ts';
 import { dayDates, open, stocksFile } from '../src/loader.ts';
-import { exampleLocked, readHash } from '../src/app.ts';
+import { readHash } from '../src/app.ts';
 import { cloneState, DEFAULT_STATE } from '../src/ctx.ts';
 import type { SectorApi } from '../src/types.ts';
 // @ts-ignore: a plain module of the tests
@@ -101,15 +101,7 @@ describe('the gateway paths and their refusals', () => {
   });
 });
 
-describe('the example mode (decision J: the five tabs switch, every other control asks for the box)', () => {
-  const el = (match: string[]) => ({ closest: (sel: string) => (sel.split(',').map(s => s.trim()).some(s => match.includes(s)) ? {} : null) }) as unknown as Element;
-  it('locks every control but the tabs', () => {
-    expect(exampleLocked(el(['button']))).toBe(true);                        // a period, a sort header, Open in Terminal
-    expect(exampleLocked(el(['[data-n]']))).toBe(true);                       // a sector row
-    expect(exampleLocked(el(['.fwx', 'button']))).toBe(true);                 // expand
-    expect(exampleLocked(el(['button', '[role=tab]', '#tabs [role=tab]']))).toBe(false);
-    expect(exampleLocked(el([]))).toBe(false);                                // text, a card's blank part
-  });
+describe('the address', () => {
   it('the address keeps the choices and drops a value of the wrong kind', () => {
     const S = cloneState(DEFAULT_STATE);
     readHash(S, '#' + encodeURIComponent(JSON.stringify({ tab: 'pm', rcW: 'YTD', rsN: 'x', pin: 'Energy', rcIh: false, dS: [['a', 1]], nope: 1 })));

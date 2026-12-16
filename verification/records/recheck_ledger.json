@@ -27688,6 +27688,2727 @@
     "4d919a51"
    ],
    "evidence": "ERRORS M750; CI run of f44609ab"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261215-flupdate-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-15",
+     "evidence": "47 findings, rows agents_20261215-flupdate-r1/<id>; A1 (numbers) none"
+    }
+   ],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "4bba0c30",
+    "e04a4687",
+    "43a9bfa8",
+    "3115ae10"
+   ],
+   "from": "feature",
+   "status": "checked",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE)",
+   "key": "feature/exec-fl-update-typed-brokers",
+   "finding_id": "EXEC-FL-UPDATE",
+   "title": "Chosen brokers with their own investor type, groups, box A, the Flow Timeline's By type",
+   "finding": "A checker checks EXEC-FL-UPDATE (the user 2026-12-15; UD267 = A, UD268 = B, UD269 = A, UD270): in the Terminal's settings of the 30 indicators with Brokers = Selected (FL01-FL14, FL17-FL21, FL26, FL33, FL36-FL39, FL41, FL43-FL46), FL23, FL52 and FL57, box A gives each broker F, D or Both and offers the Institutional-heavy and Retail-heavy groups (a group replaces the brokers and a broker the groups); the Investor type row hides while Selected and returns on Top N; a saved list opens at its old meaning and keeps its numbers; the legend names each broker with its type; the numbers of a mixed list (e.g. AK F + BK D) equal a sum of the broker rows, the denominators of FL03, FL04, FL05, FL13, FL14, FL38 take the list's types; the Flow Timeline's By type sets the Broker and Investor filters while it holds anything and Clear gives them back; the Screener and Backtest pages accept and refuse typed lists by the same rule.",
+   "errors": [],
+   "fix_note": "shared/broker-entries.ts; terminal calc/flow.ts, app/brokerTypePicker.ts, app/indicators.ts, app/flowIndicators.ts, app/flow.ts, data/invPick.ts; screener broker-pick.ts, entries.ts, core/flowmetrics.ts; backtest-worker grammar.ts",
+   "author_test": "terminal tests/calc/flow_typed.test.ts (the typed form of every saved list equal on the 30 indicators x 3 investor rows, FL23, FL52, FL57; mixed lists and groups against direct sums); screener tests/core/flow.test.ts; look_check11 B7 (box A), a browser probe of the dialog and the Flow Timeline",
+   "recheck_action": "On the beta as the admin: each part of the finding, on a real stock with foreign and domestic trades; compare a mixed list's FL03 and FL17 with the broker table's own sums for one day.",
+   "evidence": "EXEC.md EXEC-FL-UPDATE"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "3115ae10"
+   ],
+   "from": "fix",
+   "status": "waiting",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Terminal live candle (EXEC-FL-UPDATE F6)",
+   "key": "errors/M751",
+   "finding_id": "M751",
+   "title": "The live price label and its countdown split into two boxes when the countdown has hours",
+   "finding": "ERRORS M751 symptom: the user, with a picture of \"565 AYAM\" over a wider \"06:04:14\": \"label live price masih seperti ini, bukannya seharusnya sudah dibenarkan ya?\"",
+   "errors": [
+    "M751"
+   ],
+   "fix_note": "app/liveBar.ts CloseLabel back: the tick's room and the primitive label's height",
+   "author_test": "countdown_box_check.mjs (4H, 15M); multichart_check.mjs; look_check11.mjs",
+   "recheck_action": "On the beta in market hours: a 4H and a 1H chart with more than an hour left on the candle, the price label and the countdown one box on the left axis, also in a multi-chart frame and on a phone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M751; CHART_INTERACTIONS.md C18"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "d5ecdf5d"
+   ],
+   "execution": "EXEC-FL-UPDATE",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: maximised pane (EXEC-FL-UPDATE, found before its deploy)",
+   "key": "errors/M754",
+   "finding_id": "M754",
+   "title": "A pane maximised by a double click ended at every timeframe switch",
+   "finding": "ERRORS M754 symptom: the user, with two pictures (INDY 4H with the price pane maximised in a two-chart layout, then 1H with the indicator panes, the Flow Timeline and the side panels back): \"lihat kondisi intial A --> klik timeframe 1 jam, kondisi langsung berubah jadi tidak full screen.\"",
+   "errors": [
+    "M754"
+   ],
+   "fix_note": "terminal/src/app/indicators.ts setMax and the restore at start (ml.chart.max); shared/edge-session.ts STORAGE; app/layouts.ts NOT_LAYOUT",
+   "author_test": "multichart_check.mjs (maximised pane kept after 1H and a reload, Escape); probes on the price pane and an indicator pane; Terminal data tests 490; tests/test_storage_registry.py",
+   "recheck_action": "On the beta as the admin, single chart and a two-chart layout: double-click the price pane, then an indicator pane; switch 4H, 1H, D; reload; Esc; a ticker change.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M754"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "d5ecdf5d"
+   ],
+   "execution": "EXEC-FL-UPDATE",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal multi-chart: Sync Crosshair (EXEC-FL-UPDATE, found before its deploy)",
+   "key": "errors/M755",
+   "finding_id": "M755",
+   "title": "Sync Crosshair put the other charts' horizontal line at the bar's close",
+   "finding": "ERRORS M755 symptom: the user, two INDY 1H charts with Sync Crosshair: \"crosshair actual yang kalau pada panel sebelahnya tidak sesuai di actual main chart cross hair hover (in this case B = actual hover mouse, tapi A = dimana cross hair berada, seperti stick tertempel pada candle instead of free)\"",
+   "errors": [
+    "M755"
+   ],
+   "fix_note": "terminal/src/app/grid/coordinator.ts crosshair(): the value under the pointer; the vertical line only for another unit or an indicator pane; the line given back as the cursor set it",
+   "author_test": "multichart_check.mjs Sync Crosshair step (the value received equals the pointer's at two heights); a probe at six heights, an indicator pane, chart 2 hovered",
+   "recheck_action": "On the beta in a two-chart layout with Sync Crosshair: move along the price pane of each chart (same and different tickers, Price and Return), over an indicator pane, and with the dot and arrow cursors.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M755"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "d60e3ef8"
+   ],
+   "execution": "EXEC-FL-UPDATE",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Railway: screener-worker watch paths (EXEC-FL-UPDATE, UD272)",
+   "key": "errors/M756",
+   "finding_id": "M756",
+   "title": "screener-worker did not watch two files its image copies",
+   "finding": "UD272 (asked 2026-12-15): apps/edge-bff/shared/broker-entries.ts, copied by apps/screener-worker/Dockerfile, was not in the service's watch paths; a change of it alone would leave the worker on the old rules. The user: \"both A\".",
+   "errors": [
+    "M756"
+   ],
+   "fix_note": "screener-worker watchPatterns on Railway and in .railway/railway.ts (flowRegistry.json, shared/broker-entries.ts); scripts/tests/test_railway_ts_patterns.py derives the check from each Dockerfile",
+   "author_test": "test_railway_ts_patterns.py (failed before with exactly the two paths, passes after); railway config plan read back",
+   "recheck_action": "Read screener-worker's watch paths on Railway against its Dockerfile's COPY lines; run the test; check the other GitHub-built services.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M756"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-01",
+   "finding_id": "A10-01",
+   "title": "Flow Timeline By type pop does not flip or clamp: with box A open it runs far below the viewport, Clear and Done unreachable; the Broker pop beside it flips upw",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-01 (high): Flow Timeline By type pop does not flip or clamp: with box A open it runs far below the viewport, Clear and Done unreachable; the Broker pop beside it flips upward. Steps: Stand-in, BBRI, viewport 1600x900: click By type (pop top 670, bottom 876). Click + Add broker. Repeat at 1600x760. Compare with clicking Broker.. Expected: Same placement as the neighbour filters: the Broker pop floats above its button (top 334, bottom 632 at vh 900) and stays inside the viewport; the footer buttons stay reachable.. Actual: By type pop is placed under the button: vh 900: pop top 670 bottom 876 closed, bottom 1242 with + Add broker open (btp-pop 799-1159, Done button 1203-1233, all below 900). vh 760: closed pop bottom 778 (already past 760), open bottom 1144, Done 1105-1135. Broker pop vh 760: top 236 bottom 534.",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-02",
+   "finding_id": "A10-02",
+   "title": "Box A search field is squashed to 17 px (designed 30) and shows a double focus ring and black text, unlike the Terminal's fields",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-02 (medium): Box A search field is squashed to 17 px (designed 30) and shows a double focus ring and black text, unlike the Terminal's fields. Steps: Stand-in: FL01 settings, Brokers Selected, + Add broker (and: Flow Timeline, By type, + Add broker). Read computed style of .btp-q.. Expected: Height 30px as in the CSS (neighbour .fl-search: 30px; .idlg-in: 32px), text colour var(--text) #171717, focus = soft shadow only, no outline (design rule 8; .idlg-in:focus: outline none, .fl-search:f. Actual: .btp-pop is a flex column (max-height 360) and .btp-q has flex-shrink 1, so with the 89-broker list it is shrunk to 17px (dialog and Flow pop, measured twice). Colour rgb(0,0,0) (not rgb(23,23,23)); font-weight 400 (.idlg-in 500); radius 6 (.idlg-in 8). Focused: outline 1px solid rgb(143,143,143) AND box-shadow 0 1px 2px .06, 0 8px 20px -8px .22, border transparent, i.e. a ring plus the selected s",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-03",
+   "finding_id": "A10-03",
+   "title": "Screener typed picker: search box shrunk to 21.5 px (designed 32) inside the 300 px pop",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-03 (medium): Screener typed picker: search box shrunk to 21.5 px (designed 32) inside the 300 px pop. Steps: Beta, Screener, Add indicator, search 'Transaction Size', Customize FL02, Brokers, tick a group and 3 brokers (list stays 420 px high). Read .bpk-q.. Expected: 32px field like the other Screener inputs (28-32 px).. Actual: .bpk-q label h 21.5px (input 19.5px), caused by flex shrink in a 420px max-height column; visibly thin box with a text cursor line (s4c.png, top of pop).",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-04",
+   "finding_id": "A10-04",
+   "title": "Box A's F / D / Both segment does not match the dialog's own Top N | Selected segment (the model in the same dialog)",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-04 (low): Box A's F / D / Both segment does not match the dialog's own Top N | Selected segment (the model in the same dialog). Steps: FL01 settings, Brokers Selected with one broker; compare .idlg-seg and .btp-seg.. Expected: Same pill language: track #f2f2f2, selected = white with 0 1px 2px rgba(0,0,0,.12) + 0 0 0 1px rgba(0,0,0,.04), weight 600 on selected, hover keeps colour change only.. Actual: .idlg-seg: radius 8, height 32, buttons 28px/13px/radius 6, selected weight 600, shadow '0 1px 2px .12, 0 0 0 1px .04'. .btp-seg: radius 6, height 26, buttons 22px/11.5px/radius 4, selected weight 500 (same as unselected), shadow = var(--sel-shadow) '0 1px 2px .06, 0 8px 20px -8px .22' (a 20px blur shadow on a 22px button); non-selected hover gets a grey fill that .seg-pill buttons do not have. Th",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-05",
+   "finding_id": "A10-05",
+   "title": "Same investor type is called 'Both' in the pickers and 'F+D' in the legend, summary, button and tooltip",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-05 (low): Same investor type is called 'Both' in the pickers and 'F+D' in the legend, summary, button and tooltip. Steps: Terminal: FL01, Selected, add AD (starts Both): chart legend chip reads 'AD F+D', the Flow By type tooltip (entryLabel) reads 'AD F+D', the segment says Both. Screener: after ticking brokers the field button reads 'AD F+D, AF F+D, AG F+D' while the list's segment says Both.. Expected: One word for one thing (the user picked 'Both' in the mockup; hint line says 'Both = both').. Actual: two words, F+D and Both, in the same view (Screener: button and open list at once, s4c.png).",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-06",
+   "finding_id": "A10-06",
+   "title": "By type uses an ink-filled 'on' look and 'N chosen', while its neighbours show a modified filter as blue value text with the actual values",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-06 (low): By type uses an ink-filled 'on' look and 'N chosen', while its neighbours show a modified filter as blue value text with the actual values. Steps: Stand-in, Flow Timeline: untick one Board (Board becomes 'Nego, Cash'), add one broker in By type.. Expected: One 'changed' language per row.. Actual: Board modified: white button, value text rgb(0,112,243) weight 500, no border change. By type on: background rgb(23,23,23), text white, border rgb(23,23,23), value 'N chosen' (hides which brokers; the other filters and the settings summary name them, e.g. 'AK F, BK D +2'). Two different active styles side by side.",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-07",
+   "finding_id": "A10-07",
+   "title": "The 'Set by \"By type\"' tooltip on the greyed Broker and Investor filters can never show",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-07 (low): The 'Set by \"By type\"' tooltip on the greyed Broker and Investor filters can never show. Steps: By type holds a broker; hover Broker or Investor.. Expected: The explanation appears (the title was written for it); or the text explains it itself.. Actual: button.disabled = true and computed pointer-events none, so no hover/title (Playwright hover is blocked: '#flBroker intercepts pointer events'). Only the faded label 'Broker by type' says why (colour rgb(143,143,143) at opacity .45, about 2.7:1 effective).",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-08",
+   "finding_id": "A10-08",
+   "title": "Smaller box A parts differ from the Terminal's own controls (row height, x button, add button, popover, placeholder)",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-08 (low): Smaller box A parts differ from the Terminal's own controls (row height, x button, add button, popover, placeholder). Steps: Settings dialog with Selected brokers; compare computed values.. Expected: Dialog controls: field 32px radius 8; close = 16px SVG stroke 1.6, colour #666, 32x32 radius 8; popovers .cs-pop radius 8 shadow 0 8px 24px rgba(0,0,0,.12); search placeholder that matches what is sea. Actual: .btp-row 34px (fields 32px); .btp-x is a text glyph '×' 16px colour #8f8f8f 24x24 radius 6 with a neutral grey hover, while Terminal removals (.ind-x, .chip-x) are SVG icons and turn red (var(--down)) on hover; .btp-add 30px, dashed border, 12px/500 (the dialog's .idlg-btn is 36px, 13px/600; the same row's pill is 32px); .btp-pop radius 10 + the 20px-blur selected shadow vs .cs-pop radius 8 / .fl-",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-09",
+   "finding_id": "A10-09",
+   "title": "Screener F / D / Both segment and the group note are hand-rolled instead of the design system's .seg and tokens",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-09 (low): Screener F / D / Both segment and the group note are hand-rolled instead of the design system's .seg and tokens. Steps: Screener, FL02 Customize, Brokers, tick brokers; compare with .seg (screener.css:152-156, 948).. Expected: .seg.sm (track bordered on --surface-2, selected 0 1px 2px .08 + 0 0 0 1px var(--border-2), hover colour, 44px touch area on coarse pointers); note in --amber-bg / --amber-tag.. Actual: .bpk-t track rgb(239,239,239) no border (fallback #f2f2f2 hard-coded), selected shadow only '0 1px 2px rgba(0,0,0,.12)', no :hover rule, not covered by the coarse-pointer rule. .bpk-note hard-codes #9a4b00 on #fdf6ec (5.79:1, fine in light) instead of --amber-tag #ad5009 / --amber-bg rgba(245,166,35,.14); hard-coded light colours would not follow the dark theme tokens defined at screener.css:83.",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A10-10",
+   "finding_id": "A10-10",
+   "title": "Screener typed rows truncate broker names heavily and show the broker's domicile tag next to F/D/Both",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A10-10 (low): Screener typed rows truncate broker names heavily and show the broker's domicile tag next to F/D/Both. Steps: As A10-03. Read the open list.. Expected: Names readable ('Sukadana Prima Sekuritas').. Actual: Names cut to 'Sukad...', 'Harita ...', 'Kiwoom...' because the 300px pop holds the checkbox, code, name, domicile tag ('Domestic'/'Foreign') and the segment; a group row reads 'broker group (list ...'. The grey 'Domestic' tag (the broker's own domicile) beside the F D Both choice (the investor type of the trades) reads as the same thing.",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A10.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A2-01",
+   "finding_id": "A2-01",
+   "title": "The Backtest refuses every typed Selected list (AK:F, @inst:F) with UNKNOWN_BROKER, and every bad-list refusal also says UNKNOWN_BROKER without rule or example",
+   "errors": [
+    "M757"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A2-01 (high): The Backtest refuses every typed Selected list (AK:F, @inst:F) with UNKNOWN_BROKER, and every bad-list refusal also says UNKNOWN_BROKER without rule or example. Steps: Signed in to the beta as owner. POST /api/v1/backtests/signals {tickers:[BBRI], period 2026-01-02..2026-12-11, entry: one condition kind test, test {kind value, metric {kind flow, metric FL03, output buy, params {scope selected, brokers [\"AK:F\",\"BK:D\"], side both}}, op gt, value 5}}. Same for FL03 [\"AK:F\",\"BK:F\"], FL11 [\"AK:D\",\"BK:D\"], [\"@inst:F\"]. Legacy [\"AK\",\"BK\"] with investors Foreign answers. Expected: Typed lists accepted (the brief and shared/broker-entries.ts: the Backtest accepts them) with the same values as the Terminal; a bad list refused with a message that names the problem, how to fix it, . Actual: 422 UNKNOWN_BROKER, field entry.conditions[0].test.metric.params.brokers[0], \"AK:F is not a broker of the published broker list.\" Same for AK:D, @inst:F. Bad lists ([AK:F, AK:D] twice, [@inst:F, AK:D] mixed, [AK:X], [@inst], [yp:F], ZZZZ:F) all return the same UNKNOWN_BROKER wording naming the first entry, none of the Screener's messages (duplicate, mixed, malformed, lowercase) with right/wrong ex",
+   "fix_note": "ERRORS M757",
+   "author_test": "see ERRORS M757 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M757 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M757; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A2.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A2-02",
+   "finding_id": "A2-02",
+   "title": "The Screener accepts a broker code that does not exist (ZZZZ:F, QQ) and shows 0 and a pass instead of refusing; the Backtest refuses the same code, so the two p",
+   "errors": [
+    "M757"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A2-02 (medium): The Screener accepts a broker code that does not exist (ZZZZ:F, QQ) and shows 0 and a pass instead of refusing; the Backtest refuses the same code, so the two pages disagree. Steps: POST /run with tickers [BBRI], FL03.buy gt -1e9, params {scope selected, brokers [\"ZZZZ:F\"]}; same with [\"QQ\"].. Expected: An unknown broker named in the refusal (as the Backtest's UNKNOWN_BROKER does, or by the catalog's broker list data.brokers) with how to fix it and a right and a wrong example.. Actual: 200, cell status pass, eval_date 2026-12-11, value 0 (a share of 0 %). A typo thus gives a plausible 0 rather than an error.",
+   "fix_note": "ERRORS M757",
+   "author_test": "see ERRORS M757 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M757 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M757; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A2.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A2-03",
+   "finding_id": "A2-03",
+   "title": "When a typed list is given as a string instead of a list, the refusal in the Screener and the Backtest describes the legacy form (right [\"YP\",\"AK\"]) and its wro",
+   "errors": [
+    "M757"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A2-03 (low): When a typed list is given as a string instead of a list, the refusal in the Screener and the Backtest describes the legacy form (right [\"YP\",\"AK\"]) and its wrong example does not show the error. Steps: POST /run (and /api/v1/backtests/signals) with params.brokers = \"AK:F\" (a string).. Expected: The typed wording of broker-entries.ts listProblem: a list of brokers (right: [\"AK:F\",\"BK:D\"]; wrong: \"AK\").. Actual: \"FL03 Share · Volume \\\"Brokers\\\" is a list of broker codes, each once (right: [\\\"YP\\\", \\\"AK\\\"]; wrong: [\\\"yp\\\", \\\"YP\\\", \\\"YP\\\"])\"; the wrong example is a list, not the string given, and the right one omits the typed forms.",
+   "fix_note": "ERRORS M757",
+   "author_test": "see ERRORS M757 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M757 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M757; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A2.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A3-01",
+   "finding_id": "A3-01",
+   "title": "FL23 / FL52 box A: after the first pick that turns the Auto token into a saved list, every later change in the open dialog is lost (chart keeps the old list, pi",
+   "errors": [
+    "M763"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A3-01 (high): FL23 / FL52 box A: after the first pick that turns the Auto token into a saved list, every later change in the open dialog is lost (chart keeps the old list, picker shows the new one). Steps: 1) BBRI daily, add FL52 (or FL23) with defaults (list YU LG XL ZP AK). 2) Open its settings. 3) Click F on YU: params.brokers becomes ['YU:F'] (ok). 4) Click x on every row, or + Add broker -> a group, or + Add broker -> BK. 5) Read marketLabIndicators.list()[0].params.brokers and values(). Alternative (p8.py): + Add broker -> Institutional-heavy (works, brokers ['@inst:FD']), then click F, D, x o. Expected: each click in box A changes the drawn list at once (as FL01-FL21 do). Actual: picker rows show the new state ('BK:Both', group removed) but params.brokers and the drawn lines stay unchanged; p6.py: remove LG, remove YU, add BK work (BK:FD), then adding the group leaves brokers ['BK:FD'] + XL ZP AK while the picker shows only 'Institutional-heavy'; closing with Ok does not apply it either. Console clean",
+   "fix_note": "ERRORS M763",
+   "author_test": "see ERRORS M763 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M763 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M763; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A3.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A3-02",
+   "finding_id": "A3-02",
+   "title": "FL23 / FL52 name each line with the raw entry text ('AK:F', 'CC:FD', '@inst:F', '@retail:D') in the legend row and the axis chips, while the pane's list button ",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A3-02 (low): FL23 / FL52 name each line with the raw entry text ('AK:F', 'CC:FD', '@inst:F', '@retail:D') in the legend row and the axis chips, while the pane's list button says 'AK F, BK D, CC F+D' and 'Institutional-heavy F'. Steps: add FL23 with params brokers ['AK:F','BK:D','CC:FD'] (or ['@inst:F']); look at the legend row and the right axis chips. Expected: the same words as everywhere else ('AK F', 'CC F+D', 'Institutional-heavy F'), as the brief asks: 'each line named by its entry' and the legend naming each broker with its type. Actual: legend 'AK:F BK:D CC:FD', chips 'CC:FD', '@inst:F'",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A3.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A3-03",
+   "finding_id": "A3-03",
+   "title": "FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the lis",
+   "errors": [
+    "M764"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A3-03 (low): FL57 with Group = Chosen brokers: the legend says 'Foreign' or 'Domestic' (the Investor type row) although a typed list ignores it, and it does not name the list. Steps: add FL57 with params {group:'list', list:['AK:D','XL:FD'], investors:X} for X = Foreign, Domestic, both. Expected: title without the investor word (like FL01 'AK F, BK D, Regular') and ideally the list words. Actual: title says Foreign / Domestic / nothing while net and shown sums are identical in all three runs (net 13818522, shown 94); the dialog hides the Investor row, so the user cannot change the word either",
+   "fix_note": "ERRORS M764 (TEMPORARY copy in e5ddf77f; the shared rule shared/broker-entries.ts listOfParams in 37cbb3620, EXEC-TERMINAL-REFINE R7)",
+   "author_test": "see ERRORS M764 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M764 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb",
+    "37cbb3620"
+   ],
+   "evidence": "ERRORS M764; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A3.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A3-04",
+   "finding_id": "A3-04",
+   "title": "FL23 / FL52: a saved group still draws beside the rule's auto-added brokers, and the picker lists the group plus those brokers with no F / D / Both pressed",
+   "errors": [
+    "M765"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A3-04 (low): FL23 / FL52: a saved group still draws beside the rule's auto-added brokers, and the picker lists the group plus those brokers with no F / D / Both pressed. Steps: add FL52 with params {brokers:['@inst:FD']} (a saved layout or preset can hold it; brokers_auto empty for this ticker so the rule adds YU LG XL ZP AK), open settings. Expected: brokers and groups never mix (EXEC-FL-UPDATE rule). Actual: chart draws '@inst:FD' plus YU LG XL ZP AK; picker shows the group row and five broker rows with no type button highlighted (FL52_mixopen.png); through the UI the group add dismisses the autos (off list), so only a saved or preset list reaches this; on a ticker change the group goes back to its token (no mix)",
+   "fix_note": "ERRORS M765",
+   "author_test": "see ERRORS M765 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M765 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M765; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A3.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A4-01",
+   "finding_id": "A4-01",
+   "title": "By type pop is covered by an added asset's Flow Timeline header: Clear and Done unreachable",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A4-01 (medium): By type pop is covered by an added asset's Flow Timeline header: Clear and Done unreachable. Steps: 1) 1600x900, BBRI D. 2) Click + (#toggleAddPanel), type TLKM, Enter. 3) Open By type, add AK (one row).. Expected: The pop sits above the asset pane; Clear, Done, the Add list are visible and clickable.. Actual: With one row the pop's foot (y 728-758) lies under the TLKM pane header: elementFromPoint at Done (1377,728,56x30) returns the TLKM 'Investor' filter, at Clear (1312,728) the TLKM 'Board' button; Playwright click on Done times out ('<span class=fl-k>Investor</span> from section.af intercepts pointer events'). With two rows the foot moves below the header (y 768) and becomes reachable. The Add list",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A4.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A4-02",
+   "finding_id": "A4-02",
+   "title": "By type pop does not fit the screen height: Done/Clear fall below the viewport, the Add list runs 300-370px off screen",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A4-02 (medium): By type pop does not fit the screen height: Done/Clear fall below the viewport, the Add list runs 300-370px off screen. Steps: Fresh context, BBRI D, open By type at 1152x720; then add two brokers and press + Add broker at 1440x800 and 1152x720.. Expected: The pop stays fully on screen (flips up or scrolls) like the Broker pop (which flips to y 208-506 at 1152x720).. Actual: 1152x720, no rows: pop y 544-750, Done at y 711-741 and Clear the same, viewport 720: only 9px of the buttons is on screen. 1440x800, no rows: pop 600-806. With the Add list open: 1440x800 list y 723-1083 (vh 800), pop bottom 1166; 1152x720 list 643-1003, pop bottom 1086; at 1600x900 also to ~1090. Entries below the fold cannot be seen or scrolled to (only reachable by typing in the search). Exist",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A4.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A4-03",
+   "finding_id": "A4-03",
+   "title": "On a 390px phone the By type pop is not kept inside the screen: its left edge goes to x=-30 / -9",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A4-03 (low): On a 390px phone the By type pop is not kept inside the screen: its left edge goes to x=-30 / -9. Steps: 390x844, scroll By type into view, open it, add AK (then YP).. Expected: Pop within 0..390.. Actual: 0 rows: x 24..390 (touches the right edge with no margin). 1 row (AK): x -30..336. 2 rows: x -9..357. The left 9-30px of the title, rows and the F/D/Both controls are cut off.",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A4.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A4-04",
+   "finding_id": "A4-04",
+   "title": "On a 390px phone the By type button and Reset are off screen and cannot be reached",
+   "errors": [
+    "M761"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A4-04 (medium): On a 390px phone the By type button and Reset are off screen and cannot be reached. Steps: 390x844, BBRI D, look at the Flow Timeline header.. Expected: By type reachable (wrap, scroll or collapse), as Broker/Board.. Actual: flowHead scrollWidth 510 vs 390; By type button x 428-510 (elementFromPoint there is null), Reset right edge off screen, Investor cut ('Foreign' truncated at the edge); the shell is overflow:hidden with no scroll. Only a programmatic scrollIntoView shifts the whole shell by -72px (Broker then at x -72). A touch user cannot open By type at all.",
+   "fix_note": "ERRORS M761",
+   "author_test": "see ERRORS M761 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M761 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M761; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A4.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A5-01",
+   "finding_id": "A5-01",
+   "title": "Box A '+ Add broker' popover is inline and mostly hidden below the dialog body's fold: nested scrolling, list shows 56-92 px",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A5-01 (medium): Box A '+ Add broker' popover is inline and mostly hidden below the dialog body's fold: nested scrolling, list shows 56-92 px. Steps: stand-in /terminal-app/#BBRI, add FL01, gear, Brokers = Selected, add 6 brokers, click '+ Add broker'. Expected: the list is usable inside the dialog without scrolling the dialog first. Actual: 1440x900: dialog body bottom 733, popover top 609, its list starts 641, so 92 px of a 319 px list are visible; 1152x800: body bottom 676, list top 620, 56 px visible. Body scrollHeight 708 vs clientHeight 430; two nested scrollers (body and .btp-l). With 0 rows the popover fits (list 319 px visible)",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A5.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A5-02",
+   "finding_id": "A5-02",
+   "title": "Flow Timeline 'By type' pop runs off the bottom of the window (366 px) and scrolls the page; no max-height",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A5-02 (high): Flow Timeline 'By type' pop runs off the bottom of the window (366 px) and scrolls the page; no max-height. Steps: stand-in, click 'By type', add 3 brokers, click '+ Add broker'. Expected: popover stays inside the viewport (scrolls inside itself). Actual: 1440x900: pop y 574, h 692.2, bottom 1266.2 (viewport 900); 1152x800: bottom 1166.2 (viewport 800). With only 3 entries the bottom is already 900.2 / 800.2, i.e. at the edge; the add-list (y 823..1183) is mostly off screen and the whole page scrolled up by ~160 px",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A5.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A5-03",
+   "finding_id": "A5-03",
+   "title": "Group row description 'broker group (list not shown)' is cut to '(li...' in box A and in the Screener picker",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A5-03 (low): Group row description 'broker group (list not shown)' is cut to '(li...' in box A and in the Screener picker. Steps: box A: add a group (Institutional-heavy); Screener: Choose brokers, look at the two group rows. Expected: the explanation readable, or shortened to fit. Actual: box A at 1440 and 1152: name box is what remains after the 'Institutional-heavy' code (flex none), text shows 'broker group (li...' (screenshots); Screener: span client 121 px vs 178 px needed (Institutional-heavy), 160 vs 178 (Retail-heavy), shows 'broker group (list ...'. The full text is only in title",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A5.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A5-04",
+   "finding_id": "A5-04",
+   "title": "Screener broker list: a ticked row grows 29.5 -> 36 px (list jumps) and its name is cut to ~53 px ('Sukad...')",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A5-04 (low): Screener broker list: a ticked row grows 29.5 -> 36 px (list jumps) and its name is cut to ~53 px ('Sukad...'). Steps: Choose brokers, tick AD and AG. Expected: equal row heights (UI_TABLES_LAYOUT: no layout shift), name still readable. Actual: unticked rows h 29.5, ticked rows h 36 at 1440 and 1152; ticked name span clientWidth 53 (AD, needs 160) and 63 (AG, needs 173) vs 151-161 for unticked; also the 'Domestic'/'Foreign' tag stays and takes the room",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A5.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A5-05",
+   "finding_id": "A5-05",
+   "title": "M751 not stable: the repo's own countdown_box_check fails intermittently (a row starts 7.5 px later, 15M or 1H)",
+   "errors": [
+    "M762"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A5-05 (medium): M751 not stable: the repo's own countdown_box_check fails intermittently (a row starts 7.5 px later, 15M or 1H). Steps: node countdown_box_check.mjs OUT DATA on the stand-in, repeat (my copy cb.mjs with 4H,1H,15M,5M). Expected: every run PASS (starts within 1 px). Actual: 3 of 7 runs FAIL: 15m 105.5..113, 15m 105.5..113, 1h 105.5..113 (7.5 px); the other runs 105.5..106.5. 4H (with hours) passed 7 of 7 (86.5..87.5). A transient frame where the box and a label disagree (box width from this.text of one tick, label drawn with the next)",
+   "fix_note": "ERRORS M762",
+   "author_test": "see ERRORS M762 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M762 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb",
+    "77111821"
+   ],
+   "evidence": "ERRORS M762; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A5.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A6-01",
+   "finding_id": "A6-01",
+   "title": "Typing a full broker code and pressing Enter adds a different broker for 29 of 108 codes (search matches names, first alphabetical match wins)",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A6-01 (medium): Typing a full broker code and pressing Enter adds a different broker for 29 of 108 codes (search matches names, first alphabetical match wins). Steps: Open BBRI, add FL01 (window.marketLabIndicators.add('FL01')), open its settings, Brokers = Selected, + Add broker, type 'AN', press Enter.. Expected: AN (the exact code typed) is added.. Actual: AD is added (AD's name contains 'AN'). Typing the exact code of each of the 108 brokers: first option is not that code for AN, AR, BS, DH, EL, ES, GA, GR, IC, IF, IH, IN, IT, KI, LS, MU, NI, OK, PI, RF, RG, RO, RS, SA, SC, SH, SS, TS, YU (e.g. YU -> FS, GA -> BK, OK -> ES). The user typed a code, got another broker, and the list does not make it obvious (row shows the wrong code).",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A6.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A6-02",
+   "finding_id": "A6-02",
+   "title": "Flow Timeline 'By type' pop opens downward from the bottom filter bar and is cut off by the screen: the add list, Clear and Done are not reachable",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A6-02 (high): Flow Timeline 'By type' pop opens downward from the bottom filter bar and is cut off by the screen: the add list, Clear and Done are not reachable. Steps: Viewport 1600x900 or 1366x768, /terminal-app/?s=BBRI, click 'By type', press Enter on '+ Add broker' (or click it).. Expected: the pop stays inside the screen (flips up or scrolls) as the Broker pop does (Broker pop top 334 bottom 632 of 900).. Actual: 1600x900: pop top 670, closed bottom 876, with the add list open bottom 1242 (first broker option at y 933-963, below the 900 screen, the page does not scroll: scrollHeight 900). 1366x768: even with no list open the pop bottom is 784 and the Done/Clear row bottom 775 (> 768); with the list open bottom 1150, first option at y 841.",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A6.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A6-03",
+   "finding_id": "A6-03",
+   "title": "F / D / Both segment and x are 22-24 px high on a touch device (rule 14 asks for 44 px hit area), in the Terminal dialog, the By type pop and the Screener picke",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A6-03 (medium): F / D / Both segment and x are 22-24 px high on a touch device (rule 14 asks for 44 px hit area), in the Terminal dialog, the By type pop and the Screener picker. Steps: Playwright device 'iPhone 13' (matchMedia pointer:coarse true), /terminal-app/?s=BBRI, add FL01, open settings, Selected, add AK and BK, measure .btp-seg button and .btp-x boxes; elementFromPoint 11 px below the F button centre line hits the segment container, not the button. Same in #flByType pop and in /screener-app/ (FL02 Customize, scope Selected).. Expected: >= 44 px hit area (a pseudo-element or padding is enough) for F, D, Both and x on a touch device.. Actual: F 22.8x22, D 24.3x22, Both 41.3x22, x 24x24 (Terminal); Screener F 20.8x22, D 22.3x22, Both 39.3x22; By type pop F 23x22, D 24x22, Both 41x22, x 24x24. Adjacent buttons are 2 px apart, so a mis-tap changes the neighbour's type.",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A6.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A6-04",
+   "finding_id": "A6-04",
+   "title": "Screener broker picker: 'Select all' resets the F/D type of brokers already chosen back to Both",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A6-04 (medium): Screener broker picker: 'Select all' resets the F/D type of brokers already chosen back to Both. Steps: /screener-app/, Add indicator, search FL02, Customize, Broker scope = Selected brokers, Choose brokers, tick AK and press F on it (hidden value AK:F); click 'Select all'.. Expected: brokers already chosen keep their type (AK:F), only new ones start at Both.. Actual: AK:F becomes AK:FD (run 1); BK:D becomes BK:FD (run 2). The user's per-broker choice is silently lost.",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A6.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A6-05",
+   "finding_id": "A6-05",
+   "title": "Screener broker picker: after ticking a broker or group with the keyboard (Space) focus drops to the page body, so a keyboard user must Tab from the top of the ",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A6-05 (low): Screener broker picker: after ticking a broker or group with the keyboard (Space) focus drops to the page body, so a keyboard user must Tab from the top of the list after every choice; Enter in the search box adds nothing. Steps: /screener-app/, FL02 Customize, scope Selected, Choose brokers, Tab to a broker checkbox (or focus input[data-bpkc=AD]), press Space; read document.activeElement. Also type 'AK' in the search and press Enter.. Expected: focus stays on the ticked checkbox; (Enter adding the first match, as box A does, would be consistent).. Actual: document.activeElement is BODY (class has-pv) after Space on AD, after check of AK and after ticking a group; Enter in the search does nothing.",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A6.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A6-06",
+   "finding_id": "A6-06",
+   "title": "On a phone viewport the By type pop is clipped at the left edge (-30 px) and its button label wraps ('By' / 'type', '1 ch...')",
+   "errors": [
+    "M761"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A6-06 (low): On a phone viewport the By type pop is clipped at the left edge (-30 px) and its button label wraps ('By' / 'type', '1 ch...'). Steps: Playwright device 'iPhone 13', /terminal-app/?s=BBRI, tap '#flByType .fl-btn', tap '+ Add broker', tap the first broker.. Expected: the pop is fully inside the 390 px screen and the label stays on one line.. Actual: pop rect after adding a broker: left -30.4, right 335.6, bottom 663.9 of 664; with the list open the bottom is 1030 (screen 664). The button reads 'By / type' on two lines and 'Investor / by type' wraps while By type holds a value.",
+   "fix_note": "ERRORS M761",
+   "author_test": "see ERRORS M761 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M761 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M761; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A6.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A7-01",
+   "finding_id": "A7-01",
+   "title": "Sync Crosshair: when the pointer leaves chart 1 the other charts keep their crosshair (vertical line, time label and, since M755, a horizontal line with a value",
+   "errors": [
+    "M759"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A7-01 (medium): Sync Crosshair: when the pointer leaves chart 1 the other charts keep their crosshair (vertical line, time label and, since M755, a horizontal line with a value label at the last pointer value). Steps: Lab build on the stand-in, arrangement 4 charts (ml.grid a=4q, sync.crosshair true), charts BBRI 15m/1h/1h/4h. Move over chart 1 price pane (440,260), then move the pointer to the toolbar (800,20) or the left side panel (20,300), wait 600 ms. Run: node A7/m755.mjs '<cfg>' ./s3.mjs. Expected: leaving the chart area clears the others' crosshair (brief; CHART_INTERACTIONS). Actual: chart 1 clears but charts 2-4 stay with the crosshair: toolbar exit last received 3223 on charts 2,3,4 (log last setCrosshairPosition, no 'clear'); side-panel exit 2635 on all three; screenshot shows the dotted vertical line, time label '20 Nov 26 15:00' / '13:00' and a '3,223' chip at the top of charts 3 and 4 after the pointer is in the toolbar",
+   "fix_note": "ERRORS M759",
+   "author_test": "see ERRORS M759 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M759 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M759; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A7.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A7-02",
+   "finding_id": "A7-02",
+   "title": "Choosing the Arrow cursor while a chart's horizontal line is put away brings the horizontal line and its price label back",
+   "errors": [
+    "M759"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A7-02 (low): Choosing the Arrow cursor while a chart's horizontal line is put away brings the horizontal line and its price label back. Steps: Lab stand-in, 4 charts, chart 2 (top right) in Return mode, chart 1 Price. 1) hover chart 2 so chart 1's horizontal line is put away (chart 1 horzLine visible false, label false). 2) toolbar cursor button (64,70) -> Arrow (143,165). 3) pointer ends over chart 1. Run: CUR=Arrow node A7/m755.mjs '<cfg>' ./s8.mjs. Expected: Arrow shows no crosshair lines or labels on chart 1 (vertLine false and horzLine false). Actual: chart 1 options after step 2/3: horzLine visible true, labelVisible true (vertLine false): an Arrow cursor with a horizontal line and a '2,853' value chip. Control (Arrow chosen without a put-away line, same hovers): horz stays false/false",
+   "fix_note": "ERRORS M759",
+   "author_test": "see ERRORS M759 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M759 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M759; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A7.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A7-03",
+   "finding_id": "A7-03",
+   "title": "Removing the maximised last indicator leaves the chart in a stuck half state: chart-max class stays on (Flow Timeline hidden, legends hidden), no pane is maximi",
+   "errors": [
+    "M758"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A7-03 (medium): Removing the maximised last indicator leaves the chart in a stuck half state: chart-max class stays on (Flow Timeline hidden, legends hidden), no pane is maximised, Esc does nothing. Steps: Lab stand-in, one chart (arrangement 1, state with FL03, FL05, FL13 and SMA band, 4 panes) or the 4q grid, chart 1: double click the last indicator pane (maximised, key ind:2), hover its legend row and press Remove (x). Then press Esc with the pointer over the chart. Run: node A7/m754.mjs '{\"a\":\"1\"}' ./t6.mjs  (also W=3 node A7/m754.mjs '{}' ./t4.mjs). Expected: the page returns to the normal view (all panes, legends, Flow Timeline). Actual: after remove: workspace class still contains chart-max, data-max-pane '3', #flowPanel display none, panes drawn without their legend rows; localStorage ml.chart.max already null. Esc does nothing (maxPane is null so the Esc handler skips); only a reload or maximising and ending a pane brings it back. A double click maximises instead of ending",
+   "fix_note": "ERRORS M758",
+   "author_test": "see ERRORS M758 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M758 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M758; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A7.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A7-04",
+   "finding_id": "A7-04",
+   "title": "Removing a maximised indicator in the middle maximises the next indicator's pane (and keeps it after a reload)",
+   "errors": [
+    "M758"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A7-04 (low): Removing a maximised indicator in the middle maximises the next indicator's pane (and keeps it after a reload). Steps: Chart with FL03, FL05, FL13, SMA band; double click the FL05 pane (pane 2, key ind:1); remove FL05 with its legend x; wait. Run: W=2 node A7/m754.mjs '{\"a\":\"1\"}' ./t4.mjs. Expected: the maximise ends with its indicator (or the price pane is back). Actual: after remove: max true, data-max-pane 2, key ind:1 now pointing at FL13: FL13's pane fills the chart; reload keeps it (rows 768)",
+   "fix_note": "ERRORS M758",
+   "author_test": "see ERRORS M758 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M758 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M758; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A7.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A8-01",
+   "finding_id": "A8-01",
+   "title": "A grey text fragment (like '5,') is drawn on the lower-left of the box, in the countdown row, when the price label is wide (IHSG '5,293.80'); BBRI does not show",
+   "errors": [
+    "M762"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A8-01 (low): A grey text fragment (like '5,') is drawn on the lower-left of the box, in the countdown row, when the price label is wide (IHSG '5,293.80'); BBRI does not show it. Steps: 1) stand-in with live session (m8.mjs grid4: cell 2 IHSG 15M, 4 charts) 2) wait 5 s 3) crop the label at 2x. Same in main chart, symbol IHSG 15M, viewport 1200x560 (m9.mjs, tick_15m_IHSG_0.png, _17.png). Expected: the box is a clean solid colour behind the two labels. Actual: dark grey glyph fragment ('5,' and a dot) at box x about 15-25 px from its left, y at the countdown row's bottom; pixels (59,124,113), (69,118,110) on box colour (8,153,129). In the main-chart sweep it sits at the same place relative to the box at every price position, so it is not a tick label moving by chance; likely a tick label or label text partly overlapped by the countdown row (the narrow c",
+   "fix_note": "ERRORS M762",
+   "author_test": "see ERRORS M762 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M762 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb",
+    "77111821"
+   ],
+   "evidence": "ERRORS M762; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A8.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A8-02",
+   "finding_id": "A8-02",
+   "title": "The countdown never shows 00:00: it ends at 00:01 and the countdown row vanishes at the candle's end (C18 text says it reaches zero)",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A8-02 (low): The countdown never shows 00:00: it ends at 00:01 and the countdown row vanishes at the candle's end (C18 text says it reaches zero). Steps: stand-in, 5M at 14:54:50 WIB and 1H at 15:09:50 WIB (clock shifted), moving live session, record the countdown texts (m4.mjs). Expected: per CHART_INTERACTIONS C18 'reaches zero when the candle on the screen is final': a final 00:00 (or the new candle's label at once). Actual: texts 00:10 ... 00:01, then no countdown row (box shrinks to price row) until the next bar arrives; 00:00 is never drawn",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A8.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-01",
+   "finding_id": "A9-01",
+   "title": "Flow Timeline By type pop runs off the bottom of the viewport; Clear/Done unreachable; the whole app shell is scrolled up",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-01 (high): Flow Timeline By type pop runs off the bottom of the viewport; Clear/Done unreachable; the whole app shell is scrolled up. Steps: 1440x900 (also 1280, 1152, 1024, 768, 390, 360). Sign in, open /terminal-app/?s=INDY, remove indicators, click 'By type'. Click '+ Add broker' and pick the first broker, repeat 1, 2, 3, 5, 8 times. Read #flByType .fl-pop and .fl-bt-foot rects and document .shell scrollTop.. Expected: The pop opens inside the viewport (flipped upwards or scrollable) with Clear and Done reachable, and the page shell stays in place.. Actual: 1440x900: 0 entries pop [670,876] fits; 1 entry foot y 877-907 (out); 3 entries pop [657,983] foot [944,974]; 8 entries pop bottom 940, foot [901,931]; with Add open pop bottom 1306. Focus scrolls the overflow:hidden .shell: scrollTop 13 (3 entries), 136 (5), 256 (8), toolbar top at -256 (the whole header is gone, a blank band shows below the page; screenshot). Done button centre y 916 and 956 (vi",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-02",
+   "finding_id": "A9-02",
+   "title": "On phones (390, 360) the By type button is off-screen and unreachable (and Investor is cut)",
+   "errors": [
+    "M761"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-02 (high): On phones (390, 360) the By type button is off-screen and unreachable (and Investor is cut). Steps: viewport 390x844 (or 360x740), open /terminal-app/?s=INDY, look at the Flow Timeline filter row: read #flowFilters and #flByType .fl-btn rects, and overflow of ancestors (flowHead scrollWidth 510 vs 390, .shell overflow hidden).. Expected: All controls reachable (wrap, scroll or collapse), as at 768.. Actual: #flowFilters [48,683,510,716] is 462 wide; the By type button is [428,688,510,716] at 390 and [428,629,510,657] at 360: entirely right of the viewport (390/360). .shell is overflow:hidden (scrollWidth 510, clientWidth 390), so the button cannot be scrolled to. The Investor filter is half cut ('Foreign' cut at the edge) and Reset beyond it. When the pop is forced open the panel shifts left by 92px ",
+   "fix_note": "ERRORS M761",
+   "author_test": "see ERRORS M761 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M761 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M761; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-03",
+   "finding_id": "A9-03",
+   "title": "Settings dialog of FL52 (10 lines) and FL23 (7 lines) is taller than a 360x740 phone: Ok/Cancel off-screen; on 390x844 FL52 touches/passes the bottom",
+   "errors": [
+    "M761"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-03 (high): Settings dialog of FL52 (10 lines) and FL23 (7 lines) is taller than a 360x740 phone: Ok/Cancel off-screen; on 390x844 FL52 touches/passes the bottom. Steps: viewport 360x740 (then 390x844). Add FL52 (default or with 10 typed brokers) or FL23, open its settings from the legend (gear). Read .idlg and .idlg-foot rects.. Expected: The dialog fits the viewport or scrolls as a whole so Reset/Cancel/Ok can be pressed.. Actual: 360x740: FL52 dlg [0,844], foot [796,832] (the buttons are 56px below the screen; dialog overflow visible, top clamped at 0); FL23 dlg [0,758], foot [710,746] (6px cut); body capped at 385 but info paragraph is 293px (FL52) / 207px (FL23). 390x844: FL52 dlg [0,855] (11px over), foot [807,843] only just in; FL23 [29,815] ok. FL01 with 8 or even 107 brokers is fine (dlg [34,706]) because the body sc",
+   "fix_note": "ERRORS M761",
+   "author_test": "see ERRORS M761 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M761 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M761; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-04",
+   "finding_id": "A9-04",
+   "title": "'+ Add broker' list in the settings dialog opens below the fold of the dialog body: the list is not visible (only the search field, half cut)",
+   "errors": [
+    "M760"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-04 (medium): '+ Add broker' list in the settings dialog opens below the fold of the dialog body: the list is not visible (only the search field, half cut). Steps: 1440x900 (and every width). FL01 scope Selected with 8 typed brokers (or 3), open settings, click '+ Add broker'. Read .btp-pop, .btp-l and .idlg-body rects and body.scrollTop.. Expected: The popover is shown inside the visible body (scrolled into view) so the user sees the list.. Actual: 1440x900, 8 brokers: body visible [303,733], pop [707,1067], list top 720 beyond 733 so only the search box half shows; the user has to scroll the dialog body. 3 brokers likewise; 0 brokers pop bottom 751 > 733. 390x844: body scrollTop 4, list top 720 vs body bottom 714 (list not visible at all). 360x740: scrollTop 233, list visible (inconsistent). With a group row pop bottom 791 > 733.",
+   "fix_note": "ERRORS M760",
+   "author_test": "see ERRORS M760 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M760 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M760; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-05",
+   "finding_id": "A9-05",
+   "title": "The group explanation 'broker group (list not shown)' is cut off at every width (to 'b...' when the F/D/Both control shows in the Screener picker)",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-05 (low): The group explanation 'broker group (list not shown)' is cut off at every width (to 'b...' when the F/D/Both control shows in the Screener picker). Steps: Terminal 1440x900: FL01 scope Selected with list '@inst:F', open settings: row 'Institutional-heavy | broker group (li... | F D Both x'. Screener 1440 or 390: Add condition > Flow > FL01 Customize > Selected brokers > Choose brokers > tick Institutional-heavy: its row text becomes 'b...'.. Expected: The sentence that tells the user the list is hidden (user's rule) is readable, e.g. on a second line or shorter wording.. Actual: Terminal: .btp-name scrollWidth > clientWidth at 1440, 1280, 1152, 1024, 768, 390, 360 (text cut at 'broker group (li...'; full text only in the title). Screener: the span is 178px wide in a 23px box once the group is ticked ('b...'), and 121px vs 178 unticked, both at 1440 and 390; the row beside shows 'broker group (list not sh...'.",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-06",
+   "finding_id": "A9-06",
+   "title": "Screener (360 wide): with a group chosen the broker button 'Institutional-heavy F+D' sticks out of the popover and of the screen",
+   "errors": [
+    "M768"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-06 (medium): Screener (360 wide): with a group chosen the broker button 'Institutional-heavy F+D' sticks out of the popover and of the screen. Steps: viewport 360x740: /#/screener, Add indicator > Flow & bandarmology > FL01 Customize, scope 'Selected brokers', Choose brokers, tick Institutional-heavy, Done. Read .bpk-btn and its .qpop rects.. Expected: The button stays inside the popover (wraps or shortens like 'Chosen: 1 group').. Actual: Button [203,116,371,144] while the viewport and .qpop end at 360 (11px beyond the screen, the text 'Institutional-heavy F+D' is cut at the right edge). At 390 it ends at 386 (popover 390) while the neighbouring controls end at 368. Two runs, same numbers.",
+   "fix_note": "ERRORS M768",
+   "author_test": "see ERRORS M768 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M768 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M768; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-07",
+   "finding_id": "A9-07",
+   "title": "Backtest: the Brokers field for a typed list is a 96px text box at every width, so a typed list cannot be read; the bad list gives no visible message in the win",
+   "errors": [
+    "M766"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-07 (medium): Backtest: the Brokers field for a typed list is a 96px text box at every width, so a typed list cannot be read; the bad list gives no visible message in the window. Steps: Any width 1440..360: /#/backtest, open 'Search N indicators to add' (the workspace), Flow & bandarmology, FL01 Customize, set Broker scope to 'Selected brokers', type AK:F,BK:D,CC:FD,CS:F,DX:D,YU:FD,ZP:F,KZ:D in Brokers; then try AK:X,@inst:F. Read input rect and scrollWidth.. Expected: A field wide enough (or growing/wrapping) for a typed list, and an inline message that names the problem for a bad list (rule 'refusal names where and how to fix').. Actual: Input rect 96x32 (clientWidth 76) at 1440, 1280, 1152, 1024, 768 and the same at 390/360; the 8 entry list has scrollWidth 283 so only 'AK:F,BK:' is visible; the bad list 'AK:X,@inst:F' shows only 'AK:X,@inst:' and the window shows no message (only the old 'Not in backtest' pills). Not clipped by ellipsis (an input).",
+   "fix_note": "ERRORS M766",
+   "author_test": "see ERRORS M766 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M766 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M766; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-08",
+   "finding_id": "A9-08",
+   "title": "Multi-chart grid (lab), two charts side by side at 1152 and 1024: the right cell's legend row is cut hard by the cell (no ellipsis) and the OHLC change is hidde",
+   "errors": [
+    "M767"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-08 (low): Multi-chart grid (lab), two charts side by side at 1152 and 1024: the right cell's legend row is cut hard by the cell (no ellipsis) and the OHLC change is hidden. Steps: stand-in (serve.mjs, dummy live), viewport 1152x900 or 1024x900, arrangement 2h, add FL01 and FL03 (typed) to both charts, read element rects against .chart-wrap.. Expected: Legend items wrap or shorten inside the cell.. Actual: 1152: chart 2 wrap [438,46,872,624]; .flow-nodata-tip [745,52,960,66] (text ends 'No broker data yet (throu' at x 872), .lg-chg '0 (0.00%)' [969,52,1023,66] entirely outside. 1024: wrap [514,46,1024,624], tip [821,52,1036,66], lg-chg [1045,52,1121,66] outside. Chart 1 cell [44,46,872,..] shows 'No broker data yet (through' cut at 475 at 1152. Stacked (2v) is clean at both widths.",
+   "fix_note": "ERRORS M767",
+   "author_test": "see ERRORS M767 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M767 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M767; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "key": "agents_20261215-flupdate-r1/A9-09",
+   "finding_id": "A9-09",
+   "title": "Multi-chart cell: the pane fold chevron covers the last digits of the top axis label ('150.0' shows as '150', '40.0%' as '40.0')",
+   "errors": [
+    "M767"
+   ],
+   "finding": "agents_20261215-flupdate-r1 A9-09 (low): Multi-chart cell: the pane fold chevron covers the last digits of the top axis label ('150.0' shows as '150', '40.0%' as '40.0'). Steps: as A9-08, zoom on the right cell's first pane axis.. Expected: Axis labels fully visible.. Actual: The chevron button box sits over the first tick label; crop shows '150' cut at the chevron and '40.0' with the % hidden.",
+   "fix_note": "ERRORS M767",
+   "author_test": "see ERRORS M767 Checks",
+   "recheck_action": "Reproduce the finding on the beta with its steps; check the same mechanism elsewhere (ERRORS M767 Class).",
+   "run": "agents_20261215-flupdate-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Indikator FL: broker per jenis investor (EXEC-FL-UPDATE), putaran cek agents_20261215-flupdate-r1",
+   "fix_commits": [
+    "e5ddf77f",
+    "5f95a6bb"
+   ],
+   "evidence": "ERRORS M767; journal /tmp/claude-0/s/171970430511/scratchpad/check_flupdate_r1/A9.json (10 checkers Sonnet 5.5 medium, 2026-12-15, on 1d895b55)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "24080380"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M769",
+   "finding_id": "M769",
+   "title": "CI red on main 3fae4d05: the Terminal's page-state guard did not know --mc-w",
+   "finding": "The job edge-bff-pages failed on main 3fae4d05 (run 49535012198): tests/data/life.test.ts \"decides every state the page puts on <html>\" received --mc-w (written by app/grid/coordinator.ts place since the fix of M767) beside the states it lists.",
+   "errors": [
+    "M769"
+   ],
+   "fix_note": "--mc-w added to the test's REBUILT list (set again by the new life's grid); no page code changed",
+   "author_test": "vitest tests/data/life.test.ts 5 of 5; the rebuild read from startGrid and place, not measured in a browser",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "08d58a68"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M770",
+   "finding_id": "M770",
+   "title": "CI red on the session branch: SCREENER_ONBOARDING.md line pointers moved by edits of two main.py files",
+   "finding": "The job screener-worker failed on a1089698 and 8dcdb974: tests/onboarding_pointers.test.ts, 5 line pointers of SCREENER_ONBOARDING.md into apps/edge-bff/app/main.py and 2 into apps/terminal-api/app/main.py no longer on the cited symbol's line.",
+   "errors": [
+    "M770"
+   ],
+   "fix_note": "SCREENER_ONBOARDING.md",
+   "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts 2 of 2 pass",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "1afda0bf",
+    "d3838bac"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal: penjaga status halaman (CI merah di main, EXEC-SYNC-15DES)",
+   "key": "errors/M772",
+   "finding_id": "M772",
+   "title": "CI red on the session branch for the registration notice, and a plan snapshot that depended on test order",
+   "finding": "The job edge-bff failed on a1089698 (3 of 1,531): the purge list test did not know `notices`, test_every_reference_to_an_account_has_an_index named edge_bff.admin_notices.user_id, and test_the_deletion_procedure_names_every_store_that_names_an_account missed the table in CONTRACT section 10. A full local run then failed tests/test_plan_rights_snapshot.py by order: tests/test_broker_pnl_criteria.py cleaned up with a DELETE by pattern that also removed the paid plan's broker_pnl.teaser, so later tests read a plan the migrations never leave.",
+   "errors": [
+    "M772"
+   ],
+   "fix_note": "database/migrations/20261215_050, verification/edge_multiuser/access_tiers/CONTRACT.md section 10, apps/edge-bff/tests/conftest.py plan_rows_kept, tests/test_broker_pnl_criteria.py",
+   "author_test": "the three guards pass; a probe test that deletes a plan row is failed by plan_rows_kept; 34 test files that touch plan rows pass with it (572); the whole edge-bff suite was run once before the guard was added, not after",
+   "recheck_action": "In a multi-chart Terminal on the beta switch the timeframe of chart 1 and read --mc-w on <html> against chart 1's cell width; run the Terminal suite; look for other guards a targeted run misses.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M769"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-registration-notice",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Akun: notifikasi registrasi ke admin (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-5",
+   "title": "A verified registration tells the admins by email and Telegram, at once and as a daily summary",
+   "finding": "A checker checks EXEC-SYNC-15DES step 5 (the user 2026-12-15): when a registration's email is verified, exactly one notice is written (a repeated verification writes none), one email per active admin account with an address is queued in the same transaction (name, address, phone number, time in WIB, site) and a Telegram summary with the username only reaches telegram-monitor's source EDGE_Account after the commit; a failure of the notice never stops the registration; a summary not answered 200 is sent again at most 5 times within a day; the day's summary is written once after 08:50 WIB for the previous Jakarta day, by one instance only when two run, and not for a day without a registration; telegram-monitor refuses the source with the general notify secret, refuses any field outside the fixed shape and sends one message per notice; rows older than 90 days are deleted; an account deleted before the summary is counted as deleted, and no personal data reaches Telegram or a log.",
+   "fix_commits": [
+    "18b4560f"
+   ],
+   "fix_note": "apps/edge-bff/app/notices.py, email_texts.py, auth_flows.py, store.py, main.py; migration 20261215_050 (not applied); apps/telegram-monitor/telegram_monitor.py; scripts/provision_edge_bff_login.py",
+   "runs_on": "beta",
+   "author_test": "tests/test_notices.py 10, test_auth_flows.py and test_edge.py green on a disposable Postgres 16; telegram-monitor 63; no real email or Telegram message was sent and the migration ran on no shared database",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-access-matrix",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: ACCESS_MATRIX.md (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-6",
+   "title": "ACCESS_MATRIX.md: the rights per kind of user, generated from the plan data and guarded",
+   "finding": "A checker checks EXEC-SYNC-15DES step 6 (the user 2026-12-15): section 2 of ACCESS_MATRIX.md equals what a real visitor, a Free account, a Paid account and the admin get on the live site from the same commit (each tab's cell against the shell's rail and the page's answer; each limit against the server's refusal), verification/records/plan_rights.json equals the plan rows of the deployed database (a change made on the admin page is not in the file), section 1 equals the user's words of 2026-12-15 in EXEC.md, and section 3 lists every difference between the two (none missing, none already closed); a new plan, tab or capability appears without a change of the script.",
+   "fix_commits": [
+    "18b4560f"
+   ],
+   "fix_note": "scripts/access_matrix_doc.py, verification/records/plan_rights.json, ACCESS_MATRIX.md, AGENTS.md",
+   "runs_on": "beta",
+   "author_test": "scripts/tests/test_access_matrix_doc.py 4 and tests/test_plan_rights_snapshot.py green; the cells were not compared with a browser session of each kind of user, nor the snapshot with the deployed database (pgweb may not read the plan tables)",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-tab-states",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: keadaan tab per jenis pengguna (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3a",
+   "title": "Tab states: Backtest for the admin only, the Leaderboard's card, Overview and Sector as covers",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 parts a-d (the user 2026-12-15: Backtest \"Fully gone\" but for the admin; Leaderboard \"follow my table\"; Overview and Sector a cover whose every press opens the sign-in or the upgrade box). As a visitor, a Free account, a Paid account and the admin, on the live site's configuration with migrations 20261215_051 and 20261215_052 applied: (1) the rail and every address (typed, reloaded, reached by a link or an edge-nav message of a page) follow the first held of <tab>.view, .example, .teaser, and the server refuses each data route of a tab the principal does not open (the Backtest's routes for a Paid account included: runs, saved strategies, queued jobs, results kept from before); (2) nothing of the Backtest remains for a Paid account that used it (rail, landing, links from other pages, stored tabs or preferences that reopen it, emails or help texts naming it); (3) the Leaderboard is a card for the visitor and the Free account and absent for Paid and the admin on the live site, open for the admin on the beta; (4) on the Overview and Sector covers hover works, every press, key and wheel action asks and none changes the view, on a phone width too; (5) each migration refuses a second run, its rollback block restores the rows, and the older live commit (37ef9a05) runs unharmed on a database that holds 051; (6) an override of one account (user_capability_overrides) and a plan added later follow the same rule without a code change.",
+   "fix_commits": [
+    "1afda0bf"
+   ],
+   "fix_note": "database/migrations/20261215_051 and _052, apps/edge-bff/app/principal.py, static/edge-client.js, static/edge-app.js, shared/example-view.ts, overview and sector apps, ACCESS_MATRIX.md",
+   "runs_on": "beta",
+   "author_test": "tests/test_tab_states.py 11, tests/test_tab_states_browser.py 1 (visitor, Free, Paid in Chromium; not the admin, not a phone width), sector and overview vitest green; 84 passed in the plan and browser files, 12 skipped (the Radar page not built locally). Not tested: the migrations on the shared database, the older live commit against 051, the Backtest's data routes for a Paid account after 052, the Sector cover in a browser. Correction 2026-12-15 (ERRORS M774): tests/test_3e_example_browser.py was skipped whole in those runs (the Radar page not built), so its rewritten Overview tests were not run; two of them were wrong and are corrected in fccd4909 (8 passed, 4 skipped there).",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-terminal-next-stage",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: tahap berikutnya Terminal, ditahan (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3g",
+   "title": "The Terminal's next stage as a held rights change: broker data for the visitor and the default plan",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 parts f and g (the user 2026-12-15: \"Tampil dengan data broker BBCA ... user allowed to click ... statistics dan broker summary\"; \"Sampai saya kasih go nanti\"). (1) Without migration 20261215_054 nothing of the broker data reaches a visitor or a Free account (Flow Timeline and Broker activity show their lock, no broker file or cut is served). (2) With it applied on a disposable database, as a visitor and as a Free account in a browser: the Flow Timeline and Broker activity of BBCA draw inside the plan's 730 days, corporate actions stay locked, another ticker still asks to sign in or upgrade, the visitor's shared quotas hold for the broker cut's size (megabytes and files per hour, the guest ceiling), and no control that was locked before opens besides those two. (3) The migration finds the plans by their flags, refuses a second run and its rollback block restores the rows; it is in no promotion step and no test database or snapshot holds it (conftest HELD_CHANGES). (4) The click measurement of ACCESS_MATRIX.md section 3 (apps/edge-bff/tests/test_measure_terminal_clicks.py) is right for a visitor and a Free account on a real Terminal: every control outside the plan opens the sign-in or the upgrade box, and the list of controls that work without a box is complete (drawing tools: question SY5).",
+   "fix_commits": [
+    "8ad699e1"
+   ],
+   "fix_note": "database/migrations/20261215_054, apps/edge-bff/tests/conftest.py HELD_CHANGES, tests/test_tab_states.py, tests/test_measure_terminal_clicks.py",
+   "runs_on": "beta",
+   "author_test": "tests/test_tab_states.py green (the plan rows and what terminal-api is sent, with and without 054; second run; rollback). The click measurement ran once on the local harness with a fake data service (34 controls per kind of user). Not tested: the page in a browser with 054 applied, the broker cut's size against the visitor's quotas, a real data service.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [
+    "M771"
+   ],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-intraday-cut",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: intraday untuk paket berbatas riwayat (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3e",
+   "title": "Intraday bars cut to a plan's history window; the default plan gains intraday",
+   "finding": "A checker checks EXEC-SYNC-15DES step 3 part e (the user 2026-12-15: a Free account opens the intraday timeframes of BBCA; a visitor does not). With terminal-api and edge-bff of the commit and migration 20261215_053 applied: (1) as a Free account in a browser, each intraday timeframe the ticker has draws, its first bar is inside the plan's last 730 days counted from the series' last bar and no request of the page reaches a published intraday file or a presigned URL (only /cut); switching timeframes and reloading keeps working and the cached copy is reused; (2) a visitor and a Free account before 053 still meet the lock box on an intraday timeframe; a Paid account still gets the published files; (3) the bar either side of the window's start is kept or dropped by its day on the exchange's clock, for a real series of the bucket (not a fixture), and the cut's size and build time for 730 days of the smallest timeframe stay inside terminal-api's limits (memory, the 64 MB relay cap of edge-bff, the request timeout, the cut cache); (4) the quotas and the audit row count a cut once; a wrong sha256, a missing or extra timeframe and a ticker outside the plan are refused in the contract's shape; (5) a series whose manifest entry lacks its clock or last bar is locked, never served whole; (6) /manifest and /state answer a capped owner as the README says and nothing that read the old lock (the Backtest's published-data check, the Screener) breaks; (7) the same mechanism elsewhere: any other route that serves intraday bars to a capped plan (live prices, the Backtest worker's reads) keeps the window.",
+   "fix_commits": [
+    "08d58a68"
+   ],
+   "fix_note": "apps/terminal-api/app/cut.py and main.py, apps/edge-bff/app/terminal_access.py, database/migrations/20261215_053",
+   "runs_on": "beta",
+   "author_test": "apps/terminal-api/tests/test_phase3c.py 46 (suite 214), apps/edge-bff/tests/test_terminal_access.py and tests/test_tab_states.py green. Not tested: a real intraday file of the bucket (size, build time), the Terminal page in a browser on an intraday timeframe as a Free account, the migration on the shared database.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-drawing-lock",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: alat gambar Terminal tanpa hak terminal.drawings (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3f",
+   "title": "Terminal drawing tools open the sign-in or the upgrade box for whoever does not hold terminal.drawings",
+   "finding": "A checker checks EXEC-SYNC-15DES SY5 (the user 2026-12-15: \"Tombol alat gambar membuka kotak sign in atau upgrade.\"). As a visitor, a Free account, a Paid account and the admin, on the live site's configuration and on the beta: (1) for a principal without terminal.drawings every way of arming a drawing tool opens the box (sign in for a visitor, upgrade for an account) and no tool is armed and nothing is drawn: each toolbar tool button, each item of a tool menu if one can still be opened, the shortcuts Alt+T, Alt+H, Alt+J, Alt+V and Alt+Shift+R, the same on the Flow Timeline and on an indicator pane, on an intraday timeframe, in full screen, at a phone width and with the keyboard alone (Tab, Enter, Space); look for a path that does not go through the manager's setTool (a stored armed tool, a paste, an undo or redo of a drawing, a saved layout that holds drawings, the multi-chart cells of the lab build); (2) the cursor button and its menu, Magnet and Remove drawings still work and say nothing wrong; (3) a Paid account and the admin draw, save and reload drawings as before, tool menus and shortcuts included; an account whose plan changes from Paid to Free while the page is open, and one that held drawings before, sees no error and loses no stored drawing; (4) the locked buttons' look: dimmed, the tooltip names the lock, the icon in the middle, no menu corner mark, readable in the dark theme, a screen reader hears the tool and that it is locked; (5) the box names \"Chart drawings\", closes with Escape and gives the focus back to the button.",
+   "fix_commits": [
+    "e5e8ec09"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/drawings.ts, terminal/src/styles/terminal.css, static/edge-labels.js, tests/test_tab_states_browser.py, verification/terminal_api/terminal_look/look_check11.mjs",
+   "runs_on": "beta",
+   "author_test": "tests/test_tab_states_browser.py::test_a_drawing_tool_opens_the_box_for_whoever_does_not_hold_the_drawings (visitor, Free, Paid; every tool button and Alt+H) green; look_check11.mjs: the new locked-drawing item passes at 1440, 1280 and phone and fails on the build of 6eaa1c13; its two Broker inventory items fail on this export before and after the change (ERRORS M773, open); Terminal vitest 1,557 green. Not tested: the Flow Timeline and indicator panes, the dark theme, a screen reader, a plan change while the page is open, the lab build's multi-chart cells.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/exec-sync-15des-multichart-right",
+   "execution": "EXEC-SYNC-15DES",
+   "area": "Hak akses: multi-chart sebagai hak paket, bagian server (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3h",
+   "title": "Multi-chart layouts follow the plan: terminal.multichart and terminal.charts_max (server part)",
+   "finding": "A checker checks EXEC-TERMINAL-MULTICHART step 1.6, server part (the user 2026-12-15: \"free 4, paid 4\", a visitor one chart). On the live site's configuration and on the beta, with migration 20261215_055 applied, as a visitor, a Free account, a Paid account, an account with an override and the admin: (1) /api/v1/terminal/layouts takes and returns a grid only for a principal that holds terminal.multichart; without it a PUT with a grid is 403 CAPABILITY_REQUIRED (PLAN_EXPIRED for an ended plan that held it), the GET has no grid, and a grid stored before is neither lost nor changed by any save, PATCH or DELETE of another layout; (2) the number of charts: more than the account's terminal.charts_max is 403 LIMIT_REACHED naming the key, allowed and needed; more than 4 is 422 whatever the plan or an override says; an override or plan value of 0, 1, a negative number, a text or a huge number cannot open more than 4 charts nor crash the route; grid.sizes and grid.cells cannot smuggle a fifth chart; (3) the session answer's access.capabilities and access.limits report the flag and min(plan, 4) for each kind of user, and nothing for a visitor; (4) the migration: refuses a second run, its rollback block restores the catalog, a plan added later gets no row by itself, the older live commit (37ef9a05) runs unharmed on a database that holds the rows, and the beta owner (EDGE_MULTIUSER off) saves four charts as before; (5) the refusal messages name the problem and the fix in plain words (sign in, upgrade, renew, fewer charts); (6) ACCESS_MATRIX.md and plan_rights.json say what the database holds.",
+   "fix_commits": [
+    "9bd13cdf"
+   ],
+   "fix_note": "database/migrations/20261215_055_edge_bff_terminal_multichart.sql, apps/edge-bff/app/layouts.py, tests/test_layouts.py, tests/test_plan_catalog.py, tests/conftest.py, verification/records/plan_rights.json, ACCESS_MATRIX.md",
+   "runs_on": "beta",
+   "author_test": "tests/test_layouts.py 78 green (the right, the plan's number 2 against 4 charts, the ceiling with an override of 100, a lost right keeps the stored grid, the migration's rows and its second run); the whole edge-bff suite: 1,520 passed, 3 failed, of which two were tests/test_plan_catalog.py expectations of the default plan's limits and the capability count (updated, green) and one is tests/test_admin_page.py needing the Backtest page built on the machine. Not tested: the migration on the shared database, the older live commit against it, an ended plan (PLAN_EXPIRED), a plan value of 0 or 1, the Terminal page saving a grid as a Paid account in a browser.",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "fccd4909",
+    "d6de3ca5"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Tes halaman contoh: tes yang terlewat (skip) terbaca lulus (EXEC-SYNC-15DES)",
+   "key": "errors/M774",
+   "finding_id": "M774",
+   "title": "Two example-page browser tests red in CI on every push since step 3, unseen because the file was skipped on the author's machine",
+   "finding": "The job edge-bff failed on every push from 2189023b to 39d94dbf with two tests of apps/edge-bff/tests/test_3e_example_browser.py: test_without_its_example_the_tab_is_locked_as_before (a visitor without radar.example was expected to see the lock card; by the tab-state rule of step 3 the tab is absent and its address shows the Terminal) and test_a_visitor_sees_the_latest_overview_as_a_cover_every_press_asks_and_hover_stays (it read #unipop.hidden, which the Overview never sets, and hovered a top-movers row for the map's tooltip). On the author's machine the whole file was skipped (the Radar page not built) and the reports said the browser files passed.",
+   "errors": [
+    "M774"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_3e_example_browser.py, apps/edge-bff/tests/conftest.py pytest_runtest_makereport (EDGE_TEST_REQUIRE_NODE=1), apps/edge-bff/tests/test_required_run.py",
+   "author_test": "test_3e_example_browser.py 8 passed, 4 skipped (the Watchlist, Backtest and Screener pages not built locally); the Overview test fails with the cover's stop removed; test_required_run.py 2 passed; the 15 test files this branch changed 272 passed, 5 skipped. Not run by the author: the whole suite with the switch and every page built (CI does).",
+   "recheck_action": "Build every page and run tests/test_3e_example_browser.py with EDGE_TEST_REQUIRE_NODE=1: no skip, no failure. As a visitor on the live configuration: /radar without radar.example and without radar.teaser shows the Terminal and no Radar entry in the rail; with radar.teaser the lock card; the Overview cover opens no menu on any press and a map tile still shows its tooltip. Look for other tests of the suite that skip themselves in CI or assert a state the page never sets (a .hidden read of an element that is emptied instead).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M774; check runs 152796797202, 152825023735, 152884719365, 152908949083"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-sync-15des-multichart-page",
+   "area": "Hak akses: multi-chart di halaman Terminal build publik (EXEC-SYNC-15DES)",
+   "finding_id": "EXEC-SYNC-15DES-3i",
+   "title": "Multi-chart in the public Terminal build, shown by the plan's right (page part)",
+   "finding": "A checker checks EXEC-SYNC-15DES SY6 (the user 2026-12-16: \"boleh\", and \"A\": a visitor's arrangement button is shown locked and opens the Sign-in box; 2026-12-15: \"free 4, paid 4\"). On the public build, on the live site's configuration and on the beta, with migrations 20261215_053 and 055 applied and without them, as a visitor, a Free account, a Paid account, an account with terminal.charts_max overridden to 1, 2 and 3, an account whose terminal.multichart is overridden to false, and the admin: (1) what the page shows equals what the session answer holds: without terminal.multichart exactly one chart, no chart frame, the arrangement button locked, its click and its keyboard use (Tab, Enter, Space) open EDGE's box (Sign in for a visitor, upgrade for an account) and no menu; Alt+Enter, the \"Change interval\" box by typing, a saved layout that holds a grid, a grid left in the browser by another account, a second tab, a workspace tab and a reload cannot open a second chart; nothing of the grid stays in localStorage (ml.grid, mc.*) after the answer; (2) with the right: up to the plan's number of charts, the arrangements above it locked in the picker (they ask for the box of terminal.charts_max and change nothing), the stored choice shown as one chart; a plan change while the page is open (an override, an upgrade, an expiry) is followed without a reload or at the next session read; (3) each chart of charts 2-4 reads its data under the same plan (a ticker, a data set, an indicator, a timeframe the plan does not hold is refused there as in chart 1) and its box reaches EDGE (ERRORS M775); a new chart never asks for a box by itself (ERRORS M776); look for any other message a chart frame sends to \"its parent\" that the shell should get; (4) saved layouts: a save sends the grid only while the page shows the grid the plan holds; a layout with four charts opened by an account of two charts keeps its grid on the server through that account's saves and autosaves, and shows its line; Free (no terminal.layouts) gets the layouts box, not an error; (5) identity: sign-out, sign-in as another account and a visitor after an account on the same browser never see the previous identity's arrangement, tickers or settings of charts 2-4 (the keys are kind user in shared/edge-session.ts), also when chart frames were already started before the session answer; (6) the start before the answer (ERRORS M703 kept): how long charts the principal does not hold are on screen and whether they download data meanwhile, on a slow network and when the session read fails or times out; (7) cost: memory and time of four charts on the real data size and on a phone-class device, the file and ticker quotas of a Free account with four charts and frequent timeframe switches (PAGE_PERFORMANCE.md), the public bundle's size; (8) look and interaction by CHART_INTERACTIONS.md and UI_TABLES_LAYOUT.md on the public build at 1440, 1280, 1024 and the phone width (no grid at 720 px and below): the locked button and the locked picker rows, with the keyboard and a screen reader's names; (9) collateral: the Terminal of one chart, the lab build on the beta, the Terminal's drawings, presets and layouts for every kind of user; run the tests of the files the commit touched.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/ (rights.ts, coordinator.ts, cell.ts, index.ts, grid.css), app/gridHooks.ts, app/layouts.ts, main.ts, vite.config.ts, tsconfig.json; shared/edge-session.ts and static/edge-session.js; static/edge-labels.js; tests/test_tab_states_browser.py, terminal/tests/data/multichart.test.ts; verification/terminal_api/terminal_look/ (multichart_rights_check.mjs, multichart_check.mjs, look_check11.mjs, serve.mjs)",
+   "author_test": "vitest of the Terminal 1,563 passed; multichart_check.mjs PASS on the public and on the lab build; multichart_rights_check.mjs PASS (a visitor, 4 charts, 2 charts, no intraday data; with ownDefault forced off its item fails); look_check11.mjs fails only the two Broker inventory items of ERRORS M773; tests/test_tab_states_browser.py 3 passed against the real server (a visitor, Free 4 charts, a plan of 2, a Paid layout with its grid); 46 edge-bff test files that touch the Terminal, the stand-in or the storage registry: 447 passed, 9 skipped (pages not built locally, run by CI), the one failure (a storage key the registry test could not read) fixed before the commit. Not checked by the author: a phone, a slow network, a plan change while the page is open, the beta and the live site (nothing is deployed).",
+   "evidence": "EXEC.md EXEC-SYNC-15DES step 3 (i); PAGE_PERFORMANCE.md (measured 2026-12-16); ACCESS_MATRIX.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "As a visitor (if a grid can be opened at all), a Free and a Paid account with several charts: in each of charts 2-4 ask for every kind of locked item (a ticker, an indicator, a Flow indicator, a drawing tool, an intraday timeframe, broker data, events, an added asset) by pointer and keyboard; each opens the right box once at the shell and nothing is added. Look for other messages a chart frame sends to its parent that the shell should get, and for a way to make chart 1 pass on a message that did not come from its own frames.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M775"
+   ],
+   "key": "errors/M775",
+   "finding_id": "M775",
+   "area": "Terminal multi-chart: kotak terkunci dari chart 2-4 (EXEC-SYNC-15DES)",
+   "title": "A locked item asked for inside chart 2, 3 or 4 never reached EDGE's box",
+   "finding": "In a multi-chart Terminal, a click on an indicator, a ticker or a data set the plan does not hold inside chart 2-4 (for example a row of that chart's Indicators window) did nothing: no Sign-in box, no upgrade box. The chart frame's parent is chart 1's page, not EDGE's shell, and chart 1's page had no listener for the ask.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/coordinator.ts (the message listener that passes a chart frame's lock ask on through askLocked)",
+   "author_test": "multichart_rights_check.mjs (an indicator the plan does not hold clicked in chart 2: one ask reaches the shell's stand-in from the Terminal frame, the indicator is not added); tests/test_tab_states_browser.py (the real shell shows the upgrade box for a Free account's chart 2)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M775"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "With a plan that holds multi-chart and not the intraday data (the default plan before migration 20261215_053, or an override): open 2, 3 and 4 charts, reload, open a saved layout whose charts are intraday, switch the arrangement back and forth: no box appears unasked and every chart shows the daily chart; a timeframe the user picks or picked earlier and the plan lost still asks once. Look for other defaults the page picks that the plan may not hold (a ticker, an indicator, a data set) and asks a box for.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M776"
+   ],
+   "key": "errors/M776",
+   "finding_id": "M776",
+   "area": "Terminal multi-chart: chart baru meminta kotak upgrade tanpa diminta (EXEC-SYNC-15DES)",
+   "title": "A new chart of the grid asked for the upgrade box by itself when the plan holds no intraday data",
+   "finding": "An account with terminal.multichart and without the intraday data picks \"2 charts\" and gets the box \"Intraday charts is not in your plan\" at once, one box per new chart, without having asked for an intraday chart: the grid gives a new chart the timeframes 1H and 15M, and the page asked for the box whenever the timeframe it loads is locked, whoever chose it.",
+   "fix_note": "apps/edge-bff/terminal/src/app/grid/cell.ts (ownDefault), app/grid/index.ts, app/gridHooks.ts, main.ts lockedPage",
+   "author_test": "multichart_rights_check.mjs: four charts without the intraday data open on D with no ask, 15M picked for chart 2 asks once; with ownDefault forced to false the first item fails (two asks)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M776"
+  },
+  {
+   "run": "",
+   "open_row": "PLAN.md STANDIN-RULES",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "8020c8fd"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Compare every answer FakeTerminalApi writes by hand with what apps/terminal-api/app/main.py answers for the same request and plan (bundle, cut, reference, the quota refusals, the page files) and name each difference; the same for verification/terminal_api/terminal_look/serve.mjs.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M777"
+   ],
+   "key": "errors/M777",
+   "finding_id": "M777",
+   "area": "Tes: tiruan terminal-api memegang aturan lama (EXEC-SYNC-15DES)",
+   "title": "The test stand-in of terminal-api kept its old intraday rule, so no test saw what a capped plan really gets",
+   "finding": "In the browser test of multi-chart a Free account's second chart (timeframe 1H) was answered \"Intraday charts is not in your plan\", although the default plan holds the data set intraday since migration 20261215_053: tests/e2e_people.py FakeTerminalApi locked an asked intraday timeframe under a history cap, terminal-api's rule until 08d58a68.",
+   "fix_note": "apps/edge-bff/tests/e2e_people.py (the lock decided by terminal-api's own caps.dataset_ok alone); the class is open in PLAN.md STANDIN-RULES",
+   "author_test": "tests/test_tab_states_browser.py 3 passed; the 46 edge-bff test files that use the stand-in: 447 passed, 9 skipped (pages not built locally); no test relied on the old lock (tests/ searched)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M777"
+  },
+  {
+   "run": "",
+   "open_row": "EXEC.md UD227 (EXEC-IDX-REDIS-PILOT register)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "3ca35e2a"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run apps/screener-worker tests/onboarding_pointers.test.ts on the commit; search every guide for a line pointer into a file 8020c8fd changed and check each one cites its symbol's line.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M778"
+   ],
+   "key": "errors/M778",
+   "finding_id": "M778",
+   "area": "CI: penunjuk baris panduan Screener (EXEC-SYNC-15DES)",
+   "title": "CI red on the session branch cd4019f8: the guide pointer to the Terminal's IND_REG after main.ts gained an import line",
+   "finding": "Job screener-worker 153086045003 of cd4019f8, 193 of 194: tests/onboarding_pointers.test.ts \"IND_REG is not on the first cited line of apps/edge-bff/terminal/src/main.ts:17 (it is on line 18, 175, 182)\" (SCREENER_ONBOARDING.md:1583).",
+   "fix_note": "SCREENER_ONBOARDING.md:1583 cites line 18; the class (a guide's line pointer after an edit of the cited file) is the open question UD227",
+   "author_test": "apps/screener-worker tests/onboarding_pointers.test.ts 2 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M778"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "fix_commits": [
+    "7f96b404"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run apps/edge-bff tests/test_notices.py at an hour after 08:50 Jakarta and before it (or with the machine's clock set), and read every turn of the file for a read of the real clock; look for another test in the repository that dates a row against the real clock under a rule that decides by the hour.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M780"
+   ],
+   "key": "errors/M780",
+   "finding_id": "M780",
+   "area": "CI: tes notifikasi registrasi bergantung jam (EXEC-SYNC-15DES)",
+   "title": "CI red on main 6418e32b: a registration-notice test failed because of the hour it ran at",
+   "finding": "Run 49700969958, job edge-bff 153097943499 of 6418e32b: 1 failed of 1,552, tests/test_notices.py::test_a_summary_not_accepted_is_sent_again_at_most_five_times_within_a_day line 136, assert len(accepting.seen) == 1 got 2 (\"older than a day: left\"); the same test passed on the branch run of d508d338 (2026-12-15 22:01 UTC).",
+   "fix_note": "apps/edge-bff/tests/test_notices.py: a delivery turn runs before the summary's hour (derived from notices.digest_day); a new test of a day-old notice meeting its day's summary",
+   "author_test": "tests/test_notices.py 11 passed at 09:57 Jakarta, the hour the old test failed at (reproduced first: 1 failed)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M780"
+  },
+  {
+   "key": "errors/M781",
+   "execution": "EXEC-FL-UPDATE",
+   "area": "Terminal: tes keadaan halaman (page life)",
+   "run": "",
+   "finding_id": "M781",
+   "title": "the page-life test did not decide --mc-w, the grid's new <html> state",
+   "finding": "CI Backend tests run 49538814223 (main, 9938ff02), job edge-bff-pages: tests/data/life.test.ts 'decides every state the page puts on <html>: rebuilt by the new life, or carried' failed: the code puts --mc-w on <html> (app/grid/coordinator.ts place, the M767 fix) and the test's list did not hold it.",
+   "errors": [
+    "M781"
+   ],
+   "fix_commits": [
+    "83496c21"
+   ],
+   "fix_note": "--mc-w entered in the test's REBUILT list with why: the grid's life() clears S.key, so place() sets it again on the next frame",
+   "runs_on": "branch",
+   "author_test": "npx vitest run tests/data/life.test.ts: 5 passed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "fix",
+   "recheck_action": "Run the Terminal's tests/data suite; in a 2-chart grid switch the ticker of chart 1 and read --mc-w on <html> after the switch (set again, the cell's width).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M781"
+  },
+  {
+   "key": "feature/known-slop-r2",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Dokumentasi KNOWN SLOP (R2)",
+   "run": "",
+   "finding_id": "R2",
+   "title": "docs/known-slop: classes, checklist, probe, guard test, AGENTS.md mandate",
+   "finding": "A checker checks EXEC-TERMINAL-REFINE R2 (the user 2026-12-15; UD284): (1) for a sample of the 149 checker-found ERRORS entries and 219 ledger keys indexed in docs/known-slop/KNOWN_SLOP.md, the class matches the entry's verified root cause, and each class section's facts (numbers, ids, file:line at the cited commit) hold; (2) scripts/tests/test_known_slop.py fails for a new ERRORS heading found by a check round or a new ledger row with a run and no ERRORS entry until it is catalogued, and leaves a user-found entry alone; (3) node docs/known-slop/probe/selftest.mjs passes, and the probe on two EDGE pages at 1440/1152/390/360 (one with --click on a pop, one --dark) gives FAIL rows that are true, and misses no UI slop of KS-01..KS-08; (4) AGENTS.md 'Known slop' says what the user asked (mandatory read before a check the user asks for, mandatory update for every new slop); (5) the screenshots hold no market data and stay under 80 KB.",
+   "errors": [],
+   "fix_commits": [
+    "743402dc"
+   ],
+   "fix_note": "S5 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "not_code",
+   "author_test": "test_known_slop.py 5 passed with mutations caught; probe selftest passes with a disabled check caught; records tests 28 passed",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "recheck_action": "As in finding.",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R2"
+  },
+  {
+   "key": "feature/r18-indicator-search",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Pencarian indikator (Terminal, Screener, Backtest; R18)",
+   "run": "",
+   "finding_id": "R18",
+   "title": "one indicator search: abbreviations, initials, word starts, one typing slip",
+   "finding": "In the Terminal's Indicators window, the Screener's Add a condition and the Backtest's condition window, typing ADX, adx, DMI, ADI or 'average directional' lists Average Directional Index first (in the Backtest after its own preset named ADX); RSI, MACD, OBV, VWAP, ATR, CCI put their indicator first; a typo of one letter on a word of 5+ letters (stochastik, bolinger, momentun) still finds it after the exact/prefix matches; 'rsi' does not list Net Buy Persistence; 'dmx' and gibberish list nothing; a search shows no group headings; the A-Z sort still applies inside a rank. Check at 1440, 1152, 390.",
+   "errors": [],
+   "fix_commits": [
+    "05f4c9f98",
+    "8603bd064"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/indicator-search.ts, used by terminal indMenu.ts, screener entries.ts/add-condition.ts, backtest cwsearch.ts/condwin.ts; merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "indicator-search.test.ts 13, ind_menu.test.ts 20, cwsearch.test.ts 5, Backtest suite 139; Chromium at 1440/1152/390 on the Terminal, Screener and Backtest builds: PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R18; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r8-recent-logos",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Tab baru: logo emiten di Recently opened (R8)",
+   "run": "",
+   "finding_id": "R8",
+   "title": "issuer logos on the new tab's Recently opened chips",
+   "finding": "On a new tab's page, a Recently opened Terminal entry with a ticker shows the issuer's logo (as its tab does) when this browser holds the logo list; an entry without a logo or whose image fails keeps the Terminal icon; chips do not move when logos load; no logo image is asked without a version (?v=) and the logo list is not read for it; at most 8 images. Check at 1440 and 1152 (no tabs on a phone, decision 7).",
+   "errors": [],
+   "fix_commits": [
+    "e968e9b4d"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/workspace-tabs.ts recentIcon/recentHtml, static/index.html, static/edge-workspace.js rebuilt; merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_workspace_tabs_browser.py with the R8 guard 2 passed (disposable local Postgres); Chromium harness 1440/1152: 0 px shift, 3 versioned images, a 404 replaced by the icon",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R8; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r9-broker-rows",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Menu tambah broker: satu tampilan baris (R9)",
+   "run": "",
+   "finding_id": "R9",
+   "title": "one look for broker rows in every add-broker menu (option 1)",
+   "finding": "Every menu that adds brokers shows a broker as the Terminal's broker filter does (option 1): class dot, code, grey name cut with '…': Terminal box A '+ Add broker' (two columns), the shared Brokers window of Broker P&L and Leaderboard (one column, Domestic/Foreign per row kept), the Screener broker picker (two columns; the typed list one column with F/D/F+D kept), the Backtest 'Broker net buy' Broker field (now a list with search, two columns, a press chooses), the Leaderboard Nego Brokers picker (two columns). Check at 1440, 1152, 390, light and dark: names cut not wrapped, nothing outside its box, no blue, functions unchanged (Select all, Clear, Class chips, Selection, max, Enter picks the best match). The Screener/Backtest dots need screener-worker deployed with this commit.",
+   "errors": [],
+   "fix_commits": [
+    "8603bd064",
+    "8c641dc57"
+   ],
+   "fix_note": "S4 of wave 1 (sub-agent): shared/broker-row.css, shared/broker-picker.ts brokerRow, brokerTypePicker.ts, screener broker-pick.ts, backtest brokerfield.ts, leaderboard dialogs.ts, screener-worker refresh.ts (cls in data.brokers); merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "test_broker_row_look.py 4; screener-worker flow.test.ts 7; vitest terminal 1561, broker_pnl 166, leaderboard 93, backtest 139; look_check11 'R9 box A list rows' at d1440/s1280/phone; broker_rows_check.mjs PASS",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE R9; UI_TABLES_LAYOUT.md section 5; scratchpad wave1/S4_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M782",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Jendela Brokers bersama: cincin fokus di kolom cari",
+   "run": "",
+   "finding_id": "M782",
+   "title": "the shared Brokers window's search field showed the grey keyboard focus ring",
+   "finding": "In the shared Brokers window (Broker P&L, Leaderboard), the search field drew a 2 px grey outline when it took the focus, beside the field's soft shadow (S4's harness at 390 px): shared/broker-picker.css '.bpk :focus-visible' reached the input; rule 8 says a field takes no ring.",
+   "errors": [
+    "M782"
+   ],
+   "fix_commits": [
+    "8603bd064"
+   ],
+   "fix_note": ".bpk .bpk-q input:focus-visible{outline:none}; the window's buttons keep the keyboard ring",
+   "runs_on": "branch",
+   "author_test": "S4's harness screenshots r9_window_* (1440, 1152, 390, light and dark); broker_rows_check.mjs PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the Brokers window in Broker P&L and in the Leaderboard; click the search field and reach it with Tab: no outline, the soft shadow only; Tab to a button: one grey ring. Look for other window-wide ':focus-visible' rules that reach fields.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M782",
+   "from": "fix"
+  },
+  {
+   "key": "feature/r11-radar-stuck-head",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Radar: ruang di atas kepala tabel Candidates (R11)",
+   "run": "",
+   "finding_id": "R11",
+   "title": "room above the stuck Candidates head",
+   "finding": "Radar filter page: scroll the Candidates table until its head sticks; the head stands the page's top padding below the top (20 px desktop, 16 px phone), level with the preview card at desktop; no row or card border shows in that room or beside the head's rounded top corners; light and dark; Table and Cards views.",
+   "errors": [],
+   "fix_commits": [
+    "7b1728ea2"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "radar view.mjs frozen-head step (1440, 1152, 390) fails on the old code; view.mjs 29/29, check3.mjs 35/35, vitest, tsc",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r12-radar-card-selected",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Radar: kartu terpilih dengan bayangan lembut (R12)",
+   "run": "",
+   "finding_id": "R12",
+   "title": "the selected Radar card: a soft shadow, no black ring",
+   "finding": "Radar Cards view: the selected candidate card has no black ring and no border line, only a soft shadow, also under the pointer; other cards unchanged; light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "7b1728ea2"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "radar view.mjs R12 (light, dark; at rest and under the pointer) fails on the old code",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r13-rank-chart-shift-wheel",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Leaderboard: Shift + scroll di grafik peringkat (R13)",
+   "run": "",
+   "finding_id": "R13",
+   "title": "Shift + wheel moves the rank chart along the ranks",
+   "finding": "Leaderboard rank windows (e.g. Foreign buy ÷ sell): zoom the 'Whole universe in rank order' chart with the wheel, then Shift + wheel and a trackpad sideways swipe move along the ranks with the span kept; at the whole universe nothing moves; the plain wheel still zooms (ERRORS M784).",
+   "errors": [
+    "M784"
+   ],
+   "fix_commits": [
+    "3fa71824a"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs R13 fails on the old code; leaderboard vitest 97",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r14-sector-selected-dot",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Sector Analysis: titik terpilih di scatter kartu (R14)",
+   "run": "",
+   "finding_id": "R14",
+   "title": "the selected dot of the Sector card scatters as the Leaderboard's Net foreign vs price",
+   "finding": "Sector Analysis cards Momentum and stock momentum quadrant: the selected dot is one ink dot at its own size, no coloured ring, halo or larger dot, its name not bold, guides and chips as the Leaderboard's Net foreign vs price; 1440, 1152, 390, 360 (ERRORS M785). The Rotation map card is held for the user (UD288) and not in this merge.",
+   "errors": [
+    "M785"
+   ],
+   "fix_commits": [
+    "52c23d4ff"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "sector zoom_hover R14 at 1440/1152/390/360 fails on the old code; select_hover, check1, check2, round2, v11 pass; vitest 164",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r15-bpnl-stocks-rule",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Broker P&L: garis atas kepala tabel Stocks (R15)",
+   "run": "",
+   "finding_id": "R15",
+   "title": "a rule over the Stocks table's column heads, as the Radar's",
+   "finding": "Broker P&L Stocks table: a straight 1 px rule across the card above the column heads, staying above them while the table scrolls down and sideways; the card's rows not cut by it at 390/360; light and dark.",
+   "errors": [],
+   "fix_commits": [
+    "e782d0fb5",
+    "15fd10aed"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_pnl check.mjs R15 (1440, 1152, 390 × light, dark); KNOWN SLOP probe on the Stocks card equals the base",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r16-bpnl-enlarge-tables",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Broker P&L: perbesar tabel di jendela saham (R16)",
+   "run": "",
+   "finding_id": "R16",
+   "title": "Enlarge table on the stock window's two tables",
+   "finding": "Broker P&L stock window: each of the two tables has 'Enlarge table'; pressed it fills the right panel, the other folds to its title, the chart stays; 'Show both' restores; the button keeps one width; each head has its title and tools on one row and its line under them whole at 1152+.",
+   "errors": [],
+   "fix_commits": [
+    "e782d0fb5",
+    "15fd10aed"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_pnl check.mjs R16 (1440, 1152, 390); 60 broker_pnl steps pass after 15fd10aed",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r17-lb-enlarge-table",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Leaderboard: perbesar tabel di jendela peringkat (R17)",
+   "run": "",
+   "finding_id": "R17",
+   "title": "Enlarge table in the Leaderboard windows with a chart above a table",
+   "finding": "Leaderboard rank windows f1, f2, f3, f5, f6, p4, b2: 'Enlarge table' gives the table the right panel, 'Show chart' brings the chart back, the left panel unchanged, kept across a control redraw, not kept after the window closes; no button in the other windows.",
+   "errors": [],
+   "fix_commits": [
+    "3fa71824a"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "leaderboard check.mjs R17 at 1440, 1152, 390 fails on the old code",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r21-signal-matrix",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Design system: kepala kolom signal matrix (R21)",
+   "run": "",
+   "finding_id": "R21",
+   "title": "the signal matrix's column heads never run into each other",
+   "finding": "Design system showcase (.claude/skills/edge-design-system/assets/showcase.html): the signal matrix's heads never run into each other or past their cells at 1440, 1152, 390, 360 (light, dark); no sideways scroll of the matrix or the page at 360; the KNOWN SLOP probe on the showcase has no failing row (ERRORS M783).",
+   "errors": [
+    "M783"
+   ],
+   "fix_commits": [
+    "547bb821d"
+   ],
+   "fix_note": "S3 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "KNOWN SLOP probe on the showcase 0 failing (was 3); probe self-test; test_known_slop.py; vitest of the 5 copy pages",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S3_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r1-inst-retail-figures",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: Institutional vs Retail, angka di samping pilihan (R1)",
+   "run": "",
+   "finding_id": "R1",
+   "title": "Now, vs mean and Outside band beside the two choices (Opsi 3b)",
+   "finding": "Terminal right panel, Institutional vs Retail: at 260, 280, 316, 400, 480 px panels and the phone drawer the two choices and the three figures (Now, vs mean, Outside band) leave no blank space, nothing is cut or wrapped, Now is bold 20 px in green/red by sign, the figures match FL34 (value, z against its 120-candle band, count outside in the last 20), the same in Rolling and STD band, and a chart zoom or pan redraws only the figures.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R1 at 260/280/316/400/480 px and the phone drawer; irView step; vitest tests/data tests/calc 1,523",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r3-inventory-spotlight",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: sorot broker di Broker inventory (R3)",
+   "run": "",
+   "finding_id": "R3",
+   "title": "pointing at a broker spotlights it (C16), panel and window",
+   "finding": "Terminal Broker inventory, right panel and window: pointing at a broker's chip, row or line thickens its line, fades the other lines to 15 % and the other chips/rows to 40 %, adds no background, border or shadow to the pointed chip, and restores on leaving.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R3 panel and window",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r4-broker-colours",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: warna broker tetap per broker (R4)",
+   "run": "",
+   "finding_id": "R4",
+   "title": "a broker keeps one colour on the panel, its window, FL23 and FL52",
+   "finding": "A broker has one colour on the Broker inventory panel, its window, FL23 and FL52 (lines, box, legend); removing any broker (×, the broker list, undo/redo, Auto-pick) never changes another broker's colour; a colour picked in Style stays (ERRORS M786).",
+   "errors": [
+    "M786"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "broker_colors.test.ts 8; look_check11 'R4 colours', 'R4 a broker taken off' at d1440, d1152",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r5-inventory-window",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: jendela Broker inventory dengan harga (R5)",
+   "run": "",
+   "finding_id": "R5",
+   "title": "the Broker inventory window: the close above the brokers, the standard chart interactions",
+   "finding": "Terminal Broker inventory window: the close above the brokers, one hover line through both panes, chips on the axes, smooth wheel zoom, drag pan when zoomed, Y stretch both ways and double-click back, Reset zoom, the 'own view' note while zoomed and following the chart otherwise, the table summing the sessions drawn, redraw on resize; weekly, monthly and intraday charts; the window's first height fits a 720 px screen.",
+   "errors": [],
+   "fix_commits": [
+    "a7dcbaa8e",
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R5 window, hover, Y axis, zoom, reset, resize; timing at 1,433 sessions: open 102 ms, view changes 33-83 ms, no long task",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r6-window-dim",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: halaman di belakang jendela diredupkan (R6)",
+   "run": "",
+   "finding_id": "R6",
+   "title": "one dim layer under every open window, the chart behind still usable",
+   "finding": "Every Terminal window dims the page behind (one layer, any number of windows, pinned too; the dim does not darken with more windows), the chart behind stays usable (wheel, click), nothing of the page (FL51/FL52 boxes included) is drawn over a window, menus, tooltips, dialogs and the phone drawer stay above.",
+   "errors": [
+    "M787"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R6 steps at d1440, d1152; own runs at 1440/1152/390",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r19-legend-wrap",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: garis legenda di ponsel (R19)",
+   "run": "",
+   "finding_id": "R19",
+   "title": "legend lines wrap between their units inside narrow charts, with a steady height",
+   "finding": "On 390 and 360 px phones and narrow charts the main legend line and the asset panes' lines wrap between units inside the chart, nothing past the screen or cut; one line on desktops; the rows under the legend do not move as the crosshair moves; the Session lines switch stays after the date (5M/15M/1H) (ERRORS M788).",
+   "errors": [
+    "M788"
+   ],
+   "fix_commits": [
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R19 (390, 360, 1440; four crosshair places); KNOWN SLOP probe 0 failing at 1440/1152/390/360",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r20-flow-phone",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: Flow Timeline di ponsel (R20)",
+   "run": "",
+   "finding_id": "R20",
+   "title": "the Flow Timeline scrolls inside itself on a phone",
+   "finding": "At 360 × 740, 390 × 844 and 390 × 664 the Flow Timeline panel scrolls inside itself and, scrolled, shows its legend and a plot of at least 86 px; the price chart keeps its height; the desktop needs no scroll; the split still drags; the chart's crosshair and gestures work inside the scrolled panel; a finger swipe on the Flow head scrolls the panel (not tested by its author on a real phone) (ERRORS M789).",
+   "errors": [
+    "M789"
+   ],
+   "fix_commits": [
+    "6d1ed6e05"
+   ],
+   "fix_note": "S1 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 R20 at 390 × 844, 360 × 740, 390 × 664, 1440; probe 0 failing at 390/360",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S1_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M787",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: kotak FL51/FL52 di atas jendela",
+   "run": "",
+   "finding_id": "M787",
+   "title": "the FL51/FL52 indicator boxes drawn over the floating windows",
+   "finding": "The FL52 box covered the Broker inventory window's chart and took its wheel: `.ind-box` fixed at z 60, the windows at 50-59 (terminal.css).",
+   "errors": [
+    "M787"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": ".ind-box z-index 45",
+   "runs_on": "branch",
+   "author_test": "look_check11 R5 zoom step (fails without it)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open FL51 or FL52 with its box and a Broker inventory window over it: the window and its wheel are on top; menus and tooltips stay above both. Look for other fixed page parts above z 50.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M787",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M790",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: cincin fokus biru (Reset zoom, tanda Auto-pick)",
+   "run": "",
+   "finding_id": "M790",
+   "title": "blue keyboard focus rings on the chart's Reset zoom and the Auto-pick marks",
+   "finding": "Reached with Tab, the chart's Reset zoom (.zrs) and the Auto-pick A marks (.rp-am, .ldb-am, .ind-am) drew a blue outline (KNOWN SLOP probe focus walk).",
+   "errors": [
+    "M790"
+   ],
+   "fix_commits": [
+    "a7dcbaa8e"
+   ],
+   "fix_note": "outline 2px var(--text-3) on the four",
+   "runs_on": "branch",
+   "author_test": "probe focus walk on the Terminal at 1440/1152/390/360: the four no longer listed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Tab to Reset zoom and to each A mark: one grey ring. The Terminal's other blue outlines are open (UD292).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M790",
+   "from": "fix"
+  },
+  {
+   "key": "feature/r10-rupiah-short",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: format rupiah pendek (R10)",
+   "run": "",
+   "finding_id": "R10",
+   "title": "one rupiah short form: Rp 200M, Rp 13.3B, Rp 8T",
+   "finding": "In the Terminal (beta), add FL02 alone on EMAS and on BBRI: the right column of the chart is no wider than without it (EMAS 82-86 px, BBRI 90 px); every rupiah value in the Flow indicators' legends, pane axes and settings sentences, the Flow Timeline and the Institutional vs Retail window reads Rp + T/B/M/K with at most one decimal; no value below Rp 1B is written in full; event prices per share stay whole (ERRORS M792).",
+   "errors": [
+    "M792"
+   ],
+   "fix_commits": [
+    "7f7f55fdb"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "spec_format.test.ts; the axis measured on EMAS and BBRI with FL02, FL25, FL28, FL23, FL52, FL55, FL56, FL31 alone",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-texts",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: definisi indikator FL ramah pemula (R7)",
+   "run": "",
+   "finding_id": "R7",
+   "title": "beginner-friendly definitions of the 57 Flow indicators",
+   "finding": "On the beta every Flow indicator's definition (settings dialog, indicator list tooltip, the Screener's and the Backtest's pickers) is at most three sentences in plain Indonesian with 'broker group', 'market board', 'investor type', no 'kelompok broker', 'papan', 'jenis investor', 'Kelompok bawaan'; FL27 (Regular board volume), FL31 (insiders incl. KSEI 5% holders), FL51 (3 loaders and 3 sellers by default), FL56 (a Default switch) as corrected; the frequency and index notes in small grey under the definition.",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "build_flow_registry.py --check (check_texts refuses a rule-breaking text); test_registries_current; Terminal suite 1,661",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-arti-angka",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: kotak \"Arti angka ini\" di setelan FL (R7)",
+   "run": "",
+   "finding_id": "R7b",
+   "title": "the 'Arti angka ini' box in a Flow indicator's settings",
+   "finding": "In the Terminal the box under the definition is open when a Flow indicator's settings open; its sentences follow every choice (Top N / Selected / All, Rank, Side incl. Both, Investor type, Market board, Rolling days, the variants: z-score, percentile, ratio, minus the even share, number of brokers, Display STD band, Show when) with the latest value as the legend writes it and the Top N brokers the value counts (FL03 on BBRI at the defaults: '35.9% ... (CC, XL dan SQ)'); it folds and opens; on a phone the fields stay reachable.",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "flow_meaning.test.ts, flow_facts.test.ts (22 indicators: the named brokers are the counted ones); look_check11 dialog section at 1440, 1152, phone; 29 dialogs opened in Chromium",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/r7-indicator-list",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: baris daftar indikator FL utuh (R7)",
+   "run": "",
+   "finding_id": "R7c",
+   "title": "each Flow row's grey line in the Indicators window is one whole sentence",
+   "finding": "In the Terminal's Indicators window each Flow row's grey line is its own list sentence (at most 95 characters), whole, one line on desktop, never cut; the tooltip keeps the full definition; search still finds by abbreviation (R18).",
+   "errors": [],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "S2 of wave 1 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "look_check11 Indicators list: 49 Flow rows whole, one line on desktop",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-TERMINAL-REFINE; scratchpad wave1/S2_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M791",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: catatan FL19/FL20 tanpa posisi bersih",
+   "run": "",
+   "finding_id": "M791",
+   "title": "FL19 and FL20: the legend's no-net-position note never showed",
+   "finding": "FL19 and FL20 never showed 'Top 3 hold no net position since ...' nor 'Loading broker data' / 'No broker data for this ticker': isBrokerFree counted their internal _noPos array as a value.",
+   "errors": [
+    "M791"
+   ],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "outputs whose key starts with '_' are not values in the broker-free probe",
+   "runs_on": "branch",
+   "author_test": "Chromium on BBRI, Rank = Top net sellers: the note shows; the dialog head reads 'data broker sampai'",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "FL19 and FL20 with Rank = Top net sellers where the top 3 sold at least what they bought: the note shows; on a ticker with no broker rows: 'No broker data for this ticker'. Look for other probes that read internal fields as outputs.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M791",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M793",
+   "execution": "EXEC-TERMINAL-REFINE",
+   "area": "Terminal: label daftar tumbuh 4 + 3",
+   "run": "",
+   "finding_id": "M793",
+   "title": "a growing list's token read 4 movers + 3 net sellers, the code picks 3 + 2",
+   "finding": "The token label of a growing list read 'Auto: 4 movers + 3 net sellers of the period' and calc/flow.ts autoInventoryBrokers' comment '4 penggerak + 3 penjual', while calc/invPick.ts picks MOVERS = 3, SELLERS = 2.",
+   "errors": [
+    "M793"
+   ],
+   "fix_commits": [
+    "37cbb3620"
+   ],
+   "fix_note": "label and comment say 3 + 2",
+   "runs_on": "branch",
+   "author_test": "Terminal suite on the merged tree",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read the token label of a growing list (a broker list left on Auto) and the pick: 3 movers + 2 net sellers. Look for other labels that state a count in words.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M793",
+   "from": "fix"
+  },
+  {
+   "key": "feature/edge-algo-sql",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: pemilihan anggota di SQL",
+   "run": "",
+   "finding_id": "EA-SQL",
+   "title": "the EDGE algo member pick and day rows in SQL (migration 20261215_100, not applied)",
+   "finding": "Check database/migrations/20261215_100_edge_algo.sql on PostgreSQL (apps/terminal-publisher/tests/test_edge_algo_sql.py) and, once applied, on dev for 3 stocks: the member pick (pool 40, 15 followers and absorbers, hysteresis), the gates (120 sessions, 3 followers), the adjusted return (a dividend, an uncertain basis gives no return, the limit-like proxy), the point-in-time rule (a rebuild on data cut at t equals the rows up to t), the daily path equal to a full build, the basis-tag check, the grants and the catalog rows.",
+   "errors": [],
+   "fix_commits": [
+    "7094c6e1f",
+    "73003cef8"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "test_edge_algo_sql.py 10 on a local PostgreSQL 16; a 6-stock real extract: look-ahead identical at 3 cut dates, daily = full; the migration rehearsed on a local copy of dev's objects",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-publisher",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: langkah publisher",
+   "run": "",
+   "finding_id": "EA-PUB",
+   "title": "the publisher's EDGE algo step and its two file parts",
+   "finding": "Check apps/terminal-publisher/edge_algo.py: the modes (daily, broker-range, backfill, manual edge_algo full build in batches of 40), the two parts per stock and the older part's digest, the manifest entry and its keys, nothing before the migration (edge_algo_unavailable logged), a failure published as partial (exit 3); telegram-monitor accepts the step name edge_algo.",
+   "errors": [],
+   "fix_commits": [
+    "7094c6e1f"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "publisher tests 423 with a local Postgres; telegram-monitor 59",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-terminal-api",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: terminal-api /bundle",
+   "run": "",
+   "finding_id": "EA-API",
+   "title": "/bundle answers the EDGE algo parts with algo: true",
+   "finding": "Check terminal-api /bundle: \"algo\": true (a strict boolean) adds datasets.algo {rule, through, from, status, files} counted with the bundle, only for a caller whose plan is not limited (lab); a limited plan and a caller without the field see nothing new.",
+   "errors": [],
+   "fix_commits": [
+    "c7205188c"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "terminal-api tests 213 (test_phase3c.py)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/edge-algo-terminal",
+   "execution": "EXEC-EDGE-ALGO-FLOW",
+   "area": "EDGE algo: tombol dan garis di Terminal (lab)",
+   "run": "",
+   "finding_id": "EA-UI",
+   "title": "the lab Terminal's EDGE algo button, pop, lines and Members window",
+   "finding": "Lab Terminal (beta, admin only) at 1440, 1152, 390, 360, light and dark: the EDGE algo button directly left of Board (grey border, never blue; open: soft shadow; On in ink), its pop (switch and A1, A2, A3, A5), the lines on their own scale summed from the first candle in view, the Default cumulative line thin grey, legend values at the pointer, A3 bands and A5 triangles, the Members window (Followers, Absorbers, Style switch; equal gaps, whole rows, no x or +), 'Not available' with its reason (short history, few members, not built); the public build carries none of it.",
+   "errors": [],
+   "fix_commits": [
+    "73003cef8"
+   ],
+   "fix_note": "S7 of wave 2 (sub-agent), merged into the session branch; nothing applied or deployed",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS on public and lab builds at 1440/1152/390; Terminal vitest 1682; KNOWN SLOP probe 0 fail except the probe's scroll-clip gap (R23)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-EDGE-ALGO-FLOW; FUTURE_PLAN.md EDGE-ALGO-FLOW; scratchpad wave2/S7_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/sdref-terminal",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Terminal: garis referensi Standard deviation",
+   "run": "",
+   "finding_id": "SDREF-T1",
+   "title": "the Standard deviation Reference line in the Terminal",
+   "finding": "Every Flow indicator with the Reference line (28) offers Standard deviation; with it, two lines '+k SD (n)' / '−k SD (n)' in one colour; the band at candle t reads the n values BEFORE t (not t); defaults 1 SD and 120 sessions; k and n change the lines; nothing drawn for the first n candles and after a gap until n values again; with 'Contrast colour outside the band' every candle above the upper line AND below the lower line takes the contrast colour, inside grey; the Style tab names 'Inside the band' / 'Outside the band'; FL34's own STD band (Display) unchanged; Average and Percentile unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Terminal suite 1,680 (ref_line.test.ts 7 new); look_check11 block 9/9 at 1440, 1152, phone and the full check PASS; a one-sided contrast mutation fails it",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/sdref-screener",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Screener: syarat garis Average, Percentile dan pita SD",
+   "run": "",
+   "finding_id": "SDREF-S1",
+   "title": "Reference line conditions in the Screener",
+   "finding": "Each Flow indicator with the Reference line offers 'Above/Below the Average line', 'Above/Below the Percentile line', 'Above/Below/Outside the SD band' (per series for Buy/Sell indicators); each sets the line, shows only its own numbers, its cell reads Yes/No and equals the Terminal's at the stock's broker date; a line that does not fit the 60 sessions held is shown not offered with why; a condition without a line hashes as before; FL34's are n/a.",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Screener core and page tests (flow-ref 8 + 5 new; 1,857 passed in the full page/core run, the one failure fixed and its files re-run 47/47); registry check current",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "feature/sdref-backtest",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Backtest: syarat garis referensi",
+   "run": "",
+   "finding_id": "SDREF-B1",
+   "title": "Reference line conditions in the Backtest",
+   "finding": "The Backtest's condition window lists the same Reference line conditions, the card shows the line's numbers, the run reads them on day t from data up to t (the look-ahead gate), and the number shown is the number run (the SD look-back stated in the request).",
+   "errors": [],
+   "fix_commits": [
+    "54b60b7d4",
+    "68ce81f8a",
+    "24648484a",
+    "696d8ef56",
+    "db539b041"
+   ],
+   "fix_note": "S6 of wave 2 (sub-agent), merged into the session branch",
+   "runs_on": "branch",
+   "author_test": "Backtest page 140; backtest-worker gate and grammar tests 67; a planted t+1 read fails the gate for 26 indicators",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As in finding.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-FL-SD-REF; scratchpad wave2/S6_records.md",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M795",
+   "execution": "EXEC-FL-SD-REF",
+   "area": "Gerbang look-ahead: parameter dengan when",
+   "run": "",
+   "finding_id": "M795",
+   "title": "the look-ahead gate varied a 'when' number with its choice off",
+   "finding": "lookahead.test.ts varied the Reference line's look-backs with the Reference line Off, so no reference value was computed under the gate (numericVariants single-key variants).",
+   "errors": [
+    "M795"
+   ],
+   "fix_commits": [
+    "68ce81f8a"
+   ],
+   "fix_note": "such a number is varied with its choice made, derived from the registry's when",
+   "runs_on": "branch",
+   "author_test": "the gate passes; a planted t+1 read in the band fails it for 26 indicators",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Plant a read of t+1 in any Reference line choice (Average, Percentile, SD): the gate fails. Look for other parameters with when that the gate varies alone.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M795",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "6a43a888"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "Run scripts/provision_terminal_logins.py on a disposable PostgreSQL that holds the terminal migrations: for every login of LOGINS and with --only; add a grant to a group, to PUBLIC, to the login itself, a default privilege, a view and a partition, and look for a reach the check passes wrongly or refuses wrongly; look for another script or test in the repository that compares roles or grants with a list kept in code.",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M797"
+   ],
+   "key": "errors/M797",
+   "finding_id": "M797",
+   "area": "Login database terminal: skrip pembuat login (EXEC-SYNC-15DES SY8)",
+   "title": "The terminal logins' script compared a login's reach with a list the groups had outgrown",
+   "finding": "scripts/provision_terminal_logins.py expects terminal_api_login to reach exactly the 13 relations of its MARKET and TERMINAL lists; on 2026-12-16 the login reaches 40 on the live database (terminal_publisher_login 32), so every run ends with 'reaches unexpected relations; provisioning rolled back' and no password can be rotated nor a login added.",
+   "fix_note": "the expected reach is derived from the relations' access lists (grants to the login's groups by name); --only provisions one login; terminal_api_live_login added",
+   "author_test": "apps/terminal-api/tests/test_provision_logins.py 2 passed on a disposable PostgreSQL; read-only on the live database: got = granted for both logins (40/40, 32/32, 0 beyond)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M797"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "fix_commits": [
+    "6a43a888"
+   ],
+   "execution": "EXEC-SYNC-15DES",
+   "recheck_action": "",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [
+    "M798"
+   ],
+   "key": "feature/exec-sync-15des-sy8-terminal-api-live-prep",
+   "finding_id": "EXEC-SYNC-15DES-SY8-prep",
+   "area": "Pemisahan terminal-api untuk situs live: persiapan kode dan penjaga (EXEC-SYNC-15DES SY8)",
+   "title": "A terminal-api of the live site's own: code preparation and the live-branch check",
+   "finding": "A checker checks EXEC-SYNC-15DES SY8 A (the user 2026-12-16: \"We'll go with Opsi A — Pisah terminal-api sekarang, pekerja menyusul\"). (1) terminal-api started with RAILWAY_PRIVATE_DOMAIN unset, set to its own name, to terminal-api-live.railway.internal, and to a hostile value (a public domain, upper case, a port, a name with userinfo, an empty or dot-only name): every key (gateway, service, admin) is accepted only on the service's own private name and refused on the other service's, and no refusal or log line shows a key or the database URL. (2) TERMINAL_DATABASE_URL with each login of API_LOGINS and with look-alikes (the name in the password, host, path or query; a prefix or suffix; percent-encoding; upper case): only an exact login passes; TERMINAL_POOL_MAX is still checked against the login's limit. (3) edge-bff as the beta and as the live site, for each of its five backends (terminal-api, the three workers, market-ai-orc): it starts only with http to <service>.railway.internal or <service>-<site>.railway.internal; the beta cannot be pointed at a -live service, nor either site at a public domain, https, another service, or a look-alike host; the pairs with their keys and the live site's 'serves the Terminal' rule still hold. (4) scripts/live_branch_services.py: deploys() on the real .railway/railway.ts for every service (compare with the Railway dashboard), reached() on references, composite values, private addresses and references through another service's variable; a live service pointed at an upload or main service is reported with its fix; nothing but service names is printed, even on an API error; a stale SHARED entry is reported. (5) the pages and workers that call terminal-api (the Terminal relay, Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, Leaderboard, the screener, backtest and broker-pnl workers) work unchanged against the shared terminal-api.",
+   "fix_note": "apps/terminal-api/app/config.py, main.py; apps/edge-bff/app/config.py backend_hosts; scripts/live_branch_services.py; LIVE_PROMOTION.md 1a",
+   "author_test": "apps/terminal-api 224 passed (with a disposable PostgreSQL); apps/edge-bff 305 passed of the settings, Terminal, relay, site and switch tests; scripts/tests/test_live_branch_services.py 3 passed; the check run on the live project: 1 problem, the open one (edge-bff-live reaches terminal-api)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M798; EXEC.md EXEC-SYNC-15DES \"SY8 A\""
   }
  ]
 }

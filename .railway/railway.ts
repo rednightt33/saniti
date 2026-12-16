@@ -17,7 +17,8 @@ export default defineRailway(() => {
   // 2026-11-09: 2 GB after an out-of-memory stop at 1 GB (user "Naikkan limit sementara ke 2 GB"; "Limit ram keep 2gb
   // dulu, nanti saya yg rubah"); recorded here 2026-11-15 from the live limit (ERRORS M455, Railway serviceInstanceLimits).
   // 2026-11-16: the live limit also holds 1 vCPU (set outside this file; recorded from `railway config plan`, no change)
-  Postgres.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } };
+  // 2026-12-15: 4 vCPU, set by the user in the dashboard for the STOCKBIT-DAILY-SPEED test and kept ("Biarkan 4 vCPU")
+  Postgres.deploy = { limitOverride: { containers: { cpu: 4, memoryBytes: 2000000000 } } };
   const postgresVolumeThQL = volume("postgres-volume-thQL", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
   const postgresVolume = volume("postgres-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 100000 });
   const stockbitUpdaterVolume = volume("stockbit-updater-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 50000 });
@@ -203,6 +204,36 @@ export default defineRailway(() => {
     replicas: { "sfo": 1 },
     env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve() },
   });
+  // EXEC-SYNC-15DES SY8 (the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul"): terminal-api-live, the
+  // live site's own terminal-api. PLANNED, not created yet (a commented block is not a declaration): it is created with
+  // the user's confirmation, connected by the user in the dashboard (ERRORS M514) and replaced here by what
+  // `railway config pull --force` writes. Deployed from branch `live` like edge-bff-live, so the API code of the live
+  // site moves only with a promotion (LIVE_PROMOTION.md section 1a); the same code as terminal-api
+  // (apps/terminal-api), the same bucket and database (one copy of the data), a database login and keys of its own.
+  // No TERMINAL_SERVICE_KEY_<NAME>: the workers stay shared and keep calling terminal-api until their own split.
+  // const terminalApiLive = service("terminal-api-live", {
+  //   source: github("rednightt33/saniti", { branch: "live", checkSuites: false, rootDirectory: "/apps/terminal-api" }),
+  //   build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "Dockerfile", watchPatterns: ["/apps/terminal-api/**"] },
+  //   healthcheck: "/ready",
+  //   healthcheckTimeout: 120,
+  //   replicas: { "sfo": 1 },
+  //   deploy: { restartPolicyType: "ALWAYS" },
+  //   env: {
+  //     PORT: "8080",
+  //     TERMINAL_ADMIN_KEY: preserve(),          // a generated secret of its own
+  //     TERMINAL_DB_PASSWORD: preserve(),        // a generated secret of its own (login terminal_api_live_login)
+  //     TERMINAL_DATABASE_URL: preserve(),       // terminal_api_live_login with ${{TERMINAL_DB_PASSWORD}} on Postgres' private address
+  //     TERMINAL_PROXY_KEY: preserve(),          // a generated secret of its own; edge-bff-live's TERMINAL_PROXY_KEY references it
+  //     TERMINAL_PROXY_SUBSCRIBER: "${{terminal-api.TERMINAL_PROXY_SUBSCRIBER}}",
+  //     TERMINAL_BUCKET_ACCESS_KEY_ID: "${{terminal-api.TERMINAL_BUCKET_ACCESS_KEY_ID}}",
+  //     TERMINAL_BUCKET_ENDPOINT: "${{terminal-api.TERMINAL_BUCKET_ENDPOINT}}",
+  //     TERMINAL_BUCKET_NAME: "${{terminal-api.TERMINAL_BUCKET_NAME}}",
+  //     TERMINAL_BUCKET_REGION: "${{terminal-api.TERMINAL_BUCKET_REGION}}",
+  //     TERMINAL_BUCKET_SECRET_ACCESS_KEY: "${{terminal-api.TERMINAL_BUCKET_SECRET_ACCESS_KEY}}",
+  //   },
+  // });
+  // At the promotion edge-bff-live's EDGE_TERMINAL_URL becomes http://terminal-api-live.railway.internal:8080 and its
+  // TERMINAL_PROXY_KEY ${{terminal-api-live.TERMINAL_PROXY_KEY}}; scripts/live_branch_services.py then reports 0 problems.
   const feature04Worker = service("feature-04-worker", {
     source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/" }),
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/feature-04-worker/Dockerfile", watchPatterns: ["/apps/feature-04-worker/**", "/features/feature04/**"] },
@@ -243,6 +274,7 @@ export default defineRailway(() => {
       watchPatterns: ["/apps/screener-worker/**", "/apps/edge-bff/screener/src/core/**",
         "/apps/edge-bff/screener/scripts/build-screener-registry.mjs", "/apps/edge-bff/backtest/src/core/**",
         "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**", "/apps/edge-bff/terminal/src/data/indRegistry.json",
+        "/apps/edge-bff/terminal/src/data/flowRegistry.json", "/apps/edge-bff/shared/broker-entries.ts",   // ERRORS M756 (UD272 A): every file the image copies
         "/apps/backtest-worker/src/terminal.ts", "/apps/backtest-worker/loader/**", "/apps/backtest-worker/scripts/build-registry.mjs"] },
     healthcheck: "/ready",
     healthcheckTimeout: 300,
@@ -414,6 +446,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [Redis, idxRedisWorker, redisVolume, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, screenerWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [Redis, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, screenerWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });

@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=fdc6bc72a0c7261f9095874d9f10ea15444edb0d622b96bacdf1a4a01677f02e by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=0b7525b5ae1ccbc607b6f63bfcd89de871cd2a82654462ca7ac7e69367c8753a by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -107,8 +107,11 @@ var EdgeSession = (() => {
     { key: "ml.flow.cum", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "Flow Timeline cumulative line" },
     { key: "ml.flow.collapsed", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline folded" },
     { key: "ml.full", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "full screen on, kept across a timeframe switch and a reload (ERRORS M679)" },
-    { key: "ml.grid", match: "exact", area: "local", kind: "browser", where: "Terminal (multi-chart, lab)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)" },
-    { key: "mc.", match: "prefix", area: "local", kind: "browser", where: "Terminal (multi-chart, lab)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)" },
+    { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754)" },
+    // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
+    // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
+    { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)" },
+    { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },

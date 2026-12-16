@@ -1,5 +1,95 @@
 # Railway changelog
 
+## 2026-12-16 — The beta on `6418e32b`, then `df7ec5f8`: EXEC-SYNC-15DES (tab states, registration notices, multi-chart by right) on `edge-bff`; telegram-monitor's source `EDGE_Account`; migrations 050, 051, 055 applied first
+
+- **The user's go (2026-12-16):** "Ok migrasi, deploy dan promote.", answering the report that named the three steps
+  waiting for a confirmation (apply the migrations, deploy to the beta, promote to live). The promotion of `live` is not
+  part of this entry (EXEC.md EXEC-SYNC-15DES, SY7).
+- **Before (02:10 UTC):** `main` `9938ff02`; edge-bff (the beta) `1ea91705` on `3fae4d05`; telegram-monitor's previous build
+  `e5bb499a` (as this file records it); terminal-api `1c6438ab` (upload of 2026-12-13); edge-bff-live `ac4309fa` on `37ef9a05`. No deployment
+  waiting or building in the project; no user run (`edge_jobs` 0, `orc_turns` 0).
+- **Order:**
+  1. **orc-test-runner**, two job uploads (`scripts/onboarding/run_job.sh`, `DATABASE_URL` set for the run and removed,
+     `VAR_REMOVED` twice): DRYRUN `e2ff3059`, APPLY `9c12025b` of migrations `20261215_050`, `_051`, `_055` (expand only;
+     DATABASE_CHANGELOG 2026-12-16). Both sites `/ready` 200 after it.
+  2. **`main` `9938ff02` → `6418e32b`** (fast-forward of the session branch, 28 commits, 02:22:39 UTC):
+     **telegram-monitor `b22a5bd5`** SUCCESS first (it accepts the source `EDGE_Account`), then **`edge-bff` (the beta)
+     `27b6a027`** SUCCESS 02:23 UTC (rollback `1ea91705`). SKIPPED (no watched path): screener-worker, market-ai-orc,
+     market-python-sandbox and the other GitHub-connected services.
+  3. **`main` `6418e32b` → `df7ec5f8`** (fast-forward, 03:01:10 UTC; the test correction of ERRORS M780 and records, no
+     page or server code): **`edge-bff` (the beta) `df59d74c`** SUCCESS 03:01:58 UTC (rollback `27b6a027`);
+     telegram-monitor and the other GitHub-connected services SKIPPED. The beta `/version` `df7ec5f8`, `/ready` 200;
+     the live site `/version` `37ef9a05`.
+- **Checks (after):** the beta `/version` `6418e32b`, `/ready` 200, `/`, `/login` and `/terminal` 200; its Terminal page
+  file is the build measured on the branch (1,305,423 bytes, holding the rights keys `terminal.multichart` and
+  `terminal.charts_max`). The live site `/version` `37ef9a05`, `/ready` 200. Not checked from the session: the beta as
+  its signed-in admin (the owner's own login).
+- **CI:** `6418e32b` on `main` read to its end (02:54 UTC): five workflows green (the look-ahead gate among them),
+  Backend tests red in one job, edge-bff, 1 failed of 1,552: a registration-notice test that depends on the hour it runs
+  at (ERRORS M780; the site's behaviour is not involved), fixed in `7f96b404`. Told to the user.
+  `df7ec5f8` on `main` read to its end (03:30 UTC): all five workflows it started green (Backend tests run 49706409078,
+  the look-ahead gate, Generated files, Record statuses, edge-bff image builds); the Backtest page smoke did not start
+  for this push. The promotion's target meets LIVE_PROMOTION.md section 4 step 4; `live` waits for the user's answer to SY7.
+  The branch run of `cd4019f8`: the screener-worker's guide pointer red (ERRORS M778, fixed in `3ca35e2a`, inside this
+  push) and its Backend tests job edge-bff cancelled by the next branch push before it ended (the last complete green
+  one on the branch: `d508d338`), the rest green.
+- **Not changed:** edge-bff-live (branch `live` `37ef9a05`), terminal-api, terminal-publisher, the workers; no variable;
+  migrations `20261215_052`, `_053` (with the promotion) and `_054` (held) not applied.
+
+## 2026-12-15 — The beta on `3fae4d05`: the fixes of check round agents_20261215-flupdate-r1 (ERRORS M756-M768); backtest-worker uploaded
+
+- **The user's go (2026-12-15):** "Setelah itu assign 10 sonnet 5,5, tingkat berpikir medium ... Setiap temuan kamu validasi
+  ulang dan kamu akan memperbaikinya. Setelah itu apabila tidak perlu konfirmasi dari saya atau pertanyaan atau klarifikasi,
+  feel free to deploy lagi." No fix needed the user's decision (UD273, the railway.ts drift, is apart from this deploy).
+- **Before:** `main` `1d895b55`; edge-bff (the beta) `46c4bcb8`, screener-worker `e0ea634e` (SLEEPING), backtest-worker
+  `800c437d` (SLEEPING, engine `a55d627c37da6bdd`); no deployment waiting or building. screener-worker's watch paths gained
+  `terminal/src/data/flowRegistry.json` and `shared/broker-entries.ts` earlier the same day (UD272 A, `update-service`, ERRORS
+  M756; no redeploy).
+- **Order:**
+  1. **backtest-worker `0ea8e46b`** SUCCESS: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive f134ed34` of its Dockerfile's COPY paths with the Dockerfile at its path and at the root (84 files); the
+     Backtest look-ahead gate green on exactly that commit (run `49531509693`); start line `engine_version="66718cf389a72494"`,
+     the value the commit computes (tripwire). Rollback: `800c437d`.
+  2. **`main` `1d895b55` → `f134ed34`** (fast-forward, 11:54:30 UTC): **`edge-bff` (the beta) `f59f5a70`** SUCCESS (rollback `46c4bcb8`),
+     **screener-worker `d8e885ac`** SUCCESS (rollback `e0ea634e`).
+  3. **`main` `f134ed34` → `3fae4d05`** (fast-forward, 12:00:15 UTC; two Screener picker rules measured wrong on the beta,
+     A9-06 and A5-04): **`edge-bff` (the beta) `1ea91705`** SUCCESS (rollback `f59f5a70`); screener-worker SKIPPED (no watched path).
+- **Checks (after):** the beta `/version` `f134ed34` then `3fae4d05`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready`
+  200. On the beta as the owner (read-only; previews and Screener runs only): the Backtest takes typed lists (AK:F+BK:D 33
+  signals; typed F = legacy F 18, typed D = legacy D 55) and refuses each bad list with its rule (A2-01); the Screener refuses
+  ZZZZ and QQ (A2-02); the Screener picker keeps AK:F and AD:D on Select all (A6-04), adds AK on Enter and keeps the focus
+  (A6-05), a 32 px search, 38 px rows, its button inside a 360 px screen (A9-06). The Terminal's fixes were measured on the
+  stand-in with the same build (`flupdate_check.mjs`, `look_check11.mjs`, `multichart_check.mjs`, `countdown_box_check.mjs`).
+- **CI:** `f134ed34` on `main`: edge-bff image builds, Backtest page smoke, Record statuses green; the look-ahead gate,
+  Backend tests and Generated files cancelled by the next push (green on the branch run of the same commit: gate
+  `49531509693`); `3fae4d05`: read to its end after the push (reported to the user).
+- **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
+
+## 2026-12-15 — The beta on `1d895b55`: EXEC-FL-UPDATE (a broker per investor type in the FL indicators and the Flow Timeline, ERRORS M751 live label), ERRORS M754 and M755; backtest-worker uploaded, screener-worker
+
+- **The user's go (2026-12-15):** "Deploy ke beta" (to the question naming the push of `main` to `1d895b55` for edge-bff and
+  screener-worker and the backtest-worker's upload from the same commit; the live site untouched).
+- **Before:** `main` `fa79c378`; edge-bff (the beta) `cb45cd2c` SUCCESS 06:33 UTC on `00516bf2` (another session's deploy, not
+  in this changelog: it carried ERRORS M730-M750, whose headings are brought up to date with this entry), screener-worker `244c5664` (SLEEPING),
+  backtest-worker `52fe5a2c` (SLEEPING, start line `engine_version="5703dc5801925271"`, the value `main` `00516bf2`
+  computes: no worker code outside `main`); no deployment waiting or building.
+- **Order (the backtest-worker README, Stage C2: the worker first, it accepts the old requests):**
+  1. **backtest-worker `800c437d`** SUCCESS: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 1d895b55` of its Dockerfile's COPY paths with the Dockerfile at its path and at the root (84 files:
+     `apps/edge-bff/shared/broker-entries.ts` is new); the Backtest look-ahead gate green on exactly that commit (run
+     `49507802745`); start line `engine_version="a55d627c37da6bdd"`, `registry_version="1ad987acb792159a"`, the values the
+     commit computes (tripwire). Rollback: `52fe5a2c`.
+  2. **`main` `fa79c378` → `1d895b55`** (fast-forward, 09:45:31 UTC): **`edge-bff` (the beta) `46c4bcb8`** SUCCESS (rollback
+     `cb45cd2c`) and **screener-worker `e0ea634e`** SUCCESS (rollback `244c5664`). edge-bff-live deploys from `live`
+     (unchanged).
+- **Checks (after):** the beta `/version` `1d895b55`, `/ready` 200; the live site `/version` `37ef9a05`, `/ready` 200. On the
+  beta as the owner (no layout opened, nothing saved): INDY 4H, the price pane maximised by a double click, then 1H and a
+  reload: still maximised (`ml.chart.max` "price"), Esc gives the panes back (ERRORS M754); the served Terminal bundle
+  holds box A. The Sync Crosshair fix (M755) and the typed lists need the admin's grid and settings (RECHECK rows).
+- **CI of `1d895b55` on `main`:** read to its end after the push (reported to the user).
+- **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration; the screener-worker watch
+  paths (UD272 open).
+
 ## 2026-12-15 — The beta on `00516bf2`: UD259-UD262 and the fixes of re-check round rc1215b (ERRORS M730-M750); backtest-worker uploaded and screener-worker built from the same commit; released indicators I14, I15, I54-I60 change value on the live Screener and Backtest too
 
 - **The user's words (2026-12-15):** "Apabila tidak ada yg perlu saya confirm, deploy." (with the order to fix UD259-UD262

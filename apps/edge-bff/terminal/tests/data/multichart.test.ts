@@ -6,6 +6,7 @@ import { ARRANGEMENTS, MAX_CHARTS, cellsOf, count, icon } from '../../src/app/gr
 import { parseInterval, TF_LIST } from '../../src/app/grid/interval';
 import { arrangementOf, gridOf, openGrid } from '../../src/app/grid/layoutGrid';
 import { arrangement } from '../../src/app/grid/arrange';
+import { CHARTS_KEY, MULTICHART, PENDING, lockOf, lockedArrangement, rightsOf, shownArrangement } from '../../src/app/grid/rights';
 
 describe('arrangements', () => {
   it('13 of them, 1 to 4 charts, chart 1 at the top left of each', () => {
@@ -130,5 +131,40 @@ describe('the borders between charts (UD247)', () => {
     expect(g.sizes).toEqual({ c:[0.25, 0.75] });
     expect(openGrid2(g, {}).sizes).toEqual({ c:[0.25, 0.75] });
     expect(gridOf2({ a, max:false, sync:{}, ticker:() => 'BBRI', state:() => ({}) })!.sizes).toBeUndefined();
+  });
+});
+
+/* EXEC-SYNC-15DES SY6 (the user 2026-12-16: "boleh", "A"): the grid by right, read from the account's access and never
+   from a plan's name (app/grid/rights.ts). The browser check is multichart_rights_check.mjs. */
+describe('the grid by right', () => {
+  const acc = (capabilities: string[], limits: Record<string, unknown> = {}) => ({ capabilities, limits }) as any;
+  it('no access sent (a server before the rights) and the admin\'s `*` hold four charts', () => {
+    expect(rightsOf(null)).toEqual({ known:true, on:true, max:MAX_CHARTS });
+    expect(rightsOf(acc(['*']))).toEqual({ known:true, on:true, max:MAX_CHARTS });
+    expect(rightsOf(acc(['*'], { [CHARTS_KEY]:2 })).max).toBe(MAX_CHARTS);
+  });
+  it('without terminal.multichart: one chart, whatever number the plan names', () => {
+    expect(rightsOf(acc(['terminal.view']))).toEqual({ known:true, on:false, max:1 });
+    expect(rightsOf(acc(['terminal.view'], { [CHARTS_KEY]:4 }))).toEqual({ known:true, on:false, max:1 });
+  });
+  it('with it: the plan\'s number, held between 1 and the page\'s own four; no usable number is four', () => {
+    const of = (n: unknown) => rightsOf(acc([MULTICHART], n === undefined ? {} : { [CHARTS_KEY]:n })).max;
+    expect([of(4), of(2), of(1), of(9), of(0), of(-3), of(2.9), of(undefined), of('3'), of(NaN), of(null)]).toEqual([4, 2, 1, 4, 1, 1, 2, 4, 4, 4, 4]);
+  });
+  it('before the answer the page opens what is stored (ERRORS M703) and says the right is not known yet', () => {
+    expect(PENDING).toEqual({ known:false, on:true, max:MAX_CHARTS });
+  });
+  it('an arrangement above the number is shown as one chart and is locked in the picker; the others are not', () => {
+    const two = rightsOf(acc([MULTICHART], { [CHARTS_KEY]:2 }));
+    for (const a of ARRANGEMENTS) {
+      expect(lockedArrangement(a, two)).toBe(count(a) > 2);
+      expect(shownArrangement(a, two)).toBe(count(a) > 2 ? ARRANGEMENTS[0] : a);
+    }
+    const none = rightsOf(acc([]));
+    expect(ARRANGEMENTS.filter(a => !lockedArrangement(a, none))).toEqual([ARRANGEMENTS[0]]);
+  });
+  it('the box asked for names the right that is missing: the feature itself, or the number of charts', () => {
+    expect(lockOf(rightsOf(acc([]))).id).toBe(MULTICHART);
+    expect(lockOf(rightsOf(acc([MULTICHART], { [CHARTS_KEY]:2 }))).id).toBe(CHARTS_KEY);
   });
 });

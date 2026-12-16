@@ -419,9 +419,11 @@ def test_the_beta_serves_the_page_and_its_app(gw, monkeypatch, tmp_path):
 def test_the_migration_adds_one_flag_no_plan_holds_and_refuses_a_second_run(database):
     with psycopg.connect(database) as c:
         rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
-                         "WHERE capability_key LIKE 'leaderboard%' ORDER BY 1").fetchall()
+                         "WHERE capability_key LIKE 'leaderboard%' AND capability_key NOT LIKE '%.teaser' ORDER BY 1").fetchall()
         assert rows == [('leaderboard.view', 'flag', None, 'Leaderboard')]
-        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'leaderboard%'").fetchall()
+        # the tab's lock page is a right of its own since 20261215_051 (tests/test_tab_states.py): no plan opens the tab
+        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'leaderboard%' "
+                             "AND capability_key NOT LIKE '%.teaser'").fetchall()
     with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
         c.execute(MIGRATION.read_text())
     text = MIGRATION.read_text()

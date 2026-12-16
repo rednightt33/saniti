@@ -8,21 +8,27 @@
    Time, Date range) working; Maximise (Alt+Enter); "Change interval" by typing (interval.ts); full screen kept (M679).
    Everything registered here outlives a build of the page (its own AbortSignal; app/life.ts ties only listeners
    without one to a life); timers are timeouts and animation frames, which a life does not clear.
-   Step 1.5: the grid is part of a saved layout (layoutGrid.ts; app/layouts.ts through labHooks.layoutGrid).
+   Step 1.5: the grid is part of a saved layout (layoutGrid.ts; app/layouts.ts through gridHooks.layoutGrid).
    The user's go of 2026-12-14 evening: the borders between charts are dragged (UD247, kept per arrangement), every chart
    starts loading at once (ERRORS M703: charts 2-4 waited for chart 1's draw), "Main" is a badge (UD246); each chart's Session
-   lines switch is in its own legend line (UD251, app/chart.ts legendSessionSwitch; the toolbar has none). */
+   lines switch is in its own legend line (UD251, app/chart.ts legendSessionSwitch; the toolbar has none).
+   EXEC-SYNC-15DES SY6 (the user 2026-12-16: "boleh", "A"): in every build; what the principal sees is the plan's right
+   (rights.ts). Before the session is read the page opens as it was left and keeps nothing; without terminal.multichart
+   there is one chart, nothing of the grid stays in the browser and the button asks for EDGE's box; an arrangement above
+   the plan's number of charts asks for it too. A chart frame's own asks (app/locked.ts) are passed on to EDGE. */
 import { store } from '../context';
 import { followTab, symbolNow } from '../tab';
 import { applyState, snapshotOf } from '../layouts';
 import type { Ctx } from '../context';
 import type { LayoutGrid } from '../../data/layoutsApi';
-import type { LayoutGridHook } from '../labHooks';
+import type { LayoutGridHook } from '../gridHooks';
 import { gridOf, openGrid } from './layoutGrid';
 import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragShares, icon, type Arrangement, type Cell, type Sizes } from './arrange';
-import { cellSpace } from './cell';
+import { cellSpace, CELL_SPACE } from './cell';
 import { edge } from '../../../../shared/edge-session';
 import { intervalBox, opensInterval, TF_LIST } from './interval';
+import { PENDING, lockOf, lockedArrangement, rightsOf, shownArrangement, type GridRights } from './rights';
+import { askLocked, lockMark, lockWord } from '../locked';
 
 const STATE_KEY = 'ml.grid';
 const NEW_TF = ['', '1h', '15m', 'W'];                       // a new chart: the main chart's ticker on another timeframe
@@ -47,11 +53,15 @@ export function startGrid() {
     sizes:(saved?.sizes && typeof saved.sizes === 'object' ? saved.sizes : {}) as Record<string, Sizes>,
     frames:[] as Frame[], cellRects:{} as Record<number, Cell>, G:null as null | { x: number; y: number; w: number; h: number; dw: number }, key:'', driver:0,
     main:null as Ctx | null };
-  const keep = () => store.set(STATE_KEY, JSON.stringify({ a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }));
+  /* what the plan holds of the grid (rights.ts): PENDING until the session answer is there */
+  let R: GridRights = PENDING;
+  /** the grid's state is kept only for a principal known to hold it: a page whose session is not read yet, or whose
+      principal holds no grid, writes nothing (the stored state may be another identity's, about to be cleared) */
+  const keep = () => { if (R.known && R.on) store.set(STATE_KEY, JSON.stringify({ a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes })) };
   let dragging: null | { axis: 'c' | 'r'; i: number; el: HTMLElement } = null;   // a border being dragged (UD247)
   let gestureAt = 0;                                         // the user's last pointer or key in any chart (the layout's "changed by the user")
   const phone = () => matchMedia('(max-width: 720px)').matches;
-  const arr = () => phone() ? ARRANGEMENTS[0] : S.a;
+  const arr = () => phone() ? ARRANGEMENTS[0] : shownArrangement(S.a, R);
 
   /* ---- the layers outside <body> (a build of the page replaces <body>, not these) ---- */
   const mainSize = document.createElement('style'); document.head.appendChild(mainSize);
@@ -68,6 +78,33 @@ export function startGrid() {
 
   /* ---- the chart frames ---- */
   const modal: Record<number, boolean> = {};
+  const dropFrame = (k: number) => { const fr = S.frames[k]; if (!fr) return; fr.f.remove(); delete S.frames[k]; delete modal[k]; hooked.delete(k); delete last[k]; delete want[k] };
+  /** the session answer is there (or changed): the charts the plan does not hold go, with their pages */
+  function setRights(next: GridRights) {
+    if (next.known === R.known && next.on === R.on && next.max === R.max) return;
+    R = next; S.key = '';
+    for (const k of [1, 2, 3]) if (k >= R.max) dropFrame(k);
+    if (R.known && !R.on) {                                  // not this principal's: nothing of the grid stays here
+      S.a = ARRANGEMENTS[0]; S.active = 0; S.max = false; S.cells = {}; S.sizes = {};
+      for (const k of Object.keys(S.sync) as (keyof Sync)[]) S.sync[k] = false;
+      store.remove(STATE_KEY); close();
+      /* the settings of charts 2-4 too (a chart frame started before the answer may have written them again) */
+      try { for (const cellKey of Object.keys(localStorage)) if (cellKey.startsWith(CELL_SPACE)) localStorage.removeItem(cellKey) } catch { /* storage off */ }
+    }
+    paintBtn(); if (!menu.hidden) renderMenu();
+  }
+  let answer: unknown = null;
+  /** read from the session answer the page holds; none yet (or one being read again) changes nothing */
+  const readRights = () => { const cur = edge.current; if (!cur || cur === answer) return; answer = cur; setRights(rightsOf(edge.access())) };
+  /* a session that cannot be read at all: one chart, and nothing is forgotten (it may be a network failure) */
+  edge.session().then(readRights, () => { if (!answer) setRights({ known:false, on:false, max:1 }) });
+  /* a chart frame's parent is this page, not EDGE's shell: the box it asks for (a ticker, an indicator or a feature its
+     plan does not hold, app/locked.ts) is asked for by this page */
+  on(window, 'message', (e: MessageEvent) => {
+    const d = e.data; if (e.origin !== location.origin || !d || d.source !== 'terminal' || d.type !== 'locked') return;
+    if (!S.frames.some(fr => fr && fr.f.contentWindow === e.source)) return;
+    if (typeof d.id === 'string' && ['ticker', 'indicator', 'flow_indicator', 'feature'].includes(d.kind)) askLocked({ kind:d.kind, id:d.id, name:typeof d.name === 'string' ? d.name : undefined });
+  });
   const setPE = (k: number, onOff: boolean) => { const f = S.frames[k]?.f; if (f && f.style.pointerEvents !== (onOff ? 'auto' : 'none')) f.style.pointerEvents = onOff ? 'auto' : 'none' };
   /** one frame holds the pointer at a time: a frame left holding it would cover the page (and the other charts) */
   const only = (k: number) => { for (const fr of S.frames) if (fr && fr.k !== k && !modal[fr.k]) setPE(fr.k, false); if (k) setPE(k, true) };
@@ -120,6 +157,8 @@ export function startGrid() {
     if (S.active >= n) S.active = 0;
     const list: Cell[] = S.max && grid ? [{ k:S.active, x:0, y:0, w:G.w, h:G.h }] : cellsOf(a, G.w, G.h, sz);
     const c0 = list.find(c => c.k === 0);
+    /* ERRORS M767 (A9-08): chart 1's cell width as the frames have theirs (--mc-w), for what follows a chart's width */
+    document.documentElement.style.setProperty('--mc-w', grid && c0 ? `${c0.w}px` : '');
     mainSize.textContent = grid ? (c0 ? `.chart-wrap #chart{right:auto!important;bottom:auto!important;width:${c0.w + G.dw}px!important;height:${c0.h}px!important}`
       : '.chart-wrap #chart{visibility:hidden}') + '.chart-wrap>.tf-note,.chart-wrap .ev-layer{display:none!important}' : '';
     ov.innerHTML = ''; ov.style.cssText = `left:${G.x}px;top:${G.y}px;width:${G.w}px;height:${G.h}px`;
@@ -162,7 +201,7 @@ export function startGrid() {
     for (const fr of S.frames) { if (!fr || fr.f.style.display === 'none' || (fr.f.style.pointerEvents !== 'auto' && !modal[fr.k])) continue;
       try { if (popupOpen(fr.f.contentDocument!)) { up = true; break } } catch { /* loading */ } }
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);
-    if (S.active) mirror(); labels(); watch(); hook(); layoutTick();
+    readRights(); if (S.active) mirror(); labels(); watch(); hook(); layoutTick();
     setTimeout(tick, 250) };
   setTimeout(tick, 250);
   /* the pointer over another chart's cell: its frame takes it (and gives it back over its empty area) */
@@ -267,21 +306,38 @@ export function startGrid() {
   const STEP: Record<string, number> = { '5m':300, '15m':900, '1h':3600, '4h':14400, D:86400, W:7 * 86400, M:31 * 86400 };
   const timesOf = (c: Ctx) => (c.candle as any).data().map((b: any) => toSec(b.time)) as number[];
   const indexAt = (ts: number[], s: number) => { let lo = 0, hi = ts.length - 1, a = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ts[m] <= s) { a = m; lo = m + 1 } else hi = m - 1 } return a };
-  let applying = 0;
+  let applying = 0, leader = -1;
   const hooked = new Map<number, any>();
   function hook() {
     for (const k of [0, 1, 2, 3]) { const c = ctxOf(k); if (!c || hooked.get(k) === c.chart) continue; hooked.set(k, c.chart);
-      (c.chart as any).subscribeCrosshairMove((p: any) => { if (applying || !S.sync.crosshair || !p.sourceEvent) return; crosshair(k, p) });
+      /* ERRORS M759 (A7-01): the pointer leaving the chart it led (an event of the library's own, no source event, no point)
+         clears the others too; a crosshair set from code fires none, and only the chart that led may end the lead */
+      (c.chart as any).subscribeCrosshairMove((p: any) => { if (applying) return;
+        if (!p.sourceEvent) { if (p.point === undefined && leader === k) { leader = -1; if (S.sync.crosshair) crosshair(k, { time:undefined }) } return }
+        leader = k; if (S.sync.crosshair) crosshair(k, p) });
       (c.chart as any).timeScale().subscribeVisibleLogicalRangeChange((r: any) => { if (applying || S.driver !== k || !r) return; if (S.sync.range) span(k, r, true); else if (S.sync.time) span(k, r, false) });
     }
   }
+  /* ERRORS M755 (the user 2026-12-15: "B = actual hover mouse, tapi A = dimana cross hair berada, seperti stick tertempel
+     pada candle instead of free"): the other charts' horizontal line marks the value under the pointer, as TradingView's
+     synced crosshair, not the close of the bar at that time. The value is read in the unit the chart shows (a price, or a
+     return in Return mode: the main line series then); a chart that shows the other unit, or a pointer over an indicator
+     pane (no price there), gives the others the vertical line only. */
+  const valueSeries = (c: any) => c.displayMode === 'return' ? c.mainLine : c.candle;
+  /* "the vertical line only" (ERRORS M759, A7-02): the horizontal line is put far above the pane, where neither it nor
+     its axis label is drawn; the chart's options are not touched, so the cursor it chose (drawings.ts applyCursor:
+     cross, dot, arrow) stands */
+  const offPane = (c: any) => valueSeries(c).coordinateToPrice(-100000);
   function crosshair(k: number, p: any) {
+    const from = ctxOf(k) as any;
+    const y = from && p.point && (p.paneIndex ?? 0) === 0 ? valueSeries(from).coordinateToPrice(p.point.y) : null;
     applying++;
     try { for (const j of shown()) { if (j === k) continue; const c = ctxOf(j) as any; if (!c) continue;
         if (p.time === undefined) { c.chart.clearCrosshairPosition(); continue }
         const s = toSec(p.time) + (STEP[tfOf(k)] || 0) - 1, d = c.candle.data(), i = indexAt(timesOf(c), s);
         if (i < 0) { c.chart.clearCrosshairPosition(); continue }
-        c.chart.setCrosshairPosition(d[i].close ?? d[i].value, d[i].time, c.candle) } }
+        const at = y != null && Number.isFinite(y) && c.displayMode === from.displayMode ? y : null, off = at === null ? offPane(c) : null;
+        c.chart.setCrosshairPosition(at ?? (Number.isFinite(off) ? off : d[i].close ?? d[i].value), d[i].time, valueSeries(c)) } }
     finally { applying-- }
   }
   function span(k: number, r: any, whole: boolean) {
@@ -325,29 +381,39 @@ export function startGrid() {
     btn = document.createElement('button'); btn.type = 'button'; btn.className = 'lay-btn mc-btn'; btn.id = 'mcGridBtn';
     btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); btn.title = 'Chart arrangement'; btn.setAttribute('aria-label', 'Chart arrangement');
     lay.parentNode!.insertBefore(btn, lay); const dv = document.createElement('div'); dv.className = 'divider mc-div'; lay.parentNode!.insertBefore(dv, lay);
-    btn.addEventListener('click', e => { e.stopPropagation(); menu.hidden ? open() : close() });   // its own life: the button goes with <body>
+    btn.addEventListener('click', e => { e.stopPropagation(); if (noGrid()) { askLocked({ kind:'feature', ...lockOf(R) }); return } menu.hidden ? open() : close() });   // its own life: the button goes with <body>
     paintBtn();
   }
-  const paintBtn = () => { if (btn) btn.innerHTML = `<span class="mc-ic">${icon(arr())}</span><span class="mc-chev">${CHEV}</span>` };
+  /** the principal is known not to hold the grid: the button is shown locked and asks for EDGE's box (SY6 "A") */
+  const noGrid = () => R.known && !R.on;
+  function paintBtn() {
+    if (!btn) return;
+    const lock = noGrid(), name = lock ? `Chart arrangement \u00b7 ${lockWord()}` : 'Chart arrangement';
+    btn.innerHTML = `<span class="mc-ic">${icon(arr())}</span>` + (lock ? lockMark('ev-lock') : `<span class="mc-chev">${CHEV}</span>`);
+    if (lock) { btn.dataset.lock = lockWord(); btn.removeAttribute('aria-expanded') } else { delete btn.dataset.lock; btn.setAttribute('aria-expanded', String(!menu.hidden)) }
+    btn.setAttribute('aria-haspopup', lock ? 'dialog' : 'menu'); btn.title = name; btn.setAttribute('aria-label', name);
+  }
   const SYNC: [keyof Sync, string][] = [['symbol', 'Symbol'], ['interval', 'Interval'], ['crosshair', 'Crosshair'], ['time', 'Time'], ['range', 'Date range']];
   function renderMenu() {
     const rows = [1, 2, 3, 4].filter(n => n <= MAX_CHARTS).map(n => { const ls = ARRANGEMENTS.filter(a => count(a) === n);
-      return `<span class="mc-n">${n}</span>` + ls.map(a => `<button type="button" class="mc-lay${a === S.a ? ' on' : ''}" role="menuitemradio" aria-checked="${a === S.a}" data-a="${a.id}" title="${n} chart${n > 1 ? 's' : ''}">${icon(a)}</button>`).join('') + '<span></span>'.repeat(6 - ls.length) }).join('');
+      return `<span class="mc-n">${n}</span>` + ls.map(a => { const lock = lockedArrangement(a, R), onIt = a === arr(), t = `${n} chart${n > 1 ? 's' : ''}`;
+        return `<button type="button" class="mc-lay${onIt ? ' on' : ''}" role="menuitemradio" aria-checked="${onIt}" data-a="${a.id}"${lock ? ` data-lock="${lockWord()}" aria-haspopup="dialog"` : ''} title="${t}${lock ? ` \u00b7 ${lockWord()}` : ''}" aria-label="${t}${lock ? `, ${lockWord()}` : ''}">${icon(a)}${lock ? lockMark() : ''}</button>` }).join('') + '<span></span>'.repeat(6 - ls.length) }).join('');
     menu.innerHTML = `<div class="lay-head" role="presentation">Charts</div><div class="mc-pick">${rows}</div>
       <div class="lay-sep" role="separator"></div><div class="lay-head" role="presentation">Sync across charts</div>
       ${SYNC.map(([k, label]) => `<label class="lay-mi lay-switch"><span>${label}</span><input type="checkbox" role="menuitemcheckbox" data-sync="${k}" ${S.sync[k] ? 'checked aria-checked="true"' : 'aria-checked="false"'} aria-label="Sync ${label}"><i></i></label>`).join('')}
       <div class="lay-sep" role="separator"></div>
-      <button type="button" class="lay-mi" role="menuitem" data-act="max"${count(S.a) < 2 ? ' aria-disabled="true"' : ''}><span>${S.max ? 'Restore the grid' : 'Maximise selected chart'}</span><kbd>Alt + Enter</kbd></button>
-      <div class="lay-msg">The side panels and the Flow Timeline follow the main chart (${S.main?.SYMBOL || 'chart 1'}). Up to ${MAX_CHARTS} charts.</div>`;
+      <button type="button" class="lay-mi" role="menuitem" data-act="max"${count(arr()) < 2 ? ' aria-disabled="true"' : ''}><span>${S.max ? 'Restore the grid' : 'Maximise selected chart'}</span><kbd>Alt + Enter</kbd></button>
+      <div class="lay-msg">The side panels and the Flow Timeline follow the main chart (${S.main?.SYMBOL || 'chart 1'}). Up to ${R.max} chart${R.max > 1 ? 's' : ''}${R.max < MAX_CHARTS ? ' on your plan' : ''}.</div>`;
   }
-  function open() { if (!btn) return; renderMenu(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  function open() { if (!btn || noGrid()) return; renderMenu(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
     const r = btn.getBoundingClientRect(); menu.style.left = `${Math.min(r.left, innerWidth - menu.offsetWidth - 8)}px`; menu.style.top = `${r.bottom + 6}px` }
-  function close() { menu.hidden = true; btn?.setAttribute('aria-expanded', 'false') }
+  function close() { menu.hidden = true; if (btn && !noGrid()) btn.setAttribute('aria-expanded', 'false') }
   on(menu, 'change', e => { const k = (e.target as HTMLElement).dataset?.sync as keyof Sync | undefined; if (!k) return; const v = (e.target as HTMLInputElement).checked;
     S.sync[k] = v; if (v && k === 'time') S.sync.range = false; if (v && k === 'range') S.sync.time = false; keep(); if (v) syncNow(k); renderMenu() });
   on(menu, 'click', e => { e.stopPropagation(); const t = e.target as HTMLElement, l = t.closest('[data-a]') as HTMLElement | null, m = t.closest('[data-act="max"]');
+    if (l && l.dataset.lock) { askLocked({ kind:'feature', ...lockOf(R) }); return }
     if (l) { S.a = arrangement(l.dataset.a) || S.a; S.max = false; if (S.active >= count(S.a)) select(0); S.key = ''; keep(); paintBtn(); renderMenu() }
-    if (m && count(S.a) > 1) { S.max = !S.max; S.key = ''; keep(); renderMenu() } });
+    if (m && count(arr()) > 1) { S.max = !S.max; S.key = ''; keep(); renderMenu() } });
   on(document, 'click', e => { if (!menu.hidden && !menu.contains(e.target as Node) && !btn?.contains(e.target as Node)) close() });
 
   /* the Layout menu's keys are the main page's (a chart frame has no Layout menu): Ctrl/Cmd+S saves the layout, "." opens
@@ -377,6 +443,7 @@ export function startGrid() {
   }
   /** a layout is being opened (the page reloads next): its grid, its tickers and the settings of charts 2-4 become the page's */
   function layoutOpen(g: LayoutGrid | null) {
+    if (noGrid()) return;                                    // no grid is this principal's to open (the server sends it none)
     const o = openGrid(g, S.sync);
     S.a = o.a; S.max = o.max; S.active = 0; S.sync = o.sync as Sync;
     if (o.sizes) S.sizes[o.a.id] = o.sizes; else delete S.sizes[o.a.id];
@@ -390,13 +457,14 @@ export function startGrid() {
   }
   const layout: LayoutGridHook = {
     get:layoutGet, apply:layoutOpen,
+    held:() => R.known && R.on && count(S.a) <= R.max,
     ready:() => !!S.main && shown().every(k => !!ctxOf(k)),
     watch:fn => { heard = fn; held = null },
   };
 
   return {
     /** after every build of the main page: its chart, its toolbar button, its label */
-    life(ctx: Ctx) { S.main = ctx; ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook() },
+    life(ctx: Ctx) { S.main = ctx; readRights(); ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook() },
     state:S, ctxOf, tfOf, symOf, select, setTf, open, close, layout,
     /** how many charts are shown now (one on a phone, with one arrangement or with a chart maximised) */
   };

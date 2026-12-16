@@ -47,5 +47,9 @@ one column per session, one box per day, filled `--up`/`--down`, empty `--sel` (
 strip when the pane must be short (`EdgeDS.heat`). Percent stays in the legend ("55% · 11 of 20 days").
 
 ## Signal matrix and timeline
-Matrix: one row per stock, columns per signal family, cells Strong `.c.s` / Neutral `.c.n` / Weak `.c.w`.
+Matrix: one row per stock, columns per signal family, cells Strong `.c.s` / Neutral `.c.n` / Weak `.c.w`. A column is
+never narrower than its longest word (a header never runs into the next one), the stock column gives way first (its
+ticker's width up to 72 px), and a matrix still wider than its box scrolls sideways inside it, never the page
+(EXEC-TERMINAL-REFINE R21, KNOWN SLOP KS-08: at 390 and 360 px "Momentum" ran into "Foreign"). On a phone the showcase sets
+the small type, 2 px column gaps and the stock column at its ticker's width, so its five families fit at 360 px.
 Timeline `.tl`: a dot on a rule (`pos`/`neg`/`info` colour), the event, a grey line with source and time.

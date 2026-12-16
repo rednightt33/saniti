@@ -287,12 +287,16 @@ test('Flow FL01-FL52 with every option: only the Terminal hindsight group reads 
   const leaking = new Set<string>(), cover = new Coverage(); let runs = 0;
   for (const r of (FLOW_REG as { indicators: { id: string; params: { key: string; kind: string; options?: unknown[] }[] }[] }).indicators) {
     const variants: Record<string, unknown>[] = [{}];
-    for (const q of r.params as { key: string; kind: string; options?: unknown[]; default?: unknown; min?: number; max?: number }[]) {
+    for (const q of r.params as { key: string; kind: string; options?: unknown[]; default?: unknown; min?: number; max?: number; when?: Record<string, unknown[]> }[]) {
       const opts = q.kind === 'select' ? (q.options ?? []).map(o => Array.isArray(o) ? o[0] : o) : q.kind === 'bool' ? [true, false] : q.kind === 'multi' ? (q.options ?? []).map(o => [Array.isArray(o) ? o[0] : o])
         // check of steps 2-3 (2026-11-23, F3): a window, a baseline or a Top N at other values than its default, as the
         // technical part varies its numbers (a leak may show only at a longer window); capped by the fixture's length
         : q.kind === 'int' || q.kind === 'num' ? numericVariants(q) : [];
-      for (const v of opts) variants.push({ [q.key]: v });
+      /* EXEC-FL-SD-REF: a number shown only with another parameter's choice (`when`: the Reference line's look-backs) is
+         varied with that choice made (its first), else it changes nothing and the gate sees none of its values (the
+         Standard deviation over 120 sessions has none on this fixture, whose broker days have gaps; over 5 it has) */
+      const shown = q.when ? Object.fromEntries(Object.entries(q.when).map(([k, vs]) => [k, vs[0]])) : {};
+      for (const v of opts) variants.push({ ...shown, [q.key]: v });
     }
     for (const v of variants) {
       runs++;

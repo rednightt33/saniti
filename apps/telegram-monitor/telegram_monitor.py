@@ -67,6 +67,14 @@ BASIS_SOURCE = "Broker_Basis_Report"
 # character; sent as plain text, as every message here). The description, the images and the addresses never come here:
 # they are in the admins' email and on the admin page.
 SUPPORT_SOURCE = "EDGE_Support"
+# EXEC-SYNC-15DES (the user, 2026-12-15: a registration should tell the admin, each one and a daily summary): edge-bff
+# reports each notice about an account after its commit (apps/edge-bff/app/notices.py, telegram_details). It is opened
+# by edge-bff's own secret, as EDGE_Support (EDGE_BFF_SOURCES), and accepted only in the fixed shape parse_edge_account
+# checks: the notice's number, enumerations, a username, a date and counts. A name, an address or a phone never comes
+# here: they are in the admins' email.
+ACCOUNT_SOURCE = "EDGE_Account"
+# the sources TELEGRAM_SUPPORT_SECRET opens (the secret only edge-bff holds); TELEGRAM_NOTIFY_SECRET opens every other
+EDGE_BFF_SOURCES = frozenset({SUPPORT_SOURCE, ACCOUNT_SOURCE})
 # EXEC-IDX-REDIS-PILOT tahap 1, 1.6 (user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"; the plan: "candle
 # tutup di Redis dibandingkan dengan price_stock_idx_intraday dan Price_Stock_Indonesia_IDX; selisih dilaporkan ke
 # Telegram"): idx-redis-worker's daily check after the crons and the publisher. Only the worker reads Redis, so the
@@ -84,7 +92,7 @@ mutation RunCronNow($input: DeploymentInstanceExecutionCreateInput!) {
 SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT_SOURCE, FRESHNESS_SOURCE, HEALTH_SOURCE,
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
-                                                REDIS_CHECK_SOURCE}
+                                                REDIS_CHECK_SOURCE, ACCOUNT_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -335,7 +343,7 @@ HEALTH_ID = re.compile(r"^terminal-publish-(manual-)?\d{4}-\d{2}-\d{2}-\d{4}(-sl
 HEALTH_STAGES = {
     "connect": "koneksi database", "start": "persiapan", "plan": "perencanaan", "files": "menulis file data",
     "packs": "menulis paket harga", "intraday": "menulis harga intraday", "xsection": "file Screener", "radar": "file Radar", "overview": "file Overview", "watchlist": "file Watchlist", "sector": "file Sector Analysis", "corp_actions": "file Corporate Actions", "broker_pnl": "file Broker P&L",
-    "leaderboard": "file Leaderboard",
+    "leaderboard": "file Leaderboard", "edge_algo": "EDGE algo (anggota dan file per saham)",
     "manifests": "menulis daftar isi",
     "refs": "file referensi", "state": "menulis state.json", "cleanup": "bersih-bersih",
     "loaders": "menunggu cron data selesai menulis",
@@ -996,6 +1004,63 @@ def build_support_message(notice: SupportNotice) -> str:
              + (" dan di halaman admin:" if notice.link else "; balas email itu untuk menjawab pengirimnya.")]
     if notice.link:
         lines.append(notice.link)
+    return "\n".join(lines)
+
+
+ACCOUNT_ID = re.compile(r"^account-([1-9][0-9]{0,17})$")
+ACCOUNT_KINDS = ("registration", "registration_digest")   # apps/edge-bff/app/notices.py KINDS
+ACCOUNT_COUNT_MAX = 10_000_000
+
+
+@dataclass(frozen=True)
+class AccountNotice:
+    execution_id: str
+    notice_id: int
+    site: str
+    kind: str
+    username: str
+    date: str
+    count: int
+    total: int
+
+
+def parse_edge_account(execution_id: str, details: object) -> AccountNotice:
+    """edge-bff's summary of one notice about an account, checked field by field; anything else is a ValueError (400)."""
+    match = ACCOUNT_ID.fullmatch(execution_id)
+    keys = ("notice_id", "site", "kind", "username", "date", "count", "total")
+    if not match or not isinstance(details, dict) or set(details) != set(keys):
+        raise ValueError("invalid account notice")
+    notice, site, kind, username, date, count, total = (details[k] for k in keys)
+    if isinstance(notice, bool) or not isinstance(notice, int) or str(notice) != match.group(1):
+        raise ValueError("invalid account notice")
+    if site not in SUPPORT_SITES or kind not in ACCOUNT_KINDS:
+        raise ValueError("invalid account notice")
+    if not isinstance(username, str) or not (username == "" or SUPPORT_USERNAME.fullmatch(username)):
+        raise ValueError("invalid account username")
+    if kind == "registration_digest" and username:
+        raise ValueError("invalid account username")
+    if not isinstance(date, str) or not _iso_day(date):
+        raise ValueError("invalid account date")
+    for value in (count, total):
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= ACCOUNT_COUNT_MAX:
+            raise ValueError("invalid account count")
+    if count < 1 or (kind == "registration" and count != 1):
+        raise ValueError("invalid account count")
+    return AccountNotice(execution_id, notice, site, kind, username, date, count, total)
+
+
+def build_account_message(notice: AccountNotice) -> str:
+    if notice.kind == "registration":
+        lines = [f"🆕 Akun baru terdaftar (situs {notice.site})",
+                 f"Nama pengguna: {notice.username or 'belum ada'}",
+                 f"Tanggal: {notice.date}",
+                 f"Total akun aktif: {notice.total}",
+                 "Nama, email dan telepon ada di email admin."]
+    else:
+        lines = [f"📊 Ringkasan pendaftaran {notice.date} (situs {notice.site})",
+                 f"Akun baru hari itu: {notice.count}",
+                 f"Total akun aktif: {notice.total}",
+                 "Daftarnya ada di email admin."]
     return "\n".join(lines)
 
 
@@ -1703,6 +1768,8 @@ class TelegramMonitor:
             health = parse_broker_basis(execution_id, details)
         if source_table == SUPPORT_SOURCE:
             health = parse_edge_support(execution_id, details)
+        if source_table == ACCOUNT_SOURCE:
+            health = parse_edge_account(execution_id, details)
         if source_table == REDIS_CHECK_SOURCE:
             health = parse_redis_check(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
@@ -1770,6 +1837,8 @@ class TelegramMonitor:
                         message_ids.append(self.send_message(self.token, self.chat_id, message))
                 elif isinstance(summary, SupportNotice):         # Phase 4: each support message, once per ticket
                     message_ids.append(self.send_message(self.token, self.chat_id, build_support_message(summary)))
+                elif isinstance(summary, AccountNotice):         # EXEC-SYNC-15DES: each notice about an account, once
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_account_message(summary)))
                 elif isinstance(summary, RedisCheckReport):      # the worker sends a scheduled one only with a finding
                     message_ids.append(self.send_message(self.token, self.chat_id, build_redis_check_message(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included
@@ -1819,12 +1888,13 @@ def same_secret(supplied: str, expected: str) -> bool:
 
 
 def secret_opens(supplied: str, notify_secret: str, support_secret: str) -> Callable[[str], bool] | None:
-    """Which sources a request's X-Notify-Secret opens, or None (401): the notify secret every source but EDGE_Support,
-    the support secret EDGE_Support only (Phase 4; an unset support secret opens nothing)."""
+    """Which sources a request's X-Notify-Secret opens, or None (401): the notify secret every source but edge-bff's
+    (EDGE_BFF_SOURCES: EDGE_Support, EDGE_Account), the support secret those only (Phase 4, EXEC-SYNC-15DES; an unset
+    support secret opens nothing)."""
     if same_secret(supplied, notify_secret):
-        return lambda source: source != SUPPORT_SOURCE
+        return lambda source: source not in EDGE_BFF_SOURCES
     if same_secret(supplied, support_secret):
-        return lambda source: source == SUPPORT_SOURCE
+        return lambda source: source in EDGE_BFF_SOURCES
     return None
 
 

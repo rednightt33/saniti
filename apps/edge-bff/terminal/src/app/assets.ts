@@ -653,8 +653,9 @@ export function initAssets(ctx: Ctx) {
     const hasCum = Number.isFinite(p.cumArr[i]);
     p.netBadge.applyOptions({ price:Math.round(p.net[i]), axisLabelVisible:true, axisLabelColor:p.net[i] >= 0 ? '#089981' : '#f23645' });
     p.cumBadge.applyOptions(hasCum ? { price:Math.round(p.cumArr[i]), axisLabelVisible:cumOn() } : { axisLabelVisible:false });
-    tip.innerHTML = `<b>${a.ticker}</b> &nbsp; Net <b class="${cls(p.net[i])}">${rupiah(p.net[i])}</b>`
-      + (cumOn() && hasCum ? ` &nbsp; Cumulative <b>${rupiah(p.cumArr[i])}</b>` : '');
+    /* EXEC-TERMINAL-REFINE R19: each label with its figure one unit, so a narrow pane wraps the line between them */
+    tip.innerHTML = `<b>${a.ticker}</b> &nbsp; <span class="lg-i">Net <b class="${cls(p.net[i])}">${rupiah(p.net[i])}</b></span>`
+      + (cumOn() && hasCum ? ` &nbsp; <span class="lg-i">Cumulative <b>${rupiah(p.cumArr[i])}</b></span>` : '');
   }
 
   /* the asset panes move with the chart: time range (both ways), crosshair, the cumulative line's start, the totals */

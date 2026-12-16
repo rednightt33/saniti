@@ -479,7 +479,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const [t, b] = await Promise.all([refRows('tickers'), refRows('fixed_income').catch(() => [])]);
       insts = instrumentsOf(t, b);
       logos = await readIssuerLogos(() => getJson('/api/terminal/v1/reference/logos')).catch(() => ({}));
-      if (Object.keys(logos).length) { logoVersions = logos; drawStrip() }
+      if (Object.keys(logos).length) { logoVersions = logos; drawStrip(); drawRecent() }
     })().catch(() => { insts = []; instsP = null });
     return instsP;
   }
@@ -527,6 +527,11 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     });
     box.addEventListener('error', e => { const img = e.target as HTMLElement;
       if (img instanceof HTMLImageElement && img.classList.contains('ws-logo')) img.replaceWith(Object.assign(doc.createElement('span'), { className:'ws-mono', textContent:(img.dataset.t || '').slice(0, 2) })) }, true);
+    /* a Recently opened logo that fails: the Terminal's icon in its place, and the image is not asked again on this page */
+    const recentBox = ntp.querySelector('.ws-recent')!;
+    recentBox.addEventListener('error', e => { const img = e.target as HTMLElement;
+      if (!(img instanceof HTMLImageElement) || !img.classList.contains('ws-rc-logo')) return;
+      noLogo.add(img.dataset.t || ''); img.outerHTML = iconOf(link.tickerPage); recentDrawn.set(recentBox, recentHtml()) }, true);
     box.addEventListener('mousemove', e => { const b = (e.target as HTMLElement).closest('[data-i]') as HTMLElement | null; if (b && +b.dataset.i! !== at) { at = +b.dataset.i!; draw() } });
     box.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('[data-i]') as HTMLElement | null; if (b) take(hits[+b.dataset.i!]) });
     ntp.addEventListener('click', e => {
@@ -538,12 +543,30 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
        the plan's Terminal quota (PAGE_PERFORMANCE.md rule 7), and a new tab is also used to pick a page */
     requestAnimationFrame(() => { if (shown && input.isConnected) input.focus({ preventScroll:true }) });
   }
+  /* EXEC-TERMINAL-REFINE R8 (the user 2026-12-15: "Kalau kamu lihat ada emas, ada Viva. Mungkin bisa ditambahin logo dari
+     emiten tersebut. Perhatikan proses efisiensi agar jangan sampai sangat lambat karna load gambar ini"): a Terminal entry
+     with a ticker shows the issuer's logo in its icon box, as its tab does. Only when the logo list this browser already
+     holds names a version for the ticker (cachedIssuerLogos, read again only by a typed search: an icon never reads the
+     list, whose read counts against the quota), so the image is the versioned URL the browser keeps a week; at most
+     RECENT_SHOWN images, lazy and decoded off the main thread, in a box of a fixed size, so nothing moves when one comes or
+     fails. Without a version, or when the image fails (it is then not asked again on this page): the Terminal's icon. */
+  const recentIcon = (r: Recent) => {
+    const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? logoVersions[r.sym] : undefined;
+    return v ? `<img class="ws-rc-logo" src="${esc(issuerLogoSrc(r.sym!, v))}" alt="" data-t="${esc(r.sym!)}" width="16" height="16" loading="lazy" decoding="async">` : iconOf(r.page);
+  };
+  const recentHtml = () => {
+    const rec = model.recent.filter(r => pageInfo(r.page)).slice(0, RECENT_SHOWN);
+    return `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map(r =>
+      `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace('{name}', nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page)!.name)}</span>` : esc(pageInfo(r.page)!.name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join('')}</div>`
+      : `<span class="ws-none">${esc(W.recentNone)}</span>`);
+  };
+  /* written only when it changed: a redraw of the tabs does not make the logos again (PAGE_PERFORMANCE.md rule 3); a logo
+     that failed is replaced in place and the markup kept is the one shown */
+  const recentDrawn = new WeakMap<Element, string>();
   function drawRecent() {
     const box = ntp?.querySelector('.ws-recent'); if (!box) return;
-    const rec = model.recent.filter(r => pageInfo(r.page)).slice(0, RECENT_SHOWN);
-    box.innerHTML = `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map((r, i) =>
-      `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace('{name}', nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${iconOf(r.page)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page)!.name)}</span>` : esc(pageInfo(r.page)!.name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join('')}</div>`
-      : `<span class="ws-none">${esc(W.recentNone)}</span>`);
+    const html = recentHtml();
+    if (recentDrawn.get(box) !== html) { recentDrawn.set(box, html); box.innerHTML = html }
   }
   /** a new tab's choice: the tab shows the page (a new history entry, as a page switch) */
   function choose(id: string, page: string, sym: string | null) {

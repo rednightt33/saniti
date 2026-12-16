@@ -121,6 +121,7 @@
       workspaceTabs:false, legal:{privacy:null, terms:null}}))
     .then(c => { hiddenTabs = c.hiddenTabs; legal = c.legal; return c; }));
   let hiddenTabs = [], legal = {privacy:null, terms:null};
+  let visitor = null, visitorRead = null;
   const legalUrl = u => typeof u === 'string' && (/^https:\/\//.test(u) || /^\/(?!\/)/.test(u)) ? u : null;
   const terminal = s => ['FINISHED','FAILED','INTERRUPTED'].includes(s.state);
   // EXEC-X (M124): the frame stays English (user decision 2026-10-08) but says what the saved response is
@@ -256,6 +257,24 @@
     offers: tab => !hiddenTabs.includes(tab),
     // 3e (CONTRACT 8b): whether the signed-in principal holds a flag capability (the server's p.can for flags: '*' holds
     // every key), from the session answer's access; false without a session. The server decides; the shell only shows
+    // EXEC-SYNC-15DES step 3 (migration 20261215_051; the server's rule: app/principal.py tab_state): what the
+    // principal sees of a tab, from the access the server sent (the session's, or the visitor's from auth/guest):
+    // "open" (<tab>.view; '*' opens every tab the site offers), "example" (<tab>.example), "locked" (<tab>.teaser: the
+    // rail entry and the lock page, also for a page this site does not serve itself), or "absent" (none: no rail entry,
+    // no page). Without a readable access the shell decides as before the rule: a session opens every tab the site
+    // offers; a visitor gets the Terminal and the example or lock page of the others.
+    tabState: tab => { const caps = (auth || visitor)?.access?.capabilities, on = !hiddenTabs.includes(tab);
+      if (!Array.isArray(caps)) return !on ? 'absent' : auth || tab === 'terminal' ? 'open' : 'example';
+      if (on && (caps.includes('*') || caps.includes(`${tab}.view`))) return 'open';
+      if (on && caps.includes(`${tab}.example`)) return 'example';
+      return caps.includes(`${tab}.teaser`) ? 'locked' : 'absent'; },
+    // the visitor's access (GET /api/v1/auth/guest, the guest plan as this site serves it), read once where the site has
+    // guests and nobody is signed in; a failure leaves none (tabState then decides as before the rule)
+    async visitorAccess() { if (auth) return null;
+      if (!visitorRead) visitorRead = fetch('/api/v1/auth/guest', {credentials:'same-origin'})
+        .then(r => r.json().catch(() => null).then(d => r.ok && d && d.visitor === true ? d : null)).catch(() => null)
+        .then(d => { visitor = d; return d; });
+      return visitorRead; },
     can: key => { const caps = auth?.access?.capabilities; return Array.isArray(caps) && (caps.includes('*') || caps.includes(key)); },
     // 3e: the session answer read again (a page decided from the access it holds and asking the server nothing:
     // LockedTabPage). An answer of another access version is adopted as followVersion adopts one (the same account

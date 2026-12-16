@@ -125,6 +125,14 @@ given back to the button that opened it; the expand button is the `#i-expand` ic
 `apps/edge-bff/tests/test_ui_consistency.py` refuses a page that builds its own frame, its own sort rule (T9) or its own
 number formats (design system rule 7, `shared/fmt.ts`).
 
+**L7. A pop over the page.** A list, a picker or a small window that opens from a button (a filter's list, a dialog's
+list, the Flow Timeline's By type, box A's "+ Add broker") is placed by one rule, `apps/edge-bff/terminal/src/ui/floatPlace.ts`
+in the Terminal: fixed over the page, under its button where it fits whole, else above where it fits whole, else on the
+side with more room cut to it (its rows scroll, its buttons stay), kept inside the window at every width, placed again
+when its rows change or the window scrolls or resizes, and its focus never scrolls the page (ERRORS M760, check round
+agents_20261215-flupdate-r1). A dialog is at most the window's height, its body scrolling (ERRORS M761). Check:
+`verification/terminal_api/terminal_look/flupdate_check.mjs`.
+
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.
 
@@ -197,13 +205,30 @@ Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 |---|---|---|---|---|
 | Terminal · Institutional vs Retail window, broker lists | yes | yes | yes | look_check11 IR steps (UD188, EXEC-IR-TIDY); T9 multiple |
 | Terminal · Foreign × Domestic window, session table | yes | yes | yes | look_check11 FD steps (UD188) |
+| Terminal · EDGE algo Members window, Followers, Absorbers and Style switch tables (lab on the beta, FUTURE_PLAN EDGE-ALGO-FLOW, 2026-12-15: the broker's name inside the member's cell, so one column reads from the left; fewer columns in a narrow window) | yes (`shared/table-fit.ts` `equalGaps`) | yes (`fillList`, after each drawing and resize) | yes (the first open fits the window to its rows) | look_check11 "EDGE algo Members" steps (1440, 1152, 390; after a resize) |
 | Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
-| Broker P&L · page table and window tables | not measured | not measured | not measured | — |
+| Terminal · box A (settings dialog, Flow Timeline By type) and its "+ Add broker" list (EXEC-FL-UPDATE; L7) | yes (32 px rows, 44 px on touch; the list's brokers in two columns of 26 px rows, 40 px on touch, EXEC-TERMINAL-REFINE R9) | yes (the list whole in the window, its rows scroll) | yes (placed again on a change) | `flupdate_check.mjs`, look_check11 B7 and "R9 box A list rows" (ERRORS M760, M761, M768) |
+| Every other add-broker list (EXEC-TERMINAL-REFINE R9, option 1: class dot, code, grey name cut with "…"): the shared Brokers window (Broker P&L, Leaderboard; one column, Domestic and Foreign per row), the Screener's broker picker (two columns; its typed list one column), the Backtest's broker field, the Leaderboard's Nego Brokers picker (two columns) | yes (28 px rows, the shared `shared/broker-row.css`) | yes (each list scrolls inside its window) | yes (grid rows at their height, `align-content:start`) | `verification/terminal_refine/broker_rows_check.mjs` (1440, 1152, 390, light and dark), `apps/edge-bff/tests/test_broker_row_look.py` |
+| Broker P&L · page table and window tables (the Stocks table's 1 px rule across the card over its column heads, as the Radar's Candidates: R15, `check.mjs` R15) | not measured | not measured | not measured | — |
 | Leaderboard · panel and window tables | not measured | not measured | not measured | —; T9 multiple |
 | Sector · the 22 expand windows' tables (`apps/edge-bff/sector/src/xv.ts` `table`) | yes (text left, figures right: `gapExtrasLR`) | yes (a list that scrolls grows its rows, at most 1.5×, to whole rows: `fitRows`, after each drawing and resize; SECTOR-QA-20261214 A-06, D-05, ERRORS M692) | n/a | `tests/look/windows.mjs` XW-2 to XW-4 (T2 in XW-2/3), XW-8; T9 multiple |
 | Overview, Sector cards, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
 | Screener · results table, the Market cap column of Add column (EXEC-MCAP M5-4, 2026-12-14; the default table unchanged) | not measured | not measured | n/a | `tests/smoke/m54_market_cap.mjs` (the column after Avg value, its cells, its sort T9 shared); T1/T2 wait for the Screener's page-wide audit (EXEC-UD188-PANELS) |
-| Terminal · multi-chart arrangement menu (lab, EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred) |
+| Terminal · Indicators window (Add indicator), the indicator list (EXEC-TERMINAL-REFINE R7: a Flow row's line is its own sentence of at most 95 characters, whole: one line on a desktop, wrapped on a phone, never cut) | n/a | not measured | n/a | look_check11 "Indicator list" (the line whole at 1440, 1152 and a phone) |
+| Terminal · multi-chart arrangement menu (every build, by right since EXEC-SYNC-15DES SY6; EXEC-TERMINAL-MULTICHART): the picker's rows of arrangements; an arrangement above the plan's number carries the lock mark inside its button, its icon where it is on the other rows | yes (16 px number column, 36 × 30 buttons, 4 px gaps) | yes | yes | `multichart_check.mjs` (every button the same size, 6 columns in line, icons centred); `multichart_rights_check.mjs` (locked rows: the same size, the icon in the same place, the mark inside the button); `look_check11.mjs` (the locked arrangement button's mark in the middle of the button) |
+
+**Enlarge table (where a window's right panel holds a chart above its table):** "Enlarge table" by the table's search gives
+the table the whole right panel and then reads "Show chart"; the left panel stays; kept while the window is open, not after
+it closes; a window without a chart above its table has none (the user 2026-12-13, the Sector windows' checklist, item 4;
+EXEC-TERMINAL-REFINE R17, the user 2026-12-15). Where: every Sector expand window with a chart (`sector/src/xv.ts`); the
+Leaderboard's seven rank windows, f1, f2, f3, f5, f6, p4, b2, whose right panel holds "Whole universe in rank order" above
+the table (`leaderboard/src/windows.ts` `rankWin`; the other Leaderboard windows put their chart beside the table; check
+`leaderboard/tests/look/check.mjs` R17 at 1440, 1152, 390). Broker P&L's stock window, whose right panel holds two tables
+under each other beside the chart (EXEC-TERMINAL-REFINE R16, the user 2026-12-15: "enlarge table on both of these table"):
+each table has its own "Enlarge table"; pressed, that table takes the right panel and the other folds to its title (the
+tables' own fold), the chart stays, and the button reads "Show both" (both words in the button: it keeps one width); "Show
+both" or unfolding the other gives both their places back (`broker_pnl/src/windows.ts` `splitters`; check
+`broker_pnl/tests/look/check.mjs` R16).
 
 **Resizable columns (T12), approved by the user table by table:** Corporate Actions · the events table (UI-ENHANCE-BATCH
 item 9, 2026-12-12; whole-height borders UD248, 2026-12-14). No other EDGE table has resizable columns (read 2026-12-14:

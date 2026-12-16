@@ -143,6 +143,16 @@ A file that grows without end is published as the part the first view needs and 
   says it is loading and shows no count and no short list. Parts of two publications are never joined (`part.set`).
 - The whole file stays published while a site runs a page that reads it (the live site, section 8).
 
+A per-ticker file in parts (FUTURE_PLAN EDGE-ALGO-FLOW, the lab Terminal's EDGE algo, 2026-12-15): the stock's EDGE algo
+file is `algo/{TICKER}/recent` (the sessions from 1 January of the year before the newest one, and the newest pick's state)
+and `algo/{TICKER}/older` (everything before), named in the stock's manifest and answered with its `/bundle` when the page
+asks `"algo": true` (`apps/terminal-publisher/edge_algo.py`, terminal-api `main.py` `ALGO_LOCK`). The page reads the recent
+part with the chart and the older part after it (`terminal/src/app/algo/edgeAlgo.ts`). Instead of a `set` digest of the
+whole document in both parts, the older part carries the digest of its own content and the recent part names it
+(`part.older.digest`): the page joins only a matching pair (`app/algo/model.ts` `joinParts`), so parts of two publications
+are still never joined, and the older part is written again only when its own content changes (a correction before the
+recent part, the full build, a new year), not with every new session of 861 stocks.
+
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:
@@ -179,7 +189,7 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 7. It is measured at the real size with `verification/page_load/measure_ab.py` (a first visit and a reload) and its
    numbers are entered in `PAGE_PERFORMANCE.md`.
 
-## 7a. The multi-chart Terminal (lab on the beta; ERRORS M703, the user's go 2026-12-14)
+## 7a. The multi-chart Terminal (every build, by the plan's right since EXEC-SYNC-15DES SY6; ERRORS M703, the user's go 2026-12-14)
 
 Charts 2-4 are the Terminal page again in frames of chart 1's page (EXEC-TERMINAL-MULTICHART). Measured on the beta on
 2026-12-14 before this change (ABMM, chart 1 D, chart 2 15M): chart 2 was drawn 1.3-1.8 s after a reload (chart 1
@@ -201,6 +211,15 @@ read the session again and downloaded its broker files beside its price. Now:
   3.89 s on a first visit (before 4.27 s). It still lags chart 1 (0.58-0.73 s) by 0.4-0.65 s: a same-origin frame shares
   the page's one browser thread, so its code waits while chart 1 builds, and its four reference lists, read beside chart
   1's, answer in 350-500 ms. Taking those lists from chart 1 too (the part of item B not built) is the next step if wanted.
+- **By right (EXEC-SYNC-15DES SY6, 2026-12-16).** The grid is in the public build; who sees several charts is the
+  session answer's `terminal.multichart` and `terminal.charts_max` (`app/grid/rights.ts`; the server enforces the same
+  on a saved layout, `app/layouts.py`). Item A stays: before the session answer the page starts the charts kept in
+  `ml.grid` and writes nothing; the answer then confirms them, or takes them away with everything of the grid this
+  browser kept (`ml.grid`, the `mc.<k>.` settings). A visitor whose browser kept no grid starts no chart frame. Both
+  keys are the account's (`shared/edge-session.ts` `STORAGE`, kind `user`): they go at sign-out and when another
+  identity uses the browser. A chart frame's parent is chart 1's page, not EDGE's shell: a box it asks for (a locked
+  ticker, indicator or data set) is passed on by chart 1 (ERRORS M775). A new chart starts on the grid's own timeframe
+  (1H, 15M, W); when the plan does not hold it the chart opens on the daily chart without a box (ERRORS M776).
 
 ## 8. What is still open
 

@@ -10,7 +10,7 @@ import { esc } from './fmt.ts';
 import { liquid, picked, type Uni } from './model.ts';
 import { W } from './words.ts';
 import { keepFocus } from './focus.ts';
-import { CLASSES, classPick, classWord, openBrokerPicker, pickList, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
+import { CLASSES, anyClass, brokerRow, brokerTitle, classPick, classWord, openBrokerPicker, pickList, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
 import type { Who } from './state.ts';
 
 const MAX = 40;                                 // CONTRACT.md 5.1: at most 40 broker codes
@@ -48,15 +48,20 @@ export function brokersPicker(start: string[], apply: (codes: string[]) => void)
   if (!br) return;
   const P = new Set(start);
   const pk = frame(W.pick.brokersTitle, `<div class="pkb2"><div class="pkl"><label class="q">${'<svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg>'}<input type="search" placeholder="${esc(W.pick.search)}" aria-label="${esc(W.pick.search)}"></label><label class="pk-all"><input type="checkbox"> <span>${esc(W.pick.selectAll)}</span> <span class="mut pk-n"></span></label><div class="pk-list" role="listbox" aria-multiselectable="true"></div></div><div class="pkr"><div class="pk-ah"><b class="pk-an"></b><button type="button" class="lnk" data-clear>${esc(W.pick.clear)}</button></div><div class="pk-added"></div></div></div>`,
-    `<span class="mut">${esc(W.pick.domicile)}</span><span class="grow"></span><button type="button" class="btn sm" data-cancel>${esc(W.pick.cancel)}</button><button type="button" class="btn sm primary" data-apply></button>`, true);
+    `<span class="grow"></span><button type="button" class="btn sm" data-cancel>${esc(W.pick.cancel)}</button><button type="button" class="btn sm primary" data-apply></button>`, true);
   const inp = pk.querySelector('input[type=search]') as HTMLInputElement, list = pk.querySelector('.pk-list') as HTMLElement, all = pk.querySelector('.pk-all input') as HTMLInputElement;
-  const rows = br.code.map((c, i) => ({ c, n: br.name[i] ?? '', f: br.type[i], k: br.cls[i] }));
+  const rows = br.code.map((c, i) => ({ c, n: br.name[i] ?? '', f: br.type[i], k: br.cls[i] })), dots = anyClass(rows.map(r => ({ cls: r.k })));
   let shown = rows;
   const draw = () => keepFocus(pk, drawList, () => (pk.querySelector('[data-rm]') as HTMLElement | null) ?? inp);
   const drawList = () => {
     const q = inp.value.trim().toUpperCase();
     shown = rows.filter(r => !q || r.c.includes(q) || r.n.toUpperCase().includes(q));
-    list.innerHTML = shown.length ? shown.map(r => `<label class="pk-r"><input type="checkbox" value="${esc(r.c)}"${P.has(r.c) ? ' checked' : ''}${!P.has(r.c) && P.size >= MAX ? ' disabled' : ''}><b class="bc ${r.f === 'F' ? 'f' : r.f === 'D' ? 'd' : ''}">${esc(r.c)}</b><span class="pk-nm">${esc(r.n)}</span><span class="mut">${esc(r.f === 'F' ? W.bar.foreign : r.f === 'D' ? W.bar.domestic : '')}${r.k ? ' · ' + esc(W.bar.clsNames[r.k]) : ''}</span></label>`).join('') : `<div class="lbe">${esc(W.pick.none)}</div>`;
+    /* EXEC-TERMINAL-REFINE R9 (the user 2026-12-15, option 1: "dalam hal bagaimana nama broker di-show ... untuk menu-menu
+       kalau kita menambahkan broker"): each broker as every add-broker menu shows it (shared/broker-picker.ts brokerRow:
+       the dot of its class, the code, the grey name cut with "…"), two columns; its domicile and class in its hover (the
+       code is no longer coloured by domicile) */
+    list.classList.toggle('brow-grid', shown.length > 0);
+    list.innerHTML = shown.length ? shown.map(r => `<label class="pk-r brow" title="${esc([brokerTitle({ code: r.c, name: r.n }), r.f === 'F' ? W.bar.foreign : r.f === 'D' ? W.bar.domestic : '', r.k ? W.bar.clsNames[r.k] : ''].filter(Boolean).join(' · '))}"><input type="checkbox" value="${esc(r.c)}"${P.has(r.c) ? ' checked' : ''}${!P.has(r.c) && P.size >= MAX ? ' disabled' : ''}>${brokerRow({ code: r.c, name: r.n, cls: r.k }, dots)}</label>`).join('') : `<div class="lbe">${esc(W.pick.none)}</div>`;
     const on = shown.filter(r => P.has(r.c)).length;
     all.checked = on > 0 && on === shown.length; all.indeterminate = on > 0 && on < shown.length;
     (pk.querySelector('.pk-n') as HTMLElement).textContent = W.pick.count(shown.length);

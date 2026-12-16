@@ -1748,6 +1748,60 @@ await step('UC3 10 legends and S fields: the inventory legend above its chart to
   }
 });
 
+/* EXEC-TERMINAL-REFINE R15 (the user 2026-12-15: "top border grid di stocks table module broker PNL agar sama seperti table
+   radar", "2 mengikuti 1 in terms of column top border"): a straight 1 px rule across the Stocks card above its column heads,
+   which stays above them while the table scrolls */
+for (const theme of ['light', 'dark']) for (const w of [1440, 1152, 390]) await step(`R15 the Stocks table: a 1 px rule across the card over its column heads, kept while it scrolls (${w} ${theme})`, async () => {
+  await open(w, theme);
+  // the rule is an inset 1 px line along the top of every cell of the heads' first row (it takes no height: a border on the
+  // scroll box cut the last row of the card's fixed height by 1 px at 390 and 360, the KNOWN SLOP probe's KS-03)
+  const m = () => page.evaluate(() => { const tw = document.querySelector('#stk .tbl-wrap'), card = document.querySelector('#stk'), ths = [...document.querySelectorAll('#mt thead tr:first-child th')], a = tw.getBoundingClientRect(), c = card.getBoundingClientRect();
+    const line = th => { const s = getComputedStyle(th).boxShadow; return /inset/.test(s) && / 0px 1px 0px 0px inset|0px 1px 0px 0px inset/.test(s) && !/rgba\(0, 0, 0, 0\)/.test(s) };
+    const l = ths[0].getBoundingClientRect(), r = ths[ths.length - 1].getBoundingClientRect();
+    return { all: ths.every(line), shadow: getComputedStyle(ths[0]).boxShadow, wrapBorder: getComputedStyle(tw).borderTopWidth, edges: [Math.round(l.left - a.left), Math.round(Math.max(0, a.right - r.right - (tw.offsetWidth - tw.clientWidth)))], cardEdges: [Math.round(a.left - c.left), Math.round(c.right - a.right)], head: Math.round(l.top - a.top) } });
+  const a = await m();
+  must(a.all && a.wrapBorder === '0px' && a.edges.every(e => e <= 1) && a.cardEdges.every(e => e >= 0 && e <= 1) && Math.abs(a.head) <= 1, `the rule: ${JSON.stringify(a)}`);
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollTop = 300 }); await settle(150);
+  const b = await m(); must(Math.abs(b.head) <= 1, `scrolled, the heads left the rule: ${JSON.stringify(b)}`);
+  // scrolled sideways (a narrow screen), the sticky first column keeps its line too
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollLeft = 240; document.querySelector('#stk .tbl-wrap').dispatchEvent(new Event('scroll')) }); await settle(150);
+  const c = await m(); must(c.all, `scrolled sideways, a head lost the rule: ${JSON.stringify(c)}`);
+});
+/* EXEC-TERMINAL-REFINE R16 (the user 2026-12-15: "tambahkan fitur untuk enlarge table on both of these table", "refer saja ke
+   sub panel di sector analysis"): each table of the stock window has "Enlarge table" at the right of its tools; pressed, the
+   table takes the whole right panel, the other folds to its title, the chart at the left stays, the button reads "Show both"
+   (one width: nothing beside it moves); "Show both", or unfolding the other, gives both back */
+for (const w of [1440, 1152, 390]) await step(`R16 the stock window: Enlarge table on each table, the other folds, the chart stays; Show both (${w})`, async () => {
+  await open(w, 'light', { hash: '#/stock/AAAA', wait: 1800 });
+  const g = () => page.evaluate(() => { const R = document.querySelector('.fw-r').getBoundingClientRect(), L = document.querySelector('.fw-l').getBoundingClientRect(), sp = document.querySelector('.fw-split');
+    return { R: [R.top, R.bottom, R.right], L: [Math.round(L.width), Math.round(L.height)], split: !!sp && !sp.hidden, side: document.documentElement.scrollWidth > innerWidth + 1,
+      t: [...document.querySelectorAll('.fw-r .fw-rs')].map(x => { const r = x.getBoundingClientRect(), b = x.querySelector('.fw-big'), bt = b && b.offsetParent ? b.getBoundingClientRect() : null, ti = x.querySelector('.fw-dt b').getBoundingClientRect();
+        return { top: r.top, bot: r.bottom, folded: x.classList.contains('cx'), label: b ? [...b.children].find(c => getComputedStyle(c).visibility === 'visible')?.textContent : null, pressed: b?.getAttribute('aria-pressed'), bw: bt ? Math.round(bt.width) : 0, bIn: !!bt && bt.right <= R.right + 0.5, row: bt ? Math.abs(bt.top - ti.top) < 14 : null } }) } });
+  const bad = [], a = await g();
+  if (a.t.length !== 2 || a.t.some(t => t.label !== 'Enlarge table' || t.pressed !== 'false' || !t.bIn) || !a.split) bad.push(`at first ${JSON.stringify(a)}`);
+  if (w >= 1152 && a.t.some(t => !t.row)) bad.push(`the tools left the title's row ${JSON.stringify(a.t)}`);
+  for (const [i, k] of [[0, 'L'], [1, 'M']]) {
+    await page.click(`#fw-big-${k}`); await settle(250);
+    const b = await g(), me = b.t[i], other = b.t[1 - i];
+    if (me.folded || !other.folded || b.split || me.label !== 'Show both' || me.pressed !== 'true') bad.push(`${k} enlarged ${JSON.stringify(b)}`);
+    // the two take the panel's height together, the folded one its title only: no room left between or under them
+    const [p0, p1] = b.t; if (w >= 1000 && (p0.top - b.R[0] > 20 || b.R[1] - p1.bot > 20 || Math.abs(p1.top - p0.bot) > 2 || other.bot - other.top > 64)) bad.push(`${k} does not fill the right panel ${JSON.stringify(b)}`);
+    if (me.bw !== a.t[i].bw) bad.push(`${k}: the button changed width ${a.t[i].bw} -> ${me.bw}`);
+    if (w >= 1152 && !me.row) bad.push(`${k}: the tools left the title's row when pressed`);
+    if (b.L[0] !== a.L[0] || (w >= 1000 && b.L[1] !== a.L[1])) bad.push(`${k}: the chart at the left changed ${JSON.stringify([a.L, b.L])}`);
+    if (b.side) bad.push(`${k}: sideways scroll`);
+    await page.click(`#fw-big-${k}`); await settle(250);
+    const c = await g(); if (c.t.some(t => t.folded || t.label !== 'Enlarge table') || !c.split) bad.push(`${k}: Show both ${JSON.stringify(c.t)}`);
+  }
+  // unfolding the folded table gives both back; the keyboard presses the button
+  await page.click('#fw-big-L'); await settle(200); await page.locator('.fw-r .fw-rs').nth(1).locator('.fw-cx').click(); await settle(200);
+  const d = await g(); if (d.t.some(t => t.folded || t.label !== 'Enlarge table')) bad.push(`unfolding the other ${JSON.stringify(d.t)}`);
+  await page.focus('#fw-big-M'); await page.keyboard.press('Enter'); await settle(200);
+  const e = await g(); if (!e.t[0].folded || e.t[1].label !== 'Show both' || await page.evaluate(() => document.activeElement?.id) !== 'fw-big-M') bad.push(`Enter ${JSON.stringify(e.t)}`);
+  await page.keyboard.press('Enter'); await settle(200);
+  must(!bad.length, bad.slice(0, 5).join(' | '));
+});
+
 await ctx?.close(); await browser.close(); local.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log(`\n${fails.length} failed:\n` + fails.join('\n')); process.exit(1) }

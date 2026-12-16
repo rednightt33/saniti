@@ -411,8 +411,11 @@ export const rotC: Card = {
       // W4 (handoff v2 1B): the chart draws for its zoom window, kept per card and per window until the sector, the
       // benchmark or the stocks' values change. At full view a stock beyond the axis range stays hollow at the edge; in a
       // zoomed window only the stocks inside it are drawn (the window is a view, never a filter: the table keeps them all)
+      // the selected stock's radius and place as this drawing puts it (its dots clamp to the edge and may keep to a band less
+      // than the plot: the scatter's plain map of the window would put the ink dot elsewhere)
+      let selAt: { r: number; at: [number, number] } | null = null;
       scatter(box, { id: 'rq' + (c.win ? ':w' : ''), key: `${nm}|${S.rotBm}|${st.map(x => x.t + x.x + ',' + x.y).join(';')}`, F, plot: { L, R, T, B }, xBase: B + 18,
-        fx: v => M.pp(v, 1), fy: v => M.pp(v, 1), sel: () => { const q = S.rqT ? st.find(x => x.t === S.rqT) : null; return q ? { x: q.x, y: q.y } : null }, draw: (z, full) => {
+        fx: v => M.pp(v, 1), fy: v => M.pp(v, 1), sel: () => { const q = S.rqT ? st.find(x => x.t === S.rqT) : null; return q ? { x: q.x, y: q.y, ...(selAt ?? {}) } : null }, draw: (z, full) => {
       const { x0, x1, y0, y1 } = z, inW = (q: typeof st[0]) => q.x >= x0 - 1e-9 && q.x <= x1 + 1e-9 && q.y >= y0 - 1e-9 && q.y <= y1 + 1e-9;
       const vis = full ? st : st.filter(inW), rsBox = { l: R - 96, t: T, r: R, b: T + 30 };
       // the dots' band: the whole plot, or the plot less a 14 px strip (and the largest dot's radius) at its top and bottom,
@@ -465,6 +468,8 @@ export const rotC: Card = {
         o += `<g class="dt${s.t === S.rqT ? ' on' : ''}" data-t="${esc(s.t)}" role="button" tabindex="0" aria-label="${esc(s.t)}" data-tip="${esc(tip)}"><circle class="v" cx="${X(s.x).toFixed(1)}" cy="${Y(s.y).toFixed(1)}" r="${Math.max(6, rr(s) + 1).toFixed(1)}" fill="transparent"/></g>`;
       });
       putSvg(box, `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.rotC.aria(D.short(nm)))}">${o}</svg>`);
+      const hs = S.rqT ? vis.find(s => s.t === S.rqT) : null;
+      selAt = hs ? { r: rr(hs), at: [X(hs.x), Y(hs.y)] } : null;
       const ink = (k: Ink) => {
         k.line(cx, Tp, cx, Bp, { c: 'var(--chart-base)' }); k.line(L, cy, R, cy, { c: 'var(--chart-base)' });
         k.axis('x', { ticks: xtk.v, fmt: xtk.f, at: B + 18, mark: [4, 'var(--border-2)'], keep: px => px > L + 14 && px < R - 18 });
@@ -473,8 +478,9 @@ export const rotC: Card = {
         k.text(`${W.rotC.xAxis(bn)} →`, (L + R) / 2, B + 36, { a: 'middle', font: '700 11.5px', c: 'var(--text)' });
         k.vtext(`${W.rotC.yAxis(bn)} →`, 13, (T + B) / 2, { font: '700 11.5px', c: 'var(--text)' });
         const body = () => {
-          // a dot beyond the axis range is drawn hollow at the edge (defect: outliers clamped without a marker)
-          byW.forEach(s => {
+          // a dot beyond the axis range is drawn hollow at the edge (defect: outliers clamped without a marker); the selected
+          // stock is drawn once, in ink at its own size, by the scatter (scat.ts, opsi 2; EXEC-TERMINAL-REFINE R14)
+          byW.forEach(s => { if (s === hs) return;
             const col = s.y >= 0 ? 'var(--up)' : 'var(--down)', r = k.r(rr(s));
             if (out(s)) k.dot(X(s.x), Y(s.y), r, { fill: 'var(--surface)', stroke: col, sw: 1.6, n: s.t, tag: 'dt' });
             else k.dot(X(s.x), Y(s.y), r, { fill: col, op: 0.88, stroke: 'var(--surface)', sw: 1, sop: 1, n: s.t, tag: 'dt' });
@@ -482,8 +488,9 @@ export const rotC: Card = {
           // the quadrant names are drawn over the dots with a halo, and the stock names keep clear of them
           QN.forEach(q => k.text(W.quad[q.t].toUpperCase(), q.x, q.y, { a: q.an as 'start' | 'end', font: '600 10.5px', ls: 0.4, c: 'var(--text-3)', halo: 4, tag: 'qn' }));
           const boxes: { l: number; t: number; r: number; b: number }[] = QN.map(q => q.box);
-          byW.slice(0, 8).filter(s => s.t !== S.rqT).forEach(s => {
-            const x = X(s.x), y = Y(s.y), r = k.r(rr(s)), w = k.textW(s.t, '600 11px') + 4, h = 13;
+          // the selected stock's name first, placed as every name (no larger dot, halo or bold name: R14)
+          [...(hs ? [hs] : []), ...byW.slice(0, 8).filter(s => s !== hs)].forEach(s => {
+            const x = X(s.x), y = Y(s.y), r = s === hs ? Math.max(4.5, k.r(rr(s))) : k.r(rr(s)), w = k.textW(s.t, '600 11px') + 4, h = 13;
             for (const [dx, dy] of [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 2 - h], [-w / 2, r + 2], [r + 2, -r - h], [r + 2, r], [-r - 2 - w, -r - h], [-r - 2 - w, r]]) {
               const b = { l: x + dx, t: y + dy, r: x + dx + w, b: y + dy + h };
               // a name keeps 3 px from another name or a quadrant's name, its halo included (check 2 RP2-2: HEAL and SIDO touched)
@@ -492,15 +499,11 @@ export const rotC: Card = {
               if (byW.some(q => q !== s && Math.hypot(Math.max(b.l, Math.min(X(q.x), b.r)) - X(q.x), Math.max(b.t, Math.min(Y(q.y), b.b)) - Y(q.y)) < k.r(rr(q)))) continue;
               // nor the Reset zoom button's corner while zoomed
               if (!full && b.l < rsBox.r && rsBox.l < b.r && b.t < rsBox.b && rsBox.t < b.b) continue;
-              boxes.push(b); k.text(s.t, b.l + 2, b.t + 10, { font: '600 11px', c: 'var(--text)', halo: 3, tag: 'lb' }); return;
+              boxes.push(b); k.text(s.t, b.l + 2, b.t + 10, { font: '600 11px', c: 'var(--text)', halo: 3, tag: s === hs ? 'lb b' : 'lb' }); return;
             }
+            // the selected stock keeps its name where no place is free: right of its dot (left of it at the plot's right edge)
+            if (s === hs) { const lft = x + r + 3 + w > R; boxes.push({ l: lft ? x - r - 3 - w : x + r + 3, t: y - h / 2, r: lft ? x - r - 3 : x + r + 3 + w, b: y + h / 2 }); k.text(s.t, lft ? x - r - 3 - w + 2 : x + r + 5, y + 3.5, { font: '600 11px', c: 'var(--text)', halo: 3, tag: 'lb b' }) }
           });
-          const hs = S.rqT ? vis.find(s => s.t === S.rqT) : null;
-          if (hs) {
-            const x = X(hs.x), y = Y(hs.y), r = k.r(rr(hs)) + 3, col = hs.y >= 0 ? 'var(--up)' : 'var(--down)', lw = k.textW(hs.t, '700 12px'), lft = x + r + 10 + lw > R;
-            k.dot(x, y, r + 7, { fill: col, op: 0.18 }); k.dot(x, y, r, { fill: col, stroke: 'var(--surface)', sw: 1.2, n: hs.t, tag: 'dts' });
-            k.text(hs.t, lft ? x - r - 10 : x + r + 10, y + 4, { a: lft ? 'end' : 'start', font: '700 12px', c: 'var(--text)', halo: 3, tag: 'lb b' });
-          }
         };
         if (full) body(); else k.clip(body);
       };

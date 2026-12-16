@@ -47,7 +47,9 @@ export const W = {
     customN: (n: number, d: string) => `${n} broker session${n === 1 ? '' : 's'} · broker data to ${dShort(d)}`,
     customFixed: 'The start was after the end: the start moved to the session before the end',
     customKept: 'An empty date keeps the range as it was',
-    to9: (d: string) => `to ${dShort(d)}` },
+    to9: (d: string) => `to ${dShort(d)}`,
+    // EXEC-TERMINAL-REFINE R17: the table of a window with a chart above it takes the whole right panel (the Sector windows' words)
+    enlarge: 'Enlarge table', showChart: 'Show chart' },
   notChanged: 'Not changed by Investor, Brokers or Broker class',
   domMirror: 'All brokers: domestic net = − foreign net in every stock',
   wholeMarket: 'Whole market · not changed by Liquidity',
@@ -272,7 +274,7 @@ export const W = {
   pick: {
     brokersTitle: 'Brokers', search: 'Search code or name', selectAll: 'Select all', added: (n: number) => `Added brokers · ${n}`, clear: 'Clear',
     cancel: 'Cancel', apply: (n: number) => (n ? `Apply · ${n}` : 'Apply · all'), count: (n: number) => `${n} brokers`,
-    domicile: 'Code colour = the broker\'s domicile (foreign or domestic house)', none: 'No broker matches.', max: (n: number) => `At most ${n} brokers`,
+    none: 'No broker matches.', max: (n: number) => `At most ${n} brokers`,
     uniTitle: 'Universe', sector: 'Sector', industry: 'Industry', index: 'Index', rule: 'Picks in one group: any of them. Picks in two groups: both.',
     match: (n: number, of: number) => `${n} of ${of} stocks match`, zero: 'No stock matches these picks: remove one to apply',
     noIndustry: 'Industries are not in the published files yet.', noIndex: 'Index member lists are not in the published files yet.',

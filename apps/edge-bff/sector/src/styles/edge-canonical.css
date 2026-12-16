@@ -192,7 +192,11 @@ input:focus,select:focus,textarea:focus,.inp:focus,.sel:focus{border-color:var(-
 .heat i{display:block;width:11px;height:19px;border-radius:2px}
 
 /* ---- signal matrix (one row per stock, Strong / Neutral / Weak cells) ---- */
-.mx{display:grid;grid-template-columns:72px repeat(var(--mx-cols,5),minmax(0,1fr));gap:var(--s-2);font-size:var(--fs-xs);align-items:center}
+/* EXEC-TERMINAL-REFINE R21 (KNOWN SLOP probe, KS-08 text over text: at 390 and 360 px "Momentum" ran 2-11 px into "Foreign"
+   and "Technical" into "Momentum"; minmax(0,1fr) let a column grow narrower than its header's word): a column is never
+   narrower than its longest word (header or cell), the stock column gives way first (its ticker's width up to 72 px), and
+   a matrix still wider than its box scrolls sideways in its own box (the page never does) */
+.mx{display:grid;grid-template-columns:minmax(max-content,72px) repeat(var(--mx-cols,5),minmax(min-content,1fr));gap:var(--s-2);font-size:var(--fs-xs);align-items:center;overflow-x:auto}
 .mx .h{color:var(--text-3);text-align:center;font-weight:var(--fw-medium)}
 .mx .c{height:22px;border-radius:var(--r-xs);display:grid;place-items:center;font-weight:var(--fw-semibold)}
 .mx .c.s{background:var(--green-bg);color:var(--green-tag)} .mx .c.w{background:var(--red-bg);color:var(--red-tag)} .mx .c.n{background:var(--sel);color:var(--text-3)}
