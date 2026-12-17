@@ -224,9 +224,9 @@ def test_a_tab_at_the_lab_stage_is_served_to_the_admin_on_the_beta_only(settings
         assert tab_statuses(c, prefix) == (404, 404)
     with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
         # CS-1: admin.access without the tab's own <tab>.view is not served the tab; with it, it is. A tab whose view the
-        # capability catalog does not list (Pattern Scan, EXEC-CHART-PATTERNS F3: no migration names pattern_scan.view
-        # yet; its plan rights are the user's to decide) is held by '*' alone: admin.access is not served it, and no
-        # override can name it (the database refuses a key it does not list)
+        # capability catalog does not list is held by '*' alone: admin.access is not served it, and no override can name
+        # it (the database refuses a key it does not list). Pattern Scan's view is listed since EXEC-CHART-PATTERNS CP58 A
+        # (migration 20261217_021, held by no plan)
         catalogued = bool(db(store, 'SELECT 1 FROM edge_bff.capabilities WHERE capability_key = %s', f'{tab}.view'))
         user = admin_access_account(c, store, f'ops_{tab}', ((f'{tab}.view', 'false'),) if catalogued else ())
         assert tab_statuses(c, prefix) == (404, 404)

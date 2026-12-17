@@ -62,6 +62,9 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
   breaks. Services still shared by the user's decision are its `SHARED` list, each with the user's words: the screener
   and backtest workers ("pekerja menyusul"), telegram-monitor and the beta's settings read by reference. A new shared
   service enters that list only with the user's decision.
+  Decided, not yet in the list (EXEC-CHART-PATTERNS CP61 A, the user 2026-12-17: "Setuju CP58 sampai CP61"): the
+  pattern-worker is shared as the screener-worker is; it enters `SHARED` in the commit that gives the live site's edge-bff
+  `PATTERN_WORKER_URL`, at Pattern Scan's release (the check fails on a shared entry nothing reaches, so not before).
 - A service of the live site's own is named `<service>-live`. The user connects its source in the dashboard (ERRORS
   M514); the fields are read back and `railway config pull --force` records them.
 

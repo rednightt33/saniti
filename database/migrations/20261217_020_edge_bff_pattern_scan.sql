@@ -24,8 +24,10 @@ BEGIN
     END IF;
 END $preflight$;
 
--- One row per (timeframe, profile, data version): a claim of the hourly scan (state running, no result yet) or a
--- finished scan (state done). data_version: the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf} file
+-- One row per (timeframe, profile, data version, engine): a claim of the hourly scan (state running, no result yet,
+-- engine '') or a finished scan (state done, the engine version the worker scanned with; CP60 B, the user 2026-12-17:
+-- "Setuju CP58 sampai CP61": a result counts as fresh only while its data and its engine are the newest, so a changed
+-- engine scans the same data again). data_version: the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf} file
 -- sha256, empty for 1D>") over the publication's xsection index (the worker's patterns.ts dataVersion; edge-bff derives
 -- it from terminal-api's /state). result: the gzip bytes of the worker's one-timeframe result JSON (CONTRACT.md section 2
 -- "Result"). edge-bff keeps the newest two done rows of each timeframe and profile (the "new since" comparison) and
@@ -40,7 +42,7 @@ CREATE TABLE edge_bff.pattern_scan_results (
     site text NOT NULL CHECK (site IN ('beta', 'live')),
     claimed_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     finished_at timestamptz,
-    engine text CHECK (char_length(engine) <= 64),
+    engine text NOT NULL DEFAULT '' CHECK (char_length(engine) <= 64),
     published_at timestamptz,
     as_of text CHECK (as_of ~ '^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$'),
     stocks integer CHECK (stocks >= 0),
@@ -50,10 +52,11 @@ CREATE TABLE edge_bff.pattern_scan_results (
     result bytea CONSTRAINT pattern_scan_results_size CHECK (octet_length(result) <= 33554432),
     CONSTRAINT pattern_scan_results_done CHECK (state = 'running' OR (finished_at IS NOT NULL AND published_at IS NOT NULL
         AND as_of IS NOT NULL AND stocks IS NOT NULL AND scanned IS NOT NULL AND patterns IS NOT NULL AND bytes IS NOT NULL
-        AND result IS NOT NULL))
+        AND result IS NOT NULL AND engine <> ''))
 );
--- the claim: one row per data version of a timeframe and profile (the hourly scan runs once per data version)
-CREATE UNIQUE INDEX pattern_scan_results_version ON edge_bff.pattern_scan_results (timeframe, profile, data_version);
+-- the claim: one row per data version of a timeframe and profile (engine '': the hourly scan runs once per data version),
+-- and one finished row per data version and engine
+CREATE UNIQUE INDEX pattern_scan_results_version ON edge_bff.pattern_scan_results (timeframe, profile, data_version, engine);
 -- the page's open and Screen read the newest done row of a timeframe and profile
 CREATE INDEX pattern_scan_results_newest ON edge_bff.pattern_scan_results (timeframe, profile, published_at DESC, result_id DESC)
     WHERE state = 'done';

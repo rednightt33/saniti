@@ -60,6 +60,7 @@ class FakeWorker:
 
     def __init__(self):
         self.lock, self.calls, self.answers, self.running, self.ready, self.behind = threading.Lock(), [], {}, False, True, None
+        self.engine = 'cp-0.1.0'                                         # the engine version its results carry (CP60 B)
         self.state = publication()
         self.rows = {'1D': [row('AAAA', '1D', 'p1', 'forming', '2026-10-27')], '4h': [row('BBBB', '4h', 'q1', 'awaiting', '2026-10-27 09:00')],
                      '1h': []}
@@ -136,7 +137,7 @@ class FakeWorker:
     def result(self, tf, profile):
         st = self.behind or self.state
         x = st['xsection']
-        return {'profile': profile, 'engine': 'cp-0.1.0', 'published_at': st['finished_at'],
+        return {'profile': profile, 'engine': self.engine, 'published_at': st['finished_at'],
                 'timeframes': {tf: {'as_of': AS_OF[tf], 'stocks': 3, 'scanned': 3, 'skipped': [], 'finished_at': '2026-10-27T13:05:00.000Z',
                                     'data_version': pattern_scan.data_version(tf, x['price']['sha256'], None if tf == '1D' else x[f'intraday-{tf}']['sha256'])}},
                 'patterns': self.rows[tf]}
@@ -487,6 +488,49 @@ def test_the_hourly_scan_scans_only_the_timeframes_whose_data_changed_strict_onl
         finally:
             await s.aclose()
     run(go())
+
+
+def test_a_new_engine_makes_the_stored_results_of_the_old_one_stale_and_they_are_scanned_again(settings, store, worker, database, monkeypatch):
+    """CP60 B (the user 2026-12-17: "Setuju CP58 sampai CP61"): a stored result counts as fresh only while its data and its
+    engine are the newest; the engine the worker reported last decides, so the first scan after a new engine (here a new 1h
+    file) makes the other timeframes' results stale, and the same hourly run scans them again on the same data."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+
+    async def go():
+        s = scans_of(settings, store, worker)
+        try:
+            assert await s.hourly(WEEKDAY) == {'scanned': ['1D', '4h'], 'failed': []}
+            n = len(worker.scans())
+            worker.engine = 'cp-0.2.0'
+            assert await s.hourly(WEEKDAY) == {'scanned': [], 'failed': []}, 'the engine is learnt from a scan, not guessed'
+            worker.state = publication(h1=H1, finished='2026-10-27T15:03:23Z')
+            got = await s.hourly(WEEKDAY)
+            assert got['failed'] == [] and sorted(got['scanned']) == ['1D', '1h', '4h']
+            assert sorted(x['body']['timeframes'][0] for x in worker.scans()[n:] if x['method'] == 'POST') == ['1D', '1h', '4h']
+            # one finished row per data version and engine: the 1D and 4h data are scanned twice, once by each engine
+            assert rows_of(database, """SELECT timeframe, engine FROM edge_bff.pattern_scan_results WHERE state='done'
+                ORDER BY timeframe, result_id""") == [('1D', 'cp-0.1.0'), ('1D', 'cp-0.2.0'), ('1h', 'cp-0.2.0'), ('4h', 'cp-0.1.0'), ('4h', 'cp-0.2.0')]
+            assert await s.hourly(WEEKDAY) == {'scanned': [], 'failed': []}
+        finally:
+            await s.aclose()
+    run(go())
+
+
+def test_a_screen_answers_from_a_stored_result_only_of_the_engine_the_worker_reported_last(app, worker, database):
+    """CP60 B: Screen takes a stored result of the newest data but of an older engine for stale, and asks the worker."""
+    r = call(app, 'POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}, app.h)
+    assert r.status_code == 200
+    asked = len(worker.scans())
+    assert call(app, 'POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}, app.h).status_code == 200
+    assert len(worker.scans()) == asked, 'fresh: answered from the stored result'
+    with psycopg.connect(database, autocommit=True) as c:          # a newer engine reported by another timeframe's scan
+        c.execute("""INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site, finished_at, engine,
+            published_at, as_of, stocks, scanned, patterns, bytes, result) SELECT '4h', profile, data_version, 'done', 'screen', site,
+            now() + interval '1 minute', 'cp-0.2.0', published_at, '2026-10-27 09:00', stocks, scanned, patterns, bytes, result
+            FROM edge_bff.pattern_scan_results WHERE timeframe='1D'""")
+    worker.engine = 'cp-0.2.0'
+    assert call(app, 'POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}, app.h).status_code in (200, 202)
+    assert len(worker.scans()) > asked, 'the 1D result of the old engine is stale'
 
 
 def test_the_hourly_scan_runs_once_per_data_version_across_instances_and_takes_over_a_stale_claim(settings, store, worker, database, monkeypatch):

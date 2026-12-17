@@ -26,6 +26,23 @@ The user 2026-12-17: "alert own page" (the Alerts page), "328 A" (the tab enters
   `ACCESS_MATRIX.md` section 2 rewritten.
 - **Applied:** 2026-12-17 with the user's "Go M2" (entry above).
 
+## 2026-12-17 — EXEC-CHART-PATTERNS CP58 A, CP60 B: migration 20261217_021 (the Pattern Scan capability) and 20261217_020 changed before it is applied — written, not applied
+
+The user 2026-12-17: "Setuju CP58 sampai CP61" (CP58 A: a capability `pattern_scan.view` held by no plan; CP60 B: a stored
+result keyed by the engine version too).
+
+- **`20261217_021_edge_bff_pattern_scan_capability.sql`:** one row in `edge_bff.capabilities`, `pattern_scan.view` (flag, no
+  data scope), held by no plan: the admin through `*`, and an account the admin gives it one by one. Expand only; refuses
+  a second run; the verify block checks that no plan holds it. `verification/records/plan_rights.json` and
+  `ACCESS_MATRIX.md` regenerated.
+- **`20261217_020_edge_bff_pattern_scan.sql`, changed while not applied anywhere** (AGENTS.md "History rules" forbid
+  editing an applied migration only): `pattern_scan_results.engine` is `NOT NULL DEFAULT ''` (a claim's is `''`, a finished
+  row's the engine version), and the unique key is (timeframe, profile, data version, engine), so a changed engine scans the
+  same data again (CONTRACT.md section 4, "An engine change").
+- **Tests:** the edge-bff test database loads both; `tests/test_pattern_scan.py` 23 of 23 (two new: a new engine makes the
+  stored results of the old one stale; Screen answers only from a result of the engine the worker reported last).
+- **Not applied:** both are steps of the deploy, with the user's go.
+
 ## 2026-12-17 — EXEC-CHART-PATTERNS CP56, CP57: migration 20261217_020 (Pattern Scan's stored results and the port's events) — written, not applied
 
 The user 2026-12-17: CP55 "B — Worker hanya untuk halaman Pattern Scan"; CP56 "Hasil cron diterbitkan sebagai file yang

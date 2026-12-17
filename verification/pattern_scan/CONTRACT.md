@@ -185,8 +185,13 @@ from memory); claims a day old are deleted.
   the newest; a scan that fails gives its claim back for the next hour. The loop runs only where the tab is served to
   someone (`principal.beta_only`: while `pattern_scan` is at the lab stage, the beta only), with a worker configured,
   `EDGE_WORKER_ENABLED` and `EDGE_PATTERN_SCAN_LOOP_ENABLED` (default on).
-- **An engine change** (a deploy of the worker with another chart pattern engine) is read from the next change of the
-  data: the stored result names its `engine`, and freshness is the data version alone.
+- **An engine change** (CP60 B, the user 2026-12-17: "Setuju CP58 sampai CP61"): a stored result is fresh only while
+  its data version is the newest **and** its `engine` is the one the worker reported last (the engine of the newest
+  finished scan of any timeframe and profile: edge-bff learns it from the worker's answers, it never wakes the worker to
+  ask). The first scan after a deploy of another engine (the next change of any timeframe's data, within the hour on an
+  exchange day, or a Screen of stale data) makes every other result stale; the same hourly run looks once more and scans
+  them again on the same data. The table keeps one finished row per (timeframe, profile, data version, engine); the
+  hourly claim is the row with engine `''`.
 
 ## 5. The port (CP57)
 

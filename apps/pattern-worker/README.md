@@ -81,7 +81,7 @@ proposed values are **not measured on Railway**: the scan's cost is the screener
 | `PORT` | optional (8080) | HTTP port | not set: 8080, the port the private URL names |
 | `PATTERN_WORKER_KEY` | required | shared secret with edge-bff (`x-pattern-worker-key`), at least 32 characters | secret: 64 hex generated on Railway, never printed; edge-bff reads it by reference |
 | `TERMINAL_URL` | required | terminal-api origin on the private network | `http://terminal-api.railway.internal:8080` |
-| `TERMINAL_PROXY_KEY` | required | the key sent to terminal-api as `x-terminal-proxy-key` | a reference, never a value: a service account of its own (`${{terminal-api.TERMINAL_SERVICE_KEY_PATTERN_WORKER}}`) once terminal-api holds it; until then the screener-worker's (`${{terminal-api.TERMINAL_SERVICE_KEY_SCREENER_WORKER}}`) |
+| `TERMINAL_PROXY_KEY` | required | the key sent to terminal-api as `x-terminal-proxy-key` | a reference, never a value: the screener-worker's (`${{terminal-api.TERMINAL_SERVICE_KEY_SCREENER_WORKER}}`; EXEC-CHART-PATTERNS CP59 A, the user 2026-12-17: "Setuju CP58 sampai CP61"; its reads are logged under the screener-worker's name); a service account of its own later (`${{terminal-api.TERMINAL_SERVICE_KEY_PATTERN_WORKER}}`, a terminal-api change and redeploy) |
 | `PATTERN_FILE_ORIGIN` | required | the bucket origin every presigned URL must have | the screener-worker's `SCREENER_FILE_ORIGIN`, copied without printing it |
 | `PATTERN_THREADS` | required | compute threads; every one of them scans | 2 (a 1D scan in about a minute; 4h and 1h in about 1-2.5 minutes) |
 | `PATTERN_THREAD_HEAP_MB` | required | each compute and builder thread's V8 old-generation limit (MB) | 512 |

@@ -286,13 +286,21 @@ class PatternStore:
             row = c.execute("SELECT result FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='done'", (result_id,)).fetchone()
         return bytes(row['result']) if row else None
 
+    def current_engine(self):
+        """CP60 B: the engine version of the newest finished scan of any timeframe and profile, the one the worker reported
+        last ('' before any): a stored result of another engine is not fresh."""
+        with self.connect() as c:
+            row = c.execute("""SELECT engine FROM edge_bff.pattern_scan_results WHERE state='done'
+                ORDER BY finished_at DESC, result_id DESC LIMIT 1""").fetchone()
+        return row['engine'] if row else ''
+
     def claim(self, tf, profile, version, source):
         """The hourly scan's claim of (timeframe, profile, data version): the new row's id, or the id of a claim no result
         followed for CLAIM_STALE_MINUTES; None while another instance holds it or the result is stored."""
         with self.connect() as c:
             row = c.execute('''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site)
                 VALUES (%s, %s, %s, 'running', %s, %s)
-                ON CONFLICT (timeframe, profile, data_version) DO UPDATE SET claimed_at=now(), source=EXCLUDED.source, site=EXCLUDED.site
+                ON CONFLICT (timeframe, profile, data_version, engine) DO UPDATE SET claimed_at=now(), source=EXCLUDED.source, site=EXCLUDED.site
                 WHERE edge_bff.pattern_scan_results.state='running'
                   AND edge_bff.pattern_scan_results.claimed_at < now() - make_interval(mins => %s)
                 RETURNING result_id''', (tf, profile, version, source, self.site, CLAIM_STALE_MINUTES)).fetchone()
@@ -320,20 +328,24 @@ class PatternStore:
                 AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT 1''', (tf, profile)).fetchone()
             if top and top['published_at'] > published:
                 return None, None
-            row = c.execute(f'''INSERT INTO edge_bff.pattern_scan_results AS r (timeframe, profile, data_version, state, source, site,
-                    finished_at, engine, published_at, as_of, stocks, scanned, patterns, bytes, result)
-                VALUES (%s, %s, %s, 'done', %s, %s, now(), %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (timeframe, profile, data_version) DO UPDATE SET state='done', source=EXCLUDED.source, site=EXCLUDED.site,
-                    finished_at=now(), engine=EXCLUDED.engine, published_at=EXCLUDED.published_at, as_of=EXCLUDED.as_of,
-                    stocks=EXCLUDED.stocks, scanned=EXCLUDED.scanned, patterns=EXCLUDED.patterns, bytes=EXCLUDED.bytes, result=EXCLUDED.result
-                WHERE r.state='running'
-                RETURNING {RESULT_FIELDS}''',
-                (tf, profile, version, source, self.site, str(result.get('engine') or '')[:64], published, meta['as_of'][:16],
-                 int(meta.get('stocks') or 0), int(meta.get('scanned') or 0), len(result['patterns']), len(gz), gz)).fetchone()
+            engine = str(result.get('engine') or '')[:64] or 'unknown'
+            # CP60 B: one finished row per data version and engine; a claim of this version (engine '') becomes the result
+            kept = c.execute('''SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                AND data_version=%s AND engine=%s AND state='done' LIMIT 1''', (tf, profile, version, engine)).fetchone()
+            if kept:
+                return kept['result_id'], None
+            values = (source, self.site, engine, published, meta['as_of'][:16], int(meta.get('stocks') or 0),
+                      int(meta.get('scanned') or 0), len(result['patterns']), len(gz), gz)
+            row = c.execute(f'''UPDATE edge_bff.pattern_scan_results SET state='done', source=%s, site=%s, finished_at=now(), engine=%s,
+                    published_at=%s, as_of=%s, stocks=%s, scanned=%s, patterns=%s, bytes=%s, result=%s
+                WHERE result_id=(SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                    AND data_version=%s AND engine='' AND state='running' LIMIT 1)
+                RETURNING {RESULT_FIELDS}''', (*values, tf, profile, version)).fetchone()
             if row is None:
-                kept = c.execute('''SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
-                    AND data_version=%s''', (tf, profile, version)).fetchone()
-                return (kept['result_id'] if kept else None), None
+                row = c.execute(f'''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site,
+                        finished_at, engine, published_at, as_of, stocks, scanned, patterns, bytes, result)
+                    VALUES (%s, %s, %s, 'done', %s, %s, now(), %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING {RESULT_FIELDS}''', (tf, profile, version, *values)).fetchone()
             # the previous stored scan, read inside the lock: when it is not the one the new patterns were taken against
             # (another result stored meanwhile), the event names the one it was compared with
             event = event_of(row, previous, new, truncated)
@@ -498,7 +510,7 @@ class PatternScan:
         tf, meta = next(iter(result['timeframes'].items()))
         try:
             previous = await asyncio.to_thread(self.results.newest, tf, result['profile'])
-            if previous and previous['data_version'] == meta['data_version']:
+            if previous and previous['data_version'] == meta['data_version'] and previous['engine'] == result.get('engine'):
                 return result, previous['result_id']             # stored already (another site, another screen)
             new = new_patterns(result['patterns'], meta['as_of'], previous['as_of'] if previous else None)
             truncated = max(0, len(new) - EVENT_NEW_MAX)
@@ -587,6 +599,18 @@ class PatternScan:
             return Response(gz, media_type='application/json', headers={**headers, 'Content-Encoding': 'gzip'})
         return Response(gzip.decompress(gz), media_type='application/json', headers=headers)
 
+    async def current_engine(self):
+        """CP60 B: the engine the worker reported last ('' when nothing is stored or the table cannot be read)."""
+        try:
+            return await asyncio.to_thread(self.results.current_engine)
+        except (NotStored, psycopg.Error):
+            return ''
+
+    @staticmethod
+    def fresh(row, version, engine):
+        """A stored row of the newest data and of the engine the worker reported last (CP60 B)."""
+        return row is not None and row['data_version'] == version and (not engine or row['engine'] == engine)
+
     async def stored_parts(self, tfs, profile):
         """{tf: the newest stored row} of the timeframes that have one ({} without the table)."""
         out = {}
@@ -609,9 +633,9 @@ class PatternScan:
                 raise failure('TIMEFRAME_UNAVAILABLE', 400, 'timeframes',
                               f'This publication does not serve the {", ".join(missing)} bars; choose among {", ".join(served)}.',
                               {'timeframes': missing, 'served': served})
-        stored = await self.stored_parts(tfs, profile)
-        parts = {tf: {'kind': 'stored', 'id': stored[tf]['result_id']} if newest is not None and tf in stored
-                 and stored[tf]['data_version'] == newest[1].get(tf) else {'kind': 'pending'} for tf in tfs}
+        stored, engine = await self.stored_parts(tfs, profile), await self.current_engine()
+        parts = {tf: {'kind': 'stored', 'id': stored[tf]['result_id']} if newest is not None
+                 and self.fresh(stored.get(tf), newest[1].get(tf), engine) else {'kind': 'pending'} for tf in tfs}
         if all(p['kind'] == 'stored' for p in parts.values()):
             key = hashlib.sha256(json.dumps([profile, [[tf, p['id']] for tf, p in parts.items()]]).encode()).hexdigest()[:32]
         else:
@@ -638,9 +662,9 @@ class PatternScan:
         if not rows:
             return JSONResponse({'state': 'none', 'key': None, 'stored': {}, 'message': MESSAGES['NOT_STORED']},
                                 headers={'Cache-Control': 'private, no-store'})
-        newest = await self.newest()
+        newest, engine = await self.newest(), await self.current_engine()
         facts = {tf: {'data_version': r['data_version'], 'finished_at': r['finished_at'].isoformat().replace('+00:00', 'Z'),
-                      'fresh': None if newest is None else newest[1].get(tf) == r['data_version']} for tf, r in rows.items()}
+                      'fresh': None if newest is None else self.fresh(r, newest[1].get(tf), engine)} for tf, r in rows.items()}
         parts = {tf: {'kind': 'stored', 'id': r['result_id']} for tf, r in rows.items()}
         key = hashlib.sha256(json.dumps([profile, [[tf, p['id']] for tf, p in parts.items()]]).encode()).hexdigest()[:32]
         gz, etag = await self.merged(profile, parts, key, {'stored': facts})
@@ -693,9 +717,11 @@ class PatternScan:
             return rid, meta['data_version']
         raise TimeoutError(f'the {tf} scan did not end within {SCAN_DEADLINE_SECONDS} s')
 
-    async def hourly(self, now=None):
+    async def hourly(self, now=None, again=True):
         """CP56 (b): the timeframes whose bars changed since their newest Strict result, claimed and scanned; a dict of
-        what it did (logged)."""
+        what it did (logged). CP60 B: a result of another engine than the one the worker reported last is scanned again,
+        and when a scan of this run reports a new engine the run looks once more (the other timeframes' results are of the
+        old engine)."""
         now = now or datetime.now(WIB)
         if now.astimezone(WIB).weekday() >= 5:
             return {'skipped': 'not_an_exchange_day'}
@@ -703,6 +729,7 @@ class PatternScan:
         if newest is None:
             return {'skipped': 'state_unreadable'}
         finished_at, versions = newest
+        engine = await self.current_engine()
         todo = []
         for tf in TIMEFRAMES:
             version = versions.get(tf)
@@ -710,7 +737,7 @@ class PatternScan:
                 continue
             try:
                 row = await asyncio.to_thread(self.results.newest, tf, HOURLY_PROFILE)
-                if row and row['data_version'] == version:
+                if self.fresh(row, version, engine):
                     continue
                 claim = await asyncio.to_thread(self.results.claim, tf, HOURLY_PROFILE, version, 'hourly')
             except NotStored:
@@ -731,6 +758,10 @@ class PatternScan:
                     await asyncio.to_thread(self.results.release, claim)
                 except (NotStored, psycopg.Error):
                     pass
+        if again and out['scanned'] and await self.current_engine() != engine:
+            more = await self.hourly(now, again=False)
+            out['scanned'] += more.get('scanned', [])
+            out['failed'] += more.get('failed', [])
         return out
 
     # -- the port (CP57) --
