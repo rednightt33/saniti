@@ -24395,6 +24395,10 @@ buat draft mockupnya dulu dan kirim ke saya."
   batas itu bisa ditarik di seluruh lebar jendela termasuk area sumbu, menjadi garis hitam 1 px saat ditunjuk dan ditarik
   (sama dengan T12/C19), kursor row-resize, klik ganda kembali; tooltip dan garis bidik tidak muncul di atas batas dan sumbu.
   Ditulis sebagai aturan di `CHART_INTERACTIONS.md` C19 (batas antarpanel satu chart dan garis di bawah tanggal).
+- Lanjutan user 2026-12-17: "berlaku jg untuk broker table". Mockup versi 6: batas di atas Brokers table menjadi batas baris
+  yang sama (garis 1 px yang menghitam saat ditunjuk dan ditarik); tinggi jendela tetap, chart dan tabel bertukar tinggi,
+  tabel menggulir di kotaknya; klik ganda kembali; tabel dilipat menyembunyikan batas itu. Diuji di Chromium (jendela 832,
+  chart 380 lalu 256 dan 432, tanpa error). Aturan C19 diperluas untuk batas chart dan tabel.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.

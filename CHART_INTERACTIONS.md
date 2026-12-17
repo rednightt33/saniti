@@ -271,7 +271,10 @@ UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
   whole width, the value axis included; under the pointer and while dragged it is the same 1 px black line without a shadow
   (T12 of `UI_TABLES_LAYOUT.md`), the pointer a row-resize cursor; the drag gives one pane more height and the other less
   (each keeps a least share); a double-click gives the default shares back; the tooltip and the crosshair stay away while
-  the pointer is on it. The same holds for the line under a chart's dates that makes the chart taller or shorter. The
+  the pointer is on it. The same holds for the border between a chart and the table under it (the user, 2026-12-17: "berlaku
+  jg untuk broker table"): in a window of fixed height the drag gives the chart more height and the table less, or the
+  reverse, the table scrolling inside its box; a double-click gives the default back; a folded table hides the border and
+  the chart takes the table's room. The
   shares are kept per arrangement in the browser (`ml.grid`) and in a saved layout's grid (`sizes`).
 - Each chart's legend line ends with the hovered candle's change against the candle before it, signed and coloured
   ("+15 (+0.53%)"), on every chart and timeframe. Chart 1 says "Main" as a badge, white on black, without the legend's
