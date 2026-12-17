@@ -24469,6 +24469,12 @@ buat draft mockupnya dulu dan kirim ke saya."
   awal pilihan (ruang hanya di kanan); garis kumulatif bernilai tepat 0 di sesi pertama tampilan dan menjumlah sesudahnya
   (semua garis mulai di garis nol, diukur), dan Net di tabel dihitung dengan cara yang sama sehingga sama dengan ujung
   garis. Untuk eksekusi: aturan "garis mulai 0 di sesi pertama tampilan atau pilihan" berlaku juga untuk jendela asli.
+- Lanjutan user 2026-12-17: "Ketika Alt B dipilih, maka kotak merah seharusnya tidak ada line ke kanan. Cukup berhenti di
+  bagian Alt B terlama, beserta dengan label dan nama broker yang existing." Mockup versi 14 (diuji di Chromium, tampilan
+  diperkecil di sekitar pilihan): selama ada periode Alt+B, garis broker hanya digambar di dalam periode itu (mulai 0 di
+  awal pilihan, berhenti di akhirnya, diukur: awal dan ujung garis tepat di kedua batas pita), label broker di ujung garis
+  pada akhir pilihan; di luar pilihan hanya harga; tooltip menampilkan nilai broker hanya di dalam pilihan. Asumsi (bisa
+  diubah user): sisi kiri pilihan juga tanpa garis, sesuai "awal Alt+B = 0".
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
