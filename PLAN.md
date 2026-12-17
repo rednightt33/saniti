@@ -1874,11 +1874,13 @@ nantinya. Tapi ya kita akan buat di main dulu."
   horizontal linenya 12.7% kalau poengaturan yang baru hit 12.7% then alert supposedly triggered right?"): yang tetap
   adalah letak garisnya; alert membaca panel dengan pengaturannya yang sekarang, jadi `alert-worker` membaca pengaturan
   panel dari akun, bukan salinan saat alert dibuat.
+- Alert yang dibuat langsung dari indikator tanpa gambar (misalnya "RSI(14) Crossing 70" atau "Close Crossing SMA(20)";
+  ditanyakan 2026-12-17 dengan konteks, user: "B"): alert menyimpan indikator dan parameternya saat dibuat, seperti
+  TradingView, dan tidak berubah bila pengaturan indikator di grafik diubah; versi baru dibuat sebagai alert baru.
+  Turunannya (belum dikonfirmasi user): nama alert memuat parameternya, dan menghapus indikator dari grafik tidak menghapus
+  alert seperti itu.
 
 **Pertanyaan terbuka (ditanyakan bersama rencana eksekusi):**
-- Alert yang dibuat langsung dari indikator tanpa gambar (misalnya "RSI Crossing 70" atau "Close Crossing SMA") saat
-  pengaturan indikatornya diubah: ikut pengaturan baru seperti garis di panel, atau tetap memakai pengaturan saat dibuat
-  (ditanyakan 2026-12-17).
 - Daftar alert per indikator Alpha (I54-I67, FL53, FL54) yang diusulkan di chat 2026-12-16, mengikuti kondisi Screener dan
   Backtest yang sudah disetujui per indikator: belum dikonfirmasi user.
 - Usulan kolom jenis output di registry (kejadian / keadaan / kategori / nilai), supaya menu alert dibentuk dari registry
