@@ -7,6 +7,7 @@
 import { CorpError, readEvents } from './api.ts';
 import { sortMark, sortNote } from '../../shared/table-sort.ts';   // T9 multiple (UI-ENHANCE-BATCH 8; was single, UD92)
 import { colBorders, type ColBorders } from '../../shared/col-borders.ts';   // UD248: the column borders over the table's height
+import { fillList, listMetrics } from '../../shared/table-fit.ts';             // UD426 A: whole rows in the table box (T2)
 import * as M from './model.ts';
 import type { CorpApi, CorpDoc } from './types.ts';
 import { W } from './words.ts';
@@ -23,7 +24,7 @@ const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width:7
 /** the table's columns: the stock, the event, its key date, then what the viewer reads first (Value, Remarks, Status: D13),
     then the other dates */
 export const COLS: [M.SortKey, 'l' | 'c' | 'r'][] = [['tk', 'l'], ['ev', 'l'], ['key', 'l'], ['val', 'r'], ['rmk', 'r'], ['stat', 'l'], ['cum', 'c'], ['ex', 'c'], ['rec', 'c'], ['pay', 'c'], ['per', 'l']];
-const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1112;   // #tb's CSS min-width
+const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1164;   // #tb's CSS min-width
 /** the type panel's width when the page opens (ca-check1 V-1: 208 px left the table too little room on a laptop) */
 export const RAIL_DEFAULT = 176;
 
@@ -146,9 +147,30 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   function wireColResize() {
     borders = colBorders({ box:$('#wrap') as HTMLElement, table:$('#tb') as HTMLTableElement, head:() => $('#thr') as HTMLTableRowElement,
       keys:() => COLS.map(([k]) => k), colOf:k => $(`#cols col.c-${k}`) as HTMLElement | null, min:48, title:W.colResize,
-      onWidth:(k, w) => { S.colw[k] = w; const col = $(`#cols col.c-${k}`) as HTMLElement | null; if (col) col.style.width = w + 'px'; fitTableWidth() },
-      onReset:k => { delete S.colw[k]; renderHead() } });
+      onWidth:(k, w) => { S.colw[k] = w; const col = $(`#cols col.c-${k}`) as HTMLElement | null; if (col) col.style.width = w + 'px'; fitTableWidth(); fitSoon() },
+      onReset:k => { delete S.colw[k]; renderHead(); fitSoon() } });
   }
+  /* UD426 "A" (the user 2026-12-17: the Events table's last row was cut inside its sideways scroller at 1440 and 1152 px;
+     UI_TABLES_LAYOUT T2, KNOWN SLOP KS-03): the table box took whatever height the card left it (`.ct-body`, a flex share),
+     so its foot fell inside a row. It now shows the header and whole rows: the room as laid out, less the sideways
+     scrollbar (a table wider than its box scrolls sideways; that bar is not a row's room), the rows grown on the layout's
+     grid to fill it (shared/table-fit.ts fillList: at most 1.5 times their height); a table whose rows all fit keeps them as
+     they are. Again after each drawing and each change of the room: the card's size (a resize, the History fold, the
+     search note, a bar that wraps), the box's width (the type panel's drag), a column's width, Show more. A phone lists the
+     rows as cards in the page's own scroll: nothing to fit. */
+  function fitRows() {
+    const x = $('#wrap') as HTMLElement | null, trs = () => $$<HTMLElement>('#tbody tr');
+    if (!x) return;                                   // the page's frame was emptied (a later callback of the observer)
+    x.style.height = ''; x.style.maxHeight = '';
+    if (phone() || !x.getClientRects().length) { trs().forEach(r => (r.style.height = '')); return }
+    const cs = getComputedStyle(x), fr = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    const h = x.getBoundingClientRect().height, sb = Math.max(0, x.offsetHeight - x.clientHeight - fr), m = listMetrics(x);
+    if (m.head + m.first + m.n * m.row + m.fr + sb <= h + 0.01) return;
+    fillList(x, h - sb);
+    x.style.height = parseFloat(x.style.height) + sb + 'px';
+  }
+  let fitQ = 0;
+  const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitRows() }) };
 
   /* ---------- the rows ---------- */
   const newTip = () => W.newTip(M.fdw(M.dateWIB(doc.round?.started ?? null)) || null);
@@ -192,6 +214,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     } else body.innerHTML = shown.slice(0, S.limit).map(rowHtml).join('');
     roving();
     renderFooter();
+    fitRows();
     cue();
   }
   /** one row takes the Tab stop: the first of the selected stock, else the first */
@@ -447,7 +470,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       const had = !!(document.activeElement as HTMLElement | null)?.closest?.('[data-act="more"]');
       const from = S.limit; S.limit += pageSize();
       $('#tbody').insertAdjacentHTML('beforeend', shown.slice(from, S.limit).map(rowHtml).join(''));
-      renderFooter(); cue();
+      renderFooter(); fitRows(); cue();
       // ca-check1 I-8: the focused button was replaced; the focus goes to the new one, else to the first row added
       if (had) (($('#more [data-act="more"]') as HTMLElement | null) || ($(`#tbody tr[data-i="${shown[from]?.i}"]`) as HTMLElement | null))?.focus();
     });
@@ -483,6 +506,16 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     });
     addEventListener('resize', () => { if (!phone()) apply(S.rail); cue() });
     $('#wrap').addEventListener('scroll', cue, { passive: true });
+    // UD426 A: the table box's room changes with the card's size and with its own width (fitRows); its own height is fitRows'
+    if (typeof ResizeObserver === 'function') {
+      let wW = -1;
+      const ro = new ResizeObserver(es => {
+        let go = false;
+        for (const e of es) if (e.target === body) go = true; else if (Math.abs(e.contentRect.width - wW) > 0.5) { wW = e.contentRect.width; go = true }
+        if (go) fitSoon();
+      });
+      ro.observe(body); ro.observe($('#wrap'));
+    }
     apply(S.rail);
     // a page left open past midnight (WIB) takes the new day's statuses when it is looked at again
     const fresh = () => { const t = M.todayWIB(now()); if (doc && t !== today) { today = t; rows = M.buildRows(doc, today); renderMeta(); update() } };
