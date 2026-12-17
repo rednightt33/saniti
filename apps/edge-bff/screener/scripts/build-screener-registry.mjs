@@ -1463,6 +1463,9 @@ export async function build({ against = null } = {}) {
       const tp = ti.params.find(x => x.k === p.key);
       const q = { key: p.key, type: p.type, label: tp?.label ?? null, default: p.default };
       for (const k of ['min', 'max', 'step', 'options']) if (p[k] !== undefined) q[k] = p[k];
+      // EXEC-TERMINAL-ALERTS UD338 B' (the user 2026-12-17 "Option B prime"): a setting that changes only some outputs
+      // (indRegistry `of`, the smoothing's), so a name or a card shows it only where one of them is read
+      if (Array.isArray(tp?.of)) q.of = tp.of.map(String);
       q.exclusive_min = false; q.integer = p.type === 'integer'; q.narrowing = [];
       const decided = ov.params?.[p.key];
       if (decided) {

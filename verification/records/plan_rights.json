@@ -225,6 +225,21 @@
    "kind": "flag",
    "unit": null
   },
+  "terminal.alert_emails_day": {
+   "display_name": "Alert emails a day",
+   "kind": "limit",
+   "unit": "emails"
+  },
+  "terminal.alerts": {
+   "display_name": "Alerts",
+   "kind": "flag",
+   "unit": null
+  },
+  "terminal.alerts_max": {
+   "display_name": "Alerts held",
+   "kind": "limit",
+   "unit": "alerts"
+  },
   "terminal.assets": {
    "display_name": "Other assets",
    "kind": "flag",
@@ -486,6 +501,9 @@
    "screener.view": true,
    "sector.view": true,
    "support.send": true,
+   "terminal.alert_emails_day": 20,
+   "terminal.alerts": true,
+   "terminal.alerts_max": 25,
    "terminal.assets": true,
    "terminal.charts_max": 4,
    "terminal.compare": true,

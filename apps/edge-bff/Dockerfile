@@ -12,6 +12,7 @@ COPY shared /build/shared
 COPY catalog/releases.json /build/catalog/releases.json
 # EXEC-CHART-PATTERNS F4: the lab module imports the chart pattern engine
 COPY chartpatterns/src /build/chartpatterns/src
+COPY chartpatterns/tsconfig.json /build/chartpatterns/tsconfig.json
 COPY terminal/ ./
 RUN npm run build
 
@@ -35,6 +36,7 @@ COPY shared /build/shared
 COPY catalog/releases.json /build/catalog/releases.json
 # EXEC-CHART-PATTERNS F4: the lab module imports the chart pattern engine
 COPY chartpatterns/src /build/chartpatterns/src
+COPY chartpatterns/tsconfig.json /build/chartpatterns/tsconfig.json
 COPY backtest/ ./
 RUN npm run build
 
@@ -58,6 +60,7 @@ COPY shared /build/shared
 COPY catalog/releases.json /build/catalog/releases.json
 # EXEC-CHART-PATTERNS F4: the lab module imports the chart pattern engine
 COPY chartpatterns/src /build/chartpatterns/src
+COPY chartpatterns/tsconfig.json /build/chartpatterns/tsconfig.json
 COPY screener/ ./
 RUN npm run build
 

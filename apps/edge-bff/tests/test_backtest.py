@@ -1556,7 +1556,10 @@ def test_the_image_builds_the_backtest_page_beside_the_sources_it_imports():
         'COPY terminal/tsconfig.json /build/terminal/tsconfig.json', 'COPY screener/tsconfig.json /build/screener/tsconfig.json',
         'COPY shared /build/shared',
         # 3f: the release file the page build filters the registries by (shared/release-filter.mjs, fail closed)
-        'COPY catalog/releases.json /build/catalog/releases.json', 'COPY backtest/ ./', 'RUN npm run build']
+        'COPY catalog/releases.json /build/catalog/releases.json',
+        # EXEC-CHART-PATTERNS F4: the lab module (the lab indicator I68) imports the chart pattern engine, with its tsconfig
+        'COPY chartpatterns/src /build/chartpatterns/src', 'COPY chartpatterns/tsconfig.json /build/chartpatterns/tsconfig.json',
+        'COPY backtest/ ./', 'RUN npm run build']
     root = Path(__file__).resolve().parents[1].resolve()
     page = root / 'backtest'
     spec_rx = re.compile(r"""(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]""")
@@ -1579,7 +1582,8 @@ def test_the_image_builds_the_backtest_page_beside_the_sources_it_imports():
                 packages.add((f.relative_to(root).as_posix(), spec))
     assert any(p.startswith('screener/src/') for p in outside), 'the page reaches no Screener file: is the walk broken?'
     # EXEC-MU-ACCOUNTS Phase 0: shared/ holds the session module every page imports (shared/edge-session.ts)
-    assert [p for p in sorted(outside) if not (p.startswith(('terminal/src/', 'screener/src/', 'shared/')))] == []
+    # EXEC-CHART-PATTERNS F4: the lab module imports the chart pattern engine (chartpatterns/src)
+    assert [p for p in sorted(outside) if not (p.startswith(('terminal/src/', 'screener/src/', 'shared/', 'chartpatterns/src/')))] == []
     assert packages == set()
 
 

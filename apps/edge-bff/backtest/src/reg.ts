@@ -14,7 +14,7 @@ import { S } from './state.ts';
 import { timeframesOver } from './timeframes.ts';
 
 /* ---- INDICATOR REGISTRY (the reference's REG) ---- */
-export interface RegParam { k: string; l: string; cls: string; t: string; ev: string; min?: number; max?: number; step?: number; m?: string; d?: any; opt?: string[]; note?: string }
+export interface RegParam { k: string; l: string; cls: string; t: string; ev: string; min?: number; max?: number; step?: number; m?: string; d?: any; opt?: string[]; note?: string; of?: string[] }
 export interface RegRow { id: string; cat: string; name: string; key: string; data: string; zone: string; out: string[]; short: string; detail: string; disp: string; p: RegParam[]; release?: string }
 
 /* indRegistry.json → the reference's REG: req → data, outs[].k → out, tip → short, info → detail, display → disp;
@@ -22,7 +22,7 @@ export interface RegRow { id: string; cat: string; name: string; key: string; da
    'Calculation'), which is what the reference's 02_PARAMETERS class column holds */
 export const REG: RegRow[] = (IND_REG as any[]).map(r => ({
   id:r.id, cat:r.cat, name:r.name, key:r.key, data:r.req, zone:r.zone, out:r.outs.map((o: any) => o.k), short:r.tip, detail:r.info, disp:r.display,
-  p:r.params.map((q: any) => ({ k:q.k, l:q.label, cls:q.type==='fixed'?'Fixed':'Calculation', t:q.type, ev:q.ev, min:q.min, max:q.max, step:q.step, m:q.hint, d:q.def, opt:q.opts })),
+  p:r.params.map((q: any) => ({ k:q.k, l:q.label, cls:q.type==='fixed'?'Fixed':'Calculation', t:q.type, ev:q.ev, min:q.min, max:q.max, step:q.step, m:q.hint, d:q.def, opt:q.opts, ...(Array.isArray(q.of) ? { of:q.of } : {}) })),
   ...(r.release ? { release:r.release } : {})
 }));
 export const REG_BY: Record<string, RegRow> = Object.fromEntries(REG.map(r => [r.id, r]));
@@ -60,7 +60,11 @@ export const catOf = (c: any): CatView => c.type==='test' ? testView(c) : c.type
 const testView = (c: TestCard): CatView => { const e = entryOf(c);
   return { group:testGroup(c), label:e?.label ?? 'Condition', desc:e?.desc ?? '', params:[], ops:[], noVal:true, unit:'', test:true } as CatView };
 export const opLabel = (c: Card, op: string) => (catOf(c).opLabels||{})[op] || OPS[op] || op;
-export const regName = (c: RegCard) => { const r = REG_BY[c.ind], vals = r.p.filter(x=>x.t!=='fixed'&&x.t!=='enum'&&x.t!=='boolean').map(x=>c.p[x.k]).join(',');
+/** A card's parameters as fields and words: not fixed, and a parameter the registry scopes to some outputs (`of`: the
+    smoothing's, EXEC-TERMINAL-ALERTS UD338 B', the user 2026-12-17 "Option B prime") only where a side reads one of them;
+    the run still takes every parameter (regDefaults) */
+export const regShown = (r: RegRow, c: { lhs: any; rhs: any }) => r.p.filter(x => x.t!=='fixed' && (!x.of || x.of.some(k => [c.lhs, c.rhs].some(s => s && s.t==='out' && s.o===k))));
+export const regName = (c: RegCard) => { const r = REG_BY[c.ind], vals = regShown(r, c).filter(x=>x.t!=='enum'&&x.t!=='boolean').map(x=>c.p[x.k]).join(',');
   return `${r.name}${vals?` (${vals})`:''} · ${sideLbl(r,c.lhs)} ${OPS[c.op]} ${sideLbl(r,c.rhs)}` };
 
 /** a card's 0/1 series on a loaded ticker (the reference's catOf(c).eval(tk, c)); all false when it has none */

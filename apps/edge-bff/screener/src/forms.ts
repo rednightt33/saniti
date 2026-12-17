@@ -71,6 +71,14 @@ export function newCard(e: Entry, taken: Iterable<string>, over: Partial<Card> =
 const pick = (d: Record<string, ParamValue>, e: Entry) => Object.fromEntries(Object.entries(d).filter(([k]) => e.params.some(p => p.key === k)));
 
 export const optOf = (e: Entry, c: Card): Opt | undefined => e.opts.find(o => o.key === c.opt);
+/** The outputs a card reads (its line, and the second line of its condition or measure), for entries.ts shownParams'
+    output-scoped parameters (EXEC-TERMINAL-ALERTS UD338 B'). */
+export function cardReads(e: Entry | undefined, c: Card): string[] {
+  if (!e) return [];
+  if (c.op) { const by = String(c.op.by ?? ''); return [c.op.output, ...(by.startsWith('out:') ? [by.slice(4)] : [])].filter(Boolean) }
+  const o = optOf(e, c);
+  return o ? [o.output, o.with_output].filter((x): x is string => !!x) : [];
+}
 /** The entry's registry defaults are offered (catalog default_offered; P17 a: false for I43, whose registry default
     anchor Session the screener does not offer, so its card has no Default chip and its params' `default` is the value a
     card opens with, not the registry default). Metrics and indicators of an older catalog without the field: true. */
@@ -425,8 +433,8 @@ function fromWireForm(cd: ConditionDef, entries: Map<string, Entry>): Card {
     numbers by their labels and its other settings only where they differ from the default (it has many: Top 3, Rolling
     days 10, Nego) */
 const pv = (e: Entry, c: Card) => e.flow
-  ? shownParams(e, c.params).filter(p => p.type === 'integer' || p.type === 'number' || !isDefP(p, c.params[p.key])).map(p => p.type === 'integer' || p.type === 'number' ? `${p.label || p.key} ${c.params[p.key]}` : optionText(p, c.params[p.key])).join(', ')
-  : e.params.map(p => optionText(p, c.params[p.key])).join(', ');
+  ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number' || !isDefP(p, c.params[p.key])).map(p => p.type === 'integer' || p.type === 'number' ? `${p.label || p.key} ${c.params[p.key]}` : optionText(p, c.params[p.key])).join(', ')
+  : e.params.filter(p => !p.of || p.of.some(k => cardReads(e, c).includes(k))).map(p => optionText(p, c.params[p.key])).join(', ');   // UD338 B': a scoped setting only where its line is read
 /** the card's name (a My metric's name, else the entry's label) */
 export const cardName = (e: Entry | undefined, c: Card) => c.metric?.name || c.label || e?.label || c.rawName || 'Condition';
 const vtxt = (v: number | '' | undefined) => v === '' || v == null ? '…' : String(v);
@@ -480,4 +488,4 @@ export const shortName = (e: Entry | undefined, c: Card) => {
 };
 /** the header's two lines (user 2026-11-08, option 2): the name, and the rule (an operator's measure and test) */
 export const shortParts = (e: Entry | undefined, c: Card) => ({ base:c.metric?.name || (e ? e.short : cardName(e, c)), rule:c.op && e?.ops ? opShort(e.ops, c.op, e) : '' });
-export const shortPv = (e: Entry | undefined, c: Card) => e ? shownParams(e, c.params).filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/') : '';
+export const shortPv = (e: Entry | undefined, c: Card) => e ? shownParams(e, c.params, cardReads(e, c)).filter(p => p.type === 'integer' || p.type === 'number').map(p => c.params[p.key]).join('/') : '';

@@ -22,7 +22,7 @@ import { IC, ico } from './icons.ts';
 import { ctx, entryOf, S, ui } from './state.ts';
 import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
 import { searchIndex, searchRank } from '../../shared/indicator-search.ts';
-import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card } from './forms.ts';
+import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card, cardReads } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
 import { defaultOp, fieldHint, fieldMax, isSignal, measureOf, measuresFor, offersOperators, OP_WORDS, opFieldUnit, operatorTitle, opsFor, opText, plainOffered, secondOptions, seriesList, signalText, testOf, testsFor, withCmp, withMeasure, withTest, type OpState } from './operators.ts';
 import { sideOf } from './texts.ts';
@@ -301,8 +301,8 @@ function boxesOf(e: Entry, i: number): Box[] {
   // a list's checkbox group is a group of its own labels, never inside one label (a label names one control)
   // EXEC-FL-SD-REF: the fields the card shows (entries.ts shownParams: not the Reference line a condition sets, nor a number
   // of a line that is not chosen)
-  for (const p of shownParams(e, c.params)) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
-  if (d2) for (const p of shownParams(e, c.second)) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
+  for (const p of shownParams(e, c.params, cardReads(e, c))) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
+  if (d2) for (const p of shownParams(e, c.second, cardReads(e, c))) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
   // EXEC-MULTI-TIMEFRAME F4: lengths count the bars of the row's timeframe (sessions on daily)
   const wu = withinUnit(cardTf(c));
   if (r.op && e.ops) { out.push(...opBoxes(e, r.op, i, er, c.params as Params, wu, tw)); return words(out) }

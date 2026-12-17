@@ -75,6 +75,11 @@ const CF = new Intl.NumberFormat('en-US', { notation:'compact', maximumFractionD
 /** a large count (volume): 12.3M shares; rupiah values take idr() ("Rp" before the same letters) */
 export const compact = (v: number | null | undefined) => ok(v) ? minus(CF.format(v)) : '–';
 
+/** The registry parameters an indicator's title names: not fixed or a switch; one the registry scopes to some outputs
+    (`of`: the smoothing settings of SMA, EMA, RSI, CCI, OBV; EXEC-TERMINAL-ALERTS UD338 B', the user 2026-12-17 "Option
+    B prime") only while `shown` says one of them is drawn, so a chart without the smoothing lines reads as before (6A). */
+export const titleParams = <P extends { k: string; type: string; of?: string[] }>(params: readonly P[], shown?: (k: string) => boolean): P[] =>
+  params.filter(q => q.type !== 'fixed' && q.type !== 'boolean' && (!Array.isArray(q.of) || (!!shown && q.of.some(shown))));
 /** an indicator's title with its parameters in parentheses: "RSI (14, close)" */
 export const titled = (name: string, params: (string | number | null | undefined)[]) => {
   const p = params.filter(x => x !== '' && x !== null && x !== undefined).map(String);

@@ -89,7 +89,11 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    naming the indicator, ERRORS M549). The keys of the defaults are
    the registry's parameter keys. The third argument of `def` is the data the formula needs: `SRC` for a `source`
    parameter, `() => 'V'` for volume, `() => 'HLC'` (or `p => 'HLC' + needSrc(p.source)`) for a range; read a neighbour.
-3. **The registry row.** Append to `terminal/src/data/indRegistry.json` (the fields of a neighbour of the same zone, e.g.
+3. **The registry row.** (EXEC-TERMINAL-ALERTS A2, decision 2A, 2026-12-17: give each output its alert kind in
+   `apps/edge-bff/shared/alert-output-kinds.json` too, `indicators.<id>.<output>`: value, event (1 on the bar it happens),
+   state (1 while it holds), category (a code that changes) or none; the alert menu is built from it and
+   `apps/edge-bff/tests/test_alert_output_kinds.py` fails for an output without one. A Flow indicator's go under
+   `flows.<FL..>`.) Append to `terminal/src/data/indRegistry.json` (the fields of a neighbour of the same zone, e.g.
    I17 for a panel line: `id`, `cat`, `name`, `key`, `short`, `req`, `zone`, `unit`, `colorRule`, `outs`, `params`,
    `guides`, `fill`, `tip`, `info`, `display`, `position`). The file is written one value per line: keep it so with
    `json.dumps(rows, indent=0, ensure_ascii=False)`. `collections` (optional, after `cat`; a Flow indicator's in

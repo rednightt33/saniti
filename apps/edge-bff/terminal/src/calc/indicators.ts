@@ -254,16 +254,24 @@ const needSrc = (s: unknown) => SOURCE_NEED[String(s)] || 'C';
 export const truthy = (v: unknown) => v === true || v === 'true' || v === 1 || v === '1';
 
 /** Registry defaults (indRegistry `def`), used for parameters the caller leaves out. */
+/* EXEC-TERMINAL-ALERTS A2 (the user 2026-12-17: "4. Tambahkan juga", decision 4B; "6A": off by default): the smoothing
+   TradingView puts under SMA, EMA, RSI, CCI and OBV. smooth_ma is a moving average of the indicator's own line (ma_type
+   over ma_length, the basis rule of Bollinger Bands, maOf); smooth_upper and smooth_lower are TradingView's "SMA +
+   Bollinger Bands" around it: smooth_ma plus and minus bb_mult times the population standard deviation of the line over
+   ma_length (TA-Lib STDDEV, as the bands of I27). Causal (each bar reads the line up to it); the outputs are drawn off by
+   default (indRegistry `vis` false), so a chart looks as before until they are switched on. */
+export const SMOOTH_OUTS = ['smooth_ma', 'smooth_upper', 'smooth_lower'];
+const SMOOTH_DEFAULTS: Params = { ma_type:'SMA', ma_length:14, bb_mult:2 };
 export const DEFAULTS: Record<string, Params> = {
-  sma:{ length:20, source:'close' }, ema:{ length:20, source:'close' }, wma:{ length:20, source:'close' }, hma:{ length:9, source:'close' },
+  sma:{ length:20, source:'close', ...SMOOTH_DEFAULTS }, ema:{ length:20, source:'close', ...SMOOTH_DEFAULTS }, wma:{ length:20, source:'close' }, hma:{ length:9, source:'close' },
   kama:{ length:10, fast_length:2, slow_length:30, source:'close' },
   macd:{ fast_length:12, slow_length:26, signal_length:9, source:'close' }, adx:{ di_length:14, adx_smoothing:14 }, aroon:{ length:14 },
   supertrend:{ atr_length:10, factor:3 }, donchian:{ length:20 },
   keltner:{ length:20, source:'close', multiplier:2, use_exponential_ma:true, bands_style:'ATR', atr_length:10 },
-  psar:{ start:0.02, increment:0.02, maximum:0.2 }, rsi:{ length:14, source:'close' },
+  psar:{ start:0.02, increment:0.02, maximum:0.2 }, rsi:{ length:14, source:'close', ...SMOOTH_DEFAULTS },
   stoch_rsi:{ rsi_length:14, stoch_length:14, smooth_k:3, smooth_d:3, source:'close' }, stochastic:{ k_length:14, smooth_k:3, d_length:3 },
   williams_r:{ length:14, source:'close' }, roc:{ length:9, source:'close' }, momentum:{ length:10, source:'close' },
-  cci:{ length:20, constant:0.015 }, cmo:{ length:14, source:'close' }, tsi:{ long_length:25, short_length:13, signal_length:7, source:'close' },
+  cci:{ length:20, constant:0.015, ...SMOOTH_DEFAULTS }, cmo:{ length:14, source:'close' }, tsi:{ long_length:25, short_length:13, signal_length:7, source:'close' },
   trix:{ length:15, source:'close' },
   ultimate_osc:{ fast_length:7, middle_length:14, slow_length:28, weight_fast:4, weight_middle:2, weight_slow:1 },
   awesome_osc:{ fast_length:5, slow_length:34 }, ppo:{ fast_length:12, slow_length:26, signal_length:9, source:'close' }, bop:{},
@@ -272,7 +280,7 @@ export const DEFAULTS: Record<string, Params> = {
   atr:{ length:14, smoothing_type:'RMA' }, natr:{ length:14, smoothing_type:'RMA' }, stddev:{ length:20, source:'close', stdev_method:'population' },
   hist_vol:{ length:20, source:'close', return_type:'log', annualization_periods:252 }, adr:{ length:14 },
   volume_sma:{ length:20 }, volume_ema:{ length:20 }, rvol:{ length:20 }, pvo:{ fast_length:12, slow_length:26, signal_length:9 },
-  volume_roc:{ length:10 }, obv:{}, pvt:{}, vwma:{ length:20, source:'close' },
+  volume_roc:{ length:10 }, obv:{ ...SMOOTH_DEFAULTS }, pvt:{}, vwma:{ length:20, source:'close' },
   vwap:{ anchor:'Session', source:'hlc3', bands_mode:'StdDev', band_1_multiplier:1 }, adl:{}, cmf:{ length:20 },
   chaikin_osc:{ fast_length:3, slow_length:10 }, mfi:{ length:14 }, force_index:{ length:13 }, eom:{ length:14, volume_scale:1000000 },
   nvi:{ initial_value:1000 }, pvi:{ initial_value:1000 }, kvo:{ fast_length:34, slow_length:55, signal_length:13 }, market_fi:{ volume_scale:1 },
@@ -336,9 +344,9 @@ export const DRAWINGS: Record<string, (B: Bars, p: Params) => Drawing> = {};
 /* ---- the 53 indicators ---- */
 export const F: Record<string, IndicatorFn> = {
   /* I01 SMA: FEATURE_04 (TA-Lib SMA) */
-  sma: def('sma', ['sma'], SRC, (B, p) => ({ sma:runs(srcOf(B, p.source), x => kSma(x, p.length)) })),
+  sma: def('sma', ['sma', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const sma = runs(srcOf(B, p.source), x => kSma(x, p.length)); return { sma, ...smoothing(sma, B, p) } }),
   /* I02 EMA: FEATURE_04 (TA-Lib EMA, SMA seed) */
-  ema: def('ema', ['ema'], SRC, (B, p) => ({ ema:runs(srcOf(B, p.source), x => kEma(x, p.length)) })),
+  ema: def('ema', ['ema', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const ema = runs(srcOf(B, p.source), x => kEma(x, p.length)); return { ema, ...smoothing(ema, B, p) } }),
   /* I03 WMA: TA_LIB WMA */
   wma: def('wma', ['wma'], SRC, (B, p) => ({ wma:runs(srcOf(B, p.source), x => kWma(x, p.length)) })),
   /* I04 Hull MA: HTML (lengths floor(n/2) and floor(sqrt(n)), at least 1) */
@@ -447,7 +455,7 @@ export const F: Record<string, IndicatorFn> = {
     return { sar, direction:dir };
   }),
   /* I13 RSI: FEATURE_04 (TA-Lib RSI; 0 when gains and losses are both 0) */
-  rsi: def('rsi', ['rsi'], SRC, (B, p) => ({ rsi:runs(srcOf(B, p.source), x => kRsi(x, p.length)) })),
+  rsi: def('rsi', ['rsi', ...SMOOTH_OUTS], p => SRC(p) + smoothNeed(p), (B, p) => { const rsi = runs(srcOf(B, p.source), x => kRsi(x, p.length)); return { rsi, ...smoothing(rsi, B, p) } }),
   /* I14 Stochastic RSI: HTML; RSI as I13, fast %K as TA-Lib STOCHRSI (0 on a zero range), K = SMA(fastK), D = SMA(K) */
   stoch_rsi: def('stoch_rsi', ['k', 'd'], SRC, (B, p) => {
     const r = runs(srcOf(B, p.source), x => kRsi(x, p.rsi_length)), raw = runs(r, x => kFastK(x, x, x, p.stoch_length));
@@ -468,7 +476,7 @@ export const F: Record<string, IndicatorFn> = {
   /* I18 Momentum: TA_LIB MOM */
   momentum: def('momentum', ['momentum'], SRC, (B, p) => ({ momentum:change(srcOf(B, p.source), p.length) })),
   /* I19 CCI: TA_LIB CCI (TA-Lib's circular-buffer sums; 0 when TP = mean or the deviation is 0); constant generalises 0.015 */
-  cci: def('cci', ['cci'], () => 'HLC', (B, p) => {
+  cci: def('cci', ['cci', ...SMOOTH_OUTS], p => 'HLC' + smoothNeed(p), (B, p) => {
     const n = p.length, N = B.N, tp = srcOf(B, 'hlc3'), o = nul(N);
     for(let t = n - 1; t < N; t++){
       let m = 0, flat = true; for(let j = 0; j < n; j++){ const v = tp[t - (((t - j) % n) + n) % n]; if(v !== tp[t]) flat = false; m += v }
@@ -478,7 +486,7 @@ export const F: Record<string, IndicatorFn> = {
       const d = tp[t] - m;
       o[t] = d !== 0.0 && md !== 0.0 ? d / (p.constant * (md / n)) : 0.0;
     }
-    return { cci:o };
+    return { cci:o, ...smoothing(o, B, p) };
   }),
   /* I20 CMO: HTML (Chande plain n-bar sums; not talib.CMO) */
   cmo: def('cmo', ['cmo'], SRC, (B, p) => {
@@ -548,7 +556,7 @@ export const F: Record<string, IndicatorFn> = {
   /* I39 Volume ROC: TA_LIB ROC on volume; null when V[t-n] = 0 (spec) */
   volume_roc: def('volume_roc', ['volume_roc'], () => 'V', (B, p) => { const n = p.length; return { volume_roc:B.V.map((v, i) => i >= n && B.V[i - n] !== 0 ? ((v / B.V[i - n]) - 1.0) * 100.0 : null) } }),
   /* I40 OBV: TA_LIB OBV (starts at the first bar's volume) */
-  obv: def('obv', ['obv'], () => 'CV', B => { const o = nul(B.N); let acc = B.V[0]; for(let i = 0; i < B.N; i++){ if(i){ if(B.C[i] > B.C[i - 1]) acc += B.V[i]; else if(B.C[i] < B.C[i - 1]) acc -= B.V[i] } o[i] = acc } return { obv:o } }),
+  obv: def('obv', ['obv', ...SMOOTH_OUTS], () => 'CV', (B, p) => { const o = nul(B.N); let acc = B.V[0]; for(let i = 0; i < B.N; i++){ if(i){ if(B.C[i] > B.C[i - 1]) acc += B.V[i]; else if(B.C[i] < B.C[i - 1]) acc -= B.V[i] } o[i] = acc } return { obv:o, ...smoothing(o, B, p) } }),
   /* I41 PVT: HTML (starts at 0) */
   pvt: def('pvt', ['pvt'], () => 'CV', B => ({ pvt:cum(B.N, i => i && B.C[i - 1] ? B.V[i] * (B.C[i] - B.C[i - 1]) / B.C[i - 1] : 0) })),
   /* I42 VWMA: HTML */
@@ -638,9 +646,25 @@ function atrBy(B: Seg, n: number, type = 'RMA'): Series {
   const tr = kTr(B.H, B.L, B.C), k = type === 'SMA' ? kSma : type === 'EMA' ? kEma : type === 'WMA' ? kWma : null;
   return k ? runs(tr, x => k(x, n)) : kAtr(B.H, B.L, B.C, n);
 }
+/** A moving average of type t (SMA, EMA, WMA, RMA, VWMA; anything else SMA) over n bars: the basis of the bands and the
+    smoothing line. */
+function maOf(x: In, V: In, n: number, t: unknown): Series {
+  return t === 'EMA' ? runs(x, v => kEma(v, n)) : t === 'WMA' ? runs(x, v => kWma(v, n)) : t === 'RMA' ? rma(x, n) : t === 'VWMA' ? vwmaOf(x, V, n) : runs(x, v => kSma(v, n));
+}
+/** The smoothing outputs of a line (SMOOTH_OUTS, above DEFAULTS). */
+function smoothing(x: In, B: Seg, p: Params): Out {
+  const n = p.ma_length, ma = maOf(x, B.V, n, p.ma_type), sd = runs(x, v => kStd(v, n)), k = Number(p.bb_mult);
+  return {
+    smooth_ma:ma,
+    smooth_upper:ma.map((v, i) => isN(v) && isN(sd[i]) ? v + k * (sd[i] as number) : null),
+    smooth_lower:ma.map((v, i) => isN(v) && isN(sd[i]) ? v - k * (sd[i] as number) : null),
+  };
+}
+/** The fields a smoothed indicator needs besides its own: volume for a VWMA smoothing. */
+const smoothNeed = (p: Params) => p.ma_type === 'VWMA' ? 'V' : '';
 function bands(B: Seg, p: Params) {                                     // TA-Lib BBANDS (other basis types keep the SMA-centred stdev)
   const x = srcOf(B, p.source), n = p.length, t = p.basis_ma_type;
-  const basis = t === 'EMA' ? runs(x, v => kEma(v, n)) : t === 'WMA' ? runs(x, v => kWma(v, n)) : t === 'RMA' ? rma(x, n) : t === 'VWMA' ? vwmaOf(x, B.V, n) : runs(x, v => kSma(v, n));
+  const basis = maOf(x, B.V, n, t);
   const sd = runs(x, v => kStd(v, n)), k = p.std_dev;
   const dev = (i: number) => k === 1.0 ? sd[i] as number : (sd[i] as number) * k;
   return {

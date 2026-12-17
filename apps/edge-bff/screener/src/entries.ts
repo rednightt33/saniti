@@ -118,7 +118,11 @@ export const whenHolds = (p: EntryParam, params: ParamMap, all: readonly EntryPa
 /** The parameters a card shows as fields at these parameters: not one its condition sets (pinned: the Reference line of
     a reference condition), nor one shown only with a choice that is not made (the Percentile's numbers while the line is
     the Average). Every card, Add a condition and the Backtest's condition window show these. */
-export const shownParams = (e: Entry, params: ParamMap): EntryParam[] => e.params.filter(p => !p.pinned && whenHolds(p, params, e.params));
+export const shownParams = (e: Entry, params: ParamMap, reads: readonly string[] = []): EntryParam[] =>
+  e.params.filter(p => !p.pinned && whenHolds(p, params, e.params) && (!p.of || p.of.some(k => reads.includes(k))));
+/* EXEC-TERMINAL-ALERTS UD338 B' (the user 2026-12-17 "Option B prime"): a parameter that changes only some outputs (`of`:
+   the smoothing's on SMA, EMA, RSI, CCI, OBV) is a field and a word of a card only where the card reads one of them, so
+   an RSI card reads "Relative Strength Index (14, close)" as before; the definition still states it (normalization). */
 /** A card's parameters for its condition `opt`: what the condition pins is set, and a pinned parameter it does not pin goes
     back to its default (choosing "Greater than" after "Above the Average line" turns the Reference line off again). */
 export function withPins(e: Entry, params: ParamMap, opt: string | undefined): ParamMap {

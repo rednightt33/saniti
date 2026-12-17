@@ -18,7 +18,7 @@ const ctx = (maxBytes = 1 << 30) => ({ versions: V, tailLength: tailLength(130),
 const same = (a: Float64Array, b: Float64Array) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
 
 describe('series()', () => {
-  it('explicit defaults hit the same key and give bit-identical tails, for all 60 indicators and 122 outputs', () => {
+  it('explicit defaults hit the same key and give bit-identical tails, for all 60 indicators and 137 outputs', () => {
     const c = ctx();
     let outputs = 0;
     for (const r of INDICATORS) for (const o of r.outputs) {
@@ -39,12 +39,12 @@ describe('series()', () => {
       expect(same(fresh.tail.values, warm.tail.values)).toBe(true);
       outputs++;
     }
-    expect(outputs).toBe(122);
+    expect(outputs).toBe(137);
   });
 
   it('RSI(7) is dynamic, not default, and equals F.rsi with length 7 bit for bit', () => {
     const r = resolveIndicator({ kind: 'indicator', indicator: 'I13', params: { length: 7 }, output: 'rsi' }, 'm', OPTS);
-    expect([r.isDefault, r.params]).toEqual([false, { length: 7, source: 'close' }]);
+    expect([r.isDefault, r.params]).toEqual([false, { length: 7, source: 'close', ma_type: 'SMA', ma_length: 14, bb_mult: 2 }]);        // the smoothing defaults (EXEC-TERMINAL-ALERTS A2)
     const got = series(ctx(), tickerCalc(T), r);
     expect(got.source).toBe('dynamic');
     const direct = F.rsi(B, { length: 7, source: 'close' }).rsi;

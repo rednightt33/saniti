@@ -46,10 +46,11 @@ import { frameIndex, mtfOf } from '../calc/mtf';
    Causal outputs (the Screener and the Backtest; dated on the confirmation, the one causal date): break_high (1 on the
    bar, else 0; missing before SMI exists), swing_high and swing_low (the last confirmed level), high_class (0 LH, 1 HH)
    and low_class (0 LL, 1 HL) of the last confirmed swing (missing until a side has two swings), structure (0 Bearish,
-   1 Mixed, 2 Bullish). The Terminal's drawing (DRAWINGS, never an output) places the Pine's "Swing High" and "Swing Low"
+   1 Mixed, 2 Bullish), confirmed_high and confirmed_low (1 on the bar a swing high / low is confirmed, else 0; missing
+   before SMI exists; EXEC-TERMINAL-ALERTS A2, "1A"). The Terminal's drawing (DRAWINGS, never an output) places the Pine's "Swing High" and "Swing Low"
    labels on the swing candles, with the class beside the word. */
 DEFAULTS.alpha_price_structure = { smi_k_length: 14, smi_d_length: 5, smi_ema_length: 5, smi_threshold: 40 };
-const PS_OUTS = ['break_high', 'swing_high', 'swing_low', 'high_class', 'low_class', 'structure'];
+const PS_OUTS = ['break_high', 'swing_high', 'swing_low', 'high_class', 'low_class', 'structure', 'confirmed_high', 'confirmed_low'];
 interface SwingEvent { bar: number; price: number; cls: number | null }
 function structureRun(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: ArrayLike<number> }, n: number, p: Params) {
   const K = p.smi_k_length, D = p.smi_d_length, E = p.smi_ema_length, th = Number(p.smi_threshold);
@@ -71,9 +72,11 @@ function structureRun(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: ArrayL
     const s = smi[t], s1 = t > 0 ? smi[t - 1] : null, both = s !== null && s1 !== null;
     const upHi = both && s! > th && s1! <= th, dnHi = both && s! < th && s1! >= th;
     const dnLo = both && s! < -th && s1! >= -th, upLo = both && s! > -th && s1! <= -th;
+    let cH = 0, cL = 0;
     if (upHi) { trackH = true; tH = B.H[t]; tHB = t }
     if (trackH && s !== null && s > th && B.H[t] > tH) { tH = B.H[t]; tHB = t }
     if (trackH && dnHi) {
+      cH = 1;
       hc = lastSH === null ? hc : tH > lastSH ? 1 : 0;
       ev.highs.push({ bar: tHB, price: tH, cls: lastSH === null ? null : hc });
       lastSH = tH; trackH = false;
@@ -81,6 +84,7 @@ function structureRun(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: ArrayL
     if (dnLo) { trackL = true; tL = B.L[t]; tLB = t }
     if (trackL && s !== null && s < -th && B.L[t] < tL) { tL = B.L[t]; tLB = t }
     if (trackL && upLo) {
+      cL = 1;
       lc = lastSL === null ? lc : tL > lastSL ? 1 : 0;
       ev.lows.push({ bar: tLB, price: tL, cls: lastSL === null ? null : lc });
       lastSL = tL; trackL = false;
@@ -90,6 +94,10 @@ function structureRun(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: ArrayL
     out.swing_high[t] = lastSH; out.swing_low[t] = lastSL;
     out.high_class[t] = hc; out.low_class[t] = lc;
     out.structure[t] = hc === null || lc === null ? null : hc === 1 && lc === 1 ? 2 : hc === 0 && lc === 0 ? 0 : 1;
+    // EXEC-TERMINAL-ALERTS A2 (the user 2026-12-17, "1A"): 1 on the bar a swing is confirmed (as I64's), so an alert
+    // sounds at every new swing, also when its class does not change; missing before SMI exists, as break_high
+    out.confirmed_high[t] = s === null && !cH ? null : cH;
+    out.confirmed_low[t] = s === null && !cL ? null : cL;
     prevSH = lastSH;
   }
   return { out, ev };
