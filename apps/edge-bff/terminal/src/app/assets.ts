@@ -428,7 +428,7 @@ export function initAssets(ctx: Ctx) {
     el.innerHTML = `<div class="flow-grip af-grip" role="separator" aria-orientation="horizontal" tabindex="0"
         aria-label="Resize the ${a.ticker} Flow Timeline (drag, or arrow up/down; double-click to reset)"><i></i></div>
       <div class="flow-head af-head">
-        <div class="flow-title"><strong>Flow Timeline</strong><span class="af-badge"></span>${DAY_OF ? '<span class="flow-daily" title="Broker data is daily: each day’s figure is shown on that day’s candles">Daily</span>' : ''}</div>
+        <div class="flow-title"><strong>Flow Timeline</strong><span class="af-badge"></span></div>
         <div class="flow-summary"></div>
         <span class="flow-note" hidden></span>
         <div class="flow-filters"><div class="fl"></div><div class="fl"></div><div class="fl"></div><button class="fl-reset" type="button" hidden>Reset</button></div>

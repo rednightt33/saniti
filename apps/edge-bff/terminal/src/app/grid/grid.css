@@ -9,13 +9,15 @@
 .mc-ov.under{visibility:hidden}
 .mc-line{position:absolute;background:var(--border)}
 .mc-on{position:absolute;z-index:2;box-shadow:inset 0 0 0 2px var(--text);pointer-events:none}
-/* UD247 (the user 2026-12-14: "Kita bordernya warna hitam saja dengan shadow"): a border between charts is a handle,
-   7 px to the pointer around its 1 px line; under the pointer and while dragged it is black with a soft shadow */
+/* UD247 (the user 2026-12-14): a border between charts is a handle, 7 px to the pointer around its 1 px line. Under the
+   pointer and while dragged it is a 1 px black line without a shadow: EXEC-REFINE-17DEC RF17, UD404 (the user 2026-12-17,
+   the same line as a table's resizable column border, UI_TABLES_LAYOUT.md T12, CHART_INTERACTIONS.md C19), replacing
+   UD247's black with a soft shadow ("terlalu tebel ... dan ada shadow") */
 .mc-split{z-index:3;pointer-events:auto;touch-action:none}
 .mc-split::before{content:"";position:absolute}
 .mc-split.v::before{left:-3px;right:-3px;top:0;bottom:0;cursor:col-resize}
 .mc-split.h::before{top:-3px;bottom:-3px;left:0;right:0;cursor:row-resize}
-.mc-split:hover,.mc-split.on{background:var(--text);box-shadow:0 0 0 1px var(--text),0 0 8px 2px rgba(0,0,0,.22)}
+.mc-split:hover,.mc-split.on{background:var(--text);box-shadow:none}
 html.mc-drag-v,html.mc-drag-v *{cursor:col-resize!important;user-select:none!important}
 html.mc-drag-h,html.mc-drag-h *{cursor:row-resize!important;user-select:none!important}
 .mc-btn{gap:4px}

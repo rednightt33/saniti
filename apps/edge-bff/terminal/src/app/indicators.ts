@@ -754,9 +754,13 @@ export function initIndicators(ctx: Ctx) {
     if(inst.moveBox) {                                       // EXEC-PANE-ORDER: centred on the row's first line, left of it
       const line = (inst.row.querySelector('.ind-k') as HTMLElement | null)?.getBoundingClientRect();
       const mid = line && line.height ? line.top - sr.top + line.height / 2 : top + 11;
-      // right against the title (the room between the drawing toolbar and the row), as the user marked it
-      const rl = inst.row.getBoundingClientRect().left - sr.left;
-      inst.moveBox.style.left = (rl - inst.moveBox.offsetWidth - 10) + 'px'; inst.moveBox.style.top = (mid - inst.moveBox.offsetHeight / 2) + 'px';
+      /* right against the title (the room between the drawing toolbar and the row), as the user marked it. EXEC-REFINE-17DEC
+         RF10: with the Remove button the group is 70 px; it keeps 14 px before the title's text where the room allows and is
+         otherwise centred between the drawing toolbar's edge and the text (79 px at the narrowest axis: 4.5 px each side) */
+      const tx = (line && line.width ? line.left : inst.row.getBoundingClientRect().left + 4) - sr.left;
+      const bar = stage.querySelector(':scope > .dr-bar') as HTMLElement | null, br = bar && bar.offsetWidth ? bar.getBoundingClientRect().right - sr.left : 0;
+      const mw = inst.moveBox.offsetWidth, gap = Math.min(14, Math.max(0, (tx - br - mw) / 2));
+      inst.moveBox.style.left = (tx - gap - mw) + 'px'; inst.moveBox.style.top = (mid - inst.moveBox.offsetHeight / 2) + 'px';
       const subs = list.filter(i => i.def.pane === 'sub'), k = subs.indexOf(inst);
       (inst.moveBox.children[0] as HTMLButtonElement).disabled = k <= 0; (inst.moveBox.children[1] as HTMLButtonElement).disabled = k < 0 || k >= subs.length - 1;
     }
@@ -1550,8 +1554,14 @@ export function initIndicators(ctx: Ctx) {
         const mv = inst.moveBox = document.createElement('div');
         mv.className = 'ind-move'; mv.setAttribute('role', 'group'); mv.setAttribute('aria-label', `Move the ${inst.def.name} pane`);
         mv.innerHTML = `<button type="button" data-dir="-1" data-label="Move up" aria-label="Move the ${inst.def.name} pane up">${ARROW_UP}</button>`
-          + `<button type="button" data-dir="1" data-label="Move down" aria-label="Move the ${inst.def.name} pane down">${ARROW_DOWN}</button>`;
-        mv.addEventListener('click', (e: any) => { const b = e.target.closest('button[data-dir]'); if(b && !b.disabled) userMove(inst, +b.dataset.dir) });
+          + `<button type="button" data-dir="1" data-label="Move down" aria-label="Move the ${inst.def.name} pane down">${ARROW_DOWN}</button>`
+          /* EXEC-REFINE-17DEC RF10 (the user 2026-12-17: "tambah X here to remove indicator. Ensure alignment baik"): a third
+             button removes the indicator by the legend row's X path (userRemove: Undo brings it back), seen while the pane
+             is pointed at, where the row's own X may be folded behind Filters on a narrow chart */
+          + `<button type="button" data-act="del" data-label="Remove" aria-label="Remove ${inst.def.name}">${XICON}</button>`;
+        mv.addEventListener('click', (e: any) => {
+          if(e.target.closest('button[data-act="del"]')) { userRemove(inst); return }
+          const b = e.target.closest('button[data-dir]'); if(b && !b.disabled) userMove(inst, +b.dataset.dir) });
         stage.appendChild(mv);
       }
     }
@@ -1653,11 +1663,11 @@ export function initIndicators(ctx: Ctx) {
       deleteProperty:(_, k) => delete get()[k], ownKeys:() => Reflect.ownKeys(get()), getOwnPropertyDescriptor:(_, k) => { const d = Reflect.getOwnPropertyDescriptor(get(), k); return d && { ...d, configurable:true } } });
     const LIVE_P: any = liveRef(() => inst.params), LIVE_S: any = liveRef(() => inst.style);
     let tab = 'Inputs';
-    /* UD297 (the owner 2026-12-16, "297 = ok setuju"; EXEC-TERMINAL-REFINE R7): on a phone "Arti angka ini" starts closed (open,
-       it left room for about three settings rows), the user opens it; a wider screen opens it as before. A phone is the
-       Terminal's phone width, terminal.css `@media(max-width:640px)` (the toolbar's fade, the Flow Timeline's legend and its
-       scroller, R19/R20; app/boxPlace.ts's narrow chart), decided when the dialog opens */
-    const meanShut = !!def.meaning && !!window.matchMedia?.('(max-width:640px)').matches;
+    /* EXEC-REFINE-17DEC RF5 (the user 2026-12-17: "menu penjelasan harus collapse by default"): "Arti angka ini" starts
+       closed at every width each time the dialog opens; its row (title and the small grey summary) stays, a click opens it.
+       This replaces UD279's "open when the dialog opens" (R7) and widens UD297 (closed on a phone, 2026-12-16) to all
+       widths; the fold itself (UD279 A) stays */
+    const meanShut = !!def.meaning;
     back.innerHTML = `<div class="idlg" role="dialog" aria-modal="true" aria-label="${esc(def.name)} settings">
         <div class="idlg-head"><h2></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
         ${def.reg ? `<p class="idlg-info">${esc(def.reg.info)}</p>${def.reg.note ? `<p class="idlg-note">${esc(def.reg.note)}</p>` : ''}` : ''}
@@ -1672,7 +1682,7 @@ export function initIndicators(ctx: Ctx) {
     dlg.classList.toggle('idlg-flow', !!def.flow);
     const check = () => { const m = def.validate ? def.validate(inst.params) : ''; errBox.textContent = m; errBox.hidden = !m; return !m };
     /* EXEC-TERMINAL-REFINE R7 (UD279 A): "Arti angka ini" follows the choices as they change (after each computation); its
-       row folds the box, open each time the dialog opens (closed on a phone, UD297 above) */
+       row folds the box, closed each time the dialog opens (RF5 above) */
     const meanBox = back.querySelector('.idlg-mean-box') as HTMLElement | null, meanTog = back.querySelector('.idlg-mean-tog') as HTMLElement | null;
     const paintMeaning = () => {
       if(!meanBox || !def.meaning) return;

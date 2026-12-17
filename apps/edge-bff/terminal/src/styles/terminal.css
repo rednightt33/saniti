@@ -1171,9 +1171,6 @@ html.fit .ind-row:not(:hover):not(.hov):not(:focus-within) .ind-eye:not([aria-pr
      a 390 px phone), so the chart and its right axis ran 42 px past the edge */
 html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 
-/* EXEC-INTRADAY-FEATURES C4: the broker figures on an intraday chart are daily */
-.flow-daily{font-size:11px;font-weight:600;color:var(--text-2,#666);background:var(--hover,#f1f5f9);border-radius:4px;padding:1px 6px}
-
 /* EXEC-UI-AUDIT-FIX F3 (user 2026-11-01: "Ok with you advice nomor 1"; ERRORS M326): on a narrow screen the toolbar
    stays one row of fixed height that scrolls sideways, so every control can be reached; the reference's wrap made a
    second row the 46 px grid row clipped (the timeframe buttons, chart style, Indicators, Events, search) */
@@ -1598,15 +1595,20 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 @media (pointer:coarse){.ind-fold{width:30px;height:30px}}
 /* EXEC-PANE-ORDER (user 2026-11-07): Move up / Move down at a pane's top left, over the left axis (the room left of the
    pane's title), centred on the title's line; shown while the pointer is in the pane, kept on a touch screen */
+/* EXEC-REFINE-17DEC RF10: a third button (Remove) joins them. The room between the drawing toolbar's edge and the pane's
+   title is 79 px at the narrowest left axis (112 px, app/flow.ts), so the three are drawn 22 px with 2 px between them (70
+   px) and each takes a 24 px hit (the ::before box, 1 px round it: the hits meet in the gaps); on a touch screen the hit
+   grows to 24 × 32 px without changing the look (design system rule 14), where 30 px buttons no longer fit three abreast */
 .ind-move{position:absolute;z-index:6;display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .12s}
 .ind-move.on,.ind-move:focus-within{opacity:1;pointer-events:auto}
-.ind-move button{position:relative;width:24px;height:24px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer}
+.ind-move button{position:relative;width:22px;height:22px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer}
+.ind-move button::before{content:'';position:absolute;inset:-2px}
 .ind-move button:hover:not(:disabled){background:var(--hover);color:var(--text)}
 .ind-move button:disabled{opacity:.35;cursor:default}
 .ind-move button::after{content:attr(data-label);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:5px;background:#171717;color:#fff;font-size:11px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .ind-move button:hover:not(:disabled)::after,.ind-move button:focus-visible::after{opacity:1}
 @media (hover:none){.ind-move{opacity:1;pointer-events:auto}}
-@media (pointer:coarse){.ind-move button{width:30px;height:30px}}
+@media (pointer:coarse){.ind-move button::before{inset:-6px -2px}}
 
 /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06): the layout button after Price / Return, its menu (the user's reference: Save,
    Autosave, Make a copy, Rename, Create new, Recently used with stars, Open) and its dialogs */

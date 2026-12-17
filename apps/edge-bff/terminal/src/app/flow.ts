@@ -193,7 +193,7 @@ export function initFlow(ctx: Ctx) {
     [AVG]: `Period net total divided by the number of visible ${U.many} that have broker data.`
   };
   if(DAY_OF) for(const k of Object.keys(FLOW_INFO)) FLOW_INFO[k] += DAILY_NOTE;
-  if(DAY_OF) $('flowHead')?.querySelector('.flow-title')?.insertAdjacentHTML('beforeend', '<span class="flow-daily" title="Broker data is daily: each day’s figure is shown on that day’s candles">Daily</span>');
+  // EXEC-REFINE-17DEC RF23 (UD413 "Hapus di keduanya"): no "Daily" badge in the head; the info tips above say it (DAILY_NOTE)
   const info = (l: string) => `<span class="flow-info" tabindex="0" role="img" aria-label="${FLOW_INFO[l]}" data-tip="${l}|${FLOW_INFO[l]}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.6v4.2"/><circle cx="8" cy="11.2" r=".5"/></svg></span>`;
   const LIVE = ctx.M.mode === 'live';                      // the fixture keeps the reference's whole-series figures (1:1 check)
   const flowSummary = () => {
