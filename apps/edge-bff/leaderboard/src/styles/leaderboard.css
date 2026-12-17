@@ -148,7 +148,7 @@ svg{flex:none}
 .kpis3,.kpis4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
 /* EXEC-REFINE-17DEC RF15 A2 (UD407): p1's and b1's tiles, on the card and in the window: design-system KPI tiles (cards.ts tiles):
    the period and its words, the figure at 20 px, b1's share line, a percentile line 0-100 with ticks at 10 and 90 and a dot */
-.kt3 .kt{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0;container-type:inline-size}
+.kt3 .kt{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px;display:flex;flex-direction:column;gap:3px;min-width:0;container-type:inline-size}
 .kt3 .lb{font-size:var(--fs-12);color:var(--text-3);font-weight:var(--fw-medium);line-height:16px}
 .kt3 .lb b{color:var(--text-2);font-weight:var(--fw-semibold);margin-right:4px}
 .kt3 .v{font-size:20px;font-weight:var(--fw-semibold);line-height:24px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -157,7 +157,11 @@ svg{flex:none}
 .kt3 .v+.pb,.kt3 .s+.pb{margin-top:8px}
 .kt3 .pb i{position:absolute;top:-2px;width:1px;height:8px;background:var(--text-3)}
 .kt3 .pb u{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--text);border:2px solid var(--surface);box-sizing:border-box}
-.kt3 .pl{font-size:11px;color:var(--text-3);line-height:15px}   /* L7: a narrow tile wraps its words, never cuts them */
+.kt3 .pl{font-size:11px;color:var(--text-3);line-height:15px;white-space:nowrap}
+/* the final mockup's one line (A2; the user 2026-12-17, "1:1 dengan mockup"): where "of the past year" does not fit on the
+   line, the tile drops those words (its title keeps the sentence) instead of a second line; L7: never cut. The tile's side
+   padding is 10 px so the sentence fits whole at 1440 px in the EDGE shell (its 56 px rail, which the mockup left out) */
+@container (max-width:153px){.kt3 .pl .w2{display:none}}   /* the sentence is 153.3 px at 11 px Inter */
 .kt3 .pl em{font-style:normal;color:var(--text-2);font-weight:var(--fw-semibold)}
 /* a narrow tile (a card of a third of the page; its content box, the query's size): the period alone ("1D", not "1D last
    session" on two lines), then a smaller figure, so no figure is cut (L7) */

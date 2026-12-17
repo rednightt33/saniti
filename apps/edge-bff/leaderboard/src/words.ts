@@ -156,7 +156,7 @@ export const W = {
     tiles: { '1': '1D', '5': '5D', '20': '1M' } as Record<string, string>, pctl: (p: string) => `pctl ${p}`,
     // RF15 A2 (UD407): the tile's words beside its period, and its percentile line
     tileSub: { '1': 'last session', '5': 'last 5 sessions', '20': 'last 20 sessions' } as Record<string, string>,
-    pctlLine: (p: string) => `Percentile <em>${p}</em> of the past year`, pctlAria: (p: string) => `Percentile ${p} of the past year (ticks at 10 and 90)`,
+    pctlLine: (p: string) => `Percentile <em>${p}</em><span class="w2"> of the past year</span>`, pctlAria: (p: string) => `Percentile ${p} of the past year (ticks at 10 and 90)`,
     legend: { buy: 'Net buy day', sell: 'Net sell day', run: 'Running total (right axis)', ihsg: 'IHSG (left axis)' },
     cols: { d: 'Session', net: 'Net', share: 'Share of value', buy: 'Group buy', run: 'Running total' },
   },

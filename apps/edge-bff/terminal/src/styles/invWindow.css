@@ -27,6 +27,11 @@
 .iw-btn kbd{font:500 10.5px var(--sans);color:var(--text-3);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg);line-height:14px}
 .iw-ctl{display:flex;align-items:center;gap:8px;flex:none;padding:0 0 6px;border-bottom:1px solid var(--border);margin-bottom:6px}
 .iw-ctl .seg{margin:0}
+/* the final mockup's segments (the user 2026-12-17, "1:1 dengan mockup"): a grey track, the chosen one raised white */
+.iw-ctl .seg{border:0;background:var(--sel);border-radius:6px;padding:2px;gap:0}
+.iw-ctl .seg button{height:auto;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:400;color:var(--text-3);line-height:1.45}
+.iw-ctl .seg button:hover{color:var(--text)}
+.iw-ctl .seg button.active{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .iw-ctl .iw-tipsw{margin-left:auto}
 .iw-chart{position:relative;flex:none;user-select:none}
 .iw-chart.picking .iw-pane{cursor:col-resize}
@@ -82,7 +87,7 @@
 .iw-ghd.acc{background:color-mix(in srgb,var(--up) 8%,transparent)}.iw-ghd.acc .iw-dot{background:var(--up)}.iw-ghd.acc .iw-n{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--green)}
 .iw-ghd.dst{background:color-mix(in srgb,var(--down) 7%,transparent)}.iw-ghd.dst .iw-dot{background:var(--down)}.iw-ghd.dst .iw-n{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--red)}
 .iw-t{width:100%;border-collapse:collapse;font-size:12px}
-.iw-t th{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500;font-size:11px;color:var(--text-3);text-align:right;padding:0 14px 2px 4px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+.iw-t th{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500;font-size:12px;color:var(--text-2);text-align:right;padding:0 14px 2px 4px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
 .iw-t th:hover,.iw-t th.on{color:var(--text)}
 .iw-t th .iw-mk{display:inline-block;width:12px;margin:0 -14px 0 2px;font-size:9px;text-align:left}   /* T9: the mark in the cell's right padding (room for "▼3"), so a click never moves a column; T7: the label right-aligned as its figures */
 .iw-t th.l .iw-mk{margin:0 0 0 2px;width:auto}
@@ -112,10 +117,16 @@
 .iw-mr{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:6px}
 .iw-mr:hover{background:var(--hover)}
 .iw-mr .iw-nm{color:var(--text-2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.iw-s3{margin:0}.iw-s3 button{height:18px;padding:0 6px;font-size:10.5px}
+.iw-s3{margin:0;border:0;background:var(--sel);border-radius:5px;padding:1px;gap:0}.iw-s3 button{height:auto;padding:1px 6px;font-size:10.5px;font-weight:400;color:var(--text-3);border-radius:4px}
+.iw-s3 button.active{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .iw-go{border:0;border-radius:5px;background:var(--text);color:var(--surface);font:inherit;font-size:11px;padding:2px 9px;cursor:pointer}
 .iw-go:disabled{background:var(--sel);color:var(--text-3);cursor:default}
 /* RF11: the right panel's locked pill (shadow only, C6a) */
 .rp-chip.lock{border-color:transparent;box-shadow:var(--sel-shadow)}
 .rp-chip[data-b]{cursor:pointer}
 .iw-tg2.stack{grid-template-columns:1fr}.iw-tg2.stack .iw-col+.iw-col{border-left:0;padding-left:0}
+/* the final mockup's investor list: one line each, the word and its note side by side */
+.iw-pop.iw-pside{width:auto;min-width:180px}
+.iw-pside .iw-it{flex-direction:row;align-items:center;gap:8px;padding:5px 8px;white-space:nowrap}
+/* a broker not on the chart has no colour yet: a neutral dash, not the next free colour every row would share */
+.iw-mr .iw-sw.none{background:var(--text-3);opacity:.45}

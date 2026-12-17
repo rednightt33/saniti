@@ -71,7 +71,7 @@ export interface Tile { k: string; sub: string; v: string; c: string; extra: str
 export function tiles(rows: Tile[]) {
   return `<div class="kpis3 kt3">${rows.map(t => `<div class="kt"><span class="lb"><b>${esc(t.k)}</b><span class="w">${esc(t.sub)}</span></span><span class="v ${t.c}">${esc(t.v)}</span>${t.extra ? `<span class="s">${esc(t.extra)}</span>` : ''}`
     + `<span class="pb" role="img" aria-label="${esc(W.p1.pctlAria(t.pc == null ? '—' : String(t.pc)))}"><i style="left:10%"></i><i style="left:90%"></i>${t.pc == null ? '' : `<u style="left:${Math.max(0, Math.min(100, t.pc))}%"></u>`}</span>`
-    + `<span class="pl">${W.p1.pctlLine(t.pc == null ? '—' : String(t.pc))}</span></div>`).join('')}</div>`;
+    + `<span class="pl" title="${esc(W.p1.pctlAria(t.pc == null ? '—' : String(t.pc)))}">${W.p1.pctlLine(t.pc == null ? '—' : String(t.pc))}</span></div>`).join('')}</div>`;
 }
 export function p1Data() {
   const ser = P.p1Series(); if (typeof ser === 'string') return ser;

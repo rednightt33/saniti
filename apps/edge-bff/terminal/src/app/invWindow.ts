@@ -478,7 +478,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   document.addEventListener('pointerdown', outside, true);
   function openSide(btn: HTMLElement, j: number) {
     const l = st.lines[j]; if (!l) return;
-    const p = pop(btn, [['B', 'Both', 'all its clients'], ['F', 'Foreign', 'its foreign clients'], ['D', 'Domestic', 'its domestic clients']].map(([s, nm, h]) => {
+    const p = pop(btn, [['B', 'Both', 'all clients'], ['F', 'Foreign', 'foreign clients'], ['D', 'Domestic', 'domestic clients']].map(([s, nm, h]) => {
       const taken = s !== l.s && st.lines.some(x => x.b === l.b && x.s === s);
       return `<button type="button" role="menuitemradio" class="iw-it${l.s === s ? ' on' : ''}" data-s="${s}" aria-checked="${l.s === s}"${taken ? ' disabled title="This broker already has that line"' : ''}><b>${nm}</b><small>${taken ? 'already a line' : h}</small></button>` }).join(''), 'iw-pside');
     p.addEventListener('click', e => { const b = (e.target as Element).closest('[data-s]') as HTMLButtonElement | null; if (!b || b.disabled) return;
@@ -493,7 +493,8 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     const q = p.querySelector('.iw-q') as HTMLInputElement, list = p.querySelector('.iw-mlist') as HTMLElement;
     const draw = () => { const s = q.value.trim().toUpperCase(), codes = all.filter(b => !s || b.includes(s) || (names[b]?.name || '').toUpperCase().includes(s));
       list.innerHTML = codes.map(b => { const sd = side[b] || 'B', has = st.lines.some(l => l.b === b && l.s === sd);
-        return `<div class="iw-mr" data-b="${b}"><i class="iw-sw" style="--c:${brokerColor(b)}"></i><b>${b}</b><span class="iw-nm" title="${esc(names[b]?.name || '')}">${esc(names[b]?.name || '')}</span>`
+        const drawn = st.lines.some(l => l.b === b);
+        return `<div class="iw-mr" data-b="${b}"><i class="iw-sw${drawn ? '' : ' none'}"${drawn ? ` style="--c:${brokerColor(b)}"` : ''}></i><b>${b}</b><span class="iw-nm" title="${esc(names[b]?.name || '')}">${esc(names[b]?.name || '')}</span>`
           + `<span class="seg iw-s3" role="group" aria-label="Investor type of ${b}">${(['B', 'F', 'D'] as Side[]).map(x => `<button type="button" data-s="${x}" class="${sd === x ? 'active' : ''}" aria-pressed="${sd === x}">${SIDE_WORD[x]}</button>`).join('')}</span>`
           + `<button type="button" class="iw-go" data-go="${b}"${has ? ' disabled' : ''}>${has ? 'Added' : 'Add'}</button></div>` }).join('') || '<p class="iw-mnote">No broker matches</p>';
       floatAt(p, btn, { align:'left' }) };
