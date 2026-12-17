@@ -1568,11 +1568,22 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   F.x0 = await xl(); await zoomIn(p, P2);
   const zst = () => p.evaluate(W => { const w = document.querySelector(W), rs = w.querySelector('.pw-pane[data-p="1"] > .zrs'); return { reset:!!rs && !rs.hidden, txt:rs?.textContent || '', note:w.querySelector('.pw-znote').textContent, sub:w.querySelector('.fw-sub').textContent } }, W);
   F.zoom = { ...(await zst()), x:await xl() };
-  const free = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
+  let free = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
     const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80;
     for (let fy = .2; fy < .9; fy += .1) for (let fx = .05; fx < .95; fx += .05) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
       if (x < c.left + lw + 6 || x > c.right - rw - 6 || (x > w.left - 4 && x < w.right + 4 && y > w.top - 4 && y < w.bottom + 4)) continue;
       if (document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null }, W);
+  /* UD339 (the user 2026-12-17: "A Accept as is"): with the live page's rail the chart is 44 px narrower, and at 1152 px the
+     window covers the whole plot beside it; the chart is still reached above the window. A point there counts when, with
+     the pointer on it (the legend's rows widen under a pointer), it is the plot's own canvas, clear of the price scales */
+  if (!free) {
+    const above = await p.evaluate(W => { const c = document.querySelector('#chart').getBoundingClientRect(), w = document.querySelector(W).getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
+      const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80, out = [];
+      for (let fx = .95; fx > .05; fx -= .05) { const x = c.left + c.width * fx; if (x < c.left + lw + 6 || x > c.right - rw - 6) continue;
+        for (let y = Math.min(w.top, c.bottom) - 12; y > c.top + 8; y -= 8) out.push({ x, y, above:true }) } return out }, W);
+    for (const q of above.slice(0, 80)) { await p.mouse.move(q.x, q.y); await p.waitForTimeout(120);
+      if (await p.evaluate(([x, y]) => { const t = document.elementFromPoint(x, y); return t?.tagName === 'CANVAS' && !!t.closest('#chart') }, [q.x, q.y])) { free = q; break } }
+  }
   const rng = () => p.evaluate(() => JSON.stringify(document.querySelector('#chart').__smoothNav?.chart.timeScale().getVisibleLogicalRange() || null));
   F.behind = null;
   if (free) { const r0 = await rng(); await p.mouse.move(free.x, free.y); await p.mouse.wheel(0, -300); await p.waitForTimeout(700); const r1 = await rng();
