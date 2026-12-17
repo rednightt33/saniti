@@ -1191,9 +1191,12 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 
 /* EXEC-UI-AUDIT-FIX F8: the intraday note (history start, last bar), top right of the plot (clear of the legend, the
    axes and the drawing tools) */
-.tf-note{position:absolute;top:6px;right:calc(var(--ax-r, 0px) + 12px);z-index:3;font-size:11px;color:#7b8798;
-  pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
-@media(max-width:900px){.tf-note{top:auto;bottom:40px;right:8px;font-size:10px}}
+/* ERRORS M829: every note of the chart is a line of one stack at that place (context.ts chartNote), right-aligned, so
+   the history window, the intraday note and the live badge never draw over each other */
+.tf-notes{position:absolute;top:6px;right:calc(var(--ax-r, 0px) + 12px);z-index:3;display:flex;flex-direction:column;
+  align-items:flex-end;gap:2px;pointer-events:none}
+.tf-note{font-size:11px;color:#7b8798;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+@media(max-width:900px){.tf-notes{top:auto;bottom:40px;right:8px}.tf-note{font-size:10px}}
 /* ERRORS M675: an intraday note with the live badge is two lines, right-aligned, so it never runs left into the legend */
 .tf-note .ln{display:block;text-align:right}.tf-note .sep{font-size:0}
 
