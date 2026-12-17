@@ -152,11 +152,14 @@ export function nextRulePicks(lines: readonly Line[], buyers: readonly string[],
   return out;
 }
 /** an EDGE algo pick's members (A1 Followers: the strongest Corr. first; A2 Absorbers: the most negative first): the first
-    `n` not drawn yet, each a line on its own side (a member is a broker on one investor side) */
+    `n` brokers not drawn yet, each added as Both, one line for all its clients (UD428 B, the user 2026-12-17, as the final
+    mockup said: "added as Both"; before, each was added on its own side, F or D). A member is a broker on one investor side
+    (EDGE_ALGO.md section 1), so a broker drawn on any side counts as drawn (as the Broker Inventory rule's picks,
+    nextRulePicks), and a broker that is a member on both sides is added once, at its stronger place */
 export function nextMembers(lines: readonly Line[], members: readonly { code: string; side: 'F' | 'D'; corr: number }[], role: 'Follower' | 'Absorber', n = 3): Line[] {
-  const has = new Set(lines.map(lineKey)), sorted = [...members].sort((a, b) => role === 'Follower' ? b.corr - a.corr : a.corr - b.corr);
+  const has = new Set(lines.map(l => l.b)), sorted = [...members].sort((a, b) => role === 'Follower' ? b.corr - a.corr : a.corr - b.corr);
   const out: Line[] = [];
-  for (const m of sorted) { const l: Line = { b:m.code, s:m.side, a:role }; if (!has.has(lineKey(l)) && out.length < n) { has.add(lineKey(l)); out.push(l) } }
+  for (const m of sorted) { if (out.length >= n) break; if (!has.has(m.code)) { has.add(m.code); out.push({ b:m.code, s:'B', a:role }) } }
   return out;
 }
 

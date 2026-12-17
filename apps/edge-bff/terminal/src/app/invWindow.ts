@@ -4,9 +4,9 @@
 
    - The lines: chips, each a broker on a side (Both, F or D, UD410) with its × (red) and its Both/F/D ▾ list; "+ Add" (a
      broker with its investor type), "+ EDGE pick ▾" (UD417: the Broker Inventory rule, 3 buyers + 2 sellers, then the next
-     buyer and seller each click, marked A; EDGE algo Followers and Absorbers, three members each, tagged; lab only) and
-     "Pick period" (Alt+B) beside them. The investor menu of the old window is gone (the user: "Ini seharusnya mengeliminate
-     menu drop down all investor").
+     buyer and seller each click, marked A; EDGE algo Followers and Absorbers, three members each, on Both (UD428 B),
+     tagged; lab only) and "Pick period" (Alt+B) beside them. The investor menu of the old window is gone (the user: "Ini
+     seharusnya mengeliminate menu drop down all investor").
    - The chart: two panes of one chart (UD415 O1), the daily close as an area without grid lines above (UD416 C), the lines'
      net below, equal heights by default; the border between them and the border above the table drag as rows (C19); the
      axes on the right, a "0" on the left of the zero line; titles as grey badges; the grid's top lines the same distance under
@@ -63,8 +63,8 @@ const COLS: [string, string, string][] = [['b', 'Broker', 'The line: the broker,
 const XB = 20, GAP = 18, TH = 26, LEFT = 20, AXW = 60, MIN_TABLE = 84;
 const EDGE_ITEMS: ['inv' | 'fol' | 'abs', string, string][] = [
   ['inv', 'Broker Inventory rule', 'Adds the next buyer most in step with the price and the next largest seller (3 + 2 becomes 4 + 3)'],
-  ['fol', 'EDGE algo · Followers', 'Three members whose buying moves with the price, each on its own side'],
-  ['abs', 'EDGE algo · Absorbers', 'Three members who buy into falls, each on its own side']];
+  ['fol', 'EDGE algo · Followers', 'Three members whose buying moves with the price, each added as Both'],
+  ['abs', 'EDGE algo · Absorbers', 'Three members who buy into falls, each added as Both']];
 const esc = (s: string) => s.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const cmp = (v: number) => { const a = Math.abs(v), t = nfCompact.format(a); return t === '0' ? '0' : (v < 0 ? '−' : '+') + t };
 const price = (v: number) => Number.isFinite(v) ? numberFormat('en-US', { maximumFractionDigits:v < 100 ? 2 : 0 }).format(v) : '—';
@@ -504,7 +504,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     const lab = !!M.algo, why = algoWhy();
     const items = EDGE_ITEMS.filter(([k]) => k === 'inv' || lab).map(([k, t, h]) => { const off = k !== 'inv' && !!why;
       return `<button type="button" role="menuitem" class="iw-it2" data-e="${k}"${off ? ` disabled title="${esc(why)}"` : ''}><b>${t}</b><small>${off ? esc(why) : h}</small></button>` }).join('');
-    const p = pop(btn, items + `<p class="iw-mnote">The rule adds brokers on Both, marked A.${lab ? ' Followers and Absorbers add members on their own side (F or D), named.' : ''}</p>`, 'iw-pedge');
+    const p = pop(btn, items + `<p class="iw-mnote">The rule adds brokers on Both, marked A.${lab ? ' Followers and Absorbers add their members on Both too, named.' : ''}</p>`, 'iw-pedge');
     p.addEventListener('click', async e => { const b = (e.target as Element).closest('[data-e]') as HTMLButtonElement | null; if (!b || b.disabled) return; closePop(); await addEdge(b.dataset.e as any) });
   }
   /* the Broker Inventory rule over the table's sessions (its period), on the window's board: its buyers in order, its sellers */
