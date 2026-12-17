@@ -25951,6 +25951,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP38 dijawab); apps/edge-bff/chartpatterns/tests/base.test.ts",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-volume-mark",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Mesin chart pattern: tanda volume menyusut flag dan pennant naik",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-VOLUME-MARK",
+   "title": "The volumeDriesUp mark of a confirmed bullish flag or pennant whose consolidation volume is at most 0.7 of its pole's (config volumeDriesUpMax)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS, CP43, tuning round 1): (1) flags.volumeDriesUp is true on a confirmed pattern of a type the profile's volumeDriesUpMax names when the fingerprint's volume_consolidation_to_pole is at most the limit, false above it or without volume, and absent on every type the profile does not name and before a breakout; (2) the mark gates nothing: the same patterns are confirmed at the same bars with any value; (3) it reads bars before the breakout bar only; (4) an invalid volumeDriesUpMax is refused by configProblems; (5) the evidence behind 0.7 is in sample and not stable on the daily check period: judge whether the mark should be shown before the final test confirms it.",
+   "errors": [],
+   "fix_commits": [
+    "a3ee9311"
+   ],
+   "fix_note": "apps/edge-bff/chartpatterns/src/flag.ts, config.ts, types.ts, core.ts; tests/pennant.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test 73 of 73 (the mark asserted in pennant.test.ts); on idx_1d_300 (v0, training set) the candidates file is identical to the one before the change once the mark is removed (46,465 patterns); 209 of 463 bullish flags and pennants marked, no other type",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP43 dijawab); apps/edge-bff/chartpatterns/tests/pennant.test.ts; verification/chart_patterns/reports/measure_all.md",
+   "from": "feature"
   }
  ]
 }

@@ -1,7 +1,7 @@
 # Every pattern type against random entries (training sets, in sample)
 
 Written by `measure_all.py` on 2026-12-17 (CP40, the user: "Ukur ulang semua pola") from candidates files replayed that day with the engine
-at commit e30c8445 (profile v0): after the band poles, the long bases, the lowered cup limits and the three cup names, the sideways channel
+at commit a3ee9311 (profile v0; the same detections as e30c8445, the `volumeDriesUp` mark added, CP43): after the band poles, the long bases, the lowered cup limits and the three cup names, the sideways channel
 family, the pole's far start and the Rally-Base-Drop mark. It replaces the tables of 2026-12-15 (in Git history).
 The columns are explained in the script's header. The three datasets cover the same stocks and overlapping years (daily 2018-2024, 4h 2020-2024,
 1h 2023-2024): they are not three independent proofs. About 35 types and 18 mark rows are read three times: a few marks arise by chance.
@@ -62,8 +62,12 @@ By quality mark (a mark is never a rule: both rows are reported patterns):
 | bearish_tight_flag, textbook no | 1383 | 14.2% | 15.6% | -1.3 (-3.0..+0.3) | +4.2 | -6.5 | 12% | +0.51% | ~ |
 | bullish_flag, textbook yes | 67 | 24.1% | 23.9% | +0.2 (-9.4..+9.9) | n < 30 | n < 30 | 13% | +0.60% | ~ |
 | bullish_flag, textbook no | 145 | 22.6% | 23.6% | -1.0 (-6.9..+4.9) | -1.8 | -0.1 | 14% | +1.14% | ~ |
+| bullish_flag, volumeDriesUp yes | 94 | 23.8% | 22.4% | +1.4 (-6.2..+9.0) | +5.1 | -3.6 | 15% | +0.88% | ~ |
+| bullish_flag, volumeDriesUp no | 118 | 22.5% | 24.7% | -2.2 (-8.9..+4.6) | -4.7 | +0.3 | 13% | +1.04% | ~ |
 | bullish_pennant, textbook yes | 94 | 25.9% | 24.2% | +1.7 (-6.1..+9.6) | +4.1 | -0.5 | 10% | +2.64% | ~ |
 | bullish_pennant, textbook no | 157 | 27.5% | 23.2% | +4.3 (-2.3..+10.8) | +8.6 | -0.7 | 15% | +3.08% | ~ |
+| bullish_pennant, volumeDriesUp yes | 115 | 29.4% | 23.0% | +6.4 (-1.1..+14.0) | +13.8 | -1.6 | 10% | +5.04% | ~ |
+| bullish_pennant, volumeDriesUp no | 136 | 24.6% | 24.1% | +0.4 (-6.3..+7.1) | +0.7 | +0.2 | 15% | +1.12% | ~ |
 | bullish_tight_flag, textbook yes | 974 | 19.3% | 19.7% | -0.4 (-2.6..+1.7) | -0.9 | +0.0 | 9% | +0.52% | ~ |
 | bullish_tight_flag, textbook no | 1272 | 19.9% | 18.0% | +1.9 (-0.0..+3.8) | +2.2 | +1.5 | 5% | +0.44% | ~ |
 | rally_base_drop, textbook yes | 112 | 39.0% | 48.9% | -9.9 (-20.0..+0.2) | -8.6 | n < 30 | 47% | -1.48% | ~ |
@@ -127,8 +131,12 @@ By quality mark (a mark is never a rule: both rows are reported patterns):
 | bearish_tight_flag, textbook no | 1510 | 13.4% | 15.9% | -2.4 (-4.0..-0.8) | -2.3 | -2.6 | 13% | -0.05% | - |
 | bullish_flag, textbook yes | 67 | 29.1% | 26.2% | +2.9 (-7.3..+13.2) | n < 30 | n < 30 | 15% | +2.25% | ~ |
 | bullish_flag, textbook no | 141 | 23.5% | 24.4% | -0.9 (-7.2..+5.4) | -4.7 | +3.8 | 15% | +1.19% | ~ |
+| bullish_flag, volumeDriesUp yes | 96 | 29.9% | 24.7% | +5.1 (-3.7..+13.9) | +6.6 | +3.4 | 18% | +3.37% | ~ |
+| bullish_flag, volumeDriesUp no | 112 | 21.6% | 25.2% | -3.5 (-10.1..+3.1) | -5.0 | -1.8 | 12% | -0.04% | ~ |
 | bullish_pennant, textbook yes | 126 | 27.6% | 25.3% | +2.3 (-4.9..+9.5) | +7.8 | -6.7 | 17% | +2.61% | ~ |
 | bullish_pennant, textbook no | 174 | 15.7% | 22.9% | -7.2 (-12.2..-2.1) | -2.7 | -11.3 | 19% | -0.92% | - |
+| bullish_pennant, volumeDriesUp yes | 136 | 23.3% | 25.5% | -2.3 (-8.8..+4.3) | +2.0 | -8.3 | 15% | +1.32% | ~ |
+| bullish_pennant, volumeDriesUp no | 164 | 18.6% | 22.5% | -3.9 (-9.3..+1.6) | +3.0 | -10.6 | 21% | -0.07% | ~ |
 | bullish_tight_flag, textbook yes | 1244 | 23.2% | 19.7% | +3.6 (+1.5..+5.7) | +5.6 | +1.0 | 11% | +1.61% | + |
 | bullish_tight_flag, textbook no | 1417 | 18.4% | 18.0% | +0.3 (-1.5..+2.1) | +2.2 | -1.8 | 6% | +0.50% | ~ |
 | rally_base_drop, textbook yes | 133 | 32.2% | 48.1% | -15.9 (-23.9..-7.9) | -16.8 | -14.8 | 32% | -3.08% | - |
@@ -192,8 +200,12 @@ By quality mark (a mark is never a rule: both rows are reported patterns):
 | bearish_tight_flag, textbook no | 1858 | 13.8% | 16.8% | -3.0 (-4.4..-1.6) | -3.3 | -2.9 | 12% | -0.17% | - |
 | bullish_flag, textbook yes | 108 | 26.8% | 24.1% | +2.6 (-6.0..+11.3) | +9.7 | -5.5 | 32% | +1.15% | ~ |
 | bullish_flag, textbook no | 201 | 17.9% | 22.3% | -4.3 (-9.3..+0.6) | -7.0 | -2.2 | 25% | -0.05% | ~ |
+| bullish_flag, volumeDriesUp yes | 190 | 21.8% | 21.4% | +0.4 (-5.2..+6.1) | +3.0 | -2.4 | 26% | +0.61% | ~ |
+| bullish_flag, volumeDriesUp no | 119 | 19.3% | 25.3% | -6.0 (-12.9..+1.0) | -8.8 | -4.1 | 29% | -0.01% | ~ |
 | bullish_pennant, textbook yes | 141 | 30.6% | 24.3% | +6.3 (-0.6..+13.2) | +4.7 | +7.7 | 21% | +2.01% | ~ |
 | bullish_pennant, textbook no | 182 | 19.9% | 21.4% | -1.6 (-6.9..+3.8) | -0.4 | -2.6 | 16% | +0.15% | ~ |
+| bullish_pennant, volumeDriesUp yes | 196 | 26.6% | 21.8% | +4.8 (-1.0..+10.6) | +3.5 | +6.0 | 20% | +1.67% | ~ |
+| bullish_pennant, volumeDriesUp no | 127 | 21.3% | 23.9% | -2.6 (-8.7..+3.6) | -0.9 | -3.9 | 15% | -0.13% | ~ |
 | bullish_tight_flag, textbook yes | 2312 | 20.1% | 20.5% | -0.4 (-1.9..+1.1) | -1.9 | +0.9 | 17% | +0.31% | ~ |
 | bullish_tight_flag, textbook no | 1910 | 15.8% | 17.1% | -1.3 (-2.7..+0.1) | -2.0 | -0.7 | 6% | +0.09% | ~ |
 | rally_base_drop, textbook yes | 286 | 47.3% | 51.4% | -4.0 (-9.8..+1.7) | -3.8 | -4.2 | 34% | +0.14% | ~ |
