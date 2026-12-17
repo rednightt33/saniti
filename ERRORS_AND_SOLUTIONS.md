@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M842 — CI red on `main` `fd7e8b76` (Backtest look-ahead gate, screener-worker): four line pointers of SCREENER_ONBOARDING.md into edge-bff's main.py stale after the Alerts page (found 2026-12-17 in the CI read at the end of M2; fixed on the session branch, its push to `main` asked)
+### M842 — CI red on `main` `fd7e8b76` (Backtest look-ahead gate, screener-worker): four line pointers of SCREENER_ONBOARDING.md into edge-bff's main.py stale after the Alerts page (found 2026-12-17 in the CI read at the end of M2; fixed in `10fdd4f5` and `f98e69cf` on the session branch, not deployed, its push to `main` asked)
 
 - **Symptom:** run `50101971919`, job `screener-worker` (`154475891858`), `tests/onboarding_pointers.test.ts`:
   "`screeners.routes` is not on the first cited line of apps/edge-bff/app/main.py:1027", and the same for `main.py:708`
@@ -8992,15 +8992,16 @@ in its staleness check.
 - **General class:** a guide with line pointers into files of other services goes stale on any change of a cited file
   (M370, M467, M616, M674, M729, M770, M811, M832 and this one; UD227 asks the user for a check that runs by itself before
   a push, still open).
-- **Solution:** the four pointers moved to their symbols' lines (`main.py:1032`, `:711`, `:816-882`, `:160-163`); the
-  pointer test passes locally (2 of 2, with the backtest-worker loader).
+- **Solution:** the four pointers moved to their symbols' lines (`main.py:1033`, `:712`, `:817-883`, `:161-164`, after the
+  line M835's lab build added too); the pointer test passes locally (2 of 2, with the backtest-worker loader), run again
+  after each change of `main.py` in this work, as the lesson below says.
 - **Status:** fixed on the session branch; on `main` with the user's go (no service watches the guide, so the push
   deploys nothing).
 - **Lesson:** before a push, a change of any file that `SCREENER_ONBOARDING.md` cites (not only the Screener core) runs
   `apps/screener-worker/tests/onboarding_pointers.test.ts`; `git diff --name-only origin/main | xargs -I{} grep -l {}
   SCREENER_ONBOARDING.md` shows whether one is cited.
 
-### M841 — Alert toast and browser notification do not say the date of the data the firing read (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+### M841 — Alert toast and browser notification do not say the date of the data the firing read (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** the shell's toast reads "ANTM trend line break · ANTM · 23:38 WIB · ANTM at 2,560": the time is when
   the alert fired, not the bar or the broker data it read. The browser notification shows the name, the ticker and the
@@ -9013,10 +9014,12 @@ in its staleness check.
   browser notification, email: `app/alerts.py` `alert_email` writes "Bar 2026-12-17 10:30", raw).
 - **Solution (proposed):** the toast and the notification say the data's date with the Log's words (one wording for the
   three places), the email too.
-- **Status:** open, asked (UD342).
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): `app/alerts.py` `data_words`, `event_of`; tested by its
+  author only (`tests/test_alerts.py`, `tests/test_alerts_page.py` the toast's "1D bar of 2026-12-17", `page_check.mjs`);
+  re-check waiting.
 - **Lesson:** a new surface that shows a firing reuses the one wording of its data date.
 
-### M840 — Right-click on a drawing that is not selected offers no "Add alert on …" (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+### M840 — Right-click on a drawing that is not selected offers no "Add alert on …" (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** right-clicking a trend line drawn and left alone shows "Reset chart view, Remove 1 drawing, Remove 4
   indicators"; "Add alert on trend line…" appears only after the line is clicked first. ALERTS_MOCKUP.html box 1: a
@@ -9027,9 +9030,11 @@ in its staleness check.
   right-click menu).
 - **Solution (proposed, the user's call):** a right-click on a drawing selects it before the menu opens, as TradingView
   does; or keep the selection first.
-- **Status:** open, asked (UD342).
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): `drawings.ts` `pickHovered` on the price chart, the panes
+  and the Flow Timeline; tested by its author only (`rail_check.mjs` "a right-click on a line not chosen before offers its
+  alert first"); re-check waiting.
 
-### M839 — An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+### M839 — An alert on a line drawn on an indicator or Flow pane cannot be made from the Terminal (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** a horizontal line drawn on the FL34 pane, selected and right-clicked, shows the main chart's menu ("Reset
   chart view", "Remove drawings" off); there is no "Add alert on horizontal line…". ALERTS_MOCKUP.html box 5, approved in
@@ -9043,9 +9048,12 @@ in its staleness check.
 - **General class:** an approved part of A6 left unbuilt and not listed as open (AGENTS.md Findings and fixes, rule 1).
 - **Solution (proposed):** the pane's and the Flow Timeline's drawing menus offer the alert (the subject is the pane's
   series, chosen when it draws more than one), and a change of the pane's settings sends the new subject to its alerts.
-- **Status:** open, asked (UD342).
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed) for the indicators' panes (the menu, the mark, the follow-up
+  of the pane's settings); tested by its author only (`rail_check.mjs`: a line on the FL34 pane, its alert's set and series,
+  its mark, the PATCH after a settings change); re-check waiting. Open part: a line on the **Flow Timeline** has no series
+  the worker can compute, so it gets no alert; asked as UD344 (EXEC-TERMINAL-ALERTS register).
 
-### M838 — The alert dialog's source choice cuts the output's name for a long indicator title (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+### M838 — The alert dialog's source choice cuts the output's name for a long indicator title (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** "Alpha KAMA (89, 0.66, 0.0645, T3," shows the same for the KAMA line, ENTER LONG and Colour state;
   "Institutional vs Retail Net (Regular, 2…" for every FL34 output. The user cannot see which output is chosen.
@@ -9055,9 +9063,11 @@ in its staleness check.
 - **General class:** a label whose distinguishing part is at its end, in a field narrower than its longest choice
   (design system rule 8: a choice that does not fit ends in "…"; here the part cut is the one that matters).
 - **Solution (proposed):** two choices, the indicator then its output (grouped Signals, States, Lines), as the mockup.
-- **Status:** open, asked (UD342).
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): two choices (`al-grp`, `al-out`), `outputLabel`, `preferred`;
+  tested by its author only (`tests/alertChoices.test.ts`, `rail_check.mjs` "an Alpha opens on its first signal"); re-check
+  waiting.
 
-### M837 — A drawing's current value shown with four decimals in the alert dialog ("now 3,779.5044") (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+### M837 — A drawing's current value shown with four decimals in the alert dialog ("now 3,779.5044") (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** the dialog of a trend line alert reads "trend line · now 3,779.5044"; ALERTS_MOCKUP.html box 2: "now
   9,860".
@@ -9066,17 +9076,19 @@ in its staleness check.
 - **General class:** a value shown without its unit's format (a price, a percent of a pane, a ratio).
 - **Solution (proposed):** the value in the format of its unit: prices as prices (`shared/fmt.ts` `price`), a pane's
   value in the pane's unit.
-- **Status:** open, asked (UD342).
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): `alertModel.ts` `valueWords`; tested by its author only
+  (`tests/alertChoices.test.ts`, `rail_check.mjs` "now 3,780"); re-check waiting.
 
-### M836 — Two rows labelled "Condition" in the alert dialog of a drawing (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+### M836 — Two rows labelled "Condition" in the alert dialog of a drawing (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** the drawing's dialog shows "Condition: Close" and under it "Condition: Crossing"; the other dialogs label
   the second row "Operator".
 - **Root cause (verified, the code):** `alertDialog.ts:141` and `:145` both call `row('Condition', …)`.
 - **Solution (proposed):** the second row "Operator", as the other dialogs.
-- **Status:** open, asked (UD342).
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed); tested by its author only (`rail_check.mjs` "the drawing's dialog:
+  Condition (Price, Close) then Operator"); re-check waiting.
 
-### M835 — The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta (found 2026-12-17 in the visual check against the first alert mockups, the user's request; open, asked UD342)
+### M835 — The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta (found 2026-12-17 in the visual check against the first alert mockups, the user's request; fixed in `f98e69cf` on the session branch, not deployed, UD342 "Perbaiki semua 7")
 
 - **Symptom:** an alert on I63 (Alpha Stochastic, stage lab) reads "Indicator · I63"; it should read "Alpha · Alpha
   Stochastic", and the kind filter "Alpha" misses it. The same for I61–I67 and FL53–FL57 (their names).
@@ -9088,7 +9100,9 @@ in its staleness check.
   lets the admin use lab items (check: every page_app without a lab build that bundles a registry).
 - **Solution (proposed):** a lab build of the Alerts page for the admin on the beta (`page_app(…, 'ALERTS_LAB_APP')`,
   the Dockerfile's `dist-lab`), as the Backtest.
-- **Status:** open, asked (UD342).
+- **Status:** fixed in `f98e69cf` on the session branch (not deployed): `alerts/vite.config.ts` lab mode, `ALERTS_LAB_APP`; tested by its
+  author only (the lab, bundle, image and built-page tests, the real lab build served whole to the owner; the lab build holds
+  I63 and the public one does not); re-check waiting (RECHECK.md).
 
 ### M834 — CI red on `main` `240e342e` (Backend tests, railway-cli-scope): the new alert-worker declared in railway.ts but not in its resources list (found 2026-12-17 in the CI read at the end of M1; fixed in `16b7918`, on the beta since `28d6f79c`)
 
