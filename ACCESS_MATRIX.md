@@ -95,6 +95,9 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `sector.example` | Sector Analysis example | ya | ya | - | - |
 | `sector.view` | Sector Analysis | - | - | ya | - |
 | `support.send` | Contact support | - | ya | ya | - |
+| `terminal.alert_emails_day` | Alert emails a day (emails) | - | - | 20 | - |
+| `terminal.alerts` | Alerts | - | - | ya | - |
+| `terminal.alerts_max` | Alerts held (alerts) | - | - | 25 | - |
 | `terminal.assets` | Other assets | - | - | ya | - |
 | `terminal.charts_max` | Charts at once (charts) | - | 4 | 4 | - |
 | `terminal.compare` | Compare tickers | - | - | ya | - |

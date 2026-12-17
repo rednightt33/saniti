@@ -158,6 +158,9 @@ def database():
             # SY18 (the user 2026-12-17: "Akan dijalankan nanti bersamaan perbaikan tsb."): the hourly candle for visitors and
             # Free with the release of live_hourly, applied after 051 as on dev
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261216_050_edge_bff_live_hourly_release.sql').read_text())
+            # EXEC-TERMINAL-ALERTS A3: the alerts, their log and settings; the alerts as a right of the plan (UD324, UD336)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_010_edge_bff_alerts.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_011_edge_bff_alert_rights.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
