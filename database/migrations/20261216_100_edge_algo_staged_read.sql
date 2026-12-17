@@ -10,8 +10,11 @@
 --   refresh_edge_algo  stages the Regular rows of every stock of the call read from its first session (ea_todo.d NULL:
 --                      the full build, a new listing, a stock rebuilt) in one statement with index walks off (a bitmap or
 --                      sequential scan, prefetched, pages in storage order), into the transaction's temp table ea_src;
---   edge_algo_ticker   reads its two broker reads from ea_src; a stock not staged (an incremental refresh) reads its own
---                      rows into ea_src first, from the first stored session a pick may read back.
+--   edge_algo_ticker   reads its two broker reads from ea_src; a stock not staged (the daily step, a correction) reads
+--                      its own rows into ea_src first with a bitmap scan (pages read ahead in storage order), from
+--                      exactly the first stored session its reads go back to: 79 sessions before `from`, or 250 when a
+--                      new month starts among the new sessions (the user 2026-12-17: "perluas perbaikan A ke langkah
+--                      harian juga").
 -- Grants, owner, comments and SECURITY DEFINER as in 20261215_100 (CREATE OR REPLACE keeps privileges; the definition is
 -- written whole). Apply as the owner of the Feature tables (postgres). Rollback: apply the two definitions of
 -- 20261215_100 again.
@@ -88,6 +91,9 @@ DECLARE
     v_picks integer := 0;
     v_sessions integer;
     v_status text;
+    v_last date;                                 -- the last stored session before `from`
+    v_lo date;                                   -- the first broker date the reads below need
+    v_idx text;
 BEGIN
     IF p_ticker IS NULL OR p_through IS NULL THEN
         RAISE EXCEPTION 'edge_algo_ticker: a ticker and a through date are required';
@@ -107,20 +113,32 @@ BEGIN
     END IF;
 
     -- the stock's Regular broker rows, read once (ERRORS M819): refresh_edge_algo stages every stock it reads from its
-    -- first session in one set-based read of the batch; a stock it did not stage (an incremental refresh) reads its own
-    -- rows here, from the first of the stored sessions a pick may read back (a superset of both reads below)
+    -- first session in one set-based read of the batch; a stock it did not stage (an incremental refresh: the daily step,
+    -- a correction) reads its own rows here, exactly from the first stored session the reads below go back to (v_mlo):
+    -- c_back (79) stored sessions before `from` for the rolling windows, or c_window (250) when a new month starts among
+    -- the new sessions (a pick reads its window). The new sessions lie after the last stored one, so a new month starts
+    -- among them exactly when `through` is in a later month than that session. The read is a bitmap scan (index walks
+    -- off): the stock's pages are read ahead, in storage order, instead of one at a time.
     CREATE TEMP TABLE IF NOT EXISTS ea_src ON COMMIT DROP AS
         SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public."Feature_05_Foreign_Domestic_Broker_Detail" AS f WITH NO DATA;
     CREATE INDEX IF NOT EXISTS ea_src_t ON ea_src (ticker, trade_date);
     IF NOT EXISTS (SELECT 1 FROM ea_src AS e WHERE e.ticker = p_ticker) THEN
+        IF NOT v_full THEN
+            SELECT max(d.trade_date) INTO v_last FROM public.edge_algo_day AS d
+            WHERE d.ticker = p_ticker AND d.rule_version = c_rule AND d.trade_date < v_from;
+            SELECT min(o.trade_date) INTO v_lo
+            FROM (SELECT d.trade_date FROM public.edge_algo_day AS d
+                  WHERE d.ticker = p_ticker AND d.rule_version = c_rule AND d.trade_date < v_from
+                  ORDER BY d.trade_date DESC
+                  LIMIT CASE WHEN date_trunc('month', p_through) > date_trunc('month', v_last) THEN c_window ELSE c_back END) AS o;
+        END IF;
+        v_idx := current_setting('enable_indexscan');
+        PERFORM set_config('enable_indexscan', 'off', true);
         INSERT INTO ea_src
         SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public."Feature_05_Foreign_Domestic_Broker_Detail" AS f
         WHERE f.ticker = p_ticker AND f.market_board = 'Regular' AND f.trade_date <= p_through
-          AND (v_full OR f.trade_date >= coalesce((SELECT min(o.trade_date)
-                                                   FROM (SELECT d.trade_date FROM public.edge_algo_day AS d
-                                                         WHERE d.ticker = p_ticker AND d.rule_version = c_rule
-                                                           AND d.trade_date < v_from
-                                                         ORDER BY d.trade_date DESC LIMIT c_window) AS o), v_from));
+          AND (v_full OR f.trade_date >= coalesce(v_lo, v_from));
+        PERFORM set_config('enable_indexscan', v_idx, true);
     END IF;
 
     -- sessions: the stored ones before `from` (the 250 a pick may read back), then the new ones from the broker rows; the

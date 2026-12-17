@@ -628,3 +628,24 @@ def test_the_full_build_stages_its_stocks_in_one_read_and_writes_what_a_stock_re
         same(picks(db, t), staged[t][1])
         same(member_rows(db, t), staged[t][2])
 
+
+
+def test_the_daily_step_reads_exactly_the_window_its_reads_go_back_to(db, world):
+    """ERRORS M819, extended to the daily step (the user 2026-12-17: "perluas perbaikan A ke langkah harian juga"): a stock
+    the call did not stage reads its own broker rows from exactly the first stored session its reads go back to: 79
+    sessions before `from` when the new sessions stay in the month of the last stored one, 250 when a new month starts
+    among them (a pick). A wider read is the regression this locks (the first version read 250 every day); a narrower one
+    would change the rows written, which the comparison catches."""
+    assert D[283] == dt.date(2024, 2, 1) and D[304] == dt.date(2024, 3, 1)
+    for frm, through, back in ((D[290], D[295], 79), (D[300], D[305], 250)):
+        stored = [r[0] for r in db.execute('SELECT trade_date FROM public.edge_algo_day WHERE ticker = %s AND trade_date < %s '
+                                           'ORDER BY 1 DESC', ('FOLO', frm)).fetchall()]
+        before = day_rows(db, 'FOLO', through)
+        with db.transaction(force_rollback=True):
+            got = db.execute("SELECT ticker, changed_from FROM public.refresh_edge_algo(%s, 'daily', %s::jsonb, %s)",
+                             (through, '{"FOLO": "%s"}' % frm.isoformat(), ['FOLO'])).fetchall()
+            assert got == [('FOLO', frm)], got
+            lo, n = db.execute("SELECT min(trade_date), count(DISTINCT trade_date) FROM ea_src WHERE ticker = 'FOLO'").fetchone()
+            assert lo == stored[back - 1], (frm, through, lo, stored[back - 1])
+            assert n == back + D.index(through) - D.index(frm) + 1, n
+            same(day_rows(db, 'FOLO', through), before)
