@@ -17132,6 +17132,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | CP38 | (answered 2026-12-16: "A" = a quality mark, every Rally-Base-Drop still reported; built) EXEC-CHART-PATTERNS: how the base length of a Rally-Base-Drop is used (asked 2026-12-16). Facts: gallery D1, 24 Rally-Base-Drops: base of 21 candles or more 11 Y, 0 R; base of 20 or fewer 2 Y, 11 R; no N at all; the 8 "sangat layak" have bases of 31 to 43 candles. Gallery L1 said the opposite on 6 pictures (31 candles or more: 0 of 4 accepted). Of 417 confirmed Rally-Base-Drops of the training set 83 have a base of 21 candles or more. The mirror, Drop-Base-Rally, and the two continuation bases were not judged by length. Options: A a quality mark on a Rally-Base-Drop whose base has 21 candles or more, every one still reported; B a rule: under 21 candles it is not reported (334 of 417 go); C a second gallery first, with the Drop-Base-Rally beside it. Holds back: the Rally-Base-Drop rule. Needed: before it is built. |
   | CP39 | (answered 2026-12-16: "B"; gallery N1 sent) EXEC-CHART-PATTERNS: what comes after the two shape items (asked 2026-12-16). Facts: the engine now confirms 26,584 patterns of the pole families and 4,088 sideways breaks on the daily training set; added since the last quality table and not judged by eye: 2,311 patterns from the pole's far start, the cups of the lowered limits, the band poles, the long bases, the sideways channel; the sideways channel was not judged on 4h and 1h; the quality of each pattern (reached against failed, against a random entry) was last measured before all of these. Options: A measure every pattern again (quality table, per period); B a gallery of the patterns the far start added; C the 4-hour and 1-hour gallery of the sideways channel. Holds back: the next step. Needed: before the next build. |
   | CP40 | (answered 2026-12-17: "Ukur ulang semua pola") EXEC-CHART-PATTERNS: what comes after gallery N1 (asked 2026-12-17). Facts: N1 gave 20 Y, 3 P, 1 R, 0 T of 24, so the pole's far start stays; every shape item the user raised is built; the quality of each pattern (reached against failed, against a random entry, per period) was last measured before the band poles, the long bases, the lowered cup limits, the sideways channel and the far start; the sideways channel was not judged by eye on 4h and 1h. Options: A measure every pattern again (quality table); B the 4-hour and 1-hour gallery of the sideways channel; C both, A first. Holds back: the next step toward the final test. Needed: before the next build. |
+  | CP41 | EXEC-CHART-PATTERNS: what the quality table of 2026-12-17 leads to (asked 2026-12-17). Facts: three types are above a random entry and stable on daily, 4h and 1h (resistance_breakout, support_breakdown, continuation_up); about ten types are below it on all three, most of them bearish (rising_wedge, rally_base_drop, bearish flags, pennants and tight flags); the textbook marks do not raise results in a stable way; all in sample. Options: A go to the final-test list and the one locked final test with the engine as it is; B first show on the page what the table says (a result label per type, nothing removed); C one tuning round on the types below random first (CP10 allows three rounds). Holds back: the final test and the page design. Needed: before the final test. |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -23354,6 +23355,33 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     jeda 7 candle atau lebih, CP dari galeri F1); dari 4 tight flag Y, tiga bertanda (jeda 7, 7, 20) dan satu tidak
     (n04, jeda 4). Mesin tidak diubah: aturan awal tiang jauh tetap, catatan "too tight" sudah tertampung di tanda dua
     tingkat (CP18). Langkah berikut ditanyakan (CP40).
+  - CP40 dijawab (user 2026-12-17: "Ukur ulang semua pola"). `replay.ts --profile v0` dijalankan ulang di tiga dataset
+    dengan mesin di commit e30c8445, lalu `measure_all.py` (kini membaca setiap tanda kualitas di `flags` terpisah, dengan
+    dan tanpa tanda, diturunkan dari berkas, bukan daftar tipe). Set latihan saja; tabel lengkap `reports/measure_all.md`.
+    Breakout: harian 25.939 (dulu 17.217), 4 jam 28.383, 1 jam 46.763. Selisih terhadap masuk acak, poin persen, harian /
+    4 jam / 1 jam (tanda + atau - hanya bila kedua periode searah dan rentang 90% tidak memuat nol):
+    - di atas acak dan stabil di ketiganya (+ + +): resistance_breakout +6,7 / +3,8 / +6,6; support_breakdown +2,9 /
+      +3,9 / +4,8; continuation_up +5,8 / +4,5 / +3,6.
+    - di atas acak di ketiganya, tanda belum penuh: rectangle_up +6,7 / +10,5 / +10,4 (~ + +); rectangle_down +6,7 / +5,1
+      / +9,7 (~ ~ +); double_bottom +4,9 / +20,8 / +15,1 (~ ~ +); symmetrical_triangle_up +7,9 / +5,1 / +3,4 (+ + ~);
+      rally_base_rally +3,9 / +3,3 / +1,4 (+ ~ ~); cup_short_handle +1,2 / +3,4 / +8,9 (~ ~ +); cup_breakout +2,6 / +3,8 /
+      +0,9 (~ ~ ~); drop_base_rally +2,0 / +1,9 / +0,3 (~ ~ ~).
+    - di bawah acak di ketiganya: rising_wedge -5,7 / -8,4 / -8,0 (- - -); rally_base_drop -8,9 / -8,4 / -3,5 (- - -);
+      ascending_triangle_down -6,8 / -10,8 / -9,6 (~ - -); bearish_tight_flag -3,0 / -3,4 / -3,0 (~ - -);
+      continuation_down -4,8 / -3,4 / -1,7 (~ - -); symmetrical_triangle_down -8,0 / -3,2 / -5,8 (- ~ -); bearish_pennant
+      -7,8 / -7,3 / -1,3 (- - ~); bearish_flag -8,0 / -3,0 / -3,0 (- ~ ~); drop_base_drop -7,3 / -7,6 / -1,3 (~ - ~);
+      head_and_shoulders -2,3 / -12,9 / -2,8 (~ - ~).
+    - berubah arah antar timeframe: cup_and_handle -3,6 / -1,8 / +8,1; falling_wedge +6,2 / +4,2 / -2,0;
+      bullish_tight_flag +0,9 / +1,9 / -0,8; descending_triangle_up +6,8 / +7,4 / -0,6. Semua pola digabung: +0,5 / +0,2
+      / +0,8.
+    - tanda kualitas: sideway tanpa tanda "lower TF" (kotak 30 candle atau lebih) di atas yang bertanda pada
+      resistance_breakout di ketiganya (+11,3 / +5,3 / +7,5 lawan +3,5 / +2,9 / +5,7), pada support_breakdown di 4 jam dan
+      1 jam; tanda textbook tidak menaikkan hasil secara stabil (bullish_tight_flag bertanda -0,4 / +3,6 / -0,4;
+      rally_base_drop bertanda -9,9 / -15,9 / -4,0, tetap di bawah acak). Tanda dibuat dari mata user atas bentuk, bukan
+      dari hasil (metode yang disetujui).
+    Batas: in-sample; tiga dataset beririsan saham dan tahun (bukan tiga bukti terpisah); sekitar 35 tipe dan 18 baris
+    tanda dibaca tiga kali, sebagian tanda muncul kebetulan; acak tanpa drift, drift pasar tidak dikeluarkan (user: "Ok,
+    abaikan trend"); profil loose tidak diukur. Mesin tidak diubah. Langkah berikut ditanyakan (CP41).
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
