@@ -33286,6 +33286,31 @@
    "runs_on": "not_code",
    "status": "accepted",
    "author_test": "not a fix: accepted as it is"
+  },
+  {
+   "key": "feature/chart-patterns-f3-pattern-scan-page",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: halaman baru (F3, tahap lab di beta)",
+   "run": "",
+   "finding_id": "F3-PAGE",
+   "title": "The Pattern Scan page (mockup v8, locked): chart of the chosen pattern, Patterns × timeframe, filters, Patterns table, Screen and its settings",
+   "finding": "Check the page against mockup v8 and the user's decisions of 2026-12-17 (verification/pattern_scan/CONTRACT.md section 4): every pattern named \"Potential <name>\" in the table, the chart's title and its badge (the heatmap and the pattern list keep the plain names); 36 types as 18 shapes in 7 families; the heatmap's families opened on a click and with Expand all / Collapse all (the first ones opened while they fit), its head with a line on top, a line under each timeframe over its two columns and a line under the head, sortable (T9), its Quality filter All / Textbook with Timeframe, Liquidity, Volume and Sector; no \"Last screen\" line (its facts in the price pill's tooltip, the progress in the Screen button); the top row of fixed height (476 px), the heatmap scrolling inside with whole rows; the chart's default view (the pattern from its first point, 0.8 of its length of history before and 0.5 of empty future after; the price axis on the formation, the target only when it widens it by at most 1.3 times, else its badge waits at the edge with an arrow); a double-click on the price axis fits every candle in view; the right edge open as the Terminal's (at least 3 bars kept; shared/chart-zoom.ts openRight); the badges never over each other or a point's label (C10); the pattern area a neutral blue tint; the glyphs (direction colour, flipped for down types, grey in the heatmap); Textbook and Lower TF tags; Stage Confirmed without an arrow; Progress \"—\" keeping the bar's width; no score; the Screen toggles 1h / 4h / 1D (4h and 1D by default), Alt+S; the Detection settings dialog (Strict / Loose and the fixed facts); T1, T2, T9, T11; C1-C6, C10, C15, C16; 1440, 1152, 390, 360 px and dark; the shared modules changed (chart-zoom.ts openRight and a toDefault that returns a window; table-fit.ts gapExtrasLR moved from sector/src/xv.ts) leave the other pages as they were.",
+   "errors": [],
+   "fix_commits": [
+    "5de4816e",
+    "edf1f8db",
+    "3f4f8b05"
+   ],
+   "fix_note": "apps/edge-bff/pattern_scan (src, tests, look check); shared/chart-zoom.ts, shared/table-fit.ts, sector/src/xv.ts; static/edge-app.js, edge-labels.js; app/main.py; Dockerfile, .dockerignore; catalog/releases.json (pattern_scan lab)",
+   "runs_on": "branch",
+   "author_test": "By its author only: pattern_scan vitest 40 of 40 (model, api, the open right edge, bundle, styles); tests/look/check.mjs 26 of 26 steps on the production build with made-up data of 900 stocks (1440, 1152, 390, 360, dark); sector xv and chart-zoom tests 27 of 27; edge-bff tests of the page and the shell (test_pattern_scan_page 3 of 3, test_radar, test_backtest's rail, test_ui_consistency, test_company_name, test_table_rove, test_focus_ring, test_storage_registry) pass; test_live_switch fails on the lab tab by design (LAB_TAB_HELD_UNTIL, asked of the user)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Build the page (npm run build in apps/edge-bff/pattern_scan), run node tests/look/check.mjs, then open it in the beta as the admin once the relay routes are deployed: compare each part with mockup v8 at the four widths and dark; pan the chart right to its stop, double-click both axes, sort both tables with two keys, filter from a heatmap count, screen with 1h on and with Loose.",
+   "evidence": "verification/pattern_scan/CONTRACT.md; verification/pattern_scan/mockup_v8.html; apps/edge-bff/pattern_scan/tests/look/check.mjs",
+   "from": "feature"
   }
  ]
 }
