@@ -313,6 +313,8 @@ export function initIndicators(ctx: Ctx) {
      (the others fade, their badges hidden) with a card, a click keeps it marked until a second click or Esc (C6a). A
      drawing without `patterns` draws as before. */
   const CP_FONT = '600 11px Inter, system-ui, sans-serif';
+  /* a price of a pattern's badge or card: whole rupiah with thousands commas, through the cached formatter (intlCache) */
+  const cpNum = (v: number) => numberFormat('en-US', { maximumFractionDigits:0 }).format(Math.round(v));
   function cpRGBA(hex: string, a: number) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
   function cpBadge(c, x: number, y: number, text: string, bg: string, tail?: 'down' | 'up' | 'left') {
     c.font = CP_FONT; const w = Math.ceil(c.measureText(text).width) + 12, h = 20, r = 4;
@@ -358,9 +360,9 @@ export function initIndicators(ctx: Ctx) {
       if(P.on.points) for(const q of pt.pts) { const x = X(q.i), y = Y(q.v); if(x === null || y === null) continue; const bw = c.measureText(q.label).width + 12;
         const dy = q.below ? [10, 34, 58, -30] : [-30, -54, -78, 10], dx = [-bw / 2, 6, -bw - 6], tries = dy.flatMap(v => dx.map(u => [x + u, y + v])); const at2 = tries.find(t2 => free([t2[0], t2[1], t2[0] + bw, t2[1] + 20])) || tries[0];
         used.push(cpBadge(c, at2[0], at2[1], q.label, col)) }
-      if(P.on.levels && !pt.closed && pt.target) { const x = X(pt.target.i), yt = Y(pt.target.v1); if(x !== null && yt !== null) { const t = 'Target ' + Math.round(pt.target.v1).toLocaleString('en-US'), bw = c.measureText(t).width + 12;
+      if(P.on.levels && !pt.closed && pt.target) { const x = X(pt.target.i), yt = Y(pt.target.v1); if(x !== null && yt !== null) { const t = 'Target ' + cpNum(pt.target.v1), bw = c.measureText(t).width + 12;
         const up = pt.target.v1 > pt.target.v0, yy = up ? yt - 27 : yt + 7; used.push(cpBadge(c, x + 64 - bw + 2, yy, t, col, up ? 'down' : 'up')) }
-        const yi = Y(pt.inval.v); if(x !== null && yi !== null) { const t = 'Invalidation ' + Math.round(pt.inval.v).toLocaleString('en-US'), bw = c.measureText(t).width + 12, up = pt.inval.v > pt.target.v0;
+        const yi = Y(pt.inval.v); if(x !== null && yi !== null) { const t = 'Invalidation ' + cpNum(pt.inval.v), bw = c.measureText(t).width + 12, up = pt.inval.v > pt.target.v0;
           let yy = up ? yi - 27 : yi + 7; const x0 = x + 64 - bw + 2, clash = (q: number[]) => used.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -3 && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -3); for(let k = 0; k < 4 && clash([x0, yy, x0 + bw, yy + 20]); k++) yy += up ? -22 : 22; if(yy < 2) yy = yi + 7; if(yy > h - 22) yy = yi - 27; used.push(cpBadge(c, x0, yy, t, '#6b6b6b', up ? 'down' : 'up')) } }
       c.globalAlpha = 1;
     }
@@ -374,7 +376,7 @@ export function initIndicators(ctx: Ctx) {
     let el = prim.tip; const host = prim.chart.chartElement();
     if(!el) { el = prim.tip = document.createElement('div'); el.className = 'cp-tip'; el.style.cssText = 'position:absolute;z-index:20;pointer-events:none;background:var(--surface,#fff);border:1px solid var(--border,#eaeaea);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:8px 10px;font:12px/1.5 Inter,system-ui,sans-serif;color:var(--text,#171717);min-width:190px'; host.style.position = host.style.position || 'relative'; host.appendChild(el) }
     if(g === null) { el.style.display = 'none'; return }
-    const p = prim.d.patterns.list.find(q => q.g === g), f = (v: number) => Math.round(v).toLocaleString('en-US'), pc = (v: number) => (v >= p.info.close ? '+' : '−') + Math.abs((v / p.info.close - 1) * 100).toFixed(1) + '%';
+    const p = prim.d.patterns.list.find(q => q.g === g), f = cpNum, pc = (v: number) => (v >= p.info.close ? '+' : '−') + Math.abs((v / p.info.close - 1) * 100).toFixed(1) + '%';
     el.innerHTML = `<div style="display:flex;align-items:center;gap:6px;font-weight:600"><i style="width:8px;height:8px;border-radius:2px;background:${p.color}"></i>${p.name} <span style="color:${p.dir === 1 ? '#089981' : '#e5484d'}">${p.dir === 1 ? '▲' : '▼'}</span></div>`
       + `<div style="color:var(--text-2,#666);margin-bottom:4px">${p.stage}${p.textbook ? ' · Textbook' : ''}</div>`
       + `<div style="display:grid;grid-template-columns:auto auto;gap:0 14px;font-variant-numeric:tabular-nums"><span style="color:var(--text-2,#666)">Breakout</span><b style="text-align:right;font-weight:500">${f(p.info.breakout)}</b>`
@@ -384,7 +386,7 @@ export function initIndicators(ctx: Ctx) {
   }
   class DrawingPrim {
     d: any; views: any[]; chart: any; series: any; req: any; h = 0;
-    hot = null; sel = null; hits = []; tip = null; esc = null;
+    hot = null; sel = null; hits = []; tip = null; esc = null; el = null; onMove = null; onLeave = null; onClick = null;
     constructor() {
       this.d = null; const self = this;
       // the ranges under the candles (as BandFill), the segments over them
@@ -392,14 +394,21 @@ export function initIndicators(ctx: Ctx) {
         { zOrder:() => 'top', renderer:() => ({ draw:t => { if(self.d && self.chart) { const ts = self.chart.timeScale(), ratio = labelRatio(t); t.useMediaCoordinateSpace(({ context:c, mediaSize }) => { self.h = mediaSize.height; paintLabels(c, self.d.labels, ts, self.series, mediaSize.height, ratio); if(self.d.patterns) cpPaint(self, c, mediaSize.width, mediaSize.height, 'top') }) } } }) }];
     }
     attached(p) { this.chart = p.chart; this.series = p.series; this.req = p.requestUpdate;
-      p.chart.subscribeCrosshairMove(e => { if(!this.d?.patterns) return; const g = e.point ? cpHit(this, e.point.x, e.point.y) : null; if(g !== this.hot) { this.hot = g; this.req && this.req() }
-        cpTip(this, e.point && g !== null ? g : null, e.point?.x ?? 0, e.point?.y ?? 0); this.chart.chartElement().style.cursor = g !== null ? 'pointer' : '' });
+      /* the pointer over the chart itself (its plot: the left price scale's width taken off), not the crosshair's event:
+         the crosshair belongs to the session (ctx.onCross) and fires again for a chart that follows another */
+      const el = this.el = p.chart.chartElement(), at = (ev: MouseEvent) => { const r = el.getBoundingClientRect(); let lw = 0; try { lw = this.chart.priceScale('left').width() } catch { lw = 0 } return [ev.clientX - r.left - lw, ev.clientY - r.top] };
+      /* hover lifts one pattern with its card; leaving the chart drops it */
+      this.onMove = ev => { if(!this.d?.patterns || !this.chart) return; const [x, y] = at(ev), g = cpHit(this, x, y); if(g !== this.hot) { this.hot = g; this.req && this.req() }
+        cpTip(this, g, x, y); el.style.cursor = g !== null ? 'pointer' : '' };
+      this.onLeave = () => { if(!this.d?.patterns) return; if(this.hot !== null) { this.hot = null; this.req && this.req() } cpTip(this, null, 0, 0); el.style.cursor = '' };
       /* a click marks a pattern (C6a: marked in place, no popover); a second click or Esc clears it. Read from the DOM: the
          Terminal's own gestures take the library's click */
-      const el = p.chart.chartElement(); el.addEventListener('click', ev => { if(!this.d?.patterns) return; const r = el.getBoundingClientRect(), lw = (() => { try { return this.chart.priceScale('left').width() } catch { return 0 } })();
-        const g = cpHit(this, ev.clientX - r.left - lw, ev.clientY - r.top); if(g === null && this.sel === null) return; this.sel = g === this.sel ? null : g; this.req && this.req() });
+      this.onClick = ev => { if(!this.d?.patterns || !this.chart) return; const [x, y] = at(ev), g = cpHit(this, x, y); if(g === null && this.sel === null) return; this.sel = g === this.sel ? null : g; this.req && this.req() };
+      el.addEventListener('pointermove', this.onMove); el.addEventListener('pointerleave', this.onLeave); el.addEventListener('click', this.onClick);
       this.esc = e => { if(e.key === 'Escape' && this.sel !== null) { this.sel = null; this.req && this.req() } }; document.addEventListener('keydown', this.esc) }
-    detached() { this.chart = null; if(this.esc) document.removeEventListener('keydown', this.esc); if(this.tip) { this.tip.remove(); this.tip = null } }
+    detached() {
+      if(this.el) { this.el.removeEventListener('pointermove', this.onMove); this.el.removeEventListener('pointerleave', this.onLeave); this.el.removeEventListener('click', this.onClick); this.el.style.cursor = ''; this.el = null }
+      this.chart = null; if(this.esc) document.removeEventListener('keydown', this.esc); if(this.tip) { this.tip.remove(); this.tip = null } }
     set(d) { this.d = d ? { ...d, labels:sortLabels(d.labels) } : null; if(this.req) this.req() }
     updateAllViews() {}
     paneViews() { return this.views }

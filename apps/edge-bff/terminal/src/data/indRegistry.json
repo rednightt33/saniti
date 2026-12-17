@@ -6921,11 +6921,9 @@
 {
 "id": "I68",
 "cat": "Pattern",
-"collections": [
-"Alpha"
-],
 "name": "Chart Patterns",
 "key": "chart_patterns",
+"terminal_only": "EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the Pattern Scan worker scans the patterns of every stock; the Screener and the Backtest read no pattern yet, so this indicator stays a Terminal one.",
 "short": "Chart Patterns",
 "req": "HLC",
 "zone": "overlay",

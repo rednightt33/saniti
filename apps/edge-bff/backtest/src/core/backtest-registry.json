@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "registry_version": "0f6dd2b7bf597f83",
+  "registry_version": "e2869279eca9c5a2",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "0a3d3c8257931f444b7fe477b45fd4d187edfcfe6d8874ff2263142c3e857900"
+      "sha256": "e7a628d5467e1b2b111a887b32286b5548a3eb72dc155ebcf3b9868801bfaf1c"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
@@ -3197,52 +3197,14 @@
       ],
       "not_accepted": [],
       "available_for_backtest": true
-    },
+    }
+  ],
+  "terminal_only": [
     {
       "id": "I68",
       "key": "chart_patterns",
       "name": "Chart Patterns",
-      "category": "Pattern",
-      "function": "F.chart_patterns",
-      "inputs": [
-        "H",
-        "L",
-        "C"
-      ],
-      "price_input": "close",
-      "outputs": [
-        "breakout_up",
-        "breakout_down"
-      ],
-      "params": [
-        {
-          "key": "textbook_only",
-          "type": "boolean",
-          "default": false
-        },
-        {
-          "key": "profile",
-          "type": "enum",
-          "default": "Strict",
-          "options": [
-            "Strict",
-            "Loose"
-          ]
-        }
-      ],
-      "not_accepted": [
-        {
-          "key": "show",
-          "value": "Recent, one per move",
-          "reason": "not read by the calculation module"
-        },
-        {
-          "key": "direction",
-          "value": "All",
-          "reason": "not read by the calculation module"
-        }
-      ],
-      "available_for_backtest": true
+      "reason": "EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the Pattern Scan worker scans the patterns of every stock; the Screener and the Backtest read no pattern yet, so this indicator stays a Terminal one."
     }
   ]
 }

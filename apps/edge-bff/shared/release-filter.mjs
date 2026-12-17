@@ -38,7 +38,8 @@ export const REGISTRIES = [
   // EXEC-TERMINAL-REFINE R7: the Flow indicators' list lines and "Arti angka ini" templates, keyed by id (generated beside
   // flowRegistry.json by scripts/build_flow_registry.py)
   { file: 'terminal/src/data/flowTexts.json', keyedParts: [['indicators', ['flow_indicator']]] },
-  { file: 'backtest/src/core/backtest-registry.json', kind: 'indicator', ...asList('indicators') },
+  // its indicators and, apart, the Terminal-only rows (EXEC-CHART-PATTERNS CP55 B: `terminal_only`, I68): both named by id
+  { file: 'backtest/src/core/backtest-registry.json', lists: [['indicators', 'indicator'], ['terminal_only', 'indicator']] },
   { file: 'backtest/src/core/candle-registry.json', kind: 'candle_pattern', ...asList('patterns') },
   { file: 'screener/src/core/screener-metrics.json', kind: 'screener_metric', ...asList('metrics') },
   { file: 'screener/src/core/presets.json', kind: 'screener_preset', ...asList('presets') },

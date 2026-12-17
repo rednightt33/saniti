@@ -55,9 +55,15 @@ def legacy_flow_types():
 def registry_ids():
     """Each kind's ids from the registries the product reads (CONTRACT.md 8a, 'Kinds and their registries')."""
     indicators = ids('terminal/src/data/indRegistry.json')
-    # the Backtest and Screener registries are built from indRegistry.json and must carry the same indicator ids
-    assert set(ids('backtest/src/core/backtest-registry.json', 'indicators')) == set(indicators)
-    assert set(ids('screener/src/core/screener-registry.json', 'indicators')) == set(indicators)
+    # the Backtest and Screener registries are built from indRegistry.json and must carry the same indicator ids, but
+    # for a Terminal-only row (`terminal_only`, its reason; EXEC-CHART-PATTERNS CP55 B), which the Backtest's artifact
+    # lists apart
+    rows = json.loads((BFF / 'terminal/src/data/indRegistry.json').read_text(encoding='utf-8'))
+    terminal_only = {r['id'] for r in rows if 'terminal_only' in r}
+    backtest = json.loads((BFF / 'backtest/src/core/backtest-registry.json').read_text(encoding='utf-8'))
+    assert {r['id'] for r in backtest.get('terminal_only', [])} == terminal_only
+    assert set(ids('backtest/src/core/backtest-registry.json', 'indicators')) == set(indicators) - terminal_only
+    assert set(ids('screener/src/core/screener-registry.json', 'indicators')) == set(indicators) - terminal_only
     candles = ids('backtest/src/core/candle-registry.json', 'patterns')
     assert set(ids('screener/src/core/screener-registry.json', 'candles')) == set(candles)
     return {
