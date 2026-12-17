@@ -143,12 +143,25 @@ describe('EDGE pick (UD417)', () => {
     expect(nextRulePicks(lines, buyers, sellers)).toEqual(['EE', 'WW']);
     expect(nextRulePicks(['AA', 'BB', 'CC', 'DD', 'EE', 'XX', 'YY', 'ZZ', 'WW'].map(b => L(b, 'B')), buyers, sellers)).toEqual([]);
   });
-  it('Followers and Absorbers add three members not drawn yet, on their own side, tagged', () => {
+  it('Followers and Absorbers add three members not drawn yet, each as Both (UD428 B), tagged', () => {
     const m = [{ code:'AK', side:'F' as const, corr:0.4 }, { code:'YP', side:'D' as const, corr:0.3 }, { code:'ZP', side:'F' as const, corr:0.5 },
       { code:'CC', side:'D' as const, corr:-0.2 }, { code:'KZ', side:'F' as const, corr:0.1 }];
-    expect(nextMembers([L('ZP', 'F')], m, 'Follower')).toEqual([L('AK', 'F', 'Follower'), L('YP', 'D', 'Follower'), L('KZ', 'F', 'Follower')]);
-    expect(nextMembers([], m, 'Absorber', 2)).toEqual([L('CC', 'D', 'Absorber'), L('KZ', 'F', 'Absorber')]);
-    expect(nextMembers([L('ZP', 'B')], m, 'Follower', 1)).toEqual([L('ZP', 'F', 'Follower')]);   // the Both line is another line
+    expect(nextMembers([L('ZP', 'F')], m, 'Follower')).toEqual([L('AK', 'B', 'Follower'), L('YP', 'B', 'Follower'), L('KZ', 'B', 'Follower')]);
+    expect(nextMembers([], m, 'Absorber', 2)).toEqual([L('CC', 'B', 'Absorber'), L('KZ', 'B', 'Absorber')]);
+    expect(nextMembers([], m, 'Follower', 1)).toEqual([L('ZP', 'B', 'Follower')]);
+  });
+  it('UD428 B: a broker drawn on any side counts as drawn; a member on both sides is added once, at its stronger place', () => {
+    const m = [{ code:'AK', side:'F' as const, corr:0.6 }, { code:'AK', side:'D' as const, corr:0.5 }, { code:'YP', side:'D' as const, corr:0.4 },
+      { code:'ZP', side:'F' as const, corr:0.3 }, { code:'CC', side:'D' as const, corr:0.2 }];
+    expect(nextMembers([], m, 'Follower')).toEqual([L('AK', 'B', 'Follower'), L('YP', 'B', 'Follower'), L('ZP', 'B', 'Follower')]);
+    for (const drawn of [L('YP', 'B'), L('YP', 'F'), L('YP', 'D', 'Absorber')])          // drawn on Both, on F, on D
+      expect(nextMembers([drawn], m, 'Follower').map(l => l.b)).toEqual(['AK', 'ZP', 'CC']);
+    expect(nextMembers(['AK', 'YP', 'ZP', 'CC'].map(b => L(b, 'D')), m, 'Follower')).toEqual([]);
+    /* added twice in a row: the next click adds the next three, never a broker again */
+    const first = nextMembers([], m, 'Absorber'), next = nextMembers(first, m, 'Absorber');
+    expect(first.map(l => l.b)).toEqual(['CC', 'ZP', 'YP']);
+    expect(next).toEqual([L('AK', 'B', 'Absorber')]);
+    expect(new Set([...first, ...next].map(lineKey)).size).toBe(4);
   });
 });
 

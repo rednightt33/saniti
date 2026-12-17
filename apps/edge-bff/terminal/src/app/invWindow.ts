@@ -4,9 +4,9 @@
 
    - The lines: chips, each a broker on a side (Both, F or D, UD410) with its × (red) and its Both/F/D ▾ list; "+ Add" (a
      broker with its investor type), "+ EDGE pick ▾" (UD417: the Broker Inventory rule, 3 buyers + 2 sellers, then the next
-     buyer and seller each click, marked A; EDGE algo Followers and Absorbers, three members each, tagged; lab only) and
-     "Pick period" (Alt+B) beside them. The investor menu of the old window is gone (the user: "Ini seharusnya mengeliminate
-     menu drop down all investor").
+     buyer and seller each click, marked A; EDGE algo Followers and Absorbers, three members each, on Both (UD428 B),
+     tagged; lab only) and "Pick period" (Alt+B) beside them. The investor menu of the old window is gone (the user: "Ini
+     seharusnya mengeliminate menu drop down all investor").
    - The chart: two panes of one chart (UD415 O1), the daily close as an area without grid lines above (UD416 C), the lines'
      net below, equal heights by default; the border between them and the border above the table drag as rows (C19); the
      axes on the right, a "0" on the left of the zero line; titles as grey badges; the grid's top lines the same distance under
@@ -37,7 +37,7 @@ import { pickDays, pickInventory } from '../data/invPick';
 import { joinParts, pickAt, type AlgoData, type AlgoPart } from './algo/model';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { lineLocked, lockClear, lockKeep, lockKeys, lockToggle, nearestLine, onLock, setEscHook } from './invSpot';
-import { INK, SIDE_WORD, cleanLines, dailyCloses, escStep, keyCode, lightShade, lineData, lineKey, lineTag, fitLabels, nextMembers, nextRulePicks, niceDomain,
+import { SIDE_WORD, badgeInk, cleanLines, dailyCloses, escStep, keyCode, lightShade, lineData, lineKey, lineTag, fitLabels, nextMembers, nextRulePicks, niceDomain,
   pickView, rangeRow, rightRoom, sessionPrices, stackLabels, stretch, valueAt, weekdaysAfter, type Line, type LineData, type RangeRow, type Side } from '../data/invWindow';
 import '../styles/invWindow.css';
 
@@ -63,8 +63,8 @@ const COLS: [string, string, string][] = [['b', 'Broker', 'The line: the broker,
 const XB = 20, GAP = 18, TH = 26, LEFT = 20, AXW = 60, MIN_TABLE = 84;
 const EDGE_ITEMS: ['inv' | 'fol' | 'abs', string, string][] = [
   ['inv', 'Broker Inventory rule', 'Adds the next buyer most in step with the price and the next largest seller (3 + 2 becomes 4 + 3)'],
-  ['fol', 'EDGE algo · Followers', 'Three members whose buying moves with the price, each on its own side'],
-  ['abs', 'EDGE algo · Absorbers', 'Three members who buy into falls, each on its own side']];
+  ['fol', 'EDGE algo · Followers', 'Three members whose buying moves with the price, each added as Both'],
+  ['abs', 'EDGE algo · Absorbers', 'Three members who buy into falls, each added as Both']];
 const esc = (s: string) => s.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const cmp = (v: number) => { const a = Math.abs(v), t = nfCompact.format(a); return t === '0' ? '0' : (v < 0 ? '−' : '+') + t };
 const price = (v: number) => Number.isFinite(v) ? numberFormat('en-US', { maximumFractionDigits:v < 100 ? 2 : 0 }).format(v) : '—';
@@ -242,15 +242,19 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
       s2 += `<path class="iw-ln${on && A.size ? ' on' : ''}" data-k="${D.key}" d="${p}" stroke="${stroke(l)}"${l.s === 'D' ? ' stroke-dasharray="5 3"' : ''}/>`;
       ends.push({ l, k:D.key, y0:g2.Y(valueAt(D, a0, a1, cum)), v:valueAt(D, a0, a1, cum) }) });
     s2 += '</g>';
-    /* the end badges (C20): in the room after the last session, or at the plot's right edge when the view ends earlier */
+    /* the end badges (C20): in the room after the last session, or at the plot's right edge when the view ends earlier; the
+       text white or the ink by contrast with the badge's fill (UD427 A, data/brokerAgg.ts badgeInk: a Domestic shade and the
+       light palette colours take the ink). ERRORS M890: the text's colour is an inline style, not a fill attribute: the
+       window's `.iw-svg text{fill:var(--text-3)}` (styles/invWindow.css) beats an svg presentation attribute, so every
+       badge read grey #8f8f8f (1.3:1 to 2.4:1 on the palette) whatever the attribute said */
     R.leftOut = 0;
     if (ends.length) {
       const keepI = fitLabels(ends.map(e => e.v), g2.P.T + 7, g2.P.B - 7), kept = keepI.map(k => ends[k]); R.leftOut = ends.length - kept.length;
       const bws = kept.map(e => badgeW(e.l)), bw = Math.max(...bws), endX = X(a1), room = a1 === (R.pick ? R.pick[1] : n - 1) && z[0].x1 > a1;
       const bx = room ? Math.min(endX + 12, Rx - bw - 2) : Rx - bw - 2, ys = stackLabels(kept.map(e => e.y0), g2.P.T + 7, g2.P.B - 7);
-      kept.forEach((e, j) => { const y = ys[j], dm = e.l.s === 'D', tg = lineTag(e.l), on = !A.size || A.has(e.k);
+      kept.forEach((e, j) => { const y = ys[j], tg = lineTag(e.l), on = !A.size || A.has(e.k);
         s2 += `<g class="iw-end${on && A.size ? ' on' : ''}" data-k="${e.k}"><path class="iw-lead" d="M${endX.toFixed(1)},${e.y0.toFixed(1)}L${(bx - 6).toFixed(1)},${y.toFixed(1)}L${bx.toFixed(1)},${y.toFixed(1)}" stroke="${stroke(e.l)}"/>`
-          + `<rect x="${bx.toFixed(1)}" y="${(y - 7).toFixed(1)}" width="${bws[j].toFixed(1)}" height="14" rx="3" fill="${stroke(e.l)}"/><text x="${(bx + 5).toFixed(1)}" y="${(y + 3.6).toFixed(1)}" fill="${dm ? INK : '#fff'}">${esc(e.k)}${tg ? `<tspan dx="5" class="iw-btag">${tg}</tspan>` : ''}</text></g>` });
+          + `<rect x="${bx.toFixed(1)}" y="${(y - 7).toFixed(1)}" width="${bws[j].toFixed(1)}" height="14" rx="3" fill="${stroke(e.l)}"/><text x="${(bx + 5).toFixed(1)}" y="${(y + 3.6).toFixed(1)}" style="fill:${badgeInk(stroke(e.l))}">${esc(e.k)}${tg ? `<tspan dx="5" class="iw-btag">${tg}</tspan>` : ''}</text></g>` });
     }
     /* the date axis: first and last labels inside the plot (mockup v3), the room after the data dated too */
     const xt = Math.max(2, Math.floor((Rx - L) / 110));
@@ -502,7 +506,7 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
     const lab = !!M.algo, why = algoWhy();
     const items = EDGE_ITEMS.filter(([k]) => k === 'inv' || lab).map(([k, t, h]) => { const off = k !== 'inv' && !!why;
       return `<button type="button" role="menuitem" class="iw-it2" data-e="${k}"${off ? ` disabled title="${esc(why)}"` : ''}><b>${t}</b><small>${off ? esc(why) : h}</small></button>` }).join('');
-    const p = pop(btn, items + `<p class="iw-mnote">The rule adds brokers on Both, marked A.${lab ? ' Followers and Absorbers add members on their own side (F or D), named.' : ''}</p>`, 'iw-pedge');
+    const p = pop(btn, items + `<p class="iw-mnote">The rule adds brokers on Both, marked A.${lab ? ' Followers and Absorbers add their members on Both too, named.' : ''}</p>`, 'iw-pedge');
     p.addEventListener('click', async e => { const b = (e.target as Element).closest('[data-e]') as HTMLButtonElement | null; if (!b || b.disabled) return; closePop(); await addEdge(b.dataset.e as any) });
   }
   /* the Broker Inventory rule over the table's sessions (its period), on the window's board: its buyers in order, its sellers */

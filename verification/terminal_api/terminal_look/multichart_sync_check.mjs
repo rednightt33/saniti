@@ -11,6 +11,11 @@
      6. a ticker chosen in chart 2 while it is maximised reaches chart 1 (the page reloads on it); a chart hidden behind the
         maximised one is held too; Date range: a chart shown again takes the time; a timeframe a chart does not take in
         five tries is told in a toast that stays until closed.
+     7. UD424 B (the user 2026-12-17, the table of UD421-UD432): the settings of charts 2-4 are each workspace tab's own.
+        Two tabs open on what a user had before (chart 2's settings in the shared mc.1.): both start from them (moved over,
+        not lost); chart 2 changed in each tab (another timeframe in each) keeps its own after both reload, the shared
+        settings unchanged; the Terminal opened alone still reads the shared ones; a layout saved in one tab (its grid, with
+        its chart 2's settings) loads in the other tab, which takes them, and the first tab and the shared space keep theirs.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/terminal_look/multichart_sync_check.mjs OUT DATA
    DATA as multichart_check.mjs (px_/ix_ files of BBRI and IHSG). Exit 1 on a failed item. */
@@ -159,6 +164,62 @@ async function reloadedOn(p, t) { await p.waitForFunction(t => window.__mcChart?
   check('path 6: a timeframe chart 2 does not take in five tries is told ("Chart 2 could not switch to W"), stays, and closes with its ×',
     t.shown && /^Chart 2 could not switch to W for Sync across charts\./.test(t.text) && t.inside && kept && closed, { t, kept, closed });
   await p.screenshot({ path:join(OUT, 'sync_note.png'), clip:{ x:300, y:760, width:840, height:140 } }).catch(() => {});
+  await ctx.close() }
+
+/* ---- 7. UD424 B: two workspace tabs hold different chart 2 settings ---- */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } });
+  /* the shell as it shows a tab: its frame visible, the others kept loaded but hidden (shared/workspace-tabs.ts) */
+  await ctx.route(origin + '/ws.html', r => r.fulfill({ contentType:'text/html', body:'<!doctype html><body style="margin:0">'
+    + '<iframe data-tab="t1" src="/terminal-app/?in=edge&s=BBRI" style="position:absolute;left:0;top:0;width:1400px;height:860px;border:0"></iframe>'
+    + '<iframe data-tab="t2" src="/terminal-app/?in=edge&s=IHSG" style="position:absolute;left:0;top:0;width:1400px;height:860px;border:0;visibility:hidden"></iframe></body>' }));
+  /* what a user had before: two charts, chart 2 on W as a line chart, in the shared space */
+  await ctx.addInitScript(g => { if (window.top !== window || sessionStorage.getItem('s')) return; sessionStorage.setItem('s', '1');
+    for (const [k, v] of Object.entries({ 'ml.stats.collapsed':'1', 'ml.broker.collapsed':'1', 'ml.symbol':'BBRI', 'ml.tf':'D', 'ml.grid':g, 'mc.1.ml.tf':'W', 'mc.1.ml.chart.style':'line' })) localStorage.setItem(k, v) }, grid({}));
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('tabs ' + e.message)); await p.goto(origin + '/ws.html');
+  /* each tab's frame by its data-tab (a Playwright frame stays the same across its reloads; its address follows its ticker) */
+  const T = {}; for (const f of p.frames().filter(f => f.parentFrame() === p.mainFrame())) T[await (await f.frameElement()).getAttribute('data-tab')] = f;
+  const tab = id => T[id];
+  const show = id => p.evaluate(id => document.querySelectorAll('iframe[data-tab]').forEach(f => { f.style.visibility = f.dataset.tab === id ? 'visible' : 'hidden' }), id);
+  const ready = async f => { await f.waitForFunction(() => window.__mcChart?.ctx?.chart && document.querySelector('#mcGridBtn'), null, { timeout:60000 });
+    await f.waitForFunction(() => [...document.querySelectorAll('.mc-frame')].filter(x => x.style.display !== 'none').every(x => x.contentWindow?.__mcChart?.ctx?.chart), null, { timeout:60000 }) };
+  /* chart 2 of a tab: its timeframe as drawn and as stored in the tab's space */
+  const chart2 = f => f.evaluate(() => { const c = document.querySelector('.mc-frame')?.contentWindow?.__mcChart?.ctx; return c ? `${c.SYMBOL} ${c.M.tf || 'D'}` : null });
+  const stored = () => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('mc.')).sort().map(k => [k, localStorage.getItem(k)])));
+  const settle = async () => { for (const id of ['t1', 't2']) await ready(tab(id)); await p.waitForTimeout(2500) };
+  await settle();
+  const A = { start:{ t1:await chart2(tab('t1')), t2:await chart2(tab('t2')) }, keys0:await stored() };
+  check('path 7 (UD424 B): two tabs open on chart 2\'s settings a user had before (shared mc.1.: W, line): each tab\'s chart 2 starts on them, moved into the tab\'s own space, the shared kept',
+    A.start.t1?.endsWith(' W') && A.start.t2?.endsWith(' W') && A.keys0['mc.t1.1.ml.tf'] === 'W' && A.keys0['mc.t2.1.ml.tf'] === 'W' && A.keys0['mc.t1.1.ml.chart.style'] === 'line'
+      && A.keys0['mc.t2.1.ml.chart.style'] === 'line' && A.keys0['mc.t1.1.started'] === '1' && A.keys0['mc.1.ml.tf'] === 'W' && A.keys0['mc.1.ml.chart.style'] === 'line', A);
+  /* chart 2 changed in each tab: its own timeframe buttons (Sync Interval off), D in t1 and 1H in t2 */
+  const pickTf = (f, tf) => f.evaluate(tf => document.querySelector('.mc-frame').contentDocument.querySelector(`#timeframeGroup button[data-timeframe="${tf}"]`).click(), tf);
+  await pickTf(tab('t1'), 'D'); await show('t2'); await pickTf(tab('t2'), '1h'); await p.waitForTimeout(2500);
+  for (const id of ['t1', 't2']) await tab(id).evaluate(() => location.reload());
+  await p.waitForTimeout(1500); await settle();
+  A.after = { t1:await chart2(tab('t1')), t2:await chart2(tab('t2')) }; A.keys1 = await stored();
+  check('path 7 (UD424 B): chart 2 set to D in tab 1 and to 1H in tab 2: after both reload each keeps its own; the shared settings unchanged (W)',
+    A.after.t1?.endsWith(' D') && A.after.t2?.endsWith(' 1h') && A.keys1['mc.t1.1.ml.tf'] === 'D' && A.keys1['mc.t2.1.ml.tf'] === '1h' && A.keys1['mc.1.ml.tf'] === 'W', { after:A.after, keys:A.keys1 });
+  /* the Terminal opened alone (no workspace tab) reads the shared space, as before */
+  { const q = await ctx.newPage(); q.on('pageerror', e => errs.push('alone ' + e.message)); await q.goto(origin + '/terminal-app/'); await settled(q, 2000);
+    A.alone = await q.evaluate(() => { const c = document.querySelector('.mc-frame')?.contentWindow?.__mcChart?.ctx; return c ? `${c.SYMBOL} ${c.M.tf || 'D'}` : null });
+    check('path 7 (UD424 B): the Terminal opened alone shows chart 2 on the shared settings (W), not a tab\'s', A.alone?.endsWith(' W'), A.alone); await q.close() }
+  /* a layout saved in tab 1 (its grid holds its chart 2's settings) opened in tab 2 */
+  await show('t1'); const f1 = tab('t1');
+  const barIn = async (f, sel) => { const r = await f.locator('#mcGridBtn').boundingBox(); await p.mouse.move(r.x - 30, r.y + r.height / 2); await p.mouse.move(r.x - 20, r.y + r.height / 2); await f.click(sel) };
+  await barIn(f1, '#layoutBtn'); await p.waitForTimeout(350); await f1.click('.lay-menu [data-act="save"]');
+  await f1.fill('.lay-dlg .lay-in', 'Tabs'); await f1.press('.lay-dlg .lay-in', 'Enter'); await p.waitForTimeout(1200);
+  const row = [...LAYOUTS.rows.values()].find(r => r.name === 'Tabs');
+  A.saved = row?.grid?.cells?.[1]?.state || null;
+  await show('t2'); const f2 = tab('t2');
+  await barIn(f2, '#layoutBtn'); await p.waitForTimeout(350); await f2.click(`.lay-menu [data-open="${row?.layout_id}"]`);
+  /* tab 2's chart is not a saved layout: the Terminal asks before it is replaced ("Discard chart") */
+  A.asked = await f2.waitForSelector('.lay-dlg [data-ok]', { timeout:5000 }).then(async el => { const t = await el.textContent(); await el.click(); return t }, () => null);
+  await f2.waitForFunction(() => window.marketLabLayouts?.active()?.name === 'Tabs', null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1000); await settle();
+  A.layout = { t1:await chart2(tab('t1')), t2:await chart2(tab('t2')) }; A.keys2 = await stored();
+  check('path 7 (UD424 B): a layout saved in tab 1 (its chart 2 on D) loads in tab 2: tab 2\'s chart 2 on D; tab 1 and the shared settings keep theirs',
+    !!row && A.saved?.['ml.tf'] === 'D' && A.layout.t2?.endsWith(' D') && A.keys2['mc.t2.1.ml.tf'] === 'D' && A.layout.t1?.endsWith(' D') && A.keys2['mc.1.ml.tf'] === 'W' && A.keys2['mc.1.ml.chart.style'] === 'line',
+    { saved:A.saved, asked:A.asked, layout:A.layout, keys:A.keys2 });
+  await p.screenshot({ path:join(OUT, 'tabs_chart2.png') }).catch(() => {});
   await ctx.close() }
 
 await b.close(); close();

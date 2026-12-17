@@ -35,6 +35,9 @@ DYNAMIC = {
     ('terminal/src/app/indMenu.ts', 'k'): ['ml.ind.box', 'ml.ind.navw'],
     # EXEC-SYNC-15DES SY6: the settings of charts 2-4 go when the principal does not hold the grid (every key under mc.)
     ('terminal/src/app/grid/coordinator.ts', 'cellKey'): ['mc.'],
+    # UD424 B (EXEC-REFINE-17DEC RF19 follow-up): a workspace tab's charts 2-4 started from the shared mc.<k>. (seedCell) and
+    # a tab's spaces dropped with its ml.grid entry (dropTabSpaces), every key under mc.
+    ('terminal/src/app/grid/cell.ts', 'cellKey'): ['mc.'],
     ('terminal/src/app/drawings.ts', 'key'): ['ml.draw.shape', 'ml.draw.measure'],
     ('terminal/src/app/drawings.ts', 'g.key'): ['ml.draw.shape', 'ml.draw.measure'],
     ('terminal/src/app/drawings.ts', 'repo.key(symbol'): ['ml.drawings.'],
@@ -47,10 +50,10 @@ DYNAMIC = {
     ('static/edge-client.js', 'k'): ['edge-auth-monitor-conversations', 'edge-session', 'edge-active-run', 'edge-research-context'],
     # the pages' storage wrappers: their keys are their callers', which the scan reads (store.get/set/remove/del)
     ('terminal/src/app/context.ts', 'k'): [],
-    # EXEC-TERMINAL-MULTICHART: the Terminal's wrapper puts a chart frame's keys under its prefix (mc.<k>.ml.*); the grid
-    # reads a chart frame's stored timeframe there
+    # EXEC-TERMINAL-MULTICHART: the Terminal's wrapper puts a chart frame's keys under its prefix (mc.<k>.ml.*, in a
+    # workspace tab mc.<tab>.<k>.ml.*, UD424 B); the grid reads a chart frame's stored timeframe and settings there
     ('terminal/src/app/context.ts', 'at(k'): ['mc.'],
-    ('terminal/src/app/grid/coordinator.ts', 'cellSpace(k'): ['mc.'],
+    ('terminal/src/app/grid/coordinator.ts', 'space(k'): ['mc.'],
     ('screener/src/storage.ts', 'k'): [],
 }
 

@@ -76,3 +76,41 @@ export function writeGrid(raw: string | null, tab: string | null, state: Record<
   const kept = Object.entries(tabs).sort((a, b) => (+b[1].at || 0) - (+a[1].at || 0)).slice(0, TABS_KEPT);
   return JSON.stringify(kept.length ? { ...state, tabs:Object.fromEntries(kept) } : { ...state });
 }
+/** the workspace tabs the stored value `raw` keeps under `tabs` */
+const tabsIn = (raw: string | null): string[] => { const o = parse(raw); return o?.tabs && typeof o.tabs === 'object' ? Object.keys(o.tabs).filter(k => TAB_ID.test(k)) : [] };
+/** the tabs a write of ml.grid let go (before: the stored value, after: the value written): the oldest past TABS_KEPT */
+export const droppedTabs = (before: string | null, after: string): string[] => { const kept = new Set(tabsIn(after)); return tabsIn(before).filter(t => !kept.has(t)) };
+
+/* ---- the settings of charts 2-4 per workspace tab (UD424 B) ----
+   The user 2026-12-17 (the table of UD421-UD432, "UD424 B"): the settings of charts 2-4 (indicators, chart type, each chart's
+   own timeframe while Interval is off ..., app/context.ts setStoreSpace) are each workspace tab's own, as the arrangement
+   (ml.grid) became in RF19. Before, they were stored under `mc.<k>.` and shared by every tab: a chart 2 changed in one tab
+   changed chart 2 of every other tab on its next load. Now a tab's charts store under `mc.<tab>.<k>.`; the Terminal opened
+   alone (no workspace tab) keeps the shared `mc.<k>.`, as before. Nobody loses what they had: the first time a tab reads
+   chart k's space it starts from the shared one (seedPlan), and a mark says it was started, so a space a saved layout
+   emptied (every setting back to its default) is not filled again. A tab's spaces go with its entry in ml.grid (the
+   TABS_KEPT tabs written last, droppedTabs), so the closed tabs do not fill the browser's storage. */
+export const CELL_SPACE = 'mc.';
+/** the prefix chart `k` (1..3: charts 2-4) stores its settings under: `mc.<tab>.<k>.` in workspace tab `tab`, `mc.<k>.` with
+    the Terminal alone */
+export const cellSpace = (k: number, tab: string | null = null) => `${CELL_SPACE}${tab && TAB_ID.test(tab) ? tab + '.' : ''}${k}.`;
+/** every space of workspace tab `tab` (its charts 2-4 and their marks) */
+export const tabSpace = (tab: string) => `${CELL_SPACE}${tab}.`;
+/** the mark of a tab's space started (a key of the space outside the settings' `ml.` names, so no layout reads it) */
+export const STARTED = 'started';
+/** what the first read of chart `k`'s space in workspace tab `tab` writes (`keys` the stored keys, `get` a key's value):
+    the shared space's settings under the tab's own, but a setting the tab holds already, then the mark; nothing once the
+    mark is there, and nothing outside a workspace tab */
+export function seedPlan(keys: readonly string[], get: (key: string) => string | null, tab: string | null, k: number): [string, string][] {
+  if (!tab || !TAB_ID.test(tab)) return [];
+  const own = cellSpace(k, tab), shared = cellSpace(k), have = new Set(keys);
+  if (have.has(own + STARTED)) return [];
+  const out: [string, string][] = [];
+  for (const key of keys) {
+    if (!key.startsWith(shared) || key.slice(shared.length) === STARTED) continue;
+    const to = own + key.slice(shared.length), v = get(key);
+    if (v !== null && !have.has(to)) out.push([to, v]);
+  }
+  out.push([own + STARTED, '1']);
+  return out;
+}

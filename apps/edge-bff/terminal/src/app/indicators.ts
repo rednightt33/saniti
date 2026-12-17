@@ -19,7 +19,7 @@ import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mt
 import { frameRows } from '../data/live';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
-import { SPLIT_INK, withPicked } from '../data/brokerAgg';
+import { SPLIT_INK, badgeInk, withPicked } from '../data/brokerAgg';
 import { addBroker, autoOff, convertFrozen, dropBroker, growList, growOf, growParams, keepBroker, unkeepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
 import { fits, inputsOf, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { newPaneId } from '../data/drawingsApi';
@@ -1232,7 +1232,9 @@ export function initIndicators(ctx: Ctx) {
     /* the user 2026-12-07 ("value of broker inventory juga mesti di taruh di Y axis", "badge kuning fill putih dilokasi Harga
        Y axis"): a growing broker list's lines (FL23, FL52) each carry a badge on their axis at the line's last value, in
        the line's colour with white text, also when the prices run past the broker data (the value as of the newest broker
-       session); badges closer than 16 px are stacked so none hides another; with brokers highlighted only theirs show */
+       session); badges closer than 16 px are stacked so none hides another; with brokers highlighted only theirs show.
+       UD427 A (the user 2026-12-17): the text is white on a dark colour and the ink on a light one (#f5a623 among them),
+       whichever reads the higher contrast (data/brokerAgg.ts badgeInk) */
     updateAllViews() {
       const inst = this.inst; this.axis = [];
       if(!this.chart || !inst.def.grow || !drawn(inst) || !inst.disp) return;
@@ -1244,7 +1246,7 @@ export function initIndicators(ctx: Ctx) {
         if(i < 0) return;
         const y = pt.series.priceToCoordinate(a[i]); if(y === null) return;
         const c = inst.style.out[pt.o.k].color, fmt = pt.o.fmt || inst.def.format;
-        tags.push({ y, text:fmt ? fmt(a[i]) : String(a[i]), back:c === '#171717' ? '#171717' : c, ink:pt.o.dom ? SPLIT_INK : '#ffffff' });   // FA5 (C20): a light badge, dark text
+        tags.push({ y, text:fmt ? fmt(a[i]) : String(a[i]), back:c === '#171717' ? '#171717' : c, ink:badgeInk(c) });   // UD427 A (C20): white or the ink, by contrast
       });
       tags.sort((p, q) => p.y - q.y);
       for(let k = 1; k < tags.length; k++) if(tags[k].y - tags[k - 1].y < 16) tags[k].y = tags[k - 1].y + 16;
@@ -1263,7 +1265,10 @@ export function initIndicators(ctx: Ctx) {
         const x = ts.logicalToCoordinate(i), y = pt.series.priceToCoordinate(a[i]);
         if(x === null || y === null || x < 0) return;
         const H = ctx.invHL, dim = !!H?.size && pt.o.k !== 'total' && !H.has(partKey(pt));   // highlighted brokers: the others' tags faded
-        tags.push({ x, y, t:pt.o.label, c:dim ? alpha(inst.style.out[pt.o.k].color, .3) : inst.style.out[pt.o.k].color, ink:pt.o.dom ? (dim ? alpha(SPLIT_INK, .45) : SPLIT_INK) : '#fff' });
+        /* UD427 A (C20): the code's colour by contrast with the tag's own colour (white or the ink, data/brokerAgg.ts badgeInk);
+           a faded tag fades a dark code too, a white one stays */
+        const col = inst.style.out[pt.o.k].color, ink = badgeInk(col);
+        tags.push({ x, y, t:pt.o.label, c:dim ? alpha(col, .3) : col, ink:dim && ink === SPLIT_INK ? alpha(SPLIT_INK, .45) : ink });
       });
       if(!tags.length) return;
       tags.sort((p, q) => p.y - q.y);

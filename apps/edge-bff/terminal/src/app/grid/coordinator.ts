@@ -24,12 +24,12 @@ import type { LayoutGrid } from '../../data/layoutsApi';
 import type { LayoutGridHook } from '../gridHooks';
 import { gridOf, openGrid } from './layoutGrid';
 import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragShares, icon, type Arrangement, type Cell, type Sizes } from './arrange';
-import { cellSpace, CELL_SPACE } from './cell';
+import { CELL_SPACE, dropTabSpaces, seedCell } from './cell';
 import { edge } from '../../../../shared/edge-session';
 import { intervalBox, opensInterval, TF_LIST } from './interval';
 import { PENDING, lockOf, lockedArrangement, rightsOf, shownArrangement, type GridRights } from './rights';
 import { askLocked, lockMark, lockWord } from '../locked';
-import { asksFor, readGrid, startOf, tabOf, writeGrid, type Lead, type Want } from './syncState';
+import { asksFor, cellSpace, droppedTabs, readGrid, startOf, tabOf, writeGrid, type Lead, type Want } from './syncState';
 
 const STATE_KEY = 'ml.grid';
 const NEW_TF = ['', '1h', '15m', 'W'];                       // a new chart: the main chart's ticker on another timeframe
@@ -61,7 +61,16 @@ export function startGrid() {
   let R: GridRights = PENDING;
   /** the grid's state is kept only for a principal known to hold it: a page whose session is not read yet, or whose
       principal holds no grid, writes nothing (the stored state may be another identity's, about to be cleared) */
-  const keep = () => { if (R.known && R.on) store.set(STATE_KEY, writeGrid(store.get(STATE_KEY), TAB, { a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }, Date.now())) };
+  const keep = () => { if (!(R.known && R.on)) return;
+    const was = store.get(STATE_KEY), now = writeGrid(was, TAB, { a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }, Date.now());
+    store.set(STATE_KEY, now);
+    dropTabSpaces(droppedTabs(was, now));                    // UD424 B: the charts' settings of a tab ml.grid let go, with it
+  };
+  /* UD424 B (the user 2026-12-17): the settings of charts 2-4 are this workspace tab's own (`mc.<tab>.<k>.`, syncState.ts
+     cellSpace); the first read of a chart's space in this page starts it from the shared `mc.<k>.` (cell.ts seedCell) so
+     nobody loses what they had. The Terminal alone (TAB null) reads and writes the shared space, as before. */
+  const seeded = new Set<number>();
+  const space = (k: number) => { if (!seeded.has(k)) { seeded.add(k); seedCell(TAB, k) } return cellSpace(k, TAB) };
   /* RF19: the lead, the ticker and the timeframe every chart takes while Sync Symbol and Sync Interval are on: chart 1's
      when the page opens (its page reloads on every ticker it takes: its own choice, a saved layout, the workspace tab's
      address, or the grid passing on another chart's), then the user's last change in any chart, or the selected chart's
@@ -82,7 +91,7 @@ export function startGrid() {
   /* ---- the charts' state: their window's bridge (index.ts sets window.__mcChart at every build) ---- */
   const win = (k: number): any => k === 0 ? window : S.frames[k]?.f.contentWindow || null;
   const ctxOf = (k: number): Ctx | null => { try { const c = win(k)?.__mcChart?.ctx; return c && c.chart ? c : null } catch { return null } };
-  const tfOf = (k: number) => { const c = ctxOf(k); return (c?.M as any)?.tf || (k ? localStorage.getItem(cellSpace(k) + 'ml.tf') : store.get('ml.tf')) || 'D' };
+  const tfOf = (k: number) => { const c = ctxOf(k); return (c?.M as any)?.tf || (k ? localStorage.getItem(space(k) + 'ml.tf') : store.get('ml.tf')) || 'D' };
   const symOf = (k: number) => ctxOf(k)?.SYMBOL || (k ? S.cells[k]?.s : S.main?.SYMBOL) || '';
   const shown = () => { const n = count(arr()); return S.max && n > 1 ? [S.active] : [...Array(n).keys()] };
   /** every chart of the arrangement, those hidden behind a maximised one too (RF19: they are held to the lead as well) */
@@ -135,7 +144,7 @@ export function startGrid() {
   /* RF19: a chart (re)loaded starts on the lead's ticker and timeframe where their switches are on (`ts`: the address's
      timeframe is the synced one, cell.ts takes it over its stored one), else on its own, else a new chart's default */
   function frameSrc(k: number) {
-    const st = startOf(S.sync, lead, { t:S.cells[k]?.s, tf:localStorage.getItem(cellSpace(k) + 'ml.tf') }, { t:S.main?.SYMBOL || lead.t, tf:NEW_TF[k] });
+    const st = startOf(S.sync, lead, { t:S.cells[k]?.s, tf:localStorage.getItem(space(k) + 'ml.tf') }, { t:S.main?.SYMBOL || lead.t, tf:NEW_TF[k] });
     const u = new URL(location.pathname, location.origin); u.searchParams.set('cell', String(k)); if (st.t) u.searchParams.set('s', st.t); u.searchParams.set('tf', st.tf);
     if (S.sync.interval && lead.tf) u.searchParams.set('ts', '1');
     return u.pathname + u.search;
@@ -483,10 +492,11 @@ export function startGrid() {
   }
 
   /* ---- the grid in a saved layout (step 1.5; layoutGrid.ts). A chart's ticker is the one asked for (S.cells, the main
-     chart's own), so a chart still loading its new ticker already counts; its settings are what it stored (`mc.<k>.`).
+     chart's own), so a chart still loading its new ticker already counts; its settings are what it stored (`mc.<k>.`, in a
+     workspace tab `mc.<tab>.<k>.`: a layout saved in a tab holds that tab's charts, and opened in a tab gives them to it).
      Whatever changes it (the picker, a switch, Maximise, a ticker, a setting written by a chart frame) is noticed by
      comparing, every tick, what a layout would hold with what it held: no list of causes to keep complete. ---- */
-  const cellGet = (k: number) => (key: string) => { try { return localStorage.getItem(cellSpace(k) + key) } catch { return null } };
+  const cellGet = (k: number) => (key: string) => { try { return localStorage.getItem(space(k) + key) } catch { return null } };
   const layoutGet = (): LayoutGrid | null => gridOf({ a:S.a, max:S.max, sync:S.sync, sizes:S.sizes[S.a.id],
     ticker:k => k ? S.cells[k]?.s || symOf(k) || S.main?.SYMBOL || '' : S.main?.SYMBOL || symbolNow(() => store.get('ml.symbol')) || '',
     state:k => snapshotOf(cellGet(k)) });
@@ -505,8 +515,8 @@ export function startGrid() {
     if (o.sizes) S.sizes[o.a.id] = o.sizes; else delete S.sizes[o.a.id];
     for (let k = 1; k < count(o.a); k++) {
       if (o.tickers[k]) S.cells[k] = { s:o.tickers[k] };
-      if (o.states[k]) applyState(o.states[k], (key, v) => { try { localStorage.setItem(cellSpace(k) + key, v) } catch { /* storage off: the chart keeps its own */ } },
-        key => { try { localStorage.removeItem(cellSpace(k) + key) } catch { /* storage off */ } });
+      if (o.states[k]) applyState(o.states[k], (key, v) => { try { localStorage.setItem(space(k) + key, v) } catch { /* storage off: the chart keeps its own */ } },
+        key => { try { localStorage.removeItem(space(k) + key) } catch { /* storage off */ } });
     }
     if (o.tickers[0]) { store.set('ml.symbol', o.tickers[0]); followTab(o.tickers[0]) }
     keep(); held = null;
