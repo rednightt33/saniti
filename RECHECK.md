@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 141 item
+## Fitur baru menunggu cek pertama: 143 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -166,6 +166,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Harga live list: rute quotes, panel Watchlist Terminal, halaman Watchlist | `feature/exec-terminal-alerts-a7-quotes` | A list's live quotes (GET /api/v1/live/quotes, shared/live-quote.ts) in the Terminal's Watchlist panel and on the Watchlist page; the panel's company logos | `6cf28df6` | beta |
 | Halaman Alerts | `feature/exec-terminal-alerts-a8-page` | The Alerts page (apps/edge-bff/alerts): the Alerts table, the Log, the notification settings, Edit and New through the Terminal's dialog | `849bb92e` | beta |
 | Notifikasi alert di shell | `feature/exec-terminal-alerts-a8-notices` | The shell's alert notifications on every page: toast, browser notification, sound, the Alerts tab's red dot | `849bb92e` | beta |
+| Pattern Scan: hasil tersimpan mengikuti versi mesin pola | `feature/chart-patterns-cp60-engine-freshness` | A stored Pattern Scan result is fresh only while its data and its engine are the newest (CP60 B) | `889c9960` | branch |
+| Pattern Scan: hak pattern_scan.view | `feature/chart-patterns-cp58-capability` | The capability pattern_scan.view, held by no plan (CP58 A) | `889c9960` | branch |
 
 ## Menunggu uji ulang: 719 item
 
@@ -1931,9 +1933,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 112 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 141 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 143 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 35 |
-| **Total** | | **1289** |
+| **Total** | | **1291** |
 
 Dari 112 baris `open`, 47 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -33814,6 +33814,56 @@
    "recheck_action": "On the beta as the admin: make an alert on a moving stock with toast, browser and a sound; watch it fire on a page other than the Terminal, in a background tab, and outside a custom schedule; run tests/test_alerts_page.py.",
    "fix_note": "static/edge-app.js (alertNotices, the Alerts tab), static/index.html (styles), static/edge-labels.js, app/alerts.py events_after (the sound)",
    "author_test": "tests/test_alerts_page.py: a firing written by AlertStore.apply reaches the open shell as a toast with the red dot, a muted one shows nothing (Chromium); test_alerts 12; no run on the beta, no browser notification or sound heard"
+  },
+  {
+   "key": "feature/chart-patterns-cp60-engine-freshness",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: hasil tersimpan mengikuti versi mesin pola",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-CP60",
+   "title": "A stored Pattern Scan result is fresh only while its data and its engine are the newest (CP60 B)",
+   "finding": "Check (EXEC.md register CP60 B, the user 2026-12-17: \"Setuju CP58 sampai CP61\"): after a deploy of a changed chart pattern engine, the first scan the worker answers (the next data change or a Screen of stale data) makes every stored result of the old engine stale; the same hourly run scans them again on the same data, once; Screen never answers from a result of an older engine; one finished row per (timeframe, profile, data version, engine); the hourly claim (engine '') still runs once per data version across the beta and the live site.",
+   "errors": [],
+   "fix_commits": [
+    "889c9960"
+   ],
+   "fix_note": "apps/edge-bff/app/pattern_scan.py (current_engine, fresh, save, hourly), migration 20261217_020 (engine key), tests/test_pattern_scan.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: edge-bff tests/test_pattern_scan.py 23 of 23 on a local PostgreSQL 16 (two new tests)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta after the deploy: change the engine (a later deploy) and see the results rescanned within the hour on an exchange day; two instances do not scan twice.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md CP60",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp58-capability",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: hak pattern_scan.view",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-CP58",
+   "title": "The capability pattern_scan.view, held by no plan (CP58 A)",
+   "finding": "Check (EXEC.md register CP58 A): migration 20261217_021 adds pattern_scan.view (flag, no data scope), no plan holds it; an account given it one by one (an override) opens the lab tab on the beta only after the second factor rules of a lab tab; the live site still serves it to no one; ACCESS_MATRIX.md and plan_rights.json say so.",
+   "errors": [],
+   "fix_commits": [
+    "889c9960"
+   ],
+   "fix_note": "database/migrations/20261217_021_edge_bff_pattern_scan_capability.sql, tests/conftest.py, tests/test_3f_lab_pages.py, ACCESS_MATRIX.md, verification/records/plan_rights.json",
+   "runs_on": "branch",
+   "author_test": "By its author only: edge-bff test_3f_lab_pages, test_lab_tabs, test_plan_rights_snapshot, test_c3c_deploy_records pass; scripts/tests/test_access_matrix_doc.py 4 of 4",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the migration is applied (with the deploy): give a test account pattern_scan.view and open Pattern Scan on the beta; the live site answers 404.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md CP58",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
