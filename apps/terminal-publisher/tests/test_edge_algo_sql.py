@@ -144,6 +144,7 @@ def db():
     text = EDGE.read_text()
     conn.execute(between(text, 'TABLES'))
     conn.execute(between(text, 'FUNCTIONS'))
+    conn.execute(between(STAGED.read_text(), 'TABLES'))
     conn.execute(between(STAGED.read_text(), 'FUNCTIONS'))
     yield conn
     conn.close()
@@ -283,9 +284,16 @@ def test_followers_move_with_the_price_and_absorbers_against_it(db, world):
     assert ab == {(b, i) for b, i, beta in BETAS if beta < 0}
     # a noise member may join on a chance Corr. of 0.10, never above the real ones
     assert len([r for r in m if r[1] == 'F']) <= 15 and all(r[5] < 0.5 for r in m if r[1] == 'F' and r[4] > 10)
-    # a member under |Corr.| 0.10 is one the previous pick held (it stays down to 0.05 within rank 22)
-    prev = {(r[1], r[2], r[3]) for r in member_rows(db, 'FOLO') if r[0] == ok[-2][0]}
-    assert all((r[1], r[2], r[3]) in prev for r in m if r[1] in 'FA' and abs(r[5]) < 0.10)
+    # a member under |Corr.| 0.10 is one the pick just before held (it stays down to 0.05 within rank 22), on every pick:
+    # the predecessor is the pick before it whatever its status (check round agents_20261217-edgealgo-r1 B-04, KS-29)
+    allm = member_rows(db, 'FOLO')
+    kept = 0
+    for k in range(1, len(ps)):
+        prev = {(r[1], r[2], r[3]) for r in allm if r[0] == ps[k - 1][0]}
+        now = [r for r in allm if r[0] == ps[k][0] and r[1] in 'FA']
+        assert all((r[1], r[2], r[3]) in prev for r in now if abs(r[5]) < 0.10), ps[k][0]
+        kept += sum(1 for r in now if abs(r[5]) < 0.10)
+    assert kept > 0, 'no member was kept by the 0.05 rule: the test would hold nothing'
     assert all(r[5] >= 0.05 for r in m if r[1] == 'F') and all(r[5] <= -0.05 for r in m if r[1] == 'A')
     ranks = [r[4] for r in m if r[1] == 'F']
     assert ranks == list(range(1, len(ranks) + 1))
@@ -432,6 +440,7 @@ def test_daily_does_nothing_before_the_first_full_build(db):
             c.execute(universe_sql())
             c.execute(between(EDGE.read_text(), 'TABLES'))
             c.execute(between(EDGE.read_text(), 'FUNCTIONS'))
+            c.execute(between(STAGED.read_text(), 'TABLES'))
             c.execute(between(STAGED.read_text(), 'FUNCTIONS'))
             closes, rets, tvs = market(9, n=40)
             put(c, 'ONEX', closes, members(9, rets, tvs, BETAS[:5]))
@@ -649,3 +658,19 @@ def test_the_daily_step_reads_exactly_the_window_its_reads_go_back_to(db, world)
             assert lo == stored[back - 1], (frm, through, lo, stored[back - 1])
             assert n == back + D.index(through) - D.index(frm) + 1, n
             same(day_rows(db, 'FOLO', through), before)
+
+
+def test_a_move_beyond_the_widest_daily_band_has_no_return(db, world):
+    """Check round agents_20261217-edgealgo-r1 A-01, A-02: a session whose (adjusted) move is beyond IDX's widest daily
+    auto-rejection band (35 %) has no return and the note 'move': a wrong close (here the close halves for one session and
+    comes back) is left out of every Corr. and fit instead of entering them as -50 % and +100 %; a 30 % move stays."""
+    closes, rows = list(world['closes']), world['rows']
+    closes[150] = round(closes[149] * 0.5 / tick(closes[149] * 0.5)) * tick(closes[149] * 0.5)
+    closes[200] = round(closes[199] * 1.3 / tick(closes[199] * 1.3)) * tick(closes[199] * 1.3)
+    put(db, 'GLCH', closes, rows)
+    refresh(db, D[-1], 'full', tickers=['GLCH'])
+    got = dict((r[0], r[1:]) for r in db.execute(
+        'SELECT trade_date, ret, ret_note FROM public.edge_algo_day WHERE ticker = %s AND trade_date IN (%s, %s, %s)',
+        ('GLCH', D[150], D[151], D[200])).fetchall())
+    assert got[D[150]] == (None, 'move') and got[D[151]] == (None, 'move'), got
+    assert got[D[200]][1] in (None, 'limit') and abs(got[D[200]][0] - (closes[200] / closes[199] - 1)) < 1e-9, got

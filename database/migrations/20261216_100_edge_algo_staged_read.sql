@@ -15,6 +15,10 @@
 --                      exactly the first stored session its reads go back to: 79 sessions before `from`, or 250 when a
 --                      new month starts among the new sessions (the user 2026-12-17: "perluas perbaikan A ke langkah
 --                      harian juga").
+-- And one correction of the input (check round agents_20261217-edgealgo-r1 A-01, A-02): a session whose adjusted return is
+-- beyond the widest daily auto-rejection band of IDX (35 %) gets no return and the note 'move' (a wrong close or wrong
+-- corporate-action terms; A6 treats it as an uncertain basis). The stocks it changes are recomputed from the first such
+-- session after the apply (refresh_edge_algo with p_recompute), not a new rule version.
 -- Grants, owner, comments and SECURITY DEFINER as in 20261215_100 (CREATE OR REPLACE keeps privileges; the definition is
 -- written whole). Apply as the owner of the Feature tables (postgres). Rollback: apply the two definitions of
 -- 20261215_100 again.
@@ -34,6 +38,12 @@ BEGIN
     END IF;
 END
 $preflight$;
+
+-- TABLES-BEGIN (apps/terminal-publisher/tests/test_edge_algo_sql.py loads the text between these markers)
+-- ret_note may say 'move' (A-02); widening a check is expand-only (the code of 20261215_100 writes none of it)
+ALTER TABLE public.edge_algo_day DROP CONSTRAINT edge_algo_day_note_check,
+    ADD CONSTRAINT edge_algo_day_note_check CHECK ((ret_note IS NULL OR ret_note = ANY (ARRAY['basis', 'move', 'limit', 'none'])));
+-- TABLES-END
 
 -- FUNCTIONS-BEGIN (apps/terminal-publisher/tests/test_edge_algo_sql.py loads the text between these markers)
 CREATE OR REPLACE FUNCTION public.edge_algo_ticker(p_ticker text, p_from date, p_through date)
@@ -57,6 +67,11 @@ DECLARE
     c_sw_active constant double precision := 0.6;
     c_sw_long constant double precision := 0.15;
     c_limit constant double precision := 0.065;  -- a limit-like session: a move at least this large closing at its extreme
+    -- a session's move beyond the widest daily auto-rejection band of IDX (35 %, prices Rp 50-200) cannot come from one
+    -- day's trading: a wrong close or a corporate action whose terms the data has wrong (ATIC 2018-06-25: +22,418 % from a
+    -- right issue's ratio; WGSH 2026-03-31: -48 % then +97 %); its return is left out like an uncertain basis
+    -- (check round agents_20261217-edgealgo-r1 A-01, A-02)
+    c_move_max constant double precision := 0.35;
     c_back constant integer := 79;               -- sessions before the first written one the rolling windows read (A4's 80)
     c_brk_short constant integer := 20;          -- A4: the last sessions of the break test ...
     c_brk_long constant integer := 60;           -- ... against the sessions before them
@@ -204,8 +219,9 @@ BEGIN
           SELECT s3.i, NULL, NULL, false, false FROM ea_s AS s3
           WHERE NOT EXISTS (SELECT 1 FROM pg_temp.ea_basis AS x WHERE x.ticker = p_ticker AND x.ex_date > s3.pd AND x.ex_date <= s3.d)) AS b
     WHERE b.i = s.i;
-    UPDATE ea_s AS s SET r = CASE WHEN s.r <= -1 THEN NULL ELSE s.r END,
+    UPDATE ea_s AS s SET r = CASE WHEN s.r <= -1 OR abs(s.r) > c_move_max THEN NULL ELSE s.r END,
                          note = CASE WHEN s.r <= -1 THEN 'basis'
+                                     WHEN s.note IS NULL AND abs(s.r) > c_move_max THEN 'move'
                                      WHEN s.note IS NULL AND ((s.r >= c_limit AND s.c >= s.h) OR (s.r <= -c_limit AND s.c <= s.l)) THEN 'limit'
                                      ELSE s.note END;
     UPDATE ea_s AS s SET ok = s.r IS NOT NULL AND s.note IS NULL;
@@ -433,7 +449,7 @@ BEGIN
     FROM (WITH g AS (SELECT s.i, count(*) OVER w60 AS n60,
                             count(*) FILTER (WHERE s.tv > 0 AND s.lots > 0 AND s.c > 0) OVER w60 AS nl60,
                             avg(ln(s.tv / (s.lots * 100) / s.c)) FILTER (WHERE s.tv > 0 AND s.lots > 0 AND s.c > 0) OVER w60 AS bas,
-                            count(*) FILTER (WHERE s.sh OR s.note = 'basis') OVER w59 AS nsh, sum(s.tv) OVER w10 AS tv10
+                            count(*) FILTER (WHERE s.sh OR s.note IN ('basis', 'move')) OVER w59 AS nsh, sum(s.tv) OVER w10 AS tv10
                      FROM ea_s AS s
                      WINDOW w60 AS (ORDER BY s.i ROWS 59 PRECEDING), w59 AS (ORDER BY s.i ROWS 58 PRECEDING),
                             w10 AS (ORDER BY s.i ROWS 9 PRECEDING)),
@@ -548,6 +564,7 @@ DECLARE
     v_res record;
     v_stage text[];
     v_idx text;
+    v_seq text;
 BEGIN
     IF p_through IS NULL THEN
         RAISE EXCEPTION 'refresh_edge_algo: a broker date is required (the publisher passes state.json broker_through)';
@@ -649,13 +666,16 @@ BEGIN
     TRUNCATE ea_src;
     SELECT array_agg(t.ticker ORDER BY t.ticker) INTO v_stage FROM ea_todo AS t WHERE t.d IS NULL;
     IF v_stage IS NOT NULL THEN
-        v_idx := current_setting('enable_indexscan');
-        PERFORM set_config('enable_indexscan', 'off', true);
+        -- a bitmap scan of the stocks' pages (index walks and the sequential scan off): measured on dev 2026-12-17, 40
+        -- stocks' whole history took 90 s as a sequential scan of the table (722,199 pages read) against about 0.5 s a
+        -- stock as a bitmap scan (500-800 pages)
+        v_idx := current_setting('enable_indexscan'); v_seq := current_setting('enable_seqscan');
+        PERFORM set_config('enable_indexscan', 'off', true); PERFORM set_config('enable_seqscan', 'off', true);
         INSERT INTO ea_src
         SELECT f.ticker, f.trade_date, f.broker, f.investor_type, f.buy_value, f.sell_value, f.buy_lots, f.sell_lots FROM public."Feature_05_Foreign_Domestic_Broker_Detail" AS f
         WHERE f.ticker = ANY (v_stage) AND f.market_board = 'Regular' AND f.trade_date <= p_through
         ORDER BY f.ticker, f.trade_date;
-        PERFORM set_config('enable_indexscan', v_idx, true);
+        PERFORM set_config('enable_indexscan', v_idx, true); PERFORM set_config('enable_seqscan', v_seq, true);
         ANALYZE ea_src;
     END IF;
     FOR v_row IN SELECT t.ticker, t.d FROM ea_todo AS t ORDER BY t.ticker LOOP
@@ -672,6 +692,15 @@ BEGIN
 END
 $function$;
 -- FUNCTIONS-END
+
+-- the catalog of ret_note: the new code 'move' (A-02); the tables' documentation follows the check round of 2026-12-17
+UPDATE public."Column_Catalog" SET definition = 'basis (the corporate-action basis of the span is uncertain), move (the adjusted move is beyond the widest daily auto-rejection band, 35 %: a wrong close or wrong action terms), limit (a limit-like session, left out of Corr. and fits), none (no earlier close).'
+WHERE table_schema = 'public' AND table_name = 'edge_algo_day' AND column_name = 'ret_note';
+-- B-05: the NULL rule of the two price moves as the code has it (at least 100 returns among the 120, a positive SD)
+UPDATE public."Column_Catalog" SET null_rule = 'NULL without 120 sessions, with a missing return in the last 20, with fewer than 100 returns among the 120 or a zero SD.'
+WHERE table_schema = 'public' AND table_name = 'edge_algo_day' AND column_name = 'price_z20';
+UPDATE public."Column_Catalog" SET null_rule = 'NULL without 120 sessions, with a missing return in the last 10, with fewer than 100 returns among the 120 or a zero SD.'
+WHERE table_schema = 'public' AND table_name = 'edge_algo_day' AND column_name = 'price_z10';
 
 DO $check$
 BEGIN

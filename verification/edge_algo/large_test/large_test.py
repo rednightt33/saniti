@@ -102,7 +102,7 @@ def analyse():
                     continue
                 g, ok = 1.0, True
                 for j in range(j0 + 1, j1 + 1):
-                    if rs[j][2] is None:
+                    if rs[j][2] is None or abs(rs[j][2]) > 0.35:   # README: the move guard of 20261216_100
                         ok = False
                         break
                     g *= 1 + rs[j][2]

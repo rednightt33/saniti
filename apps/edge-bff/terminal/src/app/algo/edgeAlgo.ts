@@ -99,7 +99,9 @@ export function initEdgeAlgo(ctx: Ctx) {
     (sw0.disabled ? pop.querySelector('[data-act="members"]') as HTMLElement : sw0).focus({ preventScroll:true });
   });
   pop.addEventListener('click', e => e.stopPropagation());
-  document.addEventListener('click', e => { if (!pop.hidden && !host.contains(e.target as Node)) close() });
+  /* the capture phase: the Flow filters' buttons stop their click from bubbling (flow.ts), so a list they open would
+     otherwise leave this pop open beside it (check round agents_20261217-edgealgo-r1 C-02) */
+  document.addEventListener('click', e => { const t = e.target as Node; if (!pop.hidden && !host.contains(t) && !pop.contains(t)) close() }, true);
   pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus({ preventScroll:true }) } });
   addEventListener('resize', place); addEventListener('scroll', place, true);
   sw0.addEventListener('change', () => { S.on = sw0.checked; paint() });
@@ -128,8 +130,16 @@ export function initEdgeAlgo(ctx: Ctx) {
     costS.setData(times.map((time, i) => Number.isFinite(on!.uc[i]) && i <= ctx.brokerEnd ? { time, value:ret ? (on!.uc[i] / base - 1) * 100 : on!.uc[i] } : { time }) as any) };
   ctx.displayHooks.push(() => { if (active() && S.opt.und) drawCost() });
   flowChart.priceScale('edgeband').applyOptions({ visible:false, scaleMargins:{ top:0, bottom:0 } } as any);
-  const fitScale = () => { try { const m = (flowChart.priceScale('left').options() as any).scaleMargins; flowChart.priceScale('edge').applyOptions({ visible:false, scaleMargins:m } as any) } catch { /* not yet */ } };
-  new ResizeObserver(() => requestAnimationFrame(fitScale)).observe($('flowChart'));
+  /* the lines' own scale starts below the legend, measured on the plot (the chart less its time axis), not copied from the
+     bars' scale: the legend grows to two or three rows with the choices and a copied margin let it cover the lines (check
+     round agents_20261217-edgealgo-r1 C-01, KNOWN SLOP KS-08) */
+  const legendEl = document.querySelector('#flowBody .flow-legend') as HTMLElement | null;
+  const fitScale = () => { try {
+    const m = (flowChart.priceScale('left').options() as any).scaleMargins, el = $('flowChart');
+    const plot = el.clientHeight - flowChart.timeScale().height();
+    const below = legendEl && plot > 0 ? (legendEl.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 8) / plot : 0;
+    flowChart.priceScale('edge').applyOptions({ visible:false, scaleMargins:{ top:Math.min(.85, Math.max(m.top, below)), bottom:m.bottom } } as any) } catch { /* not yet */ } };
+  { const ro = new ResizeObserver(() => requestAnimationFrame(fitScale)); ro.observe($('flowChart')); if (legendEl) ro.observe(legendEl) }
   const cumLine = (ctx as any).flowCumSeries as any;
 
   const active = () => S.on && !!on && unavailable(ref, data) === null;
@@ -143,16 +153,19 @@ export function initEdgeAlgo(ctx: Ctx) {
   function drawLines(force = false) {
     if (!active()) return;
     const s = firstVisible();
-    if (!force && s === start && cums) return;
+    if (!force && s === start && cums) { legend(hover); return }   /* the first candle kept: the last one moved (C-03) */
     start = s;
     cums = { fol:cumulative(on!.fol, on!.has, s, dayOf), abs:cumulative(on!.abs, on!.hasAbs, s, dayOf), exp:cumulative(on!.exp, on!.hasExp, s, dayOf) };
     if (S.opt.fol) folS.setData(lineData(cums.fol));
     if (S.opt.abs) absS.setData(lineData(cums.abs));
     if (S.opt.exp) expS.setData(lineData(cums.exp));
-    legend(ctx.lastTipIdx);
+    legend(hover);
   }
   let raf = 0;
-  ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if (!active()) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => drawLines()) });
+  /* a view change: the lines from the new first candle, the legend at the new last one, the pop's pick and the Members window
+     when it follows the chart (C-03, C-04) */
+  ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if (!data) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+    drawLines(); if (!pop.hidden) paintPop(); if (S.pick === 'view' && isWinOpen('edgeAlgo')) paintMembers() }) });
 
   function paint() {
     const live = active();
@@ -172,9 +185,11 @@ export function initEdgeAlgo(ctx: Ctx) {
       if (S.opt.und) drawCost();
       drawLines(true);
     } else marks.setMarkers([]);
-    cumLine?.applyOptions(live ? { color:'#a3a3a3', lineWidth:1 } : { color:'#171717', lineWidth:2 });
+    const drawn = live && OPTS.some(([k]) => S.opt[k]);   /* no choice ticked: nothing drawn, the Default line as it is (C-08) */
+    cumLine?.applyOptions(drawn ? { color:'#a3a3a3', lineWidth:1 } : { color:'#171717', lineWidth:2 });
     paintButton(); paintPop(); paintLegend();
     if (isWinOpen('edgeAlgo')) paintMembers();
+    requestAnimationFrame(fitScale);
   }
 
   /* ---- the button and its pop ---- */
@@ -192,7 +207,8 @@ export function initEdgeAlgo(ctx: Ctx) {
     pop.classList.toggle('is-off', !S.on || !!no);
     pop.querySelectorAll<HTMLInputElement>('input[data-o]').forEach(c => { c.checked = S.opt[c.dataset.o as Opt]; c.disabled = !S.on || !!no });
     const p = data ? pickAt(data.picks, ctx.dates[Math.max(0, lastVisible())] ?? data.through) : null;
-    (pop.querySelector('.ea-when') as HTMLElement).textContent = p ? `chosen ${dmy(p.from)} · ${p.sessions} sessions` : '';
+    (pop.querySelector('.ea-when') as HTMLElement).textContent = !p ? '' : p.status === 'ok' ? `chosen ${dmy(p.from)} · ${p.sessions} sessions`
+      : `no members chosen on ${dmy(p.from)}`;   /* a pick under a gate chose nobody (C-09) */
     (pop.querySelector('[data-act="members"]') as HTMLButtonElement).disabled = !data || !data.picks.some(k => k.status === 'ok');
   }
 
@@ -203,10 +219,10 @@ export function initEdgeAlgo(ctx: Ctx) {
   function paintLegend() {
     const live = active();
     legendRow.hidden = !live; document.querySelector('#flowBody .flow-legend')?.classList.toggle('ea-on', live);
-    legendRow.innerHTML = !live ? '' : OPTS.filter(([k]) => S.opt[k]).map(([k, n]) => `<span class="ea-leg" data-o="${k}">${sw(k)}<span class="ea-ln">${n}</span><b class="ea-v"></b>${k === 'exp' ? '<b class="ea-x"></b>' : ''}</span>`).join('')
+    legendRow.innerHTML = !live ? '' : OPTS.filter(([k]) => S.opt[k]).map(([k, n]) => `<span class="ea-leg" data-o="${k}"><span class="ea-u">${sw(k)}<span class="ea-ln">${n}</span><b class="ea-v"></b></span>${k === 'exp' ? '<b class="ea-x"></b>' : ''}</span>`).join('')
       + `<button type="button" class="ea-mem" title="Who the members are, and why">Members</button>`;
     legendRow.querySelector('.ea-mem')?.addEventListener('click', () => openMembers('F'));
-    legend(ctx.lastTipIdx);
+    legend(hover);
   }
   function legend(i: number | null) {
     if (!active() || !cums) return;
@@ -231,7 +247,10 @@ export function initEdgeAlgo(ctx: Ctx) {
     const vl = d && data!.days.vm[s] ? data!.valleys[d] : null;
     put('val', vl ? `${signed(vl.move * 100, 1)}%` : `${inView(markAt.val)} in view`, vl ? tone(vl.move) : '');
   }
-  ctx.onCross(i => legend(i));
+  /* the pointer's candle, or null when it is away: then the legend reads the last candle in view (C-03; ctx.lastTipIdx
+     keeps the last candle hovered, so it is not the pointer's state) */
+  let hover: number | null = null;
+  ctx.onCross(i => { hover = i; legend(i) });
 
   /* ---- the Members window (the Broker inventory window's frame) ---- */
   /* the first open fits the window to its rows (no blank space under the table, UI_TABLES_LAYOUT.md); a place or size the
@@ -239,18 +258,33 @@ export function initEdgeAlgo(ctx: Ctx) {
   function openMembers(tab: Tab) {
     if (!data) return;
     S.tab = tab;
-    const kept = isWinOpen('edgeAlgo') || !!store.get('ml.win.edgeAlgo');
     const o = { id:'edgeAlgo', title:'EDGE algo · members', w:Math.min(780, innerWidth - 24), h:Math.min(560, innerHeight - 24),
       x:Math.max(12, Math.round((innerWidth - Math.min(780, innerWidth - 24)) / 2)), y:Math.max(12, Math.round(innerHeight * .1)), minW:300, minH:220,
-      onResize:() => { lastW !== getWin('edgeAlgo')?.body.clientWidth ? paintMembers() : fitRows() } };
-    let w = openWin(o);
+      onResize:() => { if (document.body.classList.contains('fw-dragging')) userSized = true;   /* the user's size wins over the fit */
+        lastW !== getWin('edgeAlgo')?.body.clientWidth ? paintMembers() : fitRows() } };
+    if (!isWinOpen('edgeAlgo')) { winOpt = o; fitMax = 0; userSized = false }
+    const w = openWin(o);
     w.body.classList.add('ea-win');
     paintMembers();
-    if (kept) return;
+  }
+  /* the window's height follows its tab's rows: a shorter list shrinks it (no blank space under it), a longer one scrolls
+     inside the first open's height (the window never grows over what was beside it); once the user sizes or moves it
+     (ml.win.edgeAlgo), it keeps that size (check round agents_20261217-edgealgo-r1 C-07, UI_TABLES_LAYOUT.md T3) */
+  let winOpt: Parameters<typeof openWin>[0] | null = null, refitting = false, fitMax = 0, userSized = false;
+  function fitHeight() {
+    const w = getWin('edgeAlgo');
+    if (!w || !winOpt || refitting || userSized || store.get('ml.win.edgeAlgo')) return;   /* saved only when the user moves or sizes it */
     const sc = w.body.querySelector('.pw-scroll') as HTMLElement | null, t = sc?.firstElementChild as HTMLElement | null;
-    if (sc) { sc.style.flex = ''; sc.style.height = ''; sc.querySelectorAll('tbody tr').forEach(r => ((r as HTMLElement).style.height = '')) }
-    const spare = sc && t ? sc.clientHeight - t.offsetHeight : 0, h = Math.max(o.minH, Math.round(w.el.offsetHeight - spare));
-    if (spare > 4) { w.close(); w = openWin({ ...o, h }); w.body.classList.add('ea-win'); paintMembers() } else fitRows();
+    if (!sc || !t) return;
+    sc.style.flex = ''; sc.style.height = ''; sc.querySelectorAll('tbody tr').forEach(r => ((r as HTMLElement).style.height = ''));
+    /* fractional heights (a table's rows are not whole pixels): the window rounded up, never a part of a row under its foot */
+    const spare = sc.clientHeight - t.getBoundingClientRect().height, h = Math.max(winOpt.minH ?? 220, Math.min(fitMax || winOpt.h, Math.ceil(w.el.getBoundingClientRect().height - spare)));
+    if (!fitMax) fitMax = h;
+    if (Math.abs(h - w.el.offsetHeight) <= 4) { fitRows(); return }
+    const r = w.el.getBoundingClientRect();
+    refitting = true; w.close();
+    const v = openWin({ ...winOpt, h, x:Math.round(r.left), y:Math.round(r.top) }); v.body.classList.add('ea-win');
+    paintMembers(); refitting = false;
   }
   let lastW = 0;
   /* the table's columns at equal gaps and its list in whole rows, each row stretched (at most 1.5x) to fill the window */
@@ -287,8 +321,11 @@ export function initEdgeAlgo(ctx: Ctx) {
     if (!p) { w.body.innerHTML = `<p class="ea-empty">No pick in the chart's range.</p>`; return }
     /* a narrow window says the stock and the window's length (the pick's date is in the select, its window in the foot): no
        figure cut with "…" (KNOWN SLOP KS-01) */
-    w.setSub(esc(w.body.clientWidth < 520 ? `${ctx.SYMBOL} · ${p.sessions} sessions`
-      : `${ctx.SYMBOL} · chosen ${dmy(p.from)} from ${p.sessions} sessions${p.window ? ` (${dmy(p.window[0])} – ${dmy(p.window[1])})` : ''} · Regular`));
+    /* measured, not guessed from the body's width (C-05): the longest of these that the header shows whole */
+    { const subEl = w.el.querySelector('.fw-sub') as HTMLElement | null;
+      for (const t of [`${ctx.SYMBOL} · chosen ${dmy(p.from)} from ${p.sessions} sessions${p.window ? ` (${dmy(p.window[0])} – ${dmy(p.window[1])})` : ''} · Regular`,
+                       `${ctx.SYMBOL} · chosen ${dmy(p.from)} · ${p.sessions} sessions`, `${ctx.SYMBOL} · ${p.sessions} sessions`, ctx.SYMBOL]) {
+        w.setSub(esc(t)); if (!subEl || subEl.scrollWidth <= subEl.clientWidth + 0.5) break } }
     const eps0 = eps;
     /* Followers and Absorbers, then one tab per mark that is on (UD309); a tab of a mark switched off falls back to Followers */
     const counts: Record<Tab, number> = { F:p.F.length, A:p.A.length, B:epsB.length, S:eps0.length, U:epsU.length, V:Object.keys(d.valleys).length };
@@ -309,7 +346,9 @@ export function initEdgeAlgo(ctx: Ctx) {
         /* the broker's name inside the member's cell (one left-aligned column: equal gaps, UI_TABLES_LAYOUT.md T1); a narrow
            window keeps it in the row's title */
         return `<tr title="${esc(`${m.code} ${m.side === 'F' ? 'foreign' : 'domestic'} clients${nameOf(m.code) ? ' · ' + nameOf(m.code) : ''}`)}"><td><span class="rp-dot" style="background:${col}"></span><b class="pw-code">${esc(m.code)}</b> <span class="ea-ty ea-${m.side}">${m.side}</span>${narrow || !nameOf(m.code) ? '' : ` <span class="ea-nm">${esc(nameOf(m.code))}</span>`}</td><td class="${tone(m.corr)}">${signed(m.corr)}</td><td>${(m.share * 100).toFixed(1)}%</td><td class="${tone(n)}">${Number.isFinite(n) ? rupiah(n) : '—'}</td>${tiny ? '' : `<td>${since === d.picks[0].from && !d.whole ? `${dmy(since)} or earlier` : dmy(since)}</td>`}</tr>` }).join('')}</tbody></table></div>`
-        : `<p class="ea-empty">${S.tab === 'F' ? 'No follower' : 'No absorber'} in this pick.</p>`;
+        : `<p class="ea-empty">${p.status === 'short_history' ? `No members were chosen on ${dmy(p.from)}: it had ${p.sessions} sessions of broker data before it, and a pick needs 120.`
+          : p.status === 'few_members' ? `No members were chosen on ${dmy(p.from)}: fewer than 3 members followed the price over the ${p.sessions} sessions before it.`
+          : `${S.tab === 'F' ? 'No follower' : 'No absorber'} in this pick.`}</p>`;
       foot = S.tab === 'F'
         ? `Followers: of the 40 most active members (a broker on one investor side: F foreign clients, D domestic clients), up to 15 whose daily net buying moved most with the daily price over the ${p.sessions} sessions before ${dmy(p.from)} (Corr. 0.10 or more to enter; a member stays while it ranks in the top 22 with 0.05 or more). Chosen again on the first session of each month from earlier sessions only, so a past line never changes. The line adds up their net value from the first candle in view.`
         : `Absorbers: of the same 40, up to 15 whose daily net buying moved most against the price (Corr. −0.10 or less to enter): they buy the falls and sell the rises. Every session the net of all members adds up to zero, so the absorbers and the followers are mostly each other's other side.`;
@@ -356,7 +395,7 @@ export function initEdgeAlgo(ctx: Ctx) {
     const ctl = w.body.querySelector('.ea-ctl') as HTMLElement, seg = ctl.querySelector('.seg') as HTMLElement;
     if (seg.offsetWidth > ctl.clientWidth + 0.5)
       seg.outerHTML = `<select class="side-select ea-grp" aria-label="Group">${tabList.map(([k, t]) => `<option value="${k}"${S.tab === k ? ' selected' : ''}>${t} ${counts[k]}</option>`).join('')}</select>`;
-    fitRows();
+    fitRows(); fitHeight();
     w.body.querySelectorAll<HTMLElement>('[data-tab]').forEach(x => x.addEventListener('click', () => { S.tab = x.dataset.tab as Tab; paintMembers(); (getWin('edgeAlgo')?.body.querySelector(`[data-tab="${S.tab}"]`) as HTMLElement | null)?.focus({ preventScroll:true }) }));
     w.body.querySelector('.ea-grp')?.addEventListener('change', e => { S.tab = (e.target as HTMLSelectElement).value as Tab; paintMembers(); (getWin('edgeAlgo')?.body.querySelector('.ea-grp') as HTMLElement | null)?.focus({ preventScroll:true }) });
     w.body.querySelector('.ea-pick')?.addEventListener('change', e => { S.pick = (e.target as HTMLSelectElement).value; paintMembers(); (getWin('edgeAlgo')?.body.querySelector('.ea-pick') as HTMLElement | null)?.focus({ preventScroll:true }) });

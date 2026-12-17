@@ -106,9 +106,10 @@ def test_the_parts_split_at_the_year_before_and_the_recent_part_names_the_older_
 
 def test_a_pick_that_is_not_ok_says_why_in_plain_words():
     assert E.status_of(('2026-12-01', 'short_history', 112, 0, 0, '2026-07-07', '2026-11-30'))['reason'] == \
-        'Needs 120 sessions of broker data before a pick; 112 so far.'
+        ('Needs 120 sessions of broker data before a pick; the pick of 01 Dec 2026 had 112. '
+         'The next pick is on the first session of next month.')
     assert E.status_of(('2026-12-01', 'few_members', 250, 2, 4, '2025-11-14', '2026-11-30'))['reason'] == \
-        'Fewer than 3 members followed the price over the last 250 sessions (2).'
+        'Fewer than 3 members followed the price over the 250 sessions before the pick of 01 Dec 2026 (2).'
     assert E.status_of(None) == {'state': 'none', 'reason': 'No pick yet.'}
 
 

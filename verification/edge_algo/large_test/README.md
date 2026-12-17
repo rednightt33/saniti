@@ -18,7 +18,9 @@ the rows stay in the session's scratch folder (no market data in Git); only the 
   stock. Per stock and algorithm, events closer than the horizon to the previous kept one are dropped (no overlap).
 - **Entry and outcome.** Entry at the close of the stock's next session t+1 (the mark is known at t's close). Outcome:
   the stock's compounded adjusted return from t+1 to its session t+1+h, minus IHSG's return between the same two dates.
-  An event whose window holds a NULL return is left out. Horizons h = 5, 10, 20 sessions; **h = 10 is primary**.
+  An event whose window holds a NULL return, or a return beyond ±35 % (the widest daily band of IDX: a wrong close or wrong
+  corporate-action terms, check round agents_20261217-edgealgo-r1 A-01/A-02; migration 20261216_100 leaves them out), is
+  left out. (Added before the first run.) Horizons h = 5, 10, 20 sessions; **h = 10 is primary**.
 - **Comparison (falls alone).** The control is every session of the same stock in a fall without that mark: `price_z10`
   ≤ −1 (the 10-session move at least one SD down). Effect = mean event outcome − mean control outcome, both in
   percentage points.
