@@ -23490,6 +23490,13 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     (naik dan turun), timeframe 1h/4h/1D dengan pilihan timeframe yang di-screen, filter Quality (Textbook), tanda Lower TF,
     volume flag sebagai keterangan netral (CP49), urutan tabel T9 (banyak kolom, bawaan), satu Tab stop (T11), dan
     interaksi chart C1-C6, C12, C15, C16. Data contoh, di luar Git. Paket CP3-CP5 menunggu jawaban user atas mockup ini.
+  - Catatan user atas mockup v3 (2026-12-17, gambar beranotasi; dikerjakan di mockup v4): baris "Last screen ... Filters
+    below only hide ..." di bawah judul "tidak perlu ada ini"; label Target dan Invalidation di chart diberi badge (contoh
+    gambar user: label berwarna seperti "Target", "Bottom 1", "Rectangle" di TradingView); arsiran pola "jangan warna
+    merah"; chart "perlu more zoom out lagi agar user tahu history pricenya"; panel Patterns × timeframe "terlalu panjang
+    kebawah ... saya mau user tidak perlu scroll down to see the table.. but table bisa di scroll spt kondisi skrg".
+    User: "Kasih saya 10 opsi dalam 1 HTML how to display heatmap yang kanan": 10 opsi dikirim (data contoh, di luar Git),
+    menunggu pilihan user.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
