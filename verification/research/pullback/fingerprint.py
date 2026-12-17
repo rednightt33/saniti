@@ -112,6 +112,24 @@ def since(flag, cap=60):
     return out
 
 
+MA_LENGTHS = (9, 10, 13, 20, 21, 26, 34, 50, 55, 89, 100, 144, 150, 200, 250)
+# oscillator-like units of the registry: their lowest and highest value during the pullback leg are read too
+OSC_UNITS = {'oscillator', 'index_0_100', 'index_minus100_0', 'index_minus100_100', 'percent_signed', 'ratio_signed'}
+
+
+def ema_fast(x, n):
+    """the Terminal's EMA (calc/indicators.ts ewm: the mean of the first n values as the seed, then prev + a(v - prev)) by a
+    linear filter; the Python loop ema_edge where the series has a gap"""
+    from scipy.signal import lfilter
+    x = np.asarray(x, float)
+    if np.isnan(x).any() or len(x) < n: return ema_edge(x, n)
+    a = 2 / (n + 1); out = np.full(len(x), np.nan); out[n - 1] = x[:n].mean()
+    if len(x) > n:
+        y, _ = lfilter([a], [1, -(1 - a)], x[n:], zi=[(1 - a) * out[n - 1]])
+        out[n:] = y
+    return out
+
+
 def tf_table(path):
     d = load(path)
     if not len(d): return None, None
@@ -121,9 +139,17 @@ def tf_table(path):
         f = pd.to_numeric(d[f'alpha_divergence.{k}_div'], errors='coerce').fillna(0).to_numpy()
         n[f'div_{k}_since'] = since(f); n[f'div_{k}_30'] = (n[f'div_{k}_since'] <= 30).astype(float)
     for c in s2.columns: n[c] = s2[c].to_numpy()
-    for L in (20, 50, 200):
-        e = ema_edge(d['close'].to_numpy(float), L)
-        n[f'close_vs_ema{L}_atr'] = (d['close'].to_numpy(float) - e) / d['atr.atr'].replace(0, np.nan).to_numpy(float)
+    # the moving-average grid (the user 2026-12-17: "untuk memfilter tren semua level EMA sudah dicoba. Misalkan yang common
+    # 250 ataupun 26 across time frame"; "Sisir ulang dulu baru setup candidate"): EMA and SMA of the close, each length:
+    # close above it, its distance in ATR, and its slope over 5 bars in ATR; EMA seeded as the Terminal seeds it
+    C = d['close'].to_numpy(float); atr = d['atr.atr'].replace(0, np.nan).to_numpy(float)
+    grid = {}
+    for L in MA_LENGTHS:
+        for kind, m in (('ema', ema_fast(C, L)), ('sma', pd.Series(C).rolling(L).mean().to_numpy())):
+            grid[f'ma:{kind}{L}_above'] = np.where(np.isnan(m), np.nan, (C > m).astype(float))
+            grid[f'ma:{kind}{L}_dist_atr'] = (C - m) / atr
+            grid[f'ma:{kind}{L}_slope5_atr'] = (m - np.r_[np.full(5, np.nan), m[:-5]]) / atr
+    n = pd.concat([n, pd.DataFrame(grid)], axis=1)
     return d, n
 
 
@@ -212,8 +238,8 @@ def build(ind, market, sig):
                     if o not in tabs or tabs[o][0] is None: continue
                     od, on = tabs[o]
                     ki = known_index(od['key'].to_numpy(), o, keys, tf, ends)
-                    want = [c for c in CONST if c in on.columns] + ['v2_structure', 'v2_high_class', 'v2_low_class', 'div_bull_since',
-                                                                  'div_bull_30', 'div_bear_30', 'close_vs_ema20_atr', 'close_vs_ema50_atr', 'close_vs_ema200_atr']
+                    # every column of the other timeframe (the full sweep), its flow aside (daily flow is read once, above)
+                    want = [c for c in on.columns if not c.startswith('FL')]
                     oc = on[want].iloc[np.clip(ki, 0, None)].reset_index(drop=True).add_prefix(f'{side}_{o}:')
                     oc[ki < 0] = np.nan
                     f = pd.concat([f, oc], axis=1)
@@ -221,6 +247,14 @@ def build(ind, market, sig):
             H, L, O_, C = (d[c].to_numpy(float) for c in ('high', 'low', 'open', 'close'))
             atr = d['atr.atr'].to_numpy(float)[t]
             a = np.array([next((i for i in range(c1 + 1, N_PA + 1) if H[tt - i] > H[tt - c1]), c1 + 1) for tt, c1 in zip(t, g['c1'].astype(int))])
+            # oscillators during the pullback leg (bars t - a .. t): lowest, highest, and the change from Candle 1 to the break
+            leg = {}
+            for c in [c for c in n.columns if UNIT.get(c.split('.')[0], '') in OSC_UNITS and n[c].dropna().nunique() > 6]:
+                v = n[c].to_numpy(float)
+                leg[f'leg:{c}:min'] = [np.nanmin(v[tt - aa:tt + 1]) if np.isfinite(v[tt - aa:tt + 1]).any() else np.nan for tt, aa in zip(t, a)]
+                leg[f'leg:{c}:max'] = [np.nanmax(v[tt - aa:tt + 1]) if np.isfinite(v[tt - aa:tt + 1]).any() else np.nan for tt, aa in zip(t, a)]
+                leg[f'leg:{c}:from_c1'] = v[t] - v[t - g['c1'].to_numpy(int)]
+            f = pd.concat([f, pd.DataFrame(leg)], axis=1)
             entry, cut = g['entry'].to_numpy(float), g['cut'].to_numpy(float)
             f['shape_R_pct'] = 100 * (entry - cut) / entry
             f['shape_R_atr'] = (entry - cut) / atr
