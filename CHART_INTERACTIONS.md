@@ -264,7 +264,14 @@ UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
   first chose "Kita bordernya warna hitam saja dengan shadow", then on 2026-12-17, UD328, the same line as a table's
   resizable column border, UI_TABLES_LAYOUT.md T12: "ya - masukan page interaction md nanti kita sbg design standard untuk
   kolom yang bisa dirubah gapnya"; not yet in the code: EXEC-REFINE-17DEC RF17, `terminal/src/app/grid/grid.css:18`); a
-  double-click makes that row or column of charts equal again. The
+  double-click makes that row or column of charts equal again.
+- A border between two panes of one chart (the close above the brokers in the Broker inventory window, any chart of
+  stacked panes) is the same thing for rows (the user, 2026-12-17, EXEC-REFINE-17DEC RF24: "Ini kalau kita klik, maka
+  fungsinya sama seperti melebarkan atau mengecilkan kolom. Cuma bedanya ini row"): it can be grabbed over the window's
+  whole width, the value axis included; under the pointer and while dragged it is the same 1 px black line without a shadow
+  (T12 of `UI_TABLES_LAYOUT.md`), the pointer a row-resize cursor; the drag gives one pane more height and the other less
+  (each keeps a least share); a double-click gives the default shares back; the tooltip and the crosshair stay away while
+  the pointer is on it. The same holds for the line under a chart's dates that makes the chart taller or shorter. The
   shares are kept per arrangement in the browser (`ml.grid`) and in a saved layout's grid (`sizes`).
 - Each chart's legend line ends with the hovered candle's change against the candle before it, signed and coloured
   ("+15 (+0.53%)"), on every chart and timeframe. Chart 1 says "Main" as a badge, white on black, without the legend's

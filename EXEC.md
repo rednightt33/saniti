@@ -24390,6 +24390,11 @@ buat draft mockupnya dulu dan kirim ke saya."
   (seperti aturan jendela sekarang "zooming moves the start"); tombol Pick period di baris chip, sesudah + Add. Catatan
   untuk eksekusi: lebar bawaan 720 × 620 di `popout.ts:26` diganti aturan ini (lebar layar, tinggi isi), sesuai aturan
   ukuran jendela checklist Sector nomor 10.
+- Lanjutan user 2026-12-17: "Lihat yang saya screenshot warna A. Ini kalau kita klik, maka fungsinya sama seperti melebarkan
+  atau mengecilkan kolom. Cuma bedanya ini row." (batas antara panel Close dan Net lots, di sisi kanan). Mockup versi 5:
+  batas itu bisa ditarik di seluruh lebar jendela termasuk area sumbu, menjadi garis hitam 1 px saat ditunjuk dan ditarik
+  (sama dengan T12/C19), kursor row-resize, klik ganda kembali; tooltip dan garis bidik tidak muncul di atas batas dan sumbu.
+  Ditulis sebagai aturan di `CHART_INTERACTIONS.md` C19 (batas antarpanel satu chart dan garis di bawah tanggal).
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
