@@ -31,14 +31,14 @@
    UD177, UD178 A) from after the cache lookup to its thread's answer; the result and counts keys and the answer's
    versions.timeframe_data name the files it read. A frame still loading after FRAME_WAIT_MS answers 503
    SCREENER_NOT_READY with Retry-After. A frame is built on a builder thread behind the refresh's own build
-   (BuilderLock). EXEC-CHART-PATTERNS F3: Pattern Scan's routes (patternRoute below; patterns.ts). */
+   (BuilderLock). */
 import '@edge-lab';                         // the lab formulas' one registration point (loader/resolve.mjs, 3f TR-2)
 import crypto from 'node:crypto';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import type { Availability, CatalogPreset, CatalogTimeframe, Definition, Grouping } from '../../edge-bff/screener/src/core/contract.ts';
-import { TICKER, WORKER_KEY_HEADER, WORKER_OWNER_HEADER, WORKER_OWNER_TAG } from '../../edge-bff/screener/src/core/contract.ts';
+import { WORKER_KEY_HEADER, WORKER_OWNER_HEADER, WORKER_OWNER_TAG } from '../../edge-bff/screener/src/core/contract.ts';
 import { METRICS_CATALOG } from '../../edge-bff/screener/src/core/catalog.ts';
 import type { MetricsCatalog, PresetDefinition } from '../../edge-bff/screener/src/core/catalog.ts';
 import { tailLength } from '../../edge-bff/screener/src/core/metrics.ts';
@@ -76,7 +76,6 @@ import type { FrameDesc } from './intraday.ts';
 import { flowContextOf, groupingsOf, materialize, referenceHash } from './snapshot.ts';
 import type { BuildStats, IndexEntry, SnapshotDesc, SnapshotReference, TickerEntry } from './snapshot.ts';
 import type { BuildTask } from './thread.ts';
-import { BAR_KEY, PATTERN_TFS, PatternScans, chartBars, patternRequest, refuseUnserved, type PatternAnswer, type PatternTf } from './patterns.ts';
 import { ENGINE_VERSION, REGISTRY_VERSION, SCREENER_REGISTRY_VERSION, checkStartup } from './version.ts';
 
 export const LOADING_RETRY_SECONDS = 5;      // Retry-After while the first snapshot loads (a hint, not a limit)
@@ -225,10 +224,9 @@ export interface AppOptions {
   idlePollS?: number;                    // EXEC-U4-WORKERS: overrides SCREENER_IDLE_POLL_S (tests)
   now?: () => number;
   frames?: StoreOptions;                 // EXEC-MULTI-TIMEFRAME F3: the frame store's held, idle and wait (tests)
-  patterns?: { slots?: number; chunk?: number };   // EXEC-CHART-PATTERNS F3: chunk slots and stocks per chunk (tests)
 }
 export interface WorkerApp {
-  server: http.Server; pool: Pool; refresher: Refresher; results: ResultCache; budget: OwnerBudget; frames: FrameStore; patterns: PatternScans;
+  server: http.Server; pool: Pool; refresher: Refresher; results: ResultCache; budget: OwnerBudget; frames: FrameStore;
   state(): { current: Snap | null; previous: Snap | null; outcome: string };
   listen(port?: number, host?: string): Promise<number>;
   start(): void;
@@ -310,9 +308,6 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
   const keysOf = (lease: Lease): Record<string, string> | undefined => lease.frames.size ? Object.fromEntries([...lease.frames].map(([tf, f]) => [tf, f.key])) : undefined;
   /** versions with timeframe_data (the files read, timeframe -> sha256) when any; a daily answer's are as they were */
   const versionsOf = (s: Snap, src: readonly FrameSource[]) => src.length ? { ...s.desc.versions, timeframe_data: Object.fromEntries(src.map(x => [x.tf, x.entry.sha256])) } : { ...s.desc.versions };
-  // EXEC-CHART-PATTERNS F3: Pattern Scan (patterns.ts): chunks in the system lane (a scan is shared), SCREENER_THREADS - 1 at once
-  const patterns = new PatternScans({ slots: opts.patterns?.slots ?? Math.max(1, cfg.threads - 1), chunk: opts.patterns?.chunk, acquire: src => frames.acquire(src),
-    submit: (task, cost, deadlineAt) => pool.submit({ owner: SYSTEM, kind: 'system', page: null, order: null, cost, deadlineAt, task }) });
   /** A publication change: the frames neither held snapshot reads any more go (frames.ts prune). */
   function pruneFrames(): void {
     const wanted = new Set<string>();
@@ -436,7 +431,6 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
   function swap(s: Snap): void {
     const old = current, gone = previous;
     current = s; outcome = 'ready'; failure = null;
-    patterns.stopOthers(s.sid);                  // F3: a scan of an older snapshot stops; its page posts again
     if (gone) retire(gone);
     if (old) {
       // same price_data (actions, reference or, since P4, broker days changed): nothing to pin, but a request already
@@ -457,7 +451,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     // the sid keys the threads' install and both caches: never dropped while a snapshot still held has it (EXEC-MCAP check
     // D-01; the identity follows every file read, so this guards a collision rather than meets one)
     if ([current, previous].some(x => x && x !== s && x.sid === s.sid)) log('warn', 'retire_shared_sid', { sid: s.sid, published_at: s.finished_at });
-    else { pool.drop(s.sid); results.dropSnapshot(s.sid); counts.dropSnapshot(s.sid); patterns.dropSnapshot(s.sid) }
+    else { pool.drop(s.sid); results.dropSnapshot(s.sid); counts.dropSnapshot(s.sid) }
     if (s.price_data !== current?.price_data) retired.add(s.price_data);
     if (previous === s) previous = null;
     pruneFrames();
@@ -721,7 +715,6 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       log('info', 'counts', { data_version: s.price_data, owner_tag: owner, replica: REPLICA, definitions: defs.length, cache_hits: hits, computed: items.length, predicted_ms: cost, queue_ms: Math.round(queue_ms), busy_ms: busy, total_ms: Math.round(performance.now() - arrived) });
       return;
     }
-    if (path === '/v1/patterns' || path.startsWith('/v1/patterns/') || path === '/v1/pattern-bars') return patternRoute(req, res, path, raw, allow, deadlineAt);
     throw new HttpError(404, 'NOT_FOUND', 'No such route.');
   }
   function runLog(s: Snap, hash: string, owner: string, def: Definition, r: Computed | null, total: number, status: string): void {
@@ -760,63 +753,10 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
   });
   server.keepAliveTimeout = 5000;
 
-  /* EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17, "Gas both."; verification/pattern_scan/CONTRACT.md section 2):
-     POST /v1/patterns   {timeframes, profile} -> 200 {state: done, key, result} once every timeframe's scan is held, else
-                         202 {state: running, key, progress}; a timeframe the publication does not serve 400
-                         TIMEFRAME_UNAVAILABLE naming it
-     GET  /v1/patterns/{key}  the same shapes for a key a POST gave; 404 NOT_FOUND for one this replica does not hold
-     GET  /v1/pattern-bars?ticker=&tf=[&from=]  one stock's bars for the chart (from: a pattern's t_start); 404 NOT_FOUND for a ticker the snapshot does not
-                         list
-     The scans run in the compute threads in chunks (patterns.ts PatternScans), shared by every caller; the key and the
-     owner tag are checked by route() before. */
-  async function patternRoute(req: http.IncomingMessage, res: http.ServerResponse, path: string, raw: Buffer | null, allow: (m: string) => void, deadlineAt: number): Promise<void> {
-    if (path === '/v1/patterns') {
-      allow('POST');
-      const b = patternRequest(parseJson(raw));
-      if (!current) throw notReady();
-      return sendPatterns(req, res, await patterns.answer(patterns.start(current, b.timeframes, b.profile)));
-    }
-    const scanKey = /^\/v1\/patterns\/([^/]*)$/.exec(path);
-    if (scanKey) {
-      allow('GET');
-      const found = /^[0-9a-f]{32}$/.test(scanKey[1]) ? patterns.get(scanKey[1]) : undefined;
-      if (!found) throw new HttpError(404, 'NOT_FOUND', 'This worker holds no scan with this key (a new publication or a restart); post the scan again.', {}, 'key');
-      return sendPatterns(req, res, await patterns.answer(found));
-    }
-    if (path === '/v1/pattern-bars') {
-      allow('GET');
-      const q = new URL(req.url ?? '/', 'http://worker').searchParams, ticker = q.get('ticker') ?? '', tf = q.get('tf') ?? '';
-      if (!TICKER.test(ticker)) throw refuse('INVALID_INPUT', 'ticker is 1 to 12 capital letters or digits (right: BBCA; wrong: bbca).', 'ticker');
-      if (!(PATTERN_TFS as readonly string[]).includes(tf)) throw refuse('INVALID_INPUT', `tf is one of ${PATTERN_TFS.join(', ')}.`, 'tf');
-      const fromKey = q.get('from');
-      if (fromKey !== null && !BAR_KEY.test(fromKey)) throw refuse('INVALID_INPUT', "from is a pattern's t_start as the rows give it (right: 2026-03-02 or 2026-03-02 09:00; wrong: 02/03/2026).", 'from');
-      const s = current;
-      if (!s) throw notReady();
-      refuseUnserved(s, [tf], 'tf');
-      if (!s.desc.rows.some(r => r.ticker === ticker)) throw new HttpError(404, 'NOT_FOUND', `${ticker} is not a listed stock of this publication; look up a listed ticker instead.`, {}, 'ticker');
-      let body: ReturnType<typeof chartBars>;
-      if (tf === '1D') body = chartBars(ticker, '1D', materialize(s.desc, s.position.get(ticker) as number), fromKey);
-      else {
-        const lease = await frames.acquire(sourcesOf(s, [tf]), deadlineAt);
-        try {
-          const f = (lease.frames.get(tf) as { desc: FrameDesc }).desc, j = f.tickers.indexOf(ticker);
-          body = chartBars(ticker, tf as PatternTf, j < 0 ? undefined : materialize(f, j), fromKey);
-        } finally { lease.release() }
-      }
-      const json = Buffer.from(JSON.stringify(body));
-      return sendGzip(req, res, zlib.gzipSync(json), `"${crypto.createHash('sha256').update(json).digest('hex')}"`);
-    }
-    throw new HttpError(404, 'NOT_FOUND', 'No such route.');
-  }
-  function sendPatterns(req: http.IncomingMessage, res: http.ServerResponse, a: PatternAnswer): void {
-    if (res.destroyed) return;
-    if (a.status === 202) sendJson(res, 202, a.body); else sendGzip(req, res, a.gzip, a.etag);
-  }
-
   const refresher = new Refresher({ api, client, host, limits: L, fileOrigin: cfg.terminal.fileOrigin, pollMs: opts.pollMs,
                                    idleMs: (opts.idlePollS ?? cfg.idlePollS ?? 0) * 1000 });
   return {
-    server, pool, refresher, results, budget, frames, patterns,
+    server, pool, refresher, results, budget, frames,
     state: () => ({ current, previous, outcome }),
     start: () => { refresher.start(); frames.start() },
     listen: (port = cfg.port, hostName = '0.0.0.0') => new Promise((ok, no) => {
@@ -828,7 +768,6 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       if (graceTimer) clearTimeout(graceTimer);
       await new Promise<void>(ok => { server.close(() => ok()); server.closeAllConnections() });
       if (builder) await builder.kill();
-      patterns.close();
       await pool.close();
     },
   };

@@ -13,8 +13,8 @@ export type ErrorBody = ApiError['error'];
 /** A protocol answer outside the contract's codes (the key, a route, a method), with its status. */
 export class HttpError extends Error {
   status: number; code: string; headers: Record<string, string>;
-  /** EXEC-CHART-PATTERNS F3: the field and details of a refusal outside the core's codes (Pattern Scan's 400
-      TIMEFRAME_UNAVAILABLE, its 404 NOT_FOUND of a key or a ticker), in the contract's shape */
+  /** EXEC-CHART-PATTERNS F3: the field and details of a refusal outside the core's codes, in the contract's shape (the
+      pattern-worker's 400 TIMEFRAME_UNAVAILABLE and its 404 NOT_FOUND of a key or a ticker; it imports this module) */
   field?: string; details?: Record<string, unknown>;
   constructor(status: number, code: string, message?: string, headers: Record<string, string> = {}, field?: string, details?: Record<string, unknown>) {
     super(message ?? code); this.name = 'HttpError'; this.status = status; this.code = code; this.headers = headers;

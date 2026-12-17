@@ -33713,6 +33713,33 @@
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS register CP53; apps/edge-bff/app/lab_tabs.py; apps/edge-bff/tests/test_lab_tabs.py; LIVE_PROMOTION.md section 3 \"Lab tabs\"",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-cp55-pattern-worker",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: pattern-worker, hasil tersimpan, scan per jam, port",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-CP55-WORKER",
+   "title": "The pattern-worker (CP55 B), the stored results and the hourly scan (CP56), the port (CP57)",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS register CP55, CP56, CP57; verification/pattern_scan/CONTRACT.md sections 1-5; apps/pattern-worker/CONTRACT.md): the screener-worker computes no pattern (no /v1/patterns route, no patterns task; its server.ts and thread.ts are main's); the pattern-worker loads the bars only (no indicator pre-warmed, no broker day, no optional file, no brokers or stock_lists reference), answers the routes of section 2 behind x-pattern-worker-key, names each timeframe's data_version as edge-bff derives it from /state; edge-bff answers POST /scan at once from a stored result of the newest data and asks the worker only for the timeframes that are not, one timeframe at a time, storing each; GET /stored at the page's open; the hourly scan reads /state only, scans only the timeframes whose data changed, Strict only, on Monday to Friday WIB, once per data version across the beta and the live site (unique claim; a stale claim taken over; a failed one given back), only where the tab is served; the newest two results per timeframe and profile kept; every stored scan writes one port event with the patterns new since the previous scan; with PATTERN_SCAN_EVENT_URL/KEY the event is sent once, signed (v1 HMAC of id.timestamp.body), retried with a backoff; the migration expand-only with exact grants; the page shows the stored result at open, its look unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "d5c6b1b4",
+    "0353f8ba",
+    "db778c14"
+   ],
+   "fix_note": "apps/pattern-worker (new); apps/screener-worker/src/refresh.ts and snapshot.ts (barsOnly), server.ts and thread.ts back to main's; apps/edge-bff/app/pattern_scan.py, config.py, screener.py (worker client address, key, header), store.py (purge), main.py (loop); database/migrations/20261217_020; scripts/provision_edge_bff_login.py; the page's api.ts, app.ts, types.ts; .railway/railway.ts (declared only); CI job pattern-worker",
+   "runs_on": "branch",
+   "author_test": "By its author only (a sub-agent): pattern-worker npm test 19 of 19; screener-worker touched suites 89 of 90 (the failure is the session branch's registry hash, df99e10c); edge-bff tests/test_pattern_scan.py 21 of 21 and 9 related files 197 passed on a local Postgres 16; the page tsc, build, vitest 41 of 41, look check 26 of 26",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the service is created and the migration applied: press Screen on the beta as the admin twice (the second at once, no worker call in its log), open the page after an hourly run (the stored result shows before the screen), restart the worker during a scan, publish a new 1h file and see only 1h scanned at the next hour; read the events table and, with a test consumer, check the signature.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS register CP55, CP56, CP57",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

@@ -94,6 +94,23 @@ LEGAL_URL = re.compile(r'(?=.{1,500}$)(https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[^\
 HOST_LABEL = re.compile(r'[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?')
 
 
+def event_url_problem(url):
+    """What is wrong with PATTERN_SCAN_EVENT_URL (the port's consumer, EXEC-CHART-PATTERNS CP57), or '': http or https,
+    a host, no user name or password (the key signs every event; a secret in the address would be logged with it), nothing
+    unresolved (a Railway reference "${{...}}" left in the value)."""
+    if '${{' in url or '}}' in url:
+        return 'holds a Railway reference that did not resolve'
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return 'is not an address'
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        return 'must be an http or https address with a host (example: http://consumer.railway.internal:8080/pattern-events)'
+    if parts.username or parts.password:
+        return 'must not hold a user name or password (the event is signed with PATTERN_SCAN_EVENT_KEY instead)'
+    return ''
+
+
 def notify_url_problem(url):
     """What is wrong with a TELEGRAM_NOTIFY_URL, or '' (the Phase 4 checker's deploy-3 and its test-out): http or https,
     a real host (dot-separated labels, none empty, none starting or ending with '-'), a port from 1 to 65535 when one is
@@ -193,6 +210,16 @@ class Settings:
     alert_worker_key: str = field(default='', repr=False)
     alert_exchange_seconds: float = 10.0
     alert_email_budget: int = 60
+    # EXEC-CHART-PATTERNS CP55 B, CP56, CP57 (the user 2026-12-17; verification/pattern_scan/CONTRACT.md): the private
+    # pattern-worker and its shared key (both empty = Pattern Scan is off: 503 PATTERN_SCAN_DISABLED); the hourly scan
+    # (EDGE_PATTERN_SCAN_LOOP_ENABLED, default on; it runs only where the tab is served) and the port of a finished scan:
+    # PATTERN_SCAN_EVENT_URL, the consumer its event is sent to, signed with PATTERN_SCAN_EVENT_KEY (both empty = the event
+    # is stored only, no sending)
+    pattern_worker_url: str = ''
+    pattern_worker_key: str = field(default='', repr=False)
+    pattern_scan_loop_enabled: bool = True
+    pattern_scan_event_url: str = ''
+    pattern_scan_event_key: str = field(default='', repr=False)
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A, the user 2026-12-10): the Redis idx-redis-worker writes, read with the worker's
     # read-only user (redis://<user>:<password>@<host>.railway.internal:<port>/0, app/live_prices.py); empty = no live bar
     live_redis_url: str = field(default='', repr=False)
@@ -335,6 +362,11 @@ class Settings:
                 alert_worker_key=os.environ.get('ALERT_WORKER_KEY', ''),
                 alert_exchange_seconds=float(os.environ.get('ALERT_EXCHANGE_SECONDS', '10')),
                 alert_email_budget=int(os.environ.get('EDGE_ALERT_EMAIL_BUDGET', '60')),
+                pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
+                pattern_worker_key=os.environ.get('PATTERN_WORKER_KEY', ''),
+                pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
+                pattern_scan_event_url=os.environ.get('PATTERN_SCAN_EVENT_URL', '').strip(),
+                pattern_scan_event_key=os.environ.get('PATTERN_SCAN_EVENT_KEY', ''),
                 live_redis_url=os.environ.get('EDGE_LIVE_REDIS_URL', '').strip(),
                 admin_owners=admin_owners_of(os.environ.get('EDGE_ADMIN_OWNERS'), required('EDGE_OWNER'),
                                              switch_of('EDGE_MULTIUSER')),
@@ -488,6 +520,19 @@ class Settings:
             raise ValueError('ALERT_EXCHANGE_SECONDS is from 1 to 300')
         if self.alert_email_budget < 0:
             raise ValueError('EDGE_ALERT_EMAIL_BUDGET is a whole number of at least 0 (0 = no alert email)')
+        if bool(self.pattern_worker_url) != bool(self.pattern_worker_key):
+            raise ValueError('PATTERN_WORKER_URL and PATTERN_WORKER_KEY are set together or not at all')
+        if self.pattern_worker_key and len(self.pattern_worker_key) < 32:
+            raise ValueError('PATTERN_WORKER_KEY must be at least 32 characters')
+        if self.pattern_worker_url and self.environment != 'local' and (
+                problem := backend_problem(self.pattern_worker_url, 'pattern-worker', self.site)):
+            raise ValueError(f'PATTERN_WORKER_URL must use the Railway private pattern-worker endpoint: it {problem}')
+        if bool(self.pattern_scan_event_url) != bool(self.pattern_scan_event_key):
+            raise ValueError('PATTERN_SCAN_EVENT_URL and PATTERN_SCAN_EVENT_KEY are set together or not at all')
+        if self.pattern_scan_event_key and len(self.pattern_scan_event_key) < 32:
+            raise ValueError('PATTERN_SCAN_EVENT_KEY must be at least 32 characters')
+        if self.pattern_scan_event_url and (problem := event_url_problem(self.pattern_scan_event_url)):
+            raise ValueError(f'PATTERN_SCAN_EVENT_URL {problem}')
         if bool(self.screener_worker_url) != bool(self.screener_worker_key):
             raise ValueError('SCREENER_WORKER_URL and SCREENER_WORKER_KEY are set together or not at all')
         if self.screener_worker_key and len(self.screener_worker_key) < 32:

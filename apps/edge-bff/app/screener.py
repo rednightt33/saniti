@@ -321,15 +321,27 @@ class ScreenerWorker:
     up to its deadline, and calls holding threads of the default pool would hold up every request that checks the
     session there (main.py session; the backtest.py WorkerClient.acall rule)."""
 
-    def __init__(self, settings, client=None):
+    def __init__(self, settings, client=None, url=None, key=None, key_header=WORKER_KEY_HEADER, service='screener-worker'):
         self.settings = settings
         self.client = client      # made on first use, on the loop that uses it
+        # EXEC-CHART-PATTERNS CP55 B: the pattern-worker speaks the same protocol with its own address, key and key header
+        # (app/pattern_scan.py); the screener-worker's are the settings' (read at each call) and x-screener-worker-key
+        self._url, self._key = url, key
+        self.key_header, self.service = key_header, service
+
+    @property
+    def url(self):
+        return self.settings.screener_worker_url if self._url is None else self._url
+
+    @property
+    def key(self):
+        return self.settings.screener_worker_key if self._key is None else self._key
 
     def connection(self):
         # EXEC-U4-WORKERS: the worker may sleep when idle; the first call wakes it (app/wake.py)
-        return httpx.AsyncClient(base_url=self.settings.screener_worker_url, timeout=CONTROL_TIMEOUT,
+        return httpx.AsyncClient(base_url=self.url, timeout=CONTROL_TIMEOUT,
                                  follow_redirects=False, trust_env=False,
-                                 transport=wake.async_transport('screener-worker'))
+                                 transport=wake.async_transport(self.service))
 
     async def call(self, method, path, body=None, timeout=None, key=True, owner=None, relay=False, fresh=False):
         """One call whose answer is the worker's (an Answer): its 504 TIMEOUT is WorkerTimeout, its 503
@@ -342,9 +354,9 @@ class ScreenerWorker:
             self.client = self.connection()
         headers = {'accept-encoding': 'gzip'}
         if key:
-            headers[WORKER_KEY_HEADER] = self.settings.screener_worker_key
+            headers[self.key_header] = self.key
             if owner is not None:
-                headers[OWNER_HEADER] = owner_tag(self.settings.screener_worker_key, owner)
+                headers[OWNER_HEADER] = owner_tag(self.key, owner)
         if body is not None:
             headers['content-type'] = 'application/json'
         content = dumps(body) if body is not None else None
@@ -356,10 +368,10 @@ class ScreenerWorker:
                 status, sent, received = await self.receive(self.client, method, path, content, headers, timeout)
         except httpx.HTTPError as e:        # no connection, a timeout, a broken stream
             # the route and the exception class only: never a body, a header or the key (report 6.16)
-            logger.warning(json.dumps({'event': 'screener_worker_unreachable', 'path': path, 'error': type(e).__name__}))
+            logger.warning(json.dumps({'event': f'{self.service.replace("-", "_")}_unreachable', 'path': path, 'error': type(e).__name__}))
             raise WorkerUnavailable() from e
         if received is None:
-            logger.error(json.dumps({'event': 'screener_worker_answer_too_large', 'path': path, 'allowed': WORKER_ANSWER_BYTES}))
+            logger.error(json.dumps({'event': f'{self.service.replace("-", "_")}_answer_too_large', 'path': path, 'allowed': WORKER_ANSWER_BYTES}))
             raise WorkerUnavailable()
         encoding = sent.get('content-encoding', '').strip().lower()
         if encoding not in ('', 'identity', 'gzip'):
@@ -390,7 +402,7 @@ class ScreenerWorker:
             retry = seconds_of(sent.get('retry-after')) or seconds_of(details.get('retry_after_seconds'))
             raise WorkerNotReady(found, retry or WORKER_RETRY_SECONDS)
         if status == 401:
-            logger.error('screener_worker_key_refused')
+            logger.error(f'{self.service.replace("-", "_")}_key_refused')
         if status >= 500 or status == 401 or data is None:
             raise WorkerUnavailable()
         return Answer(status, raw, gz, data, etag, price_data_of(data), published_of(data))

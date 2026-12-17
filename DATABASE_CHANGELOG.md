@@ -1,5 +1,32 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-CHART-PATTERNS CP56, CP57: migration 20261217_020 (Pattern Scan's stored results and the port's events) — written, not applied
+
+The user 2026-12-17: CP55 "B — Worker hanya untuk halaman Pattern Scan"; CP56 "Hasil cron diterbitkan sebagai file yang
+dibaca halaman saat dibuka", "CP56 bagian 1", "Ok A" (also read as the go to build CP53 B, CP55 B, CP56 and CP57); CP57
+"both" (the port carries what a message to the person and a post others see need).
+
+- **`20261217_020_edge_bff_pattern_scan.sql`:** two new tables in `edge_bff`, used by `edge_bff_runtime` only
+  (`apps/edge-bff/app/pattern_scan.py`, `app/store.py` `purge_pattern_scan_events`):
+  `pattern_scan_results` (one row per timeframe, profile and data version, unique: the hourly scan's claim while
+  `running`, the finished scan when `done`, with when it finished, the publication it read, its newest bar, its counts
+  and the gzip bytes of the worker's one-timeframe result, at most 32 MiB; edge-bff keeps the newest two done rows of each
+  timeframe and profile) and `pattern_scan_events` (the port: one row per stored scan, the event as it is sent with the
+  patterns new since the previous scan, its delivery state; kept 90 days by the housekeeping). Indexes: the claim's
+  unique key, the newest done row per timeframe and profile, the events not yet delivered, the events' age. Expand only
+  (the live site's older code reads neither table); refuses a second run; the verify block checks the grants (and that
+  PUBLIC has none). The results are the publication's, never a person's: no owner column, nothing to delete with an
+  account.
+- **Catalogs:** operational schema `edge_bff`, as `alert_events` (20261217_010): no `Table_Catalog` or `Column_Catalog`
+  row (the catalogs cover the public data tables, DATABASE_CATALOG.md) and `DATABASE_SCHEMA.md` unchanged (it is
+  generated from schema `public`).
+- **Login:** `scripts/provision_edge_bff_login.py` knows the two tables and their sequences (`PATTERN_GRANTS`,
+  `PATTERN_SEQUENCES`), so provisioning the EDGE login keeps refusing any other reachable relation.
+- **Tests:** the edge-bff test database loads it (`apps/edge-bff/tests/conftest.py`); `tests/test_pattern_scan.py` (the
+  grants, the checks, the claim's unique key, the purge) and the provisioning tests pass on a local PostgreSQL 16.
+- **Not applied:** applying it on the shared database is a step of the deploy, with the user's go; until then edge-bff
+  answers Screen through the worker as before (no stored result: `NotStored`, logged `pattern_scan_store_unreadable`).
+
 ## 2026-12-17 — EXEC-TERMINAL-ALERTS M1, UD340 A: migration 20261217_012 (the alert-worker's terminal-api service account) applied
 
 The user 2026-12-17: "A" (UD340: the alert worker reads terminal-api with a service account of its own, as the other

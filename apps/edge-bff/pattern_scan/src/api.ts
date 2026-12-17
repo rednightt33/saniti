@@ -1,9 +1,12 @@
 /* EXEC-CHART-PATTERNS F3: the page's only data path, edge-bff's /api/pattern-scan/v1 routes on this origin with this EDGE
    session (verification/pattern_scan/CONTRACT.md section 3), as the Broker P&L page's api.ts:
-     POST /scan {timeframes, profile}   a scan of the market: 200 done (the cached result) or 202 running (its progress);
-                                        the write carries the session's CSRF token (shared/edge-session.ts send)
-     GET  /scan/{key}                   the same shapes for the key a POST gave (polled while 202; 404 after a restart of
-                                        the worker: the page posts again)
+     POST /scan {timeframes, profile}   a scan of the market: 200 done (the stored results while they are of the newest
+                                        data) or 202 running (its progress); the write carries the session's CSRF token
+                                        (shared/edge-session.ts send)
+     GET  /scan/{key}                   the same shapes for the key a POST gave (polled while 202; 404 after a restart:
+                                        the page posts again)
+     GET  /stored?timeframes=&profile=  CP56: the stored results as they are (the page shows them when it opens); state
+                                        "none" when none is stored
      GET  /bars?ticker=&tf=             one stock's bars for the chart
      /api/terminal/v1/reference/logos, /logo/<T>   the Terminal's issuer logos (shared/issuer-logos.ts)
    A refusal keeps edge-bff's {error: {code, field, message}}: the page shows its message, which names the fix. */
@@ -47,6 +50,8 @@ const enc = encodeURIComponent;
 export const live: PatternScanApi = {
   scan: (timeframes: Tf[], profile: Profile) => post<ScanAnswer>(`${BASE}/scan`, { timeframes, profile }),
   poll: (key: string) => get<ScanAnswer>(`${BASE}/scan/${enc(key)}`),
+  stored: (timeframes: Tf[], profile: Profile) => get<ScanAnswer | { state: 'none' }>(`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`)
+    .then(a => (a && a.state === 'done' ? a.result : null)),
   bars: (ticker: string, tf: Tf, from?: string | null) => get<Bars>(`${BASE}/bars?ticker=${enc(ticker)}&tf=${enc(tf)}${from ? `&from=${enc(from)}` : ''}`),
   // the Terminal's issuer logos: the Watchlist's list and images (shared/issuer-logos.ts); a viewer without them sees
   // monograms (the reference answers a presigned URL on the bucket: the page's policy is the Watchlist's, app/main.py)

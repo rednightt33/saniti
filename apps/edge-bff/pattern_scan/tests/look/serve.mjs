@@ -58,6 +58,8 @@ export function serve(o = {}) {
         if (cfg.barsfail) return err(503, 'PATTERN_SCAN_UNAVAILABLE', 'The bars could not be read. Try again in a minute.');
         const b = M.bars(tk, tf); return b ? json(200, b) : err(404, 'NOT_FOUND', `${tk} is not in the latest publication.`, 'ticker');
       }
+      // CP56: no stored result here (edge-bff's answer before any scan is stored): the page then screens as before
+      if (p === '/api/pattern-scan/v1/stored') return json(200, { state: 'none', key: null, stored: {}, message: 'No scan of these timeframes is stored yet; press Screen to scan them.' });
       if (p === '/api/terminal/v1/reference/logos') return err(404, 'NOT_FOUND', 'no logos here');
       if (p.startsWith('/pattern_scan-app/')) { let f = join(dist, p.slice(18) || 'index.html'); if (!existsSync(f) || f.endsWith('/')) f = join(dist, 'index.html'); return send(200, TYPES[extname(f)] || 'application/octet-stream', readFileSync(f)) }
       send(404, 'text/plain', '');

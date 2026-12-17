@@ -154,7 +154,7 @@ COPY leaderboard/ ./
 RUN npm run build
 
 # EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17: "Gas both."): the Pattern Scan page (pattern_scan/, TypeScript + Vite,
-# mockup v8 locked by the user, hand-made SVG chart; it computes no pattern: the screener-worker finds them and edge-bff
+# mockup v8 locked by the user, hand-made SVG chart; it computes no pattern: the pattern-worker finds them and edge-bff
 # relays them, /api/pattern-scan/v1) is built here into ../static/pattern_scan-app (its vite.config.ts writes there, as
 # the Leaderboard page) and copied into the image's static/pattern_scan-app. The build output is not kept in git.
 FROM node:22-slim AS pattern_scan
