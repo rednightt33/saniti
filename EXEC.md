@@ -17827,6 +17827,10 @@ dicatat di EXEC-REFINE-17DEC); empat halaman yang membawa spec v1.2 menyalin atu
 Analysis dan Overview memakainya, saham pilihan bertinta dengan garis putus; (3) SKILL.md: lebar laptop 1152-1536 px dan
 `--widths laptop` (RF21/RF22, L8, KS-34) serta aturan warna sektor. Salinan claude.ai dibangun ulang sesudah perubahan ini
 sampai di `main` (README langkah 3; bagian terbuka EXEC-REFINE-17DEC).
+Tambahan 2026-12-17 (UD421 B, tabel jawaban user "UD421 B ... jalankan ini dulu"): tiga token sektor punya nilai mode gelap
+(Infrastructures #7d9bff, Properties #bf7af0, Industrials #94a3b8) di satu blok gelap lapisan kanonik dan salinannya
+(FOLLOW-P `45f02386f`; `tests/test_sector_colors.py` mengukur kesebelasnya di permukaan gelap); SKILL.md dan showcase
+menyebutnya.
 ## EXEC-FL51-TITLE — judul indikator Flow menulis sisi dari pilihan registry (ERRORS M540; disetujui 2026-11-23)
 
 User 2026-11-23: "M540 masukan exec untuk diperbaiki." Masalah (ERRORS M540, terverifikasi di kode): judul indikator Flow
