@@ -789,7 +789,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M866 | Screener results filter cut at 1184-1248 px: a container query aimed at its own container | KS-01, KS-29 |
 | M867 | Terminal legend drawn under the chart's notes on 1H at 1184-1366 px | KS-08 |
 | M868 | Radar Cards: the first row touched the Candidates head under All and Fully met | KS-02 |
-| M869 | Terminal Statistics subtitle cut at every width with both panels open (open, UD432) | KS-01 |
+| M869 | Terminal Statistics subtitle cut at every width with both panels open (kept by the user, UD432 D) | KS-01 |
 | M870 | Broker inventory window: the close stopped short of the broker lines without saying why | KS-14 |
 | M871 | Broker inventory window build: axis stretch, cut row, mark past the screen, note wrap, badges past the pane, dates past the data | KS-03, KS-04, KS-08, KS-09, KS-14 |
 | M872 | Two rules for one Domestic shade (the price chart's box and the Broker inventory window) | KS-23 |

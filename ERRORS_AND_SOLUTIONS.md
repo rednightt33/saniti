@@ -9075,7 +9075,7 @@ in its staleness check.
 - **Status:** window part fixed on the branch; the data check is open, owned by EXEC-FEATURE-ADD-17DEC FA6, triggered by the
   beta deploy of this work.
 
-### M869 — Terminal Statistics subtitle cut at every width with both panels open (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; OPEN: asked as UD432)
+### M869 — Terminal Statistics subtitle cut at every width with both panels open (found 2026-12-17 by the REFINE-B builder's laptop sweep, RF21; closed 2026-12-17 by the user's decision UD432 D: left as is, the full range in its tooltip)
 
 - **Symptom:** "241 sessions · 09 Dec 2025 – 10 Dec 2026" in mono 10.5 px ends in "…" in the Statistics head.
 - **Verified cause:** the head holds the title column, the "Overview" select and the collapse button on one line; the
@@ -9084,8 +9084,8 @@ in its staleness check.
 - **General class:** text cut (KS-01).
 - **Tried and taken back:** two-digit years where four do not fit (`6e5cf5e04`) still ended in "…" at every laptop width
   ("180 sessions · 13 Mar 26 – 10 Dec 26" in 111 px); reverted, since it changed the text without fixing the cut.
-- **Status:** open; the shape of the fix is the user's (a second line in the head, a shorter text, or the select moved):
-  asked as UD432 (EXEC-REFINE-17DEC register).
+- **Status:** closed by the user's decision (UD432 "D", 2026-12-17): the subtitle stays as it is, cut with "…", the full
+  range in its tooltip. Options not taken: two lines, the dates only, the select moved.
 
 ### M868 — Radar Cards: the first row of cards touched the Candidates head under All and Fully met (found 2026-12-17 by the user, EXEC-REFINE-17DEC RF20; fixed in `273d19fe5` on the branch, not deployed; tested by its author only)
 
