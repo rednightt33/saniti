@@ -1,0 +1,44 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261217_010_edge_bff_alerts.sql",
+  "20261217_011_edge_bff_alert_rights.sql"
+ ],
+ "probes": [
+  [
+   "tables",
+   null,
+   "SELECT c.relname, c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'edge_bff' AND c.relname IN ('alerts','alert_events','alert_settings') ORDER BY 1"
+  ],
+  [
+   "indexes",
+   null,
+   "SELECT indexname FROM pg_indexes WHERE schemaname = 'edge_bff' AND tablename IN ('alerts','alert_events','alert_settings') ORDER BY 1"
+  ],
+  [
+   "runtime_grants",
+   null,
+   "SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE grantee = 'edge_bff_runtime' AND table_schema = 'edge_bff' AND table_name IN ('alerts','alert_events','alert_settings') GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "alert_rights",
+   null,
+   "SELECT p.plan_key, p.is_default, p.for_guests, c.capability_key, c.value::text FROM edge_bff.plan_capabilities c JOIN edge_bff.plans p USING (plan_key) WHERE c.capability_key IN ('terminal.alerts','terminal.alerts_max','terminal.alert_emails_day') ORDER BY 1, 4"
+  ],
+  [
+   "admin_star",
+   null,
+   "SELECT plan_key FROM edge_bff.plan_capabilities WHERE capability_key = '*' ORDER BY 1"
+  ],
+  [
+   "capabilities",
+   null,
+   "SELECT count(*) FROM edge_bff.capabilities"
+  ],
+  [
+   "plans",
+   null,
+   "SELECT count(*) FROM edge_bff.plans"
+  ]
+ ]
+}

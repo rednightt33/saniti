@@ -185,6 +185,14 @@ class Settings:
     # key; both empty = the Broker P&L page's aggregate and Custom queries go to terminal-api as before (app/broker_pnl.py)
     broker_pnl_worker_url: str = ''
     broker_pnl_worker_key: str = field(default='', repr=False)
+    # EXEC-TERMINAL-ALERTS A4 (apps/edge-bff/alerts/CONTRACT.md): the private alert-worker and its shared key (both empty =
+    # alerts cannot be made: 503 ALERTS_NOT_READY); every ALERT_EXCHANGE_SECONDS edge-bff hands it this site's active
+    # alerts and collects their firings. EDGE_ALERT_EMAIL_BUDGET: the alert emails every account together may receive in a
+    # day (WIB), the shared guard below the Resend quota the sign-in codes and MFA also use (register UD337); a variable.
+    alert_worker_url: str = ''
+    alert_worker_key: str = field(default='', repr=False)
+    alert_exchange_seconds: float = 10.0
+    alert_email_budget: int = 60
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A, the user 2026-12-10): the Redis idx-redis-worker writes, read with the worker's
     # read-only user (redis://<user>:<password>@<host>.railway.internal:<port>/0, app/live_prices.py); empty = no live bar
     live_redis_url: str = field(default='', repr=False)
@@ -323,6 +331,10 @@ class Settings:
                 screener_timeout_seconds=float(os.environ.get('SCREENER_TIMEOUT_SECONDS', '0')),
                 broker_pnl_worker_url=os.environ.get('BROKER_PNL_WORKER_URL', '').strip().rstrip('/'),
                 broker_pnl_worker_key=os.environ.get('BROKER_PNL_WORKER_KEY', ''),
+                alert_worker_url=os.environ.get('ALERT_WORKER_URL', '').strip().rstrip('/'),
+                alert_worker_key=os.environ.get('ALERT_WORKER_KEY', ''),
+                alert_exchange_seconds=float(os.environ.get('ALERT_EXCHANGE_SECONDS', '10')),
+                alert_email_budget=int(os.environ.get('EDGE_ALERT_EMAIL_BUDGET', '60')),
                 live_redis_url=os.environ.get('EDGE_LIVE_REDIS_URL', '').strip(),
                 admin_owners=admin_owners_of(os.environ.get('EDGE_ADMIN_OWNERS'), required('EDGE_OWNER'),
                                              switch_of('EDGE_MULTIUSER')),
@@ -465,6 +477,17 @@ class Settings:
             raise ValueError('BACKTEST_TIMEOUT_SECONDS is required with BACKTEST_WORKER_URL')
         if self.backtest_worker_url and self.backtest_max_result_bytes < 1:
             raise ValueError('BACKTEST_MAX_RESULT_BYTES is required with BACKTEST_WORKER_URL')
+        if bool(self.alert_worker_url) != bool(self.alert_worker_key):
+            raise ValueError('ALERT_WORKER_URL and ALERT_WORKER_KEY are set together or not at all')
+        if self.alert_worker_key and len(self.alert_worker_key) < 32:
+            raise ValueError('ALERT_WORKER_KEY must be at least 32 characters')
+        if self.alert_worker_url and self.environment != 'local' and (
+                problem := backend_problem(self.alert_worker_url, 'alert-worker', self.site)):
+            raise ValueError(f'ALERT_WORKER_URL must use the Railway private alert-worker endpoint: it {problem}')
+        if not 1 <= self.alert_exchange_seconds <= 300:
+            raise ValueError('ALERT_EXCHANGE_SECONDS is from 1 to 300')
+        if self.alert_email_budget < 0:
+            raise ValueError('EDGE_ALERT_EMAIL_BUDGET is a whole number of at least 0 (0 = no alert email)')
         if bool(self.screener_worker_url) != bool(self.screener_worker_key):
             raise ValueError('SCREENER_WORKER_URL and SCREENER_WORKER_KEY are set together or not at all')
         if self.screener_worker_key and len(self.screener_worker_key) < 32:

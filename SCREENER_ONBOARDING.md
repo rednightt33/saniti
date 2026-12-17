@@ -153,7 +153,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
    deliberate **registry release** (P6, section 2.4).
 4. **Feature 04 is unchanged and is not read at run time (P2 a).** It is the parity oracle in tests (section 1.12).
 5. **Nothing fabricated (I5).** Every cell is PASS, FAIL or NA, and every NA carries a reason code
-   (`apps/edge-bff/screener/src/core/contract.ts:292` `NA_REASONS`). A metric without data is shown disabled with its reason, never silently dropped.
+   (`apps/edge-bff/screener/src/core/contract.ts:302` `NA_REASONS`). A metric without data is shown disabled with its reason, never silently dropped.
 6. **No silent adjustment (I7).** Invalid input is refused with the field and the fix; never clamped, rounded or
    reordered (`validate.ts` header; `registry.ts` header: the backtest core's `resolveParams` first, then only
    narrowing).
@@ -168,7 +168,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
    with an action row or not; a break between the stock's last two sessions carries `last_session`, and the 1D change
    says it by kind, texts.ts `chg1dBreakText`, re-check 2026-11-25), and their
    price-derived values stay visible: a cell whose lookback contains the break carries `PRICE_BREAK_IN_LOOKBACK`
-   (`apps/edge-bff/screener/src/core/evaluate.ts:238` `priceBreakRemark`, its dates from `evaluate.ts:239` `crossedDates`), and the answer warns
+   (`apps/edge-bff/screener/src/core/evaluate.ts:255` `priceBreakRemark`, its dates from `evaluate.ts:256` `crossedDates`), and the answer warns
    `PRICE_BREAKS_IN_RESULT` with the rows and cells. A remark never changes PASS, FAIL or NA. The lookback is the
    setting's (the user 2026-11-25, "3. Ok boleh"): its class at the chosen options (UD52: Bollinger Bands, %B and Band
    Width read the whole history at an EMA or RMA basis, a window at SMA), and for a recursive output (RSI, EMA, MACD)
@@ -180,12 +180,12 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
    - **Flow cells (D-5; the user 2026-11-24: "berikut juga untuk cell flownya?", yes).** A flow cell is marked only when
      its output reads what is distorted, a fact the registry generator derives per output by its basis probe
      (`apps/edge-bff/screener/scripts/build-screener-registry.mjs:1305` `basisReads`, section 1.10): `reads` the broker
-     lots, the close, the volume. Over the sessions it reads (`apps/edge-bff/screener/src/core/condition.ts:564`
+     lots, the close, the volume. Over the sessions it reads (`apps/edge-bff/screener/src/core/condition.ts:623`
      `flowStart`: its `flowDepth` plus the test's `within`, ending at the evaluated candle, or from the loaded window's
      start when `reads_from` is `window_start`; a window test adds its own sessions), it carries
      `FLOW_BASIS_IN_LOOKBACK` when it reads the lots and crosses the ex date of a price action whose broker lots before it
      are not on one basis with the lots after it, and `PRICE_BREAK_IN_LOOKBACK` when it reads the close or the volume and
-     crosses a `PRICE_BREAK` date (`condition.ts:596` `cellOf`; the price operands of a flow transform keep their own
+     crosses a `PRICE_BREAK` date (`condition.ts:655` `cellOf`; the price operands of a flow transform keep their own
      lookback). The lot basis comes from the publisher: the `actions` file's additive column `basis` (R1;
      `apps/terminal-publisher/publisher.py:1332` `action_basis_column`: the events file's status, `terms`, `same`,
      `pending`, `unresolved`, of a price action whose ex date is in the broker window, null elsewhere); the worker keeps
@@ -195,7 +195,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
      share's broker lots change basis on when that is not its ex date (a broker range downloaded again after the action;
      `action_step_column`, the events file's broker step row). A
      flow output in rupiah or transactions only is never marked. Each marked cell names the dates it crossed in the
-     additive `remark_dates` (`apps/edge-bff/screener/src/core/evaluate.ts:259` `cellRemarkOf`; the page words them, `texts.ts` `cellRemarkText`).
+     additive `remark_dates` (`apps/edge-bff/screener/src/core/evaluate.ts:276` `cellRemarkOf`; the page words them, `texts.ts` `cellRemarkText`).
    - **The row badge (D-1: "badge baris hanya bila ada sel baris itu yang jendelanya melewati patahan, atau tanggal
      patahan sama dengan bar terakhir").** In a run's rows and in the preview a `PRICE_BREAK` remark is kept only when a
      cell's `remark_dates` name its date or the date falls on the row's last bar; `STALE` always stays; `GET /universe`
@@ -358,7 +358,7 @@ names (`MAX_XSECTION_NAMES`, `main.py:117`). Tests: `apps/terminal-api/tests/tes
 `test_xsection_index_keeps_only_well_formed_entries`, `test_xsection_presigns_only_keys_of_the_xsection_family`,
 `test_xsection_grants_the_indexed_files_to_the_gateway_in_one_audit_row_under_ref` and the other `test_xsection_*`.
 
-Neither route is in edge-bff's browser allow-list (`TERMINAL_ROUTES`, `apps/edge-bff/app/main.py:91`), so the browser
+Neither route is in edge-bff's browser allow-list (`TERMINAL_ROUTES`, `apps/edge-bff/app/main.py:92`), so the browser
 can never pull a whole-universe file. **A new xsection name needs no terminal-api code change**: names are validated
 against the index, not against a list in code; only the size matters for the quota (section 1.15).
 
@@ -389,7 +389,7 @@ and the borrowed backtest-worker files.
   proposed dev values (LOCAL, provisional) is the worker README's "Configuration" table. Tests: `tests/config.test.ts`;
   `tests/readme_config.test.ts` (the README table against `loadConfig` itself).
 - **Start-up check** (`apps/screener-worker/src/version.ts:69-84` `checkStartup`): the screener registry has no problem against the base
-  registry (`registry.ts:217` `registryProblems`); `screener-metrics.json` and `presets.json` pass `catalogProblems`
+  registry (`apps/edge-bff/screener/src/core/registry.ts:220` `registryProblems`); `screener-metrics.json` and `presets.json` pass `catalogProblems`
   with the transforms and patterns `transforms.ts` computes (`IMPLEMENTED_TRANSFORMS`, `IMPLEMENTED_PATTERNS`); the
   backtest registry artifact matches its sources; every source `screener-registry.json` names (except the build-only
   oracle script) is in the image with the recorded sha256. Otherwise `startup_check_failed` and exit.
@@ -453,9 +453,9 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   `stockListsOf`, called at `snapshot.ts:372` `stockListsOf`). The file is read as `brokers` is (`refresh.ts:467` `stockLists`); one not indexed, missing, off the
   origin, of another sha256 or broken leaves the lists `REQUIRES_DATA` with a plain reason and the Screener running, and
   its sha256 is part of `referenceHash`, so a changed membership is a refresh and another snapshot.
-- **Pinned series** (`snapshot.ts:396-419` `desc0`): every registry indicator at `registry.ts:432` `startParams` (the
+- **Pinned series** (`snapshot.ts:396-419` `desc0`): every registry indicator at `apps/edge-bff/screener/src/core/registry.ts:435` `startParams` (the
   registry defaults, except I43 at anchor Week: P17 a does not offer its default Session), 122 outputs on 2026-12-06; the core's declared
-  derived series of the default cards (`condition.ts:723` `declaredDerivedSeries`: the bar fields, the prior Donchian
+  derived series of the default cards (`condition.ts:789` `declaredDerivedSeries`: the bar fields, the prior Donchian
   bands, the rising lags and vs-MA averages); every series the presets read. 113 series on the real publication when the registry held 53
   indicators (LOCAL, 2026-10-29); the `refresh` log line gives today's `pinned_series`.
   Each is a tail of `SCREENER_WITHIN_MAX` + 1 bars per ticker (`metrics.ts:313` `tailLength`) in one shared
@@ -497,20 +497,20 @@ lists are data, read from `screener-metrics.json` (section 1.11), never kept in 
 | Test | Rule (`evaluate.ts`) |
 |---|---|
 | VALUE | the metric at the evaluation bar; `gt`/`lt` strict; `between` inclusive and counted as one condition; `value > value2` refused (`INVALID_CONDITION`), never reordered |
-| STATE | `compare(lhs, op, rhs)[at]` of the backtest core (`conditions.ts:135` `compare`): bar 0 never true, a missing side false; lhs and rhs from a bar field, an output, a value or a second instance (SMA 50 vs SMA 200); a pattern state is its 0/1 signal at `at` |
+| STATE | `compare(lhs, op, rhs)[at]` of the backtest core (`apps/edge-bff/backtest/src/core/conditions.ts:140` `compare`): bar 0 never true, a missing side false; lhs and rhs from a bar field, an output, a value or a second instance (SMA 50 vs SMA 200); a pattern state is its 0/1 signal at `at` |
 | EVENT | a cross (both sides finite on the bar and the bar before) or a pattern signal within the last `within` bars (1 to `SCREENER_WITHIN_MAX`) on the ticker's own bars; returns `event_date`, `bars_ago`, `market_sessions_ago` (IHSG calendar) and `last_event_date`; never reduced to a state |
 
 A bar field compared with an output whose `price_compare_lag` is 1 (Donchian's prior band, `rolling_max` of the high)
 reads the lagged series `lag(x, 1)` as its own cached series, never a shifted view (`condition.ts` header).
 
-NA reasons (per cell, never failing the whole screen; `apps/edge-bff/screener/src/core/contract.ts:292` `NA_REASONS`): `INSUFFICIENT_HISTORY`,
+NA reasons (per cell, never failing the whole screen; `apps/edge-bff/screener/src/core/contract.ts:302` `NA_REASONS`): `INSUFFICIENT_HISTORY`,
 `NULL_AT_EVALUATION` (also for a missing input, e.g. IHSG volume), `FLOW_UNAVAILABLE`, `FLOW_LAGGED`,
 `NOT_APPLICABLE` (`applies_to`), `DATA_INTEGRITY`, `MIXED_ADJUSTMENT_BASIS`. Remarks explain a value and never change
 PASS, FAIL or NA: `STALE` and `PRICE_BREAK` per row, `PRICE_BREAK_IN_LOOKBACK` and (a flow cell whose output reads
 the broker lots, EXEC-PRICE-DISTORTION D-5, section 1.3 item 8) `FLOW_BASIS_IN_LOOKBACK` per cell, with the dates
 crossed in `remark_dates`; a run row keeps a `PRICE_BREAK` remark only when a cell crossed it or it is on the last bar
 (D-1). A cell's lookback
-(`apps/edge-bff/screener/src/core/evaluate.ts:199-203` `lookbackStart`, read through `seriesLookbackStart`): its window for window-class series, for a
+(`apps/edge-bff/screener/src/core/evaluate.ts:216-220` `lookbackStart`, read through `seriesLookbackStart`): its window for window-class series, for a
 recursive output with an effective window that window (UD55: its moving bars on the output's inputs,
 `apps/edge-bff/screener/src/core/effective.ts`, never shorter than its first full window), the whole history for the
 other recursive outputs and for cumulative and calendar ones, each at the class of the setting in use (UD52,
@@ -519,11 +519,11 @@ stated window already holds the bar before; semantic review S1); every window-cl
 test `tests/core/lookback.test.ts` "a window-class pattern reads exactly its stated window").
 
 **As-of policy.** The evaluation date E is `price_through`. Each ticker is evaluated at its own last bar on or before E
-(`evaluate.ts:90` `evaluationBar`); a ticker whose last bar is before E is STALE (hidden by default). `bars_ago`
+(`evaluate.ts:98` `evaluationBar`); a ticker whose last bar is before E is STALE (hidden by default). `bars_ago`
 counts the ticker's own bars. Every series a condition reads is causal (test `tests/core/asof.test.ts`).
 
 **Match and near** (`match.ts`): `need = entryNeed(logic, at_least, active)` of the backtest core
-(`conditions.ts:415` `entryNeed`); `met` counts PASS only; `near = !match && need >= 2 && met == need - 1`
+(`apps/edge-bff/backtest/src/core/conditions.ts:445` `entryNeed`); `met` counts PASS only; `near = !match && need >= 2 && met == need - 1`
 (`match.ts:23` `isNear`), one rule for the table, the preview and the CSV.
 
 **Cross-section** (`xsection.ts`): `return_rank` ranks over a fixed population (active, non-stale stocks without a
@@ -613,7 +613,7 @@ window and refused after it ...".
 Header `x-screener-worker-key` (at least 32 characters, compared in constant time, `server.ts:180-184` `sameKey`) on every route
 except `/health` and `/ready`; `x-screener-owner` (16 hex: the first 16 of HMAC-SHA256(`SCREENER_WORKER_KEY`,
 `owner_key`) computed by edge-bff) selects the owner's lane and budget (`server.ts:541-546` `ownerOf`). Routes (`server.ts` header
-`:5-16` `WorkerHealth`, `contract.ts:776` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
+`:5-16` `WorkerHealth`, `contract.ts:789` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
 state), `GET /ready` (200 only with a loaded snapshot, else 503 `SCREENER_NOT_READY` with `Retry-After`: the Railway
 healthcheck), `GET /v1/catalog` and `/v1/universe` (`ETag`, `304`), `POST /v1/run`, `/v1/preview`, `/v1/counts` (gzip
 with `ETag`), `POST /v1/validate` (`{valid, definition_hash, normalized, versions}`; `versions` is additive,
@@ -685,7 +685,7 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
 
 ## 1.8 Stage 5: edge-bff (FACT)
 
-`apps/edge-bff/app/screener.py` (`Screeners`, `:723`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1020`
+`apps/edge-bff/app/screener.py` (`Screeners`, `:723`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1027`
 `screeners.routes`):
 
 Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session and the capability named; with
@@ -721,14 +721,14 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   same answer (`validated`, `:1088-1112`; `/health` versions when an answer has none), and validated again on load when
   they were saved under other versions ("needs review" with the field; nothing adjusted). Every store statement filters
   `owner_key`.
-- **Settings** (`apps/edge-bff/app/config.py:468-477` `screener_worker_url`): `SCREENER_WORKER_URL` and `SCREENER_WORKER_KEY` together or not
+- **Settings** (`apps/edge-bff/app/config.py:491-500` `screener_worker_url`): `SCREENER_WORKER_URL` and `SCREENER_WORKER_KEY` together or not
   at all (empty = off, `503 SCREENER_DISABLED`), the key at least 32 characters, the host
   `screener-worker.railway.internal` over http outside `local`, and `SCREENER_TIMEOUT_SECONDS` in (0, 3600] = the
   worker's `SCREENER_DEADLINE_MS` / 1000. The saved-item limits are constants (`SCREEN_LIMIT` 50, `WATCHLIST_LIMIT`
   50, `screener.py:88, 117` `SCREEN_LIMIT`; since EXEC-WATCHLIST 2A the star fills the first watchlist, so the limit is that list's
   `PER_LIST`, `apps/edge-bff/app/watchlist.py`).
-- **Page and frame**: `/screener` (`main.py:701` `screener`) and `/screener-app/` with its assets (`main.py:805-871` `page_app`) under
-  `SCREENER_CSP` (`apps/edge-bff/app/main.py:156-159`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
+- **Page and frame**: `/screener` (`main.py:708` `screener`) and `/screener-app/` with its assets (`main.py:812-878` `page_app`) under
+  `SCREENER_CSP` (`apps/edge-bff/app/main.py:157-160`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
   Terminal page's policy: connect-src adds the bucket), because the page shows the Terminal's issuer logos beside its
   tickers (the user: "tambahkan company logo di screener dan backtest"; `src/logos.ts`, `shared/issuer-logos.ts`), whose
   list is a presigned bucket file; the images come from `/api/terminal/v1/logo/<T>` on this origin.
@@ -865,7 +865,7 @@ available; it never runs with a leg removed.
   under a key with every frame's data version, never pins it (`snapshot.ts`), and validation checks them against the
   served timeframes and counts them in `max_timeframes` (`validate.ts`; UD257 A). Contract: `apps/edge-bff/backtest/CONTRACT.md` 14.9.
 - **Narrow-only.** The overlay and the derived narrowing may only narrow the base registry
-  (`registry.ts:217` `registryProblems` fails on a wider range), so every transferable screener condition is also valid
+  (`apps/edge-bff/screener/src/core/registry.ts:220` `registryProblems` fails on a wider range), so every transferable screener condition is also valid
   for the Backtest.
 - **Checks.** `npm run registry:check` re-derives every field and fails on a difference
   (`tests/core/registry-check.test.mjs`); the cost probe's rule is tested in `tests/core/registry-cost.test.mjs`; the
@@ -935,7 +935,7 @@ code (its name in the file list, a decoder, its data version, its binding)** (se
 
 **Presets** (`presets.json`, 26 presets of APPENDIX A.2; `apps/edge-bff/screener/src/core/catalog.ts:173` `PRESETS`):
 each `{id, category, name, why, definition}` and for eight of them the prototype's default sort (`view.sort`). A preset
-is `AVAILABLE` only when every enabled leg and metric filter is (`apps/edge-bff/screener/src/core/validate.ts:687-716` `presetAvailability`; it never
+is `AVAILABLE` only when every enabled leg and metric filter is (`apps/edge-bff/screener/src/core/validate.ts:690-719` `presetAvailability`; it never
 runs with a leg removed); the available ones are computed at each swap and kept pinned in the result cache, so a preset
 click is a cache hit. Phase 1 publications make the technical presets available. Test: `tests/core/catalog.test.ts`
 "holds the 26 presets of APPENDIX A.2; the technical ones are available on a Phase 1 publication, the others name their
@@ -982,9 +982,9 @@ Other parity and oracle checks every change must keep green (FACT):
 | `price_data` | `dataVersion` (`datafile.ts:417`) over (ticker, `price`, pack sha256) of every ticker of the price file (`snapshot.ts:374` `dataVersion`) | a publication changes any price | every answer `versions`; `data_version` pinning |
 | `flow_data` | sha256 over the sorted `name:sha256` of the loaded broker day files (EXEC-SCREENER-FLOW-CANDLES P4, FACT; `snapshot.ts:378` `brokerFlowData`; null when none) | a broker day loads, changes or leaves the window | every answer; result cache key |
 | `registry` | `registry_version` of `backtest-registry.json`, passed through | `indRegistry.json` or `indicators.ts` changes (a registry release) | every answer; saved items |
-| `screener_registry` | sha256 of the generated `screener-registry.json` without the field (`apps/edge-bff/screener/src/core/registry.ts:208` `SCREENER_REGISTRY_VERSION`) | the overlay, the base, the generator or a probe result changes | every answer; saved items |
+| `screener_registry` | sha256 of the generated `screener-registry.json` without the field (`apps/edge-bff/screener/src/core/registry.ts:211` `SCREENER_REGISTRY_VERSION`) | the overlay, the base, the generator or a probe result changes | every answer; saved items |
 | `screener_engine` | the first 16 hex of the sha256 over `<path> \t <sha256>` of the screener core (`.ts`, `.json`), the worker's `src`, the backtest core, the Terminal's calc module and `apps/backtest-worker/src/terminal.ts`, plus the Node major (`apps/screener-worker/src/version.ts:29-63` `ENGINE_SOURCES`) | any of that code changes | every answer; cache keys |
-| `definition_hash` | sha256 of the canonical JSON of the normalized definition, parameters resolved, labels removed (`apps/edge-bff/screener/src/core/validate.ts:678` `definitionHash`) | the screen changes | run and counts; result cache; saved items |
+| `definition_hash` | sha256 of the canonical JSON of the normalized definition, parameters resolved, labels removed (`apps/edge-bff/screener/src/core/validate.ts:681` `definitionHash`) | the screen changes | run and counts; result cache; saved items |
 | `sid` (internal) | price_data + the actions contents + the reference hash + flow_data (P4, FACT; `snapshot.ts:393` `sid`) | any of the four changes | every cache key |
 | `snapshot_digest` (log only) | the pinned series keys, tickers and tails (`snapshot.ts:553-559` `snapshotDigest`) | any pinned value changes | the `refresh` line; equal across replicas |
 | Backtest `engine_version` | every file of `backtest/src/core` and `apps/backtest-worker/src` | **must not change during the Screener build** except as `backtest_core_baseline.json` and `backtest_worker_baseline.json` record (tripwire) | Backtest results |
@@ -1192,7 +1192,7 @@ Notes: "no" for terminal-api rests on `/xsection` validating names against the i
 service that reads `/xsection` needs its name in `XSECTION_SERVICES` (`apps/terminal-api/app/main.py:88`). "A wire kind
 the first time" means the first macro series needs one new reference kind in `contract.ts` `MetricRef` and in
 `apps/edge-bff/screener/src/core/catalog.ts:258` `KINDS` (worked example 2.13); a fundamental or a universe attribute is `kind: 'universe'`, read from a
-field of the worker's universe row (`condition.ts:278-292` `universeSpec`; `apps/edge-bff/screener/src/core/contract.ts:719-728` `UniverseRow`), so
+field of the worker's universe row (`condition.ts:288-302` `universeSpec`; `apps/edge-bff/screener/src/core/contract.ts:732-741` `UniverseRow`), so
 it needs no new kind (2.14). "File list" means the worker's list of files it reads (today `PHASE1_FILES`,
 `apps/screener-worker/src/snapshot.ts:86`): a file outside it is never downloaded, never enters the skip-unchanged rule
 or `sid`, and its metrics show `REQUIRES_DATA` whatever the index names (section 1.11). The one exception is the
@@ -1472,7 +1472,7 @@ are bank-only. Fundamental presets ship disabled with reasons (P11). FACT: the 3
 each with its `unavailable_reason`), served in the catalog's `fundamentals[]`; `catalogProblems` checks the rule of each
 (`apps/edge-bff/screener/src/core/catalog.ts:337` `Fundamental`: `kind: 'universe'` with the file it `requires`), never their
 number, and the test derives the APPENDIX C.3 set from the prototype's catalogue, so a 33rd entry needs no check changed. A fundamental is read as a
-field of the worker's universe row (`condition.ts:278-292` `universeSpec`): the worker must add it there from the decoded file
+field of the worker's universe row (`condition.ts:288-302` `universeSpec`): the worker must add it there from the decoded file
 (PROPOSED).
 
 Point-in-time requirements (APPENDIX C.6; Part A A2.7; `NEW_TABLE_ONBOARDING_PLAN.md` 2.2):
@@ -1524,10 +1524,10 @@ Today's universe filters come from `ref/tickers.json.gz` (name, type, sector, in
 traded on E, history length) and, since EXEC-SCREENER-STOCK-LISTS (user 2026-11-09, options 1A, 2, 3), from the
 reference file `ref/stock_lists.json.gz`: index and stock-group (KONGLO) membership, current members only, as the
 filters `indices_in` / `indices_out` and `groups_in` / `groups_out` of the universe (values: the list `code`, such as
-`LQ45` or `SALIM`; `apps/edge-bff/screener/src/core/contract.ts:241-251` `indices_in`). Within one kind several codes mean any of them; Index and Group combine with
+`LQ45` or `SALIM`; `apps/edge-bff/screener/src/core/contract.ts:251-261` `indices_in`). Within one kind several codes mean any of them; Index and Group combine with
 AND, and with sector and industry as before. The page offers them as the Index and Group (konglomerasi) pickers of
 More filters, beside Sector and Industry (`universe-ui.ts:72` `listSec`). The core refuses an unknown code, a code
-listed twice or both included and excluded, and a list filter while the file is not available (`apps/edge-bff/screener/src/core/validate.ts:492`
+listed twice or both included and excluded, and a list filter while the file is not available (`apps/edge-bff/screener/src/core/validate.ts:495`
 `listCodes`: where, how to pass, a right and a wrong example). Listing board, special notation and listing date have no
 source (APPENDIX C.8). Market cap and free float come from EXEC-MCAP (`EXEC.md`): market cap is the universe attribute
 `cap` (the publisher's `mcap` xsection file, read by the worker when the publication indexes it, `snapshot.ts`
@@ -1537,7 +1537,7 @@ not offered (the user 2026-12-14: "free float tidak usah aktif dulu di screener"
 | Rule | Detail |
 |---|---|
 | Do not add columns to `ref/tickers.json.gz` casually | FACT: every column after `type` becomes a Backtest portfolio grouping (`publish_refs`, `apps/terminal-publisher/publisher.py:2592`; CONTRACT decision PF6) and a catalog grouping of the Screener (`apps/screener-worker/src/snapshot.ts:153` `groupingsOf`); a numeric column would appear as a grouping with every stock unclassified. A categorical attribute the Backtest should also group by may go there by decision; a numeric one goes into its own xsection file |
-| Where the value lives | a field of the worker's universe row (`contract.ts` `UniverseRow`, additive), filled at snapshot build (`snapshot.ts:353-356` `rows`) and sent in `GET universe`; a condition reads `row[attr]` (`condition.ts:278-292` `universeSpec`); a universe metric filter on a numeric row field runs in S0 on the page and in the worker alike (`universe.ts` `rowAttr`); a categorical filter needs a `UniverseDef` field in `contract.ts` and its rule in `universe.ts`, the one function the page and the worker share. The entries `index_constituents`, `listing_board` and `special_notation` exist (`REQUIRES_DATA`) |
+| Where the value lives | a field of the worker's universe row (`contract.ts` `UniverseRow`, additive), filled at snapshot build (`snapshot.ts:353-356` `rows`) and sent in `GET universe`; a condition reads `row[attr]` (`condition.ts:288-302` `universeSpec`); a universe metric filter on a numeric row field runs in S0 on the page and in the worker alike (`universe.ts` `rowAttr`); a categorical filter needs a `UniverseDef` field in `contract.ts` and its rule in `universe.ts`, the one function the page and the worker share. The entries `index_constituents`, `listing_board` and `special_notation` exist (`REQUIRES_DATA`) |
 | Category values are real values | no placeholder; a controlled list in a `CHECK`; instrument kind as a type column, never a list of names in code (A1.4, D30) |
 | Point in time | membership, board and notation change: keep effective-dated, bitemporal history (A2.8, migration `20260927_006`); never backdate the first capture; a screen at E uses the value valid and recorded at E |
 | Unclassified | counted apart, never a value; an include filter keeps it only through an explicit option (P15) |
@@ -1552,7 +1552,7 @@ The user (2026-10-27): "nanti indikator di backtesting bisa kita tambahkan apabi
 lebih banyak". FACT: the Backtest accepts four condition kinds (`apps/edge-bff/backtest/src/core/contract.ts:79` `Condition`,
 `Condition = IndicatorCondition | PriceActionCondition | FlowCondition | TestCondition`, the last a Screener test read
 through its validation), flow types `fnet`, `broker`, `top5`
-(`FLOW`, `conditions.ts:291-295`), and within-N windows of 1 to 20 bars (`WINDOW_BARS`, `conditions.ts:411`).
+(`FLOW`, `apps/edge-bff/backtest/src/core/conditions.ts:321-325`), and within-N windows of 1 to 20 bars (`WINDOW_BARS`, `apps/edge-bff/backtest/src/core/conditions.ts:441`).
 
 To make a screener-only metric transferable:
 
@@ -1594,7 +1594,7 @@ release; it touches files protected during the Screener build.
 
 **Step 1 — formula and registry (release branch).**
 - `apps/edge-bff/terminal/src/calc/indicators.ts`: `F.ichimoku` built with `def(...)` and `DEFAULTS.ichimoku`. Length
-  parameters named so that `LENGTH_KEYS` (`indicators.ts:281`) floors them, or typed integer.
+  parameters named so that `LENGTH_KEYS` (`indicators.ts:289`) floors them, or typed integer.
 - `apps/edge-bff/terminal/src/data/indRegistry.json`: the I54 row (`id`, `cat`, `name`, `key`, `req: "HLC"`, `outs`,
   `params` with `def`, `min`, `step`, the display fields the Terminal reads). The Terminal's indicator list and the
   Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:25` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
@@ -1850,7 +1850,7 @@ time: `roe_ttm`, the latest `fiscal_period_end`, `filed_at`, currency. "Today on
 
 **L5 worker (PROPOSED).** `fundamentals` joins the worker's file list (optional); its decoder writes `roe` (and its
 `period` and `published`) as fields of each universe row at snapshot build (`contract.ts` `UniverseRow`, additive), so
-the existing binding reads it (`condition.ts:278-292` `universeSpec`: a missing or non-finite value is NA) and `GET universe` carries
+the existing binding reads it (`condition.ts:288-302` `universeSpec`: a missing or non-finite value is NA) and `GET universe` carries
 it; staleness check; tests with a restated report (the newest vintage available at E wins), a report filed after E (not
 used), a bank and a non-bank.
 
@@ -1870,7 +1870,7 @@ on only when every leg is available.
 
 | What | File |
 |---|---|
-| Indicator formulas and defaults | `apps/edge-bff/terminal/src/calc/indicators.ts` (`DEFAULTS` `:257`, `F` `:334`) |
+| Indicator formulas and defaults | `apps/edge-bff/terminal/src/calc/indicators.ts` (`DEFAULTS` `:265`, `F` `:342`) |
 | Indicator registry (Terminal) | `apps/edge-bff/terminal/src/data/indRegistry.json` |
 | Backtest registry and its generator | `apps/edge-bff/backtest/src/core/backtest-registry.json`; `apps/backtest-worker/scripts/build-registry.mjs` |
 | Parameter contract, `Calc`, conditions | `apps/edge-bff/backtest/src/core/registry.ts` (`resolveParams` `:77`), `conditions.ts` |

@@ -50,3 +50,23 @@ describe('Design Spec v1.2 numbers', () => {
     expect(titled('Top Brokers · %', ['Top 3', '10D'])).toBe('Top Brokers · % (Top 3, 10D)');
   });
 });
+
+/* EXEC-TERMINAL-ALERTS UD338 B' (the user 2026-12-17 "Option B prime"): the smoothing settings are named only while a
+   smoothing line is drawn, so an RSI without them reads "RSI (14, close)" as before (6A) */
+import { titleParams } from '../../src/data/specFormat';
+import REGISTRY from '../../src/data/indRegistry.json';
+describe('titles name the smoothing settings only with a smoothing line', () => {
+  const rsi = (REGISTRY as any[]).find(r => r.id === 'I13'), p = { length: 14, source: 'close', ma_type: 'EMA', ma_length: 9, bb_mult: 2 } as Record<string, unknown>;
+  const title = (shown?: (k: string) => boolean) => titled(rsi.short, titleParams(rsi.params, shown).map((q: any) => p[q.k] as string));
+  it('reads as before without them, names them once one is shown', () => {
+    expect(title()).toBe('RSI (14, close)');
+    expect(title(k => k === 'rsi')).toBe('RSI (14, close)');
+    expect(title(k => k === 'rsi' || k === 'smooth_ma')).toBe('RSI (14, close, EMA, 9, 2)');
+  });
+  it('every smoothing setting of the five indicators is scoped to the three smoothing lines', () => {
+    for (const id of ['I01', 'I02', 'I13', 'I19', 'I40']) {
+      const r = (REGISTRY as any[]).find(x => x.id === id);
+      expect(r.params.filter((q: any) => q.of).map((q: any) => [q.k, q.of])).toEqual(['ma_type', 'ma_length', 'bb_mult'].map(k => [k, ['smooth_ma', 'smooth_upper', 'smooth_lower']]));
+    }
+  });
+});

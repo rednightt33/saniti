@@ -11,7 +11,7 @@ import { COLORS, IC, ico } from './icons.ts';
 import { activeCards, ctx, entryOf, S, ui } from './state.ts';
 import { defaultParams, depthHint, flowBudget, flowSessions, isDefP, isFlowType, optionText, paramError, rangeText, shownParams, withPins, type Entry } from './entries.ts';
 import { flowControlHtml, paramFieldValue, paramTitle } from './param-fields.ts';
-import { cardErrors, cardName, condText, defaultOffered, displayUnit, isCustom, optOf, paramSummary, type Card, syncMetric } from './forms.ts';
+import { cardErrors, cardName, condText, defaultOffered, displayUnit, isCustom, optOf, paramSummary, type Card, syncMetric, cardReads } from './forms.ts';
 import { confirmDialog, openSaveMetric, toast, toastAction } from './dialogs.ts';
 import { MY, OP_OPT, openAddCondition, openOperatorFor } from './add-condition.ts';
 import { offersOperators, operatorTitle } from './operators.ts';
@@ -100,7 +100,7 @@ function condRow(c: Card): string {
     : !defaultOffered(e) ? `<span class="seg sm mseg"><button class="on" data-segc="${c.id}" title="${esc(T.noDefault)}">Custom</button></span>`
     : `<span class="seg sm mseg"><button class="${cus ? '' : 'on'}" data-segd="${c.id}" title="Use the standard parameters (the defaults shown under each field)">Default</button><button class="${cus ? 'on' : ''}" data-segc="${c.id}" title="Set your own parameters">Custom</button></span>`;
   // EXEC-FL-SD-REF: the fields the card shows (entries.ts shownParams)
-  const grid = e.params.length && (cus || twoLines) ? `<div class="pgrid">${shownParams(e, c.params).map(p => pf(p)).join('')}${twoLines ? shownParams(e, c.second).map(p => pf(p, true)).join('') : ''}</div><div class="mrow"><span class="pbadge my" data-pm="${c.id}" ${c.metric ? '' : 'hidden'}>★ ${esc(c.metric?.name || '')}</span><button class="link" data-savem="${c.id}">${ico(IC.star, 's')}Save as My metric</button></div>` : '';
+  const grid = e.params.length && (cus || twoLines) ? `<div class="pgrid">${shownParams(e, c.params, cardReads(e, c)).map(p => pf(p)).join('')}${twoLines ? shownParams(e, c.second, cardReads(e, c)).map(p => pf(p, true)).join('') : ''}</div><div class="mrow"><span class="pbadge my" data-pm="${c.id}" ${c.metric ? '' : 'hidden'}>★ ${esc(c.metric?.name || '')}</span><button class="link" data-savem="${c.id}">${ico(IC.star, 's')}Save as My metric</button></div>` : '';
   // the same choices as Add a condition (user 2026-11-08: "A ada operator tapi B tidak"): "Operator…" where the
   // indicator takes one; choosing it opens Add a condition on this indicator with the operator panel open
   const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" title="${esc(tw(operatorTitle(e.ops!, e, c.params as any)))}">Operator…</option>` : '';
@@ -209,7 +209,7 @@ function deleteMetric(itemId: string) {
 }
 const resetParams = (c: Card) => {
   const e = entryOf(c)!; c.params = withPins(e, defaultParams(e), c.opt); syncMetric(c); delete S.errors[c.id];   // the condition's own line stays (EXEC-FL-SD-REF)
-  ui.markDirty(); ui.refresh('conds'); toast(`${e.label} back to default (${shownParams(e, c.params).map(p => optionText(p, p.default)).join(', ')})`);
+  ui.markDirty(); ui.refresh('conds'); toast(`${e.label} back to default (${shownParams(e, c.params, cardReads(e, c)).map(p => optionText(p, p.default)).join(', ')})`);
 };
 
 

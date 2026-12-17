@@ -1,0 +1,12 @@
+{
+  "name": "edge-alert-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE alert worker (EXEC-TERMINAL-ALERTS A5, go 2026-12-17 \"Go 1A 2A\", decision 3A): private HTTP service that evaluates the Terminal's alerts on the published bars and the live bars from Redis with the shared condition grammar (edge-bff/screener/src/core) and the Terminal's own indicator module; no npm dependency.",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "start": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs src/server.ts",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs --test --test-concurrency=1 tests/*.test.ts"
+  }
+}

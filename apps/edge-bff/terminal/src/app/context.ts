@@ -131,6 +131,10 @@ export interface IndSurface {
   onChartOf?: (defId: string) => { title: string; config: any; presetId?: string }[];
   savePreset?: (p: { defId: string; title: string; config: any }) => void;
   defName?: (defId: string) => string | null;
+  /** EXEC-TERMINAL-ALERTS A6: every output of every indicator on the chart, for the alert dialog (indicators.ts), and the
+      dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
+  alertSources?: () => { key: string; output: string; label: string; title: string; reg: any | null; flowId: string | null; params: Record<string, unknown> }[];
+  addAlert?: (instKey?: string) => void;
 }
 
 export interface HistEntry { undo(): void; redo(): void }
@@ -273,6 +277,8 @@ export interface Ctx {
   /** the view the chart settled into after it opened (bars shown, distance of the right edge from the last candle), for
       Reset chart view (drawings.ts); a build in place for live candles carries it to the new chart (main.ts) */
   homeView?: { span: number; end: number } | null;
+  /** EXEC-TERMINAL-ALERTS A6 (live): the alert dialog's ways in and the account's alerts of the ticker (app/alerts.ts) */
+  alerts?: import('./alerts').AlertsSurface;
 }
 
 export interface BrokerShared {

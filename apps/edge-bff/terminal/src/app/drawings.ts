@@ -12,7 +12,9 @@ import { store } from './context';
 import { onDispose } from './life';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings } from '../data/drawingsApi';
-import { say } from '../ui/dialogs';
+import { confirmBox, say } from '../ui/dialogs';
+import { DRAWING_NAMES, drawingOps } from './alertModel';
+import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
@@ -244,6 +246,68 @@ export function initDrawings(ctx: Ctx) {
   };
   const queueSettle = () => { clearTimeout(timer); timer = setTimeout(settle, 0) };
   dm.on('change', () => { if(!pressed) queueSettle() });
+
+  /* ---- EXEC-TERMINAL-ALERTS A6 (decision 5, the user 2026-12-17): a drawing an alert reads ----
+     Removing it asks first, on every way a drawing is removed (the toolbar's trash, the right-click menus, Delete or
+     Backspace), with the mockup's words; the server then removes the alerts of every drawing its set no longer holds
+     (app/drawings.py), and the marks are read again. A drawing with an alert carries an alarm mark at its first point. */
+  const alertedBy = (ids: readonly string[]) => {
+    const m = ctx.alerts?.byDrawing(); if(!m || !ids.length) return 0;
+    const want = new Set(ids), seen = new Set<string>();
+    for(const [k, list] of m) if(want.has(k.slice(k.indexOf('/') + 1))) list.forEach(a => seen.add(a.alert_id));
+    return seen.size;
+  };
+  const okToRemove = async (ids: readonly string[]) => {
+    const n = alertedBy(ids); if(!n) return true;
+    const many = ids.length > 1, used = n === 1 ? 'an alert' : `${n} alerts`;
+    const yes = await confirmBox(many ? `These drawings are used in ${used}. Remove them anyway?` : `This drawing is used in ${used}. Remove it anyway?`, 'Remove');
+    if(yes) setTimeout(() => ctx.alerts?.refresh(), 1500);              // after the set is saved (accountDrawings' pause)
+    return yes;
+  };
+  const allIds = () => [...dm.drawings().map((d: any) => d.id), ...[...hosts].flatMap(h => h.m.drawings().map((d: any) => d.id))];
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if((e.key !== 'Delete' && e.key !== 'Backspace') || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
+    const owners = [dm, ...[...hosts].map(h => h.m)].filter(m => m.selection().length);
+    const ids = owners.flatMap(m => m.selection().filter((id: string) => !m.get(id)?.locked));
+    if(!alertedBy(ids)) return;                                       // the library removes them as before
+    e.preventDefault(); e.stopImmediatePropagation();
+    okToRemove(ids).then(yes => { if(yes) owners.forEach(m => m.selection().filter((id: string) => !m.get(id)?.locked).forEach((id: string) => m.remove(id))) });
+  }, true);
+  /* the alarm marks: at each drawing's first point, its alerts' count and conditions on hover, a click opens the list */
+  const marks = document.createElement('div'); marks.className = 'dr-alarms'; container.appendChild(marks);
+  const ALARM_MARK = '<svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
+  const TRIG: Record<string, string> = { once:'Once only', bar:'Once per bar', bar_close:'Once per bar close', minute:'Once per minute' };
+  let marksFrame = 0;
+  function paintMarks() {
+    marksFrame = 0;
+    const m = ctx.alerts?.byDrawing(); marks.innerHTML = '';
+    if(!m || !m.size) return;
+    let lw = 0; try { lw = chart.priceScale('left').width() || 0 } catch(e) { /* no left scale */ }   // the plot starts after the left axis
+    for(const d of dm.drawings() as any[]) {
+      const list = m.get(`chart/${d.id}`); if(!list?.length || !d.points?.length) continue;
+      const p = d.points[0], x = chart.timeScale().timeToCoordinate(p.time), y = candle.priceToCoordinate(p.price);
+      if(x === null || y === null) continue;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-alarm'; b.innerHTML = ALARM_MARK;
+      b.style.left = `${Math.round(x + lw) - 20}px`; b.style.top = `${Math.round(y) - 9}px`;
+      b.title = `${list.length} alert${list.length > 1 ? 's' : ''} · ${list.map(a => `${a.name} · ${TRIG[a.trigger] ?? a.trigger}`).join('; ')}`;
+      b.setAttribute('aria-label', b.title);
+      b.onclick = () => ctx.alerts?.edit(list[0]);                      // ALERTS_MOCKUP box 1: a click opens the edit dialog
+      marks.appendChild(b);
+    }
+  }
+  const queueMarks = () => { if(!marksFrame) marksFrame = requestAnimationFrame(paintMarks) };
+  if(ctx.alerts) {
+    ctx.alerts.onChange(queueMarks); dm.on('change', queueMarks);
+    chart.timeScale().subscribeVisibleLogicalRangeChange(queueMarks);
+    onDispose(() => { cancelAnimationFrame(marksFrame); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(queueMarks) } catch(e) { /* the chart is gone */ } });
+  }
+  /** the drawing's value at the newest candle, for the dialog's "now 9,860" (shared/alert-geometry.ts) */
+  const valueNow = (d: any, level?: number): number | null => {
+    const keys = ctx.dates.map((t: any) => keyOfTime(t) ?? '');
+    const g = drawingSeries({ type:d.kind, points:d.points, style:d.style }, keys, level);
+    const s = g?.value ?? g?.upper; if(!s || !s.length) return null;
+    const v = s[s.length - 1]; return Number.isFinite(v) ? v : null;
+  };
   container.addEventListener('pointerdown', () => { pressed = true }, true);
   window.addEventListener('pointerup', () => { pressed = false; queueSettle() });
 
@@ -322,8 +386,10 @@ export function initDrawings(ctx: Ctx) {
   separator();
   const magnet = button('Magnet', svg('<path d="M9 7v7a5 5 0 0 0 10 0V7"/><path d="M9 7h3.5v7a1.5 1.5 0 0 0 3 0V7H19"/>'), () => { prefs.magnet = !prefs.magnet; store.set('ml.draw.magnet', prefs.magnet ? '1' : '0'); syncMagnet() });
   separator();
-  const rm = button('Remove drawings', svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>'), () => {
+  const rm = button('Remove drawings', svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>'), async () => {
     const fsel = [...hosts].filter(h => h.m.selection().length), sel = dm.selection();
+    const ids = fsel.length ? fsel.flatMap(h => h.m.selection()) : sel.length ? [...sel] : allIds();
+    if(!await okToRemove(ids)) return;                                  // EXEC-TERMINAL-ALERTS A6: a drawing an alert reads
     if(fsel.length) fsel.forEach(h => h.m.selection().forEach((id: string) => h.m.remove(id)));
     else if(sel.length) sel.forEach((id: string) => dm.remove(id));
     else { dm.clear(); hosts.forEach(h => h.m.clear()) }
@@ -654,6 +720,7 @@ export function initDrawings(ctx: Ctx) {
   const iconReset = svg('<path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/>');
   const iconTrash = svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>');
   const iconInd   = svg('<path d="M5.5 18l4.5-5 3 3 5-7 4 4.5"/>');
+  const iconAlarm = svg('<circle cx="14" cy="15" r="5.5"/><path d="M14 12.2V15l1.8 1.4M7.6 9.2l2.2-1.8M20.4 9.2l-2.2-1.8"/>');
   const menuEl = document.createElement('div');
   menuEl.className = 'dr-menu ctx'; menuEl.tabIndex = -1; menuEl.hidden = true; menuEl.setAttribute('role', 'menu'); menuEl.setAttribute('aria-label', 'Chart actions');
   wrap.appendChild(menuEl);
@@ -667,9 +734,21 @@ export function initDrawings(ctx: Ctx) {
   function openCtx(x: number, y: number) {
     const sel = dm.selection().length, all = dm.drawings().length, n = sel || all, ind = (volCtl.removed || volCtl.absent ? 0 : 1) + Ind.count();
     menuEl.innerHTML = '';
+    // EXEC-TERMINAL-ALERTS A6 (ALERTS_MOCKUP box 1): one drawing chosen that an alert can read: its alert first
+    const one = sel === 1 ? dm.get(dm.selection()[0]) : null;
+    if(one && ctx.alerts && drawingOps(one.kind).length && !drawLocked) {
+      const name = DRAWING_NAMES[one.kind] ?? 'drawing';
+      ctxItem(iconAlarm, `Add alert on ${name}…`, '', true, () => ctx.alerts!.open(undefined, { setId:'chart', drawingId:one.id, kind:one.kind, name,
+        now:valueNow(one, one.kind === 'fib-retracement' ? 0.618 : undefined), ...(one.kind === 'fib-retracement' ? { level:0.618 } : {}) }));
+      menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
+    }
     ctxItem(iconReset, 'Reset chart view', 'Alt + R', true, resetView);
     menuEl.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
-    ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0, () => { sel ? dm.selection().forEach((id: string) => dm.remove(id)) : dm.clear() });
+    ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0, async () => {
+      const ids = sel ? [...dm.selection()] : dm.drawings().map((d: any) => d.id);
+      if(!await okToRemove(ids)) return;
+      sel ? dm.selection().forEach((id: string) => dm.remove(id)) : dm.clear();
+    });
     ctxItem(iconInd, ind ? `Remove ${ind} indicator${ind > 1 ? 's' : ''}` : 'Remove indicators', '', ind > 0, () => { volCtl.setRemoved(true); Ind.removeAll() });
     menuEl.hidden = false;
     const w = wrap.clientWidth, h = wrap.clientHeight;
@@ -725,7 +804,11 @@ export function initDrawings(ctx: Ctx) {
         const sel = fdm.selection().length, n = sel || fdm.drawings().length;
         el.appendChild(Object.assign(document.createElement('i'), { className:'dr-msep' }));
         ctxItem(iconTrash, n ? `Remove ${n} drawing${n > 1 ? 's' : ''}` : 'Remove drawings', '', n > 0,
-          () => { sel ? fdm.selection().forEach((id: string) => fdm.remove(id)) : fdm.clear() }, el);
+          async () => {
+            const ids = sel ? [...fdm.selection()] : fdm.drawings().map((d: any) => d.id);
+            if(!await okToRemove(ids)) return;                         // EXEC-TERMINAL-ALERTS A6
+            sel ? fdm.selection().forEach((id: string) => fdm.remove(id)) : fdm.clear();
+          }, el);
       }
       el.hidden = false;
       const r = fwrap.getBoundingClientRect();

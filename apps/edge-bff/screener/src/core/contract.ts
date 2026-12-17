@@ -196,7 +196,9 @@ export type StateTest = StateCompare | StatePattern;
     signal, on the ticker's own bars, within the last `within` bars ending at the evaluation bar: j = the largest index
     in [at-within+1, at] where the signal is 1. within is per condition, 1..within_max (130 technical; flow maximum
     derived from the published window). An event is never reduced to a state. */
-export interface EventCross { lhs: Side; op: 'crosses_above' | 'crosses_below'; rhs: Side }
+/** op `crosses`: either way (EXEC-TERMINAL-ALERTS A1, TradingView's "Crossing"; the alerts use it, the Screener and
+    Backtest pages do not offer it, decision 1A of 2026-12-17). */
+export interface EventCross { lhs: Side; op: 'crosses_above' | 'crosses_below' | 'crosses'; rhs: Side }
 export interface EventPattern { pattern: PatternRef }
 export interface EventTest { kind: 'event'; signal: EventCross | EventPattern; within: number }
 /** Operators 5, 9 and 10 (OPERATORS.md: Ever / Lookback, Persistence / Frequency, Consecutive / Streak) over an inner
@@ -209,10 +211,18 @@ export interface EventTest { kind: 'event'; signal: EventCross | EventPattern; w
     every one of the sessions. length 1..within_max (the evaluation tail). The cell's value is the number of passing
     sessions in the window (streak: the run ending at the evaluation bar, at most length); event_date and bars_ago name
     the latest passing session. */
-export interface WindowTest { kind: 'window'; mode: WindowMode; length: number; count?: number; test: ValueTest | StateTest | EventTest }
+/** CHANNEL (EXEC-TERMINAL-ALERTS A1, go user 2026-12-17: "Go 1A 2A"; TradingView's Entering / Exiting / Inside /
+    Outside Channel): `of` against the channel between `upper` and `lower` (each a series or a constant), with the
+    backtest core's channel(): both bounds included, the channel [min, max] of the two, bar 0 never true. inside / outside:
+    on the evaluation bar; enters / exits: inside (outside) on it and the other on the bar before. The alerts use it; the
+    Screener and Backtest pages do not offer it (decision 1A). */
+export interface ChannelTest { kind: 'channel'; of: MetricRef; op: ChannelOp; upper: Side; lower: Side }
+export type ChannelOp = 'enters' | 'exits' | 'inside' | 'outside';
+export const CHANNEL_OPS: readonly ChannelOp[] = ['enters', 'exits', 'inside', 'outside'];
+export interface WindowTest { kind: 'window'; mode: WindowMode; length: number; count?: number; test: ValueTest | StateTest | EventTest | ChannelTest }
 export type WindowMode = 'ever' | 'at_least' | 'streak';
 export const WINDOW_MODES: readonly WindowMode[] = ['ever', 'at_least', 'streak'];
-export type Test = ValueTest | StateTest | EventTest | WindowTest;
+export type Test = ValueTest | StateTest | EventTest | ChannelTest | WindowTest;
 export type TestKind = Test['kind'];
 
 /** One condition card. id ^[0-9a-z]{1,6}$, unique in the definition; at most max_conditions enabled.
@@ -575,6 +585,9 @@ export interface CatalogParam {
   integer: boolean;                  // the base type or the derived floor probe (report 6.8 rule b)
   options?: string[];                // the options the screener offers: the base's, narrowed by a decision (P17 a)
   step?: number;
+  /** additive (EXEC-TERMINAL-ALERTS UD338 B'): the outputs it changes, when only some (the smoothing settings of SMA, EMA,
+      RSI, CCI, OBV): a card or a name shows it only where it reads one of them */
+  of?: string[];
 }
 export interface CatalogOutput {
   key: string; shape: Shape; tests: TestFormSpec[];

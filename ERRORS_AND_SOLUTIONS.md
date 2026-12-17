@@ -8980,6 +8980,58 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M833 — CI red on `main` `0aab91f6` (Backend tests, edge-bff): three records of the alert tables missing (found 2026-12-17 in the CI run read at the end of M1; fixed in `b527981`, on the beta since `f56df9c0`)
+
+- **Symptom:** run `50058131996`, job `edge-bff`: 3 failed of 1,610. `test_contract_records.py`: CONTRACT section 10
+  "Account deletion" did not name `edge_bff.alerts`, `alert_events`, `alert_settings`; `test_beta_live_site.py`: the
+  purge list had a new entry `alert_events`; `test_plan_catalog.py`: 77 capabilities where 74 were pinned.
+- **Root cause (verified, the run's log):** EXEC-TERMINAL-ALERTS A3/A4 added three owner-keyed tables, the log's 90-day
+  purge (8A) and three capabilities; the tests that pin those lists are in the full edge-bff suite, which the author did
+  not run (only the alert, rights and drawing tests).
+- **Solution:** the deletion procedure names the three tables (delete by owner key;
+  `verification/edge_multiuser/access_tiers/CONTRACT.md` section 10), the purge test names `alert_events`, the
+  capability count is 77 with its migration named. The three files pass locally (52 tests with `test_alerts.py`).
+- **Status:** fixed; on `main` and the beta since `f56df9c0` (2026-12-17). Nothing deployed was wrong: the tests pin
+  records, the code ran as built.
+- **Lesson:** a new owner-keyed table, purge or capability runs `test_contract_records.py`, `test_beta_live_site.py`
+  and `test_plan_catalog.py` before the push (with M832: a change of a shared core runs the suites of every service that
+  copies it).
+
+### M832 — CI red on `main` `0aab91f6`: six line pointers of SCREENER_ONBOARDING.md stale after the smoothing settings (found 2026-12-17 in the CI run read at the end of M1; fixed in `c0688ca`, on the beta since `f56df9c0`)
+
+- **Symptom:** the `Backtest look-ahead gate` run `50058131882` on `0aab91f6` failed in its `screener-worker` job, one test
+  of 194: `onboarding_pointers.test.ts` "every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and
+  the symbol written next to it": `registry.ts:217` (twice) and `registry.ts:432` name no single file, `contract.ts:786`,
+  `registry.ts:208` and `contract.ts:729-738` three lines above their symbols. The other jobs passed.
+- **Root cause (verified, the run's log and the files):** EXEC-TERMINAL-ALERTS A2 (`90a8a1e`, UD338) added the `of` field
+  to `ScreenerParam` (`apps/edge-bff/screener/src/core/registry.ts`) and `CatalogParam`
+  (`apps/edge-bff/screener/src/core/contract.ts`), three lines above the cited symbols, after the pointers had been moved
+  for `738e9cc`; the pointer test lives in the screener-worker suite, which the author did not run (only the Screener's
+  own suites).
+- **Solution:** the six pointers moved and the two ambiguous ones spelled with their full path
+  (`apps/edge-bff/screener/src/core/registry.ts:220`, `:435`; `contract.ts:789`; `registry.ts:211`;
+  `contract.ts:732-741`); the test passes locally (2 of 2).
+- **Status:** fixed; on `main` and the beta since `f56df9c0` (2026-12-17); the CI run of `f56df9c0` is the check.
+- **Lesson:** a change of a Screener core file runs `apps/screener-worker/tests/onboarding_pointers.test.ts` (with
+  `--import ../backtest-worker/loader/register.mjs`) before it is pushed.
+
+### M831 — A partial value of a Railway secret printed in an agent session's output (found 2026-12-17 by the agent itself during EXEC-TERMINAL-ALERTS M1; closed in the session, the rotation is the user's)
+
+- **Symptom:** while checking that the Railway CLI reached the project, `railway variable list --json` of orc-test-runner
+  was piped through `head -c 300` and a sed that hid `"NAME": "value"` pairs. The cut fell inside the fifth value, so
+  its first 22 characters (of `MARKET_AI_ORC_TEST_KEY`) were printed in the session's output. Nothing was written to a
+  file, a commit or any other service.
+- **Root cause (verified, the command in the session):** the redaction matched only whole pairs; a byte cut before the
+  closing quote left a half pair the pattern did not match. Output of a secret-bearing command was shaped by cutting
+  bytes instead of by parsing.
+- **Solution:** a variable list is written to a scratch file (`> file 2>&1`), parsed, and only its names (or, for a
+  reference variable, its `${{service.NAME}}` text) are printed; the file is deleted in the same command. Done for every
+  later read in this session (orc-test-runner, pgweb, backtest-worker, edge-bff).
+- **Status:** closed for the session; the user is told, and rotating `MARKET_AI_ORC_TEST_KEY` (market-ai-orc and
+  orc-test-runner) is the user's choice.
+- **Lesson:** never cut, head or tail the raw output of a command that prints secrets; parse it and print names only
+  (AGENTS.md "Security": redact secrets from logs and terminal output).
+
 ### M830 — Terminal on a phone: the intraday note drawn over the time axis's labels (found 2026-12-17 in look_check11's phone picture; open, asked)
 
 - **Symptom:** `look11_session_phone.png` (390 × 844, 15M): "15M history from 03 Nov 2025 · Data through 15 Dec 2026 16:00
@@ -8989,7 +9041,7 @@ in its staleness check.
   axis's on the phone widths of the design system.
 - **Status:** open; asked as SY23 (register).
 
-### M829 — Terminal: the history note and the hourly badge drawn over each other at the chart's top right, for every visitor and Free account on the live site once the hourly candle was released (found 2026-12-17 in the probe after the release's deploy; fixed in `c975ff05`, on the branch, not deployed, tested by its author only)
+### M829 — Terminal: the history note and the hourly badge drawn over each other at the chart's top right, for every visitor and Free account on the live site once the hourly candle was released (found 2026-12-17 in the probe after the release's deploy; fixed in `c975ff05`, on the live site since `6c739f7f`, tested by its author only)
 
 - **Symptom:** the live site, a visitor on BBCA after the release of `live_hourly`: "Last 730 days of history (after 16 Dec
   2024)" and "Hourly · prices as of 15:00:00 WIB" printed on the same place, unreadable (scratchpad

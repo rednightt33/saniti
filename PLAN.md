@@ -1881,3 +1881,5 @@ Mockup berikutnya (tab Overview): Momentum horizon vs horizon, Sector × horizon
 untuk bobot dan kontribusi per saham belum dicek; pembangunan di aplikasi menunggu go user.
 
 ## LIVE-SYNC-ACCESS — dipindah ke `EXEC.md` EXEC-SYNC-15DES (nama dari user 2026-12-15: "kita sebut ini EXEC SYNC 15 DES ya")
+
+## TERMINAL-ALERTS — dipindah ke `EXEC.md` EXEC-TERMINAL-ALERTS (go user 2026-12-17: "Go 1A 2A")

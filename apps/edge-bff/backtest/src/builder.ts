@@ -9,7 +9,7 @@ import { CAT, STOCKS, catalogReady } from './env.ts';
 import { bindBrokerField, brokerFieldHtml } from './brokerfield.ts';
 import { $, COLORS, esc, fmtD, fmtMoney, ico, OPS, parseMoney, pctf, toast } from './format.ts';
 import { cls, num, rp } from '../../shared/fmt.ts';
-import { CAT_LABEL, CATALOG, catOf, condReady, LEVEL_LINES, opLabel, REG, REG_BY, regReady, sideLbl, switchedOn, withinLimit } from './reg.ts';
+import { CAT_LABEL, CATALOG, catOf, condReady, LEVEL_LINES, opLabel, REG, REG_BY, regReady, regShown, sideLbl, switchedOn, withinLimit } from './reg.ts';
 import { edits, EXIT_TEMPLATES, mkCond, S, TEMPLATES } from './state.ts';
 import { condName, drawLanes, getLastSig, inRange, refreshSignals } from './signals.ts';
 import { BX, setExpanded, setPanel } from './layout.ts';
@@ -166,7 +166,7 @@ export const condCard = (c: Card, i: number) => {
   if(c.type==='test'){ const e = entryOf(c), why = !e ? (SC.state === 'ready' ? 'Not in the catalog of this account.' : 'Loading the catalog…') : refusalOf(e);
     return open + head(`<span class="tag ${C.group}">${C.group==='tech'?'Technical':C.group==='flow'?'Flow':'Price'}</span>`) + `<span class="cf-stat" id="cf-${c.id}"></span><div class="cond-b"><div class="regrule">${esc(testName(c))}</div>
     <div class="cond-f"><span>${why ? `<span class="pill warn">Not in backtest</span> ${esc(why)}` : esc(onTimeframe(C.desc, cardTf(c)))}</span><button class="btn sm" data-ws="${c.id}">Edit in workspace</button></div></div></div>` }
-  if(c.type==='reg') return open + head(`<span class="tag tech">${esc(CAT_LABEL[REG_BY[c.ind].cat]||REG_BY[c.ind].cat)}</span>`) + `<span class="cf-stat" id="cf-${c.id}" hidden></span><div class="cond-b"><div class="regrule">${esc(sideLbl(REG_BY[c.ind],c.lhs))} <b>${OPS[c.op]}</b> ${esc(sideLbl(REG_BY[c.ind],c.rhs))}</div><div class="regpar">${REG_BY[c.ind].p.filter(x=>x.t!=='fixed').map(x=>`<span>${esc(x.l)} <b>${esc(String(c.p[x.k]))}</b></span>`).join('')}</div>
+  if(c.type==='reg') return open + head(`<span class="tag tech">${esc(CAT_LABEL[REG_BY[c.ind].cat]||REG_BY[c.ind].cat)}</span>`) + `<span class="cf-stat" id="cf-${c.id}" hidden></span><div class="cond-b"><div class="regrule">${esc(sideLbl(REG_BY[c.ind],c.lhs))} <b>${OPS[c.op]}</b> ${esc(sideLbl(REG_BY[c.ind],c.rhs))}</div><div class="regpar">${regShown(REG_BY[c.ind], c).map(x=>`<span>${esc(x.l)} <b>${esc(String(c.p[x.k]))}</b></span>`).join('')}</div>
     <div class="cond-f"><span>${regReady(c.ind)?esc(onTimeframe(C.desc, cardTf(c))):'<span class="pill warn">Not calculated</span> ignored on Run'}</span><button class="btn sm" data-ws="${c.id}">Edit in workspace</button></div></div></div>`;
   const lc = c as any;
   const ctf = cardTf(c), params = C.params.map(([k,l0]) => { const l = l0==='Days' && C.group!=='flow' && ctf!==DAILY ? `Bars (${esc(ctf)})` : l0; return k==='broker' ? `<label class="fld"><span>${l}</span>${brokerFieldHtml(String(lc[k] ?? ''), `data-c="${c.id}" data-p="${k}"`, l, 'inp sm')}</label>` : `<label class="fld"><span>${l}</span><input class="inp sm" type="number" step="${k==='k'?0.5:1}" data-c="${c.id}" data-p="${k}" value="${lc[k]}"></label>` }).join('');
