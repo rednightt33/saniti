@@ -50,15 +50,6 @@ on the routes above, no new route:
   SCREENER_NOT_READY` with `Retry-After: 5` and `details.timeframes`; the load goes on and the retry reads it (the user
   2026-12-09: a delay is fine, the page says the Screener is being prepared).
 
-EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17, "Gas both."): Pattern Scan's three routes, `POST /v1/patterns`,
-`GET /v1/patterns/{key}` and `GET /v1/pattern-bars`; their contract is `verification/pattern_scan/CONTRACT.md` section 2
-(with its "As built" notes). They read the publication the worker holds and are not pinned to a `data_version`: a scan's
-key names its snapshot, a new publication stops it (`404 NOT_FOUND` on its key, the page posts again). Their scans run in
-the system lane outside the queue and the owners' budgets (a scan is shared by every caller, at most one per timeframe,
-profile and data), at most `SCREENER_THREADS - 1` chunks at once; their answers carry no `versions` (the result names
-`engine` and `published_at`). Refusals outside the core's codes: `400 TIMEFRAME_UNAVAILABLE` (field `timeframes` or `tf`,
-`details.timeframes` and `details.served`) and `404 NOT_FOUND` (field `key` or `ticker`).
-
 Every computed answer opens with `versions` and `data` (a run answer with `schema_version` first), so edge-bff reads
 `price_data` and `published_at` from the first inflated bytes of a gzip answer without parsing the rest (6d.5).
 `ETag` is `"<sha256 of the JSON bytes>"`. Catalog and universe bytes depend only on the publication, the versions and

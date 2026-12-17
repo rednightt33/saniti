@@ -2,13 +2,18 @@
    (verification/pattern_scan/CONTRACT.md sections 1 and 2). The market is scanned on request for the chart patterns of
    the EDGE engine (apps/edge-bff/chartpatterns, `scanPatterns`, profile FLAG_V0 "strict" or FLAG_V0_LOOSE "loose") on
    the bars the worker already holds: the daily snapshot for `1D` (each stock's newest DAILY_SCAN_BARS bars), the
-   intraday frames (frames.ts, `intraday-4h`, `intraday-1h`) for `4h` and `1h` (every bar the frame holds).
+   intraday frames (the screener-worker's frames.ts, `intraday-4h`, `intraday-1h`) for `4h` and `1h` (every bar the
+   frame holds).
+   CP55 B (the user 2026-12-17: "B — Worker hanya untuk halaman Pattern Scan"): moved from the screener-worker into the
+   pattern-worker (apps/pattern-worker), a service of its own, so the worker the Screener uses computes no pattern.
 
    - Threads: a scan of one timeframe is split into chunks of stocks (`patterns` tasks, thread.ts), run in the pool's
-     system lane (outside the queue and the owners' budgets: a scan is shared, not one owner's work), at most `slots`
-     chunks at once over every scan (one thread is left to the screens: SCREENER_THREADS - 1, at least 1). The engine
-     never runs on the HTTP thread. A chunk returns its rows as one JSON fragment, so the main thread joins strings and
-     the answer is packed with zlib's asynchronous gzip (off the event loop).
+     system lane, at most `slots` chunks at once over every scan (PATTERN_THREADS: every thread of this worker scans).
+     The engine never runs on the HTTP thread. A chunk returns its rows as one JSON fragment, so the main thread joins
+     strings and the answer is packed with zlib's asynchronous gzip (off the event loop).
+   - Data versions (CP56): each timeframe of a result names `data_version` (dataVersion below), which edge-bff derives
+     from terminal-api's /state the same way, so it knows whether a stored result is of the newest data without asking
+     this worker, and `finished_at`, when its scan ended.
    - Cache: a timeframe's scan is kept by (timeframe, the snapshot's sid and, for an intraday timeframe, the frame's
      identity, the profile, the engine's ENGINE_VERSION and its profile's configHash), shared by every caller; a request
      names the scans of its timeframes by one key (`/v1/patterns/{key}`). The first caller after a publication waits
@@ -28,14 +33,16 @@ import { ENGINE_VERSION as CP_ENGINE_VERSION, FLAG_V0, FLAG_V0_LOOSE, configHash
 import type { Pattern, PatternConfig } from '../../edge-bff/chartpatterns/src/index.ts';
 import type { Bars } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
-import { HttpError, refuse } from './errors.ts';
-import { errorFields, log } from './log.ts';
-import { CancelledRun } from './run.ts';
-import { materialize } from './snapshot.ts';
-import type { IndexEntry, SnapshotDesc, ThreadSnapshot } from './snapshot.ts';
-import type { FrameView } from './intraday.ts';
-import type { FrameSource, Lease } from './frames.ts';
+import { HttpError, refuse } from '../../screener-worker/src/errors.ts';
+import { errorFields, log } from '../../screener-worker/src/log.ts';
+import { materialize } from '../../screener-worker/src/snapshot.ts';
+import type { IndexEntry, SnapshotDesc, ThreadSnapshot } from '../../screener-worker/src/snapshot.ts';
+import type { FrameView } from '../../screener-worker/src/intraday.ts';
+import type { FrameSource, Lease } from '../../screener-worker/src/frames.ts';
 import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
+
+/** A chunk stopped by its cancel flag (a publication swap stopped its scan): the thread answers it as cancelled. */
+export class ChunkCancelled extends Error { constructor() { super('cancelled'); this.name = 'ChunkCancelled' } }
 
 export { CP_ENGINE_VERSION };
 /** The page's timeframes, in their order (CONTRACT.md: 1 to 3 of them); 1D is the daily snapshot, the others a frame. */
@@ -142,7 +149,7 @@ export function runPatternChunk(task: PatternTask, snap: ThreadSnapshot, frame: 
   const skip = (reason: string) => { skipped[reason] = (skipped[reason] ?? 0) + 1 };
   let rows = 0, scanned = 0, failures = 0;
   for (const ticker of task.tickers) {
-    if (cancelled()) throw new CancelledRun();
+    if (cancelled()) throw new ChunkCancelled();
     const row = snap.rows.get(ticker);
     if (!row) { skip('not_listed'); continue }
     if (row.stale) { skip('stale'); continue }
@@ -172,9 +179,11 @@ export function runPatternChunk(task: PatternTask, snap: ThreadSnapshot, frame: 
 }
 
 /* ---- the main thread's half ---------------------------------------------------------------------------------------- */
-/** What a scan reads of a snapshot as the HTTP thread holds it (server.ts Snap). */
-export interface ScanSnap { sid: string; desc: SnapshotDesc; intraday: Record<string, IndexEntry> }
-export interface TfMeta { as_of: string | null; stocks: number; scanned: number; skipped: { reason: string; count: number }[] }
+/** What a scan reads of a snapshot as the HTTP thread holds it (server.ts Snap): files, the sha256 of each daily file it
+    was built from (price: the data version's daily part) */
+export interface ScanSnap { sid: string; desc: SnapshotDesc; intraday: Record<string, IndexEntry>; files: Record<string, string> }
+/** A timeframe's facts in a result (CONTRACT.md section 2); data_version and finished_at: CP56 */
+export interface TfMeta { as_of: string | null; stocks: number; scanned: number; skipped: { reason: string; count: number }[]; data_version: string; finished_at: string | null }
 export interface PatternHost {
   /** a chunk in the pool's system lane (server.ts) */
   submit(task: PatternTask, cost: number, deadlineAt: number): { promise: Promise<{ outcome: unknown }>; cancel(): void };
@@ -184,18 +193,27 @@ export interface PatternHost {
   slots: number;
   /** tests: stocks per chunk (else from the cost model) */
   chunk?: number;
+  /** finished scans kept (PATTERN_SCANS_KEEP; SCANS_KEEP when absent) */
+  keep?: number;
 }
 interface TfScan {
   key: string; tf: PatternTf; profile: Profile; snap: ScanSnap;
   state: 'running' | 'done' | 'failed';
   total: number; done: number; chunks: number;
   parts: string[]; rows: number; scanned: number; skipped: Record<string, number>; asOf: string | null;
+  dataVersion: string; finishedAt: string | null;
   error: unknown; stopped: boolean; jobs: Set<{ cancel(): void }>; startedAt: number;
 }
 export interface PatternRequest { key: string; profile: Profile; scans: string[] }
 export type PatternAnswer = { status: 200; gzip: Uint8Array; etag: string } | { status: 202; body: { state: 'running'; key: string; progress: number } };
 
 const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
+/** CP56: the data version of a timeframe's scan: the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf}
+    file sha256, empty for 1D>") over the publication's xsection index. edge-bff computes it from terminal-api's /state
+    by the same rule (app/pattern_scan.py data_version; tests hold the two equal), so a stored result is known to be of
+    the newest data without waking this worker. The 1D rows read the price file; a 4h or 1h row reads its intraday file
+    cut at the price file's session, and the daily universe (stale, ADV20). */
+export const dataVersion = (tf: PatternTf, priceSha: string, intradaySha: string | null): string => sha([tf, priceSha, intradaySha ?? ''].join('|')).slice(0, 32);
 const gzipAsync = (b: Buffer) => new Promise<Buffer>((ok, no) => zlib.gzip(b, { level: 6 }, (e, out) => e ? no(e) : ok(out)));
 const pause = (ms: number) => new Promise<void>(ok => { const t = setTimeout(ok, ms); t.unref?.() });
 
@@ -290,7 +308,8 @@ export class PatternScans {
   }
   private meta(x: TfScan): TfMeta {
     return { as_of: x.asOf, stocks: x.total, scanned: x.scanned,
-      skipped: Object.entries(x.skipped).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([reason, count]) => ({ reason, count })) };
+      skipped: Object.entries(x.skipped).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([reason, count]) => ({ reason, count })),
+      data_version: x.dataVersion, finished_at: x.finishedAt };
   }
   /** A publication swap: the running scans of every other snapshot stop (their chunks cancelled) and go. */
   stopOthers(sid: string): void { for (const x of [...this.scans.values()]) if (x.snap.sid !== sid && x.state === 'running') this.stop(x) }
@@ -312,13 +331,14 @@ export class PatternScans {
 
   private launch(key: string, s: ScanSnap, tf: PatternTf, profile: Profile): void {
     const x: TfScan = { key, tf, profile, snap: s, state: 'running', total: s.desc.rows.length, done: 0, chunks: 0, parts: [], rows: 0, scanned: 0,
-      skipped: {}, asOf: tf === '1D' ? s.desc.data.evaluation_date : null, error: null, stopped: false, jobs: new Set(), startedAt: performance.now() };
+      skipped: {}, asOf: tf === '1D' ? s.desc.data.evaluation_date : null, error: null, stopped: false, jobs: new Set(), startedAt: performance.now(),
+      dataVersion: dataVersion(tf, s.files.price ?? '', tf === '1D' ? null : s.intraday[tf]?.sha256 ?? null), finishedAt: null };
     this.scans.delete(key); this.scans.set(key, x);
     this.trim();
     this.stats.started++;
     log('info', 'patterns_start', { key, timeframe: tf, profile, data_version: s.desc.versions.price_data, stocks: x.total });
     this.run(x).then(() => {
-      x.state = 'done'; this.stats.done++;
+      x.state = 'done'; x.finishedAt = new Date().toISOString(); this.stats.done++;
       this.trim();
     }, e => {
       if (x.stopped) { this.stats.stopped++; return }
@@ -331,7 +351,7 @@ export class PatternScans {
   }
   /** Finished scans beyond SCANS_KEEP go, the least recently used first (a running one is never dropped). */
   private trim(): void {
-    let over = [...this.scans.values()].filter(x => x.state !== 'running').length - SCANS_KEEP;
+    let over = [...this.scans.values()].filter(x => x.state !== 'running').length - (this.host.keep ?? SCANS_KEEP);
     for (const x of [...this.scans.values()]) { if (over <= 0) break; if (x.state !== 'running') { this.scans.delete(x.key); over-- } }
   }
   private async slot(x: TfScan): Promise<boolean> {
