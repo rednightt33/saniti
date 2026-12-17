@@ -26107,7 +26107,7 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   M851 `fixed`; M845 dan M847 `partly` (bagiannya, T-03 dan D-10, lalu diperbaiki penulisnya). Temuan baru 48 (T 9, D 11,
   I 12, R 4, P 12) ditambah A-01 dari tes penjaga agen utama, dicatat ERRORS M900-M909 dan 49 baris ledger
   `check/agents_20261217-alerts/*`. Diperbaiki penulisnya (aturan 8, belum diuji agen lain): mesin dan pengiriman
-  `034d9525`, dialog dan rel `09073a22`, halaman `9aa68870` dan `4ac16866`, jenis keluaran `3cabddab`; 44 baris `waiting`.
+  `034d9525`, dialog dan rel `09073a22`, halaman `9aa68870` dan `4ac16866`, jenis keluaran `3cabddab`; 45 baris `waiting`, 4 `open`.
   Bagian terbuka (pemilik: eksekusi ini): A-01 VWAP Session ditolak worker (penyempitan parameter Screener bersama;
   pemicu: putaran mesin alert berikutnya, sebelum alert ke live); T-09 ujung kotak posisi tidak diketahui geometri
   (pemicu sama; dengan aturan sentuhan pertama alert berbunyi sekali); D-02 email beta (outbox bersama dikirim pengirim
