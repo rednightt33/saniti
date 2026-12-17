@@ -17300,6 +17300,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD335 | (answered 2026-12-17: "FA3 ini sudah fungsi you're right.. tambah keterangannya saja agar user aware of this function": a visible hint in the box) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA3: the Broker Inventory box on the price chart already highlights a line on a click (Ctrl adds, Esc clears); does it not work on the beta, or was "berlaku juga" meant for the right panel's Broker inventory (already RF11) | 2026-12-17 in the chat with context | FA3 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
   | UD336 | (answered 2026-12-17: "Pakai B4": Domestic's badge in a lighter shade of the broker's colour, Foreign filled; the grouped table of mockup v2 not objected to) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA5: the badge at a line's end with Split Dom / Foreign on: B1 Foreign filled, Domestic outlined (recommended), B2 both filled with F/D, B3 code filled + a side chip (F black, D grey), B4 Domestic in a lighter shade; and whether the grouped table of mockup v2 is right | 2026-12-17 in the chat with context, mockup v2 | FA5 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
   | UD337 | (answered 2026-12-17: "Hapus di keduanya": the badge goes from the Flow Timeline head too) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF23: the same "Daily" badge stands in the Flow Timeline head on an intraday chart (app/flow.ts:196, app/assets.ts:431); remove it there too, or only under Broker activity as asked | 2026-12-17 in the chat with context | RF23 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD338 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF24: the Broker inventory window mockup: is the draft right (chips with Both/F/D and no All investors menu, line-end labels, Alt+B pick with the table following it, grouped Net accum/dist), which correlation (A, recommended: the broker's daily net against the day's price change; B: the cumulative position against the price level, which trends make high), and the extra columns vs close and Buy days | 2026-12-17 in the chat with context, mockup image | RF24 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -24298,6 +24299,33 @@ hilangkan tulisan tersebut. Tapi tetap ensure alignment, dengan yang lain." (scr
   sama di kepala Flow Timeline (`app/flow.ts:196`, `app/assets.ts:431`) tidak disentuh kecuali user minta (UD337).
 - Keputusan user 2026-12-17 (UD337): "Hapus di keduanya". Lencana "Daily" juga dihapus dari kepala Flow Timeline (chart
   utama dan panel aset); kepala Flow Timeline tetap sejajar (judul, angka, filter), diukur di cek tampilan yang sama.
+
+**RF24. Broker inventory (panel kanan dan jendelanya): dirapikan supaya berguna sendiri.** Kata-kata user 2026-12-17 (dua
+screenshot jendela Broker inventory ANTM, 1H): "panel ini sebenarnya bisa berdiri sendiri karena ini cukup useful. Tapi
+effort kita sekarang men-treat ini sebagai panel di bawah terminal, yang mana fungsi-fungsinya tidak actually useful ...
+Pertama, in terms of the price, tidak sama sampai ke kiri. While broker inventory-nya muncul dari 2016 ke belakang. Tidak ada
+pemisahan antara broker inventory dan domestic, which perlu kita tambahkan. Juga tidak ada broker label di broker line
+chart ... Kita juga bisa menambahkan fungsi OLT plus B untuk highlight certain chart section untuk men-zoom in broker
+inventory di price range tertentu. Boleh kamu propose kira-kira kalau kamu sebagai desainer ... Lalu untuk add broker, kita
+juga bisa gunakan menu drop down untuk memisahkan mana investor type, domestic foreign, atau both. Jadi broker bisa
+ditambahkan on broker level, dan each of that broker level bisa dipecah lagi by investor type. Ini seharusnya mengeliminate
+menu drop down all investor ... Di bagian bawah yang saya screenshot, ditambahkan juga korelasi berdasarkan view atau
+berdasarkan selected OLTB tersebut yang bisa di-sort. Kolom yang saya screenshot juga harus exhibit sortable function. Coba
+buat draft mockupnya dulu dan kirim ke saya."
+- Bug garis harga (dibaca di kode 2026-12-17): `closeOf` memilih sumber harga `M.intraday || M.dailyClose || ctx.closes`
+  (`terminal/src/app/popout.ts:232-233`); di chart intraday (1H) harga diambil dari riwayat harian milik data intraday,
+  yang mulai jauh sesudah data broker (2016), jadi garis harga terputus di kiri. Kelas: daftar tanggal dari satu sumber
+  dipakai untuk sumber lain (KNOWN SLOP KS-16). Rencana: harga penutupan harian penuh untuk setiap sesi broker, apa pun
+  timeframe chart; panel kanan dicek dengan cara yang sama.
+- Draft mockup dikirim 2026-12-17 (statis, ukuran jendela Terminal, data contoh buatan; scratchpad sesi). Isinya:
+  1 harga sepanjang data broker; 2 setiap chip broker punya pilihan Both / F / D (broker yang sama bisa ditambah dua kali
+  untuk dua garis), menu "All investors" dihapus, menu tambah broker memilih jenis investor; 3 label broker di ujung
+  setiap garis (Domestic warna lebih muda dan putus-putus, B4); 4 Alt+B memilih periode: pita biru bertanggal, tabel
+  dihitung untuk pilihan, tombol Zoom to pick dan Clear pick; 5 kolom "Corr. with price" (net harian broker lawan perubahan
+  harga harian di sesi yang sama, tampilan atau pilihan) dan semua kolom bisa diurutkan (T9); usulan saya: 6 tabel
+  dikelompokkan Net accum / Net dist (sama dengan FA5), 7 kolom "vs close" (harga terakhir lawan rata-rata beli) dan "Buy
+  days" (persen sesi net beli), 8 klik mengunci sorotan (RF11, FA3), 9 nanti halaman sendiri (dicatat, bukan di RF ini).
+  Pertanyaan: UD338.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
