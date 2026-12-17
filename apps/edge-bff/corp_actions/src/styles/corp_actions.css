@@ -37,6 +37,19 @@ svg{flex:none}
      columns (Stock to Status, 672 px) leave the screen: the table box keeps about 690 px with the type panel at 176 px */
   grid-template-columns:minmax(0,1fr) clamp(244px,calc(100vw - 940px),332px)}
 .ca-grid>.card{min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+/* EXEC-REFINE-17DEC RF18: the History panel folds to a 40 px rail with its name upright (the Screener's .rail,
+   screener.css "rails"); the Events card takes the room. At one column (1180 px and less) neither control shows. */
+.ca-grid.pv-folded{grid-template-columns:minmax(0,1fr) 40px}
+.ca-grid.pv-folded>#pv{display:none}
+.pv-rail{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--s-4);width:40px;height:auto;min-height:0;padding:var(--s-5) 0;
+  border:1px solid var(--border);border-radius:var(--r-xl);background:var(--surface);box-shadow:none;color:var(--text-2);font-weight:var(--fw-medium)}
+.pv-rail[hidden]{display:none}
+.pv-rail:hover:not(:disabled){border-color:var(--border-2);color:var(--text);background:var(--surface-2);box-shadow:none}
+.pv-rail span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:var(--fs-12);letter-spacing:.02em;white-space:nowrap}
+.pv-rail .rail-t{color:var(--text-3);font-weight:var(--fw-regular)}
+.pv-rail .rail-l{font-weight:var(--fw-semibold);color:var(--text)}
+.pv .pane-x{width:24px;height:24px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--text-3);display:inline-grid;place-items:center;box-shadow:none;flex:0 0 auto;margin-left:auto}
+.pv .pane-x:hover:not(:disabled){background:var(--hover);color:var(--text);box-shadow:none}
 .cbar{flex:0 0 auto;display:flex;align-items:center;gap:var(--s-6);padding:0 var(--s-8)}
 .cbar.h1{min-height:56px;flex-wrap:wrap;row-gap:var(--s-4);padding-top:var(--s-3);padding-bottom:var(--s-3)}
 .cbar.h2{min-height:44px;border-top:1px solid var(--border);flex-wrap:wrap;row-gap:var(--s-3);padding-top:var(--s-3);padding-bottom:var(--s-3)}
@@ -251,7 +264,9 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 /* ca-check1 V-11: below 900 px the Period wraps under the Status, and a separator would end the Status line */
 @media (max-width:900px){.cbar .sep{display:none}}
 @media (max-width:1180px){
-  .ca-grid{grid-template-columns:minmax(0,1fr);flex:0 0 auto;min-height:0}
+  .ca-grid,.ca-grid.pv-folded{grid-template-columns:minmax(0,1fr);flex:0 0 auto;min-height:0}
+  .ca-grid.pv-folded>#pv{display:flex}
+  .pv-rail,.pv-rail[hidden],.pv .pane-x{display:none}
   .ca-grid>.ct{height:680px}
   .ca-grid>.pv{height:560px}
 }
