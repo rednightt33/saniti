@@ -24369,6 +24369,9 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
         di `apps/pattern-worker/README.md`; membuat dan menghubungkan ke GitHub adalah tindakan user, M514).
       - Terbuka: CP58 (hak `pattern_scan.view`), CP59 (kunci terminal-api untuk worker pola), CP60 (hasil lama sesudah
         mesin pola berubah), CP61 (worker pola dan situs live saat rilis).
+    - **Go deploy beta (user 2026-12-17: "4 langkah sekaligus.", jawaban atas pilihan A push `main` saja / B empat langkah):**
+      cek M340, upload backtest-worker, migrasi `20261217_020` dan `021`, fast-forward `main`; hasilnya di
+      RAILWAY_CHANGELOG.md dan DATABASE_CHANGELOG.md.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
