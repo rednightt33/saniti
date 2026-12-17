@@ -1938,4 +1938,8 @@ panels", lalu "kasih saya mockup"):**
   satu list sampai 50 ticker, perlu perubahan server) atau harga penutupan harian seperti halaman Watchlist.
 - UD328: tahap rilis tab Alerts: tab baru belum boleh `lab` (`tests/test_live_switch.py` `LAB_TAB_HELD_UNTIL`), jadi tab
   masuk sebagai `released` dengan go user, tetap di luar `main` sampai siap, atau mekanisme tab lab dibangun dulu.
-- Tinjauan kedua mockup.
+- Tinjauan kedua mockup: dijawab user 2026-12-17 ("Sudah baik, cuma icon yang saya screenshot sepertinya perlu di-refine
+  lagi. Supaya tidak terlalu seperti kartun."): ikon rel kanan diganti garis tipis seukuran ikon rel alat gambar kiri
+  (28 px, garis 1,3): Broker activity tiga batang, Watchlist mata (sama dengan menu kiri EDGE), Alerts jam alarm tanpa kaki;
+  gelembung angka diganti titik merah kecil (angkanya di tab Log dan tooltip). Jam alarm tanpa kaki dipakai juga di
+  ketiga mockup.

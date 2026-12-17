@@ -88,7 +88,10 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
 .rb{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:6px;color:var(--text-2)}
 .rb:hover,.rb.hov{background:var(--hover);color:var(--text)}
 .rb.on{background:var(--sel);color:var(--text)}
-.rb .badge{position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:9.5px;font-weight:700;line-height:15px;text-align:center;box-shadow:0 0 0 2px var(--surface)}
+.rb svg.ri{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.rb .badge{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--surface)}
+.rb.on .badge{box-shadow:0 0 0 2px var(--sel)}
+.rb.hov .badge{box-shadow:0 0 0 2px var(--hover)}
 .rb .tip{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:4px 8px;border-radius:5px;background:#171717;color:#fff;font-size:11px;font-weight:500;white-space:nowrap;pointer-events:none}
 .rsep{width:22px;height:1px;margin:4px 0;background:var(--border)}
 
@@ -183,9 +186,12 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="r-ba" viewBox="0 0 28 28"><path d="M7 9h14M7 14h10M7 19h6"/></symbol>
+  <symbol id="r-wl" viewBox="0 0 28 28"><path d="M5 14s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="14" cy="14" r="2.5"/></symbol>
+  <symbol id="r-al" viewBox="0 0 28 28"><circle cx="14" cy="15" r="7"/><path d="M14 11.5V15l2.5 1.5M6.8 8.6l2.6-2.4M21.2 8.6l-2.6-2.4"/></symbol>
   <symbol id="i-ba" viewBox="0 0 16 16"><path d="M2.5 4.5h5M2.5 8h7M2.5 11.5h4"/><path d="M13.5 4.5h-3M13.5 8h-2M13.5 11.5h-4"/></symbol>
   <symbol id="i-wl" viewBox="0 0 16 16"><path d="M2.5 4h6M2.5 8h5M2.5 12h6"/><path d="M12 3.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/></symbol>
-  <symbol id="i-alarm" viewBox="0 0 16 16"><circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.2M2.5 3.8L4.3 2.2M13.5 3.8l-1.8-1.6M4.6 13l-1 1.3M11.4 13l1 1.3"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 16 16"><circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.2M2.5 3.8L4.3 2.2M13.5 3.8l-1.8-1.6"/></symbol>
   <symbol id="i-alarm-plus" viewBox="0 0 16 16"><circle cx="7.5" cy="9" r="4.8"/><path d="M7.5 6.8V9l1.4 1M2.3 3.8l1.8-1.6M12.7 3.8l-1.8-1.6"/><path d="M13 11.2v3.6M11.2 13h3.6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
   <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="12.5" cy="8" r="1" fill="currentColor"/></symbol>
@@ -261,18 +267,35 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
             <div class="foot"><span class="dot"></span>Live · ~10 min delayed<a href="#r5">Watchlist page<svg class="ic s"><use href="#i-ext"/></svg></a></div>
           </aside>
           <nav class="rrail" aria-label="Right panels">
-            <button class="rb" aria-label="Broker activity"><svg class="ic l"><use href="#i-ba"/></svg></button>
-            <button class="rb on" aria-label="Watchlist" aria-pressed="true"><svg class="ic l"><use href="#i-wl"/></svg></button>
-            <button class="rb hov" aria-label="Alerts"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span><span class="tip">Alerts · 3 new in Log</span></button>
+            <button class="rb" aria-label="Broker activity"><svg class="ri"><use href="#r-ba"/></svg></button>
+            <button class="rb on" aria-label="Watchlist" aria-pressed="true"><svg class="ri"><use href="#r-wl"/></svg></button>
+            <button class="rb hov" aria-label="Alerts"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span><span class="tip">Alerts · 3 new in Log</span></button>
           </nav>
         </div>
+      </div>
+      <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+        <div><div class="lbl">Before</div><nav class="rrail" style="border:1px solid var(--border);border-radius:8px;width:41px">
+          <span class="rb"><svg class="ic l" viewBox="0 0 16 16"><path d="M2.5 4.5h5M2.5 8h7M2.5 11.5h4"/><path d="M13.5 4.5h-3M13.5 8h-2M13.5 11.5h-4"/></svg></span>
+          <span class="rb on"><svg class="ic l" viewBox="0 0 16 16"><path d="M2.5 4h6M2.5 8h5M2.5 12h6"/><path d="M12 3.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/></svg></span>
+          <span class="rb"><svg class="ic l" viewBox="0 0 16 16"><circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.2M2.5 3.8L4.3 2.2M13.5 3.8l-1.8-1.6M4.6 13l-1 1.3M11.4 13l1 1.3"/></svg><span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:9.5px;font-weight:700;line-height:15px;text-align:center;box-shadow:0 0 0 2px var(--surface)">3</span></span>
+        </nav></div>
+        <div><div class="lbl">After</div><nav class="rrail" style="border:1px solid var(--border);border-radius:8px;width:41px">
+          <span class="rb"><svg class="ri"><use href="#r-ba"/></svg></span>
+          <span class="rb on"><svg class="ri"><use href="#r-wl"/></svg></span>
+          <span class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge"></span></span>
+        </nav></div>
+        <div><div class="lbl">Left rail (reference)</div><nav class="rrail" style="border:1px solid var(--border);border-radius:8px;width:41px">
+          <span class="rb on"><svg class="ri" viewBox="0 0 28 28"><path d="M14 5v6.5M14 16.5V23M5 14h6.5M16.5 14H23"/></svg></span>
+          <span class="rb"><svg class="ri" viewBox="0 0 28 28"><path d="M8.5 19.5L19.5 8.5"/><circle cx="7" cy="21" r="2"/><circle cx="21" cy="7" r="2"/></svg></span>
+        </nav></div>
       </div>
     </div>
     <ul class="cap">
       <li><b>Usulan letak ikon</b>: satu rel ikon tipis (41 px) yang selalu ada di tepi kanan Terminal. Isinya tiga ikon: <b>Broker activity</b> (panel yang sudah ada), <b>Watchlist</b>, <b>Alerts</b>. Rel ini cerminan rel alat gambar di kiri, dengan ukuran tombol, hover, dan keadaan terpilih yang sama.</li>
       <li><b>Klik ikon</b> membuka panelnya di kiri rel, di tempat panel kanan sekarang (lebar 316 px, bisa ditarik). Klik ikon yang sedang terbuka, atau », melipat panel sehingga hanya rel yang tersisa. Usulan: panel yang terakhir dibuka diingat.</li>
       <li><b>Kenapa rel, bukan tab di judul panel</b>: Terminal sudah punya rel 44 px saat panel kanan dilipat, jadi rel ini hanya mengganti tulisan tegak “Broker activity” dengan tiga ikon. Judul panel tetap untuk judul dan tombolnya sendiri, dan ikon tetap terlihat saat panel dilipat.</li>
-      <li><b>Badge merah</b> di ikon Alerts menghitung alert yang berbunyi sejak Log terakhir dibuka. Tooltip di kiri ikon menyebut namanya, seperti tooltip rel kiri.</li>
+      <li><b>Ikon rel (revisi 17 Des, “supaya tidak terlalu seperti kartun”)</b>: garis tipis dengan ukuran dan tebal garis yang sama dengan ikon rel alat gambar di kiri (28 px, garis 1,3). Broker activity = tiga batang peringkat, Watchlist = mata (sama dengan ikon Watchlist di menu kiri EDGE), Alerts = jam alarm tanpa kaki. Lihat perbandingan Before / After di bawah gambar Terminal.</li>
+      <li><b>Titik merah kecil</b> di ikon Alerts menandai alert yang berbunyi sejak Log terakhir dibuka. Angkanya ada di tab Log dan di tooltip (“Alerts · 3 new in Log”), tidak lagi sebagai gelembung angka.</li>
       <li><b>Tombol “Alert”</b> di bar atas (pengganti ikon alarm di mockup alert v1) membuka dialog Create alert. Panel Alerts untuk melihat dan mengelola.</li>
     </ul>
   </section>
@@ -298,7 +321,7 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
 
           </div>
         </aside>
-        <nav class="rrail"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb on"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span></button></nav>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
       </div>
       <div class="mini">
         <aside class="side">
@@ -315,14 +338,14 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
             <table class="wt" style="margin-top:170px;opacity:.35"><tbody><tr><td><span class="tk"><span class="av sm c4">MB</span>MBMA</span></td><td>392</td><td class="up">12</td><td class="up">+3.16%</td></tr><tr><td><span class="tk"><span class="av sm c1">IN</span>INCO</span></td><td>3,490</td><td class="up">40</td><td class="up">+1.16%</td></tr></tbody></table>
           </div>
         </aside>
-        <nav class="rrail"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb on"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span></button></nav>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
       </div>
       <div class="mini">
         <aside class="side">
           <div class="side-head"><div class="side-title"><strong>Watchlist</strong><span>No list yet</span></div><button class="hb"><svg class="ic"><use href="#i-dbl"/></svg></button></div>
           <div class="empty"><b>No watchlist yet</b>Lists you make here also show on the Watchlist page, and the other way round.<br><button class="btn"><svg class="ic s"><use href="#i-plus"/></svg>Add ANTM to a new list</button></div>
         </aside>
-        <nav class="rrail"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb on"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-alarm"/></svg></button></nav>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg></button></nav>
       </div>
       <div class="mini">
         <aside class="side">
@@ -339,7 +362,7 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
               <button class="mi danger"><svg class="ic"><use href="#i-trash"/></svg>Delete list…</button>
             </div>
         </aside>
-        <nav class="rrail"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb on"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span></button></nav>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
       </div>
     </div>
     <ul class="cap">
@@ -372,7 +395,7 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
           </div>
           <div class="foot">9 active · 1 paused · 4 stopped<a href="#r5">Alerts page<svg class="ic s"><use href="#i-ext"/></svg></a></div>
         </aside>
-        <nav class="rrail"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb on"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span></button></nav>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
       </div>
       <div class="mini">
         <aside class="side">
@@ -388,7 +411,7 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
           </div>
           <div class="foot">Shown: 30 days<a href="#r5">Full log<svg class="ic s"><use href="#i-ext"/></svg></a></div>
         </aside>
-        <nav class="rrail"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb on"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span></button></nav>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
       </div>
       <div class="mini">
         <aside class="side">
@@ -409,7 +432,7 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
               <button class="mi"><svg class="ic"><use href="#i-pause"/></svg>Pause all</button>
             </div>
         </aside>
-        <nav class="rrail"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb on"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span></button></nav>
+        <nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
       </div>
     </div>
     <ul class="cap">
@@ -425,7 +448,7 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
   <section class="sec" id="r4">
     <div class="sec-h"><span class="n">4</span><h2>Panel dilipat dan layar sempit</h2><span class="ref">perilaku panel kanan yang sudah ada</span></div>
     <div class="frame">
-      <div class="mini rail"><div class="ghost">chart</div><nav class="rrail"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb hov"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span></button></nav></div>
+      <div class="mini rail"><div class="ghost">chart</div><nav class="rrail"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb hov"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav></div>
       <div class="mini" style="width:340px">
         <div class="ghost" style="position:absolute;inset:0 41px 0 0">chart</div>
         <aside class="side" style="position:absolute;top:0;bottom:0;right:41px;width:286px;box-shadow:-12px 0 32px -16px rgba(0,0,0,.25);border-left:1px solid var(--border)">
@@ -437,7 +460,7 @@ svg.ic.l{width:20px;height:20px;stroke-width:1.5}
             <tr><td><span class="tk"><span class="av sm c3">MD</span>MDKA</span></td><td>1,605</td><td class="down">−0.93%</td></tr>
           </tbody></table></div>
         </aside>
-        <nav class="rrail" style="grid-column:2;position:relative;z-index:2"><button class="rb"><svg class="ic l"><use href="#i-ba"/></svg></button><button class="rb on"><svg class="ic l"><use href="#i-wl"/></svg></button><button class="rb"><svg class="ic l"><use href="#i-alarm"/></svg><span class="badge">3</span></button></nav>
+        <nav class="rrail" style="grid-column:2;position:relative;z-index:2"><button class="rb"><svg class="ri"><use href="#r-ba"/></svg></button><button class="rb on"><svg class="ri"><use href="#r-wl"/></svg></button><button class="rb"><svg class="ri"><use href="#r-al"/></svg><span class="badge" aria-label="3 new in Log"></span></button></nav>
       </div>
     </div>
     <ul class="cap">
