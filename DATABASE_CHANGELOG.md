@@ -180,6 +180,18 @@ The user 2026-12-17: "Akun khusus uji beban, ok deploy sync dulu", answering the
 - **Read back:** the limit `terminal.live_streams` (unit streams, "Live price streams"); rows free 6 and paid 6; guest and
   admin none (a visitor streams nothing; the admin's `*` reads the code's default 6); 0 overrides; 74 capabilities.
 
+## 2026-12-17 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 applied (the staged read, the move guard, the catalog NULL rules); 89 stocks recomputed
+
+The user 2026-12-17: "Jalankan ketiganya".
+- **DRYRUN** (`verification/edge_algo/jobs/migration20261216_100_dryrun.log`): body and checks OK; the new definitions in place
+  (`ea_src`, `c_move_max`, the batch's bitmap read), `refresh_edge_algo` SECURITY DEFINER, the grants unchanged, the note check
+  with `move`, the catalog's NULL rules; a recompute of ATIC inside the rolled-back transaction gave 2018-06-25 `move`.
+- **APPLY** 2026-12-17 04:43 UTC, sha256 `d944c291…` (`APPLIED.sha256`); the same probes read back. No user run before.
+- **Recompute:** terminal-publisher mode `edge_algo` with the 89 stocks that held a stored return beyond ±35 % (07:10-07:16 UTC):
+  149,852 sessions in 274 s at 2 GB. Read back: 0 returns beyond ±35 %, 142 sessions of 89 stocks `move`; 862 stocks,
+  1,379,936 day rows.
+- Not a large write beyond the 89 stocks; the cache dropped after it.
+
 ## 2026-12-16 — EXEC-EDGE-ALGO-FLOW step 5: the first full build of `edge_algo_pick`, `edge_algo_member` and `edge_algo_day` on the shared database (a large write)
 
 The user 2026-12-16: "Langsung semua saham", then "B lalu A / once done kembalikan ke awal dan drop cache" (UD320).
@@ -197,7 +209,7 @@ The user 2026-12-16: "Langsung semua saham", then "B lalu A / once done kembalik
   2 GB and 4 vCPU on 2026-12-17 00:46-00:47 UTC (RAILWAY_CHANGELOG). Not yet checked: the beta's lab Terminal drawing the
   lines with the admin's login (the user's), the large test (step 7, its own go).
 
-## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — WRITTEN, NOT APPLIED; the first full build ran with Postgres at 8 GB for a while (ERRORS M822, M823)
+## 2026-12-16 — EXEC-EDGE-ALGO-FLOW: migration 20261216_100 (EDGE algo full build reads Feature 05 once per batch) — APPLIED 2026-12-17 (entry above); the first full build ran with Postgres at 8 GB for a while (ERRORS M822, M823)
 
 The user 2026-12-16: "B lalu A / once done kembalikan ke awal dan drop cache" (UD320: B, the limit raised for the build
 running; A, the build's read changed for good).

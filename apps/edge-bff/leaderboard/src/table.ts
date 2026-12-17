@@ -44,6 +44,8 @@ export interface TableSpec<R> {
   base?: SortKey[];
   /** the table's own selection (a window's own pick) or the page's */
   sel?: () => string | null; pick?: (t: string) => void;
+  /** RF16: where the sort note stands when not above the table (a window's search row); its Clear sort works there */
+  noteIn?: HTMLElement;
 }
 export interface TableView { update(rows?: unknown[]): void; select(reveal?: boolean): void; el: HTMLElement }
 interface Live extends TableView { scrolled(from: Node): void }
@@ -145,7 +147,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   host.innerHTML = `<div class="tnote" hidden></div><div class="tw" tabindex="-1"><table class="tbl lbt" style="min-width:${width}px"><colgroup>${o.cols.map(c => `<col style="width:${c.hid ? 0 : c.w}px">`).join('')}</colgroup><thead><tr>${o.cols.map(c => c.hid
     ? `<th class="hid" data-k="${c.k}" aria-hidden="true"></th>`
     : `<th class="sort${c.l ? ' l' : ''}" data-k="${c.k}" tabindex="0" role="columnheader" aria-sort="none"${c.tip ? ` title="${esc(c.tip)}"` : ''}><span class="lb">${esc(c.label)}</span><span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="tempty" hidden></div></div>`;
-  const tw = host.querySelector('.tw') as HTMLElement, tb = host.querySelector('tbody') as HTMLElement, note = host.querySelector('.tnote') as HTMLElement, empty = host.querySelector('.tempty') as HTMLElement;
+  const tw = host.querySelector('.tw') as HTMLElement, tb = host.querySelector('tbody') as HTMLElement, note = o.noteIn ?? (host.querySelector('.tnote') as HTMLElement), empty = host.querySelector('.tempty') as HTMLElement;
   const table = host.querySelector('table') as HTMLElement;
   let rows = o.rows, shown: R[] = [], drawn: [number, number] = [0, 0];
   const keys = () => S.sorts.get(o.id) ?? [];
@@ -282,6 +284,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   };
   // a click starts from the order shown: a header of the table's own order reverses it, another header sorts by itself
   const sortBy = (th: HTMLElement) => { const c = colOf(th.dataset.k as string); if (!c) return; const ks = keys(), from = ks.length ? ks : (o.base ?? []).some(x => x.k === c.k) ? o.base! : []; S.sorts.set(o.id, sortClick(from, c.k, !!c.text)); order(); paint(true); fitRows() };
+  if (o.noteIn && !(o.noteIn as HTMLElement & { _clr?: boolean })._clr) { (o.noteIn as HTMLElement & { _clr?: boolean })._clr = true; o.noteIn.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-clr]')) { S.sorts.delete(o.id); order(); paint(true); fitRows() } }) }
   host.addEventListener('click', e => {
     const t = e.target as HTMLElement;
     if (t.closest('[data-clr]')) { S.sorts.delete(o.id); order(); paint(true); fitRows(); return }

@@ -312,7 +312,8 @@ const one = await p.evaluate(() => ({ legend:document.querySelector('#flowTip .l
   toolbar:[...document.querySelectorAll('.ses-pill, #sessionPill, #mcSessionPill')].some(e => e.getClientRects().length > 0) }));
 check('one chart shown: the Session lines switch is in its legend line after the date, none on the toolbar (UD251)', one.legend && !one.toolbar, one);
 await openMenu(); await p.click('.mc-lay[data-a="2h"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await ready(); await p.waitForTimeout(500);
-/* (4) the border between the charts: black with a shadow under the pointer, dragged, kept after a reload, equal again on a double-click */
+/* (4) the border between the charts: a 1 px black line without a shadow under the pointer (EXEC-REFINE-17DEC RF17, UD404;
+   UI_TABLES_LAYOUT.md T12, CHART_INTERACTIONS.md C19), its 7 px hit kept, dragged, kept after a reload, equal again on a double-click */
 const border = () => p.evaluate(() => { const l = document.querySelector('.mc-split.v'), r = l.getBoundingClientRect(), g = JSON.parse(localStorage.getItem('ml.grid'));
   const main = document.querySelector('#chart').getBoundingClientRect(), dr = document.querySelector('.dr-bar').getBoundingClientRect().width;
   const f = [...document.querySelectorAll('.mc-frame')].filter(f => f.style.display !== 'none')[0].contentDocument.querySelector('.chart-wrap').getBoundingClientRect();
@@ -320,7 +321,9 @@ const border = () => p.evaluate(() => { const l = document.querySelector('.mc-sp
     w0:Math.round(main.width - dr), w1:Math.round(f.width - dr), sizes:g.sizes?.['2h'] || null, layout:window.marketLabLayouts?.grid?.()?.sizes || null } });
 const b0 = await border();
 await p.mouse.move(b0.x - 20, b0.y); await p.mouse.move(b0.x, b0.y); await p.waitForTimeout(200);
-const hover = await p.evaluate(() => { const l = document.querySelector('.mc-split.v'); return { bg:getComputedStyle(l).backgroundColor, shadow:getComputedStyle(l).boxShadow, cursor:getComputedStyle(l, '::before').cursor } });
+const hover = await p.evaluate(() => { const l = document.querySelector('.mc-split.v'), bf = getComputedStyle(l, '::before');
+  return { bg:getComputedStyle(l).backgroundColor, shadow:getComputedStyle(l).boxShadow, cursor:bf.cursor, w:+l.getBoundingClientRect().width.toFixed(2),
+    hit:+(l.getBoundingClientRect().width - parseFloat(bf.left) - parseFloat(bf.right)).toFixed(1), on:l.matches(':hover') } });
 await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(b0.x - 20 * i, b0.y); await p.waitForTimeout(30) } await p.mouse.up(); await p.waitForTimeout(600);
 const b1 = await border();
 await p.reload(); await p.waitForFunction(() => window.__mcChart?.ctx?.chart && document.querySelector('#mcGridBtn'), null, { timeout:60000 }); await ready(); await p.waitForTimeout(1200);
@@ -331,8 +334,8 @@ const timing = await p.evaluate(() => { const f = [...document.querySelectorAll(
     mainSession:performance.getEntriesByType('resource').filter(r => /\/api\/v1\/auth\/session/.test(r.name)).length } });
 await p.mouse.dblclick(b2.x, b2.y); await p.waitForTimeout(600);
 const b3 = await border();
-check('the border between two charts: black with a shadow under the pointer, dragged 200 px, kept after a reload and in the layout, equal again on a double-click (UD247)',
-  hover.bg === 'rgb(23, 23, 23)' && /rgba\(0, 0, 0/.test(hover.shadow) && hover.cursor === 'col-resize' && Math.abs((b0.w0 - b1.w0) - 200) <= 2 && Math.abs((b1.w1 - b0.w1) - 200) <= 2
+check('the border between two charts: a 1 px black line without a shadow under the pointer (RF17, UD404), a 7 px hit, dragged 200 px, kept after a reload and in the layout, equal again on a double-click (UD247)',
+  hover.on && hover.bg === 'rgb(23, 23, 23)' && hover.shadow === 'none' && hover.w === 1 && hover.hit >= 7 && hover.cursor === 'col-resize' && Math.abs((b0.w0 - b1.w0) - 200) <= 2 && Math.abs((b1.w1 - b0.w1) - 200) <= 2
   && b1.sizes?.c?.length === 2 && b1.layout?.c?.length === 2 && Math.abs(b2.w0 - b1.w0) <= 1 && Math.abs(b2.w1 - b1.w1) <= 1 && Math.abs(b3.w0 - b3.w1) <= 1 && !b3.sizes, { b0, hover, b1, b2, b3 });
 check('chart 2 starts loading before chart 1 is drawn, and takes its session from chart 1 (ERRORS M703, items A and B)',
   timing.frameStart < timing.mainDrawn && timing.frameSession === 0 && timing.mainSession === 1, timing);

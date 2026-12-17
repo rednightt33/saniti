@@ -114,7 +114,7 @@ names what to measure.
   or dialog first: `--click`). `verification/terminal_api/terminal_look/flupdate_check.mjs` (By type and "+ Add broker"
   whole in the window at 1440 × 900, 1152 × 720 and a phone; FL52's dialog on a 360 × 740 phone). `UI_TABLES_LAYOUT.md` L2,
   L5, L7.
-- **Examples.** M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), a table of four columns wider than its window once the window was dragged to 300 px (EDGE algo A6 tab, UD309, caught by look_check11's step after a resize before the commit: a tiny window drops the price column), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
+- **Examples.** The "+ EDGE pick" menu of the Broker inventory mockup, whose descriptions ran past its card (found by the user 2026-12-17, EXEC-FEATURE-ADD-17DEC FA6, fixed in the mockup before the build: two lines per choice; rule `UI_TABLES_LAYOUT.md` L7). M788 (the Terminal's legend line `nowrap` 92-122 px past a phone screen), M789 (the Flow Timeline's legend cut by an overflow-hidden shell at 360 × 740, no scroller), a window's first height taller than a 720 px screen (EXEC-TERMINAL-REFINE R5, caught by the probe before the commit), a table of four columns wider than its window once the window was dragged to 300 px (EDGE algo A6 tab, UD309, caught by look_check11's step after a resize before the commit: a tiny window drops the price column), M760 (By type opened downward, bottom 1242-1306 on a 900 px window), M761 (filters past the phone screen, a
   dialog of 844 px on a 740 px phone), M688 (body overflowed between 700 and 1300 px), M586 (V-1 the Remarks and Status
   columns off screen at laptop widths; V-2 a hidden inner scroller), M575 class 2 (a table wider than its card, no cue),
   M576 (OV2-1), M580 (RD-1: the Radar filter page scrolled 72-102 px sideways), M558 (the colour box off the screen), M408
@@ -581,6 +581,62 @@ names what to measure.
   ```
 - **Picture.** ![KS-35: a message field with {{ticker}} and a {{close}} button; right: the message in words, Close 4,310](screenshots/ks35-template-code-shown.png)
 
+### KS-36 A layout measured only at the listed widths: control rows that wrap apart and sticky heads that let rows through on a laptop
+
+- **Looks like.** On a 14" laptop at 100% zoom (a width between 1152 and 1536 px) a head's controls wrap wherever the browser
+  breaks them: one group alone at the right of a line, the next line starting at the left, half-empty lines (the Radar's
+  Candidates head: Met, Table/Cards, search and All stocks on one line at the right, Sort alone on a second, the legend on a
+  third); a sticky head grown taller than the room painted behind it, so rows of the list show between its controls and the
+  column heads; a bar of title, figures and filters that drops its filters to a right-aligned line of their own (the
+  Terminal's Flow Timeline head).
+- **Why.** Pages are measured at 1440 and 1152 px and the phone widths, not in between; a flex row with `flex-wrap` and
+  `margin-left:auto` groups breaks at whatever width the content meets; a sticky head's covering band is sized for the one
+  line of controls it had when it was built.
+- **Detect (measured).** Open the page at every width from 1152 to 1536 px in 32 px steps, with 1280 and 1366, at 100% zoom:
+  for each control row read how many lines its children occupy and each line's left and right edges against the row's
+  content box (every line starts at the same edge, no line holds one group pushed to the far side, a break falls only
+  between whole groups); scroll each list under its sticky head and look for any text box of the list inside the band
+  between the head's top and the scroll box's top (none). `UI_TABLES_LAYOUT.md` L5 and L9. The probe's kinds for it
+  (EXEC-REFINE-17DEC RF22): `control-row-lines-apart` (a wrapping row of controls whose lines start at different edges),
+  `control-group-split` (a segmented control, a radio group, a tab list or a labelled control on two lines) and
+  `sticky-head-lets-rows-through` (the band from the scroll box's top to a stuck head's bottom changes its pixels while
+  the list scrolls under it, read twice at 40 and 80 px past the stick point); `--widths laptop` runs every width above.
+  Its pair: `probe/fixture.html` section `ks36`, picture `screenshots/ks36-laptop-rows-and-sticky-heads.png`.
+- **Picture.** ![KS-36: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks36-laptop-rows-and-sticky-heads.png)
+- **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
+  Terminal's Flow Timeline head); its ERRORS entry is written with the fix.
+
+### KS-37 Text in a font other than Inter
+
+- **Looks like.** A mockup or a page whose text is drawn in the system font (Arial, Helvetica, Segoe UI, DejaVu) because
+  Inter was named in the CSS but never loaded: the letters are wider or narrower than on EDGE, figures no longer line up
+  as tabular digits, and a layout measured on it differs from the real page.
+- **Why.** `font-family: Inter, …` only names the font; a mockup file opened from disk or in a viewer has no `/fonts/`
+  to load it from, so the browser falls back without a sign.
+- **Detect (measured).** In the browser before any screenshot: `await document.fonts.ready`, then
+  `document.fonts.check('12px Inter')` is true and a `FontFace` named Inter has status `loaded`; a mockup embeds
+  `apps/edge-bff/static/fonts/inter-latin-wght-normal.woff2` as a data URI (`UI_TABLES_LAYOUT.md` L10).
+- **Examples.** Found by the user 2026-12-17 on the static mockups of EXEC-FEATURE-ADD-17DEC FA6 (they named Inter without
+  loading it). No ERRORS entry (a mockup, no page shipped).
+
+### KS-38 A build that departs from the mockup the user agreed
+
+- **Looks like.** The built page or window is close to the agreed mockup but not the same: a control drawn with the page's
+  own older component (a bordered segment where the mockup has a grey track with the chosen one raised white), a smaller
+  or lighter table head, a list item on two lines where the mockup has one, a sentence that wraps where the mockup keeps it
+  on one line, a swatch colour the mockup does not show. Each alone looks small; together the page is not the one the user
+  approved.
+- **Why.** The builder reuses the page's existing components and tokens and checks the build against the rules, not
+  against the mockup; a mockup drawn at a width the real page does not give (the EDGE shell's 56 px rail left out) hides
+  a wrap until the real page shows it.
+- **Detect (measured).** Before the deploy of anything drawn from an agreed mockup (the user 2026-12-17: "Sebelum nanti kau
+  deploy, pastikan secara visual dan interaksi yang kamu sudah build 1:1 atau sama dengan mockup yang tadi sudah kita
+  agree"): render the mockup and the build at the same screen width, the build inside the shell's frame; put the two
+  screenshots side by side; read the computed size, font size, weight, colour, background, border and radius of each
+  control both have; open each list and pop in both; run every interaction the mockup's notes list on the build and record
+  pass or fail. A difference is fixed, or kept only with the user's decision named.
+- **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles).
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -780,6 +836,40 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M841 | The Alerts page names an alert on a lab indicator by its id, under the wrong kind, on the beta | KS-35 |
 | M850 | The alert dialog shows the message's template codes ({{ticker}}) instead of words | KS-35 |
 | M851 | The alarm mark's clock sits 3 px right of its circle's middle | KS-34 |
+| M853 | Sector Analysis window trees and pair matrix could not be sorted | KS-24 |
+| M854 | Market Overview: the Market map picker offered no sector | KS-24 |
+| M855 | Leaderboard tiles and window table heads of their own beside the design system's | KS-23 |
+| M856 | Sector Analysis: a grey band on the chosen column read as a sort box | KS-06 |
+| M857 | Leaderboard: a sort note on its own line beside an empty slot | KS-02 |
+| M858 | Dark theme: the selected button of a segmented control could not be seen on most pages | KS-06, KS-23 |
+| M859 | Sector colours followed position or order, not the sector; picked stocks took sector colours | KS-23, KS-24 |
+| M860 | Terminal multi-chart: Sync Symbol and Interval forwarded events instead of holding a state | KS-11, KS-24 |
+| M861 | Broker P&L: a period picked with Alt+B re-zoomed the charts | KS-10 |
+| M862 | Terminal Flow Timeline head wrapped apart at laptop widths | KS-36 |
+| M863 | Radar Candidates head wrapped apart at laptop widths | KS-36 |
+| M864 | Terminal right panel: Top N and the board wrapped the board alone to the far right | KS-36 |
+| M865 | Broker P&L cost card hid its list at 1384-1480 px | KS-03, KS-05 |
+| M866 | Screener results filter cut at 1184-1248 px: a container query aimed at its own container | KS-01, KS-29 |
+| M867 | Terminal legend drawn under the chart's notes on 1H at 1184-1366 px | KS-08 |
+| M868 | Radar Cards: the first row touched the Candidates head under All and Fully met | KS-02 |
+| M869 | Terminal Statistics subtitle cut at every width with both panels open (kept by the user, UD432 D) | KS-01 |
+| M870 | Broker inventory window: the close stopped short of the broker lines without saying why | KS-14 |
+| M871 | Broker inventory window build: axis stretch, cut row, mark past the screen, note wrap, badges past the pane, dates past the data | KS-03, KS-04, KS-08, KS-09, KS-14 |
+| M872 | Two rules for one Domestic shade (the price chart's box and the Broker inventory window) | KS-23 |
+| M873 | The resizable column border and the Terminal divider drew a 3 px line with an 8 px glow | KS-06 |
+| M880 | Terminal Loaders with Show Sellers listed sellers and drew no lines for them | KS-24 |
+| M881 | FL52's legend said "No value" where its lines had values | KS-21 |
+| M882 | The Loaders legend ran past the window once the sellers had lines | KS-04 |
+| M883 | look_check11's view-move steps passed without moving the view | KS-29 |
+| M884 | `Indicators.values()` named slot b10 "b10" | KS-24 |
+| M890 | Broker inventory window: a CSS rule overrode the SVG text fill, every end badge's text grey | KS-06, KS-29 |
+| M891 | White text on the light palette colours of a line's end badge | KS-06 |
+| M892 | Live and asset checks read the removed Broker inventory window and panel classes | KS-24, KS-30 |
+| M895 | Corporate Actions: the Events table's last row cut inside its sideways scroller | KS-03, KS-05 |
+| M896 | Corporate Actions: Period ranges across two years ended in "…" | KS-01, KS-29 |
+| M897 | `shared/table-fit.ts` left a sideways scrollbar out of a list's frame | KS-03, KS-05 |
+| M898 | Broker P&L page: the Stocks table box cuts its last row by 10 px at 1152 px (open, UD441) | KS-03, KS-05 |
+| M899 | The Broker inventory window and the Leaderboard tiles departed from the agreed mockups in five details | KS-38, KS-07 |
 | M900 | The alert engine read some conditions differently from the chart | KS-14, KS-16, KS-17 |
 | M901 | Firings that were lost, misdated or never arrived | KS-22, KS-24 |
 | M902 | Alert notices repeated in every tab, worded apart, or silent about a broken live source | KS-21, KS-23 |

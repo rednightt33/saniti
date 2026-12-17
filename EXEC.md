@@ -17310,6 +17310,49 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD345 | (answered 2026-12-17: "A": both fixes built now and deployed to the beta with the seven fixes in M3; the Message item of UD343 answered by it) (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, the user's two findings on the visual check's pictures (2026-12-17: "di alert box masih ada tulisan {{}}? kemudian icon jamnya tidak fully center di dalam lingkaran?", recorded as slop: ERRORS M850, M851, KNOWN_SLOP KS-35, KS-34; the rule written as UI_TABLES_LAYOUT.md L8). The fixes, not built: M851 `padding:0` on the Terminal's alarm mark (3 px off) and the shell's Monitor glyph moved to its middle (1.4 px off), each with a look-check step; M850 the alert dialog's message in words with example values and its "Edit message" editor with chips named in words (ALERTS_MOCKUP box 7; the Message item of UD343). Options: A build both now and deploy them with the seven fixes in M3; B M851 now, M850 with UD343's answer; C later | 2026-12-17 in the chat with context | the two fixes and the M3 deploy's content | before the M3 deploy |
   | UD346 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, ERRORS M909 D-05 (checker D of the 21-item check): an alert set to **Once only** fires once and then stops. When it fires outside its notification schedule (for example at night with the schedule "Market hours") or when the person's emails of the day are used up, the firing is written in the Log as "Muted" or "Email not sent" and the alert stops anyway: the person got nothing and the alert is spent. Options: A keep as now (it fired, the Log keeps it: the schedule decides only what is sent); B a once alert is spent only when something reached the person (a toast, a browser notification or an email went), else it keeps reading | 2026-12-17 in the chat with context | when a once alert stops | before the alerts are released to the live site |
   | UD347 | (asked 2026-12-17 with context) EXEC-TERMINAL-ALERTS, ERRORS M909 D-09: the alert emails of **all people together** are capped at 60 a day (the variable EDGE_ALERT_EMAIL_BUDGET, the cost guard of the email service), while one Paid person may get 20 a day (the user's "limit 20 per hari / orang"). Four Paid people at their limit use it up and the rest get no email that day ("Email not sent: daily limit" in the Log). Options: A raise the shared cap (a number the user names, to fit the email plan, UD337 Resend); B keep 60 while there are few accounts and raise it at the launch; C no shared cap, only the per-person limit | 2026-12-17 in the chat with context | the shared email cap | before the alerts are released to the live site |
+  | UD400 | (answered 2026-12-17: "1B": only a period picked with Alt+B leaves the view; the period buttons keep framing the new period as today) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3: on the Broker P&L chart a period picked with Alt+B no longer moves the view; should the period buttons (20D, 1M, 3M, 6M, YTD, Custom) also leave the view where it is (A, recommended: the view moves only when the person zooms or presses Reset zoom, which frames the period), or only Alt+B (B: the buttons still frame the new period's last 63 sessions as today) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD401 | (answered 2026-12-17: "2A": one fixed colour per sector everywhere, five new colours added to the design system (shown to the user before the build)) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: how a sector keeps its colour (today the Cumulative return card colours by the sector's place among the sectors turned on, the windows by the order a sector was added, the chosen one black): A, recommended, one fixed colour per sector everywhere (card, windows, legends, tables; the design system's six chart colours plus five new ones for the eleven sectors); B, the colour a sector takes when it is turned on is kept until it is turned off | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD402 | (answered 2026-12-17: "3A - benar, tapi garis 4 warna maksimal tidak dipakai": the click model as asked, no limit on the coloured lines in the Sector windows) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF13: the click model of the Sector windows' tables (Cumulative return Period statistics, Relative strength, Stocks and the other windows with the click/Ctrl chooser): a click highlights the sector (adds its line in its colour if absent, the other lines muted) and makes it the sector of the stock table; Ctrl/Cmd+click adds or removes another highlighted sector; a second click on a highlighted sector or Esc clears; the legend chip's x removes a line. Confirm, and whether the limit of four coloured lines (design system) stays | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD403 | (answered 2026-12-17: "4 boleh": the mockup made and sent 2026-12-17 (A1-A3, B1-B3; recommended A2+B1); the choice is UD407) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF15: the mockup of the KPI cards and the table header of the Leaderboard windows Net flow per session and Non-regular value per session (and the p1/b1 cards): made now, during the gathering (no app code changes), or together with the execution | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD404 | (answered 2026-12-17: "5 ya - masukan page interaection md nanti kita sbg design standard untuk kolom yang bisa dirubah gapnya so i dont have to repeat again": the Terminal divider too; written in UI_TABLES_LAYOUT.md T12 and CHART_INTERACTIONS.md C19) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF17: the column resize handle of Corporate Actions becomes a plain 1 px black line without glow; does the Terminal's multi-chart divider, which uses the same thick line with glow, change the same way | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD405 | (answered 2026-12-17: "6 B": the right panel and its window only) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF11: a click on a Broker inventory pill locks that broker's highlight; one lock shared by the right panel, its window and the Broker Inventory lines on the price chart (A, recommended; today the price chart's box has its own click highlight), or the right panel and its window only (B) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD406 | (answered 2026-12-17: by a new screenshot 2026-12-17: the selected card shows a shadow only (R12 as built); R11's room fails on a 14" screen, recorded as RF21) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF1/RF2: the two Radar screenshots carry the words of R11 and R12 (2026-12-15), already on the beta and the live site (CSS read 2026-12-17); were they older screenshots, or is the missing room or the black ring still seen (then a fresh screenshot) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD407 | (answered 2026-12-17: "Usulan saya: A2 + B1 - pakai ini / Masukan ke EXEC refine.") (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF15: which option of the mockup for the KPI cards and the table header of the Leaderboard windows Net flow per session and Non-regular value per session (and the p1/b1 cards): A1 design-system tiles, A2 A1 with a percentile line (recommended), A3 one strip; B1 the standard header aligned with the cards (recommended), B2 B1 with units in the head, B3 B1 with a grey band | 2026-12-17 in the chat with context, mockup images from the real page | RF15 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD408 | (answered 2026-12-17: "FA1 permanen": the pick sets the indicator's own settings to Buyers, Top 5, investor All and they stay; Broker Inventory counts from the picked date) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA1: the new legend icon starts picking a period on the chart; afterwards Loaders shows the cost lines of the top 5 buyers, investor All. Does the pick also change the indicator's own settings to Buyers, Top 5, All (kept after), or apply only to that pick; and for Broker Inventory the icon means count from the picked date (it has no cost lines) | 2026-12-17 in the chat with context | FA1 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD409 | (answered 2026-12-17: "FA4 benar": two checkboxes Net accum and Net dist, both on by default) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA4: two checkboxes in the Broker Inventory box, "Net accum" (brokers whose net in the period is positive) and "Net dist" (negative), both on by default, turning one off hides those brokers' lines; or another meaning | 2026-12-17 in the chat with context | FA4 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD410 | (answered 2026-12-17: "FA5 setuju" and "minta FA5 mockup how it wud looks like": the checkbox Split Dom / Foreign; mockup sent 2026-12-17) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA5: how the split by investor type is switched without a separate menu: a checkbox "Split Dom/Foreign" in the box, each broker then two rows and two lines (AK·F solid, AK·D dashed, the broker's colour), in the box and on the price-chart overlay | 2026-12-17 in the chat with context | FA5 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD411 | (answered 2026-12-17: "FA3 ini sudah fungsi you're right.. tambah keterangannya saja agar user aware of this function": a visible hint in the box) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA3: the Broker Inventory box on the price chart already highlights a line on a click (Ctrl adds, Esc clears); does it not work on the beta, or was "berlaku juga" meant for the right panel's Broker inventory (already RF11) | 2026-12-17 in the chat with context | FA3 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD412 | (answered 2026-12-17: "Pakai B4": Domestic's badge in a lighter shade of the broker's colour, Foreign filled; the grouped table of mockup v2 not objected to) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA5: the badge at a line's end with Split Dom / Foreign on: B1 Foreign filled, Domestic outlined (recommended), B2 both filled with F/D, B3 code filled + a side chip (F black, D grey), B4 Domestic in a lighter shade; and whether the grouped table of mockup v2 is right | 2026-12-17 in the chat with context, mockup v2 | FA5 of EXEC-FEATURE-ADD-17DEC | before EXEC-FEATURE-ADD-17DEC is executed |
+  | UD413 | (answered 2026-12-17: "Hapus di keduanya": the badge goes from the Flow Timeline head too) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF23: the same "Daily" badge stands in the Flow Timeline head on an intraday chart (app/flow.ts:196, app/assets.ts:431); remove it there too, or only under Broker activity as asked | 2026-12-17 in the chat with context | RF23 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD414 | (answered 2026-12-17: "Coba kasih O1, korelasi A... Kasih benera fully functional ketika nanti sudah jadi": correlation A (the broker's daily net against the day's price change)) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): the Broker inventory window mockup: is the draft right (chips with Both/F/D and no All investors menu, line-end labels, Alt+B pick with the table following it, grouped Net accum/dist), which correlation (A, recommended: the broker's daily net against the day's price change; B: the cumulative position against the price level, which trends make high), and the extra columns vs close and Buy days | 2026-12-17 in the chat with context, mockup image | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD415 | (answered 2026-12-17: "Coba kasih O1": two tidy panes) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): the layout of the Broker inventory window's chart at its real size 720 x 620: O1 two tidy panes (recommended when the price is read with its figures), O2 merged with the close on a grey right axis, O3 merged with the close as a shaded background (recommended when the focus is the brokers), O4 a thin price strip above the brokers; and UD414 (draft, correlation A or B) still open | 2026-12-17 in the chat with context, options image | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD416 | (answered 2026-12-17: "price as area alright tanpa grid line dibelakangnya": C, the close as an area, no grid lines behind it) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): how the Close pane and the Net lots pane are told apart: A a 22 px gap with a full-width divider (recommended), B a shaded price pane, C the close as an area, D the close as columns (the mockup switches between them live) | 2026-12-17 in the chat with context, options image and the working mockup | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD417 | (answered 2026-12-17: the Broker Inventory rule adds the next buyer and seller each click (3 + 2 becomes 4 + 3); Followers and Absorbers kept, each pick labelled beside its A; the design not yet called final) (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6 (was EXEC-REFINE-17DEC RF24): which EDGE rules the "+ EDGE pick" button offers in the Broker inventory window: the Broker Inventory Auto-pick rule (3 buyers most in step with the price + 2 largest sellers), EDGE algo Followers (A1) and Absorbers (A2), as in mockup v8, or other or fewer; and whether the design is final | 2026-12-17 in the chat with context, mockup v8 | FA6 of EXEC-FEATURE-ADD-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD418 | (answered 2026-12-17: "Tidak, pemilih saja": only the "Sector" section in the Market map picker; no click from Sector Performance, no industries) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF25: besides a "Sector" section in the Market map picker, should (A) a click on a sector name in the Sector Performance card set the Market map to that sector, and (B) the picker also offer the industries under each sector; recommended A yes, B later | 2026-12-17 in the chat with context | RF25 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD419 | (answered 2026-12-17: "Setuju, jalankan": the eleven colours as shown, the Overview's Sector Performance card too) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: the eleven fixed sector colours (Financials #0070f3, Infra #17348c, Property #7928ca, Energy #f5a623 from the design system; Cons. Cyc #d6409f, Basic Mat. #a16207, Non-Cyc #65a30d, Health #0891b2, Industrials #475569, Tech #4f46e5, Transport #e8590c new), shown as a swatch; and whether the Overview's Sector Performance card takes the same colours (recommended) | 2026-12-17 in the chat with context, swatch image | RF8/RF13 of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
+  | UD420 | (answered 2026-12-17: "Setuju, jalankan": the two EXECs of 2026-12-17 only, two sub-agents each) (asked 2026-12-17 with context) The scope of "review all EXEC ... proceed all at once": the two EXECs gathered on 2026-12-17 (EXEC-REFINE-17DEC RF3-RF25, EXEC-FEATURE-ADD-17DEC FA1-FA6), two sub-agents each; the older EXECs still open in EXEC.md (EXEC-TERMINAL-REFINE leftovers, EXEC-FL-SD-REF and others) not included | 2026-12-17 in the chat with context | the start of both EXECs | before the build starts |
+  | UD421 | (answered 2026-12-17: "B", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13 (UD401, UD419), the sector colours in dark mode: three of the eleven colours read under 3:1 on the dark surface: Infrastructures #17348c 1.71, Properties #7928ca 2.67, Industrials #475569 2.49 (measured by the REFINE-A builder). Options: A keep the colours as chosen; B a lighter variant in dark only (#7d9bff, #bf7af0, #94a3b8), light mode unchanged | 2026-12-17 in the chat with context | the dark look of three sectors' lines and swatches | before the live release of the Sector colours |
+  | UD422 | (answered 2026-12-17: "B", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13, the Rotation map window: its map and legend keep the four quadrant colours (the user's 2026-12-13 exception) while its table's swatches now take the sector colours. Options: A as built; B the map's chosen dots take the sector colour too | 2026-12-17 in the chat with context | one window's dot colours | before the live release |
+  | UD423 | (answered 2026-12-17: "B", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3 (UD400 1B), Broker P&L: after a period is picked with Alt+B the charts keep their view; the Close and avg cost card draws only its period, so sessions before the new period show blank until Reset zoom. Options: A as built; B that card alone frames the new period after a pick | 2026-12-17 in the chat with context | the cost card's view after Alt+B | before the live release |
+  | UD424 | (answered 2026-12-17: "B", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF19, Terminal multi-chart: the arrangement (ml.grid) is now each workspace tab's own; the settings of charts 2-4 (mc.<k>.*) are still shared by every workspace tab. Options: A as built; B those settings per tab too (a migration of the stored keys) | 2026-12-17 in the chat with context | whether two workspace tabs can hold different chart 2-4 settings | none; when the user wants per-tab chart settings |
+  | UD425 | (answered 2026-12-17: "A", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF21 (ERRORS M865), Broker P&L at 1381-1480 px: the Close and avg cost card now takes its own row (the layout already used below 1380 px), so every row of its list shows. Options: A as built; B another layout for that width range (to be drawn) | 2026-12-17 in the chat with context | the page layout on 14-15 inch screens | before the live release |
+  | UD426 | (answered 2026-12-17: "A", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) Corporate Actions (found by REFINE-A's probe, already on 15090ccfa, not caused by this work): the Period column's text is cut and the table's last row is cut inside its sideways scroller at 1440 and 1152 px. Options: A fix it in the next refine round; B leave it | 2026-12-17 in the chat with context | a KNOWN SLOP KS-01/KS-03 defect on Corporate Actions | the next refine round |
+  | UD427 | (answered 2026-12-17: "A", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6, the Broker inventory window's badges: C20 says white text on a Foreign/Both badge, which reads about 1.9:1 on the amber palette colour #f5a623 (KS-06 names 4.5:1). Options: A dark text on the light palette colours, white on the dark ones (by contrast); B white everywhere as C20 says | 2026-12-17 in the chat with context | the readability of some end badges (also FA5 on the price chart) | before the live release of FA5/FA6 |
+  | UD428 | (answered 2026-12-17: "B", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6, EDGE algo picks in the window: the mockup said Followers and Absorbers are 'added as Both'; the builder adds each member on its own side (F or D), because an EDGE algo member is one broker on one investor side (EDGE_ALGO.md section 1). Options: A on its own side as built; B as Both | 2026-12-17 in the chat with context | which line an EDGE algo pick draws (lab only today) | before EDGE algo leaves the lab |
+  | UD429 | (answered 2026-12-17: "A", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6, the window's own view and line list: it no longer follows the main chart's visible range (the whole history by default, the crosshair still synced both ways); its lines are seeded from the right panel, a broker picked elsewhere joins, Auto-pick's later additions do not, a line removed in the window stays in the panel; Corr. always reads net lots (value on an index); a double-click in the plot does not reset (an axis double-click or Reset zoom does, C5). Options: A as built; B name what should follow the panel or the main chart | 2026-12-17 in the chat with context | how the window and the panel stay in step | before the live release of FA6 |
+  | UD430 | (answered 2026-12-17: "A", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA2/FA3, Loaders on the price chart: (a) its legend is now its title alone, like FL52's, because with sellers' lines the values ran 147 px past a 1152 px window (M882; alternative: keep the values and cut them); (b) a click on a Loaders broker highlights its line, so the older click 'add to Broker Inventory' (user 2026-11-08) moved to a small + after the code. Options: A both as built; B name which to change | 2026-12-17 in the chat with context | the Loaders legend and the click on a broker | before the live release |
+  | UD431 | (answered 2026-12-17: "A", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA2/FA4: (a) a seller's cost line is its average buy price in the period, so a seller that bought nothing has no line; (b) a line whose net is exactly 0 is listed under 'Flat' and shows only while both Net accum and Net dist are on. Options: A both as built; B another rule | 2026-12-17 in the chat with context | what the sellers' lines and a zero net show | before the live release |
+  | UD432 | (answered 2026-12-17: "D", the user's table of UD421-UD432 with "jalankan ini dulu") (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF21 (ERRORS M869), the Terminal's Statistics head: its subtitle ("180 sessions · 13 Mar 2026 – 10 Dec 2026") ends in "…" at every laptop width because the head keeps the title, the one-choice "Overview" select and the collapse button on one line (the subtitle's room 111 px at 1152-1366 px, 143 px at 1440-1536 px; the text needs about 230 px). Options: A the subtitle on two lines ("180 sessions" / the dates), the head 13 px taller; B the dates only ("13 Mar – 10 Dec 2026"), the session count in the title's tooltip; C the select moved under the head; D leave it cut (the full range in its tooltip, as today) | 2026-12-17 in the chat with context | the Statistics head's subtitle | before the next Terminal refine round |
+  | UD433 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC UD422 follow-up, Sector Analysis Rotation map: the window now draws its chosen sectors in their sector colour (UD422 B), while the Rotation map card on the page still draws its chosen sector in its quadrant colour; UD288 B (2026-12-16) had tied the card and the window to one look. Options: A leave the card as it is; B the card's chosen sector in its sector colour too, as the window | 2026-12-17 in the chat with context | whether the card and its window look the same | before the live release |
+  | UD434 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC UD421 follow-up, the Technology sector colour #4f46e5 in dark mode reads exactly 3.00:1 on the dark surface and 2.88:1 on a hovered row (the three colours of UD421 now read 3:1 or more). Options: A keep it; B a dark variant such as #818cf8 (6.3:1), light mode unchanged | 2026-12-17 in the chat with context | the dark look of the Technology lines and swatches | before the live release |
+  | UD435 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC UD426 follow-up, Corporate Actions Events table: after the Period column was widened, some second lines still end in '…': Event value, Remarks 'vs last close', the key date's role; widening their columns would push Remarks and Status out of view at 1181 px (a rule of that page). Options: A leave them (the full text in the tooltip); B widen the columns (the table scrolls sideways sooner); C let those cells wrap to a third line (taller rows) | 2026-12-17 in the chat with context | how much text the Events table shows | before the live release |
+  | UD436 | (asked 2026-12-17 with context) Corporate Actions (found by FOLLOW-P, already on the beta's code): the History panel's head breaks onto two lines at 1184-1248 px. Options: A leave it; B a shorter switch label so it stays on one line | 2026-12-17 in the chat with context | one panel head at laptop widths | the next refine round |
+  | UD437 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC UD427 follow-up, line badges: of the 25 palette colours only #d6409f (the 5th Broker Inventory colour) reaches 4.5:1 with neither text colour: it gets the dark text at 4.35:1 (white 4.12:1). Options: A keep (4.35:1); B a darker pink #cb3d97 (white text 4.51:1); C a lighter pink #d746a2 (dark text 4.51:1); D pure black text (5.09:1) | 2026-12-17 in the chat with context | the readability of one broker colour's badges | before the live release of FA5/FA6 |
+  | UD438 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC UD424 follow-up, multi-chart: charts 2-4 now keep their settings per workspace tab; chart 1 (the main chart) keeps one set of settings for every tab, as the Terminal opened alone. Options: A keep; B chart 1 per tab too | 2026-12-17 in the chat with context | whether two tabs can show the main chart differently | none; when the user wants it |
+  | UD439 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC UD424 follow-up: a duplicated workspace tab starts its charts 2-4 from the shared settings, not from the tab it was copied from. Options: A keep; B a copy starts from its source tab's settings | 2026-12-17 in the chat with context | what a duplicated tab shows | none; when the user wants it |
+  | UD440 | (asked 2026-12-17 with context) EXEC-REFINE-17DEC UD424/RF19 follow-up: the workspace tab ids are unique within one browser window only, so two EDGE windows open at once can share a tab's chart settings. Options: A accept; B make the ids unique across windows | 2026-12-17 in the chat with context | settings mixed between two EDGE windows | none; when the user wants it |
+  | UD441 | (asked 2026-12-17 with context) ERRORS M898 (found by FOLLOW-P's probe, already on the beta's code): on the Broker P&L page the Stocks table's box cuts its last row by 10 px at 1152 px, the same kind of defect as the Corporate Actions table fixed by UD426 A; its rows are windowed, so the fit takes the shared helper's windowed form. Options: A fix it now, before the beta deploy; B the next refine round | 2026-12-17 in the chat with context | one table's last row at 1152 px | before the beta deploy if A |
+  | UD442 | (asked 2026-12-17 with context) EXEC-FEATURE-ADD-17DEC FA6, the 1:1 check with the final mockup (ERRORS M899): the Broker inventory window's head carries the Terminal's shared window buttons (pin to keep it open, dock it, close), where the mockup drew an expand button and a close button; every other Terminal window has the same three. Options: A keep the Terminal's buttons; B the mockup's (expand and close) on this window only | 2026-12-17 in the chat with context | the window's top-right buttons | before the live release of FA6 |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -17853,6 +17896,18 @@ branch sesi (versi `1797434409-4627` untuk 53 berkas, lalu indeks `1797434438-51
 signal matrix; user 2026-12-15: "masukkan R19-R21 ke exec refine juga") dan R25 (user 2026-12-16, UD292: "yes, ini penting for
 consistency": aturan 11 dan 13 kini menjangkau cincin fokus keyboard Terminal), serta semua perubahan sejak bangunan pertama.
 Berkas yang dibuat halaman sendiri (`tokens.css`, `manifest.json`, `api/`) tidak dikirim (aturan tipe artifact).
+
+**Perubahan 2026-12-17 (EXEC-REFINE-17DEC, di branch sesi):** (1) keputusan 3 mendapat versi gelap: tombol terpilih
+segmen diisi tinta `--text` dengan teks `--surface`, juga saat hover (RF4, user: dark mode "tidak kelihatan"; asumsi RF4
+dicatat di EXEC-REFINE-17DEC); empat halaman yang membawa spec v1.2 menyalin aturan itu persis (`tests/test_seg_selected_dark.py`);
+(2) sebelas token warna sektor `--sec-<name>` dengan satu aturan nama (RF8/RF13, UD401 "2A", UD419 "Setuju, jalankan"), Sector
+Analysis dan Overview memakainya, saham pilihan bertinta dengan garis putus; (3) SKILL.md: lebar laptop 1152-1536 px dan
+`--widths laptop` (RF21/RF22, L9, KS-36) serta aturan warna sektor. Salinan claude.ai dibangun ulang sesudah perubahan ini
+sampai di `main` (README langkah 3; bagian terbuka EXEC-REFINE-17DEC).
+Tambahan 2026-12-17 (UD421 B, tabel jawaban user "UD421 B ... jalankan ini dulu"): tiga token sektor punya nilai mode gelap
+(Infrastructures #7d9bff, Properties #bf7af0, Industrials #94a3b8) di satu blok gelap lapisan kanonik dan salinannya
+(FOLLOW-P `45f02386f`; `tests/test_sector_colors.py` mengukur kesebelasnya di permukaan gelap); SKILL.md dan showcase
+menyebutnya.
 ## EXEC-FL51-TITLE — judul indikator Flow menulis sisi dari pilihan registry (ERRORS M540; disetujui 2026-11-23)
 
 User 2026-11-23: "M540 masukan exec untuk diperbaiki." Masalah (ERRORS M540, terverifikasi di kode): judul indikator Flow
@@ -25187,6 +25242,15 @@ ulang, DATABASE_CHANGELOG 2026-12-16); (2) deploy telegram-monitor (sudah 2026-1
 sekitar 1,2-1,8 jam, lalu cache Postgres dibuang (boleh 3 saham dulu); (6) deploy beta (edge-bff) dengan tujuh pilihan
 (sudah 2026-12-16, `07f2d554`); (7) uji besar (UD275, UD309, sekitar 47 juta baris).
 
+**Pengecekan 2026-12-17 (go user: "jalankan pengecekan integritas angka ... 3 agents sonnet 5.5 high, temuan kamu yg verifikasi
+dan betulkan, setelah itu jalankan 4 dan 5"):** check round `agents_20261217-edgealgo-r1`; angka cocok dengan data mentah;
+perbaikan ERRORS M825-M827 (`a2260806f`), pertanyaan UD321-UD323 (M828), sisa di PLAN.md EDGE-ALGO-OPEN; uji besar tahap 1
+(`verification/edge_algo/large_test/REPORT_v1.md`): tidak ada yang lulus. Deploy 2026-12-17 ("Jalankan ketiganya"): migrasi
+`20261216_100` diterapkan di dev, beta `a867a3e1`, publisher membangun ulang 89 saham lalu kembali `daily` (`13c88cdf`)
+(RAILWAY_CHANGELOG 2026-12-17). Panduan menambah algoritma: `EDGE_ALGO.md`.
+Pengecekan ulang 15 perbaikan round ini (aturan 8): ditanya 2026-12-17, jawaban user "Nanti dulu"; pemicu: permintaan user
+(model dan tingkat berpikir pilihan user). Sampai itu, RECHECK.md mencatatnya sebagai diuji pembuatnya saja.
+
 **Urutan deploy yang wajib (dibaca dari kode 2026-12-15 saat penggabungan):** build lab Terminal selalu mengirim
 `"algo": true` ke `/bundle` (`data/live.ts`, `algoHooks.algo` dipasang oleh `app/algo/index.ts`; `labHooks` sejak penggabungan `main` 2026-12-16), sedangkan terminal-api
 yang berjalan menolak kolom yang tidak dikenalnya (`extra='forbid'`, `BundleRequest`). Jadi push `main` yang membawa
@@ -26113,3 +26177,667 @@ Permintaan user 2026-12-17: "Susun rencana eksekusi"; go user 2026-12-17: "Go 1A
   (pemicu sama; dengan aturan sentuhan pertama alert berbunyi sekali); D-02 email beta (outbox bersama dikirim pengirim
   situs live: diverifikasi dengan alert email di beta sesudah deploy berikutnya). Ditanyakan: UD346 (D-05), UD347 (D-09).
   CI merah `743a3ce1` dibaca sampai habis: dua tes milik alerts diperbaiki (`9aa68870`), sisanya milik EXEC-CHART-PATTERNS.
+
+## EXEC-REFINE-17DEC — perapian modul yang sudah ada, bukan fitur baru (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi)
+
+**Kata-kata user 2026-12-17:** "Now kita akan buat another EXEC - which EXEC ini bukan menambah fitur, tapi untuk refine
+existing. EXEC-REFINE-17DEC / cek SS terlampir dan feel to confirm before saya lanjut ke EXEC lainnya" (19 screenshot).
+Lalu: "Ini jangan langsung dijalankan ya. Ini adalah proses gathering apa yang perlu kamu lakukan. Kita akan gather
+item-item pada setiap exec, baru nanti setelah saya beri perintah, baru kamu lakukan all at once."
+
+**Status:** mengumpulkan item. Tidak ada kode yang dibangun. Semua item EXEC ini (dan EXEC lain yang dikumpulkan user)
+dikerjakan sekaligus setelah perintah user. Setiap item di bawah: tulisan user pada screenshot (apa adanya), keadaan kode
+yang dibaca 2026-12-17 (file:baris), kelasnya, dan rencana. Pertanyaan ke user ada di register (UD400-UD406).
+
+
+
+**Eksekusi (go user 2026-12-17: "Aight, now review all EXEC.. Feel free to confirm jika ada, if not lets proceed all at once..
+Assign 2 sub agents to work on each EXECs nanti." lalu "Setuju, jalankan" atas UD419 dan UD420).** Nomor register sesi ini
+UD324-UD344 bertabrakan dengan nomor sesi EXEC-TERMINAL-ALERTS yang sudah di `main`; diganti menjadi UD400-UD420 saat
+penggabungan (aturan AGENTS.md "Deploys", sync). Dua subagent per EXEC, masing-masing di worktree sendiri, tanpa deploy;
+catatan ERRORS, ledger, KNOWN SLOP dan EXEC disatukan agen utama sesudah penggabungan:
+- REFINE-A: RF4, RF6, RF7/RF12, RF8/RF13, RF9, RF14, RF15, RF16, RF17 (garis kolom), RF18, RF25.
+- REFINE-B: RF3, RF5, RF10, RF17 (pembagi chart), RF19, RF20, RF21, RF22, RF23.
+- FEATURE-A (EXEC-FEATURE-ADD-17DEC): FA6 dan RF11.
+- FEATURE-B (EXEC-FEATURE-ADD-17DEC): FA1-FA5.
+
+**Hasil eksekusi (2026-12-17; di beta sejak `0f5d9ee7`, `edge-bff` `0da25edd`, go user "Ok push"; situs live belum).** Keempat subagent selesai; laporannya
+`verification/refine17/refine-a.md`, `refine-b.md`, `feature-a.md`, `feature-b.md`. Cabang `refine17/*` digabung ke branch
+sesi (`fa611f648`, `9bdc6c5d8`, `e7be24e25`, `2ad861082`; satu bentrok di SKILL.md, kedua sisi dipertahankan), lalu `origin/main`
+`e50dd6f4` (`3a277d539`). Semua perbaikan baru diuji pembuatnya sendiri (RECHECK.md: 24 baris `waiting`, 12 fitur
+`to_check`).
+- Selesai: RF3 (M861), RF4 (M858), RF5, RF6 (M856), RF7/RF12/RF14 (M853), RF8/RF13 (M859), RF9, RF10, RF15 (M855), RF16
+  (M857), RF17 (M873, garis kolom dan pembagi chart Terminal), RF18, RF19 (M860), RF20 (M868), RF21 (M862-M867, M869), RF22,
+  RF23, RF25 (M854); RF21 tanpa M869. RF5 mengubah UD279 (bagian "Arti angka ini" kini tertutup di semua lebar, permintaan user RF5).
+- RF21 lebar laptop: Terminal, Radar, Broker P&L, Screener diperbaiki; Watchlist, Backtest, shell/Monitor, Sector,
+  Leaderboard, Overview, Corporate Actions, Admin tanpa temuan selain M855; halaman Alerts belum ada.
+- Ditambah agen utama saat menggabung: M872 (dua aturan warna Domestik disatukan, `e6347d7a8`); catatan
+  `shared/col-borders.ts`; baris STORAGE `ml.grid` per tab; langkah tampilan look_check11 yang memindah view (M883,
+  `3b2348df7`, `2e70d6150`). M869 (subjudul Statistics terpotong) belum selesai: tahun dua digit dicoba lalu dibatalkan
+  (tetap terpotong di kolom 111-143 px); bentuk perbaikannya ditanyakan (UD432).
+- Cek pada hasil gabungan: terminal tsc dan vitest 1781, build public dan lab; look_check11 PASS dengan ekspor BBRI (tanpa
+  error halaman); vitest broker_pnl 175, sector 171, leaderboard 97, corp_actions 68, overview 30, admin 15, radar 9; build
+  semua halaman yang disentuh; pytest edge-bff 126, dokumen rumus, ledger, KNOWN SLOP, status catatan.
+- Bagian terbuka (pemilik: agen utama sesi ini; pemicu: deploy beta pekerjaan ini): RF20, pita kepala tabel Radar
+  RF1/RF2 dicek di beta dengan daftar asli (tidak muncul di data buatan); RF4, `.ws-tabs` Backtest di mode gelap belum diukur
+  (bukan `.seg`); salinan claude.ai design system dibangun ulang setelah RF4/RF8 dan SKILL.md (README langkah 3).
+- Pertanyaan ke user: UD421-UD425 (register), pilihan yang dibuat pembangun dan bisa diubah user.
+- **Keputusan user 2026-12-17 atas UD421-UD432** (tabel user: "UD421 B, UD422 B, UD423 B, UD424 B, UD425 A, UD426 A,
+  UD427 A, UD428 B, UD429 A, UD430 A, UD431 A, UD432 D", lalu "jalankan ini dulu": dikerjakan sebelum deploy beta):
+  - UD421 B: tiga warna sektor punya varian terang khusus mode gelap (Infrastructures #7d9bff, Properties #bf7af0,
+    Industrials #94a3b8); mode terang tidak berubah.
+  - UD422 B: di jendela Rotation map, titik sektor yang dipilih memakai warna sektornya.
+  - UD423 B: Broker P&L, sesudah Alt+B, kartu "Close and avg cost" sendiri membingkai periode baru (chart lain tetap).
+  - UD424 B: setelan chart 2-4 (`mc.<k>.*`) juga per tab workspace, dengan pemindahan kunci yang tersimpan.
+  - UD426 A: Corporate Actions, kolom Period dan baris terakhir tabel yang terpotong diperbaiki (dikerjakan sekarang).
+  - UD427 A: teks badge garis (C20) gelap di warna palet yang terang, putih di yang gelap, menurut kontras 4.5:1 (FA5 dan
+    FA6); aturan C20 di CHART_INTERACTIONS.md berubah sesuai.
+  - UD428 B: pilihan EDGE algo (Followers, Absorbers) di jendela Broker inventory ditambahkan sebagai Both.
+  - UD425, UD429, UD430, UD431 A: tetap seperti dibangun. UD432 D: subjudul Statistics dibiarkan terpotong, rentang
+    lengkap di tooltip-nya (M869 ditutup dengan keputusan ini).
+  - Dikerjakan dua subagent di worktree sendiri (tanpa deploy): FOLLOW-T (Terminal: UD424, UD427, UD428) dan FOLLOW-P
+    (halaman: UD421, UD422, UD423, UD426); catatan disatukan agen utama.
+  - **Hasil (2026-12-17; di beta sejak `0f5d9ee7`):** laporan `verification/refine17/follow-t.md` dan `follow-p.md`;
+    digabung bersih. Selesai: UD421 (`45f02386f`), UD422 (`b0f28b3a6`), UD423 (`7856a388d`), UD424 (`0cee09f62`; bagian
+    terbuka M860 tentang setelan chart 2-4 kini tertutup), UD426 (M895, M896), UD427 (M891), UD428 (`62eec6b15`). Ditemukan
+    saat membangun: M890 (teks badge jendela abu-abu, CSS menimpa atribut SVG) dan M892 (empat skrip cek membaca kelas jendela
+    lama), keduanya diperbaiki. Kelas M895 diperbaiki di alat bersama oleh agen utama: M897 (`773e3b355`, scrollbar
+    mendatar dihitung di `shared/table-fit.ts` untuk semua daftar). Masih terbuka: M898 (tabel Stocks Broker P&L terpotong
+    10 px di 1152 px; UD441). Pertanyaan baru: UD433-UD441.
+  - Cek pada hasil gabungan: vitest Terminal 1794, Corporate Actions 68, Leaderboard 97, Broker P&L 175; look check
+    Corporate Actions 74/74, Leaderboard 51/51, Broker P&L 129/129, look_check11 PASS sesudah perubahan alat bersama.
+  - **Nomor yang dipakai dua kali (sinkron dengan `main` `a7f743ce`, aturan AGENTS "an id taken twice renumbered"):** sesi
+    EXEC-TERMINAL-ALERTS di `main` sudah memakai ERRORS M850-M852, KNOWN SLOP KS-34/KS-35 dan UI_TABLES_LAYOUT L8; nomor
+    cabang ini diganti: M850 → M858, M851 → M859, M852 → M873; KS-34 → KS-36 (lebar laptop), KS-35 → KS-37 (Inter),
+    KS-36 → KS-38 (sama dengan mockup); L8 → L9 (lebar laptop), L9 → L10 (Inter); fixture probe `ks34` → `ks36` dan
+    gambarnya. Commit cabang sebelum penggantian ini menyebut nomor lama.
+  - **Cek 1:1 dengan mockup (permintaan user 2026-12-17: "Sebelum nanti kau deploy, pastikan secara visual dan interaksi
+    yang kamu sudah build 1:1 atau sama dengan mockup yang tadi sudah kita agree"):** mockup final FA6, mockup v2 FA5 dan
+    mockup RF15 dirender berdampingan dengan hasil build pada lebar yang sama; gaya terhitung setiap kontrol dibaca; semua
+    daftar dan pop dibuka; 25 interaksi dari catatan mockup FA6 dijalankan pada build (semua sama). Lima beda diperbaiki
+    (ERRORS M899, `32a6a215f`, `d1e9fcb33`); tombol kepala jendela ditanyakan (UD442). Kelas baru KNOWN SLOP KS-38.
+  - Sinkron dengan `main` `fd7e8b76` (EXEC-TERMINAL-ALERTS A7-A9 dan M2, beta pada `28d6f79c`; `1f4332719`): halaman Alerts
+    baru membawa salinan lapisan kanonik yang lama; disamakan (`81eb74877`, RF4 dan UD421; page_check Alerts 28 PASS).
+    Bagian terbuka (pemilik agen utama, sebelum ronde cek): sapuan lebar laptop RF21 untuk halaman Alerts, yang belum ada
+    saat REFINE-B menyapu.
+- Ditemukan, tidak diubah (sudah ada di `15090ccfa`): probe KNOWN SLOP melihat teks kolom Period Corporate Actions terpotong
+  dan baris terakhir tabelnya terpotong di dalam penggulung samping (1440 dan 1152 px). Dimasukkan sebagai UD426.
+
+**RF1 dan RF2. Radar: jarak di atas kepala tabel saat digulir; kartu terpilih tanpa garis hitam. Sudah dikerjakan.**
+Tulisan user: "kasih a bit padding di kotak merah Ketika scroll header tablenya sudah sampai bawah" dan "Cards juga selected
+state jangan ada border hitam, cukup shadow pop up". Kata-katanya sama dengan R11 dan R12 EXEC-TERMINAL-REFINE (2026-12-15),
+dikerjakan di `7b1728ea2` dan ada di `main` dan `live`. Dibaca 2026-12-17 dari CSS Radar yang dilayani app.edgefinance.id
+dan beta (`/version` keduanya `6c739f7f`, `radar-app/assets/style-N_AV-_lP.css`): `.rc.on,.rc.on:hover{border-color:
+transparent;box-shadow:var(--shadow)}` dan `.ct-head.stuck:before` yang mengecat ruang 20 px di atas kepala yang menempel.
+Jadi screenshot itu kemungkinan screenshot lama. Celah yang belum diuji (dari pembacaan kode): ruang yang dicat hanya selebar
+kepala Candidates; di atas kartu pratinjau yang menempel, baris di atas `.dg` (`.top3`) masih bisa lewat di pita 20 px itu.
+Dicek di browser saat eksekusi; selain itu tidak ada kerja baru (UD406). Screenshot baru user 2026-12-17 (tampilan Cards)
+menunjukkan kartu terpilih hanya dengan bayangan (R12 seperti dibangun); jarak R11 gagal di layar 14" (RF21).
+
+**RF3. Broker P&L, jendela saham: Alt+B tidak boleh memperbesar chart ke periode baru.** Tulisan user pada tiga
+screenshot (DSSA): "lihat SS 1 ini adlaah kondisi existing awalnya / Ketika saya alt B series lain, maka auto zoom ke
+series tersebut, yang saya butuhkan tidak auto zoom, tapi kondisinya existing seperti kondisi 1 - which should look like
+spt kondisi 3".
+- Yang terjadi (dibaca dari kode 2026-12-17): Alt+B di atas chart "Big buy and sell days on the price" memilih periode
+  baru dengan dua klik atau satu seret (`broker_pnl/src/app.ts:498-514`, `controls.ts:299-337`); di jendela periode itu
+  menjadi Custom jendela (`windows.ts:538-542`). Setiap ganti periode (Alt+B, tombol 20D-YTD, Custom) menghapus zoom yang
+  disimpan (`LWZ`; `app.ts:52`, `:61`; `windows.ts:44`, `:47`, `:533-536`) dan chart dibangun ulang dengan tampilan bawaan
+  63 sesi terakhir periode (`lw.ts:176-182`); zoom yang disimpan pun dikunci ke periode (`zk` = tanggal awal + panjang,
+  `lw.ts:177`), jadi tampilan pembaca hilang.
+- Kelas: ganti pilihan yang menghapus tempat pembaca (KNOWN SLOP KS-10). Tempat lain dengan mekanisme sama: chart lain di
+  jendela Broker P&L (`windows.ts:357`), chart halaman utama Broker P&L; kartu kecil (`cards.ts:307`) sudah menyimpan
+  zoomnya sendiri.
+- Rencana: ganti periode tidak menggeser tampilan; candle di dalam periode berwarna, di luar abu-abu seperti sekarang;
+  "Reset zoom" membingkai periode yang berlaku.
+- Keputusan user 2026-12-17 (UD400): "1B". Hanya periode yang dipilih dengan Alt+B (di jendela dan di halaman utama) yang
+  membiarkan tampilan di tempatnya; tombol 20D-YTD dan Custom tetap membingkai 63 sesi terakhir periode baru seperti
+  sekarang.
+
+**RF4. Dark mode: tombol terpilih di pemilih segmen tidak terlihat, di semua halaman.** Tulisan user (halaman Admin, New /
+Done / All): "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua yang seperti SS kotak merah,
+bukan hanya menu ADMIN".
+- Akar (dibaca 2026-12-17): lapisan kanonik design system (`edge-canonical.css:69-71`, keputusan 3) membuat tombol terpilih
+  `--surface` di atas jalur `--surface-2` dengan bayangan `--raise` yang tidak punya versi gelap (`:19`). Di dark mode itu
+  #111111 di atas #161616: tombol terpilih justru lebih gelap dari jalurnya, tersisa garis 1 px #333 dan teks sedikit lebih
+  terang.
+- Halaman yang kena (tombol terpilih tidak terlihat atau lemah di dark): Admin, Corporate Actions, segmen kartu dan jendela
+  Leaderboard, Sector (selain rel jendela), Broker P&L (selain bar atas, bar jendela, pctl), Overview (salinan kanonik),
+  Screener (nilai yang sama ditulis sendiri), Watchlist (`.seg` dan `.seg.gseg`), Backtest (`--sel` di atas `--surface`),
+  dan `.mini-tabs` shell/Monitor. Sudah terlihat: Radar (`radar.css:922`, isi tinta), Leaderboard bar atas dan `.fw-k`, rel
+  jendela Sector, bar Broker P&L. Terminal tidak punya dark mode.
+- Kelas: keadaan terpilih yang hanya dirancang untuk tema terang (KS-06), ditulis ulang per halaman (KS-23).
+- Rencana: di dark mode tombol terpilih setiap pemilih segmen berisi tinta tema gelap (`--text`, #ededed, "putih") dengan
+  teks `--surface` (#111), satu aturan di lapisan kanonik design system (keputusan 3 mendapat versi gelap; showcase dan
+  salinan claude.ai ikut), dan salinan per halaman dihapus supaya semua halaman membaca aturan itu. Tema terang tidak
+  berubah. Dicek di setiap halaman dalam dark mode (kontras teks terpilih minimal 4.5:1, keputusan 12).
+
+**RF5. Kotak "Arti angka ini" tertutup saat dialog dibuka.** Tulisan user (dialog "Broker Inventory · Price Chart"):
+"menu penjelasan harus collapse by default".
+- Kode: dialog setelan indikator `openSettings` (`terminal/src/app/indicators.ts:1641-1684`); kotak `.idlg-mean` terbuka
+  kecuali di layar 640 px ke bawah (`meanShut`, `:1655`), sesuai keputusan UD279 ("Sudah OK pakai A", kotak terbuka saat
+  dialog dibuka; R7 EXEC-TERMINAL-REFINE). Hanya dialog indikator Flow yang punya kotak ini (57 indikator; indikator
+  teknikal dan Pine tidak punya `meaning`).
+- Rencana: tertutup di setiap lebar layar setiap kali dialog dibuka; ringkasan kecil abu-abu di baris tombol tetap tampil.
+  Ini mengubah bagian "terbuka saat dialog dibuka" dari UD279 (pilihan A, kotak buka-tutup, tetap).
+
+**RF6. Sector × horizon: pita abu-abu pada kolom yang dipilih dihapus.** Tulisan user: "Hilangkan kolom highlight kalua
+secotr x horizon di select".
+- Kode: tabel "Stocks in …" di jendela Sector × horizon memberi kelas `hcol` (latar `--surface-2`) pada kolom horizon
+  terpilih `st.h` dan garis tinta di kepalanya (`th.hot`) (`sector/src/xv-ov.ts:176`, `xv.ts:305`,
+  `styles/sector.css:659`, `:666`). Pita itu menandai horizon yang dipilih lewat klik sel (`xv-ov.ts:168`, `:178`), bukan
+  kolom yang diurutkan; karena bawaannya 1M, terlihat seperti kolom urutan yang dikotak.
+- Tempat lain dengan mekanisme sama: jendela Weekly excess return (`xv-rs.ts:159`, kolom minggu terpilih). Versi lama
+  `.fw-tb .hc` (`sector.css:497`) tidak pernah tampil (semua kartu membuka jendela XV).
+- Rencana: pita dan garis kepala di tabel saham kedua jendela dihapus; horizon terpilih tetap terlihat di heatmap kiri.
+
+**RF7 dan RF12. Urutkan di setiap tabel Sector Analysis yang belum bisa diurutkan.** Tulisan user: "add sorted function spt
+yang lain" (tabel kiri jendela Property · market map: Stocks, Weight, 5D vs IHSG) dan "tambah fitur sort, berlaku semua
+yang ada di sector analysis, sub panel yang blm punya fitur ini" (jendela Sector drill-down: Stocks, Return 1M, vs IHSG,
+RS).
+- Kode: tabel jendela dibangun `xv.ts table()` dengan urutan bersama `shared/table-sort.ts` (aturan T9
+  `UI_TABLES_LAYOUT.md`: klik menambah kunci sampai tiga, peringkat dijumlah, catatan "Ranked by … · Clear sort").
+  Yang memakai `nosort` atau tabel buatan tangan: pohon market map `mk-l` (`xv-ov.ts:212`), pohon drill-down `rd-l`
+  (`xv-rs.ts:180`, urutan tetap `:184`), matriks pasangan di jendela (`xv-pm.ts:68-72`, RF14). Kartu Sector drill-down
+  (`cards/rs.ts:259-278`) sudah mengurutkan pohon: sektor menurut kunci, industri di sektor yang terbuka menurut kunci yang
+  sama, jadi itu contohnya.
+- Bukan tabel (urutannya adalah isinya, tidak ikut): slope chart Rank change, ubin Direction and speed (punya saklar
+  Angle/Speed), daftar batang Advancers and decliners dan daftar batang kartu Cumulative return.
+- Rencana: kedua pohon dan matriks memakai `table-sort` (T9), industri ikut urutan di dalam sektornya.
+
+**RF8 dan RF13. Warna sektor tetap, dan klik di tabel menambah serta menyorot garis.** Tulisan user: kartu Cumulative return
+"warna selected line cumulative return samakan dengan original colour of sectors di legend"; jendela Cumulative return
+"apabila sebelumnya line sector blm ada di kotak biru, klik sector di kotak merah akan menambah dan menghighlight (mute
+line sector tidak selected) - warna sector sesuai legend sectornya. Bisa multi select (CTRL + klik kiri)", "berlaku juga
+untuk panel2 lain seperti: relative strenghth, sub panel stocks dll", "yang ada di module sector analysis".
+- Kode (dibaca 2026-12-17):
+  - Kartu: warna dibagi menurut urutan sektor di daftar di antara sektor yang dinyalakan (`cards/ov.ts:46-49`, palet
+    `--c1`…`--c6`, mulai sektor ke-7 putus-putus), jadi menyalakan satu sektor menggeser warna sektor sesudahnya. Sektor
+    yang ditunjuk atau dikunci digambar dengan warnanya bila menyala, selain itu tinta hitam, dan semua garis lain abu-abu
+    (`cards/ov.ts:74-75`; tooltip `:83`). Hal sama: garis saham kartu rsL (`cards/rs.ts:325`).
+  - Jendela: klik baris = sektor utama (garis tinta hitam tebal, `xv.ts:447`, `:517`, `:766`), Ctrl/Cmd+klik = pembanding
+    (paling banyak 4, warna `XC` menurut urutan ditambah, `xv.ts:25`, `:750-753`); klik garis di chart jendela ini
+    mengabaikan Ctrl (`xv-ov.ts:71`), sedangkan Relative return, Breadth history dan Momentum memakai Ctrl.
+  - Jadi satu sektor bisa biru di kartu, merah di jendela dan hitam saat dipilih. Kelas: warna yang mengikuti posisi atau
+    urutan, bukan bendanya (sama dengan R4 EXEC-TERMINAL-REFINE untuk broker, `terminal/src/data/brokerColors.ts`).
+  - Jendela dengan pemilih klik/Ctrl yang sama: Momentum, Sector × horizon, Relative return, Rank change, Weekly excess,
+    Sector · stocks (sektor utama biru `PC[0]`, saham terpilih tinta), Rotation map, Direction and speed, Quadrant changes,
+    Stock momentum quadrant, Beta and correlation, jendela Breadth, Advancers and decliners; varian Ctrl untuk industri:
+    Market map dan Drill-down. Kartu dengan Ctrl: Rotation.
+- Rencana (menunggu UD401 dan UD402): setiap sektor punya satu warna yang sama di kartu, jendela, legenda dan tabel; garis
+  yang ditunjuk atau dipilih memakai warna sektornya, garis lain diredupkan (aturan C16 "spotlight"). Ini mengubah aturan
+  5 checklist jendela Sector (2026-12-13: "click = choose the main sector; Ctrl+click = add/remove").
+- Keputusan user 2026-12-17: UD401 "2A" (satu warna tetap per sektor di semua tempat; design system mendapat lima warna
+  baru untuk sebelas sektor, nilainya ditunjukkan ke user sebagai contoh warna sebelum dibangun) dan UD402 "3A - benar,
+  tapi garis 4 warna maksimal tidak dipakai": klik baris menyorot sektor (garisnya muncul dengan warnanya bila belum ada,
+  garis lain diredupkan) dan menjadikannya sektor tabel saham; Ctrl/Cmd+klik menambah atau melepas sektor yang disorot;
+  klik lagi sektor yang disorot atau Esc melepas; × di chip legenda membuang garis; tanpa batas jumlah garis berwarna di
+  jendela Sector (pengecualian dari aturan design system "paling banyak empat seri berwarna", atas keputusan user).
+
+**RF9. Kartu Cumulative return: periode 5D.** Tulisan user: "tambah timeframe 5D".
+- Kode: pilihan `['1M','3M','YTD','C']` (`cards/ov.ts:55`); 5D tidak butuh data baru (`model.ts:501`: "5D" = 5 sesi dari
+  seri harian yang sama; kartu Pair matrix sudah memakai 5D). Jendelanya punya daftar sendiri `['1M','3M','6M','YTD','1Y']`
+  (`xv-ov.ts:31`, `:39`): kartu di 5D akan membuka jendela di 3M kalau jendela tidak ikut ditambah.
+- Rencana: 5D di kartu dan di jendela, label "5D" (catatan: lima sesi yang sama ditulis "5D" di beberapa tempat dan "1W"
+  di tempat lain; tidak diubah di RF ini kecuali user minta).
+
+**RF10. Terminal: tombol X di samping panah naik-turun panel indikator.** Tulisan user: "tambah X here to remove indicator.
+Ensure alignment baik".
+- Kode: panah `.ind-move` (`terminal/src/app/indicators.ts:1544-1553`, CSS `terminal.css:1601-1605`, tombol 24 px) muncul
+  saat penunjuk ada di panel. Menghapus indikator hari ini: X `.ind-x` di baris judul panel yang baru terlihat saat baris
+  ditunjuk (`indicators.ts:1524-1534`, `:1584` → `userRemove`, bisa di-undo; `terminal.css:490-498`), dan saat chart
+  sempit X itu tersembunyi di balik tombol "Filters" (`terminal.css:1539`).
+- Rencana: tombol X ketiga di grup `.ind-move`, ukuran dan jarak sama dengan panah (24 px, celah 2 px), memanggil
+  `userRemove` (undo tetap); diukur dengan cek tampilan Terminal (`look_check11.mjs`) bahwa ketiganya satu baris dan
+  tengahnya sejajar.
+
+**RF11. Terminal Broker inventory: klik pill mengunci sorotan broker.** Tulisan user: "ini kalau hover, kalau mouse gerak
+maka hilang itu garis yang di highlight, buat pill bisa di klik shg lock highlight line for selected broker".
+- Kode: sorotan saat hover dibangun di R3 EXEC-TERMINAL-REFINE (`terminal/src/app/invSpot.ts`, `broker.ts:609-610`),
+  sementara dan tidak disimpan; klik pill sendiri tidak berbuat apa-apa (`broker.ts:692-697` hanya ×, tanda A dan
+  Auto-pick; jendela pop-out `popout.ts:275-278` sama). Model klik sudah ada di kotak indikator Broker Inventory di chart
+  harga: klik baris mengunci, klik lagi melepas, Ctrl/Cmd+klik menambah, Esc melepas (`indicators.ts:1152-1155`,
+  `:1373-1385`); sorotan panel kanan dan sorotan chart harga terpisah.
+- Rencana: model yang sama untuk pill panel kanan dan jendelanya (klik kunci, klik lagi lepas, Ctrl tambah, Esc lepas;
+  hover tetap menyorot sementara di atas kunci). Satu sorotan bersama panel, jendela dan garis Broker Inventory di chart
+  harga: pertanyaan UD405.
+- Keputusan user 2026-12-17 (UD405): "6 B". Kunci hanya di panel kanan dan jendelanya; sorotan klik kotak indikator Broker
+  Inventory di chart harga tetap sendiri seperti sekarang.
+
+**RF14. Sector pair matrix: urutkan per kolom, banyak kunci.** Tulisan user: "add sort table function column - multi".
+- Kode: jendela (`xv-pm.ts:68-72`) memakai urutan baris kartu (`pairOrder`, `:60`, kunci `S.pqS`) tanpa kontrol;
+  kolom selalu menurut return (spread) atau korelasi rata-rata (`cards/pm.ts:46-50`). Kartu sudah bisa mengurutkan baris
+  dengan satu kolom (`cards/pm.ts:61-90`).
+- Rencana: klik kepala kolom mengurutkan baris menurut nilai kolom itu, banyak kunci (T9: sampai tiga, peringkat
+  dijumlah, "Ranked by … · Clear sort"), kolom tetap di tempatnya; kartu ikut aturan banyak kunci yang sama.
+
+**RF15. Leaderboard, jendela "Net flow per session" dan "Non-regular value per session": kartu KPI dan kepala tabel.**
+Tulisan user: "KPI cards perlu di edit karna masih blm proper (A) kolom header (B) juga - kasi mockup", "berlaku juga untuk
+Non-regular value per session".
+- Kode (dibaca 2026-12-17): kartu 1D/5D/1M `.kpis3 .kpi` dibuat `tiles()` (`leaderboard/src/cards.ts:66-68`) untuk kartu
+  p1 dan b1 dan jendelanya (`windows.ts:202-229`): label 11-12 px abu-abu, nilai 14 px, baris kecil "pctl NN" (b1: "N% of
+  value · pctl NN"); di jendela diberi garis dan sudut 8 px (`leaderboard.css:148-152`, `:278`). Bukan ubin KPI kanonik
+  (`edge-canonical.css:126-135`). Catatan: untuk jendela Sector user memutuskan tanpa kartu KPI (checklist 2026-12-13).
+  Kepala tabel `drawTable` (`leaderboard/src/table.ts:145-147`) berbeda dari kepala `.tbl` bersama: padding 8 px (bukan
+  10), `table-layout:fixed` dengan lebar diukur, bisa dua baris, garis atas dari kotaknya (`leaderboard.css:211-233`).
+- Rencana: mockup lebih dulu (permintaan user); yang dibangun mengikuti pilihan user, di kedua jendela dan di kartu p1/b1
+  yang memakai `tiles()` yang sama. Kapan mockup dibuat: UD403.
+- UD403 dijawab "4 boleh"; mockup dibuat dan dikirim 2026-12-17 (di dalam halaman Leaderboard asli, data contoh buatan
+  `tests/fixture/make.mjs`, 1440 px dan 1280 px; berkas di scratchpad sesi, tidak masuk Git). Diukur di halaman sekarang:
+  tabel kanan mulai 3 px lebih tinggi dari kartu kiri (y 124 lawan 127: `.fw-r` padding 10 px, `.fw-l` 14 px,
+  `leaderboard.css:261-262`), garis di atas dan di bawah kepala (`.tw` `border-top`, `:211`), jarak sel 8 px. Opsi: A1 kartu
+  KPI design system (label dengan kata, angka 20 px, "Percentile 23 · past year"), A2 A1 dengan garis persentil 0-100
+  bertanda 10 dan 90, A3 satu strip tanpa kotak; B1 kepala standar sejajar kartu (hanya garis bawah, 10 px, segitiga
+  kecil), B2 B1 dengan satuan di kepala dan sel tanpa "Rp", B3 B1 dengan pita abu-abu. Usulan: A2 + B1 (tanpa teks
+  terpotong di 1280 px, diukur). Pilihan user: UD407.
+
+**RF16. Leaderboard, jendela "Foreign: non-regular vs Regular board": catatan urutan pindah ke baris pencarian.** Tulisan
+user: "kotak biru bisa di pindah ke kotak merah to ensure good alignment".
+- Kode: baris atas kanan `.fw-tt` berisi `<div></div>` kosong lalu kotak pencarian (`leaderboard/src/windows.ts:324`);
+  catatan "Sorted by size of the non-regular foreign net ↓" adalah `.tnote` di atas tabel (`table.ts:145`, `:171-174`).
+  Jendela p6 memakai susunan kosong yang sama (`windows.ts:257`).
+- Rencana: catatan urutan (dengan Clear sort) mengisi slot kiri baris pencarian, sejajar tengah dengan kotak pencarian, di
+  b6 dan p6; baris catatan di atas tabel hilang. Jendela lain yang slot kirinya berisi judul tidak berubah.
+
+**RF17. Corporate Actions, tabel Events: garis batas kolom terlalu tebal dan berbayang.** Tulisan user: "kolom grid yang
+kotak biru terlalu tebel compare to kolom grid normalnya, dan ada shadow? / buat just normal black line saja".
+- Kode: garis itu pegangan pengubah lebar kolom (UD248) saat ditunjuk atau diseret: `shared/col-borders.css:8`
+  `.colb-h:hover::after,.colb-h.on::after{background:var(--text);box-shadow:0 0 0 1px var(--text),0 0 8px 2px
+  rgba(0,0,0,.22)}`, garis hitam sekitar 3 px dengan cahaya 8 px setinggi tabel; dipakai hanya Corporate Actions
+  (`corp_actions/src/app.ts:146-150`). Tampilan yang sama dipakai pembagi chart multi-chart Terminal
+  (`terminal/src/app/grid/grid.css:18`). Mekanisme lain yang mirip: bayangan kolom Stock yang menempel saat tabel digeser
+  ke samping (`corp_actions.css:145`, `:151`; Sector `sector.css:169`).
+- Rencana: pegangan yang ditunjuk atau diseret menjadi garis hitam 1 px tanpa bayangan. Ikut atau tidaknya pembagi chart
+  Terminal: UD404.
+- Keputusan user 2026-12-17 (UD404): "5 ya - masukan page interaection md nanti kita sbg design standard untuk kolom yang
+  bisa dirubah gapnya so i dont have to repeat again". Pembagi chart multi-chart Terminal ikut. Standarnya ditulis
+  2026-12-17 di `UI_TABLES_LAYOUT.md` T12 dan `CHART_INTERACTIONS.md` C19 (kodenya menyusul di eksekusi).
+
+**RF18. Corporate Actions: panel History di kanan bisa dilipat.** Tulisan user: "opsi to coallpse yang saya kotakin merah".
+- Kode: panel `<section class="card pv" id="pv">` (`corp_actions/index.html:70`, `app.ts:222-268`) tanpa tombol lipat;
+  grid halaman `.ca-grid` dua kolom (`corp_actions.css:35-39`), satu kolom di 1180 px ke bawah. Pola lipat yang sudah ada:
+  rel 40 px dengan label tegak di Screener (`screener/src/layout/panes.ts`, `screener.css:713-760`) dan rel 44 px dengan
+  tombol « » di Terminal (`terminal/src/app/broker.ts:260-273`).
+- Rencana: tombol lipat di kepala panel; terlipat, panel menjadi rel tipis dengan label tegak (pola Screener) yang dibuka
+  lagi dengan satu klik, tabel Events melebar; keadaan disimpan di browser (kunci baru didaftarkan di `STORAGE`,
+  `shared/edge-session.ts`). Di lebar satu kolom (1180 px ke bawah) tombolnya tidak tampil.
+
+**RF19. Terminal multi-chart: Sync Symbol tidak menyamakan saham.** Tulisan user: "terminal blm sync across symbol, cek
+lagi fungsi sync across chart" (screenshot: Symbol ON, chart utama BBRI D, chart kedua ANTM 15M).
+- Kode (`terminal/src/app/grid/coordinator.ts`, dibaca 2026-12-17): sinkron berjalan sebagai reaksi perubahan, bukan
+  keadaan yang dijaga. `watch()` (`:288-304`, tiap 250 ms) meneruskan perubahan saham atau timeframe yang dilihatnya antara
+  dua putaran; `syncNow` (`:354-359`) menyamakan sekali saat saklar dinyalakan (pemimpin = chart terpilih). Jalur yang
+  membuat chart berbeda walau Symbol ON (terbaca di kode, belum diulang di browser):
+  1. Ganti saham di chart utama lewat pencarian menulis `ml.symbol` lalu memuat ulang halaman (`search.ts:59`) tanpa lewat
+     kode grid; sesudah muat ulang `watch()` mulai tanpa catatan sebelumnya, jadi tidak ada "perubahan" yang diteruskan,
+     dan chart 2-4 dibangun dari ticker yang tersimpan (`coordinator.ts:123-127`).
+  2. Saat halaman dibuka, saklar yang dipulihkan dari `ml.grid` atau dari layout tidak memanggil `syncNow`.
+  3. Membuka layout memulihkan ticker tiap chart walau layout itu Symbol ON (`:445-457`).
+  4. Chart baru atau chart yang dimunculkan lagi memakai ticker yang diingat (`:130`).
+  5. `ml.grid` (ticker tiap chart dan saklar) satu kunci untuk semua tab Terminal di workspace, tab terakhir yang menulis
+     menang (screenshot user punya tab BBRI dan ANTM).
+  6. Chart yang tersembunyi saat satu chart dimaksimalkan tidak diawasi (`:77`); permintaan menyerah diam-diam sesudah 5
+     kali (`:296`).
+  Interval, Time dan Date range punya celah yang sama (tidak disamakan ulang sesudah muat ulang, buka layout atau chart
+  baru).
+- Kelas: sinkron yang hanya meneruskan peristiwa, bukan menjaga keadaan (KS-11, KS-24).
+- Cek yang memastikan akar: ulang di beta saat eksekusi (Symbol ON, ganti saham chart utama lewat pencarian; muat ulang;
+  buka layout; dua tab workspace).
+- Rencana: setiap saklar sinkron yang menyala dijaga sebagai keadaan: diterapkan sesudah setiap pembangunan (muat ulang,
+  buka layout, chart baru, keluar dari maksimal) dari chart pemimpin; ganti saham chart utama lewat jalur grid; keadaan
+  grid per tab workspace; permintaan yang gagal diberi tahu, tidak menyerah diam-diam.
+
+**RF20. Radar, tampilan Cards: jarak di atas baris kartu pertama.** Tulisan user (dua screenshot: A = Met All, B = Partly
+met): "di A perlu gap seperti kotak biru di B" (kotak yang ditandai: pita "Near misses · all but one condition met").
+- Kode (dibaca 2026-12-17): grid kartu `.cgrid{padding:0 var(--s-7) var(--s-7)}` tanpa jarak atas
+  (`radar/src/styles/radar.css:766`), jadi baris kartu pertama menempel ke kepala; di B ruang itu datang dari pita
+  `.rcsep` (`radar.css:992`, `app.ts:341`).
+- Rencana: jarak di atas baris kartu pertama sama dengan pita `.rcsep`, di setiap pilihan Met; tampilan Table dicek
+  dengan cara yang sama.
+
+**RF21. Tata letak yang rusak di layar 14" (100% zoom): Radar dan Flow Timeline, dan halaman lain yang sama.** Tulisan
+user: "tampilan radar Ketika screen 14" / 100% zoom / Bad alignment / Nanti sembari jalankan EXEC cek lagi ada yg spt ini
+atau tidak / Contoh lain adalah FLOW timeline spt SS dibawah / Ini harus dimasukan ke page interaction dan SLOP MD to ensure
+tidak kejadian lagi di design2 selanjutnya".
+- Yang terlihat: kepala Candidates Radar terpecah tiga baris (Met, Table/Cards, pencarian dan All stocks rata kanan; Sort
+  sendirian di baris kedua; legenda di baris ketiga) dan baris tabel terlihat di antara kontrol dan kepala kolom saat
+  digulir (jarak R11 tidak menutup kepala yang lebih tinggi); kepala Flow Timeline Terminal (judul dan tiga angka di satu
+  baris, filter Broker, EDGE algo, Board, Investor, By type turun ke baris sendiri yang rata kanan).
+- Kelas: halaman diukur di 1440 dan 1152 px saja, tidak di antaranya (KNOWN SLOP KS-36, ditambahkan 2026-12-17).
+- Akar belum diukur (cek saat eksekusi, di setiap lebar 1152-1536 px dengan langkah 32 px, 1280 dan 1366): baris kontrol
+  `flex-wrap` yang pecah di mana saja, dan pita penutup kepala lengket yang ukurannya untuk satu baris.
+- Rencana: semua halaman EDGE diukur di lebar itu (permintaan user: "cek lagi ada yg spt ini atau tidak"); setiap baris
+  kontrol diberi titik pecah yang dirancang (kelompok utuh, satu rata), setiap kepala lengket menutup pitanya di setiap
+  lebar; Terminal ikut untuk kepala Flow Timeline (diminta user).
+
+**RF22. Standar ke dokumen interaksi dan KNOWN SLOP.** Permintaan user pada RF17 (UD404) dan RF21.
+- Ditulis 2026-12-17 (dokumen saja, tanpa kode): `UI_TABLES_LAYOUT.md` T12 (garis kolom yang bisa diubah lebarnya: hitam
+  1 px tanpa bayangan), L5 (lebar 1152-1536 px dengan langkah 32 px, 1280, 1366) dan aturan baru L9 (baris kontrol pecah
+  hanya di antara kelompok utuh dengan satu rata; kepala lengket menutup pitanya); `CHART_INTERACTIONS.md` C19 (pembagi
+  chart sama dengan T12); KNOWN SLOP kelas KS-36 dan baris checklist-nya, lebar checklist ikut.
+- Saat eksekusi: jenis probe KNOWN SLOP untuk KS-36 (`probe/measure.mjs`, pasangan di `fixture.html`, `selftest.mjs`),
+  baris lebar di design system (`.claude/skills/edge-design-system/SKILL.md`, "Widths") dan salinan claude.ai-nya, dan
+  entri ERRORS RF17 dan RF21 dengan baris indeks KNOWN SLOP-nya.
+
+**RF23. Terminal panel kanan: tulisan "Daily" di bawah "Broker activity" dihapus, kepala tetap sejajar.** Kata-kata user
+2026-12-17: "Ini masukkan ke exec refine, di mana ada tulisan daily. Di bawah tulisan broker activity. Perintahnya adalah
+hilangkan tulisan tersebut. Tapi tetap ensure alignment, dengan yang lain." (screenshot: ANTM 1H, kepala panel kanan).
+- Kode (dibaca 2026-12-17): pada chart intraday `main.ts:248-250` menyisipkan `<span class="flow-daily">Daily</span>`
+  sesudah judul `#brokerPanel .side-title strong` (EXEC-INTRADAY-FEATURES C4); kepala panel yang sempit membuatnya turun
+  ke baris sendiri di antara judul dan baris "ANTM · 15 Dec 2026", sehingga kepala panel tidak sejajar dengan baris
+  toolbar (CSS `terminal.css:1175`).
+- Rencana: lencana itu tidak disisipkan lagi di panel kanan; kepala panel (judul dan baris tanggal) sejajar dengan baris
+  toolbar di setiap timeframe, diukur dengan `look_check11.mjs` (judul satu baris, tengahnya pada pita kepala). Lencana yang
+  sama di kepala Flow Timeline (`app/flow.ts:196`, `app/assets.ts:431`) tidak disentuh kecuali user minta (UD413).
+- Keputusan user 2026-12-17 (UD413): "Hapus di keduanya". Lencana "Daily" juga dihapus dari kepala Flow Timeline (chart
+  utama dan panel aset); kepala Flow Timeline tetap sejajar (judul, angka, filter), diukur di cek tampilan yang sama.
+
+**RF24. Dipindah ke EXEC-FEATURE-ADD-17DEC FA6.** Kata-kata user 2026-12-17: "Finalize the HTML. Ini masuk ke EXEC feature
+tambahakan tadi, bukan refine. Karena ini fitur cukup heavy." Seluruh catatan RF24 (kata-kata user, temuan kode, 16 versi
+mockup, keputusan UD414-UD417) ada di FA6.
+
+**RF25. Market Overview: Market map bisa disaring per sektor, seperti Sector Performance.** Kata-kata user 2026-12-17 (dua
+screenshot: Market map dengan pencarian "financi" di pemilih LQ45 Index yang tidak menemukan apa-apa, dan kartu Sector
+Performance): "Market overview dibagi menjadi banyak ya. Ada financial, non-KYC, basic material ... Tapi index all group saat
+ini masih belum bisa memfilter sektor-sektor tersebut di bagian market map. Boleh cek bagaimana saat ini sektor performance
+dibuat secara khusus. Performance misalkan financial ini diambil dari indeks mana ... user tahu di sektor performance
+financial saat ini yang paling better. Tapi dia nggak bisa filter market map financial."
+- Dibaca 2026-12-17:
+  - Sector Performance memakai penutupan 11 indeks sektor resmi IDX (IDXFINANCE, IDXNONCYC, IDXBASIC, ...; daftar
+    `Feature_Index_Entity` jenis SECTOR, `apps/terminal-publisher/overview.py:72` `SECTORS_SQL`): return kumulatif indeks
+    dari titik awal periode (`OVERVIEW_FORMULAS.md` bagian 9, contoh IDXFINANCE 60D −8,7 %).
+  - Pemilih Market map hanya berisi Market (All stocks), Index dan Group dari daftar saham publisher (`meta.lists`,
+    `overview/src/model.ts:85-87`, menu `app.ts:298-311`); sektor tidak pernah menjadi pilihan, jadi "financi" tidak
+    ketemu. Peta sudah mengelompokkan kotak per sektor saham (kolom Sector universe, IDX-IC) dan file meta sudah membawa
+    daftar sektor dengan kode indeksnya (`types.ts:7` `sectors: {name, index}`).
+  - Catatan angka: warna kelompok di peta adalah rata-rata saham di peta ditimbang market cap (bagian 7), sedangkan Sector
+    Performance adalah indeks resmi IDX; untuk periode yang sama angkanya dekat tetapi tidak harus sama.
+- Kelas: pilihan saring yang diambil dari satu daftar (daftar saham publisher), padahal halaman yang sama punya
+  pengelompokan lain (sektor) yang tidak ikut ditawarkan (KS-24).
+- Rencana: bagian "Sector" di pemilih Market map, 11 sektor dari data (nama pendek seperti di Sector Performance, nama
+  panjang dan kode indeks juga bisa dicari: "financi", "Financials", "IDXFINANCE"), anggotanya saham yang sektornya itu,
+  jumlah saham di kanan seperti pilihan lain; tanpa daftar yang ditulis di kode. Pilihan lanjutan: UD418.
+- Keputusan user 2026-12-17 (UD418): "Tidak, pemilih saja". Hanya bagian "Sector" di pemilih Market map; klik di Sector
+  Performance tidak memfilter peta, dan industri tidak ditawarkan.
+
+**Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
+- RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.
+- RF6: garis tinta di kepala kolom tabel saham ikut hilang bersama pitanya; heatmap kiri tetap menandai horizon terpilih.
+- RF9: labelnya "5D"; "1W" di tempat lain tidak diubah.
+- RF18: pola rel tegak Screener, keadaan lipat disimpan di browser.
+- RF20: jarak saja, tanpa tulisan baru (bukan judul "Fully met" di atas kartu pertama).
+
+**Pertanyaan ke user (register):** UD400-UD405 dijawab 2026-12-17 ("1B", "2A", "3A - benar, tapi garis 4 warna maksimal
+tidak dipakai", "4 boleh", "5 ya - ...", "6 B"); UD406 dijawab dengan screenshot baru (R12 tampil benar; R11 gagal di 14",
+RF21); UD407 (RF15) dijawab 2026-12-17: "Usulan saya: A2 + B1 - pakai ini / Masukan ke EXEC refine" (kartu KPI design system dengan
+garis persentil, kepala tabel standar sejajar kartu; di kedua jendela dan kartu p1/b1).
+
+## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
+
+**Kata-kata user 2026-12-17:** "Confirm lagi jika ada. Jika tidak masukan ini ke EXEC-FEATURE-ADD-17DEC / Confirm karna
+saya akan tambah lagi yang lain" (satu screenshot: kotak Loaders dan kotak Broker Inventory · Price Chart di Terminal,
+dengan garis Broker Inventory di chart harga). Aturan yang sama dengan EXEC-REFINE-17DEC: hanya mengumpulkan; dikerjakan
+sekaligus setelah perintah user.
+
+**FA1. Ikon "pilih di chart" di baris legenda indikator.** Tulisan user: "tambah opsii sebelah icon ini / icon yang apabila
+di click maka langsung bisa select on chart dan langsung display their cost lines loaders buyer (default top 5) investor
+all", "berlaku juga untuk broker inventory overlay".
+- Kode: baris legenda indikator punya mata, gear, preset, kotak, lalu X (`terminal/src/app/indicators.ts:1524-1534`);
+  pilih periode di chart sudah ada sebagai saklar "Select on chart" di kotak dan Alt+B (`app/rangeSelect.ts`,
+  `app/broker.ts:213-232`).
+- Rencana: satu ikon baru sesudah ikon kotak; klik memulai pemilihan periode di chart; sesudah dipilih, Loaders langsung
+  menampilkan garis modal pembeli (Top 5, investor All); Broker Inventory menghitung dari tanggal yang dipilih. Detail:
+  UD408.
+
+**FA2. Bug: Loaders "Show Sellers" tidak menggambar garis di chart.** Tulisan user: "ada bug juga kalua loadersnya seller,
+maka tidak ada line chart di terminal, cek ini isolated bug atau jangan2 ada yang lain juga".
+- Dibaca di kode 2026-12-17 (belum diulang di browser): hanya baris pembeli yang diberi warna garis modal
+  (`app/flowIndicators.ts:395`, `load = j < nl`), jadi dengan Show Sellers (tanpa pembeli) tidak ada garis.
+- Rencana: diulang di beta saat eksekusi; penjual mendapat garis modalnya juga; indikator lain dengan pilihan sisi
+  (Buyers/Sellers/Both) dicek dengan cara yang sama (permintaan user).
+
+**FA3. Klik broker di kotak Loaders menyorot garisnya, Ctrl+klik menambah.** Tulisan user: "add fitur juga, dimana kalua
+mouse klik broker di loaders box, maka bisa highlight that line... CTRL + klik kiri untuk nambah yang di highlight juga",
+"berlaku juga untuk broker inventory".
+- Kode: kotak Broker Inventory · Price Chart sudah punya ini (klik menyorot, klik lagi melepas, Ctrl/Cmd+klik menambah,
+  Esc melepas: `app/flowIndicators.ts:437`, `app/indicators.ts:1155`, `:1373-1385`); kotak Loaders belum.
+- Rencana: kotak Loaders memakai model yang sama untuk garis modalnya; Broker Inventory dicek di beta (UD411).
+
+**FA4. Kotak Broker Inventory: pilihan Net accum, Net dist, atau keduanya.** Tulisan user: "add check box to display juga
+nett accum, net dist or both". Arti: UD409.
+
+**FA5. Broker Inventory dipecah per broker dan jenis investor, tanpa menu terpisah.** Tulisan user: "possible to separate
+between dom or foreign, tapi tanpa menu terpisah di table?", "termasuk di overlaynya juga, saat ini hanya group by broker,
+tidak bisa di pecah by broker and investor type each".
+- Jawaban: bisa; data broker per sisi investor sudah dipakai Flow (broker × sisi investor sejak EXEC-FL-UPDATE, dan
+  anggota EDGE algo); dipastikan saat eksekusi bahwa data harian kotak ini membawa sisi itu. Cara memecah: UD410.
+
+**Keputusan user 2026-12-17:** "FA1 permanen, FA4 benar, FA5 setuju, FA3 ini sudah fungsi you're right.. tambah keterangannya
+saja agar user aware of this function. Also minta FA5 mockup how it wud looks like."
+- FA1 (UD408): pilihan di chart lewat ikon mengubah setelan indikator itu sendiri (Loaders: Buyers, Top 5, investor All)
+  dan tetap tersimpan; Broker Inventory menghitung dari tanggal yang dipilih.
+- FA3 (UD411): kotak Broker Inventory sudah bisa (dicek user); yang ditambah keterangan yang terlihat di kotak ("Click a
+  broker to highlight its line · Ctrl+click adds · Esc clears"), dan kotak Loaders mendapat fitur dan keterangan yang sama.
+- FA4 (UD409): dua kotak centang Net accum (net periode positif) dan Net dist (negatif), keduanya menyala sejak awal;
+  mematikan satu menyembunyikan garis kelompok itu di kotak dan di chart.
+- FA5 (UD410): satu kotak centang "Split Dom / Foreign" di kotak; menyala, setiap broker menjadi dua baris dan dua garis
+  dengan warna broker (Foreign garis penuh, label terisi; Domestic putus-putus, label bergaris tepi), di kotak dan chart
+  harga. Mockup dikirim 2026-12-17 (statis, gaya kotak Terminal `.ldb-*`, data contoh buatan; berkas di scratchpad
+  sesi). Asumsi di mockup: dengan Split menyala, saringan FA4 berlaku per baris (sisi yang net-nya negatif disembunyikan
+  di "Net accum" saja); Split mati, per broker. Auto-pick tetap memilih broker, sisinya dipecah.
+- Lanjutan user 2026-12-17: "Mockup perli di group by net dist dan net accum di tablenya agar tahu mana yang dist mana yang
+  akum / also badge brokernnya ada pilihan apa saja". Mockup versi 2 dikirim: tabel dikelompokkan "Net accum · n" dan
+  "Net dist · n" (baris kelompok seperti kotak Loaders), masing-masing urut dari net terbesar; Split menyala, satu broker
+  bisa di dua kelompok (sisi per baris); keterangan FA3 di kaki kotak. Pilihan badge di ujung garis (Split menyala): B1
+  Foreign terisi, Domestic bergaris tepi (usulan, mengikuti garis penuh/putus-putus); B2 sama-sama terisi dengan huruf
+  F/D; B3 kode terisi + chip sisi (F hitam, D abu-abu); B4 Domestic warna broker yang lebih muda. Pilihan user: UD412.
+- Keputusan user 2026-12-17 (UD412): "Pakai B4". Badge Foreign terisi warna broker, badge Domestic warna broker yang lebih
+  muda (teks gelap supaya terbaca); tabel berkelompok versi 2 dipakai. Saat eksekusi kontras teks badge muda diukur (minimal
+  4.5:1, keputusan 12 design system) dan warna mudanya tidak boleh sama dengan warna broker lain di palet.
+
+**FA6. Broker inventory (panel kanan dan jendelanya) sebagai fitur penuh (dipindah dari EXEC-REFINE-17DEC RF24, user 2026-12-17: "Ini masuk ke EXEC feature tambahakan tadi, bukan refine. Karena ini fitur cukup heavy"; desain final).** Kata-kata user 2026-12-17 (dua
+screenshot jendela Broker inventory ANTM, 1H): "panel ini sebenarnya bisa berdiri sendiri karena ini cukup useful. Tapi
+effort kita sekarang men-treat ini sebagai panel di bawah terminal, yang mana fungsi-fungsinya tidak actually useful ...
+Pertama, in terms of the price, tidak sama sampai ke kiri. While broker inventory-nya muncul dari 2016 ke belakang. Tidak ada
+pemisahan antara broker inventory dan domestic, which perlu kita tambahkan. Juga tidak ada broker label di broker line
+chart ... Kita juga bisa menambahkan fungsi OLT plus B untuk highlight certain chart section untuk men-zoom in broker
+inventory di price range tertentu. Boleh kamu propose kira-kira kalau kamu sebagai desainer ... Lalu untuk add broker, kita
+juga bisa gunakan menu drop down untuk memisahkan mana investor type, domestic foreign, atau both. Jadi broker bisa
+ditambahkan on broker level, dan each of that broker level bisa dipecah lagi by investor type. Ini seharusnya mengeliminate
+menu drop down all investor ... Di bagian bawah yang saya screenshot, ditambahkan juga korelasi berdasarkan view atau
+berdasarkan selected OLTB tersebut yang bisa di-sort. Kolom yang saya screenshot juga harus exhibit sortable function. Coba
+buat draft mockupnya dulu dan kirim ke saya."
+- Bug garis harga (dibaca di kode 2026-12-17): `closeOf` memilih sumber harga `M.intraday || M.dailyClose || ctx.closes`
+  (`terminal/src/app/popout.ts:232-233`); di chart intraday (1H) harga diambil dari riwayat harian milik data intraday,
+  yang mulai jauh sesudah data broker (2016), jadi garis harga terputus di kiri. Kelas: daftar tanggal dari satu sumber
+  dipakai untuk sumber lain (KNOWN SLOP KS-16). Rencana: harga penutupan harian penuh untuk setiap sesi broker, apa pun
+  timeframe chart; panel kanan dicek dengan cara yang sama.
+- Draft mockup dikirim 2026-12-17 (statis, ukuran jendela Terminal, data contoh buatan; scratchpad sesi). Isinya:
+  1 harga sepanjang data broker; 2 setiap chip broker punya pilihan Both / F / D (broker yang sama bisa ditambah dua kali
+  untuk dua garis), menu "All investors" dihapus, menu tambah broker memilih jenis investor; 3 label broker di ujung
+  setiap garis (Domestic warna lebih muda dan putus-putus, B4); 4 Alt+B memilih periode: pita biru bertanggal, tabel
+  dihitung untuk pilihan, tombol Zoom to pick dan Clear pick; 5 kolom "Corr. with price" (net harian broker lawan perubahan
+  harga harian di sesi yang sama, tampilan atau pilihan) dan semua kolom bisa diurutkan (T9); usulan saya: 6 tabel
+  dikelompokkan Net accum / Net dist (sama dengan FA5), 7 kolom "vs close" (harga terakhir lawan rata-rata beli) dan "Buy
+  days" (persen sesi net beli), 8 klik mengunci sorotan (RF11, FA3), 9 nanti halaman sendiri (dicatat, bukan di RF ini).
+  Pertanyaan: UD414.
+- Lanjutan user 2026-12-17: "Badge pakai B4... ini masukan ke page interaction nanti buat consistency. Also HTML bisa dibuat
+  interaktif? Remember font harus INTER-- masukan jugananti ke page interaection dan SLOP MD". Ditulis hari itu:
+  `CHART_INTERACTIONS.md` C20 (garis yang dipecah per jenis investor: Foreign/Both penuh dan badge terisi warna broker,
+  Domestic putus-putus dan badge warna lebih muda, kontras minimal 4.5:1), `UI_TABLES_LAYOUT.md` L10 (Inter di setiap
+  halaman dan mockup, mockup menyematkan woff2), KNOWN SLOP KS-37 dan baris checklist-nya. Mockup interaktif dibuat dengan
+  Inter tersemat (diuji di Chromium: Inter `loaded`, tanpa error konsol; Alt+B dan seret, urut banyak kunci, Both/F/D,
+  tambah broker, kunci sorotan) dan dikirim sebagai berkas HTML dan artifact claude.ai pribadi milik user.
+- Lanjutan user 2026-12-17: "Size wise tidak sama seperti current broker inventory sub panel.. cek lagi deh. design disini
+  perlu lagi di rapihin.. idk di gabung or what. coba kasih opsi". Ukuran jendela yang sekarang dibaca dari kode: 720 × 620
+  px (`terminal/src/app/popout.ts:26` `SIZE.inv`), chart setinggi sisa jendela dengan harga 34 % (`:306-308`); mockup
+  interaktif tadi 1000 px. Empat opsi dikirim, semuanya di 720 × 620 dengan Inter, angka sumbu berlangkah bulat, badge B4,
+  chip ringkas (Both/F/D lewat tombol kecil di chip): O1 dua panel rapi (sumbu di kanan seperti Terminal, label panel di
+  dalam), O2 digabung (broker sumbu kiri, harga abu-abu sumbu kanan), O3 digabung dengan harga sebagai bayangan di latar,
+  O4 strip harga tipis 18 % dan broker sisanya. Usulan: O1 (harga dibaca dengan angkanya) atau O3 (fokus broker). Pilihan
+  user: UD415.
+- Keputusan user 2026-12-17 (UD414, UD415): "Coba kasih O1, korelasi A... Kasih benera fully functional ketika nanti sudah
+  jadi". Susunan O1 (dua panel rapi) dan korelasi A (net harian broker lawan perubahan harga harian, sesi di tampilan atau
+  pilihan Alt+B). Mockup O1 yang bisa dipakai dikirim (berkas HTML dan artifact pribadi, 720 × 620, bisa diubah ukurannya,
+  Inter tersemat, data contoh buatan; diuji di Chromium tanpa error konsol): chip dengan pilihan Both / Foreign / Domestic
+  di tombol kecil, tambah broker dengan jenis investornya, zoom roda di penunjuk, geser, klik ganda kembali; Alt+B dan seret
+  memilih periode, Zoom to pick, Clear pick, Reset zoom di pojok chart (baris kontrol tetap satu baris, L9); hover
+  menampilkan nilai setiap garis; kunci sorotan (klik, Ctrl+klik, Esc); tabel berkelompok Net accum / Net dist dengan
+  kolom Net, High, Low, Avg buy, vs close, Buy days, Corr., urut banyak kunci (T9); Lot/Value dan Cumulative/Daily. Yang
+  dibangun nanti mengikuti mockup ini, dengan data asli dan aturan zoom bersama (C15).
+- Lanjutan user 2026-12-17 (tiga screenshot mockup O1): "Tinggal ditambahkan fungsi di broker yang saya screenshot nomor 1
+  untuk di-add fungsi untuk menutup tabelnya atau bisa buka. Kemudian ingat, by default adalah ketika user klik expand, atau
+  open broker summary in a window, by default sudah auto resize ya, jadi user tidak perlu repot-repot untuk meresize lagi.
+  Pindahkan angka yang saya kotakin warna merah dan seterusnya ke y-axis legend di sebelah kanan. Masalah lainnya adalah
+  saat ini belum ada chart interaction. Kalau kita klik price chart, yang kotak warna biru, kita tidak bisa membesarkan atau
+  mengecilkan. Seharusnya fitur ini ada. Sudah ada kan di page interaction? Masalah lain adalah jarak antara close dengan
+  net loads kumulatif terlalu tight ... Bisa kamu suggest cara agar kita bisa pisahkan ini, entah grid line yang di bawah
+  dipertebal, atau diberikan gap, atau mungkin price line-nya instead of kita kasih line, mungkin kita bisa pakai column
+  chart dan lain sebagainya. Ditambah juga dengan padding yang cukup meaningful antara harga dengan net loss kumulatif."
+- Mockup O1 versi 2 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error): tabel broker bisa dilipat dan dibuka
+  (tombol ▾ di judulnya, jendela mengecil atau membesar mengikutinya); jendela dibuka seukuran isinya (sampai tinggi layar)
+  tanpa perlu diubah ukurannya (aturan ukuran jendela checklist Sector 2026-12-13, nomor 10, untuk semua jendela yang dibuka);
+  angka sumbu net pindah ke sumbu kanan, badge di kolom sesudahnya dengan garis penghubung tipis; sumbu Y setiap panel bisa
+  ditarik untuk meregang atau menyempit, klik ganda di sumbu kembali (aturan C4 `CHART_INTERACTIONS.md`; tabel bagian 5
+  mencatat jendela ini "per pane" sudah punya, sedangkan user tidak bisa meregang panel harga: dicek di beta saat eksekusi
+  dan dicatat sebagai cacat bila benar); jarak antarpanel dan empat cara memisahkan: A celah 22 px dengan garis pemisah
+  (usulan), B panel harga berlatar abu-abu, C harga sebagai bidang, D harga sebagai kolom; judul panel tebal. Pilihan user:
+  UD416.
+- Keputusan dan lanjutan user 2026-12-17 (dua screenshot): "tambahkan 0 disini" (di kiri, tempat garis broker mulai),
+  "buat bisa di naik turunin kolomnya klik kiri hold" (batas bawah panel harga dan batas bawah chart), "price as area
+  alright tanpa grid line dibelakangnya" (UD416 C). Mockup versi 3 (artifact yang sama dan berkas HTML; diuji di Chromium):
+  harga sebagai bidang tanpa garis grid di panelnya (angka sumbu tetap); label "0" di kiri pada garis nol panel broker;
+  celah antarpanel bisa ditarik naik-turun dengan tahan klik kiri (bagian harga 15-60 %, klik ganda kembali 32 %); garis di
+  bawah tanggal bisa ditarik untuk meninggikan atau memendekkan chart (jendela ikut menyesuaikan, klik ganda kembali);
+  label tanggal pertama dan terakhir tetap di dalam chart. Ditemukan saat menguji: garis bidik (crosshair) menangkap klik
+  sehingga celah tidak bisa ditarik; di mockup diberi `pointer-events="none"`; aturan yang sama dicek di kode saat
+  eksekusi (elemen hias tidak boleh menangkap klik).
+- Lanjutan user 2026-12-17 (tiga screenshot): "Ini adalah tampilan ketika pertama kali HTML dibuka. While the actual size
+  harusnya seperti pada screenshot nomor 2. Lihat screenshot nomor 3. Ketika kita collapse table, maka seharusnya chart dan
+  netloads memenuhi bagian broker table sehingga memperluas view. Dan kalau kamu lihat sebenarnya di bagian chart saya
+  sudah sempat zoom ini nih, tapi lihat netloads-nya tidak mulai dari 0. Seharusnya kan mulai dari 0 karena mengikuti
+  area-area yang di zoom. Lalu pindahkan pick period kotak biru ke sebelah add button."
+- Mockup versi 4 (artifact yang sama dan berkas HTML; diuji di Chromium 1536 × 864 tanpa error): jendela dibuka selebar
+  layar (paling lebar 1720 px) dan setinggi isinya (paling tinggi layar); tabel dilipat, chart memenuhi ruang tabel (tinggi
+  jendela tetap); garis net kumulatif dijumlah dari sesi pertama yang terlihat, jadi mulai dari 0 di setiap zoom atau geser
+  (seperti aturan jendela sekarang "zooming moves the start"); tombol Pick period di baris chip, sesudah + Add. Catatan
+  untuk eksekusi: lebar bawaan 720 × 620 di `popout.ts:26` diganti aturan ini (lebar layar, tinggi isi), sesuai aturan
+  ukuran jendela checklist Sector nomor 10.
+- Lanjutan user 2026-12-17: "Lihat yang saya screenshot warna A. Ini kalau kita klik, maka fungsinya sama seperti melebarkan
+  atau mengecilkan kolom. Cuma bedanya ini row." (batas antara panel Close dan Net lots, di sisi kanan). Mockup versi 5:
+  batas itu bisa ditarik di seluruh lebar jendela termasuk area sumbu, menjadi garis hitam 1 px saat ditunjuk dan ditarik
+  (sama dengan T12/C19), kursor row-resize, klik ganda kembali; tooltip dan garis bidik tidak muncul di atas batas dan sumbu.
+  Ditulis sebagai aturan di `CHART_INTERACTIONS.md` C19 (batas antarpanel satu chart dan garis di bawah tanggal).
+- Lanjutan user 2026-12-17: "berlaku jg untuk broker table". Mockup versi 6: batas di atas Brokers table menjadi batas baris
+  yang sama (garis 1 px yang menghitam saat ditunjuk dan ditarik); tinggi jendela tetap, chart dan tabel bertukar tinggi,
+  tabel menggulir di kotaknya; klik ganda kembali; tabel dilipat menyembunyikan batas itu. Diuji di Chromium (jendela 832,
+  chart 380 lalu 256 dan 432, tanpa error). Aturan C19 diperluas untuk batas chart dan tabel.
+- Lanjutan user 2026-12-17: "Add option untuk menghilangkan broker di tabel ini. Mungkin kalau kita hover ada tombol X yang
+  bisa diklik maybe ya, somehow. Kemudian ini adalah tampilan maksimal di sebelah kanan. Kalau kamu lihat, tidak bisa lagi
+  hover ke kanan lebih jauh. While yang saya mau harus bisa di hover kanan lebih jauh. Seperti kira-kira screenshot
+  terlampir" (screenshot chart harga Terminal dengan ruang kosong di kanan sesi terakhir). Mockup versi 7: tombol × di ujung
+  baris tabel yang muncul saat baris ditunjuk (juga lewat Tab), membuang broker dari tabel, chip dan chart; chart menyisakan
+  ruang kosong sesudah sesi terakhir (sekitar 4 % tampilan saat dibuka) dan bisa digeser lebih jauh ke kanan sampai 10 sesi
+  terakhir tersisa, tanggal ke depan tertulis di sumbu, garis bidik ikut ke sana tanpa tooltip (tidak ada data); tabel
+  tetap dihitung sampai sesi terakhir. Aturan yang sama dengan chart harga Terminal (ruang kanan) dicek di
+  `CHART_INTERACTIONS.md` saat eksekusi.
+- Lanjutan user 2026-12-17 ("We are about to finalize the design"): "by default tampilannya seperti ini saja kalau user
+  membuka panel dengan label blocker di ujung chartnya dengan garis. ... Bisa tambahkan lagi opsi di atas untuk meng-add
+  broker tapi bukan dengan pilihan user. Tapi sesuai dengan Edge kita. karena default tampilan seperti screenshot terlampir
+  dan broker akan ditaruh di ujung line chart, maka kita perlu membatasi atau membuat maksimal padding ... tidak bisa
+  melebihi screenshot 3 ... lihat bagian close dan net cumulative. Ini in terms of text mungkin bisa dikasih badge ... Jarak
+  antara grid atas yang close dengan jarak antara grid atas untuk net loss sepertinya tidak sama."
+- Mockup versi 8 (artifact yang sama dan berkas HTML; diuji di Chromium 1536 × 864 tanpa error): label broker di ujung
+  garisnya dengan garis penghubung pendek, di ruang kosong sesudah sesi terakhir (bawaan 72 px); geser ke kanan dibatasi
+  sampai 130 px ruang kosong (diukur: 72 saat dibuka, 130 sesudah digeser); bila tampilan berakhir sebelum sesi terakhir,
+  label di tepi kanan plot; sumbu kanan hanya angka; judul panel "Close 1,394" dan "Net lots · cumulative" sebagai badge
+  abu-abu; skala kedua panel dibulatkan ke langkah tick sehingga garis grid teratas di jarak yang sama dari judul di kedua
+  panel; tombol "+ EDGE pick ▾" menambah broker pilihan aturan EDGE (aturan Broker Inventory 3 pembeli paling searah harga
+  + 2 penjual terbesar; EDGE algo Followers; EDGE algo Absorbers), ditandai A. Aturan mana yang ditawarkan: UD417.
+- Jawaban dan lanjutan user 2026-12-17: ruang kanan "kembalikan ini seperti sediakala"; "buat panjang antara price dengan
+  inventory sama"; "selected state tidak sesuai page interaction"; "tombol X untuk menghilangkan broker line ditaruh di
+  sebelah nama broker seperti screenshot terlampir. Huruf X warna merah"; "Untuk edge back ini salah ... Tulisannya keluar
+  dari cards. Yang saya maksud adalah kita pakai broker inventory rule, tapi kan saat ini defaultnya adalah 3. Plus 2
+  largest seller. Nah, kalau user menambah ... jadi total yang di-show adalah 4 buyer dan 3 large seller. Edge algo
+  followers dan observers kita keep as is. Tapi kalau diklik Selain menambah nama broker, kita juga mesti remark di sebelah
+  badge bahwa broker ini misalkan followers, broker ini observers".
+- Mockup versi 9 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error): ruang kanan kembali seperti versi 7
+  (4 % saat dibuka, bisa digeser sampai 10 sesi terakhir), label tetap di ujung garis; panel harga dan panel broker sama
+  tinggi (50 %, klik ganda di batas kembali ke 50 %); keadaan terpilih sesuai standar: baris tabel `tr.on` (biru 6 % dan
+  pita 3 px tinta di kiri, baris lain tidak dipudarkan; T5), chip terpilih tanpa garis hitam, hanya bayangan (C6a);
+  × merah di samping nama broker di tabel (muncul saat baris ditunjuk) dan × merah di chip; menu + EDGE pick dua baris per
+  pilihan, teks muat di kotak; daftar dibuka dengan aturan Broker Inventory 3 Buyer + 2 Seller (tanda A dan label), setiap
+  klik aturan itu menambah pembeli dan penjual berikutnya (4 + 3, 5 + 4 ...); Followers dan Absorbers menambah tiga anggota
+  dengan label Follower / Absorber di samping tanda A (di chip dan tabel). UD417 dijawab dengan ini.
+- Lanjutan user 2026-12-17: "Masukkan juga ya nanti, jangan sampai ada teks yang keluar dari cards, ini masukkan ke page
+  interaction, dan slope MD. Also, batch yang saya maksud juga di tambahkan di sebelah badge ini" (label broker di ujung
+  garis), lalu "kalau positif maka hijau merah negatif" dan "tambahkan toggle untuk hide tooltip agar hover tidak terhalang
+  tooltip". Ditulis: `UI_TABLES_LAYOUT.md` L7 (tidak ada teks keluar dari kartu, pop, chip atau badge) dan contoh baru di
+  KNOWN SLOP KS-04. Mockup versi 10 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error): label Buyer / Seller /
+  Follower / Absorber juga di dalam badge di ujung garis, badge tetap di dalam plot dan ruang kanan bawaan menyesuaikan lebar
+  badge terlebar; nilai di tooltip hijau bila positif dan merah bila negatif; saklar "Tooltip" di baris kontrol (mati: hanya
+  garis bidik dan nilai Close di judul).
+- Lanjutan user 2026-12-17: "Gimana caranya kita bisa mendesain agar kalau kita Alt B a section, then the section will be
+  auto zoom in. By the way, opsi untuk collapse broker table bisa dipindahkan ke sebelah kiri sorted by net. Saat ini di
+  sebelah broker ada tulisan buyer, seller, dan sebagainya. Ini seharusnya tidak ada dan hanya di-enable ketika Edge Algo
+  Followers or Absorber di-enable." Mockup versi 11 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error):
+  Alt+B (atau Pick period) lalu seret langsung memperbesar chart ke bagian itu dengan sedikit ruang di kedua sisi, tabel
+  dan korelasi mengikuti pilihan, tombol "Zoom to pick" dihapus (tidak perlu lagi), "Clear pick" melepas pilihan dan
+  membiarkan zoom, "Reset zoom" menampilkan semuanya; tombol "Hide table / Show table" di kanan baris judul tabel, tepat di
+  kiri catatan urutan; broker pilihan aturan Broker Inventory hanya bertanda A tanpa label, label "Follower" / "Absorber"
+  hanya untuk pilihan EDGE algo. Catatan: di jendela ini Alt+B memperbesar (keputusan user untuk RF24), sedangkan di chart
+  Broker P&L Alt+B membiarkan tampilan (UD400 "1B", RF3); keduanya keputusan user per panel.
+- Lanjutan user 2026-12-17: "Bagaimana cara menghilangkan outby yang sudah di-selected previously? Dengan cara mengklik
+  escape. But in this case, it doesn't work. Kemudian, tidak ada Y state label di tanggal ketika kita hover ke area. We need
+  to add it as well." Mockup versi 12 (artifact yang sama dan berkas HTML; diuji di Chromium tanpa error): Esc berurutan
+  membatalkan pilihan yang sedang dibuat, menutup daftar yang terbuka, melepas periode Alt+B (zoom tetap), lalu melepas
+  sorotan; saat ditunjuk, garis putus-putus mendatar di penunjuk dengan nilainya sebagai chip gelap di sumbu kanan (harga
+  atau net menurut panel) dan tanggal sebagai chip gelap di sumbu tanggal (aturan C1 `CHART_INTERACTIONS.md`); tooltip
+  selalu di atas sumbu tanggal sehingga tidak menutup chip tanggal.
+- Lanjutan user 2026-12-17: "ini ada kesalahan nih ... the beginning of the Alt B section adalah harusnya 0. Tapi kalau kamu
+  lihat di screenshot yang saya kirim, ada gap di sebelah kiri nih" (A). Penyebab di mockup: zoom Alt+B memberi ruang kiri
+  4 % sebelum awal pilihan, dan garis dijumlah dari awal tampilan, jadi garis mulai dari 0 di tepi kiri, bukan di awal
+  pilihan; titik pertama pun sudah berisi net hari itu. Mockup versi 13 (diuji di Chromium): tampilan Alt+B mulai tepat di
+  awal pilihan (ruang hanya di kanan); garis kumulatif bernilai tepat 0 di sesi pertama tampilan dan menjumlah sesudahnya
+  (semua garis mulai di garis nol, diukur), dan Net di tabel dihitung dengan cara yang sama sehingga sama dengan ujung
+  garis. Untuk eksekusi: aturan "garis mulai 0 di sesi pertama tampilan atau pilihan" berlaku juga untuk jendela asli.
+- Lanjutan user 2026-12-17: "Ketika Alt B dipilih, maka kotak merah seharusnya tidak ada line ke kanan. Cukup berhenti di
+  bagian Alt B terlama, beserta dengan label dan nama broker yang existing." Mockup versi 14 (diuji di Chromium, tampilan
+  diperkecil di sekitar pilihan): selama ada periode Alt+B, garis broker hanya digambar di dalam periode itu (mulai 0 di
+  awal pilihan, berhenti di akhirnya, diukur: awal dan ujung garis tepat di kedua batas pita), label broker di ujung garis
+  pada akhir pilihan; di luar pilihan hanya harga; tooltip menampilkan nilai broker hanya di dalam pilihan. Asumsi (bisa
+  diubah user): sisi kiri pilihan juga tanpa garis, sesuai "awal Alt+B = 0".
+- Lanjutan user 2026-12-17: "Sudah bagus, tinggal one last final touch, which is saat ini yang saya screenshot net akum dan
+  net disk di pen ke bawah. Bisa nggak dipecah jadi 2 kolom saja?" Mockup versi 15 (diuji di Chromium 1536 px: dua kolom
+  727 px, tanpa geser ke samping): Net accum di kiri dan Net dist di kanan, masing-masing dengan kepala kolomnya sendiri
+  dan judul kelompok berwarna (hijau / merah), satu urutan untuk keduanya, garis pemisah tipis di antaranya; di jendela
+  sempit (di bawah 900 px) keduanya bertumpuk; kelompok kosong menulis "No broker in this group"; catatan kaki tidak
+  meninggalkan satu kata sendirian di baris terakhir (`text-wrap: pretty`, KS-01).
+- Lanjutan user 2026-12-17: "perlu something to emphasize that this is a column title or a table title. Kemudian net akum
+  dan net disk saat ini bukan hanya broker kan nantinya, tapi akan juga dipecah by investor type. Misalkan AKF dan lain
+  sebagainya?" Jawaban: ya, setiap baris adalah satu garis (broker Both, atau broker·F / broker·D), dan kelompoknya menurut
+  net baris itu sendiri, jadi satu broker bisa di kedua tabel (sama dengan keputusan FA5 per baris). Mockup versi 16 (diuji
+  di Chromium): judul tabel berupa pita berwarna (hijau tipis untuk Net accum, merah tipis untuk Net dist) dengan titik
+  warna, nama, jumlah baris sebagai pil, dan keterangan "net bought / net sold in the period"; contoh DX dipecah: DX·F di
+  Net accum, DX·D di Net dist.
+- Final (user 2026-12-17: "Finalize the HTML"): mockup versi 16 adalah desainnya, disimpan di
+  `verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html` (satu halaman, Inter tersemat, data
+  contoh buatan; README di folder yang sama) dan sebagai artifact pribadi user. Saat eksekusi: dibangun di jendela dan
+  panel kanan Terminal (`terminal/src/app/popout.ts`, `broker.ts`, `invSpot.ts`) di atas data asli; bug garis harga
+  (`popout.ts:232`) diperbaiki sebagai bagian dari FA6; RF11 (kunci sorotan pill) dan FA3/FA5 (Split, Net accum/dist)
+  dibangun bersama karena satu panel; aturan dokumen yang ditulis selama desain (C19, C20, T12, L7, L9, L10, KS-36, KS-37)
+  diterapkan; cek tampilan Terminal dan probe KNOWN SLOP di lebar 1152-1536 px.
+
+**Hasil eksekusi (2026-12-17; di beta sejak `0f5d9ee7`; situs live belum).** Laporan `verification/refine17/feature-a.md` dan
+`feature-b.md`; penggabungan lihat EXEC-REFINE-17DEC.
+- Selesai: FA1, FA2 (bug, M880; dicek: FL01-FL05, FL08, FL13, FL32, FL33 menggambar sisi Sell), FA3, FA4, FA5, FA6 (jendela
+  baru `terminal/src/app/invWindow.ts`, `data/invWindow.ts`), RF11. Cacat saat membangun: M871, M881-M884. Satu aturan
+  warna Domestik untuk kotak chart harga dan jendela (M872).
+- M870 (harga tidak sampai kiri di jendela ANTM 1H): penyebab di EXEC (`popout.ts:232`) tidak terbukti; pada intraday
+  jendela membaca baris harian yang sama. Dugaan: harga ANTM dimulai sesudah data brokernya. Bagian jendela selesai (satu
+  pembaca harga, jendela menyebut di mana harga mulai). Bagian terbuka (pemilik: agen utama; pemicu: deploy beta): bandingkan
+  tanggal harga pertama dan tanggal broker pertama ANTM di beta.
+- Calc dan registry Flow tidak berubah: Screener dan Backtest tidak membaca hal baru (`apps/screener-worker/src/version.ts:37`).
+- Cek lama yang membaca jendela lama: `verification/terminal_api/popout_live_check.py:110-129` dan
+  `verification/terminal_api/assets_check/inv_hover.mjs` (kelas `.pw-*`); pemilik agen utama, sebelum ronde cek berikutnya:
+  diperbarui ke `.iw-*` atau dipensiunkan.
+- Pertanyaan ke user: UD427-UD431 (register).

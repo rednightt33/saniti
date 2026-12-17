@@ -24,11 +24,12 @@ import type { LayoutGrid } from '../../data/layoutsApi';
 import type { LayoutGridHook } from '../gridHooks';
 import { gridOf, openGrid } from './layoutGrid';
 import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragShares, icon, type Arrangement, type Cell, type Sizes } from './arrange';
-import { cellSpace, CELL_SPACE } from './cell';
+import { CELL_SPACE, dropTabSpaces, seedCell } from './cell';
 import { edge } from '../../../../shared/edge-session';
 import { intervalBox, opensInterval, TF_LIST } from './interval';
 import { PENDING, lockOf, lockedArrangement, rightsOf, shownArrangement, type GridRights } from './rights';
 import { askLocked, lockMark, lockWord } from '../locked';
+import { asksFor, cellSpace, droppedTabs, readGrid, startOf, tabOf, writeGrid, type Lead, type Want } from './syncState';
 
 const STATE_KEY = 'ml.grid';
 const NEW_TF = ['', '1h', '15m', 'W'];                       // a new chart: the main chart's ticker on another timeframe
@@ -45,7 +46,10 @@ const on = (t: EventTarget, type: string, fn: (e: any) => void, capture = false)
 
 export function startGrid() {
   (window as any).__mcEdge = edge;                           // ERRORS M703 (item B): charts 2-4 take this page's session (cell.ts)
-  const saved = (() => { try { return JSON.parse(store.get(STATE_KEY) || 'null') as GridState | null } catch { return null } })();
+  /* EXEC-REFINE-17DEC RF19 (syncState.ts): the grid's state is this workspace tab's own (its frame's data-tab), not one value
+     every Terminal tab wrote over */
+  const TAB = (() => { try { return tabOf(window.frameElement) } catch { return null } })();
+  const saved = readGrid(store.get(STATE_KEY), TAB) as GridState | null;
   const S = {
     a:(arrangement(saved?.a) || ARRANGEMENTS[0]) as Arrangement, active:saved?.active || 0, max:!!saved?.max,
     sync:{ symbol:false, interval:false, crosshair:false, time:false, range:false, ...(saved?.sync || {}) } as Sync,
@@ -57,7 +61,22 @@ export function startGrid() {
   let R: GridRights = PENDING;
   /** the grid's state is kept only for a principal known to hold it: a page whose session is not read yet, or whose
       principal holds no grid, writes nothing (the stored state may be another identity's, about to be cleared) */
-  const keep = () => { if (R.known && R.on) store.set(STATE_KEY, JSON.stringify({ a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes })) };
+  const keep = () => { if (!(R.known && R.on)) return;
+    const was = store.get(STATE_KEY), now = writeGrid(was, TAB, { a:S.a.id, active:S.active, max:S.max, sync:S.sync, cells:S.cells, sizes:S.sizes }, Date.now());
+    store.set(STATE_KEY, now);
+    dropTabSpaces(droppedTabs(was, now));                    // UD424 B: the charts' settings of a tab ml.grid let go, with it
+  };
+  /* UD424 B (the user 2026-12-17): the settings of charts 2-4 are this workspace tab's own (`mc.<tab>.<k>.`, syncState.ts
+     cellSpace); the first read of a chart's space in this page starts it from the shared `mc.<k>.` (cell.ts seedCell) so
+     nobody loses what they had. The Terminal alone (TAB null) reads and writes the shared space, as before. */
+  const seeded = new Set<number>();
+  const space = (k: number) => { if (!seeded.has(k)) { seeded.add(k); seedCell(TAB, k) } return cellSpace(k, TAB) };
+  /* RF19: the lead, the ticker and the timeframe every chart takes while Sync Symbol and Sync Interval are on: chart 1's
+     when the page opens (its page reloads on every ticker it takes: its own choice, a saved layout, the workspace tab's
+     address, or the grid passing on another chart's), then the user's last change in any chart, or the selected chart's
+     when a switch is turned on. The charts the page opens start on it (frameSrc), and watch() holds every chart to it */
+  const lead: Lead = { t:symbolNow(() => store.get('ml.symbol')) || '', tf:store.get('ml.tf') || 'D' };
+  if (S.sync.symbol && lead.t) for (const k of Object.keys(S.cells)) S.cells[+k] = { s:lead.t };
   let dragging: null | { axis: 'c' | 'r'; i: number; el: HTMLElement } = null;   // a border being dragged (UD247)
   let gestureAt = 0;                                         // the user's last pointer or key in any chart (the layout's "changed by the user")
   const phone = () => matchMedia('(max-width: 720px)').matches;
@@ -72,13 +91,15 @@ export function startGrid() {
   /* ---- the charts' state: their window's bridge (index.ts sets window.__mcChart at every build) ---- */
   const win = (k: number): any => k === 0 ? window : S.frames[k]?.f.contentWindow || null;
   const ctxOf = (k: number): Ctx | null => { try { const c = win(k)?.__mcChart?.ctx; return c && c.chart ? c : null } catch { return null } };
-  const tfOf = (k: number) => { const c = ctxOf(k); return (c?.M as any)?.tf || (k ? localStorage.getItem(cellSpace(k) + 'ml.tf') : store.get('ml.tf')) || 'D' };
+  const tfOf = (k: number) => { const c = ctxOf(k); return (c?.M as any)?.tf || (k ? localStorage.getItem(space(k) + 'ml.tf') : store.get('ml.tf')) || 'D' };
   const symOf = (k: number) => ctxOf(k)?.SYMBOL || (k ? S.cells[k]?.s : S.main?.SYMBOL) || '';
   const shown = () => { const n = count(arr()); return S.max && n > 1 ? [S.active] : [...Array(n).keys()] };
+  /** every chart of the arrangement, those hidden behind a maximised one too (RF19: they are held to the lead as well) */
+  const charts = () => [...Array(count(arr())).keys()];
 
   /* ---- the chart frames ---- */
   const modal: Record<number, boolean> = {};
-  const dropFrame = (k: number) => { const fr = S.frames[k]; if (!fr) return; fr.f.remove(); delete S.frames[k]; delete modal[k]; hooked.delete(k); delete last[k]; delete want[k] };
+  const dropFrame = (k: number) => { const fr = S.frames[k]; if (!fr) return; fr.f.remove(); delete S.frames[k]; delete modal[k]; hooked.delete(k); delete last[k]; delete want[k]; delete failed[k]; fresh.delete(k) };
   /** the session answer is there (or changed): the charts the plan does not hold go, with their pages */
   function setRights(next: GridRights) {
     if (next.known === R.known && next.on === R.on && next.max === R.max) return;
@@ -120,14 +141,17 @@ export function startGrid() {
     }
     return false;
   }
+  /* RF19: a chart (re)loaded starts on the lead's ticker and timeframe where their switches are on (`ts`: the address's
+     timeframe is the synced one, cell.ts takes it over its stored one), else on its own, else a new chart's default */
   function frameSrc(k: number) {
-    const s = S.cells[k]?.s || S.main?.SYMBOL || '', tf = localStorage.getItem(cellSpace(k) + 'ml.tf') || NEW_TF[k];
-    const u = new URL(location.pathname, location.origin); u.searchParams.set('cell', String(k)); if (s) u.searchParams.set('s', s); u.searchParams.set('tf', tf);
+    const st = startOf(S.sync, lead, { t:S.cells[k]?.s, tf:localStorage.getItem(space(k) + 'ml.tf') }, { t:S.main?.SYMBOL || lead.t, tf:NEW_TF[k] });
+    const u = new URL(location.pathname, location.origin); u.searchParams.set('cell', String(k)); if (st.t) u.searchParams.set('s', st.t); u.searchParams.set('tf', st.tf);
+    if (S.sync.interval && lead.tf) u.searchParams.set('ts', '1');
     return u.pathname + u.search;
   }
   function frame(k: number): Frame {
     if (S.frames[k]) return S.frames[k];
-    if (!S.cells[k]) { S.cells[k] = { s:S.main?.SYMBOL || '' }; keep() }
+    if (!S.cells[k] || (S.sync.symbol && lead.t && S.cells[k].s !== lead.t)) { S.cells[k] = { s:(S.sync.symbol && lead.t) || S.main?.SYMBOL || '' }; keep() }
     const f = document.createElement('iframe'); f.className = 'mc-frame'; f.title = `Chart ${k + 1}`; f.src = frameSrc(k); layer.appendChild(f);
     const fr: Frame = { f, k, size:null };
     on(f, 'load', () => {
@@ -135,7 +159,9 @@ export function startGrid() {
       const empty = (t: any) => { const wrap = d.querySelector('.chart-wrap'); return !t || t === d.documentElement || t === d.body || !!(wrap && t !== wrap && t.contains?.(wrap)) };
       release(k);
       const s = new URLSearchParams(w.location.search).get('s');      // a ticker chosen in the chart (app/search.ts) reloads it with its own `s`
-      if (s && s !== S.cells[k]?.s) { S.cells[k] = { s }; keep() }
+      /* RF19: that is the user's change of chart k: the lead (the grid asks for the ticker it wants before it reloads a
+         chart, so a reload of its own never differs here) */
+      if (s && s !== S.cells[k]?.s) { S.cells[k] = { s }; keep(); setLead(k, { t:s }) }
       on(d, 'pointermove', e => { if (empty(e.target)) { if (!modal[k]) release(k) } else only(k) }, true);
       on(d, 'pointerdown', e => { gestureAt = Date.now(); if (empty(e.target)) { setTimeout(() => { if (!popupOpen(d)) release(k) }, 0); return } select(k); S.driver = k }, true);
       on(d, 'click', () => setTimeout(() => { if (modal[k] && !popupOpen(d)) release(k); mirror() }, 60), true);
@@ -171,7 +197,7 @@ export function startGrid() {
         fr.size = { x:G.x + c.x - G.dw, y:G.y + c.y, w:c.w + G.dw, h:c.h, dw:G.dw, tb:tb ? [tb.left, tb.top, tb.width, tb.height] : [0, 0, 0, 0] } }
     }
     /* UD247: each border between charts is a handle: drag it to make the charts beside it larger or smaller, a
-       double-click makes that row or column of charts equal again; black with a soft shadow under the pointer */
+       double-click makes that row or column of charts equal again; a 1 px black line under the pointer (RF17, UD404) */
     if (grid && !S.max) for (const d of bordersOf(a, G.w, G.h, sz)) {
       const l = document.createElement('div'); l.className = `mc-line mc-split ${d.axis === 'c' ? 'v' : 'h'}${dragging && dragging.axis === d.axis && dragging.i === d.i ? ' on' : ''}`;
       l.dataset.axis = d.axis; l.dataset.i = String(d.i); l.title = 'Drag to resize the charts; double-click to make them equal';
@@ -201,7 +227,7 @@ export function startGrid() {
     for (const fr of S.frames) { if (!fr || fr.f.style.display === 'none' || (fr.f.style.pointerEvents !== 'auto' && !modal[fr.k])) continue;
       try { if (popupOpen(fr.f.contentDocument!)) { up = true; break } } catch { /* loading */ } }
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);
-    readRights(); if (S.active) mirror(); labels(); watch(); hook(); layoutTick();
+    readRights(); if (S.active) mirror(); labels(); watch(); hook(); align(); layoutTick();
     setTimeout(tick, 250) };
   setTimeout(tick, 250);
   /* the pointer over another chart's cell: its frame takes it (and gives it back over its empty area) */
@@ -279,28 +305,49 @@ export function startGrid() {
   }
   function setSymbol(k: number, t: string) {
     if (k === 0) { for (const j of [1, 2, 3]) if (want[j]?.t) { S.cells[j] = { s:want[j].t! } } keep(); store.set('ml.symbol', t); followTab(t); setTimeout(() => location.reload(), 0); return }
-    const fr = S.frames[k]; if (!fr) return;
-    S.cells[k] = { s:t }; keep(); fr.f.src = frameSrc(k);
+    S.cells[k] = { s:t }; keep();
+    const fr = S.frames[k]; if (fr) fr.f.src = frameSrc(k);   // RF19: a chart not built yet starts on it (frameSrc)
   }
 
   /* ---- Sync across charts: Symbol and Interval follow a change of any chart; Crosshair, Time and Date range follow the
      chart the user moves (Time keeps each chart's own zoom and lines up the time, Date range takes the whole span) ---- */
   const last: Record<number, { t: string; tf: string }> = {}, want: Record<number, { t?: string; tf?: string; tries: number; at: number }> = {};
+  const failed: Record<number, Want> = {};                 // RF19: what a chart did not take for this lead (the user was told)
   const ask = (k: number, w: { t?: string; tf?: string }) => { want[k] = { ...(want[k] || {}), ...w, tries:0, at:0 } };
+  /** RF19: the user changed chart k (or a switch was turned on with chart k selected): its value is the lead, and what
+      the charts failed to take for the old lead is asked again for the new one */
+  function setLead(k: number, v: Want) {
+    if (v.t && v.t !== lead.t) { lead.t = v.t; for (const j of Object.keys(failed)) delete failed[+j]?.t }
+    if (v.tf && v.tf !== lead.tf) { lead.tf = v.tf; for (const j of Object.keys(failed)) delete failed[+j]?.tf }
+    void k;
+  }
+  /* RF19 (path 6): a request a chart did not take in five tries is told, not dropped: the toast names the chart and what it
+     did not take; it stays until it is closed (the Layout menu's toast, outside <body>, which a build replaces) */
+  const note = document.createElement('div'); note.className = 'lay-toast err mc-note'; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
+  document.documentElement.appendChild(note);
+  on(note, 'click', e => { if ((e.target as HTMLElement).closest('.lay-tx')) note.classList.remove('show') });
+  function tell(k: number, w: Want) {
+    const what = [w.t, w.tf && (TFL[w.tf] || w.tf)].filter(Boolean).join(' ');
+    note.innerHTML = `<span>Chart ${k + 1} could not switch to ${what} for Sync across charts. Choose it in that chart, or turn the switch off.</span><button type="button" class="lay-tx" aria-label="Close message">×</button>`;
+    note.classList.add('show');
+  }
   function watch() {
     const now = performance.now();
-    for (const k of shown()) { const s = { t:symOf(k), tf:tfOf(k) }; if (!s.t || !ctxOf(k)) continue;
+    for (const k of charts()) { const s = { t:symOf(k), tf:tfOf(k) }; if (!s.t || !ctxOf(k)) continue;
       const w = want[k];
       if (w) {                                             // a change the grid asked for is not a change to pass on
         if ((!w.tf || w.tf === s.tf) && (!w.t || w.t === s.t)) delete want[k];
-        else if (w.tries >= 5) delete want[k];
+        else if (w.tries >= 5) { delete want[k]; failed[k] = { ...(failed[k] || {}), ...(w.t && w.t !== s.t ? { t:w.t } : {}), ...(w.tf && w.tf !== s.tf ? { tf:w.tf } : {}) }; tell(k, failed[k]) }
         else if (now - w.at > 1500) { w.tries++; w.at = now; if (w.t && w.t !== s.t) setSymbol(k, w.t); else if (w.tf) setTf(k, w.tf) }
         last[k] = s; continue }
       const was = last[k]; last[k] = s;
       if (!was) continue;
-      if (S.sync.interval && was.tf !== s.tf) for (const j of shown()) if (j !== k && tfOf(j) !== s.tf) ask(j, { tf:s.tf });
-      if (S.sync.symbol && was.t !== s.t) for (const j of shown()) if (j !== k && symOf(j) !== s.t) ask(j, { t:s.t });
+      if (was.tf !== s.tf) setLead(k, { tf:s.tf });         // the user's change of chart k
+      if (was.t !== s.t) setLead(k, { t:s.t });
     }
+    /* RF19: the switches are a state: every chart of the arrangement (those behind a maximised one too) is asked for the
+       lead's ticker and timeframe it does not show; chart 1 after the others (its ticker reloads the page) */
+    for (const { k, w } of asksFor(S.sync, lead, charts().map(k => ({ k, t:symOf(k), tf:tfOf(k) })), want, failed)) ask(k, w);
   }
   const toSec = (t: any) => typeof t === 'number' ? t : typeof t === 'string' ? Date.parse(t.slice(0, 10) + 'T00:00:00Z') / 1000 : t && t.year ? Date.UTC(t.year, t.month - 1, t.day) / 1000 : NaN;
   const STEP: Record<string, number> = { '5m':300, '15m':900, '1h':3600, '4h':14400, D:86400, W:7 * 86400, M:31 * 86400 };
@@ -308,8 +355,13 @@ export function startGrid() {
   const indexAt = (ts: number[], s: number) => { let lo = 0, hi = ts.length - 1, a = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ts[m] <= s) { a = m; lo = m + 1 } else hi = m - 1 } return a };
   let applying = 0, leader = -1;
   const hooked = new Map<number, any>();
+  /* RF19: Time and Date range are a state too: a chart built (the page opened, a layout, a new chart, a timeframe built in
+     place) or shown again (Maximise ended) takes the other charts' time when it has its bars */
+  const fresh = new Map<number, number>();
+  let seen: number[] = [];
   function hook() {
-    for (const k of [0, 1, 2, 3]) { const c = ctxOf(k); if (!c || hooked.get(k) === c.chart) continue; hooked.set(k, c.chart);
+    const vis = shown(); for (const k of vis) if (!seen.includes(k)) fresh.set(k, performance.now()); seen = vis;
+    for (const k of [0, 1, 2, 3]) { const c = ctxOf(k); if (!c || hooked.get(k) === c.chart) continue; hooked.set(k, c.chart); fresh.set(k, performance.now());
       /* ERRORS M759 (A7-01): the pointer leaving the chart it led (an event of the library's own, no source event, no point)
          clears the others too; a crosshair set from code fires none, and only the chart that led may end the lead */
       (c.chart as any).subscribeCrosshairMove((p: any) => { if (applying) return;
@@ -340,22 +392,35 @@ export function startGrid() {
         c.chart.setCrosshairPosition(at ?? (Number.isFinite(off) ? off : d[i].close ?? d[i].value), d[i].time, valueSeries(c)) } }
     finally { applying-- }
   }
-  function span(k: number, r: any, whole: boolean) {
+  function span(k: number, r: any, whole: boolean, to: number[] = shown()) {
     const c = ctxOf(k) as any; if (!c) return; const d = c.candle.data(), n = d.length; if (!n) return;
     const at = (x: number) => toSec(d[Math.max(0, Math.min(n - 1, Math.round(x)))].time);
     const right = at(r.to) + (STEP[tfOf(k)] || 0) - 1, left = at(r.from), over = Math.max(0, r.to - (n - 1)), width = r.to - r.from;
     applying++;
-    try { for (const j of shown()) { if (j === k) continue; const t = ctxOf(j) as any; if (!t) continue;
+    try { for (const j of to) { if (j === k) continue; const t = ctxOf(j) as any; if (!t) continue;
         const ts = timesOf(t), to = indexAt(ts, right), sc = t.chart.timeScale(), cur = sc.getVisibleLogicalRange(); if (to < 0 || !cur) continue;
         if (whole) { const from = Math.max(0, indexAt(ts, left)), extra = over / Math.max(1, width) * Math.max(1, to - from); sc.setVisibleLogicalRange({ from, to:to + extra }) }
         else { const w = cur.to - cur.from, extra = over > 0 ? over / Math.max(1, width) * w : 0; sc.setVisibleLogicalRange({ from:to + extra - w, to:to + extra }) } } }
     finally { applying-- }
   }
-  function syncNow(what: keyof Sync) {                      // a switch turned on: the selected chart leads once
-    const k = S.active, t = symOf(k), tf = tfOf(k);
-    if (what === 'interval') for (const j of shown()) if (j !== k && tfOf(j) !== tf) ask(j, { tf });
-    if (what === 'symbol') for (const j of shown()) if (j !== k && symOf(j) !== t) ask(j, { t });
+  function syncNow(what: keyof Sync) {                      // a switch turned on: the selected chart leads (RF19: the lead)
+    const k = S.active;
+    if (what === 'interval') setLead(k, { tf:tfOf(k) });
+    if (what === 'symbol') setLead(k, { t:symOf(k) });
     if (what === 'range' || what === 'time') { const r = (ctxOf(k) as any)?.chart.timeScale().getVisibleLogicalRange(); if (r) span(k, r, what === 'range') }
+  }
+  /** RF19: the charts built or shown again since the last look take the time of a chart that was already there (the one
+      the user moved last, else chart 1), once they have their bars */
+  function align() {
+    if (!(S.sync.time || S.sync.range) || !fresh.size) return;
+    const now = performance.now(), vis = shown(), has = (k: number) => !!(ctxOf(k) as any)?.candle?.data?.().length;
+    const due = [...fresh].filter(([k, t]) => vis.includes(k) && now - t > 800 && has(k)).map(([k]) => k);
+    if (!due.length) return;
+    const old = vis.filter(k => !fresh.has(k) && has(k));
+    const L = old.includes(S.driver) ? S.driver : old.includes(0) ? 0 : old.length ? old[0] : due.includes(0) ? 0 : due[0];
+    for (const k of due) fresh.delete(k);
+    const r = (ctxOf(L) as any)?.chart.timeScale().getVisibleLogicalRange();
+    if (r) span(L, r, S.sync.range, due.filter(k => k !== L));
   }
 
   /* ---- keys: Alt+Enter maximises the selected chart, a digit opens "Change interval" ---- */
@@ -427,10 +492,11 @@ export function startGrid() {
   }
 
   /* ---- the grid in a saved layout (step 1.5; layoutGrid.ts). A chart's ticker is the one asked for (S.cells, the main
-     chart's own), so a chart still loading its new ticker already counts; its settings are what it stored (`mc.<k>.`).
+     chart's own), so a chart still loading its new ticker already counts; its settings are what it stored (`mc.<k>.`, in a
+     workspace tab `mc.<tab>.<k>.`: a layout saved in a tab holds that tab's charts, and opened in a tab gives them to it).
      Whatever changes it (the picker, a switch, Maximise, a ticker, a setting written by a chart frame) is noticed by
      comparing, every tick, what a layout would hold with what it held: no list of causes to keep complete. ---- */
-  const cellGet = (k: number) => (key: string) => { try { return localStorage.getItem(cellSpace(k) + key) } catch { return null } };
+  const cellGet = (k: number) => (key: string) => { try { return localStorage.getItem(space(k) + key) } catch { return null } };
   const layoutGet = (): LayoutGrid | null => gridOf({ a:S.a, max:S.max, sync:S.sync, sizes:S.sizes[S.a.id],
     ticker:k => k ? S.cells[k]?.s || symOf(k) || S.main?.SYMBOL || '' : S.main?.SYMBOL || symbolNow(() => store.get('ml.symbol')) || '',
     state:k => snapshotOf(cellGet(k)) });
@@ -449,8 +515,8 @@ export function startGrid() {
     if (o.sizes) S.sizes[o.a.id] = o.sizes; else delete S.sizes[o.a.id];
     for (let k = 1; k < count(o.a); k++) {
       if (o.tickers[k]) S.cells[k] = { s:o.tickers[k] };
-      if (o.states[k]) applyState(o.states[k], (key, v) => { try { localStorage.setItem(cellSpace(k) + key, v) } catch { /* storage off: the chart keeps its own */ } },
-        key => { try { localStorage.removeItem(cellSpace(k) + key) } catch { /* storage off */ } });
+      if (o.states[k]) applyState(o.states[k], (key, v) => { try { localStorage.setItem(space(k) + key, v) } catch { /* storage off: the chart keeps its own */ } },
+        key => { try { localStorage.removeItem(space(k) + key) } catch { /* storage off */ } });
     }
     if (o.tickers[0]) { store.set('ml.symbol', o.tickers[0]); followTab(o.tickers[0]) }
     keep(); held = null;
@@ -464,7 +530,9 @@ export function startGrid() {
 
   return {
     /** after every build of the main page: its chart, its toolbar button, its label */
-    life(ctx: Ctx) { S.main = ctx; readRights(); ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook() },
+    life(ctx: Ctx) { S.main = ctx; readRights(); ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook();
+      /* RF19: chart 1 as built is the lead (a ticker or timeframe it was asked for and has not taken yet stays the lead) */
+      if (!want[0]?.t && ctx.SYMBOL) lead.t = ctx.SYMBOL; if (!want[0]?.tf) lead.tf = tfOf(0) },
     state:S, ctxOf, tfOf, symOf, select, setTf, open, close, layout,
     /** how many charts are shown now (one on a phone, with one arrangement or with a chart maximised) */
   };

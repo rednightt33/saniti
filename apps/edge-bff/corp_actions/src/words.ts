@@ -142,6 +142,7 @@ export const W = {
     back: 'Back to the list', backTip: 'Return to the selected event in the list',
     terminal: (tk: string) => `Open ${tk} in Terminal`,
     termSet: (tk: string) => `${tk} is set for the Terminal: open the Terminal tab to see it.`,
+    fold: 'Hide the History panel', unfold: 'Show the History panel', unfoldOf: (tk: string | null) => `Show the History panel${tk ? ' of ' + tk : ''}`,
   },
   custom: { aria: 'Custom period', from: 'Key date from', to: 'to', cancel: 'Cancel', apply: 'Apply', order: 'The start date is after the end date.', full: 'Enter a full date.', empty: 'Enter a start date, an end date or both.' },
   foot: (n: string, s: string, o: string) => `Source: Stockbit corporate actions loaded into EDGE; ${n} events of ${s} stocks and ${o} tickers outside EDGE's stock list. The source gives no announcement date: "Key date" is the event's own date. Yield and premium use the price traded that day for a past event and the last close for an upcoming or running one, and show only where that price is certain. Not a buy or sell signal.`,

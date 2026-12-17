@@ -11,7 +11,7 @@
 import * as M from './model.ts';
 import { S, UI, GCOL, PINS, detail, filtTxt, forgetShown, hooks, period, perLabel, resultShown, retry, viewCopy, viewRestore, type Detail, type View } from './state.ts';
 import { bgList, bgPill, bgWire, gk, pinClear, pinSync, pinToggle, pinsFor } from './groups.ts';
-import { LWZ, lwChart, type Lw } from './lw.ts';
+import { LWZ, lwCarry, lwChart, type Lw } from './lw.ts';
 import { basisTag, basisText, bkTag, corrCell, corrOf, drawScatter, INV_CARD_N, INV_L, invChart, invLegend, invPick, invSplit, pending, scattersSelect, serOf, topSeg, wireInvLegend, wireTop } from './cards.ts';
 import { brokerItem, closePicker, cusPop, listBtn, openPicker, stockBox, wireStockBox, type PickList } from './controls.ts';
 import { filterHtml, wireFilters, type FilterSink, type FKey } from './filters.ts';
@@ -529,16 +529,18 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     splitters(el, c);
   },
 };
-/** a window's period: its own (decision A, the user 2026-12-06: the page is not changed by a window) */
-function setWinPeriod(per: string, cus: { from: string; to: string } | null) {
+/** a window's period: its own (decision A, the user 2026-12-06: the page is not changed by a window). EXEC-REFINE-17DEC RF3
+    (UD400 "1B"): a period picked with Alt+B (`keep`) leaves the window's charts where the reader had them (lw.ts lwCarry) */
+function setWinPeriod(per: string, cus: { from: string; to: string } | null, keep = false) {
   if (!FW) return;
+  if (keep) { const el = FW.el; lwCarry(h => el.contains(h)) }
   for (const k in LWZ) if (!k.endsWith(':s')) delete LWZ[k];
   FW.F = { ...FW.F, per, cus: per === 'CUS' ? cus : null }; UI.INVSEL = null; fwDraw();
 }
 /** a window's Custom period from Alt+B over its chart (the window's own) */
 export function winCustom(a: string, b: string) {
   if (!FW) return; const d = detail(FW.t, winF(), period(winF())), dates = d?.prep?.dates ?? S.meta?.sessions ?? [];
-  const s = M.snapCustom(dates, a, b); if (s) setWinPeriod('CUS', s);
+  const s = M.snapCustom(dates, a, b); if (s) setWinPeriod('CUS', s, true);
 }
 /** brokers x the last 10 sessions <-> the chart (2G): a date header or a cell marks that session; a cell's card says what
     the broker did that day; a cell click picks that day as its bar does */

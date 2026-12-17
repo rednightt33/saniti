@@ -31,8 +31,12 @@ this folder is the source, the artifact follows it.
    wins without `!important`). Use `var(--token)`; never a literal colour or a px value the spec has a token for.
 2. **Selected state:** class `.on`, plus `aria-pressed` (toggles, segments) or `aria-selected` (tabs, rows). A selected
    treemap tile has no border, only a shadow; a selected chart item opens no popover (`CHART_INTERACTIONS.md` C6a).
-3. **Segmented control** (`.seg`, periods, 2–5 choices): the selected button is raised white on a grey track. (The
-   Radar's ink fill stays a Radar exception.)
+3. **Segmented control** (`.seg`, periods, 2–5 choices): the selected button is raised white on a grey track. In the
+   dark theme it fills with the dark theme's ink (`--text`, #ededed) and its text takes `--surface`, under the pointer
+   too (the user 2026-12-17, EXEC-REFINE-17DEC RF4: "dark theme selectornya tdk visible / buat jd fillnya putih? /
+   berlaku untuk semua"; the raised white was darker than its track there). A page that holds spec v1.2 inside its own
+   CSS carries that dark rule as the canonical layer writes it, outside any layer. (The Radar's ink fill, in both themes,
+   stays a Radar exception.)
 4. **Tabs** (`.tabs`, switching views): underline tabs, 40 px, a 2 px ink bar under the selected one, optional `.cnt`.
 5. **Data-date pills** in the page header: prices `.pill.pos` with `.dot` ("Prices to Mon 17 Nov"), broker data
    `.pill.warn` ("Broker data to Mon 9 Nov"). Every figure says the date of its data.
@@ -87,8 +91,20 @@ Also, from the pages and the spec (not up for choice):
   an empty state says what happened and what to do.
 - Light and dark: every page follows the shell's theme key `edge-auth-monitor-theme` (`html.dark` /
   `[data-theme="dark"]`); check both.
-- Widths: 1440, 1152, 390 and 360 px with no sideways scroll; touch targets ≥ 32 px drawn, 44 px to a tap (rule 14); the
-  page scrolls, the shell does not.
+- Widths: 1440, 1152, 390 and 360 px, and every laptop width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (14"
+  and 15.6" screens at 100% zoom; `UI_TABLES_LAYOUT.md` L5 and L9: a control row breaks only between whole groups on one
+  start edge, a sticky head covers what scrolls under it; `node docs/known-slop/probe/slop_probe.mjs <page> --widths
+  laptop`, KNOWN SLOP KS-36), with no sideways scroll; touch targets ≥ 32 px drawn, 44 px to a tap (rule 14); the page
+  scrolls, the shell does not.
+- Sectors (EXEC-REFINE-17DEC RF8/RF13, the user 2026-12-17: UD401 "2A", UD419): each IDX-IC sector has one fixed colour
+  everywhere (cards, windows, legends, tables, every page), the token `--sec-<name>` named from the sector's name (lower case,
+  every run of other characters one hyphen; `edge-canonical.css`, "sector colours"), falling back to `--text-3`; a page holds
+  no list of sectors. Three have a dark variant (UD421 "B", the user 2026-12-17): in the dark theme Infrastructures
+  `#7d9bff`, Properties & Real Estate `#bf7af0` and Industrials `#94a3b8` (their light colours read under 3:1 on the dark
+  `--surface`); the light theme is unchanged, and every sector reads at least 3:1 on the dark surfaces
+  (`apps/edge-bff/tests/test_sector_colors.py`). A picked stock on a sector chart is drawn in ink with a dash, never in a
+  sector's colour. In the Sector Analysis windows there is no limit on the coloured lines (the user's exception to the four
+  coloured series below).
 - Charts: up/down colour from the first vs last point; series colours `--c1`…`--c6` in that order; ticks in steps of
   1/2/2.5/5/10; hover = a 1 px `--text-3` line + a `.ctip` card; tile/badge hints = `.ttip`.
 

@@ -750,7 +750,9 @@ const tablesLook = () => page.evaluate(() => [...document.querySelectorAll('.tw'
     if (ar?.textContent && ar.getBoundingClientRect().right > th.getBoundingClientRect().right - parseFloat(getComputedStyle(th).paddingRight) + 0.5) bad.push(`mark of ${lb.textContent}`);
   }
   const over = tw.scrollWidth > tw.clientWidth + 1, faded = h.classList.contains('xr') || h.classList.contains('xl');
-  const marked = ths.some(th => (th.getAttribute('aria-sort') ?? 'none') !== 'none') || !h.querySelector('.tnote').hidden;
+  // RF16: a window whose search row has no title holds the table's note in that row (b6, p6)
+  const nt = h.closest('.fw-r')?.querySelector('.fw-tt .tnote') ?? h.querySelector('.tnote');
+  const marked = ths.some(th => (th.getAttribute('aria-sort') ?? 'none') !== 'none') || !nt.hidden;
   return { id: h.closest('[data-p]')?.dataset.p ?? h.closest('.fw')?.dataset.p, bad: bad.slice(0, 4), over, faded, marked };
 }));
 const searchCut = () => page.evaluate(() => [...document.querySelectorAll('input[type=search]')].filter(i => i.offsetParent !== null && i.placeholder).filter(i => { const v = i.value; i.value = i.placeholder; const cut = i.scrollWidth > i.clientWidth + 1; i.value = v; return cut }).map(i => i.placeholder));

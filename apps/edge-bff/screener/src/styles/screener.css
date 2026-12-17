@@ -797,7 +797,9 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 /* ---------- results card: column header is the first row; count, filter, near misses and preview sit in the footer with
    the pager. DOM order is unchanged (the page delegates events from #resPane / #resTools), only the boxes are re-laid. ---------- */
 @media (min-width:901px){
-  #cardR .main-pane{container-type:inline-size;display:grid;grid-template-columns:minmax(110px,max-content) auto minmax(140px,1fr) auto auto;
+  /* EXEC-REFINE-17DEC RF21 (KS-01 at a laptop width): the results filter is at least as wide as its words, "Filter these
+     results" (at 1184-1216 px its column gave it 160 px, the words cut) */
+  #cardR .main-pane{container-type:inline-size;display:grid;grid-template-columns:minmax(110px,max-content) auto minmax(184px,1fr) auto auto;
     grid-template-rows:minmax(0,1fr) auto;align-items:center;column-gap:var(--s-6)}
   #cardR .tbl-meta,#resPane,#resPane>.tbl-foot{display:contents}
   #resPane>*{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:0}
@@ -816,18 +818,20 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   #resPane>.tbl-foot>.acts .sel{height:var(--h-sm)}
   /* narrower centre pane: two footer rows (count · filter · tools / showing · pager) */
   @container (max-width:980px){
-    #cardR .main-pane{grid-template-columns:minmax(0,max-content) minmax(160px,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto}
+    #cardR .main-pane{grid-template-columns:minmax(0,max-content) minmax(184px,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto}
     #resMeta{grid-column:1;padding:var(--s-4) 0 var(--s-2) var(--s-8)}
-    #cardR .tsearch{grid-column:2;width:100%;margin-top:var(--s-2)}
-    #resTools{grid-column:3;padding:var(--s-2) var(--s-8) 0 0}
+    /* EXEC-REFINE-17DEC RF21: the pane is the container these rules read, so its own columns above stay the five of the
+       wide footer; the filter and the tools span them (the filter sat in a 126 px column, its words cut at 1184-1248 px) */
+    #cardR .tsearch{grid-column:2/4;width:100%;margin-top:var(--s-2)}
+    #resTools{grid-column:4/-1;padding:var(--s-2) var(--s-8) 0 0}
     #resPane>.tbl-foot>span{grid-row:3;grid-column:1;padding:var(--s-2) 0 var(--s-4) var(--s-8)}
     #resPane>.tbl-foot>.acts{grid-row:3;grid-column:2/-1;justify-self:end;padding-bottom:var(--s-2)}
   }
   @container (max-width:640px){
     #cardR .main-pane{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto}
     #resMeta{grid-column:1/-1}
-    #cardR .tsearch{grid-row:3;grid-column:1;width:auto;margin-left:var(--s-8)}
-    #resTools{grid-row:3;grid-column:2}
+    #cardR .tsearch{grid-row:3;grid-column:1/4;width:auto;margin-left:var(--s-8)}
+    #resTools{grid-row:3;grid-column:4/-1;padding-right:var(--s-8)}
     #resPane>.tbl-foot>span{grid-row:4}
     #resPane>.tbl-foot>.acts{grid-row:4}
   }
@@ -946,6 +950,14 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 :focus-visible{outline:1.5px solid var(--focus-ring);outline-offset:1px}
 .seg{background:var(--surface-2)}
 .seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border-2)}
+/* ===== EDGE design system, canonical layer decision 3 in the dark theme (EXEC-REFINE-17DEC RF4, the user 2026-12-17:
+   "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua"), as in
+   .claude/skills/edge-design-system/assets/edge-canonical.css: the selected button of a segmented control fills with the
+   dark theme's ink, its text --surface; outside any layer, so it holds over this page's own light rules
+   (tests/test_seg_selected_dark.py compares it with the system's) ===== */
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
+  background:var(--text);color:var(--surface);box-shadow:none}
 .seg button:focus-visible{outline-offset:-1px}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.35}
 input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}

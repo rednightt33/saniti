@@ -34165,6 +34165,1169 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M851; EXEC.md EXEC-TERMINAL-ALERTS, UD345"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M858"
+   ],
+   "fix_commits": [
+    "5b8740ede"
+   ],
+   "key": "errors/M858",
+   "finding_id": "M858",
+   "area": "Halaman: tombol terpilih (segmented) di mode gelap",
+   "title": "Dark theme: the selected segment could not be seen",
+   "finding": "Admin New/Done/All and every page's period buttons showed no selected state in dark (the user's screenshot, RF4).",
+   "recheck_action": "Open Admin, Overview, Sector, Leaderboard, Corporate Actions, Screener, Watchlist, Backtest, Broker P&L and the shell in dark: the selected button of every .seg reads (ink fill, light text, hover too); light theme unchanged; Radar and the Terminal untouched; look for any other selected state without a dark value.",
+   "fix_note": "edge-canonical.css one dark rule (ink fill, --surface text, hover too), verbatim in the four pages that embed spec v1.2, the shell mini tabs",
+   "author_test": "verification/refine17/seg_dark.mjs on 9 fixture pages, both themes; tests/test_seg_selected_dark.py",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M858; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M859"
+   ],
+   "fix_commits": [
+    "eda4d2258",
+    "9356e93d3",
+    "66a77311d"
+   ],
+   "key": "errors/M859",
+   "finding_id": "M859",
+   "area": "Sector Analysis: warna sektor dan model klik jendela",
+   "title": "Sector colours followed position, not the sector; picked stocks took sector colours",
+   "finding": "One sector blue on the card, red in a window, black when chosen; the Overview's Sector Performance coloured best and worst by rank (RF8/RF13).",
+   "recheck_action": "Every card, window, legend and table of Sector Analysis and the Overview's Sector Performance: one colour per sector, the same on every surface at 1152-1536 px (32 px steps, 1280, 1366), light and dark; the UD402 click model (click highlights, Ctrl adds, Esc order: picked stock, highlight, window); picked stocks in ink dashed; no sector list in page code.",
+   "fix_note": "tokens --sec-<name>, one name rule (sector-colors.ts, Overview sectorColor), the UD402 click model, picked stocks in ink with dashes",
+   "author_test": "sector vitest 169, overview 29; sector look refine17 12/12, windows.mjs",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M859; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M873"
+   ],
+   "fix_commits": [
+    "61f4a63f6",
+    "304d02806"
+   ],
+   "key": "errors/M873",
+   "finding_id": "M873",
+   "area": "Tabel dan Terminal: garis batas kolom yang bisa digeser",
+   "title": "Column border drawn 3 px with a glow",
+   "finding": "The resizable column border drew a 3 px line with an 8 px glow; the Terminal's divider between charts the same (RF17, UD404).",
+   "recheck_action": "Hover and drag a resizable column border on every page that has one and the Terminal's multi-chart divider: a 1 px ink line, no shadow, light and dark; the drag area as wide as before; a double-click gives the default width back.",
+   "fix_note": "shared/col-borders.css and terminal grid/grid.css: a plain 1 px --text line, no shadow; drag areas unchanged",
+   "author_test": "sector look C4 both themes; terminal look_check11",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M873; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M853"
+   ],
+   "fix_commits": [
+    "eda4d2258"
+   ],
+   "key": "errors/M853",
+   "finding_id": "M853",
+   "area": "Sector Analysis: urutkan tabel pohon dan matriks pasangan",
+   "title": "Sector tables that could not be sorted",
+   "finding": "The Market map and Drill-down window trees and the pair matrix window could not be sorted (RF7, RF12, RF14).",
+   "recheck_action": "Sort each column of both window trees (industries stay under their sector) and the pair matrix heads, with Shift for multi-key (T9); no column moves or widens when the mark shows; Clear sort; look for any other window table that does not sort.",
+   "fix_note": "treeOrder (industries under their sector), multi-key sort on both trees and the matrix heads, the sort mark under the code",
+   "author_test": "sector vitest 169; look refine17",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M853; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M854"
+   ],
+   "fix_commits": [
+    "9356e93d3"
+   ],
+   "key": "errors/M854",
+   "finding_id": "M854",
+   "area": "Market Overview: pilihan Sector di Market map",
+   "title": "The Market map picker offered no sector",
+   "finding": "The Market map picker offered stock lists only, no sector (RF25, UD418).",
+   "recheck_action": "Open the Market map picker: a Sector section; \"financi\", \"Financials\" and \"IDXFINANCE\" each find Financials; choosing it draws that sector's stocks; no industries, no click from Sector Performance (UD418).",
+   "fix_note": "a Sector section from meta.sectors with an index code",
+   "author_test": "overview vitest 29; overview look refine17 9/9; test_overview_formulas_doc",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M854; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M855"
+   ],
+   "fix_commits": [
+    "2ff6d083c"
+   ],
+   "key": "errors/M855",
+   "finding_id": "M855",
+   "area": "Leaderboard: tile 1D/5D/1M dan kepala tabel jendela",
+   "title": "Leaderboard tiles and window table heads not the design system's",
+   "finding": "The p1/b1 1D/5D/1M tiles and the window table heads were not the design system's (RF15, UD407 A2 + B1).",
+   "recheck_action": "p1 and b1 card and window at 1152-1536 px (32 px steps, 1280, 1366), light and dark: the tiles as mockup A2 (nothing cut on a narrow tile), every Leaderboard window table head as B1, its top level with the left column.",
+   "fix_note": "one tiles() for card and window (percentile line, ticks at 10 and 90, a dot); the B1 head on every window table",
+   "author_test": "leaderboard vitest 97; look check 51/51, refine17 11/11; test_leaderboard_formulas_doc",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M855; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M856"
+   ],
+   "fix_commits": [
+    "eda4d2258"
+   ],
+   "key": "errors/M856",
+   "finding_id": "M856",
+   "area": "Sector Analysis: pita abu-abu di kolom terpilih",
+   "title": "A grey band on the chosen column read as a sort box",
+   "finding": "A grey band on the chosen column of the Sector stock tables read as a sort box (RF6).",
+   "recheck_action": "Choose each horizon and week in the Sector stock tables: no grey band on the column; the heatmap still marks the choice.",
+   "fix_note": "hcol and th.hot removed; the heatmap keeps its mark",
+   "author_test": "sector vitest 169; look refine17",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M856; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M857"
+   ],
+   "fix_commits": [
+    "2ff6d083c"
+   ],
+   "key": "errors/M857",
+   "finding_id": "M857",
+   "area": "Leaderboard: catatan urutan di baris pencarian",
+   "title": "A sort note on its own line beside an empty slot",
+   "finding": "The b6 and p6 sort note stood on its own line above the table beside an empty slot (RF16).",
+   "recheck_action": "Sort the b6 and p6 window tables: the note in the search row, centred on the search box, Clear sort works there; the other windows keep their title in that slot.",
+   "fix_note": "TableSpec.noteIn: the note in the search row's slot, Clear sort there",
+   "author_test": "leaderboard look refine17 11/11",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M857; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M860"
+   ],
+   "fix_commits": [
+    "7387b0cad"
+   ],
+   "key": "errors/M860",
+   "finding_id": "M860",
+   "area": "Terminal multi-chart: sinkron Symbol dan Interval",
+   "title": "Sync Symbol and Interval left the charts apart",
+   "finding": "Symbol on, chart 1 BBRI D, chart 2 ANTM 15M (the user's screenshot, RF19).",
+   "recheck_action": "Every path the builder listed (a ticker typed in one chart, a reload, a new chart, a hidden chart, Maximise, a workspace tab) with Symbol and Interval on: every chart on the lead; Time and Date range re-align after a rebuild; two workspace tabs keep their own arrangements; look for any other path that changes a synced value.",
+   "fix_note": "grid/syncState.ts: one lead held at every tick over every chart; ml.grid per workspace tab; a toast for a request not taken",
+   "author_test": "multichart_sync.test.ts 15; multichart_sync_check.mjs 10 items (6 of 7 red on the old code)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M860; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M861"
+   ],
+   "fix_commits": [
+    "e8a239061"
+   ],
+   "key": "errors/M861",
+   "finding_id": "M861",
+   "area": "Broker P&L: zoom tetap setelah Alt+B",
+   "title": "An Alt+B pick re-zoomed the charts",
+   "finding": "A period picked with Alt+B re-zoomed the page card and every window chart (RF3, UD400 \"1B\").",
+   "recheck_action": "Zoom a chart, pick a period with Alt+B: the view stays; the period buttons and Custom still frame the new period; Reset zoom frames the period in force; on the card and every window chart.",
+   "fix_note": "src/carry.ts and lwCarry: views carried by their dates over an Alt+B pick; Reset zoom frames the period in force",
+   "author_test": "carry.test.ts 4; look check F8 and W5 (fail without the fix); full look check 129/129",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M861; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M862"
+   ],
+   "fix_commits": [
+    "595b73b80",
+    "12f59430a"
+   ],
+   "key": "errors/M862",
+   "finding_id": "M862",
+   "area": "Terminal: kepala Flow Timeline di lebar laptop",
+   "title": "Flow Timeline head wrapped apart at laptop widths",
+   "finding": "The Flow Timeline head wrapped apart at laptop widths (the user's 14\" screenshot, RF21).",
+   "recheck_action": "The Flow Timeline head at 1152-1536 px (32 px steps, 1280, 1366), light and dark, locked and unlocked: one line or the designed two, groups whole, one start edge.",
+   "fix_note": "fitFlowHead: one line or a designed two lines (three on a phone)",
+   "author_test": "look_check11 PASS",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M862; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M863"
+   ],
+   "fix_commits": [
+    "dbcb6d69f"
+   ],
+   "key": "errors/M863",
+   "finding_id": "M863",
+   "area": "Radar: kepala Candidates di lebar laptop",
+   "title": "Radar Candidates head wrapped apart at laptop widths",
+   "finding": "The Radar Candidates head wrapped apart at laptop widths (the user's 14\" screenshot, RF21).",
+   "recheck_action": "The Radar Candidates head at 1152-1536 px (32 px steps, 1280, 1366), light and dark: controls on one line beside the title, or under it from the left, never split.",
+   "fix_note": "fitCtHead by the head's own need",
+   "author_test": "radar check3 layout steps RB-1, RD-4, RD-9, RD-12",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M863; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M864"
+   ],
+   "fix_commits": [
+    "595b73b80"
+   ],
+   "key": "errors/M864",
+   "finding_id": "M864",
+   "area": "Terminal: baris Top N dan board di panel kanan",
+   "title": "Top N and the board wrapped the board alone",
+   "finding": "In the 280 px right panel, Top N and the board wrapped the board alone to the far right (RF21).",
+   "recheck_action": "The right panel's Top N and board row at 1152-1536 px (32 px steps, 1280, 1366), light and dark: one line.",
+   "fix_note": "one line, the Top N buttons sharing the rest",
+   "author_test": "look_check11 PASS",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M864; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M865"
+   ],
+   "fix_commits": [
+    "dbcb6d69f",
+    "f02f4e453"
+   ],
+   "key": "errors/M865",
+   "finding_id": "M865",
+   "area": "Broker P&L: kartu Close and avg cost di 1384-1480 px",
+   "title": "The cost card hid its list at 1384-1480 px",
+   "finding": "At 1384-1480 px the Close and avg cost card showed 3 of its 8 rows (RF21).",
+   "recheck_action": "The Broker P&L page at every width 1152-1536 px: the cost card shows every row, nothing cut, no blank row space.",
+   "fix_note": "the card spans its row there; SN2 and V1 scroll their part on screen",
+   "author_test": "broker_pnl look check 129/129",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M865; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M866"
+   ],
+   "fix_commits": [
+    "dbcb6d69f"
+   ],
+   "key": "errors/M866",
+   "finding_id": "M866",
+   "area": "Screener: filter hasil terpotong",
+   "title": "Screener results filter cut at 1184-1248 px",
+   "finding": "The results filter's placeholder was cut at 1184-1248 px (RF21).",
+   "recheck_action": "The Screener results filter at 1152-1536 px (32 px steps, 1280, 1366), light and dark: placeholder whole; look for any other @container rule aimed at the container itself.",
+   "fix_note": "the children span the base columns (a container query never styles its container)",
+   "author_test": "probe --widths laptop",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M866; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M867"
+   ],
+   "fix_commits": [
+    "595b73b80"
+   ],
+   "key": "errors/M867",
+   "finding_id": "M867",
+   "area": "Terminal: legenda di bawah catatan grafik (1H)",
+   "title": "The legend drawn under the chart's notes on 1H",
+   "finding": "On 1H at 1184-1366 px the legend ran under the chart's notes at the top right (RF21).",
+   "recheck_action": "1H and 15M charts at 1152-1536 px (32 px steps, 1280, 1366), light and dark, with several indicators: the legend ends before the notes' stack.",
+   "fix_note": "the legend ends before the notes",
+   "author_test": "look_check11 PASS",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M867; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M868"
+   ],
+   "fix_commits": [
+    "273d19fe5"
+   ],
+   "key": "errors/M868",
+   "finding_id": "M868",
+   "area": "Radar: jarak baris kartu pertama",
+   "title": "Radar Cards touched the Candidates head under All and Fully met",
+   "finding": "The first row of cards sat 0 px from the head under All and Fully met, 38 px under Partly met (RF20).",
+   "recheck_action": "Radar Cards under All, Fully met and Partly met: the same gap above the first row; on the beta with real lists, the RF1/RF2 sticky-head band.",
+   "fix_note": "the band's height as the grid's top padding",
+   "author_test": "radar vitest 8; check3 layout steps",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M868; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M871"
+   ],
+   "fix_commits": [
+    "f11aeb0f5"
+   ],
+   "key": "errors/M871",
+   "finding_id": "M871",
+   "area": "Terminal: jendela Broker inventory (cacat saat dibangun)",
+   "title": "Broker inventory window: six build-time defects",
+   "finding": "Right axis never stretched and a double-click glided for ever; a table row cut at 1152 x 720; a sort mark past the screen; the note's wrap moved the chart; 13 end badges past the pane's top; a view past the data threw on its dates.",
+   "recheck_action": "Reproduce each part in the window: stretch both value axes, double-click an axis, 1152 x 720 table rows whole, sort marks inside, a long note, 13 lines' end badges, a view moved past the data.",
+   "fix_note": "see ERRORS M871",
+   "author_test": "look_check11 FA6 block at 1440 and 1152; KNOWN SLOP probe 0 rows",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M871; verification/refine17/feature-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M872"
+   ],
+   "fix_commits": [
+    "e6347d7a8"
+   ],
+   "key": "errors/M872",
+   "finding_id": "M872",
+   "area": "Terminal: satu aturan warna garis Domestik",
+   "title": "Two rules for one Domestic shade",
+   "finding": "The price chart's box (FA5) and the Broker inventory window (FA6) each had its own Domestic shade rule (found merging).",
+   "recheck_action": "The same broker split Dom / Foreign in the price chart's box and in the window: one Domestic shade; dark text on its badge at 4.5:1.",
+   "fix_note": "one splitShade(hex, others) in data/brokerAgg.ts; data/invWindow.ts reads it",
+   "author_test": "terminal vitest 1781",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M872; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M880"
+   ],
+   "fix_commits": [
+    "b19638724"
+   ],
+   "key": "errors/M880",
+   "finding_id": "M880",
+   "area": "Terminal: Loaders Show Sellers tanpa garis biaya",
+   "title": "Loaders with Show Sellers drew no cost lines",
+   "finding": "With Show Sellers, the sellers listed in the Loaders box had no line on the chart (the user's screenshot, FA2).",
+   "recheck_action": "Loaders with Show Sellers on Top 3/5/10 Both, F and D: every listed row has its cost line (a seller that bought nothing has none and says so); the other sided indicators draw their Sell output; the Screener and Backtest read nothing new.",
+   "fix_note": "FL51's lines from the box's rows; LOADER_COLORS 15",
+   "author_test": "feature_add_17dec.test.ts (4 fail with the fix reverted); look_check11",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M880; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M881"
+   ],
+   "fix_commits": [
+    "b19638724",
+    "36f10d195"
+   ],
+   "key": "errors/M881",
+   "finding_id": "M881",
+   "area": "Terminal: catatan legenda FL52",
+   "title": "FL52's legend said \"No value\" where its lines had values",
+   "finding": "FL52's legend said \"No value: nothing to measure here\" on candles where its lines had values.",
+   "recheck_action": "Hover FL51 and FL52 over candles with and without values: the note shows only where no line has a value.",
+   "fix_note": "no note where a line has a value",
+   "author_test": "feature_add_17dec.test.ts",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M881; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M882"
+   ],
+   "fix_commits": [
+    "36f10d195"
+   ],
+   "key": "errors/M882",
+   "finding_id": "M882",
+   "area": "Terminal: legenda Loaders keluar jendela",
+   "title": "The Loaders legend ran past the window",
+   "finding": "Top 3 Both with sellers: the hovered legend row ran 147 px past a 1152 px window (probe during the build).",
+   "recheck_action": "FL51 and FL52 legends at 1152-1536 px (32 px steps, 1280, 1366), light and dark and on a phone, Top 10 with sellers: nothing past the window.",
+   "fix_note": "FL51's legend title alone, as FL52's",
+   "author_test": "KNOWN SLOP probe 1440 to 360 px, 0 FAIL",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M882; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M883"
+   ],
+   "fix_commits": [
+    "caf23c729",
+    "3b2348df7",
+    "2e70d6150"
+   ],
+   "key": "errors/M883",
+   "finding_id": "M883",
+   "area": "Terminal: langkah look check yang tidak menggeser tampilan",
+   "title": "look_check11 view-move steps passed without moving the view",
+   "finding": "The EXEC-TERMINAL-INV-UI \"view moves\" steps wheeled on the Loaders box, not the chart, and passed.",
+   "recheck_action": "Run the view-move steps on a build where the wheel cannot move the view: they fail.",
+   "fix_note": "wheel at a free point and a check that the view moved; then the steps set the chart range keeping the newest candles (the export holds broker sessions only at candles 1297-1410)",
+   "author_test": "look_check11",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M883; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M884"
+   ],
+   "fix_commits": [
+    "b19638724"
+   ],
+   "key": "errors/M884",
+   "finding_id": "M884",
+   "area": "Terminal: nama slot b10 pada values()",
+   "title": "values() named slot b10 \"b10\"",
+   "finding": "Indicators.values() named the eleventh line \"b10\" instead of its broker code.",
+   "recheck_action": "Export values with 11-15 Loaders lines: every slot named by its broker code.",
+   "fix_note": "slot pattern /^b\\d+$/",
+   "author_test": "feature_add_17dec.test.ts",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M884; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "304d02806"
+   ],
+   "key": "feature/refine17-rf5",
+   "finding_id": "RF5",
+   "area": "Terminal: \"Arti angka ini\" tertutup saat setelan dibuka",
+   "title": "\"Arti angka ini\" closed when the settings dialog opens",
+   "finding": "RF5 (changes UD279): the \"Arti angka ini\" section of an indicator's settings starts closed at every width.",
+   "recheck_action": "Open several indicators' settings at desktop and phone widths: the section starts closed, its summary shown; opening it works.",
+   "fix_note": "",
+   "author_test": "look_check11 FL02 step at 1440, 1152 and a phone",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF5; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "eda4d2258"
+   ],
+   "key": "feature/refine17-rf9",
+   "finding_id": "RF9",
+   "area": "Sector Analysis: 5D di Cumulative return",
+   "title": "5D on the Cumulative return card and window",
+   "finding": "RF9: a 5D choice on the Cumulative return card and its window.",
+   "recheck_action": "5D on the card and the window: the right sessions, the same figures on both.",
+   "fix_note": "",
+   "author_test": "sector vitest 169",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF9; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "304d02806"
+   ],
+   "key": "feature/refine17-rf10",
+   "finding_id": "RF10",
+   "area": "Terminal: tombol X di panel indikator",
+   "title": "Remove (X) beside a pane's up and down arrows",
+   "finding": "RF10: an X beside the pane's arrows removes the indicator (Ctrl+Z brings it back); three 22 px buttons with 24 px hits.",
+   "recheck_action": "Every indicator pane: X removes it, Ctrl+Z restores; the three buttons on one line, not over the drawing toolbar; touch hits 24 x 32.",
+   "fix_note": "",
+   "author_test": "look_check11 RF10 step",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF10; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "e09786970"
+   ],
+   "key": "feature/refine17-rf11",
+   "finding_id": "RF11",
+   "area": "Terminal: kunci sorotan pill Broker inventory",
+   "title": "A pill click locks its broker's highlight in the panel and its window",
+   "finding": "RF11 (UD405 B): a click locks, a second click on the only locked one releases, Ctrl/Cmd adds or removes, Esc releases after the window's own steps; hover still highlights; the price chart's box unaffected.",
+   "recheck_action": "Click, Ctrl+click, a second click and Esc on pills in the right panel and in the window: one lock shared by both; the price chart's box keeps its own highlight.",
+   "fix_note": "",
+   "author_test": "inv_window.test.ts; look_check11 FA6 block",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC RF11; verification/refine17/feature-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "ba4ed167c"
+   ],
+   "key": "feature/refine17-rf18",
+   "finding_id": "RF18",
+   "area": "Corporate Actions: panel History bisa dilipat",
+   "title": "Corporate Actions History panel folds to a rail",
+   "finding": "RF18: the History panel folds to a 40 px rail, remembered (edge.corp_actions.history); no fold at 1180 px and below.",
+   "recheck_action": "Fold and unfold at 1152-1536 px, reload: the state kept; at 1180 px and below no fold controls; nothing cut.",
+   "fix_note": "",
+   "author_test": "corp_actions vitest 68; look RF18, C4, L1",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF18; verification/refine17/refine-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "f0315eb41",
+    "252e40787"
+   ],
+   "key": "feature/refine17-rf22",
+   "finding_id": "RF22",
+   "area": "KNOWN SLOP: probe lebar laptop (KS-34)",
+   "title": "Probe kinds for KS-34 and --widths laptop",
+   "finding": "RF22: three probe kinds (control-row-lines-apart, control-group-split, sticky-head-lets-rows-through), --widths laptop, the ks34 fixture pair and self-test; SKILL.md widths line.",
+   "recheck_action": "Run the probe self-test and --widths laptop on two pages: each kind fails its bad fixture and passes its good one.",
+   "fix_note": "",
+   "author_test": "probe self-test; test_known_slop 5",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF22; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "304d02806"
+   ],
+   "key": "feature/refine17-rf23",
+   "finding_id": "RF23",
+   "area": "Terminal: tulisan \"Daily\" dihapus",
+   "title": "No \"Daily\" badge under Broker activity nor in the Flow Timeline head",
+   "finding": "RF23 (UD413): the \"Daily\" badge removed from both places, the panel title where it sits on D.",
+   "recheck_action": "On 1H, 15M and D: no \"Daily\" badge; Broker activity's title and date line and the Flow Timeline title where they are on D.",
+   "fix_note": "",
+   "author_test": "look_check11 RF23 step",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC RF23; verification/refine17/refine-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "b19638724",
+    "caf23c729"
+   ],
+   "key": "feature/refine17-fa1",
+   "finding_id": "FA1",
+   "area": "Terminal: ikon pilih periode di legenda FL51/FL52",
+   "title": "Legend pick icon on Loaders and Broker Inventory",
+   "finding": "FA1 (UD408): a pick icon on the FL51/FL52 legend rows; for Loaders it sets the period, Buyers, Top 5, investor All, cost lines on, kept after a reload, one undo step; Broker Inventory counts from the picked date.",
+   "recheck_action": "Pick on each: the settings set and kept after a reload, one Ctrl+Z undoes it; the icon 16 px with a 24 px hit and a tooltip.",
+   "fix_note": "",
+   "author_test": "feature_add_17dec.test.ts; look_check11 fa17 block",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC FA1; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "b19638724",
+    "38a7e966a"
+   ],
+   "key": "feature/refine17-fa3",
+   "finding_id": "FA3",
+   "area": "Terminal: klik broker di kotak Loaders",
+   "title": "Loaders row click highlights its line; the hint in both boxes",
+   "finding": "FA3 (UD411): a click on a Loaders row highlights its line (Ctrl adds, Esc clears), the older \"add to Broker Inventory\" as a + after the code; the hint in both boxes.",
+   "recheck_action": "Click, Ctrl+click and Esc in both boxes; the + adds to Broker Inventory; the hint inside the box at every width, never widening it.",
+   "fix_note": "",
+   "author_test": "feature_add_17dec.test.ts; probe 0 FAIL",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC FA3; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "b19638724"
+   ],
+   "key": "feature/refine17-fa4",
+   "finding_id": "FA4",
+   "area": "Terminal: kotak centang Net accum / Net dist",
+   "title": "Net accum and Net dist checkboxes and the grouped table",
+   "finding": "FA4 (UD409): Net accum and Net dist, both on, hide the lines above or below 0 in the box and on the chart; the table grouped Net accum / Net dist; a line at 0 under Flat.",
+   "recheck_action": "Each checkbox off, both off, on Loaders and Broker Inventory: the right lines hidden on the chart and in the box; groups sorted by size.",
+   "fix_note": "",
+   "author_test": "feature_add_17dec.test.ts",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC FA4; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "b19638724"
+   ],
+   "key": "feature/refine17-fa5",
+   "finding_id": "FA5",
+   "area": "Terminal: Split Dom / Foreign",
+   "title": "Split Dom / Foreign lines and B4 badges",
+   "finding": "FA5 (UD410, UD412 B4): Split makes each broker two lines, Foreign solid, Domestic dashed in a lighter shade; badges AK·F / AK·D; F + D = the broker.",
+   "recheck_action": "Split on Loaders and Broker Inventory: the two lines add up to the broker's single line; badge text readable (4.5:1); Keep and x act on the broker.",
+   "fix_note": "",
+   "author_test": "feature_add_17dec.test.ts (F + D = the broker)",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC FA5; verification/refine17/feature-b.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [
+    "M870",
+    "M871"
+   ],
+   "fix_commits": [
+    "e09786970",
+    "f11aeb0f5",
+    "d71dacc8c"
+   ],
+   "key": "feature/refine17-fa6",
+   "finding_id": "FA6",
+   "area": "Terminal: jendela Broker inventory baru",
+   "title": "The Broker inventory window as the final mockup",
+   "finding": "FA6 (UD414-UD417): the window against verification/broker_inventory_window/EDGE_mockup_broker_inventory_window_final.html: chips Both/F/D with + Add, EDGE pick (3 + 2 then 4 + 3; Followers and Absorbers in the lab), Pick period / Alt+B with lines from exactly 0, Esc order, two panes with the close as an area and end badges, C19 borders, C4 axis stretch, tooltip switch, Net accum | Net dist tables with multi-sort, the size rule; on the beta, ANTM 1H: where the close starts (M870).",
+   "recheck_action": "Compare the window with the final mockup at 1152-1536 px (32 px steps, 1280, 1366), light and dark; on the beta with real data, ANTM 1H: the close against the broker lines.",
+   "fix_note": "",
+   "author_test": "inv_window.test.ts 20; look_check11 FA6 block at 1440 and 1152; probe 0 rows; widths 1152-1536",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC FA6; verification/refine17/feature-a.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M890"
+   ],
+   "fix_commits": [
+    "23baf5cfe",
+    "04275ce42"
+   ],
+   "key": "errors/M890",
+   "finding_id": "M890",
+   "area": "Terminal: teks badge jendela Broker inventory",
+   "title": "Window end badges drew grey text",
+   "finding": "Every end badge in the Broker inventory window drew its text grey #8f8f8f (1.05-2.36:1): a CSS rule overrode the SVG fill attribute.",
+   "recheck_action": "Open the window with many lines at 1152-1536 px, light and dark: each badge text dark or white as UD427 A says, read as drawn (computed style and pixels); look for any SVG text whose fill a CSS rule overrides.",
+   "fix_note": "text colour as an inline style; a unit test refuses a fill attribute",
+   "author_test": "inv_window tests; look_check11 pixels of each badge",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M890; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M891"
+   ],
+   "fix_commits": [
+    "b981484c9",
+    "23baf5cfe"
+   ],
+   "key": "errors/M891",
+   "finding_id": "M891",
+   "area": "Terminal: teks badge garis putih/gelap menurut kontras",
+   "title": "Badge text by contrast (UD427 A)",
+   "finding": "White text on a Foreign/Both end badge read about 2:1 on #f5a623 (C20 said white).",
+   "recheck_action": "Every palette colour on the price chart (FL23, FL51, FL52 badges and code tags) and in the window: the text the higher contrast of white and the ink; #d6409f the one under 4.5:1 (UD437).",
+   "fix_note": "badgeInk in data/brokerAgg.ts read by indicators.ts and invWindow.ts",
+   "author_test": "unit tests for every palette colour; look_check11 FA5/FA6 pixels",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M891; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M892"
+   ],
+   "fix_commits": [
+    "f6f540d06"
+   ],
+   "key": "errors/M892",
+   "finding_id": "M892",
+   "area": "Cek: skrip yang membaca jendela lama",
+   "title": "Checks read the removed window classes",
+   "finding": "popout_live_check.py, inv_hover.mjs, panels_live_check.py and bs_side_live_check.py read the old Broker inventory window and panel crosshair classes.",
+   "recheck_action": "Run each updated check on the beta after the deploy: it passes on the new window and fails on a build without it.",
+   "fix_note": "the checks read .iw-* and g.axh; inv_hover.mjs on serve.mjs",
+   "author_test": "selectors evaluated on the stand-in; inv_hover.mjs PASS",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M892; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M895",
+    "M896"
+   ],
+   "fix_commits": [
+    "3da2bab65",
+    "773e3b355"
+   ],
+   "key": "errors/M895",
+   "finding_id": "M895",
+   "area": "Corporate Actions: baris terakhir tabel Events",
+   "title": "Events table last row cut",
+   "finding": "The Events table box ended inside a row: 23 px at 1184-1536 px, 3 px at 1152 px (REFINE-A probe; UD426 A).",
+   "recheck_action": "The Events table at 1152-1536 px, light and dark, scrollbars shown, after a fold, a narrower window, Show more, the search note and a widened column: whole rows; Period ranges across two years whole.",
+   "fix_note": "fitRows with the shared fillList; Period column 180 px",
+   "author_test": "corp_actions look check 74/74 (21 UD426 steps, scrollbars shown)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M895, M896; verification/refine17/follow-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M897"
+   ],
+   "fix_commits": [
+    "773e3b355"
+   ],
+   "key": "errors/M897",
+   "finding_id": "M897",
+   "area": "Tabel: scrollbar mendatar dihitung (table-fit)",
+   "title": "listMetrics counts a sideways scrollbar",
+   "finding": "shared/table-fit.ts listMetrics counted borders only, so a fitted list that scrolls sideways ended 4 px into its last row (latent; found by FOLLOW-P).",
+   "recheck_action": "Every fitList/fillList user with scrollbars shown (Terminal Inst vs Retail, Broker inventory window, EDGE algo; Leaderboard windows; Broker P&L windows; Corporate Actions): whole rows when the list also scrolls sideways.",
+   "fix_note": "fr adds the sideways scrollbar (2 px or more)",
+   "author_test": "corp_actions look 74/74; vitest terminal 1794, leaderboard 97, broker_pnl 175",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M897"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "45f02386f"
+   ],
+   "key": "feature/refine17-ud421",
+   "finding_id": "UD421",
+   "area": "Warna sektor di mode gelap",
+   "title": "Dark variants of three sector colours",
+   "finding": "UD421 B: in dark mode Infrastructures #7d9bff, Properties #bf7af0, Industrials #94a3b8; light unchanged; every sector at least 3:1 on the dark surfaces.",
+   "recheck_action": "Sector Analysis and the Overview at 1152-1536 px, light and dark: the three sectors' lines and swatches in their dark variant, the others unchanged.",
+   "fix_note": "",
+   "author_test": "test_sector_colors.py (all eleven on dark --surface and --bg)",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD421; verification/refine17/follow-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "b0f28b3a6"
+   ],
+   "key": "feature/refine17-ud422",
+   "finding_id": "UD422",
+   "area": "Sector Analysis: Rotation map, titik terpilih berwarna sektor",
+   "title": "Rotation map window: chosen dots in sector colour",
+   "finding": "UD422 B: the window's chosen sectors' dots, tails and legend chips in their sector colour; quadrant tints and unchosen dots unchanged; the click model unchanged.",
+   "recheck_action": "Choose one and several sectors on the Rotation map window: their dots, tails and chips in the sector colour; a stock picked in the table marked there only.",
+   "fix_note": "",
+   "author_test": "sector look refine17 14/14, zoom_hover 13/13, windows 16/16",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD422; verification/refine17/follow-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "7856a388d"
+   ],
+   "key": "feature/refine17-ud423",
+   "finding_id": "UD423",
+   "area": "Broker P&L: kartu biaya membingkai periode baru",
+   "title": "Close and avg cost card frames the new period after Alt+B",
+   "finding": "UD423 B: after an Alt+B pick the Close and avg cost card frames the new period (no blank sessions, Reset zoom hidden); the other charts keep their view.",
+   "recheck_action": "Zoom the charts, pick a period with Alt+B: the cost card frames the new period, the others keep their view; the stock window's charts keep theirs.",
+   "fix_note": "",
+   "author_test": "broker_pnl look check 129/129 (F8 rewritten, fails on the old code)",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD423; verification/refine17/follow-p.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "0cee09f62"
+   ],
+   "key": "feature/refine17-ud424",
+   "finding_id": "UD424",
+   "area": "Terminal multi-chart: setelan chart 2-4 per tab",
+   "title": "Charts 2-4 settings per workspace tab",
+   "finding": "UD424 B: charts 2-4 settings under mc.<tab>.<k>. in a workspace tab, started from the shared mc.<k>. the first time; the Terminal alone keeps mc.<k>.; a dropped tab's settings deleted; saved layouts read the tab's own.",
+   "recheck_action": "Two workspace tabs with different chart 2 settings, reload both; the Terminal alone; a layout saved in one tab opened in the other; an existing user's settings kept on first open.",
+   "fix_note": "",
+   "author_test": "multichart_sync.test.ts 7 new; multichart_sync_check path 7 (14 items); multichart_check, multichart_rights_check",
+   "evidence": "EXEC.md EXEC-REFINE-17DEC UD424; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "62eec6b15",
+    "14f6edf29"
+   ],
+   "key": "feature/refine17-ud428",
+   "finding_id": "UD428",
+   "area": "Terminal: pilihan EDGE algo sebagai Both",
+   "title": "EDGE algo picks added as Both",
+   "finding": "UD428 B: Followers and Absorbers add each member as one Both line, tagged; a broker drawn on any side counts as drawn; a member on both sides added once (lab only).",
+   "recheck_action": "In the lab build, Followers and Absorbers in the window: each member one Both line with its tag, none twice.",
+   "fix_note": "",
+   "author_test": "inv_window tests; lab look_check11 block",
+   "evidence": "EXEC.md EXEC-FEATURE-ADD-17DEC UD428; verification/refine17/follow-t.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-FEATURE-ADD-17DEC",
+   "from": "fix",
+   "status": "waiting",
+   "errors": [
+    "M899"
+   ],
+   "fix_commits": [
+    "32a6a215f",
+    "d1e9fcb33"
+   ],
+   "key": "errors/M899",
+   "finding_id": "M899",
+   "area": "Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui",
+   "title": "The Broker inventory window and the Leaderboard tiles departed from the agreed mockups",
+   "finding": "Side by side at 1440 px with the agreed mockups: the window's segments were the Terminal's bordered ones (mockup: a grey track, the chosen one raised white), its table heads 11 px #8f8f8f (mockup 12 px #6b6b6b), the investor list two lines per choice (mockup one), the Add list's Both/F/D bordered and every broker not on the chart one shared colour; the Leaderboard tiles' \"Percentile N of the past year\" on two lines at 1440 px (mockup one line).",
+   "recheck_action": "Render the FA6 final mockup, FA5 mockup v2 and the RF15 mockup and the build at the same width (the build in the shell's frame), side by side; read each shared control's computed look; open every list and pop; run every interaction of the FA6 mockup's notes on the build; at 1152-1536 px the tile sentence on one line or its short form, never cut.",
+   "fix_note": "invWindow.css/ts: segments, heads, investor list, Add list as the mockup, a neutral dash for a broker not on the chart; leaderboard tile side padding 10 px and the words after the figure dropped under 153 px",
+   "author_test": "comparison scripts (scratchpad parity/: side by side, computed styles, 25 interactions); look_check11 PASS; Leaderboard check 51/51, refine17 11/11",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M899"
+  },
+  {
    "key": "check/agents_20261217-alerts/T-01",
    "execution": "EXEC-TERMINAL-ALERTS",
    "area": "Mesin alert (worker)",

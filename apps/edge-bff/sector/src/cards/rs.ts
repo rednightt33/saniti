@@ -5,6 +5,7 @@ import { calc, customSpan, shown, type Card, type Ctx, type Detail } from '../ct
 import { cumChart, cumHover, cumSync, type Geo, type Line } from '../charts.ts';
 import { $, $$, DOT, H3, SEG, esc, heat, sortLine, sortTh, sortWire, na, onSeg, openRange } from '../ui.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
+import { secC } from '../sector-colors.ts';
 import { W } from '../words.ts';
 import { legendHtml, wireLegend } from '../../../shared/legend.ts';
 
@@ -317,12 +318,13 @@ export const rsL: Card = {
     // hides or shows its line (the chart alone drawn again)
     const HID = new Set(S.rsLx.filter(x => x === '__ix' || !!colr[x]));
     const lg = $('.rll', el);
-    lg.innerHTML = legendHtml([...rk.filter(x => colr[x.n]).map(x => ({ key: x.n, label: x.n, color: colr[x.n], on: !HID.has(x.n) })), { key: '__ix', label: W.rsL.index(D.short(nm)), color: 'var(--text)', on: !HID.has('__ix'), dash: true }], W.rsL.legend);
+    lg.innerHTML = legendHtml([...rk.filter(x => colr[x.n]).map(x => ({ key: x.n, label: x.n, color: colr[x.n], on: !HID.has(x.n) })), { key: '__ix', label: W.rsL.index(D.short(nm)), color: secC(nm), on: !HID.has('__ix'), dash: true }], W.rsL.legend);
     wireLegend(lg, (k, on) => { if (on) HID.delete(k); else HID.add(k); S.rsLx = [...HID]; draw(); c.save?.() });
     const draw = () => {
       const hl = hover || S.rsLh;
       lines = ser.filter(x => !HID.has(x.n)).map(x => ({ n: x.n, label: x.n, a: x.a, c: colr[x.n] || (x.n === hl ? 'var(--text)' : undefined), on: !!colr[x.n] || x.n === hl, strong: x.n === hl, mute: !!hl && x.n !== hl }));
-      if (!HID.has('__ix')) lines.push({ n: '__ix', label: D.short(nm), a: M.path(D.sec(nm), b0, e1), c: 'var(--text)', on: true, dash: true });
+      // RF8: the sector's index in its own colour (sector-colors.ts), dashed
+      if (!HID.has('__ix')) lines.push({ n: '__ix', label: D.short(nm), a: M.path(D.sec(nm), b0, e1), c: secC(nm), on: true, dash: true });
       geo = cumChart(box, lines, dates, 'rsL' + (c.win ? ':w' : ''));     // W4: a zoom window per card and per window
     };
     if (!ser.length) { box.innerHTML = `<div class="cv-empty">${esc(W.rsL.none(D.short(nm)))}</div>`; return }

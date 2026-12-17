@@ -849,6 +849,13 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .ct-r .sortg{display:flex;align-items:center;gap:var(--s-4)}.ct-r .seg button{white-space:nowrap}
 /* wide card: one row (title group | search + filters + sort). Narrower: title row, then toolbar row. */
 @container (min-width:1220px){.ct-head{grid-template-columns:1fr auto;grid-template-areas:"l r"}}
+/* EXEC-REFINE-17DEC RF21 (KS-36, L9): app.ts fitCtHead decides it by the head's own need (the card's 1220 px was not it:
+   the controls wrapped apart beside the title from 1280 to 1504 px): ct-measure lays both groups out at their natural
+   width, ct-one puts them on one line, ct-two the controls under the title from the left */
+.ct-head.ct-measure{grid-template-columns:max-content max-content;grid-template-areas:"l r"}
+.ct-head.ct-measure>.card-h,.ct-head.ct-measure>.ct-r{width:max-content}.ct-head.ct-measure>.ct-r{flex-wrap:nowrap}
+.ct-head.ct-one{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l r"}.ct-head.ct-one>.ct-r{flex-wrap:nowrap}
+.ct-head.ct-two{grid-template-columns:minmax(0,1fr);grid-template-areas:"l" "r"}.ct-head.ct-two>.ct-r{justify-content:flex-start}
 /* preview: price chart hover */
 .pvw{position:relative}
 .ptip{position:absolute;top:0;pointer-events:none;z-index:2;display:flex;align-items:center;gap:var(--s-4);padding:5px 8px;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-md);box-shadow:var(--shadow);font-size:var(--fs-12);white-space:nowrap}
@@ -989,7 +996,14 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .rc .chip span{color:var(--text-3)}.rc .chip b{font-weight:var(--fw-semibold)}
 .rc .ft{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap;margin-top:auto;padding-top:var(--s-4);border-top:1px solid var(--border);min-height:28px}
 .rc .ft .al{font-size:var(--fs-2xs);margin-right:2px}.rc .grow{flex:1}
-.rcsep{grid-column:1/-1;font-size:var(--fs-12);color:var(--text-3);font-weight:var(--fw-semibold);padding-top:var(--s-4)}
+.rcsep{grid-column:1/-1;font-size:var(--fs-12);line-height:var(--lh-base);color:var(--text-3);font-weight:var(--fw-semibold);padding-top:var(--s-4)}
+/* EXEC-REFINE-17DEC RF20 (the user 2026-12-17, two screenshots A = Met All, B = Partly met: "di A perlu gap seperti kotak biru
+   di B"): the first row of cards stands as far below the Candidates head as it does under the "Near misses" band, a gap
+   only (no words): the band's height (its padding and one line) and the grid's row gap, whenever the grid does not open
+   with that band (All, Fully met, the empty card). The Table view's first row sits under its column heads in every Met
+   choice (measured, unchanged) */
+.rcg{--rcsep-band:calc(var(--s-4) + var(--fs-12) * var(--lh-base) + var(--s-6))}
+.rcg:not(:has(>.rcsep:first-child)){padding-top:var(--rcsep-band)}
 
 [data-dmet] .mn{color:var(--text-3);font-weight:var(--fw-regular);margin-left:3px;font-variant-numeric:tabular-nums}[data-dmet] .on .mn{color:inherit}
 

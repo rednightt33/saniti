@@ -123,7 +123,11 @@ const bodyRows = (sc: HTMLElement, o: ListRows) => [...sc.querySelectorAll(o.row
 export function listMetrics(sc: HTMLElement, o: ListRows & { total?: number } = {}): { row: number; head: number; n: number; fr: number; first: number } {
   if (o.setRow) o.setRow(null); else bodyRows(sc, o).forEach(r => (r.style.height = ''));
   const trs = bodyRows(sc, o).filter(r => r.offsetParent !== null || r.getClientRects().length > 0);
-  const cs = getComputedStyle(sc), fr = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  const cs = getComputedStyle(sc), bd = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  /* a sideways scrollbar is no row's room either (UI_TABLES_LAYOUT T2; ERRORS M897: a list that scrolls both ways ended in
+     its last row by the bar's height, Corporate Actions M895): the box's height less its client height and borders; under
+     2 px it is rounding, not a bar */
+  const sbRaw = sc.offsetHeight - sc.clientHeight - bd, fr = bd + (sbRaw >= 2 ? sbRaw : 0);
   const t = sc.querySelector('table'), th = sc.querySelector('thead') as HTMLElement | null, top = sc.getBoundingClientRect().top + sc.clientTop - sc.scrollTop;
   const at = t ? t.getBoundingClientRect().top - top : 0, hh = th ? th.getBoundingClientRect().height : 0;
   const h0 = trs[0]?.getBoundingClientRect().height ?? 24, h1 = trs[1]?.getBoundingClientRect().height ?? h0;

@@ -1007,3 +1007,14 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
 .bkf-o:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .bkf-none{padding:12px 6px;color:var(--text-3);font-size:12px}
 @media (pointer:coarse){.bkf-o{min-height:40px}}
+
+/* ===== EDGE design system, canonical layer decision 3 in the dark theme (EXEC-REFINE-17DEC RF4, the user 2026-12-17:
+   "dark theme selectornya tdk visible / buat jd fillnya putih? / berlaku untuk semua"), as in
+   .claude/skills/edge-design-system/assets/edge-canonical.css: the selected button of a segmented control fills with the
+   dark theme's ink, its text --surface; outside any layer, so it holds over this page's own light rules
+   (tests/test_seg_selected_dark.py compares it with the system's). The Backtest's own mode and exit segments (#modeSeg, .exseg) name an id or a class of their own over the
+   shared rule, so they take the same fill by the line after it ===== */
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]),
+:root:is(.dark,[data-theme="dark"]) .seg button:is(.on,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]):hover{
+  background:var(--text);color:var(--surface);box-shadow:none}
+:root:is(.dark,[data-theme="dark"]) :is(#modeSeg,.exseg) button.on{background:var(--text);color:var(--surface);box-shadow:none}

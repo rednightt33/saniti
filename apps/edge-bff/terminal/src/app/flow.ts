@@ -62,6 +62,40 @@ export function sumOverDays(net: ArrayLike<number>, length: number | null, dayOf
   return out;
 }
 
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "Contoh lain adalah FLOW timeline"; UI_TABLES_LAYOUT.md L9,
+   KNOWN SLOP KS-36): a Flow Timeline head (the chart's and each added asset's) is one line where its title, figures,
+   filters and chevron fit, else two designed lines: the title, the figures and the chevron on the first, the filters as
+   one line under the title from the left. It wrapped wherever the browser broke it: the filters alone on a line pushed to
+   the right (1152-1376 px), or the chevron alone at the left of a second line (1408-1472 px). Decided by measuring the
+   one-line need (fh-one) at every size and whenever its words change (a figure, a filter's value, a note shown or gone):
+   one line only with 16 px to spare, so a figure that grows by a digit while the chart is zoomed does not flip it. Where
+   the first line of two does not fit either (a phone, a narrow tablet), three: the title and the chevron, the figures,
+   the filters, each from the left (before: the chevron alone under the filters pushed to the right) */
+export const FH_SPARE = 16;
+export function fitFlowHead(head: HTMLElement | null) {
+  if (!head || (head as any)._fit) return; (head as any)._fit = true;
+  let queued = false;
+  const run = () => { queued = false;
+    if (!head.isConnected || !head.offsetWidth) return;
+    const was = head.classList.contains('fh-two') ? 2 : head.classList.contains('fh-three') ? 3 : 1;
+    head.classList.remove('fh-two', 'fh-three'); head.classList.add('fh-one');
+    // the parts' natural widths side by side with the head's padding: all of them (one line), and all but the filters
+    // (the first line of two); scrollWidth is no measure here, it is never below the box's own width
+    const cs = getComputedStyle(head), gap = parseFloat(cs.columnGap) || 0, pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const shown = [...head.children].filter(k => (k as HTMLElement).offsetWidth) as HTMLElement[];
+    const width = (ks: HTMLElement[]) => ks.reduce((w, k) => w + k.getBoundingClientRect().width + (parseFloat(getComputedStyle(k).marginLeft) || 0) * (k.classList.contains('flow-filters') ? 0 : 1), 0) + gap * Math.max(0, ks.length - 1) + pad;
+    const needAll = width(shown), need1 = width(shown.filter(k => !k.classList.contains('flow-filters')));
+    head.classList.remove('fh-one');
+    const room = head.clientWidth, n = needAll + FH_SPARE <= room ? 1 : need1 + FH_SPARE <= room ? 2 : 3;
+    if (n > 1) head.classList.add(n === 2 ? 'fh-two' : 'fh-three');
+    if (n !== was) head.dispatchEvent(new Event('fh-change'));
+  };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(run) } };
+  new ResizeObserver(later).observe(head);
+  new MutationObserver(rs => { if (rs.some(r => r.target !== head)) later() }).observe(head, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['hidden', 'class', 'style'] });
+  run();
+}
+
 export function initFlow(ctx: Ctx) {
   const { L, chart, ohlc, volume, dates, N, idxByTime, closes } = ctx;
   const BOARDS = ctx.BOARDS = [{id:'Regular',label:'Regular'},{id:'Nego',label:'Nego'},{id:'Cash',label:'Cash (Tunai)'}];
@@ -193,9 +227,20 @@ export function initFlow(ctx: Ctx) {
     [AVG]: `Period net total divided by the number of visible ${U.many} that have broker data.`
   };
   if(DAY_OF) for(const k of Object.keys(FLOW_INFO)) FLOW_INFO[k] += DAILY_NOTE;
-  if(DAY_OF) $('flowHead')?.querySelector('.flow-title')?.insertAdjacentHTML('beforeend', '<span class="flow-daily" title="Broker data is daily: each day’s figure is shown on that day’s candles">Daily</span>');
+  // EXEC-REFINE-17DEC RF23 (UD413 "Hapus di keduanya"): no "Daily" badge in the head; the info tips above say it (DAILY_NOTE)
   const info = (l: string) => `<span class="flow-info" tabindex="0" role="img" aria-label="${FLOW_INFO[l]}" data-tip="${l}|${FLOW_INFO[l]}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.6v4.2"/><circle cx="8" cy="11.2" r=".5"/></svg></span>`;
   const LIVE = ctx.M.mode === 'live';                      // the fixture keeps the reference's whole-series figures (1:1 check)
+  if(LIVE) fitFlowHead($('flowHead'));                      // RF21: one line, or the designed two (the fixture keeps the reference's wrap)
+  /* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L5: no text over another at a laptop width): the legend ends before the
+     chart's notes at its top right (the history window, the intraday note, the live badge: one stack, context.ts chartNote),
+     so its line wraps between its parts (R19) instead of running under them ("No broker data yet ..." and the candle's change
+     were drawn over "1H history from ..." at 1184-1366 px). The stack's width is kept in --tfn-w on the chart's box */
+  if(LIVE) { const wrap = $('chart').parentElement as HTMLElement;
+    let seen: Element | null = null;
+    const ro = new ResizeObserver(() => { const st = wrap.querySelector(':scope > .tf-notes') as HTMLElement | null, w = st && st.offsetWidth ? Math.ceil(st.offsetWidth) : 0;
+      wrap.classList.toggle('has-tfn', w > 0); wrap.style.setProperty('--tfn-w', w + 'px') });
+    const look = () => { const st = wrap.querySelector(':scope > .tf-notes'); if(st && st !== seen) { seen = st; ro.observe(st) } };
+    new MutationObserver(look).observe(wrap, { childList:true }); look() }
   const flowSummary = () => {
     /* EXEC-TERMINAL-1026C C2 (user 2026-10-26: "kalau negatif ya di show saja huruf merah. Dengan minus"): live, the latest
        day is the last session with broker rows (the newest price session may not have them yet) and carries its date;

@@ -43,15 +43,20 @@ function serve() {
 const local = await serve(), BASE = local.base;
 const ONLY = process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY) : null, SHOTS = process.env.SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-const browser = await playwright.chromium.launch(existsSync('/opt/pw-browsers/chromium-1243/chrome-linux64/chrome') && !process.env.PW_OWN_CHROME
-  ? { executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' } : {});
+const LAUNCH = existsSync('/opt/pw-browsers/chromium-1243/chrome-linux64/chrome') && !process.env.PW_OWN_CHROME
+  ? { executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' } : {};
+const browser = await playwright.chromium.launch(LAUNCH);
+/* UD426: headless Chromium hides scrollbars (Playwright's --hide-scrollbars); a desktop browser draws the page's 4 px ones
+   (edge-canonical.css), which take height from a box that scrolls sideways. `open(.., { bars: true })` shows them */
+let barsB = null;
+const withBars = async () => (barsB ??= await playwright.chromium.launch({ ...LAUNCH, ignoreDefaultArgs: ['--hide-scrollbars'] }));
 const fails = [], done = [];
 let ctx, page, errs = [];
 const WIDTHS = [1440, 1152, 390, 360];
 const T = '2026-11-30';
 async function open(w, theme = 'light', o = {}) {
   await ctx?.close();
-  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? (w === 1440 ? 900 : 800) : w === 390 ? 844 : 740 }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
+  ctx = await (o.bars ? await withBars() : browser).newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? (w === 1440 ? 900 : 800) : w === 390 ? 844 : 740 }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
   page = await ctx.newPage(); errs = [];
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource: the server responded with a status of 404/.test(m.text())) errs.push(m.text()) });
@@ -391,7 +396,7 @@ await step('C2 the Value column ranks within each type; Status sorts Upcoming, R
   must(new Set(seen).size === seen.length, `a type is split by another: ${seen}`);
 });
 
-await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over the table\'s height (here among the rows) widens its column (the table scrolls sideways), never sorts; black with a shadow under the pointer; a double-click gives its width back', async () => {
+await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over the table\'s height (here among the rows) widens its column (the table scrolls sideways), never sorts; under the pointer a plain 1 px ink line without a shadow (UD404, RF17: #171717 light, #ededed dark); a double-click gives its width back', async () => {
   await open(1440);
   const w = k => page.evaluate(k => Math.round(document.querySelector(`#cols col.c-${k}`).getBoundingClientRect().width), k);
   const before = await w('ev'), sort0 = await page.getAttribute('#tb th[data-sort="ev"]', 'aria-sort');
@@ -402,8 +407,14 @@ await step('C4 UI-ENHANCE-BATCH 9, UD248: a column border dragged anywhere over 
   const y = geo.wrapTop + (geo.wrapBottom - geo.wrapTop) * 0.6;           // among the rows, far below the header
   await page.mouse.move(geo.h.x - 20, y); await page.mouse.move(geo.h.x, y); await settle(150);
   const look = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y), cs = el && getComputedStyle(el, '::after');
-    return { cls:el?.className, cursor:el && getComputedStyle(el).cursor, bg:cs?.backgroundColor, shadow:cs?.boxShadow } }, [geo.h.x, y]);
-  must(look.cls === 'colb-h' && look.cursor === 'col-resize' && look.bg === 'rgb(23, 23, 23)' && /rgba\(0, 0, 0/.test(look.shadow), `the border under the pointer: ${JSON.stringify(look)}`);
+    return { cls:el?.className, cursor:el && getComputedStyle(el).cursor, bg:cs?.backgroundColor, shadow:cs?.boxShadow, w:cs?.width } }, [geo.h.x, y]);
+  must(look.cls === 'colb-h' && look.cursor === 'col-resize' && look.bg === 'rgb(23, 23, 23)' && look.shadow === 'none' && look.w === '1px', `the border under the pointer: ${JSON.stringify(look)}`);
+  { // RF17 in dark: the dark theme's ink, 1 px, no shadow
+    const dk = await page.evaluate(([x, y]) => { const d = document.documentElement, was = [d.className, d.dataset.theme]; d.classList.add('dark'); d.dataset.theme = 'dark';
+      const el = document.elementFromPoint(x, y), cs = el && getComputedStyle(el, '::after'), r = { bg:cs?.backgroundColor, shadow:cs?.boxShadow };
+      d.className = was[0]; if (was[1] == null) delete d.dataset.theme; else d.dataset.theme = was[1]; return r }, [geo.h.x, y]);
+    must(dk.bg === 'rgb(237, 237, 237)' && dk.shadow === 'none', `the border under the pointer in dark: ${JSON.stringify(dk)}`);
+  }
   await page.mouse.down(); await page.mouse.move(geo.h.x + 90, y, { steps: 6 }); await page.mouse.up(); await settle(200);
   const after = await w('ev');
   must(Math.abs(after - before - 90) <= 3, `the column did not follow the drag: ${before} → ${after}`);
@@ -544,6 +555,35 @@ await step('V1 history: all dates, Selected types or All types, read-only lines 
   must(await line.evaluate(e => getComputedStyle(e).backgroundColor) === b0, 'a history line still looks clickable (D14)');
   must(/Cum|Ex|Pay/.test(await line.getAttribute('title') || ''), 'no tooltip on a history line');
   must(sp(await page.locator('#pv .px small').textContent()) === 'Close 27 Nov 26', 'no last close');
+});
+
+await step('RF18 EXEC-REFINE-17DEC: the History panel folds to a 40 px rail (its name upright, the ticker) and the Events card takes the room; the rail opens it again; the fold is kept in this browser; at one column neither control shows', async () => {
+  await open(1440);
+  await search('q', 'AAAA'); await page.click('#tbody tr[data-tk="AAAA"]'); await settle();
+  const w0 = await page.evaluate(() => document.querySelector('#wrap').getBoundingClientRect().width), pv0 = await page.evaluate(() => document.querySelector('#pv').getBoundingClientRect().width);
+  must(await page.locator('#pvRail').isHidden(), 'the rail shows while the panel is open');
+  await page.click('#pv [data-act="pvfold"]'); await settle(200);
+  const g = await page.evaluate(() => { const r = document.querySelector('#pvRail'), b = r.getBoundingClientRect(), pv = document.querySelector('#pv'), ct = document.querySelector('.ca-grid>.ct').getBoundingClientRect();
+    return { pv: getComputedStyle(pv).display, rw: Math.round(b.width), rh: Math.round(b.height), ch: Math.round(ct.height), top: Math.round(b.top - ct.top), txt: [...r.querySelectorAll('span')].map(s => s.textContent), wm: getComputedStyle(r.querySelector('span')).writingMode,
+      focus: document.activeElement === r, store: localStorage.getItem('edge.corp_actions.history'), w: document.querySelector('#wrap').getBoundingClientRect().width } });
+  must(g.pv === 'none' && g.rw === 40 && g.top === 0 && Math.abs(g.rh - g.ch) <= 1, `the folded panel: ${JSON.stringify(g)}`);
+  must(g.txt[0] === 'History' && g.txt[1] === 'AAAA' && g.wm === 'vertical-rl', `the rail's text: ${JSON.stringify(g.txt)} ${g.wm}`);
+  must(g.focus && g.store === 'folded', `the focus or the stored fold: ${JSON.stringify(g)}`);
+  must(g.w - w0 >= pv0 - 40 - 2, `the Events table did not take the room: ${w0} → ${g.w} (panel ${pv0})`);
+  const issues = await layout(); must(!issues.length, issues.slice(0, 4).join('; '));
+  await shot('rf18-folded');
+  // kept on a new visit (the same browser)
+  await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => document.body.dataset.ready); await settle(200);
+  must(await page.locator('#pvRail').isVisible() && await page.locator('#pv').isHidden(), 'the fold was not kept');
+  await page.click('#pvRail'); await settle(200);
+  must(await page.locator('#pv').isVisible() && await page.locator('#pvRail').isHidden(), 'the rail did not open the panel');
+  must(await page.evaluate(() => document.activeElement?.dataset.act === 'pvfold' && localStorage.getItem('edge.corp_actions.history') === null), 'the focus is not on the fold button or the fold is still stored');
+  // one column: the panel stands under the table, open, with neither control, even when the fold is stored
+  await page.click('#pv [data-act="pvfold"]'); await settle(100);
+  await page.setViewportSize({ width: 1100, height: 800 }); await settle(250);
+  must(await page.locator('#pv').isVisible() && await page.locator('#pvRail').isHidden() && await page.locator('#pv [data-act="pvfold"]').isHidden(), 'at one column the panel is folded or a control shows');
+  for (const theme of ['dark']) { await open(1440, theme); await page.click('#pv [data-act="pvfold"]'); await settle(150); must(await page.locator('#pvRail').isVisible(), 'no rail in the dark theme'); const c = await page.evaluate(() => getComputedStyle(document.querySelector('#pvRail .rail-t')).color); must(c === 'rgb(138, 138, 138)', `the rail's label colour in dark: ${c}`); await shot('rf18-folded-dark') }
+  await page.evaluate(() => localStorage.removeItem('edge.corp_actions.history'));
 });
 
 await step('V2 Open in Terminal: the Terminal\'s symbol is set and the shell asked (outside a frame: a toast)', async () => {
@@ -722,6 +762,49 @@ await step('CA-V4 a right-aligned head stands over its values (Value, Remarks); 
   const rec = await page.evaluate(() => { const s = document.querySelector('#tb th[data-sort="rec"] .hl > span:first-child'); return s.scrollWidth - s.clientWidth });
   must(rec <= 0, `Recording is cut by ${rec} px`);
 });
+/* UD426 "A" (the user 2026-12-17; found by REFINE-A's KNOWN SLOP probe): the Events table box took the height its card left
+   it, so its foot fell inside a row (23 px at 1440, 3 px at 1152), and a Period range across two years ended in "…" in its
+   128 px column. The box now ends on a whole row inside its sideways scroller (UI_TABLES_LAYOUT T2: the room less the
+   sideways scrollbar, the rows grown at most 1.5 times; app.ts fitRows), again after each change of its room, and the Period
+   column (180 px) holds both its lines whole. A phone lists cards in the page's scroll: nothing fitted there. */
+const tableFoot = () => page.evaluate(() => {
+  const x = document.querySelector('#wrap'), r = x.getBoundingClientRect(), foot = r.top + x.clientTop + x.clientHeight;
+  const rs = [...x.querySelectorAll('#tbody tr')].filter(t => t.getClientRects().length).map(t => t.getBoundingClientRect());
+  const cut = rs.find(q => q.top < foot - 0.5 && q.bottom > foot + 0.5), last = rs.filter(q => q.bottom <= foot + 0.5).pop();
+  return { cut: cut ? +(cut.bottom - foot).toFixed(2) : 0, gap: last ? +(foot - last.bottom).toFixed(2) : null, down: x.scrollHeight > x.clientHeight + 1, side: x.scrollWidth > x.clientWidth + 1,
+    bar: x.offsetHeight - x.clientHeight, rh: rs.length ? Math.max(...rs.map(q => q.height)) : 0 };
+});
+const wholeRows = (m, where) => {
+  must(!m.cut, `${where}: the box's foot cuts a row by ${m.cut} px`);
+  if (m.down) must(m.gap !== null && Math.abs(m.gap) <= 0.5, `${where}: the box ends ${m.gap} px below its last whole row`);
+  must(m.rh <= 36 * 1.5 + 0.5, `${where}: rows grown to ${m.rh} px`);
+};
+for (const w of [1152, 1280, 1366, 1440, 1536]) for (const theme of ['light', 'dark']) for (const bars of [false, true]) await step(`UD426 ${w} px (${theme}${bars ? ', scrollbars shown' : ''}): the Events table box ends on a whole row inside its sideways scroller (T2); every line of the Period column reads whole`, async () => {
+  await open(w, theme, { bars });
+  const m = await tableFoot();
+  must(m.down && m.side && (m.bar > 0) === bars, `the step needs a table that scrolls both ways${bars ? ' with its sideways scrollbar' : ''}: ${JSON.stringify(m)}`);
+  wholeRows(m, `${w} ${theme}`);
+  const cut = await page.evaluate(() => [...document.querySelectorAll('#tbody td[data-c="per"] :is(b, small)')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent));
+  must(!cut.length, `Period lines cut: ${cut.slice(0, 4).join(', ')}`);
+  must(await page.evaluate(() => document.querySelectorAll('#tbody td[data-c="per"] b').length) >= 3, 'the fixture shows fewer than 3 periods');
+});
+await step('UD426 the table box ends on a whole row again after each change of its room: the History panel folded and opened, a narrower window, a search note above it, a wider column; a phone fits nothing', async () => {
+  await open(1440, 'light', { bars: true });
+  await page.click('#pv [data-act="pvfold"]'); await settle(300); wholeRows(await tableFoot(), 'folded');
+  await page.click('#pvRail'); await settle(300); wholeRows(await tableFoot(), 'opened');
+  await page.setViewportSize({ width: 1280 - 56, height: 700 }); await settle(400); wholeRows(await tableFoot(), '1280 x 700');
+  // a keyword search: the note above the table takes room from the card
+  await search('kw', 'a'); await settle(300);
+  must(await page.locator('#scope').isVisible(), 'no search note'); wholeRows(await tableFoot(), 'with the search note');
+  await search('kw', ''); await settle(300); wholeRows(await tableFoot(), 'note gone');
+  // a column border dragged (T12): the table widens sideways, the box still ends on a whole row
+  const h = await page.evaluate(() => { const r = document.querySelector('#tb th[data-sort="ev"]').getBoundingClientRect(); return { x: r.right, y: r.top + r.height / 2 } });
+  await page.mouse.move(h.x - 1, h.y + 80); await page.mouse.down(); await page.mouse.move(h.x + 60, h.y + 80, { steps: 5 }); await page.mouse.up(); await settle(300);
+  wholeRows(await tableFoot(), 'a column widened');
+  await page.setViewportSize({ width: 390, height: 844 }); await settle(500);
+  const ph = await page.evaluate(() => ({ box: document.querySelector('#wrap').style.height, rows: [...document.querySelectorAll('#tbody tr')].filter(r => r.style.height).length }));
+  must(!ph.box && !ph.rows, `a phone keeps fitted heights: ${JSON.stringify(ph)}`);
+});
 for (const w of [360, 390, 430]) await step(`CA-V2 a ${w} px phone: every type row of the panel is on the page, no inner scroller`, async () => {
   await open(w);
   const r = await page.evaluate(() => { const f = document.querySelector('#types'); return { inner: f.scrollHeight - f.clientHeight, rows: [...f.querySelectorAll('.frow')].filter(b => { const x = b.getBoundingClientRect(), y = f.getBoundingClientRect(); return x.bottom > y.bottom + 1 || x.top < y.top - 1 }).map(b => b.dataset.kind) } });
@@ -780,7 +863,7 @@ await step('CA-I11 a valid file with no event says so (not "no type selected")',
   must(t === 'No corporate actions published yet', `empty: ${t}`);
 });
 
-await browser.close(); local?.srv.close();
+await browser.close(); await barsB?.close(); local?.srv.close();
 console.log(done.join('\n'));
 console.log(`\n${done.length - fails.length} of ${done.length} steps passed`);
 if (fails.length) { console.log('\nFAILED:\n' + fails.join('\n')); process.exit(1) }

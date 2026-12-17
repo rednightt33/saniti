@@ -9,7 +9,7 @@ import { pickList, pickSummary } from '../../shared/broker-picker.ts';
 import * as M from './model.ts';
 import { S, UI, boot, detail, filtTxt, hooks, isDef, loadStock, perLabel, pricesThrough, result, resultShown, retry, retryReturns, resetViews, type Res, type Shown } from './state.ts';
 import { bgClose, menuOpen, pinClear, pinSync, pinsFor } from './groups.ts';
-import { lwDrop, LWZ } from './lw.ts';
+import { lwCarry, lwDrop, LWZ } from './lw.ts';
 import { basisTag, drawScatter, fwx, invPick, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
 import { logo } from './logos.ts';
 import { openSearch, opensOn, searchClose, searchOpen } from './search.ts';
@@ -57,8 +57,13 @@ function bindToolbar(root: HTMLElement) {
   const r = $('#rst', root); if (r) r.addEventListener('click', () => { const keep = { per: S.F.per, cus: S.F.cus }; S.F = { ...M.fresh(), ...keep }; render() });
   const tq = $('.tkq[data-pk="tk"]', root); if (tq) wireTkBox(tq, v => setF('tk', v));
 }
-/** the page's Custom period (beta: broker_pnl_lab.custom) */
-function setCustom(r: { from: string; to: string }) { S.F.per = 'CUS'; S.F.cus = r; for (const z in LWZ) delete LWZ[z]; resetViews(); render(true) }
+/** the page's Custom period (beta: broker_pnl_lab.custom). EXEC-REFINE-17DEC RF3 (UD400 "1B"): a period picked with Alt+B
+    (`keep`) leaves the page's charts of the whole history where the reader had them (lw.ts lwCarry); the Close and avg cost
+    card, which draws only its period, frames the new period (UD423 "B", the user 2026-12-17), as the Custom button does */
+function setCustom(r: { from: string; to: string }, keep = false) {
+  if (keep) lwCarry(h => !FW || !FW.el.contains(h));
+  S.F.per = 'CUS'; S.F.cus = r; for (const z in LWZ) delete LWZ[z]; resetViews(); render(true);
+}
 
 /** the result the page shows (state.ts resultShown: the last figures, marked pending, while new ones are read) */
 const shown = (): Shown => resultShown('page');
@@ -507,10 +512,10 @@ function wire() {
       if (inWin) { winCustom(a, b); return }
       const s = M.snapCustom(S.meta?.sessions ?? [], a, b), max = M.mainCustomMax(S.meta?.periods);
       if (!s || !S.canCustom) return;
-      if (M.customLen(S.meta?.sessions ?? [], s) <= max) { setCustom(s); return }
-      // too long for the main page (UD127): the Custom popover opens on the picked dates and says why
+      if (M.customLen(S.meta?.sessions ?? [], s) <= max) { setCustom(s, true); return }
+      // too long for the main page (UD127): the Custom popover opens on the picked dates and says why (still the Alt+B pick)
       const cb = document.querySelector('.seg[data-f="per"] button[data-v="CUS"]') as HTMLElement | null;
-      if (cb) cusPop(cb, S.meta?.sessions ?? [], s, r => setCustom(r), max, W.cus.tooLong(max));
+      if (cb) cusPop(cb, S.meta?.sessions ?? [], s, r => setCustom(r, true), max, W.cus.tooLong(max));
     });
   }, true);
   document.addEventListener('click', e => {

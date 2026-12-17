@@ -18,7 +18,8 @@ export const storeWatch = new Set<(k: string) => void>();
 const told = (k: string) => storeWatch.forEach(fn => { try { fn(k) } catch(e) {} });
 /* EXEC-TERMINAL-MULTICHART: chart 2, 3 or 4 of a multi-chart Terminal keeps its own settings (indicators, timeframe,
    chart type ...) under its own prefix (`mc.<k>.`, set by the lab code at boot), so the charts never overwrite each other;
-   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers) */
+   a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers). UD424 B: in a
+   workspace tab the prefix is the tab's own, `mc.<tab>.<k>.` (app/grid/cell.ts cellBoot, grid/syncState.ts cellSpace) */
 let SPACE = '';
 const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs']);
 export function setStoreSpace(prefix: string) { SPACE = prefix }

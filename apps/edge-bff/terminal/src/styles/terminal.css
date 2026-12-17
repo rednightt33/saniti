@@ -317,6 +317,19 @@ input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=fi
    instead of running off the screen past an overflow the page cannot scroll; a button's words stay on one line */
 .flow-filters{flex-wrap:wrap;justify-content:flex-end;min-width:0;max-width:100%;row-gap:6px}
 .flow-filters .fl-btn{white-space:nowrap}
+/* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L9, KS-36): app/flow.ts fitFlowHead measures the head as one line (fh-one) and
+   lays it out on the designed two lines (fh-two) where that does not fit: the title, the figures, a note and the chevron
+   on the first, the filters as one line under the title from the left (never a group alone at the far side, never the
+   chevron alone). Grid areas keep each part in its place, whatever is hidden (a note, the filters of a locked chart) */
+.flow-head.fh-one{flex-wrap:nowrap}.flow-head.fh-one>*{flex-shrink:0}.flow-head.fh-one .flow-filters{flex-wrap:nowrap}
+.flow-head.fh-two{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"t s n c" "f f f f";align-items:center;gap:8px 22px}
+.flow-head.fh-two>.flow-title{grid-area:t}.flow-head.fh-two>.flow-summary{grid-area:s}.flow-head.fh-two>.flow-note{grid-area:n}
+.flow-head.fh-two>.flow-collapse{grid-area:c;justify-self:end;margin-left:0}
+.flow-head.fh-two>.flow-filters{grid-area:f;margin-left:0;justify-content:flex-start}
+.flow-head.fh-three{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t c" "s s" "n n" "f f";align-items:center;gap:8px 12px}
+.flow-head.fh-three>.flow-title{grid-area:t}.flow-head.fh-three>.flow-summary{grid-area:s;flex-wrap:wrap;row-gap:6px}.flow-head.fh-three>.flow-note{grid-area:n}
+.flow-head.fh-three>.flow-collapse{grid-area:c;justify-self:end;margin-left:0}
+.flow-head.fh-three>.flow-filters{grid-area:f;margin-left:0;justify-content:flex-start}
 .fl{position:relative}
 .fl-btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px 0 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:12px;color:var(--text)}
 .fl-btn:hover{background:var(--hover)}
@@ -1175,9 +1188,6 @@ html.fit .ind-row:not(:hover):not(.hov):not(:focus-within) .ind-eye:not([aria-pr
      a 390 px phone), so the chart and its right axis ran 42 px past the edge */
 html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 
-/* EXEC-INTRADAY-FEATURES C4: the broker figures on an intraday chart are daily */
-.flow-daily{font-size:11px;font-weight:600;color:var(--text-2,#666);background:var(--hover,#f1f5f9);border-radius:4px;padding:1px 6px}
-
 /* EXEC-UI-AUDIT-FIX F3 (user 2026-11-01: "Ok with you advice nomor 1"; ERRORS M326): on a narrow screen the toolbar
    stays one row of fixed height that scrolls sideways, so every control can be reached; the reference's wrap made a
    second row the 46 px grid row clipped (the timeframe buttons, chart style, Indicators, Events, search) */
@@ -1201,6 +1211,9 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
   align-items:flex-end;gap:2px;pointer-events:none}
 .tf-note{font-size:11px;color:#7b8798;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 @media(max-width:900px){.tf-notes{top:auto;bottom:40px;right:8px}.tf-note{font-size:10px}}
+/* EXEC-REFINE-17DEC RF21: where the chart has notes at its top right, its legend ends before them (app/flow.ts --tfn-w); a
+   phone has them at the foot (above) */
+@media(min-width:901px){.chart-wrap.has-tfn>.chart-legend{right:calc(var(--ax-r,0px) + 12px + var(--tfn-w,0px) + 12px)}}
 /* ERRORS M675: an intraday note with the live badge is two lines, right-aligned, so it never runs left into the legend */
 .tf-note .ln{display:block;text-align:right}.tf-note .sep{font-size:0}
 
@@ -1433,6 +1446,12 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .fdm-now{gap:6px;flex-wrap:wrap}
 .fdm-now .tag{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* QA round 4 (L3): one line at 260 px */
 #fdBoard,#accBoard,.bs-ctl #bsInv{margin-left:auto}   /* EXEC-RP-LOOK R3: the market (and investor) choice at the row's right, as the map */
+/* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L9, KS-36): the Top N choice and the board of Top brokers and of the Foreign x
+   Domestic map stay one line in the narrow panel (280 px under a 1400 px window, 260 px dragged; they need 258 px): the
+   board at the row's right (R3), the Top N buttons sharing what is left where their own widths do not fit. They wrapped
+   the board alone to a second line at the far right at every laptop width up to 1440 px */
+.rp-ctl:has(>#accTop),.rp-ctl:has(>#fdTop){flex-wrap:nowrap;container-type:inline-size}
+@container (max-width:264px){#accTop,#fdTop{flex:1 1 auto;min-width:0;display:flex}#accTop button,#fdTop button{flex:1 1 0;min-width:0;padding:0 2px}}
 .bs-ctl{flex-wrap:nowrap;gap:4px}.bs-ctl .rp-sel{min-width:0;flex:0 1 auto}.bs-ctl .seg{flex:none}.bs-ctl .seg button{padding:0 6px}   /* one row, as the map's (287px at the default panel width) */
 .tag.fdm-t0,.tag.fdm-t1,.tag.fdm-t2,.tag.fdm-t3{color:#fff;font-weight:var(--fw-semibold)}
 .tag.fdm-t4,.tag.fdm-t5,.tag.fdm-t6,.tag.fdm-t7,.tag.fdm-t8{background:var(--sel);color:var(--text-2);font-weight:var(--fw-semibold)}   /* a flat part: no direction colour */
@@ -1602,15 +1621,20 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 @media (pointer:coarse){.ind-fold{width:30px;height:30px}}
 /* EXEC-PANE-ORDER (user 2026-11-07): Move up / Move down at a pane's top left, over the left axis (the room left of the
    pane's title), centred on the title's line; shown while the pointer is in the pane, kept on a touch screen */
+/* EXEC-REFINE-17DEC RF10: a third button (Remove) joins them. The room between the drawing toolbar's edge and the pane's
+   title is 79 px at the narrowest left axis (112 px, app/flow.ts), so the three are drawn 22 px with 2 px between them (70
+   px) and each takes a 24 px hit (the ::before box, 1 px round it: the hits meet in the gaps); on a touch screen the hit
+   grows to 24 × 32 px without changing the look (design system rule 14), where 30 px buttons no longer fit three abreast */
 .ind-move{position:absolute;z-index:6;display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .12s}
 .ind-move.on,.ind-move:focus-within{opacity:1;pointer-events:auto}
-.ind-move button{position:relative;width:24px;height:24px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer}
+.ind-move button{position:relative;width:22px;height:22px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer}
+.ind-move button::before{content:'';position:absolute;inset:-2px}
 .ind-move button:hover:not(:disabled){background:var(--hover);color:var(--text)}
 .ind-move button:disabled{opacity:.35;cursor:default}
 .ind-move button::after{content:attr(data-label);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:5px;background:#171717;color:#fff;font-size:11px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .ind-move button:hover:not(:disabled)::after,.ind-move button:focus-visible::after{opacity:1}
 @media (hover:none){.ind-move{opacity:1;pointer-events:auto}}
-@media (pointer:coarse){.ind-move button{width:30px;height:30px}}
+@media (pointer:coarse){.ind-move button::before{inset:-6px -2px}}
 
 /* EXEC-TERMINAL-LAYOUTS (user 2026-11-06): the layout button after Price / Return, its menu (the user's reference: Save,
    Autosave, Make a copy, Rename, Create new, Recently used with stars, Open) and its dialogs */
@@ -1932,6 +1956,9 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 /* the legend row's box button: its body filled while the box shows */
 .ind-boxbtn[aria-pressed="false"] .bx-fill{display:none}
 .ind-boxbtn .bx-fill{opacity:.35}
+/* EXEC-FEATURE-ADD-17DEC FA1: the pick button after the box button, its target 24 px (2 px round its 20 px face, inside the
+   row's 6 px gaps) */
+.ind-pick::before{content:'';position:absolute;inset:-2px}
 /* user 2026-12-07 (mockup of 2026-12-06): (1) the Indicators and Events buttons, while their window is open, are underlined
    as the bottom tabs (.bottom-tab.active: the text colour, a 2 px line, the text in semibold), not filled; hover as before.
    A label keeps the width of its semibold self (data-text), so opening a window moves nothing on the toolbar. */
@@ -2026,10 +2053,29 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ldb-inv{table-layout:auto}
 /* the × column holds its 20 px button and its 2 px margin whole */
 .ldb-inv th:last-child,.ldb-inv td:last-child{width:22px;padding:0 4px 0 0}
-.ldb-inv tr[data-hl]{cursor:pointer}
-.ldb-inv tr.ldb-hl td{background:var(--hover)}
-.ldb-inv tr.ldb-hl .ldb-b{font-weight:700}
-.ldb-inv tr.ldb-dim td{opacity:.5}
+/* EXEC-FEATURE-ADD-17DEC FA3 (UD411): the Loaders box's rows (.ldb-ld) highlight their cost line with the same row states;
+   the broker is added to Broker Inventory by the small + after its code (a check once it is there) */
+.ldb-inv tr[data-hl],.ldb-ld tr[data-hl]{cursor:pointer}
+.ldb-inv tr.ldb-hl td,.ldb-ld tr.ldb-hl td{background:var(--hover)}
+.ldb-inv tr.ldb-hl .ldb-b,.ldb-ld tr.ldb-hl .ldb-b{font-weight:700}
+.ldb-inv tr.ldb-dim td,.ldb-ld tr.ldb-dim td{opacity:.5}
+.ldb-ld .ldb-b{cursor:inherit}
+.ldb-ld td .ldb-b,.ldb-add{vertical-align:middle}
+.ldb-add{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:3px;padding:0;border:0;border-radius:4px;background:none;color:var(--text-3);cursor:pointer;line-height:0}
+.ldb-add::before{content:'';position:absolute;inset:-3px}   /* a 22 px target inside the row's height */
+.ldb-add:hover{background:var(--hover);color:var(--text)}
+.ldb-add.in{color:var(--up)}
+/* UD411: the line under each box's table that says how a row highlights (and, split, what solid and dashed are). It takes
+   the box's width and never sets it (width 0, min-width 100 %), wraps only between its phrases (each kept whole), in a
+   text grey that reads at 4.5:1 (--text-2) */
+.ldb-hint{box-sizing:border-box;width:0;min-width:100%;margin:2px 0 0;padding:6px 10px 8px;border-top:1px solid var(--border);color:var(--text-2);font-size:11px;line-height:1.45;text-wrap:balance}
+.ldb-hint span{white-space:nowrap}
+/* FA4, FA5 (UD409, UD410): Broker Inventory's checkboxes in one row under its head (the Loaders box's Cost lines checkbox) */
+.ldb-flt{gap:4px 12px;padding:5px 10px}
+.ldb-flt .ldb-chk{margin-left:0}
+/* FA5 (C20, UD412 B4): a split row's side after its code; a Domestic line's key dashed, in its lighter shade (--c) */
+.ldb-side{margin-left:1px;font-weight:500;color:var(--text-2)}
+.ldb-b.is-dom::before{background:repeating-linear-gradient(90deg,var(--c) 0 3px,transparent 3px 5px)}
 /* the user 2026-12-08 ("tulisan A terlalu besar dan tidak exactly di tengah buletan"): the A is drawn (app/autoMark.ts), a
    smaller letter always in the middle of its circle: 13 px in the box and FL23's legend, 9 px in the panel's chips, right
    of the code ("tulisan A bisa di taruh di sebelah broker code, dengan font yang lebih kecil") */

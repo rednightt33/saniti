@@ -1,9 +1,10 @@
 /* UD248: the column borders of a table whose columns can be resized (shared/col-borders.ts; UI_TABLES_LAYOUT.md T12).
    A layer of no height, sticky at the scroll box's top, holding one 8 px handle per column on its right edge over the
-   table's visible height; a 1 px line in the middle of each, black with a soft shadow under the pointer and while
-   dragged (the multi-chart Terminal's borders between charts look the same, UD247). */
+   table's visible height; a 1 px line in the middle of each, shown under the pointer and while dragged as a plain 1 px
+   ink line without a shadow (UD404, the user 2026-12-17: "buat just normal black line saja"; UI_TABLES_LAYOUT.md T12,
+   CHART_INTERACTIONS.md C19): --text, #171717 on the light theme, #ededed (the dark theme's ink) on the dark one. */
 .colb{position:sticky;top:0;height:0;z-index:4;pointer-events:none}
 .colb-h{position:absolute;top:0;width:8px;cursor:col-resize;pointer-events:auto;touch-action:none}
 .colb-h::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent}
-.colb-h:hover::after,.colb-h.on::after{background:var(--text,#171717);box-shadow:0 0 0 1px var(--text,#171717),0 0 8px 2px rgba(0,0,0,.22)}
+.colb-h:hover::after,.colb-h.on::after{background:var(--text,#171717);box-shadow:none}
 html.colb-drag,html.colb-drag *{cursor:col-resize!important;user-select:none!important}

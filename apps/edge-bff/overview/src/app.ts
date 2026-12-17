@@ -301,17 +301,21 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     const have = new Set(R.map(r => r.t));
     const item = (u: M.Universe) => {
       const n = u.members ? [...u.members].filter(t => have.has(t)).length : have.size;
-      return `<button class="menu-item ${u.key === ST.u ? 'on' : ''}" data-u="${esc(u.key)}"><span class="l"><svg class="ic ic-sm ck">${u.key === ST.u ? '<use href="#i-check"/>' : ''}</svg>${esc(u.label)}</span><span class="n">${n} stocks</span></button>`;
+      // RF25: a sector shows its IDX index code beside its name; its full name and the code are searched too (data-q)
+      const code = u.kind === 'Sector' ? (u.find || '').split(' ').pop() || '' : '';
+      return `<button class="menu-item ${u.key === ST.u ? 'on' : ''}" data-u="${esc(u.key)}" data-q="${esc([u.label, u.find || ''].join(' ').toLowerCase())}"${u.find ? ` title="${esc(u.find)}"` : ''}><span class="l"><svg class="ic ic-sm ck">${u.key === ST.u ? '<use href="#i-check"/>' : ''}</svg>${esc(u.label)}${code ? `<span class="cd">${esc(code)}</span>` : ''}</span><span class="n">${n} stocks</span></button>`;
     };
-    // P2 (user 2026-11-15): the list scrolls inside the menu; the search field stays on top
-    box.innerHTML = `<div class="unipop"><input class="inp sm" type="text" placeholder="Search index or group" aria-label="Search index or group" value="">
+    // P2 (user 2026-11-15): the list scrolls inside the menu; the search field stays on top. RF25: a "Sector" section after Group
+    const sec = U.filter(u => u.kind === 'Sector');
+    box.innerHTML = `<div class="unipop"><input class="inp sm" type="text" placeholder="Search index, group or sector" aria-label="Search index, group or sector" value="">
       <div class="unilist"><div class="menu-title">Market</div>${U.filter(u => u.kind === 'Market').map(item).join('')}
       <div class="menu-title">Index</div>${U.filter(u => u.kind === 'Index').map(item).join('')}
-      <div class="menu-title">Group</div>${U.filter(u => u.kind === 'Group').map(item).join('')}</div></div>`;
+      <div class="menu-title">Group</div>${U.filter(u => u.kind === 'Group').map(item).join('')}
+      ${sec.length ? `<div class="menu-title">Sector</div>${sec.map(item).join('')}` : ''}</div></div>`;
     const inp = $<HTMLInputElement>('input', box), items = $$('.menu-item', box), titles = $$('.menu-title', box);
     inp.oninput = () => {
-      const v = inp.value.toLowerCase();
-      items.forEach(b => (b.style.display = b.textContent!.toLowerCase().includes(v) ? '' : 'none'));
+      const v = inp.value.toLowerCase().trim();
+      items.forEach(b => (b.style.display = (b.dataset.q || b.textContent!.toLowerCase()).includes(v) ? '' : 'none'));
       titles.forEach(t => {                          // a section without a match hides its title
         let n = t.nextElementSibling as HTMLElement | null, any = false;
         while (n && !n.classList.contains('menu-title')) { if (n.style.display !== 'none') any = true; n = n.nextElementSibling as HTMLElement | null }
@@ -486,7 +490,6 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
   }
 
   /* ===================== Sector Performance: cumulative return of the 11 IDX sector indexes vs IHSG ===================== */
-  const PAL = ['var(--green)', 'var(--navy)', 'var(--red)', 'var(--amber)'];
   let hl: string | null = null, drawSectors = () => {};
   const spOff = new Set<string>();      // decision 10: the series the legend hid (kept while the page is open)
   function renderSectors() {
@@ -497,7 +500,8 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     const mx = Math.max(...lines.map(x => Math.abs(x.last ?? 0))) || 1;
     const known = lines.filter(x => x.last != null), focus = known.length >= 4 ? new Set([known[0].name, known[1].name, known[known.length - 2].name, known[known.length - 1].name]) : new Set(known.map(x => x.name));
     // the coloured lines (the two best and the two worst sectors) and IHSG: the legend above the chart (decision 10)
-    const col = new Map<string, string>(); lines.forEach(x => { if (focus.has(x.name)) col.set(x.name, PAL[col.size % PAL.length]) });
+    // RF8 (UD419: "the Overview's Sector Performance too"): each sector in its own fixed colour, the one of the Sector page
+    const col = new Map<string, string>(); lines.forEach(x => { if (focus.has(x.name)) col.set(x.name, M.sectorColor(x.name)) });
     const legend = legendHtml([...[...col].map(([n, c]) => ({ key: n, label: M.SHORT[n] || n, color: c, on: !spOff.has(n) })),
       { key: mk(), label: mk(), color: 'var(--text)', on: !spOff.has(mk()), dash: true }], 'Sector Performance lines');
     box.innerHTML = `${legend}<div class="cb"><div class="cv"></div><div class="bl">${lines.map(x => {
@@ -515,7 +519,8 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     drawSectors = () => {          // a legend click redraws the chart only (PAGE_PERFORMANCE.md)
       const h = hl ? new Set([hl]) : focus, shown = lines.filter(x => !(col.has(x.name) && spOff.has(x.name)) || x.name === hl);
       lineChart($('.cv', box), { label, dates, series: [
-        ...shown.map(x => (h.has(x.name) ? { n: x.name, a: x.a, c: hl ? 'var(--text)' : col.get(x.name) as string, w: hl ? 2 : 1.6, z: 3, tip: true } : { n: x.name, a: x.a, c: 'var(--ov-dim)', w: 1, tip: false })),
+        // the sector pointed at is drawn in its own colour (RF8: not ink), thicker
+        ...shown.map(x => (h.has(x.name) ? { n: x.name, a: x.a, c: M.sectorColor(x.name), w: hl ? 2.2 : 1.6, z: 3, tip: true } : { n: x.name, a: x.a, c: 'var(--ov-dim)', w: 1, tip: false })),
         ...(spOff.has(mk()) ? [] : [{ n: mk(), a: sl.market, c: 'var(--text)', dash: true, w: 1.3, z: 2, tip: true }])],
         /* the user 2026-12-13 ("setor performance --> tambah smooth dan page interaction zoom"): the shared zoom (C1-C5) with
            its smooth glide (C15), as % Above EMA */

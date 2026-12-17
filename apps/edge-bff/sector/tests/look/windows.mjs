@@ -195,7 +195,7 @@ await step('XW-8 a long list draws only the rows in view and its margin; scrolli
 });
 
 /* ---------- XW-9/10/11: cues, spotlight, Esc ---------- */
-await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend spotlights; Esc clears the search, then closes', async () => {
+await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend spotlights; Esc clears the search, then the highlight (RF13), then closes', async () => {
   await open(1152); const bad = [];
   await tab('ov'); await win('hxCard');
   const cue = await page.evaluate(() => [...document.querySelectorAll('.xvw .xv-lb, .xvw .xv-tw')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.classList.contains('xs-r')));
@@ -204,10 +204,15 @@ await step('XW-9 XW-10 XW-11 a list wider than its box shows its cue; the legend
   await page.locator('.xvw .xv-lg .lgc').nth(1).hover(); await settle(200);
   const sp = await page.evaluate(() => ({ dim: document.querySelectorAll('.xvw .xv-lg .lgc.dim').length, faded: [...document.querySelectorAll('.xvw .xv-cv path')].filter(p => +(p.getAttribute('stroke-opacity') || 1) < 0.3).length }));
   if (!sp.dim || !sp.faded) bad.push(`no spotlight ${JSON.stringify(sp)}`);
+  await page.locator('.xvw .xv-lb tbody tr[data-k]').nth(2).click(); await settle(250);        // RF13: a sector highlighted
   await page.mouse.move(2, 2); await page.fill('.xvw .xv-q input', 'X'); await settle(200); await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(250);
   if (!(await page.locator('.xvw').count())) bad.push('Esc with a search closed the window');
+  // RF13 (UD402 "3A"): Esc then clears the highlighted sector (the window stays, its line stays), then closes the window
+  await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(300);
+  if (!(await page.locator('.xvw').count())) bad.push('Esc closed the window while a sector was highlighted');
+  else if (await page.locator('.xvw .xv-lb tbody tr.on').count()) bad.push('Esc did not clear the highlighted sector');
   await page.focus('.xvw .xv-q input'); await page.keyboard.press('Escape'); await settle(400);
-  if (await page.locator('.xvw').count()) bad.push('Esc in an empty search did not close the window');
+  if (await page.locator('.xvw').count()) bad.push('Esc in an empty search with nothing highlighted did not close the window');
   must(!bad.length, bad.join(' | '));
 });
 
@@ -260,11 +265,12 @@ await step('XW-15 a window table is one Tab stop; the arrow keys move between it
 /* ---------- XW-16 (UD244 A, D-14): on a touch screen a long press on a sector row compares it ---------- */
 await step('XW-16 a long press on a window row compares the sector, a tap chooses it', async () => {
   await open(390, 'light', { touch: true }); await tab('ov'); await win('rcCard'); const bad = [];
-  // the window starts with the card's coloured sectors compared (UD242 A); a long press on one more adds it, below the limit of four
+  // the window starts with the card's coloured sectors compared (UD242 A); a long press on one more adds it (RF13: no limit)
   await page.evaluate(() => { const b = [...document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]')]; b.slice(2).forEach(x => x.click()) }); await settle(300);
   const n0 = await page.evaluate(() => document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]').length);
   const r = await page.evaluate(() => { const cmp = new Set([...document.querySelectorAll('.xvw .xv-lg [data-lg^="x:"]')].map(b => b.dataset.lg.slice(2)));
-    const rows = [...document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]')].filter(t => !t.classList.contains('on') && !cmp.has(t.dataset.k)); const t = rows[rows.length - 1]; t.scrollIntoView({ block: 'center' }); const b = t.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2, k: t.dataset.k } });
+    // a sector not drawn yet (RF13: the table's sector and the compared ones carry their colour's swatch)
+    const rows = [...document.querySelectorAll('.xvw .xv-lb tbody tr[data-k]')].filter(t => !t.classList.contains('on') && !cmp.has(t.dataset.k) && /--sx-dim/.test(t.querySelector('.xv-sw')?.getAttribute('style') || '')); const t = rows[rows.length - 1]; t.scrollIntoView({ block: 'center' }); const b = t.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2, k: t.dataset.k } });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] }); await settle(700);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settle(400);

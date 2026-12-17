@@ -10642,7 +10642,10 @@ html .app .conversation-panel .mini-tabs button.active{background:var(--surface)
 html.dark .app .monitor-layout .conversation-panel .mini-tabs{background:var(--hover);}
 html.dark .app .monitor-layout .conversation-panel .mini-tabs button{color:var(--text-3);}
 html.dark .app .monitor-layout .conversation-panel .mini-tabs button:hover{background:var(--sel);color:var(--text);}
-html.dark .app .monitor-layout .conversation-panel .mini-tabs button.active{background:var(--sel);color:var(--text);box-shadow:0 3px 10px rgba(0,0,0,.33),0 1px 3px rgba(0,0,0,.2);}
+/* EXEC-REFINE-17DEC RF4 (the user 2026-12-17: "dark theme selectornya tdk visible / buat jd fillnya putih?"): in the dark theme
+   the chosen mini tab fills with the theme's ink and its text takes --surface, as the design system's segmented control
+   (edge-canonical.css decision 3, dark): --sel #232323 on the #1c1c1c track could hardly be told from it */
+html.dark .app .conversation-panel .mini-tabs button.active,html.dark .app .monitor-layout .conversation-panel .mini-tabs button.active{background:var(--text);color:var(--surface);box-shadow:none;}
 html .app .conversation-panel .mini-tabs button.active::after{display:none;}
 html .app .conversation-panel>.btn.primary{height:var(--h-md);min-height:0;padding:0 var(--s-6);gap:var(--s-3);border:1px solid var(--text);border-radius:var(--r-md);background:var(--text);color:var(--surface);font-size:var(--t-title);font-weight:500;line-height:normal;box-shadow:none;}
 html .app .conversation-panel>.btn.primary:hover:not(:disabled){border-color:transparent;box-shadow:var(--shadow);}

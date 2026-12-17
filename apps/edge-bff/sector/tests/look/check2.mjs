@@ -58,7 +58,8 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg) };
 const tab = async t => { await page.click(`#tabs [data-t="${t}"]`); await page.waitForTimeout(500) };
 const settle = (ms = 400) => page.waitForTimeout(ms);
 const win = async card => { await page.locator(`[data-card=${card}] .fwx`).first().click(); await settle(800) };
-const closeWin = async () => { await page.keyboard.press('Escape'); await settle(250) };
+// the window's close button (RF13: a first Esc clears the highlighted sector, as it clears a picked stock, then closes)
+const closeWin = async () => { await page.mouse.move(2, 2); const x = page.locator('.xvw .xw-x').first(); if (await x.count()) await x.click(); else await page.keyboard.press('Escape'); await settle(250) };
 const TABS = ['ov', 'rs', 'rot', 'pm', 'br'];
 /* the contrast of an element's text on what is behind it */
 const LIB = () => {
