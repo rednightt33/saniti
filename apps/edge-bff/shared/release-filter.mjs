@@ -54,6 +54,8 @@ export const REGISTRIES = [
   // that names an item, by key, id or a reference field, and that no entry here covers.
   { file: 'screener/src/core/flow-kinds.json', keyedParts: [['indicators', ['flow_indicator']], ['screener_entries', ['flow_indicator']]] },
   { file: 'screener/src/core/screener-overlay.json', keyedParts: [['indicators', ['indicator']]], lists: [['overrides', 'indicator', 'indicator'], ['cost_reviews', 'indicator', 'indicator']] },
+  // EXEC-TERMINAL-ALERTS A2: each output's alert kind, keyed by indicator and Flow id (the Terminal's alert dialog reads it)
+  { file: 'shared/alert-output-kinds.json', keyedParts: [['indicators', ['indicator']], ['flows', ['flow_indicator']]] },
 ];
 
 /** The release stages of an item (app/releases.py STAGES). */

@@ -188,7 +188,8 @@ export function initIndicators(ctx: Ctx) {
         }
         return '';
       },
-      title:p => spec.titled(r.short, r.params.filter(q => q.type !== 'fixed' && q.type !== 'boolean').map(q => p[q.k]))   // "RSI (14, close)" (Design Spec v1.2)
+      // "RSI (14, close)" (Design Spec v1.2); the smoothing settings only while a smoothing line is shown (titleParams)
+      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(r.params, shown).map(q => p[q.k]))
     };
   }
   /* EXEC-DQ-COLORS: a quadrant code's colour, the user's own (style) first, else the definition's (a flat part grey) */
@@ -476,6 +477,8 @@ export function initIndicators(ctx: Ctx) {
   const REPICK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 8.5A5.5 5.5 0 0 0 5.6 6.2L4.5 7.5"/><path d="M4.5 4.5v3h3"/><path d="M4.5 11.5a5.5 5.5 0 0 0 9.9 2.3l1.1-1.3"/><path d="M15.5 15.5v-3h-3"/></svg>';
   const BOOKMARK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg>';
   const CHEV = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>';
+  // EXEC-TERMINAL-ALERTS A6: an alarm clock, the Terminal's thin line icons' style (the user 2026-12-17: not cartoonish)
+  const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
   const GEAR = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l6.4 3.7v7.4L10 17.4l-6.4-3.7V6.3z"/><circle cx="10" cy="10" r="2.3"/></svg>';
 
   const save = () => store.set(KEY, JSON.stringify(withParked(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}) })), parked)));
@@ -724,7 +727,7 @@ export function initIndicators(ctx: Ctx) {
        the name keeps its room; they press the row's own buttons */
     const acts = document.createElement('span'); acts.className = 'ind-act';
     /* EXEC-TERMINAL-LAYOUTS: a pane indicator's Collapse joins them there too (on a phone the row keeps one line) */
-    for(const [act, label] of [['eye', 'Hide or show'], ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
+    for(const [act, label] of [['eye', 'Hide or show'], ...(Ind.addAlert && (inst.def.reg || inst.def.flow) ? [['alert', 'Add alert']] : []), ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ind-actbtn'; b.textContent = label; b.dataset.act = act;
       b.onclick = e => { e.stopPropagation(); (inst.row.querySelector(`:scope > [data-act="${act}"]`) as HTMLElement | null)?.click(); if(act !== 'eye') fltClose() };
       acts.appendChild(b);
@@ -1449,7 +1452,7 @@ export function initIndicators(ctx: Ctx) {
     /* U4 (EXEC-TERMINAL-LAG-2, user 2026-11-22): every row is painted on each crosshair move and pan frame; a text is
        written only when it changed (an unchanged write still costs the browser a style and layout pass) */
     const put = (el, prop: string, v) => { if(el[prop] !== v) el[prop] = v };
-    const t = inst.def.title(inst.params);
+    const t = inst.def.title(inst.params, (k: string) => !!inst.style.out[k]?.on);
     { const k = r.querySelector('.ind-k'); put(k, 'textContent', t); put(k, 'title', t) }   // re-test R2-06: the full title on a narrow screen
     const b = r.querySelector('b');
     const html = (h: string) => { if(b._html !== h) { b.innerHTML = h; b._html = h; return true } return false };
@@ -1523,6 +1526,7 @@ export function initIndicators(ctx: Ctx) {
     r.tabIndex = 0;                                         // QA round 3 (round-1 M5): Tab reaches every row, which then shows its buttons
     r.innerHTML = '<span class="ind-k"></span><b></b>'
       + `<button class="ind-eye" type="button" data-act="eye" aria-pressed="true" data-label="Hide" aria-label="Show or hide">${EYE}</button>`
+      + (Ind.addAlert && (inst.def.reg || inst.def.flow) ? `<button class="ind-eye ind-alert" type="button" data-act="alert" data-label="Add alert" aria-label="Add alert on ${inst.def.name}">${ALARM}</button>` : '')
       + `<button class="ind-eye ind-cfg" type="button" data-act="cfg" data-label="Settings" aria-label="Settings">${GEAR}</button>`
       + (PRESETS ? `<button class="ind-eye ind-save" type="button" data-act="preset" data-label="Save as preset" aria-label="Save as preset">${BOOKMARK}</button>` : '')
       /* EXEC-INV-AUTO (user 2026-12-07: "display box harus di sebelah indikator name agar mudah mau display box atau tidak"):
@@ -1576,6 +1580,7 @@ export function initIndicators(ctx: Ctx) {
       if(a.dataset.act === 'fold') { setFold(inst, !inst.fold); return }
       if(a.dataset.act === 'eye') { inst.on = !inst.on; refresh(inst); save() }
       else if(a.dataset.act === 'cfg') openSettings(inst)
+      else if(a.dataset.act === 'alert') Ind.addAlert?.(`${list.indexOf(inst)}:`)
       else if(a.dataset.act === 'preset') askPreset(inst)
       else if(a.dataset.act === 'box') setFromBox(inst, { box:inst.params.box === false })
       else if(a.dataset.act === 'repick') repickInst(inst)
@@ -2084,6 +2089,14 @@ export function initIndicators(ctx: Ctx) {
   };
   Ind.onChartOf = defId => list.filter(i => i.def.id === defId).map(i => ({ title:i.def.title(i.params), config:configOf(i), presetId:i.presetId }));
   Ind.defName = defId => defOf(defId)?.name ?? null;
+  /* EXEC-TERMINAL-ALERTS A6: what an alert can read on this chart, each output of each indicator with the parameters it
+     has now (an alert keeps them, 7A); its title names the settings of that output only (the smoothing's on a smoothing
+     line, titleParams) */
+  Ind.alertSources = () => list.filter(i => (i.def.reg && !i.def.flow) || i.def.flow).flatMap(i => {
+    const outs = ((i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
+    return outs.map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
+      reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:{ ...i.params } }));
+  });
   const askPreset = inst => {
     const m = inst.def.validate ? inst.def.validate(inst.params) : '';
     if(m) return m;

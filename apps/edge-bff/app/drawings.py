@@ -29,6 +29,7 @@ from psycopg.types.json import Jsonb
 from .errors import plan_cap
 from .layouts import LayoutError, invalid, storable
 from .principal import Principal
+from .alerts import delete_orphans
 
 TICKER = re.compile(r'[A-Z0-9]{1,12}')                   # terminal-api's ticker rule; migration 20261107_001
 SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')     # migration 20261107_001; terminal src/data/drawingsApi.ts
@@ -128,9 +129,12 @@ class DrawingStore:
                     raise failure('NOT_FOUND', 404)
                 if row['revision'] != revision:
                     raise failure('REVISION_CONFLICT', 409, 'revision', details={'revision': row['revision']})
-                return c.execute('''UPDATE edge_bff.terminal_drawings SET drawings=%s,schema_version=%s,revision=revision+1,
+                saved = c.execute('''UPDATE edge_bff.terminal_drawings SET drawings=%s,schema_version=%s,revision=revision+1,
                         updated_at=now() WHERE owner_key=%s AND ticker=%s AND set_id=%s RETURNING *''',
-                        (Jsonb(drawings), SCHEMA_VERSION, owner, ticker, set_id)).fetchone(), False
+                        (Jsonb(drawings), SCHEMA_VERSION, owner, ticker, set_id)).fetchone()
+                # EXEC-TERMINAL-ALERTS decision 5: the alerts of a drawing this save no longer holds go with it
+                delete_orphans(c, owner, ticker, set_id, drawings)
+                return saved, False
             except psycopg.errors.CheckViolation as e:
                 if e.diag.constraint_name == 'terminal_drawings_size':
                     raise too_large() from e
@@ -140,6 +144,8 @@ class DrawingStore:
         with self.connect() as c:
             gone = c.execute('DELETE FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s AND set_id=%s',
                              (owner, ticker, set_id)).rowcount
+            if gone:
+                delete_orphans(c, owner, ticker, set_id, [])     # EXEC-TERMINAL-ALERTS decision 5
         if not gone:
             raise failure('NOT_FOUND', 404)
 

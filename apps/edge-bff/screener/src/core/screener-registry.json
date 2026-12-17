@@ -1,28 +1,28 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "cba227dcea520548",
-  "registry_version": "1ad987acb792159a",
+  "screener_registry_version": "639e9ef4db335b0d",
+  "registry_version": "89c97d480eaef8cc",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
     {
       "role": "base",
       "file": "apps/edge-bff/backtest/src/core/backtest-registry.json",
-      "sha256": "2874ec0971a39989feb97763a62190c1f7f4d152caeaa1fd1a6b1c2fb5f94a34"
+      "sha256": "c94ec5339f99ed90b9ab8ae5d9b585694106771c020945930ffa07d0dafc74c7"
     },
     {
       "role": "terminal",
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "9c80eea6cb374e5f9cb1bb980e648c33a7bc7a5f84b808e498bb032448b8200d"
+      "sha256": "c8ac4b47af1d32ce73321009082a73687695f8a7f112955166a9bac0e3a7707b"
     },
     {
       "role": "calc",
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "5427110cca44df6ec3b46dbb48360088a92491180327b64f860ece15f8b646ce"
+      "sha256": "f6d8dd27c8e83d27ef872b154c28dd777f6e83a914eaa7a97139fa232205d535"
     },
     {
       "role": "overlay",
       "file": "apps/edge-bff/screener/src/core/screener-overlay.json",
-      "sha256": "09202f7aa174a04555c6d1fc67ad7679e7dede8b78a54c3e7e8a7f490a870a0d"
+      "sha256": "9f7d67911534c18588a52850b46a94b2566db12554f8c3d5df1b7130c33bc005"
     },
     {
       "role": "oracle",
@@ -32,7 +32,7 @@
     {
       "role": "generator",
       "file": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
-      "sha256": "ef19f456d0d83458776ce912d3bceeb7151c7bf2c5a3e9ef03f9258c9ac38edb"
+      "sha256": "e10f7fb2dbdcede454f740fa269bed80a3a968ff21548a74990eb79942e2280b"
     },
     {
       "role": "flow_registry",
@@ -396,7 +396,7 @@
       "name": "Simple Moving Average",
       "category": "Trend",
       "short": "SMA",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -427,11 +427,69 @@
           "exclusive_min": false,
           "integer": false,
           "narrowing": []
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "label": "Smoothing Type",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ],
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "label": "Smoothing Length",
+          "default": 14,
+          "min": 1,
+          "step": 1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "label": "Smoothing BB StdDev",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
         }
       ],
       "start_params": {
         "length": 20,
-        "source": "close"
+        "source": "close",
+        "ma_type": "SMA",
+        "ma_length": 14,
+        "bb_mult": 2
       },
       "default_offered": true,
       "hidden_params": [],
@@ -481,6 +539,24 @@
                 "H",
                 "L",
                 "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
               ]
             }
           },
@@ -546,6 +622,379 @@
                 "crosses_above": "Golden cross (fast crosses above slow)",
                 "crosses_below": "Death cross (fast crosses below slow)"
               }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "SMA above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "SMA crosses above its smoothing MA",
+                "crosses_below": "SMA crosses below its smoothing MA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_ma",
+          "label": "Smoothing MA",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 98,
+                  "reason": null,
+                  "at": "crash@363x100",
+                  "decay": 0.858,
+                  "end": 1.15
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 177,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 0.914,
+                  "end": 1.08
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing MA of SMA",
+                "lt": "Close below the smoothing MA of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing MA of SMA",
+                "crosses_below": "Close crosses below the smoothing MA of SMA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "sma",
+              "labels": {
+                "gt": "SMA below its smoothing MA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_upper",
+          "label": "Smoothing BB Upper",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 98,
+                  "reason": null,
+                  "at": "crash@363x100",
+                  "decay": 0.9,
+                  "end": 1.15
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 175,
+                  "reason": null,
+                  "at": "crash@363x100",
+                  "decay": 0.932,
+                  "end": 1.08
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing upper band of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing upper band of SMA",
+                "crosses_below": "Close crosses back below the smoothing upper band of SMA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_lower",
+          "label": "Smoothing BB Lower",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 99,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 0.974,
+                  "end": 1.15
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 178,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 0.914,
+                  "end": 1.08
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "lt"
+              ],
+              "labels": {
+                "lt": "Close below the smoothing lower band of SMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses back above the smoothing lower band of SMA",
+                "crosses_below": "Close crosses below the smoothing lower band of SMA"
+              }
             }
           ],
           "disabled_tests": []
@@ -575,7 +1024,10 @@
           "output": "sma",
           "params": {
             "length": 20,
-            "source": "close"
+            "source": "close",
+            "ma_type": "SMA",
+            "ma_length": 14,
+            "bb_mult": 2
           },
           "table": "Feature_04_Technical_Indicator",
           "column": "sma_20"
@@ -584,7 +1036,10 @@
           "output": "sma",
           "params": {
             "length": 50,
-            "source": "close"
+            "source": "close",
+            "ma_type": "SMA",
+            "ma_length": 14,
+            "bb_mult": 2
           },
           "table": "Feature_04_Technical_Indicator",
           "column": "sma_50"
@@ -598,7 +1053,7 @@
       "name": "Exponential Moving Average",
       "category": "Trend",
       "short": "EMA",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -629,11 +1084,69 @@
           "exclusive_min": false,
           "integer": false,
           "narrowing": []
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "label": "Smoothing Type",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ],
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "label": "Smoothing Length",
+          "default": 14,
+          "min": 1,
+          "step": 1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "label": "Smoothing BB StdDev",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
         }
       ],
       "start_params": {
         "length": 20,
-        "source": "close"
+        "source": "close",
+        "ma_type": "SMA",
+        "ma_length": 14,
+        "bb_mult": 2
       },
       "default_offered": true,
       "hidden_params": [],
@@ -659,18 +1172,25 @@
             "end": 1.11,
             "scaling": {
               "whole_number": [
-                "length"
+                "length",
+                "ma_length"
               ],
               "exponent": 1.012,
               "margin": 0.05,
               "max_ratio": 4,
               "lower": true,
-              "number_ranges": {},
+              "number_ranges": {
+                "bb_mult": [
+                  1,
+                  4
+                ]
+              },
               "probes": [
                 {
                   "role": "lower",
                   "params": {
-                    "length": 10
+                    "length": 10,
+                    "ma_length": 7
                   },
                   "ratio": 1,
                   "bars": 61
@@ -684,9 +1204,27 @@
                   "bars": 246
                 },
                 {
+                  "role": "fit",
+                  "params": {
+                    "ma_length": 28
+                  },
+                  "ratio": 2,
+                  "bars": 122
+                },
+                {
+                  "role": "fit",
+                  "params": {
+                    "length": 40,
+                    "ma_length": 28
+                  },
+                  "ratio": 2,
+                  "bars": 246
+                },
+                {
                   "role": "check",
                   "params": {
-                    "length": 30
+                    "length": 30,
+                    "ma_length": 21
                   },
                   "ratio": 1.5,
                   "bars": 185
@@ -694,7 +1232,8 @@
                 {
                   "role": "fit",
                   "params": {
-                    "length": 80
+                    "length": 80,
+                    "ma_length": 56
                   },
                   "ratio": 4,
                   "bars": 494
@@ -702,10 +1241,27 @@
                 {
                   "role": "check",
                   "params": {
-                    "length": 60
+                    "length": 60,
+                    "ma_length": 42
                   },
                   "ratio": 3,
                   "bars": 371
+                },
+                {
+                  "role": "number",
+                  "params": {
+                    "bb_mult": 1
+                  },
+                  "ratio": 1,
+                  "bars": 122
+                },
+                {
+                  "role": "number",
+                  "params": {
+                    "bb_mult": 4
+                  },
+                  "ratio": 1,
+                  "bars": 122
                 }
               ],
               "stopped": null
@@ -743,6 +1299,24 @@
                 "H",
                 "L",
                 "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
               ]
             }
           },
@@ -808,6 +1382,518 @@
                 "crosses_above": "Golden cross (fast crosses above slow)",
                 "crosses_below": "Death cross (fast crosses below slow)"
               }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "EMA above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "EMA crosses above its smoothing MA",
+                "crosses_below": "EMA crosses below its smoothing MA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_ma",
+          "label": "Smoothing MA",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": 131,
+            "reason": null,
+            "at": "floor@30x100",
+            "decay": 0.816,
+            "end": 1.11,
+            "scaling": {
+              "whole_number": [
+                "length",
+                "ma_length"
+              ],
+              "exponent": 1.005,
+              "margin": 0.05,
+              "max_ratio": 4,
+              "lower": true,
+              "number_ranges": {
+                "bb_mult": [
+                  1,
+                  4
+                ]
+              },
+              "probes": [
+                {
+                  "role": "lower",
+                  "params": {
+                    "length": 10,
+                    "ma_length": 7
+                  },
+                  "ratio": 1,
+                  "bars": 65
+                },
+                {
+                  "role": "fit",
+                  "params": {
+                    "length": 40
+                  },
+                  "ratio": 2,
+                  "bars": 254
+                },
+                {
+                  "role": "fit",
+                  "params": {
+                    "ma_length": 28
+                  },
+                  "ratio": 2,
+                  "bars": 141
+                },
+                {
+                  "role": "fit",
+                  "params": {
+                    "length": 40,
+                    "ma_length": 28
+                  },
+                  "ratio": 2,
+                  "bars": 262
+                },
+                {
+                  "role": "check",
+                  "params": {
+                    "length": 30,
+                    "ma_length": 21
+                  },
+                  "ratio": 1.5,
+                  "bars": 199
+                },
+                {
+                  "role": "fit",
+                  "params": {
+                    "length": 80,
+                    "ma_length": 56
+                  },
+                  "ratio": 4,
+                  "bars": 527
+                },
+                {
+                  "role": "check",
+                  "params": {
+                    "length": 60,
+                    "ma_length": 42
+                  },
+                  "ratio": 3,
+                  "bars": 395
+                },
+                {
+                  "role": "number",
+                  "params": {
+                    "bb_mult": 1
+                  },
+                  "ratio": 1,
+                  "bars": 131
+                },
+                {
+                  "role": "number",
+                  "params": {
+                    "bb_mult": 4
+                  },
+                  "ratio": 1,
+                  "bars": 131
+                }
+              ],
+              "stopped": null
+            }
+          },
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 135,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 0.832,
+                  "end": 1.38
+                }
+              },
+              "WMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 129,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 0.793,
+                  "end": 1.11
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 184,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 0.915,
+                  "end": 1.15
+                }
+              },
+              "VWMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 132,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 0.928,
+                  "end": 1.95
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing MA of EMA",
+                "lt": "Close below the smoothing MA of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing MA of EMA",
+                "crosses_below": "Close crosses below the smoothing MA of EMA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "ema",
+              "labels": {
+                "gt": "EMA below its smoothing MA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_upper",
+          "label": "Smoothing BB Upper",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "no_decay",
+            "at": "UNVR@1806x2",
+            "decay": 1.75,
+            "end": 1.83
+          },
+          "history_by_option": {
+            "source": {
+              "low": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 136,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 1.25,
+                  "end": 2.03
+                }
+              }
+            },
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 138,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 1.18,
+                  "end": 1.46
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Close above the smoothing upper band of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the smoothing upper band of EMA",
+                "crosses_below": "Close crosses back below the smoothing upper band of EMA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_lower",
+          "label": "Smoothing BB Lower",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "no_decay",
+            "at": "UNVR@1709x2",
+            "decay": 2.77,
+            "end": 1.95
+          },
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 138,
+                  "reason": null,
+                  "at": "crash@363x100",
+                  "decay": 1,
+                  "end": 1.83
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 185,
+                  "reason": null,
+                  "at": "floor@30x100",
+                  "decay": 0.916,
+                  "end": 1.47
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "lt"
+              ],
+              "labels": {
+                "lt": "Close below the smoothing lower band of EMA"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses back above the smoothing lower band of EMA",
+                "crosses_below": "Close crosses below the smoothing lower band of EMA"
+              }
             }
           ],
           "disabled_tests": []
@@ -837,7 +1923,10 @@
           "output": "ema",
           "params": {
             "length": 12,
-            "source": "close"
+            "source": "close",
+            "ma_type": "SMA",
+            "ma_length": 14,
+            "bb_mult": 2
           },
           "table": "Feature_04_Technical_Indicator",
           "column": "ema_12"
@@ -846,7 +1935,10 @@
           "output": "ema",
           "params": {
             "length": 26,
-            "source": "close"
+            "source": "close",
+            "ma_type": "SMA",
+            "ma_length": 14,
+            "bb_mult": 2
           },
           "table": "Feature_04_Technical_Indicator",
           "column": "ema_26"
@@ -855,7 +1947,10 @@
           "output": "ema",
           "params": {
             "length": 50,
-            "source": "close"
+            "source": "close",
+            "ma_type": "SMA",
+            "ma_length": 14,
+            "bb_mult": 2
           },
           "table": "Feature_04_Technical_Indicator",
           "column": "ema_50"
@@ -864,7 +1959,10 @@
           "output": "ema",
           "params": {
             "length": 200,
-            "source": "close"
+            "source": "close",
+            "ma_type": "SMA",
+            "ma_length": 14,
+            "bb_mult": 2
           },
           "table": "Feature_04_Technical_Indicator",
           "column": "ema_200"
@@ -878,7 +1976,7 @@
       "name": "Weighted Moving Average",
       "category": "Trend",
       "short": "WMA",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -1038,7 +2136,7 @@
       "name": "Hull Moving Average",
       "category": "Trend",
       "short": "HMA",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -1198,7 +2296,7 @@
       "name": "Kaufman Adaptive Moving Average",
       "category": "Trend",
       "short": "KAMA",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -1425,7 +2523,7 @@
       "name": "MACD",
       "category": "Trend",
       "short": "MACD",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "fast_length",
@@ -2112,7 +3210,7 @@
       "name": "Average Directional Index",
       "category": "Trend",
       "short": "DMI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "di_length",
@@ -2535,7 +3633,7 @@
       "name": "Aroon Indicator",
       "category": "Trend",
       "short": "Aroon",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -2663,7 +3761,7 @@
       "name": "Supertrend",
       "category": "Trend",
       "short": "Supertrend",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "atr_length",
@@ -2822,7 +3920,7 @@
       "name": "Donchian Channels",
       "category": "Trend",
       "short": "DC",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -2990,7 +4088,7 @@
       "name": "Keltner Channels",
       "category": "Trend",
       "short": "KC",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -3794,7 +4892,7 @@
       "name": "Parabolic SAR",
       "category": "Trend",
       "short": "SAR",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "start",
@@ -3956,7 +5054,7 @@
       "name": "Relative Strength Index",
       "category": "Momentum",
       "short": "RSI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -3987,11 +5085,69 @@
           "exclusive_min": false,
           "integer": false,
           "narrowing": []
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "label": "Smoothing Type",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ],
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "label": "Smoothing Length",
+          "default": 14,
+          "min": 1,
+          "step": 1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "label": "Smoothing BB StdDev",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
         }
       ],
       "start_params": {
         "length": 14,
-        "source": "close"
+        "source": "close",
+        "ma_type": "SMA",
+        "ma_length": 14,
+        "bb_mult": 2
       },
       "default_offered": true,
       "hidden_params": [],
@@ -4017,18 +5173,25 @@
             "end": 4.58,
             "scaling": {
               "whole_number": [
-                "length"
+                "length",
+                "ma_length"
               ],
               "exponent": 1,
               "margin": 0.05,
               "max_ratio": 2,
               "lower": false,
-              "number_ranges": {},
+              "number_ranges": {
+                "bb_mult": [
+                  1,
+                  4
+                ]
+              },
               "probes": [
                 {
                   "role": "lower",
                   "params": {
-                    "length": 7
+                    "length": 7,
+                    "ma_length": 7
                   },
                   "ratio": 1,
                   "bars": null
@@ -4042,9 +5205,27 @@
                   "bars": 388
                 },
                 {
+                  "role": "fit",
+                  "params": {
+                    "ma_length": 28
+                  },
+                  "ratio": 2,
+                  "bars": 203
+                },
+                {
+                  "role": "fit",
+                  "params": {
+                    "length": 28,
+                    "ma_length": 28
+                  },
+                  "ratio": 2,
+                  "bars": 388
+                },
+                {
                   "role": "check",
                   "params": {
-                    "length": 21
+                    "length": 21,
+                    "ma_length": 21
                   },
                   "ratio": 1.5,
                   "bars": 298
@@ -4052,7 +5233,8 @@
                 {
                   "role": "fit",
                   "params": {
-                    "length": 56
+                    "length": 56,
+                    "ma_length": 56
                   },
                   "ratio": 4,
                   "bars": null
@@ -4060,13 +5242,30 @@
                 {
                   "role": "check",
                   "params": {
-                    "length": 42
+                    "length": 42,
+                    "ma_length": 42
                   },
                   "ratio": 3,
                   "bars": 573
+                },
+                {
+                  "role": "number",
+                  "params": {
+                    "bb_mult": 1
+                  },
+                  "ratio": 1,
+                  "bars": 203
+                },
+                {
+                  "role": "number",
+                  "params": {
+                    "bb_mult": 4
+                  },
+                  "ratio": 1,
+                  "bars": 203
                 }
               ],
-              "stopped": "x4: at {\"length\":56}: no_decay"
+              "stopped": "x4: at {\"length\":56,\"ma_length\":56}: no_decay"
             }
           },
           "history_by_option": {
@@ -4156,6 +5355,24 @@
                 "L",
                 "C"
               ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
             }
           },
           "tests": [
@@ -4173,6 +5390,381 @@
                 "crosses_above",
                 "crosses_below"
               ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "RSI above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "RSI crosses above its smoothing MA",
+                "crosses_below": "RSI crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "RSI above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "RSI crosses above its smoothing upper band",
+                "crosses_below": "RSI crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "RSI crosses back above its smoothing lower band",
+                "crosses_below": "RSI crosses below its smoothing lower band"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_ma",
+          "label": "Smoothing MA",
+          "display_unit": "index_0_100",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reset",
+            "at": "pinned@326",
+            "decay": 1.18,
+            "end": 5010
+          },
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 212,
+                  "reason": null,
+                  "at": "calm@30x100",
+                  "decay": 1.02,
+                  "end": 1.2
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 233,
+                  "reason": null,
+                  "at": "calm@30x100",
+                  "decay": 0.967,
+                  "end": 1.08
+                }
+              }
+            }
+          },
+          "first_valid_bar": 27,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "rsi",
+              "labels": {
+                "gt": "RSI below its smoothing MA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_upper",
+          "label": "Smoothing BB Upper",
+          "display_unit": "index_0_100",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reset",
+            "at": "pinned@326",
+            "decay": 1.15,
+            "end": 9720
+          },
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 215,
+                  "reason": null,
+                  "at": "calm@363x100",
+                  "decay": 1.01,
+                  "end": 1.6
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 233,
+                  "reason": null,
+                  "at": "calm@141x100",
+                  "decay": 0.963,
+                  "end": 1.22
+                }
+              }
+            }
+          },
+          "first_valid_bar": 27,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_lower",
+          "label": "Smoothing BB Lower",
+          "display_unit": "index_0_100",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reset",
+            "at": "pinned@326",
+            "decay": 1.17,
+            "end": 24800
+          },
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 215,
+                  "reason": null,
+                  "at": "calm@252x100",
+                  "decay": 1.14,
+                  "end": 2.27
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 235,
+                  "reason": null,
+                  "at": "IHSG@1224x100",
+                  "decay": 0.993,
+                  "end": 1.21
+                }
+              }
+            }
+          },
+          "first_valid_bar": 27,
+          "inputs": [
+            "C"
+          ],
+          "inputs_by_source": {
+            "source": {
+              "open": [
+                "O"
+              ],
+              "high": [
+                "H"
+              ],
+              "low": [
+                "L"
+              ],
+              "close": [
+                "C"
+              ],
+              "hl2": [
+                "H",
+                "L"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C"
+              ]
+            },
+            "ma_type": {
+              "SMA": [
+                "C"
+              ],
+              "EMA": [
+                "C"
+              ],
+              "WMA": [
+                "C"
+              ],
+              "RMA": [
+                "C"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "rsi",
+              "labels": {
+                "gt": "RSI below its smoothing lower band"
+              }
             }
           ],
           "disabled_tests": []
@@ -4202,7 +5794,10 @@
           "output": "rsi",
           "params": {
             "length": 14,
-            "source": "close"
+            "source": "close",
+            "ma_type": "SMA",
+            "ma_length": 14,
+            "bb_mult": 2
           },
           "table": "Feature_04_Technical_Indicator",
           "column": "rsi_14"
@@ -4216,7 +5811,7 @@
       "name": "Stochastic RSI",
       "category": "Momentum",
       "short": "Stoch RSI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "rsi_length",
@@ -4482,7 +6077,7 @@
       "name": "Stochastic Oscillator",
       "category": "Momentum",
       "short": "Stoch",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "k_length",
@@ -4640,7 +6235,7 @@
       "name": "Williams %R",
       "category": "Momentum",
       "short": "%R",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -4783,7 +6378,7 @@
       "name": "Rate of Change",
       "category": "Momentum",
       "short": "ROC",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -4946,7 +6541,7 @@
       "name": "Momentum",
       "category": "Momentum",
       "short": "Mom",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -5080,7 +6675,7 @@
       "name": "Commodity Channel Index",
       "category": "Momentum",
       "short": "CCI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -5116,11 +6711,69 @@
               "evidence": "at constant = 0: cci has no value"
             }
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "label": "Smoothing Type",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ],
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "label": "Smoothing Length",
+          "default": 14,
+          "min": 1,
+          "step": 1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "label": "Smoothing BB StdDev",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
         }
       ],
       "start_params": {
         "length": 20,
-        "constant": 0.015
+        "constant": 0.015,
+        "ma_type": "SMA",
+        "ma_length": 14,
+        "bb_mult": 2
       },
       "default_offered": true,
       "hidden_params": [],
@@ -5144,7 +6797,36 @@
             "L",
             "C"
           ],
-          "inputs_by_source": {},
+          "inputs_by_source": {
+            "ma_type": {
+              "SMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "EMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "WMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "RMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "VWMA": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            }
+          },
           "tests": [
             {
               "form": "value",
@@ -5160,6 +6842,309 @@
                 "crosses_above",
                 "crosses_below"
               ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "CCI above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "CCI crosses above its smoothing MA",
+                "crosses_below": "CCI crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "CCI above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "CCI crosses above its smoothing upper band",
+                "crosses_below": "CCI crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "CCI crosses back above its smoothing lower band",
+                "crosses_below": "CCI crosses below its smoothing lower band"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_ma",
+          "label": "Smoothing MA",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 114,
+                  "reason": null,
+                  "at": "uptrend@141",
+                  "decay": 0.91,
+                  "end": 1.15
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 191,
+                  "reason": null,
+                  "at": "jumpy@289",
+                  "decay": 0.918,
+                  "end": 1.08
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "ma_type": {
+              "SMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "EMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "WMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "RMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "VWMA": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "cci",
+              "labels": {
+                "gt": "CCI below its smoothing MA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_upper",
+          "label": "Smoothing BB Upper",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 108,
+                  "reason": null,
+                  "at": "uptrend@141",
+                  "decay": 0.941,
+                  "end": 1.15
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 176,
+                  "reason": null,
+                  "at": "uptrend@141",
+                  "decay": 0.938,
+                  "end": 1.08
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "ma_type": {
+              "SMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "EMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "WMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "RMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "VWMA": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_lower",
+          "label": "Smoothing BB Lower",
+          "display_unit": "oscillator",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "history_by_option": {
+            "ma_type": {
+              "EMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 109,
+                  "reason": null,
+                  "at": "uptrend@141",
+                  "decay": 0.935,
+                  "end": 1.15
+                }
+              },
+              "RMA": {
+                "history_class": "recursive",
+                "effective_window": {
+                  "bars": 178,
+                  "reason": null,
+                  "at": "uptrend@141",
+                  "decay": 0.899,
+                  "end": 1.08
+                }
+              }
+            }
+          },
+          "first_valid_bar": 32,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {
+            "ma_type": {
+              "SMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "EMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "WMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "RMA": [
+                "H",
+                "L",
+                "C"
+              ],
+              "VWMA": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "cci",
+              "labels": {
+                "gt": "CCI below its smoothing lower band"
+              }
             }
           ],
           "disabled_tests": []
@@ -5192,7 +7177,7 @@
       "name": "Chande Momentum Oscillator",
       "category": "Momentum",
       "short": "CMO",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -5327,7 +7312,7 @@
       "name": "True Strength Index",
       "category": "Momentum",
       "short": "TSI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "long_length",
@@ -5828,7 +7813,7 @@
       "name": "TRIX",
       "category": "Momentum",
       "short": "TRIX",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -6022,7 +8007,7 @@
       "name": "Ultimate Oscillator",
       "category": "Momentum",
       "short": "UO",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "fast_length",
@@ -6172,7 +8157,7 @@
       "name": "Awesome Oscillator",
       "category": "Momentum",
       "short": "AO",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "fast_length",
@@ -6271,7 +8256,7 @@
       "name": "Percentage Price Oscillator",
       "category": "Momentum",
       "short": "PPO",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "fast_length",
@@ -6876,7 +8861,7 @@
       "name": "Balance of Power",
       "category": "Momentum",
       "short": "BOP",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -6956,7 +8941,7 @@
       "name": "Bollinger Bands",
       "category": "Volatility",
       "short": "BB",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -7426,7 +9411,7 @@
       "name": "Bollinger %B",
       "category": "Volatility",
       "short": "%B",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -7651,7 +9636,7 @@
       "name": "Bollinger Bandwidth",
       "category": "Volatility",
       "short": "BBW",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -7877,7 +9862,7 @@
       "name": "Average True Range",
       "category": "Volatility",
       "short": "ATR",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -8093,7 +10078,7 @@
       "name": "Normalized ATR",
       "category": "Volatility",
       "short": "NATR",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -8314,7 +10299,7 @@
       "name": "Standard Deviation",
       "category": "Volatility",
       "short": "StdDev",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -8491,7 +10476,7 @@
       "name": "Historical Volatility",
       "category": "Volatility",
       "short": "HV",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -8672,7 +10657,7 @@
       "name": "Average Daily Range",
       "category": "Volatility",
       "short": "ADR",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -8763,7 +10748,7 @@
       "name": "Volume SMA",
       "category": "Volume",
       "short": "Vol SMA",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -8867,7 +10852,7 @@
       "name": "Volume EMA",
       "category": "Volume",
       "short": "Vol EMA",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -9022,7 +11007,7 @@
       "name": "Relative Volume",
       "category": "Volume",
       "short": "RVOL",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -9132,7 +11117,7 @@
       "name": "Percentage Volume Oscillator",
       "category": "Volume",
       "short": "PVO",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "fast_length",
@@ -9420,7 +11405,7 @@
       "name": "Volume Rate of Change",
       "category": "Volume",
       "short": "VROC",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -9506,9 +11491,69 @@
       "name": "On-Balance Volume",
       "category": "PriceVolume",
       "short": "OBV",
-      "formula_version": "1ad987acb792159a",
-      "params": [],
-      "start_params": {},
+      "formula_version": "89c97d480eaef8cc",
+      "params": [
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "label": "Smoothing Type",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ],
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "label": "Smoothing Length",
+          "default": 14,
+          "min": 1,
+          "step": 1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "label": "Smoothing BB StdDev",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1,
+          "of": [
+            "smooth_ma",
+            "smooth_upper",
+            "smooth_lower"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        }
+      ],
+      "start_params": {
+        "ma_type": "SMA",
+        "ma_length": 14,
+        "bb_mult": 2
+      },
       "default_offered": true,
       "hidden_params": [],
       "fixed_params": [
@@ -9536,7 +11581,30 @@
             "C",
             "V"
           ],
-          "inputs_by_source": {},
+          "inputs_by_source": {
+            "ma_type": {
+              "SMA": [
+                "C",
+                "V"
+              ],
+              "EMA": [
+                "C",
+                "V"
+              ],
+              "WMA": [
+                "C",
+                "V"
+              ],
+              "RMA": [
+                "C",
+                "V"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
           "tests": [
             {
               "form": "state_vs_ma",
@@ -9575,6 +11643,62 @@
               "defaults": {
                 "bars": 20
               }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "gt": "OBV above its smoothing MA"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_ma",
+              "labels": {
+                "crosses_above": "OBV crosses above its smoothing MA",
+                "crosses_below": "OBV crosses below its smoothing MA"
+              }
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "gt": "OBV above its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_upper",
+              "labels": {
+                "crosses_above": "OBV crosses above its smoothing upper band",
+                "crosses_below": "OBV crosses back below its smoothing upper band"
+              }
+            },
+            {
+              "form": "event_output",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "with_output": "smooth_lower",
+              "labels": {
+                "crosses_above": "OBV crosses back above its smoothing lower band",
+                "crosses_below": "OBV crosses below its smoothing lower band"
+              }
             }
           ],
           "disabled_tests": [
@@ -9583,6 +11707,160 @@
               "reason": "The level of a cumulative line depends on where its history starts, so a threshold on it is not comparable across stocks (report 6.7)."
             }
           ]
+        },
+        {
+          "key": "smooth_ma",
+          "label": "Smoothing MA",
+          "display_unit": "cumulative_volume",
+          "unit": "volume",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "cumulative",
+          "first_valid_bar": 13,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "ma_type": {
+              "SMA": [
+                "C",
+                "V"
+              ],
+              "EMA": [
+                "C",
+                "V"
+              ],
+              "WMA": [
+                "C",
+                "V"
+              ],
+              "RMA": [
+                "C",
+                "V"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "obv",
+              "labels": {
+                "gt": "OBV below its smoothing MA"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_upper",
+          "label": "Smoothing BB Upper",
+          "display_unit": "cumulative_volume",
+          "unit": "volume",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "cumulative",
+          "first_valid_bar": 13,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "ma_type": {
+              "SMA": [
+                "C",
+                "V"
+              ],
+              "EMA": [
+                "C",
+                "V"
+              ],
+              "WMA": [
+                "C",
+                "V"
+              ],
+              "RMA": [
+                "C",
+                "V"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [],
+          "disabled_tests": []
+        },
+        {
+          "key": "smooth_lower",
+          "label": "Smoothing BB Lower",
+          "display_unit": "cumulative_volume",
+          "unit": "volume",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "cumulative",
+          "first_valid_bar": 13,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "ma_type": {
+              "SMA": [
+                "C",
+                "V"
+              ],
+              "EMA": [
+                "C",
+                "V"
+              ],
+              "WMA": [
+                "C",
+                "V"
+              ],
+              "RMA": [
+                "C",
+                "V"
+              ],
+              "VWMA": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "obv",
+              "labels": {
+                "gt": "OBV below its smoothing lower band"
+              }
+            }
+          ],
+          "disabled_tests": []
         }
       ],
       "history_class": "cumulative",
@@ -9610,7 +11888,7 @@
       "name": "Price Volume Trend",
       "category": "PriceVolume",
       "short": "PVT",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -9714,7 +11992,7 @@
       "name": "Volume Weighted Moving Average",
       "category": "PriceVolume",
       "short": "VWMA",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -9882,7 +12160,7 @@
       "name": "Volume Weighted Average Price",
       "category": "PriceVolume",
       "short": "VWAP",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "anchor",
@@ -10364,7 +12642,7 @@
       "name": "Accumulation/Distribution Line",
       "category": "PriceVolume",
       "short": "ADL",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -10470,7 +12748,7 @@
       "name": "Chaikin Money Flow",
       "category": "PriceVolume",
       "short": "CMF",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -10559,7 +12837,7 @@
       "name": "Chaikin Oscillator",
       "category": "PriceVolume",
       "short": "Chaikin Osc",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "fast_length",
@@ -10742,7 +13020,7 @@
       "name": "Money Flow Index",
       "category": "PriceVolume",
       "short": "MFI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -10831,7 +13109,7 @@
       "name": "Elder's Force Index",
       "category": "PriceVolume",
       "short": "EFI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -10977,7 +13255,7 @@
       "name": "Ease of Movement",
       "category": "PriceVolume",
       "short": "EOM",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "length",
@@ -11082,7 +13360,7 @@
       "name": "Negative Volume Index",
       "category": "PriceVolume",
       "short": "NVI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "initial_value",
@@ -11200,7 +13478,7 @@
       "name": "Positive Volume Index",
       "category": "PriceVolume",
       "short": "PVI",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "initial_value",
@@ -11318,7 +13596,7 @@
       "name": "Klinger Volume Oscillator",
       "category": "PriceVolume",
       "short": "KVO",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "fast_length",
@@ -11628,7 +13906,7 @@
       "name": "Market Facilitation Index",
       "category": "PriceVolume",
       "short": "MFI (BW)",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "volume_scale",
@@ -11723,7 +14001,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "ma_type",
@@ -12692,7 +14970,7 @@
       "name": "Inside Bar Detection",
       "category": "Trend",
       "short": "Inside Bar",
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -12894,7 +15172,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "lookback_length",
@@ -13330,7 +15608,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "lookback_length",
@@ -13766,7 +16044,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "kama_length",
@@ -14512,7 +16790,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "ma_type",
@@ -16050,7 +18328,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "swing_mode",
@@ -16437,7 +18715,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "smi_k_length",
@@ -16855,6 +19133,110 @@
             }
           ],
           "disabled_tests": []
+        },
+        {
+          "key": "confirmed_high",
+          "label": "Confirmed Swing High",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@733"
+          },
+          "first_valid_bar": 21,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Swing high confirmed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Swing high confirmed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "confirmed_low",
+          "label": "Confirmed Swing Low",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 21,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Swing low confirmed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Swing low confirmed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
         }
       ],
       "history_class": "recursive",
@@ -16893,7 +19275,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "freq_source",
@@ -17688,7 +20070,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "show_pullback",
@@ -19037,7 +21419,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "smi_k_length",
@@ -19693,7 +22075,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "sma_length",
@@ -20387,7 +22769,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "atr_length",
@@ -21160,7 +23542,7 @@
       "collections": [
         "Alpha"
       ],
-      "formula_version": "1ad987acb792159a",
+      "formula_version": "89c97d480eaef8cc",
       "params": [
         {
           "key": "k_length",

@@ -1,0 +1,16 @@
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261217_010_edge_bff_alerts.sql sha256=fc434f57eed433a95ddeff49eb2a1822640046b0d4b7b1dea73b229b1f5cb3e3
+MIG DRYRUN_BODY_OK 20261217_010_edge_bff_alerts.sql
+MIG DRYRUN 20261217_011_edge_bff_alert_rights.sql sha256=c18031dbd063a7fb0988f5373b0388d594e19906ade1ae8ccdb08ca02681b731
+MIG DRYRUN_BODY_OK 20261217_011_edge_bff_alert_rights.sql
+OUT {"q": "tables", "ms": 6, "part": 0, "rows": [["alert_events", "r"], ["alert_settings", "r"], ["alerts", "r"]]}
+OUT {"q": "indexes", "ms": 8, "part": 0, "rows": [["alert_events_age"], ["alert_events_email_day"], ["alert_events_firing"], ["alert_events_owner"], ["alert_events_pkey"], ["alert_events_unread"]]}
+OUT {"q": "indexes", "ms": 8, "part": 1, "rows": [["alert_settings_pkey"], ["alerts_feed"], ["alerts_owner"], ["alerts_pkey"]]}
+OUT {"q": "runtime_grants", "ms": 5, "part": 0, "rows": [["alert_events", "DELETE,INSERT,SELECT,UPDATE"], ["alert_settings", "DELETE,INSERT,SELECT,UPDATE"], ["alerts", "DELETE,INSERT,SELECT,UPDATE"]]}
+OUT {"q": "alert_rights", "ms": 0, "part": 0, "rows": [["paid", false, false, "terminal.alert_emails_day", "20"], ["paid", false, false, "terminal.alerts", "true"], ["paid", false, false, "terminal.alerts_max", "25"]]}
+OUT {"q": "admin_star", "ms": 0, "part": 0, "rows": [["admin"]]}
+OUT {"q": "capabilities", "ms": 0, "part": 0, "rows": [[77]]}
+OUT {"q": "plans", "ms": 0, "part": 0, "rows": [[4]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+Starting Container

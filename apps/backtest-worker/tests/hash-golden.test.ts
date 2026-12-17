@@ -62,7 +62,10 @@ test('legacy requests keep their absolute lineage, variant and request hashes (E
 /* EXEC-BACKTEST-REVAMP P2 (user K7 a, 2026-11-15): the worker hashes a request's hash form (src/canonical.ts: every
    condition's parameters complete). The legacy requests whose conditions leave a parameter out change their variant
    and request hash once, and only those; no lineage key changes (parameters are not part of the strategy shape). The
-   list below is that one change, recorded on purpose; a request sent with every parameter keeps its hashes. */
+   list below is that one change, recorded on purpose; a request sent with every parameter keeps its hashes.
+   EXEC-TERMINAL-ALERTS A2 (UD338 "Option B prime", the user 2026-12-17): the smoothing parameters of SMA, EMA, RSI, CCI
+   and OBV join every reference to them, so the requests with an RSI or a moving average (legacy:rsi, legacy:ma,
+   rsi:params-full) change their variant and request hash once too; no lineage key changes. */
 import { hashForm } from '../src/canonical.ts';
 const K7A_CHANGED: string[] = JSON.parse(fs.readFileSync(new URL('./hash-golden-k7a.json', import.meta.url).pathname, 'utf8'));
 

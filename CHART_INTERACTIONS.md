@@ -261,7 +261,7 @@ visible price range is not drawn (as the library's label).
 UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
 - A border between two charts is dragged to make the charts beside it larger or smaller; a chart stops at 120 px. Under the
   pointer and while dragged it is a 1 px black line without a shadow (TradingView's border in blue was the model; the user
-  first chose "Kita bordernya warna hitam saja dengan shadow", then on 2026-12-17, UD328, the same line as a table's
+  first chose "Kita bordernya warna hitam saja dengan shadow", then on 2026-12-17, UD404, the same line as a table's
   resizable column border, UI_TABLES_LAYOUT.md T12: "ya - masukan page interaction md nanti kita sbg design standard untuk
   kolom yang bisa dirubah gapnya"; not yet in the code: EXEC-REFINE-17DEC RF17, `terminal/src/app/grid/grid.css:18`); a
   double-click makes that row or column of charts equal again.
@@ -285,7 +285,7 @@ UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
 - Code: `terminal/src/app/grid/arrange.ts` (`tracks`, `dragShares`, `bordersOf`), `coordinator.ts`, `app/flow.ts` (`put`),
   `app/chart.ts` (`legendSessionSwitch`). Check: `verification/terminal_api/terminal_look/multichart_check.mjs`.
 
-**C20. A line split by investor type: its badge and its stroke.** The user, 2026-12-17 (EXEC-FEATURE-ADD-17DEC FA5, UD336
+**C20. A line split by investor type: its badge and its stroke.** The user, 2026-12-17 (EXEC-FEATURE-ADD-17DEC FA5, UD412
 "Pakai B4"; then "Badge pakai B4... ini masukan ke page interaction nanti buat consistency"): where a broker's line is split
 into its Foreign and Domestic clients (Broker Inventory on the price chart, the Broker inventory panel and window, any later
 chart that splits a series by investor type), the Foreign (or Both) line is solid in the broker's own colour and its

@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "registry_version": "1ad987acb792159a",
+  "registry_version": "89c97d480eaef8cc",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "9c80eea6cb374e5f9cb1bb980e648c33a7bc7a5f84b808e498bb032448b8200d"
+      "sha256": "c8ac4b47af1d32ce73321009082a73687695f8a7f112955166a9bac0e3a7707b"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "5427110cca44df6ec3b46dbb48360088a92491180327b64f860ece15f8b646ce"
+      "sha256": "f6d8dd27c8e83d27ef872b154c28dd777f6e83a914eaa7a97139fa232205d535"
     }
   ],
   "indicators": [
@@ -24,7 +24,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "sma"
+        "sma",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -47,6 +50,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -63,7 +93,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "ema"
+        "ema",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -86,6 +119,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -528,7 +588,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "rsi"
+        "rsi",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -551,6 +614,33 @@
             "hlc3",
             "ohlc4"
           ]
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -791,7 +881,10 @@
       ],
       "price_input": "close",
       "outputs": [
-        "cci"
+        "cci",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
       "params": [
         {
@@ -807,6 +900,33 @@
           "default": 0.015,
           "min": 0,
           "step": 0.001
+        },
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
         }
       ],
       "not_accepted": [],
@@ -1672,9 +1792,40 @@
       ],
       "price_input": "close",
       "outputs": [
-        "obv"
+        "obv",
+        "smooth_ma",
+        "smooth_upper",
+        "smooth_lower"
       ],
-      "params": [],
+      "params": [
+        {
+          "key": "ma_type",
+          "type": "enum",
+          "default": "SMA",
+          "options": [
+            "SMA",
+            "EMA",
+            "WMA",
+            "RMA",
+            "VWMA"
+          ]
+        },
+        {
+          "key": "ma_length",
+          "type": "integer",
+          "default": 14,
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "bb_mult",
+          "type": "number",
+          "default": 2,
+          "min": 0.0001,
+          "max": 50,
+          "step": 0.1
+        }
+      ],
       "not_accepted": [
         {
           "key": "calculation_parameters",
@@ -2554,7 +2705,9 @@
         "swing_low",
         "high_class",
         "low_class",
-        "structure"
+        "structure",
+        "confirmed_high",
+        "confirmed_low"
       ],
       "params": [
         {

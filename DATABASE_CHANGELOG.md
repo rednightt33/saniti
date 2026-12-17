@@ -1,5 +1,27 @@
 # Database changelog
 
+## 2026-12-17 — EXEC-TERMINAL-ALERTS A3: migrations 20261217_010 (alerts, their log and settings) and 20261217_011 (the Terminal's alert rights) — WRITTEN, NOT APPLIED
+
+The user 2026-12-17: "Go 1A 2A" (EXEC-TERMINAL-ALERTS); the rights: "Alert maksimal paid 25, di LIVE maks 25, unlimited di
+MAIN karna hanya nutuk admin", "1A" (every alert counted), "Ok limit 20 per hari / orang - ensure ini sifatnya variable
+jadi bisa kita adjust" (register UD324, UD336).
+
+- **`20261217_010_edge_bff_alerts.sql`:** three new tables in `edge_bff`, used by `edge_bff_runtime` only:
+  `alerts` (one row per alert, conditions jsonb of at most 5 and 20,000 bytes, its site, its worker state),
+  `alert_events` (the log, kept 90 days, no foreign key so a deleted alert's log stays) and `alert_settings` (one row
+  per owner). Indexes: the owner's list, the worker's feed of active alerts per (site, ticker, timeframe), the owner's
+  log and unread rows, the log's age for the purge, the owner's alert emails of a day. Expand only; refuses a second run;
+  the verify block checks the grants (and that PUBLIC has none).
+- **`20261217_011_edge_bff_alert_rights.sql`:** the capabilities `terminal.alerts` (flag), `terminal.alerts_max` (limit,
+  alerts) and `terminal.alert_emails_day` (limit, emails); every sold plan gets true, 25 and 20; the visitors' plan and
+  the default plan none; a plan holding `*` (the admin) no row, so the code's ceiling and no email limit. The Alerts
+  page's tab rights come with the page (A8). `verification/records/plan_rights.json` and `ACCESS_MATRIX.md` section 2
+  rewritten from the test database that loads both.
+- **Tests:** the edge-bff test database loads both (`apps/edge-bff/tests/conftest.py`); `test_plan_rights_snapshot.py`,
+  `test_tab_states.py`, `test_live_switch.py` pass on a local PostgreSQL 16.
+- **Not applied:** applied on the shared database with the user's confirmation at the first beta deploy (M1, decision
+  2A); the live site's older code reads none of these tables or keys.
+
 ## 2026-12-17 — EXEC-SYNC-15DES SY18: migration 20261216_050 (the hourly candle for visitors and Free, `live_hourly`) applied with the release
 
 The user 2026-12-17: "Deploy semua: push main, pindah live, migrasi 050". Applied after the live site moved to `6151225e`

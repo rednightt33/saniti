@@ -37,6 +37,8 @@ import { initPicker } from './app/picker';
 import { finishFlow, initFlow } from './app/flow';
 import { initEvents } from './app/events';
 import { initDrawings } from './app/drawings';
+import { initAlerts } from './app/alerts';
+import { initRail } from './app/rail';
 import { initIndicators } from './app/indicators';
 import { initSearch } from './app/search';
 import { initSelect } from './ui/select';
@@ -219,12 +221,15 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   initEvents(ctx);
   finishFlow(ctx, flow);
   if (M.mode === 'live') algoHooks.algo?.(ctx);              // FUTURE_PLAN EDGE-ALGO-FLOW (lab build): its button beside the filters
+  // EXEC-TERMINAL-ALERTS A6: live only, before the drawings and the indicators build their menus and legend rows
+  if (M.mode === 'live') ctx.alerts = initAlerts(ctx, M.tf);
   initDrawings(ctx);
   initIndicators(ctx);
   ctx.presets = initPresets(ctx);                          // EXEC-IND-PRESETS: live only (null in the fixture)
   initSearch(ctx);
   initSelect();
   initBroker(ctx);
+  if (M.mode === 'live') initRail(ctx);                    // EXEC-TERMINAL-ALERTS A6: Broker activity, Watchlist, Alerts at the right edge
   initRangeSelect(ctx);
   if (M.mode === 'live') initReorder();                    // EXEC-TERMINAL-PANELS A1; the fixture keeps the reference order
   if (M.mode === 'live') initFullscreen();                 // EXEC-TERMINAL-FULL; the fixture's top bar stays the reference's
