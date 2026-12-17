@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 128 item
+## Fitur baru menunggu cek pertama: 129 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -153,6 +153,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Indikator: garis smoothing SMA/EMA/RSI/CCI/OBV, swing I61, alert satu saham | `feature/exec-terminal-alerts-a2-smoothing-i61` | Smoothing outputs on I01, I02, I13, I19, I40 (scoped settings, UD338 B'); I61 confirmed swings; the one-stock binding | `738e9cc`, `90a8a1e` | branch |
 | Terminal: dialog alert, pintu masuk, konfirmasi hapus gambar | `feature/exec-terminal-alerts-a6-dialog` | The Create / Edit alert dialog, the toolbar Alert button (Alt + A), the legend alarm button, the drawing menu item, the removal confirm and the alarm marks | `90a8a1e` | branch |
 | Terminal: rel kanan, panel Watchlist dan Alerts | `feature/exec-terminal-alerts-a6-rail` | The Terminal's right rail (Broker activity, Watchlist, Alerts) with the Watchlist panel and the Alerts panel (Alerts / Log) | `c454153` | branch |
+| Pattern Scan: halaman baru (F3, tahap lab di beta) | `feature/chart-patterns-f3-pattern-scan-page` | The Pattern Scan page (mockup v8, locked): chart of the chosen pattern, Patterns × timeframe, filters, Patterns table, Screen and its settings | `5de4816e`, `edf1f8db`, `3f4f8b05`, `874943ae` | branch |
 
 ## Menunggu uji ulang: 716 item
 
@@ -1915,9 +1916,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 115 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 128 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 129 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 35 |
-| **Total** | | **1276** |
+| **Total** | | **1277** |
 
 Dari 115 baris `open`, 50 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

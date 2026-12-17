@@ -1647,6 +1647,9 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                  # EXEC-LEADERBOARD: the Leaderboard page (its build writes static/leaderboard-app)
                  'leaderboard/node_modules/vite/package.json', 'leaderboard/tests/fixture/make.mjs',
                  'leaderboard/dist-fixture/index.html', 'static/leaderboard-app/index.html',
+                 # EXEC-CHART-PATTERNS F3: the Pattern Scan page (its build writes static/pattern_scan-app)
+                 'pattern_scan/node_modules/vite/package.json', 'pattern_scan/tests/fixture/make.mjs',
+                 'pattern_scan/dist-fixture/index.html', 'static/pattern_scan-app/index.html',
                  # EXEC-WATCHLIST L5: the Watchlist page, the sixth
                  'watchlist/node_modules/vite/package.json', 'watchlist/tests/fixture/watchlist-stocks.sample.json',
                  'watchlist/dist/index.html', 'watchlist/dist-fixture/index.html', 'static/watchlist-app/index.html',
@@ -1679,7 +1682,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'sector/', 'corp_actions/package.json', 'corp_actions/package-lock.json', 'shared', 'catalog/releases.json',
                       'corp_actions/', 'broker_pnl/package.json', 'broker_pnl/package-lock.json', 'shared',
                       'catalog/releases.json', 'broker_pnl/', 'leaderboard/package.json', 'leaderboard/package-lock.json', 'shared',
-                      'catalog/releases.json', 'leaderboard/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'catalog/releases.json', 'leaderboard/', 'pattern_scan/package.json', 'pattern_scan/package-lock.json', 'shared',
+                      'catalog/releases.json', 'pattern_scan/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
                       'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'static']
     # the copied sources, the files at the top of each copied folder (configuration, package files, index.html, the app's
@@ -2169,7 +2173,7 @@ def test_backtest_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')   # EXEC-NAV-LEFT: the pages' menu on the left, icons only
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener']   # EXEC-SCREENER: Screener last
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener', 'Pattern Scan']   # EXEC-SCREENER: Screener last; EXEC-CHART-PATTERNS F3: Pattern Scan after the pages a session without terminal-api still opens
                 page.locator('.side-nav button.nav-backtest').click()
                 page.wait_for_url(local.origin + '/backtest')
                 assert page.locator('.side-nav button.nav-backtest').get_attribute('aria-current') == 'page'

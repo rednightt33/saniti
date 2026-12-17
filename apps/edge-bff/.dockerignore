@@ -42,6 +42,10 @@ leaderboard/node_modules
 leaderboard/tests
 leaderboard/dist*
 static/leaderboard-app
+pattern_scan/node_modules
+pattern_scan/tests
+pattern_scan/dist*
+static/pattern_scan-app
 watchlist/node_modules
 watchlist/tests
 watchlist/dist*

@@ -148,6 +148,10 @@ BROKER_PNL_APP = STATIC / 'broker_pnl-app'
 # "Untuk leaderboard cukup di beta dulu for now"; principal.BETA_ONLY_PAGES); its data comes from /api/v1/leaderboard and
 # /api/v1/overview on this origin (app/leaderboard.py), so the Overview's policy (connect-src 'self')
 LEADERBOARD_APP = STATIC / 'leaderboard-app'
+# EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17: "Gas both."): the built Pattern Scan page (apps/edge-bff/pattern_scan
+# -> static/pattern_scan-app), the tab's frame; its data comes from /api/pattern-scan/v1 on this origin and it shows the
+# Terminal's issuer logos (their list is a presigned URL on the bucket), so the Watchlist's policy
+PATTERN_SCAN_APP = STATIC / 'pattern_scan-app'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
 WATCHLIST_APP = STATIC / 'watchlist-app'
@@ -634,7 +638,7 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-ASK-BRANCH: the side chat frames EDGE inside EDGE, so only EDGE's own pages may frame it (another site
         # still cannot; frame-ancestors 'self' keeps the clickjacking guard). Re-check R2-19: the shell has no inline
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
-        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
+        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/pattern_scan-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
         return response
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503
@@ -714,6 +718,7 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/sector')                     # EXEC-SECTOR-ANALYSIS S3: the Sector Analysis tab
     @app.get('/corp_actions')               # EXEC-CORP-ACTION F4: the Corporate Actions tab
     @app.get('/broker_pnl')                 # EXEC-BROKER-PNL P4: the Broker P&L tab
+    @app.get('/pattern_scan')               # EXEC-CHART-PATTERNS F3: the Pattern Scan tab (its page: the lab stage, page_app)
     @app.get('/watchlist')
     @app.get('/login')
     @app.get('/register')                   # EXEC-MU-ACCOUNTS Phase 1: the account pages of the shell (contract 12)
@@ -889,6 +894,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('corp_actions-app', 'CORP_ACTIONS_APP', 'corp_actions')  # EXEC-CORP-ACTION F4
     page_app('broker_pnl-app', 'BROKER_PNL_APP', 'broker_pnl')        # EXEC-BROKER-PNL P4
     page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD (beta only)
+    page_app('pattern_scan-app', 'PATTERN_SCAN_APP', 'pattern_scan')  # EXEC-CHART-PATTERNS F3
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
 

@@ -207,7 +207,7 @@ def test_the_shell_has_the_radar_tab_and_follows_edge_nav_only_from_its_frames(s
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Overview', 'Sector Analysis', 'Watchlist', 'Monitor', 'Terminal', 'Backtest', 'Screener', 'Radar', 'Corporate Actions', 'Broker P&L', 'Leaderboard']
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Overview', 'Sector Analysis', 'Watchlist', 'Monitor', 'Terminal', 'Backtest', 'Screener', 'Radar', 'Corporate Actions', 'Broker P&L', 'Leaderboard', 'Pattern Scan']
                 page.locator('.side-nav button.nav-radar').click()
                 page.wait_for_url(local.origin + '/radar')
                 frame = page.locator('iframe.terminal-frame')

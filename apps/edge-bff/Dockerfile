@@ -153,6 +153,20 @@ COPY catalog/releases.json /build/catalog/releases.json
 COPY leaderboard/ ./
 RUN npm run build
 
+# EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17: "Gas both."): the Pattern Scan page (pattern_scan/, TypeScript + Vite,
+# mockup v8 locked by the user, hand-made SVG chart; it computes no pattern: the screener-worker finds them and edge-bff
+# relays them, /api/pattern-scan/v1) is built here into ../static/pattern_scan-app (its vite.config.ts writes there, as
+# the Leaderboard page) and copied into the image's static/pattern_scan-app. The build output is not kept in git.
+FROM node:22-slim AS pattern_scan
+WORKDIR /build/pattern_scan
+COPY pattern_scan/package.json pattern_scan/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+# 3f round 2: every page build applies the release filter (shared/release-filter.mjs), which stops without this file
+COPY catalog/releases.json /build/catalog/releases.json
+COPY pattern_scan/ ./
+RUN npm run build
+
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist page (watchlist/, TypeScript + Vite, the approved light mockup
 # watchlist_light_mockup.html) is built here into its dist/ and copied into static/watchlist-app. It shares no source with
 # the other pages and computes no figure: every number is the publisher's (watchlist/watchlist-stocks.*.json.gz), relayed
@@ -204,6 +218,7 @@ COPY --from=sector /build/sector/dist ./static/sector-app
 COPY --from=corp_actions /build/static/corp_actions-app ./static/corp_actions-app
 COPY --from=broker_pnl /build/static/broker_pnl-app ./static/broker_pnl-app
 COPY --from=leaderboard /build/static/leaderboard-app ./static/leaderboard-app
+COPY --from=pattern_scan /build/static/pattern_scan-app ./static/pattern_scan-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=admin /build/admin/dist ./static/admin-app
 RUN useradd --uid 10001 --create-home edge && chmod -R a+rX /app/app /app/catalog /app/screener /app/static

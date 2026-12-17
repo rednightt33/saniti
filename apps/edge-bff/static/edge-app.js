@@ -256,6 +256,8 @@ const paths = {
     "navBroker_pnl": element(fragment, null, element("path", { d: "M4 19h16" }), element("path", { d: "M4 9h16", "stroke-dasharray": "2 2.5" }), element("path", { d: "M5 6l4 6 4-2 6 7" })),
     // EXEC-LEADERBOARD: the Leaderboard icon (a podium: the ranked places, in the rail's outline)
     navLeaderboard: element(fragment, null, element("path", { d: "M3.5 20h17" }), element("path", { d: "M9 20V8.5h6V20" }), element("path", { d: "M3.5 20v-7H9M15 20v-4.5h5.5V20" }), element("path", { d: "M12 3.5v2" })),
+    // EXEC-CHART-PATTERNS F3: the Pattern Scan icon (a pole and its flag over a base line: a chart pattern, in the rail's outline)
+    "navPattern_scan": element(fragment, null, element("path", { d: "M3.5 20h17" }), element("path", { d: "M5 16.5 9.5 5.5" }), element("path", { d: "M9.5 5.5l9 3.5M9.5 10.5l9 3.5" }), element("path", { d: "M17 16.5l3-3" })),
     // EXEC-WATCHLIST L5: the Watchlist icon of the design (the eye, i-watch)
     navWatchlist: element(fragment, null, element("path", { d: "M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12z" }), element("circle", { cx: "12", cy: "12", r: "3" })),
     // EXEC-RADAR R7: the Radar icon of R10 (user 2026-11-14: "Untuk icon sudah oke")
@@ -357,7 +359,7 @@ function SectionTitle({ children, action }) { return element("div", { className:
 // EDGE backtest (CONTRACT.md section 10): the Backtest tab next to Terminal; EXEC-SCREENER: the Screener tab next to Backtest
 // EXEC-OVERVIEW O4 (decision 7, 2026-11-15: "OK"): the Overview tab first in the rail; EXEC-WATCHLIST L5: Watchlist after it;
 // EXEC-SECTOR-ANALYSIS S3 (the user's go 2026-11-26): Sector Analysis right after Overview
-const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"]];
+const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"], [EdgeLabels["pattern_scan"].nav, "pattern_scan"]];
 // EXEC-RADAR R7, EXEC-OVERVIEW O4: an owner page shows only when the session says its data can be read
 // (/api/v1/auth/session capabilities)
 const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard"];
@@ -370,7 +372,7 @@ const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions",
 const navShown = ([, r]) => Edge.tabState(r) !== "absent" && (!OWNER_PAGES.includes(r) || Edge.auth?.capabilities?.[r] !== false);
 // the tab of a workspace path, its name in the rail, and whether the principal may open it (<tab>.view)
 const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/radar":"radar",
-    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/watchlist":"watchlist", "/monitor":"monitor"};
+    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/pattern_scan":"pattern_scan", "/watchlist":"watchlist", "/monitor":"monitor"};
 const tabName = tab => (nav.find(([, r]) => r === tab) || [tab])[0];
 const homeRoute = () => Edge.offers("monitor") ? "monitor" : "terminal";
 // the tab of a page frame, from its /<tab>-app/ address (3e, the example mode: the lock box's sender)
@@ -1353,6 +1355,14 @@ function BrokerPnlPage({ go }) {
 // (/leaderboard-app/, built from apps/edge-bff/leaderboard) in the same kind of same-origin frame; its data comes from
 // /api/v1/leaderboard and /api/v1/overview (leaderboard.view: the admin on the beta only, the user 2026-12-07: "Untuk
 // leaderboard cukup di beta dulu for now"; the live site hides the tab, auth/config hidden_tabs).
+// EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17: "Gas both."): Pattern Scan is its own page (/pattern_scan-app/, built
+// from apps/edge-bff/pattern_scan) in the same kind of same-origin frame; its data comes from /api/pattern-scan/v1
+// (pattern_scan.view: the beta's admin while the tab is at the lab stage, catalog/releases.json).
+function PatternScanPage({ go }) {
+    return element(Shell, { route: "pattern_scan", go: go, chart: true },
+        element("main", { className: "terminal-page" },
+            element("iframe", { className: "terminal-frame", src: "/pattern_scan-app/", title: EdgeLabels["pattern_scan"].frameTitle })));
+}
 function LeaderboardPage({ go }) {
     return element(Shell, { route: "leaderboard", go: go, chart: true },
         element("main", { className: "terminal-page" },
@@ -3112,6 +3122,7 @@ const ROUTES = [
     {path:"/corp_actions", names:["corp_actions"], auth:true, title:"corp_actions"},
     {path:"/broker_pnl", names:["broker_pnl"], auth:true, title:"broker_pnl"},
     {path:"/leaderboard", names:["leaderboard"], auth:true, title:"leaderboard"},
+    {path:"/pattern_scan", names:["pattern_scan"], auth:true, title:"pattern_scan"},
     {path:"/watchlist", names:["watchlist"], auth:true, title:"watchlist"},
     // Phase 4: the admin page of the beta (main.py /admin; the live site answers 404); opened by admin.access
     {path:"/admin", names:["admin"], auth:true, title:"admin", needs:"admin.access"},
@@ -3257,7 +3268,7 @@ function App() {
     if (tab && state === "locked") return element(LockedTabPage,{go,route:tab});
     if (tab && state === "example") return element(ExampleTabPage,{go,route:tab});
     if (wsMode) return element(WorkspacePage,{go,route:tab});
-    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
+    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/pattern_scan" ? element(PatternScanPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
 }
 
 refresh();

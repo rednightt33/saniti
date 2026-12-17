@@ -15,7 +15,7 @@ def entries(page):
 
 
 def test_the_pages_are_found():
-    assert set(PAGES) >= {'overview', 'watchlist', 'radar', 'sector', 'screener', 'backtest', 'admin', 'terminal', 'leaderboard', 'broker_pnl', 'corp_actions'}, PAGES
+    assert set(PAGES) >= {'overview', 'watchlist', 'radar', 'sector', 'screener', 'backtest', 'admin', 'terminal', 'leaderboard', 'broker_pnl', 'corp_actions', 'pattern_scan'}, PAGES
 
 
 def test_every_page_entry_runs_the_table_rove():

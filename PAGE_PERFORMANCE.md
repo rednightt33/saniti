@@ -205,6 +205,15 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   (`tests/test_tab_states_browser.py`, a guard). The numbers of 2026-12-14 above were taken on other data and are not
   comparable. To be measured on the beta after its deploy.
 
+- **Pattern Scan (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; measured in this sandbox only):** built to rules 1, 3 and
+  4: the patterns are the screener-worker's (a POST, its key polled every 0.7 s while it answers 202, the progress in the
+  Screen button), the page filters and sorts the rows it holds, a selection changes two rows' marks (the rows stay the same
+  elements), a glide or a drag redraws the chart's svg only, over 160 rows only the rows in view are drawn. On a made-up
+  market of 900 stocks (about 675 active patterns of 4h and 1D; the publication lists about 912 stocks), Chromium 1384 ×
+  900, three runs of `pattern_scan/tests/look/check.mjs` P1: a row selected 6-15 ms (budget 100), the Direction filter
+  43-46 ms (budget 250), a sort 29-34 ms (budget 100). The worker's scan and the bars' read are measured on the beta once
+  the relay and the worker routes are deployed (CONTRACT.md section 3); no page-load hint yet (its first read is a POST).
+
 ## 6. Updating this document
 
 A change of a load step, a hint, a cache or a file's parts also updates `PAGE_LOAD_ARCHITECTURE.md` in the same commit.

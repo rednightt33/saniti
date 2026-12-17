@@ -290,6 +290,11 @@ zoomSync(host);                                                // after a drawin
   with Shift + drag; `dateScrollbar(el, { view, set })` (`set` keeps the window inside the dates with `clampWin`) draws the thin scrollbar under the date axis.
 - A chart's own "default" rule (`atDefault`/`toDefault`, Sector's Breadth) tells the default view exactly, not "at least as
   wide as the data" (an axis stretched wider is not the default).
+- An open right edge, as the Terminal's main chart (EXEC-CHART-PATTERNS F3, the user 2026-12-17: "pure kayak di bagian
+  terminal"): `openRight: { last, keep }` lets a pan, a throw, the wheel or a box move the dates past the data into empty
+  sessions without end while at least `keep` (3) of the data's sessions stay in view; `F.x1 - F.x0` is then the widest span
+  (`clampOpenRight`). Off by default. A `toDefault` that returns a window makes Reset glide there (C15); one that returns
+  nothing moves the chart itself, as before.
 
 ## 4. Checks
 
@@ -346,6 +351,7 @@ chips). "—" = the chart has no such interaction.
 | Sector · expand windows, date charts (Cumulative return, Relative return, · stocks, pair ratio, Breadth vs price; `xv.ts` `lineChart`) | module, C15, the value axis follows the view until stretched | yes | row → line (peek, pick), a line click chooses its sector; the tables recompute for the view | right axis beside the plot (Breadth vs price) |
 | Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15a (canvas), Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
 | Sector · expand windows, Rotation map and Market map (`xv.ts`) | module; C15a (canvas) on the Rotation map, C15 on the Market map | yes / tooltip | the card's own selected state (map: sectors only, by the card's rule `ROT_SEL`; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
+| Pattern Scan · chart of the chosen pattern (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17) | module, C15; `home` = the pattern's view (the user 2026-12-17: the pattern from its first point with 0.8 of its length of history before and 0.5 of empty future after; the price axis on the formation, the target when it widens it by at most 1.3 times); the right edge open (`openRight`, 3 bars kept); a double-click on the price axis fits every candle in view and follows them (gliding 50 ms) until the axis is stretched; Reset zoom (`toDefault` returns the pattern's view); ← → + − 0 Esc on the focused chart | yes, the OHLC line follows | clicked day: band + dotted line; a table row (click or ↑ ↓) draws its pattern; badges placed by C10 (the pattern's name, Target, Invalidation never over each other or a point's label; one that fits nowhere is left out); legend spotlight C16 | — |
 | Overview · % Above EMA | module | yes | — | — |
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |
