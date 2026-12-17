@@ -1899,11 +1899,14 @@ Expiration, Trigger):
 
 **Dialog alert (dari screenshot user 2026-12-17):** Trigger (empat pilihan di atas), Expiration (Open-ended, End of day,
 1 week, 1 month, Custom date), Message (Alert name, Message dengan teks bawaan seperti "LQ45, 15 Crossing trendline", Add
-placeholder), Notifications. Turunan yang diusulkan, belum dikonfirmasi user: pemicu yang ditawarkan mengikuti seberapa
-sering sumbernya diperbarui (alert Flow diperbarui sekali sehari, jadi Once per bar dan Once per minute di sana sama
+placeholder), Notifications. Turunan (ditanyakan 2026-12-17 dengan konteks, user: "2A"): pemicu yang ditawarkan mengikuti
+seberapa sering sumbernya diperbarui (alert Flow diperbarui sekali sehari, jadi Once per bar dan Once per minute di sana sama
 dengan sekali per hari); placeholder diambil dari isi alert (ticker, timeframe, harga, nilai indikator, waktu).
 
-**Pertanyaan terbuka:**
-- Pilihan Notifications di screenshot (Notify in app, Show toast notification, Send email, Webhook URL, Play sound, Send
-  plain text, Notification schedule) dibanding keputusan "A dulu" (di dalam situs, browser, email): mana yang masuk versi
-  pertama (ditanyakan 2026-12-17, register UD325).
+**Notifikasi versi pertama (ditanyakan 2026-12-17 dengan konteks, register UD325, user: "1A"):** toast di pojok halaman,
+notifikasi browser (pengganti "Notify in app": EDGE belum punya aplikasi ponsel), email, bunyi (Play sound, hanya saat
+halaman terbuka) dan jadwal notifikasi (dibisukan di luar jam yang dipilih). Webhook URL dan Send plain text menyusul
+bersama Telegram per pengguna dan halaman Alert Center.
+
+Tidak ada pertanyaan terbuka lagi pada butir ini (2026-12-17). Langkah berikutnya: rencana eksekusi, diajukan ke user
+sebelum ada "go".
