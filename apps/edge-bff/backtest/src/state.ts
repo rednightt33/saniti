@@ -57,7 +57,8 @@ export const edits = { n: 0 };
     a sample set of stocks), or the published ones of `picked` (a test build's default portfolio, tests/fixture) */
 export function applyCatalog(picked: readonly string[] = []) {
   const stocks = STOCKS();
-  S.ticker = stocks.includes('MAPI') ? 'MAPI' : stocks[0];
+  // ERRORS M821: the ticker the page opened on (app.ts boot, from the session's rights) stays when the catalog lists it
+  S.ticker = [S.ticker, 'MAPI'].find(t => stocks.includes(t)) ?? stocks[0];
   S.sigTicker = S.ticker;
   if (S.from < CAT.first_date) S.from = CAT.first_date;
   S.tickers = picked.filter(t => stocks.includes(t)).slice(0, CAT.limits.max_portfolio_tickers);

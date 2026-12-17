@@ -141,3 +141,31 @@ describe('the production words on the data (texts.ts)', () => {
     expect(PUBLISHED_TEXTS.trials).toBe('for this strategy');
   });
 });
+
+/* ERRORS M821 (the user's go 2026-12-17): the page opens on a ticker the session holds (shared/opening-ticker.ts, the
+   Terminal's rule), and the catalog keeps it when it lists it, so no other ticker is drawn first */
+describe('the ticker the page opens on', () => {
+  const stocks = CATALOG.tickers.filter(t => t.type === 'stock').map(t => t.ticker);
+  const held = stocks.find(t => t !== 'MAPI')!;
+  afterEach(() => { S.ticker = 'MAPI'; S.sigTicker = 'MAPI'; S.mode = 'single' });
+  it('the live api: MAPI when the plan holds it or names no list, else the plan\'s first ticker', async () => {
+    const session = (tickers: unknown) => vi.stubGlobal('fetch', async (url: string) => url === '/api/v1/auth/session'
+      ? Response.json({ login:'u', csrf_token:'t', access:{ capabilities:['backtest.view'], limits:tickers === undefined ? {} : { 'terminal.tickers':tickers } } })
+      : Response.json({}, { status:404 }));
+    const { edge } = await import('../../shared/edge-session.ts');
+    session([held, 'MAPI']); edge.invalidate();
+    expect(await liveApi({ cache:{ get:async () => null, put:async () => {} } }).opening!()).toBe('MAPI');
+    session([held]); edge.invalidate();
+    expect(await liveApi({ cache:{ get:async () => null, put:async () => {} } }).opening!()).toBe(held);
+    session(undefined); edge.invalidate();
+    expect(await liveApi({ cache:{ get:async () => null, put:async () => {} } }).opening!()).toBe('MAPI');
+  });
+  it('the catalog keeps the ticker the page opened on when it lists it; else MAPI, else its first stock', () => {
+    S.ticker = held; S.sigTicker = held;
+    boot(CATALOG);
+    expect([S.ticker, S.sigTicker]).toEqual([held, held]);
+    S.ticker = 'ZZZZ-not-listed';
+    boot(CATALOG);
+    expect(S.ticker).toBe(stocks.includes('MAPI') ? 'MAPI' : stocks[0]);
+  });
+});

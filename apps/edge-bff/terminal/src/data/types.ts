@@ -154,3 +154,16 @@ export interface MarketData {
   algo?: AlgoRef;
 }
 export interface PriceRowLike { d: string; o: number; h: number; l: number; c: number; v: number | null }
+
+/** ERRORS M821: what the page draws before its data from what the person holds (main.ts paintRights): the ticker the
+    rights chose, a bond, the data sets the server answered as locked for it, whether its broker data comes after the
+    chart (the panels' default fold: context.ts foldedAtStart), and, from the ticker's /bundle, its timeframes and the
+    one the chart will show */
+export interface Rights {
+  symbol: string;
+  bond: boolean;
+  locked: readonly string[];
+  brokerLater: boolean;
+  timeframes?: string[];
+  tf?: Timeframe;
+}

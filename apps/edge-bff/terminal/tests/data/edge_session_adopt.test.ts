@@ -48,3 +48,59 @@ describe('a chart frame takes its opener\'s session', () => {
     expect((await frame.session()).csrf).toBe('csrf-1'); expect(from).not.toHaveBeenCalled();
   });
 });
+
+/* ERRORS M821 B (the user's go 2026-12-17): a page in EDGE's frame takes the answer the shell already holds
+   (window.parent.Edge: its session answer, or the visitor's), only on its first read and only from the same origin */
+describe('a page in EDGE\'s frame takes the shell\'s answer', () => {
+  const body = { login:'owner', owner_key:'ok_1', csrf_token:'csrf-1', access:{ capabilities:['*'], version:'v7' } };
+  const visitor = { visitor:true, access:{ capabilities:['terminal.view'], version:'g3' } };
+  const inShell = (Edge: unknown, origin = 'https://app.example') => vi.stubGlobal('window',
+    { addEventListener() {}, location:{ origin:'https://app.example' }, parent:{ location:{ origin }, Edge } });
+  it('an account: the shell\'s answer, no read of its own', async () => {
+    inShell({ auth:body, visitorAccess:async () => null });
+    const page = sessionClient(vi.fn(async () => answer(200, body)) as unknown as typeof fetch);
+    const s = await page.session();
+    expect(s.csrf).toBe('csrf-1'); expect(page.identity).toBe('owner:ok_1');
+  });
+  it('an account: the page\'s fetch is never called', async () => {
+    inShell({ auth:body, visitorAccess:async () => null });
+    const f = vi.fn(async () => answer(200, body)) as unknown as typeof fetch;
+    const page = sessionClient(f);
+    await page.session(); await page.session();
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('a visitor, on a page that allows visitors: the shell\'s visitor answer, no session or guest read', async () => {
+    const visitorAccess = vi.fn(async () => visitor);
+    inShell({ auth:null, visitorAccess });
+    const f = vi.fn(async () => answer(401, { error:{ code:'UNAUTHENTICATED' } })) as unknown as typeof fetch;
+    const page = sessionClient(f); page.allowGuest();
+    const s = await page.session();
+    expect(page.guest).toBe(true); expect((s.access as any)?.capabilities).toEqual(['terminal.view']);
+    expect(f).not.toHaveBeenCalled(); expect(visitorAccess).toHaveBeenCalledTimes(1);
+  });
+  it('a visitor, on a page that does not allow visitors: its own read (the sign-in answer)', async () => {
+    inShell({ auth:null, visitorAccess:async () => visitor });
+    const f = vi.fn(async () => answer(401, { error:{ code:'UNAUTHENTICATED', message:'Sign in' } })) as unknown as typeof fetch;
+    const page = sessionClient(f);
+    await expect(page.session()).rejects.toThrow();
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it('another origin, or no shell: its own read', async () => {
+    inShell({ auth:body }, 'https://other.example');
+    const f1 = vi.fn(async () => answer(200, body)) as unknown as typeof fetch;
+    await sessionClient(f1).session(); expect(f1).toHaveBeenCalledTimes(1);
+    inShell(undefined);
+    const f2 = vi.fn(async () => answer(200, body)) as unknown as typeof fetch;
+    await sessionClient(f2).session(); expect(f2).toHaveBeenCalledTimes(1);
+  });
+  it('only the first read: after the session ended (a 401) the page asks the server, not the shell\'s copy', async () => {
+    inShell({ auth:body, visitorAccess:async () => null });
+    const f = vi.fn(async (url: any) => String(url).includes('/auth/session') ? answer(401, { error:{ code:'UNAUTHENTICATED' } })
+      : answer(401, { error:{ code:'UNAUTHENTICATED' } })) as unknown as typeof fetch;
+    const page = sessionClient(f);
+    await page.session();
+    await page.send('/api/v1/something');                   // the session ended: 401, the page forgets it
+    await expect(page.session()).rejects.toThrow();
+    expect(vi.mocked(f).mock.calls.map(c => String(c[0]))).toContain('/api/v1/auth/session');
+  });
+});

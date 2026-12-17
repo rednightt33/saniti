@@ -1,7 +1,8 @@
 /* Live data: the pre-published files of the rack (bucket terminal-display) reached through EDGE's /api/terminal
    gateway (FRONTEND_HANDOFF.md). The page asks for presigned URLs and downloads the gzip JSON files itself.
    Everything is mapped into the reference page's own shapes (types.ts). */
-import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
+import { openingTicker } from '../../../shared/opening-ticker';
+import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Locks, MarketData, MarketEvent, Point, Rights, VolumePoint } from './types';
 import { barRows, brokerData, download, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe } from './timeframe';
@@ -365,7 +366,10 @@ function onAllCandles<T extends { combos: any[]; flow?: any }>(b: T, n: number):
   return { ...b, combos:b.combos.map(c => c.net.length < n ? { ...c, net:grow(c.net, k => new Float64Array(k)) } : c),
     ...(b.flow && b.flow.N < n ? { flow:{ ...b.flow, N:n, has:grow(b.flow.has, k => new Uint8Array(k)) } } : {}) };
 }
-export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false, reuse = false): Promise<MarketData> {
+/* `onRights` (ERRORS M821): called once the ticker the rights chose answered its /bundle, before any file is read, with
+   what the page may draw already (main.ts paintRights); not on a rebuild in place (reuse) */
+export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false, reuse = false,
+                               onRights?: (r: Rights) => void): Promise<MarketData> {
   const asked = tf;
   const csrf = await session();
   mark('session');
@@ -394,7 +398,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   /* track guest: a remembered ticker the plan does not hold never locks the page: the first ticker of the plan instead */
   const planTickers = edge.limit('terminal.tickers');
   const firstHeld = Array.isArray(planTickers) ? planTickers[0] : undefined;
-  const guess = [stored, 'MAPI', firstHeld].find(t => t && !locks.ticker(t)) || stored || 'MAPI';
+  const guess = openingTicker([stored, 'MAPI'], planTickers) || stored || 'MAPI';   // ERRORS M821: the Backtest's rule too
   const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
   /* EXEC-IDX-REDIS-PILOT tahap 1: the live stream opens beside the files (its first snapshot is waited for below, at most
      LIVE_WAIT_MS), for an account that holds the live prices (the beta's owner: lab stage, UD215) */
@@ -439,6 +443,14 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const isBondAnswer = (f: Answer) => f.kind === 'fixed_income' || f.yieldFiles.length > 0;   // only a bond has yield files
   const early = reusing ? Promise.resolve(reusing.ready as Awaited<ReturnType<typeof prepare>>) : guessP.then(f => prepare(guess, f, isBondAnswer(f)));
   early.catch(() => {});
+  /* ERRORS M821: the first paint of the rights, from this same answer (the ticker below is `guess` whenever it is
+     published: the same candidates in the same order). brokerLater: MarketData.later's own condition below (no broker
+     data comes later for a bond or when the server answered broker data as locked) */
+  if (onRights && !reusing) Promise.all([guessP, early]).then(([f, r]) => {
+    const bond = isBondAnswer(f), locked = r.files.locked || [];
+    onRights({ symbol:guess, bond, locked, brokerLater:!bond && !locked.includes('broker'),
+      timeframes:Object.keys(r.files.timeframes || {}), tf:r.tf });
+  }, () => {});
   const tickers = await tickersP as { ticker: string; name: string; type: string; sector: string | null; instrument?: string | null }[];
   const bonds = await bondsP;
   const bondOf = new Map(bonds.map((b: any) => [b.ticker as string, b]));
@@ -457,7 +469,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
       { market:`IDX · ${detail(t.instrument) || typeWord(t.type)}`, ...lockedOf(t.ticker) }] as Instrument),
     ...bonds.map((b: any) => [b.ticker, b.name || b.ticker, 'Fixed income', 0, { market:'Fixed income', place:b.country || undefined, ...lockedOf(b.ticker) }] as Instrument)];
   const open = (t: string | null | undefined) => !!t && known.has(t) && !locks.ticker(t);
-  const SYMBOL = [stored, 'MAPI'].find(open) ?? tickers.find(t => open(t.ticker))?.ticker ?? bonds.find((b: any) => open(b.ticker))?.ticker;
+  /* ERRORS M821: the candidates of `guess`, in its order (the plan's first ticker included), so the ticker drawn first
+     (onRights) is the ticker loaded whenever it is published */
+  const SYMBOL = [stored, 'MAPI', firstHeld].find(open) ?? tickers.find(t => open(t.ticker))?.ticker ?? bonds.find((b: any) => open(b.ticker))?.ticker;
   if (!SYMBOL) throw new TerminalError(edge.guest ? NO_TICKER_VISITOR : NO_TICKER);
   const bond = bondOf.get(SYMBOL);
   const isIndex = tickers.some(t => t.ticker === SYMBOL && t.type === 'index');     // EXEC-IHSG-FLOW

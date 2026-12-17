@@ -25,9 +25,9 @@ import * as L from 'lightweight-charts';
 import IND_REG from './data/indRegistry.json';
 import { fixtureData } from './data/fixture';
 import { liveData, TerminalError } from './data/live';
-import type { MarketData, Point } from './data/types';
+import type { MarketData, Point, Rights } from './data/types';
 import type { Ctx } from './app/context';
-import { $, brokerEnd, setCountries, setLogos, spin, store } from './app/context';
+import { $, brokerEnd, foldedAtStart, setCountries, setLogos, spin, store } from './app/context';
 import { mark } from './app/perf';
 import { initChart } from './app/chart';
 import { initStats } from './app/stats';
@@ -85,6 +85,16 @@ function paintTimeframes(tf: Timeframe, offered: string[], have?: string[]) {
     return `<button type="button" data-timeframe="${t}" title="${title}" aria-label="${title}" aria-pressed="${t === tf}" class="${t === tf ? 'active' : ''}"${off ? ' disabled' : ''}>${tfLabel(t as Timeframe)}</button>`;
   }).join('');
 }
+/* the buttons: every intraday timeframe seen so far (remembered for the next load), the ticker's own enabled and the
+   others off with their tooltip (ERRORS M326 F4: the same list was passed twice, so none was ever off); one rule for the
+   first paint (paintRights) and the built page (finish) */
+function offeredWith(have: string[]): string[] {
+  let seen: string[] = [];
+  try { seen = JSON.parse(store.get('ml.tfs') || '[]') } catch (_) {}
+  const offered = [...new Set([...(Array.isArray(seen) ? seen : []), ...have].filter(t => typeof t === 'string' && isIntraday(t)))];
+  store.set('ml.tfs', JSON.stringify(offered));
+  return offered;
+}
 function timeframeButtons(): Timeframe {
   const tf = asTimeframe(store.get('ml.tf')), group = $('timeframeGroup') as HTMLElement;
   let offered: string[] = [];
@@ -135,8 +145,13 @@ export const LOCKED_DATA: Record<string, LockedItem> = {
   events:{ kind:'feature', id:'terminal.dataset:events', name:'Corporate actions' },
   intraday:{ kind:'feature', id:'terminal.dataset:intraday', name:'Intraday charts' }
 };
-function lockedPage(M: MarketData) {
-  const locked = new Set(M.lockedData || []);
+/* ERRORS M821: drawn once a life (paintRights may draw it before the chart, start draws it again): what is drawn is noted
+   on <body> (data-locks-drawn), which a rebuild in place puts back as shipped (life.ts restorePage), so a new life draws
+   it again on its new nodes */
+function lockedPage(lockedData: readonly string[]) {
+  const drawn = new Set((document.body.dataset.locksDrawn || '').split(' ').filter(Boolean));
+  const locked = new Set(lockedData.filter(n => !drawn.has(n)));
+  document.body.dataset.locksDrawn = [...drawn, ...locked].join(' ');
   if (locked.has('broker')) {
     document.body.classList.add('locked-broker'); $('workspace').classList.remove('has-right');
     const title = $('flowHead')?.querySelector('.flow-title');
@@ -195,7 +210,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   setCountries(M.countries);                               // a bond's flag (user 2026-11-01)
   M.logosLater?.then(setLogos, () => {});                  // ERRORS M333: after the chart, not before it
   if (M.fixedIncome) bondPage(M);
-  lockedPage(M);
+  paintRights(rightsOf(M));                                 // ERRORS M821: what the first paint drew, again (idempotent)
   initChart(ctx);
   historyNote(M);
   initStats(ctx);
@@ -308,40 +323,54 @@ function boot() {
   const loading = prepare(stored);
   mark('page script');
   const tf = timeframeButtons();
-  liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield').then(M => { loading.remove(); finish(M) },
+  liveData(stored, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', false, false, paintRights).then(M => { loading.remove(); finish(M) },
     e => { loading.remove();
       fail(e instanceof TerminalError ? e.message : 'The terminal could not load its data. Reload the page to try again.') });
 }
 
-/* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data, the side panels take the
-   state they will have (closed unless the user left them open) and the chart says what it is loading, instead of the
-   reference's empty page with its sample texts */
-function prepare(stored: string | null): HTMLElement {
-  const ws = $('workspace');
-  ws.classList.toggle('left-collapsed', (store.get('ml.stats.collapsed') ?? '1') === '1');
-  ws.classList.toggle('right-collapsed', (store.get('ml.broker.collapsed') ?? '1') === '1');
-  $('symText').textContent = stored || 'MAPI';
+/* EXEC-TERMINAL-1026B F4 (user 2026-10-26: "Oke, untuk usulan loading mapi"): before any data the chart says it is
+   loading, instead of the reference's empty page with its sample texts. ERRORS M821 (the user 2026-12-17, two
+   screenshots: "MAPI" with the Flow Timeline and Broker activity, then BBCA with broker data locked): nothing that
+   depends on who is looking is drawn before the page knows it. <body class="rights-pending"> (index.html) hides the
+   side panels, the Flow Timeline, the ticker and the controls a plan decides (terminal.css), the ring names no ticker,
+   and paintRights draws them once the ticker's /bundle answered (the rights, the ticker and its timeframes). */
+function prepare(_stored: string | null): HTMLElement {
   $('rpSub').textContent = '';
-  // an open side panel shows the ring too until its data is drawn (EXEC-TERMINAL-SPIN 1A)
-  if (!ws.classList.contains('left-collapsed')) $('distStats').innerHTML = `<div class="st-row">${spin('Loading')}</div>`;
-  if (!ws.classList.contains('right-collapsed')) $('bsBody').innerHTML = `<div class="rp-empty">${spin('Loading')}</div>`;
   const loading = document.createElement('div');            // EXEC-TERMINAL-SPIN: a spinning ring, no box
-  loading.className = 'ml-boot'; loading.innerHTML = spin(`Loading ${stored || 'MAPI'}`);
+  loading.className = 'ml-boot ml-first'; loading.innerHTML = spin('Loading');
   ($('chart')?.parentElement || document.body).appendChild(loading);
   return loading;
 }
 
+/* ERRORS M821: what the person holds, drawn as soon as it is known and before the data (liveData calls it when the
+   ticker's /bundle answered: the ticker the rights chose, the data sets the server answered as locked, a bond, the
+   ticker's timeframes), and again by start from the built page's own data, so the two draw the same (idempotent):
+   the ticker, the locks (lockedPage), the side panels' folds (foldedAtStart, the panels' own rule) and the timeframe
+   buttons; then the page shows them (rights-pending off). */
+function rightsOf(M: MarketData): Rights {
+  return { symbol:M.symbol, bond:!!M.fixedIncome, locked:M.lockedData || [], brokerLater:!!M.later };
+}
+function paintRights(r: Rights) {
+  const ws = $('workspace');
+  $('symText').textContent = r.symbol;
+  const ring = document.querySelector<HTMLElement>('.ml-first');
+  if (ring) ring.innerHTML = spin(`Loading ${r.symbol}`);
+  if (r.bond) { document.body.classList.add('fi-mode'); ws.classList.remove('has-right') }
+  lockedPage(r.locked);
+  ws.classList.toggle('left-collapsed', foldedAtStart('stats', r.brokerLater));
+  ws.classList.toggle('right-collapsed', foldedAtStart('broker', r.brokerLater));
+  if (r.timeframes) paintTimeframes(r.tf || 'D', offeredWith(r.timeframes), r.timeframes);
+  if (document.body.classList.contains('rights-pending')) {
+    // an open side panel shows the ring until its data is drawn (EXEC-TERMINAL-SPIN 1A)
+    if (!ws.classList.contains('left-collapsed')) $('distStats').innerHTML = `<div class="st-row">${spin('Loading')}</div>`;
+    if (!ws.classList.contains('right-collapsed') && ws.classList.contains('has-right')) $('bsBody').innerHTML = `<div class="rp-empty">${spin('Loading')}</div>`;
+    document.body.classList.remove('rights-pending');
+  }
+}
+
 /* the page once its data is there (the first load and a timeframe built in place) */
 function finish(M: MarketData) {
-    if (M.timeframes) {
-      /* the buttons: every intraday timeframe seen so far (remembered for the next load), the ticker's own enabled and
-         the others off with their tooltip (ERRORS M326 F4: the same list was passed twice, so none was ever off) */
-      let seen: string[] = [];
-      try { seen = JSON.parse(store.get('ml.tfs') || '[]') } catch (_) {}
-      const offered = [...new Set([...(Array.isArray(seen) ? seen : []), ...M.timeframes].filter(t => typeof t === 'string' && isIntraday(t)))];
-      store.set('ml.tfs', JSON.stringify(offered));
-      paintTimeframes(M.tf || 'D', offered, M.timeframes);
-    }
+    if (M.timeframes) paintTimeframes(M.tf || 'D', offeredWith(M.timeframes), M.timeframes);
     const ctx = start(M, {}); mark('chart drawn');
     tellTab(M.symbol, quoteOf(M));                            // WORKSPACE-TABS: the EDGE tab's label and price (app/tab.ts)
     if (M.note) { const n = notice(M.note); setTimeout(() => n.remove(), 6000) }
