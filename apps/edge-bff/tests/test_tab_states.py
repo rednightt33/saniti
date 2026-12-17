@@ -203,7 +203,10 @@ def test_after_the_rights_change_the_default_plan_reads_intraday_bars_and_the_vi
     rows = db(store, """SELECT p.plan_key, p.is_default, p.for_guests, c.value FROM edge_bff.plans p
         JOIN edge_bff.plan_capabilities c USING (plan_key) WHERE c.capability_key = 'terminal.dataset'""")
     default = [r for r in rows if r['is_default']]
-    assert len(default) == 1 and set(default[0]['value']['ids']) == {'price', 'intraday'}
+    # terminal-api's data sets (the hourly candle, live_hourly, is edge-bff's own since its release: 20261216_050)
+    served = set(terminal_access.DATASET_IDS)
+    assert len(default) == 1 and set(default[0]['value']['ids']) & served == {'price', 'intraday'}
+    assert 'live' not in default[0]['value']['ids']
     assert all('intraday' not in (r['value'].get('ids') or []) for r in rows if r['for_guests'] and not r['is_default'])
     app = create_app(live(settings), store, FakeOrc())
     with TestClient(app) as c:
