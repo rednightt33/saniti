@@ -6,6 +6,7 @@
    Backend: window.marketLabIndicators.export() / import() carry the saved list as JSON.
    Ported line for line; closure values the reference reassigns are read from ctx. */
 import { floatAt } from '../ui/floatPlace';
+import { confirmBox } from '../ui/dialogs';
 import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
@@ -2200,11 +2201,18 @@ export function initIndicators(ctx: Ctx) {
     Hist.push({ undo:() => drop(snap.hid), redo:() => revive(snap) });
     return inst;
   }
-  function userRemove(inst) {
+  async function userRemove(inst) {
+    /* ERRORS I-03 (the 21-item check of 2026-12-17): an indicator whose pane holds lines with alerts asks first, as removing
+       such a drawing does (ALERTS_MOCKUP box 9): its drawings go with it and the server deletes their alerts (Undo brings
+       the lines back, not the alerts) */
+    const n = inst.pid ? Ind.alertsOnPane?.(inst.pid) ?? 0 : 0;
+    if(n && !await confirmBox(`The lines on ${inst.def.title(inst.params)} are used in ${n === 1 ? 'an alert' : `${n} alerts`}. Remove it anyway?`, 'Remove', true,
+      `Removing the indicator removes the lines drawn on its pane and deletes their ${n === 1 ? 'alert' : `${n} alerts`} too.`)) return;
     const snap = snapOf(inst);
     if(inst.pid) ctx.paneDraw?.forget(inst);                 // EXEC-DRAW-PANES 2A: its drawings go with it; Undo brings them back
     remove(inst);
     Hist.push({ undo:() => revive(snap), redo:() => dropForget(snap.hid) });
+    if(n) Ind.alertsChanged?.();
   }
   Ind.add = id => userAdd(id);
   /* EXEC-IND-PRESETS (user 2026-11-06: "men-save indikator beserta dengan filternya"): an indicator from a preset comes with

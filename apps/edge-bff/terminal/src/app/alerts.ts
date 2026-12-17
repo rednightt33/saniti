@@ -85,11 +85,15 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     ev.after(b);
   }
   document.addEventListener('keydown', e => {
-    if (!e.altKey || e.ctrlKey || e.metaKey || e.key.toLowerCase() !== 'a' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    // ERRORS I-08: the key's place (KeyA), as every other Alt shortcut: Option+A on a Mac types "å"
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (document.querySelector('.idlg-back:not([hidden]), .lay-back')) return;
     e.preventDefault(); open();
   });
   ctx.Ind.addAlert = (key?: string) => open(key);
+  // ERRORS I-03: the indicators ask how many alerts read the lines drawn on a pane before it goes (its drawings go with it)
+  ctx.Ind.alertsOnPane = (pid: string) => alerts.filter(a => a.ticker === ticker && a.conditions.some(c => c.kind === 'drawing' && c.drawing.set_id === `pane_${pid}`)).length;
+  ctx.Ind.alertsChanged = () => { setTimeout(() => refresh(), 1500) };
   /* ERRORS M845, the user 2026-12-17 ("Alert mengikuti aturan panel yang baru ... yang still adalah letak horizontal
      linenya"): an alert on a line drawn on an indicator's pane reads the pane as it is set. After the pane's settings
      change, each such alert gets the pane's series with its new settings (CONTRACT.md 2.1: PATCH with the new conditions,

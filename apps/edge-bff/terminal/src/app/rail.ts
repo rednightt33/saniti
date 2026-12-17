@@ -102,7 +102,8 @@ export function initRail(ctx: Ctx): void {
     if (key === quoteKey && stopPoll) return;
     stopQuotes(); quoteKey = key;
     if (!tickers.length) return;
-    stopPoll = pollQuotes(tickers, m => { quotes = m; if (view === 'watchlist' && !collapsed()) paintWatchlist() }, () => { quotes = new Map() });
+    // ERRORS R-04: when the live prices stop (signed out, no right), the panel is drawn again on the published closes
+    stopPoll = pollQuotes(tickers, m => { quotes = m; if (view === 'watchlist' && !collapsed()) paintWatchlist() }, () => { quotes = new Map(); if (view === 'watchlist' && !collapsed()) paintWatchlist() });
   }
   onDispose(stopQuotes);
   /* the user 2026-12-17 ("ini perlu ada company logo disampingnya"): each symbol with its company logo, the Terminal's own
@@ -195,14 +196,15 @@ export function initRail(ctx: Ctx): void {
   al.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab as typeof tab; al.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); paintAlerts() });
   const paintBadge = () => {
     badge.hidden = !unread;
-    const tip = rail.querySelector('[data-view="alerts"] .tip') as HTMLElement;
+    const tip = rail.querySelector('.rb[data-view="alerts"] .tip') as HTMLElement;   // ERRORS R-02: the rail's button, not the panel (which carries data-view too)
     tip.textContent = unread ? `Alerts · ${unread} new in Log` : 'Alerts';
     (al.querySelector('.al-unread') as HTMLElement).textContent = unread ? String(unread) : '';
   };
   async function loadAlerts() {
     try {
-      const r = await alertsApi.list(); alerts = r.alerts; unread = r.unread;
+      const r = await alertsApi.list(), was = unread; alerts = r.alerts; unread = r.unread;
       if (view === 'alerts' && tab === 'log') events = (await alertsApi.log(30)).events;
+      else if (unread !== was) events = [];       // ERRORS R-01: the Log is read again when it opens (the count changed)
     } catch (e: any) { if (view === 'alerts') alBody.innerHTML = `<p class="rl-empty">${esc(e?.message || 'The alerts could not be read just now.')}</p>`; paintBadge(); return }
     paintBadge(); if (view === 'alerts') paintAlerts();
   }
@@ -225,7 +227,7 @@ export function initRail(ctx: Ctx): void {
       alBody.innerHTML = shown.length ? `<ul class="al-list">${shown.map(a => `<li data-id="${a.alert_id}" class="al-item ${a.status}">
           <div class="al-top"><span class="al-name">${esc(a.name)}</span><span class="al-date">${esc(whenText(a.created_at))}</span></div>
           <div class="al-meta"><b>${esc(a.ticker)}</b> · ${TF_WORD[a.timeframe] ?? a.timeframe} · <span class="al-st">${STATUS[a.status] ?? a.status}</span></div>
-          <div class="al-row-acts"><button type="button" data-act="edit">Edit</button><button type="button" data-act="${a.status === 'active' ? 'pause' : 'resume'}">${a.status === 'active' ? 'Pause' : a.status === 'paused' ? 'Resume' : 'Restart'}</button><button type="button" data-act="delete">Delete</button></div></li>`).join('')}</ul>`
+          <div class="al-row-acts"><button type="button" data-act="edit">Edit</button><button type="button" data-act="${a.status === 'active' ? 'pause' : a.status === 'expired' ? 'edit' : 'resume'}">${a.status === 'active' ? 'Pause' : a.status === 'paused' ? 'Resume' : a.status === 'expired' ? 'Edit expiry' : 'Restart'}</button><button type="button" data-act="delete">Delete</button></div></li>`).join('')}</ul>`
         : `<p class="rl-empty">${scope === 'ticker' ? `No alert on ${esc(ticker)} yet.` : 'No alert yet.'} Make one with + or the Alert button (Alt + A).</p>`;
       alBody.querySelectorAll<HTMLElement>('.al-item').forEach(li => li.onclick = async e => {
         const a = alerts.find(x => x.alert_id === li.dataset.id)!, act = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null;

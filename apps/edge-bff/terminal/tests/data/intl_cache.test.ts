@@ -2,7 +2,7 @@
 // (src/data/intlCache.ts). The text must stay what toLocaleString / toLocaleDateString gave, and no formatting path may go
 // back to making a formatter per call (the class behind ERRORS M538's longDay and the price axis's priceText).
 import { describe, expect, it } from 'vitest';
-import { dateFormat, numberFormat } from '../../src/data/intlCache';
+import { dateFormat, numberFormat, timeFormat } from '../../src/data/intlCache';
 
 const RAW = import.meta.glob('../../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const SOURCES = Object.entries(RAW).map(([path, text]) => ({ path: path.replace('../../src/', ''), text }));
@@ -44,6 +44,12 @@ describe('the cached formatters give the text of toLocale*', () => {
     expect(sets.length).toBeGreaterThanOrEqual(3);
     for (const [loc, opts] of sets as [string, Intl.NumberFormatOptions][])
       for (const v of NUMBERS) expect(numberFormat(loc, opts).format(v)).toBe(v.toLocaleString(loc, opts));
+  });
+  it('every literal time format in src/ formats as toLocaleTimeString: a time, no date (ERRORS I-09)', () => {
+    const sets = callArgs('timeFormat').map(literal).filter((a): a is unknown[] => !!a);
+    expect(sets.length).toBeGreaterThanOrEqual(1);
+    for (const [loc, opts] of sets as [string, Intl.DateTimeFormatOptions][])
+      for (const d of DATES) { expect(timeFormat(loc, opts).format(d)).toBe(d.toLocaleTimeString(loc, opts)); expect(timeFormat(loc, opts).format(d)).not.toMatch(/\d{4}/) }
   });
   it('a date format without a day, month or year part gets the defaults of toLocaleDateString', () => {
     const d = DATES[1];

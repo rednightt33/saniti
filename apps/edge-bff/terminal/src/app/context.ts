@@ -135,6 +135,8 @@ export interface IndSurface {
       dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
   alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown> }[];
   addAlert?: (instKey?: string) => void;
+  alertsOnPane?: (pid: string) => number;          // ERRORS I-03: the alerts reading the lines drawn on a pane
+  alertsChanged?: () => void;                       // the alerts list read again (after their drawings went)
   saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M845)
 }
 

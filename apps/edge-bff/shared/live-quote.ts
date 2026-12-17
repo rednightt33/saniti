@@ -63,11 +63,13 @@ export function pollQuotes(tickers: string[], onQuotes: (q: Map<string, LiveQuot
     try {
       const r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } });
       if (r.status === 401 || r.status === 403 || r.status === 404) { stop(); onOff(); return }
-      if (!r.ok) { later(RETRY_MS); return }
-      const body = await r.json() as { quotes?: LiveQuote[] };
-      if (!stopped) onQuotes(new Map((body.quotes || []).map(q => [q.t, q])));
+      // ERRORS R-04: a failed answer, or the route saying the live prices are off, leaves no old live figure on the screen:
+      // the page goes back to the published closes (and their date) until the live prices answer again
+      if (!r.ok) { if (!stopped) onQuotes(new Map()); later(RETRY_MS); return }
+      const body = await r.json() as { quotes?: LiveQuote[]; live?: boolean };
+      if (!stopped) onQuotes(body.live === false ? new Map() : new Map((body.quotes || []).map(q => [q.t, q])));
       later(QUOTE_POLL_MS);
-    } catch { later(RETRY_MS) } finally { inFlight = false }
+    } catch { if (!stopped) onQuotes(new Map()); later(RETRY_MS) } finally { inFlight = false }
   }
   const onVisible = () => { if (document.visibilityState === 'visible' && !stopped && timer === null) void tick() };
   document.addEventListener('visibilitychange', onVisible);

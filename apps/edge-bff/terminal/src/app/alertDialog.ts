@@ -11,7 +11,7 @@ import { say } from '../ui/dialogs';
 import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, pick, pickOpen } from './alertPick';
 import type { PickOpt } from './alertPick';
 import { logoHtml } from './context';
-import { dateFormat, numberFormat } from '../data/intlCache';
+import { dateFormat, numberFormat, timeFormat } from '../data/intlCache';
 
 export interface AlertSourceOption {
   id: string; label: string; source: Source; unit: string | null; kind: OutputKind;
@@ -55,7 +55,8 @@ const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const XICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>';
 const CHEV = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg>';
 const BACK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg>';
-const WIB_HM = dateFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const WIB_DATE = dateFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' });
+const WIB_HM = timeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });     // ERRORS I-09: "02:15", no date
 
 /** One condition row of the form (a line, a signal output, or the drawing's). */
 interface CondState {
@@ -94,7 +95,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const conds: CondState[] = [blank(first, o.drawing)];
   const flowNow = () => conds.some(c => byId.get(c.src)?.flow);
   let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
-  let expiry = o.edit?.expires_at ? 'date' : 'open', expDate = o.edit?.expires_at?.slice(0, 10) ?? '';
+  // ERRORS I-04: an edited alert's expiry shows its own date (WIB) and is sent back as stored unless the date is changed
+  const storedDate = o.edit?.expires_at ? WIB_DATE.format(new Date(o.edit.expires_at)) : '';
+  let expiry = o.edit?.expires_at ? 'date' : 'open', expDate = storedDate;
+  const expiresAt = () => o.edit?.expires_at && expiry === 'date' && expDate === storedDate ? o.edit.expires_at : expiryOf(expiry, expDate);
   let name = o.edit?.name ?? '', nameTouched = !!o.edit, message = o.edit?.message ?? '', messageTouched = !!o.edit;
   // the account's schedule is shown until the alert is given its own (only a change on the Notifications screen stores one)
   const notify: Notify = { toast: true, browser: true, email: false, sound: 'chime', ...o.notify, ...(o.edit?.notify ?? {}) };
@@ -116,7 +120,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const src = byId.get(c.src);
     if (!src) return { missing: `condition ${k + 1}: choose what it reads` };
     if (c.drawing) return { cond: drawingCondition(src.source, c.op, c.drawing.setId, c.drawing.drawingId, c.drawing.level) as Condition,
-      name: `${src.label} ${drawingOps(c.drawing.kind).find(x => x.op === c.op)?.label ?? c.op} ${c.drawing.name}` };
+      name: `${src.label} ${drawingOps(c.drawing.kind).find(x => x.op === c.op)?.label ?? c.op} ${c.drawing.name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}` };   // ERRORS I-12: the fib level read
     if (src.kind === 'event' || src.kind === 'state' || src.kind === 'category') {
       if (c.way === 'changes') {
         if (!c.to) return { missing: `condition ${k + 1}: choose the category it changes to` };
@@ -145,10 +149,18 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const i = document.createElement('input'); i.type = 'number'; i.className = `idlg-in ${cls}`; i.value = v === '' ? '' : String(v); i.setAttribute('aria-label', label); i.step = 'any'; i.placeholder = 'value';
     i.oninput = () => { onChange(i.value === '' ? '' : Number(i.value)); refreshName() }; return i;
   };
+  /* ERRORS I-07: a number of bars is whole: the field takes whole numbers from 1, and the name says the number sent */
+  const bars = (v: number | '', label: string, onChange: (v: number | '') => void) => {
+    const i = num(v, label, onChange); i.step = '1'; i.min = '1'; i.inputMode = 'numeric'; i.placeholder = 'bars';
+    i.oninput = () => { onChange(i.value === '' ? '' : Math.max(1, Math.round(Number(i.value)))); refreshName() };
+    i.onblur = () => { if (i.value !== '') i.value = String(Math.max(1, Math.round(Number(i.value)))) };
+    return i;
+  };
   const row = (label: string, ...ctl: HTMLElement[]) => { const l = document.createElement('div'); l.className = 'idlg-row al-row'; const s = document.createElement('span'); s.textContent = label; const c = document.createElement('span'); c.className = 'idlg-ctl'; c.append(...ctl); l.append(s, c); return l };
   /** a bound: a number, or a line of the chart with the same scale */
-  const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null) => {
-    const lines = o.sources.filter(s => s.kind === 'value' && s.id !== undefined && (s.unit === unit || (unit === 'price' && s.source.kind === 'price')));
+  const sideCtl = (id: string, v: number | '', label: string, setId: (x: string) => void, setV: (x: number | '') => void, unit: string | null, self?: string) => {
+    // ERRORS I-10: the condition's own line is not offered (a line crossing itself never fires)
+    const lines = o.sources.filter(s => s.kind === 'value' && s.id !== undefined && s.id !== self && (s.unit === unit || (unit === 'price' && s.source.kind === 'price')));
     const wrap = document.createElement('span'); wrap.className = 'idlg-ctl';
     // a line by its output first (ERRORS M844: the part that tells two lines apart is not the part a narrow field cuts)
     wrap.append(sel([{ v: 'value', t: 'Value' }, ...lines.map(s => ({ v: s.id, t: s.group && s.group !== 'price' && s.groupLabel ? `${s.outLabel ?? s.label} · ${s.groupLabel}` : s.label }))], id, label, x => { setId(x); paint() }));
@@ -188,7 +200,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (src.kind === 'event') { box.appendChild(row('Signal', Object.assign(document.createElement('span'), { className: 'al-fixed', textContent: 'Appears (fires on the bar it appears)' }))); return box }
     if (src.kind === 'state') {
       const ways = sel([{ v: 'starts', t: 'Starts' }, { v: 'holds', t: 'Holds for' }], c.way, 'State', v => { c.way = v as CondState['way']; paint() });
-      box.appendChild(row('State', ways, ...(c.way === 'holds' ? [num(c.hold, 'bars', v => { c.hold = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'bars' })] : [])));
+      box.appendChild(row('State', ways, ...(c.way === 'holds' ? [bars(c.hold, 'bars', v => { c.hold = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'bars' })] : [])));
       return box;
     }
     if (src.kind === 'category') {
@@ -204,12 +216,12 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     box.appendChild(row('Operator', pick(opts, c.op, 'Operator', v => { c.op = v; paint() }, 'al-op')));
     const op = c.op as LineOp;
     if (CHANNEL_OPS.includes(op)) {
-      box.appendChild(row('Upper', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit)));
-      box.appendChild(row('Lower', sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit)));
+      box.appendChild(row('Upper', sideCtl(c.upper, c.upperValue, 'Upper bound', x => { c.upper = x }, x => { c.upperValue = x }, src.unit, src.id)));
+      box.appendChild(row('Lower', sideCtl(c.lower, c.lowerValue, 'Lower bound', x => { c.lower = x }, x => { c.lowerValue = x }, src.unit, src.id)));
     } else if (MOVE_OPS.includes(op)) {
       box.appendChild(row('By', num(c.amount, 'amount', v => { c.amount = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: op.endsWith('pct') ? '%' : 'points' })));
-      box.appendChild(row('Within', num(c.bars, 'bars', v => { c.bars = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'bars' })));
-    } else box.appendChild(row('Value', sideCtl(c.target, c.value, 'Compared with', x => { c.target = x }, x => { c.value = x }, src.unit)));
+      box.appendChild(row('Within', bars(c.bars, 'bars', v => { c.bars = v }), Object.assign(document.createElement('span'), { className: 'al-unit', textContent: 'bars' })));
+    } else box.appendChild(row('Value', sideCtl(c.target, c.value, 'Compared with', x => { c.target = x }, x => { c.value = x }, src.unit, src.id)));
     return box;
   }
 
@@ -356,7 +368,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     body.appendChild(Object.assign(document.createElement('div'), { className: 'idlg-info', textContent: 'Outside the schedule nothing is sent; the alert still checks and keeps its record.' }));
   }
 
+  let paints = 0, dirty = false;
   function paint() {
+    if (paints++ > 0) dirty = true;                           // ERRORS I-11: something was changed (a choice, a screen)
     closePicks();
     if (view === 'message') { paintMessage(); return }
     if (view === 'notify') { paintNotify(); return }
@@ -407,15 +421,38 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   const close = () => { closePicks(); document.removeEventListener('keydown', onKey, true); back.remove(); if (opener?.isConnected) opener.focus() };
   const onKey = (e: KeyboardEvent) => {
     if (document.querySelector('.cs-pop:not([hidden])') || pickOpen()) return;   // an open dropdown or list handles Esc itself
+    // ERRORS I-05: Tab and Shift+Tab stay in the dialog (a modal: the page behind it is not reached)
+    if (e.key === 'Tab') {
+      const f = [...back.querySelectorAll<HTMLElement>('.al-dlg button:not([disabled]), .al-dlg input:not([disabled]), .al-dlg select:not([disabled]), .al-dlg textarea, .al-dlg [contenteditable="true"], .al-dlg [tabindex="0"]')]
+        .filter(x => x.offsetParent !== null);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus() }
+      else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus() }
+      return;
+    }
+    // Enter in a field takes the screen's button (Create or Save; Apply on the Notifications screen); not in the message editor
+    const tg = e.target as HTMLElement;
+    if (e.key === 'Enter' && !e.shiftKey && tg.matches?.('.al-dlg input:not([type="checkbox"])') && view !== 'message') {
+      e.preventDefault(); if (view === 'notify') closeNotify(true); else void save();
+      return;
+    }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
   };
+  // ERRORS I-02: one save at a time (a second click while the browser asks for its notification permission made a second alert)
+  let saving = false;
   async function save() {
+    if (saving) return;
+    saving = true;
+    try { await saveOnce() } finally { saving = false }
+  }
+  async function saveOnce() {
     err.hidden = true;
     if (o.edit) {
       if (expiry === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(expDate)) { err.textContent = 'Choose the expiry date.'; err.hidden = false; return }
       ok.disabled = true;
       try {
-        const a = await alertsApi.patch(o.edit.alert_id, { name: (name || o.edit.name).slice(0, 120), message, trigger, expires_at: expiryOf(expiry, expDate), notify }, o.edit.revision);
+        const a = await alertsApi.patch(o.edit.alert_id, { name: (name || o.edit.name).slice(0, 120), message, trigger, expires_at: expiresAt(), notify }, o.edit.revision);
         close(); say('Alert saved.'); o.onSaved?.(a);
       } catch (e: any) { err.textContent = e?.message || 'The alert was not saved. Try again in a minute.'; err.hidden = false; ok.disabled = false }
       return;
@@ -425,8 +462,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (expiry === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(expDate)) { err.textContent = 'Choose the expiry date.'; err.hidden = false; return }
     const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map(b => b.cond!),
       trigger, expires_at: expiryOf(expiry, expDate), notify };
-    if (notify.browser && typeof Notification !== 'undefined' && Notification.permission === 'default') { try { await Notification.requestPermission() } catch { /* the browser refused to ask */ } }
     ok.disabled = true;
+    if (notify.browser && typeof Notification !== 'undefined' && Notification.permission === 'default') { try { await Notification.requestPermission() } catch { /* the browser refused to ask */ } }
     try {
       const a = await alertsApi.create(body);
       close(); say('Alert created.'); o.onSaved?.(a);
@@ -437,7 +474,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   back.addEventListener('click', e => {
     const t = e.target as HTMLElement, act = t.closest('[data-act]') as HTMLElement | null;
     if (t.closest('.al-backbtn')) return;                                     // the editor's back (its own handler)
-    if (t === back || t.closest('.idlg-x:not(.al-del)')) close();
+    // ERRORS I-11: a click outside a dialog that holds changes keeps it (Cancel, Esc or × close it); an untouched one closes
+    if (t === back) { if (!dirty) close() }
+    else if (t.closest('.idlg-x:not(.al-del)')) close();
     else if (act?.dataset.act === 'cancel') { if (view === 'message') closeMessage(false); else if (view === 'notify') closeNotify(false); else close() }
     else if (act?.dataset.act === 'ok') { if (view === 'message') closeMessage(true); else if (view === 'notify') closeNotify(true); else save() }
   });
