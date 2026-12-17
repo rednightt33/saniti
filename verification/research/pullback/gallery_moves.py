@@ -125,7 +125,7 @@ if __name__ == '__main__':
                 .replace('__INTRO__', INTRO.replace('__N__', str(len(items))).replace('__EXP__', str(EXPIRY[tf])).replace('__VIEW__', str(VIEW[tf])))
                 .replace('__QUESTION__', 'Lihat gerakan sesudah entri: apakah ini gerakan yang Anda anggap works?')
                 .replace('Ya, pullback<kbd>1</kbd>', 'Works<kbd>1</kbd>').replace('Bukan<kbd>2</kbd>', 'Tidak<kbd>2</kbd>')
-                .replace("'pb-g1-'", "'boa-g1-'").replace('__ITEMS__', json.dumps(items)).replace('__TAG__', tag))
+                .replace("'pb-g1-'", "'boa-g3-'").replace('__ITEMS__', json.dumps(items)).replace('__TAG__', tag))
         open(f'{outdir}/galeri_gerakan_boa_{word}.html', 'w').write(html)
         json.dump(key, open(f'{outdir}/{tag}_key.json', 'w'), indent=1)
         print(tf, len(items), 'images', dict(pd.Series([v['label'] for v in key.values()]).value_counts()))
