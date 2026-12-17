@@ -24326,6 +24326,13 @@ buat draft mockupnya dulu dan kirim ke saya."
   dikelompokkan Net accum / Net dist (sama dengan FA5), 7 kolom "vs close" (harga terakhir lawan rata-rata beli) dan "Buy
   days" (persen sesi net beli), 8 klik mengunci sorotan (RF11, FA3), 9 nanti halaman sendiri (dicatat, bukan di RF ini).
   Pertanyaan: UD338.
+- Lanjutan user 2026-12-17: "Badge pakai B4... ini masukan ke page interaction nanti buat consistency. Also HTML bisa dibuat
+  interaktif? Remember font harus INTER-- masukan jugananti ke page interaection dan SLOP MD". Ditulis hari itu:
+  `CHART_INTERACTIONS.md` C20 (garis yang dipecah per jenis investor: Foreign/Both penuh dan badge terisi warna broker,
+  Domestic putus-putus dan badge warna lebih muda, kontras minimal 4.5:1), `UI_TABLES_LAYOUT.md` L9 (Inter di setiap
+  halaman dan mockup, mockup menyematkan woff2), KNOWN SLOP KS-35 dan baris checklist-nya. Mockup interaktif dibuat dengan
+  Inter tersemat (diuji di Chromium: Inter `loaded`, tanpa error konsol; Alt+B dan seret, urut banyak kunci, Both/F/D,
+  tambah broker, kunci sorotan) dan dikirim sebagai berkas HTML dan artifact claude.ai pribadi milik user.
 
 **Asumsi (bisa diubah user; tidak mengubah isi permintaan):**
 - RF4: "putih" = tinta tema gelap `--text` (#ededed) dengan teks #111, seperti pemilih Radar di dark mode sekarang.

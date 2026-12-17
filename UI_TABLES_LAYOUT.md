@@ -165,6 +165,13 @@ dimasukan ke page interaction dan SLOP MD to ensure tidak kejadian lagi di desig
   Not yet measured on every page: EXEC-REFINE-17DEC RF21 measures every page and fixes what it finds; the probe's kind for
   it comes with RF22.
 
+**L9. One typeface: Inter, on every page and every mockup.** The user, 2026-12-17 (on the mockups of EXEC-REFINE-17DEC
+RF24: "Remember font harus INTER-- masukan jugananti ke page interaection dan SLOP MD"): every EDGE page loads Inter
+(`apps/edge-bff/static/fonts/`, the design system's rule 1) and every HTML mockup sent to the user carries Inter itself
+(the woff2 of that folder embedded as a data URI, since a mockup file has no server), so no text falls back to the system
+font. Check: in the browser `document.fonts.check('12px Inter')` is true and a font face named Inter has status `loaded`
+before the screenshot (KNOWN SLOP KS-35).
+
 **T10. Heat tables are tiles.** The user, 2026-12-13 (EXEC-SMOOTH-ALL: "SS1 ... Rapihkan", "3 - buat seperti module sector
 analysis - tab overview - panel sector x horizon"): a table whose cells carry a heat colour draws them as tiles, as Sector ×
 horizon does: 2 px of the card's colour between two cells every way, 4 px corners, no row line across them, no line under

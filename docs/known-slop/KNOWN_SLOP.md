@@ -560,6 +560,19 @@ names what to measure.
 - **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
   Terminal's Flow Timeline head); its ERRORS entry is written with the fix.
 
+### KS-35 Text in a font other than Inter
+
+- **Looks like.** A mockup or a page whose text is drawn in the system font (Arial, Helvetica, Segoe UI, DejaVu) because
+  Inter was named in the CSS but never loaded: the letters are wider or narrower than on EDGE, figures no longer line up
+  as tabular digits, and a layout measured on it differs from the real page.
+- **Why.** `font-family: Inter, …` only names the font; a mockup file opened from disk or in a viewer has no `/fonts/`
+  to load it from, so the browser falls back without a sign.
+- **Detect (measured).** In the browser before any screenshot: `await document.fonts.ready`, then
+  `document.fonts.check('12px Inter')` is true and a `FontFace` named Inter has status `loaded`; a mockup embeds
+  `apps/edge-bff/static/fonts/inter-latin-wght-normal.woff2` as a data URI (`UI_TABLES_LAYOUT.md` L9).
+- **Examples.** Found by the user 2026-12-17 on the static mockups of EXEC-REFINE-17DEC RF24 (they named Inter without
+  loading it). No ERRORS entry (a mockup, no page shipped).
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"

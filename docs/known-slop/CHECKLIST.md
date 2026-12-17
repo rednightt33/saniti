@@ -25,6 +25,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 1. Layout and look
 
+- [ ] **[KS-35]** Every page and every mockup draws its text in Inter: `document.fonts.check('12px Inter')` true and an
+  Inter font face `loaded` before any screenshot; a mockup file embeds the woff2 (`UI_TABLES_LAYOUT.md` L9).
 - [ ] **[KS-34]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks
   only between whole groups and its lines share one edge (no group alone at the far side of a line, no half-empty line);
   each list scrolled under its sticky head shows no row inside the head's band (`UI_TABLES_LAYOUT.md` L8).

@@ -275,6 +275,16 @@ UD249 "1A 2B", changed by UD251; EXEC-TERMINAL-MULTICHART decisions 5 and 6):
 - Code: `terminal/src/app/grid/arrange.ts` (`tracks`, `dragShares`, `bordersOf`), `coordinator.ts`, `app/flow.ts` (`put`),
   `app/chart.ts` (`legendSessionSwitch`). Check: `verification/terminal_api/terminal_look/multichart_check.mjs`.
 
+**C20. A line split by investor type: its badge and its stroke.** The user, 2026-12-17 (EXEC-FEATURE-ADD-17DEC FA5, UD336
+"Pakai B4"; then "Badge pakai B4... ini masukan ke page interaction nanti buat consistency"): where a broker's line is split
+into its Foreign and Domestic clients (Broker Inventory on the price chart, the Broker inventory panel and window, any later
+chart that splits a series by investor type), the Foreign (or Both) line is solid in the broker's own colour and its
+end badge is filled with that colour, white text; the Domestic line is dashed in a lighter shade of the same colour and its
+badge is filled with that lighter shade, dark text (contrast at least 4.5:1, design system decision 12). The lighter shade
+may not equal another broker's colour of the palette on the same chart. The badge reads the broker's code and the side
+("AK·F", "AK·D"); one line for all clients reads the code alone. Not yet in the code: EXEC-FEATURE-ADD-17DEC FA5 and
+EXEC-REFINE-17DEC RF24.
+
 ## 3. How a chart uses the module
 
 ```ts
