@@ -23484,6 +23484,8 @@ perbaikan ERRORS M825-M827 (`a2260806f`), pertanyaan UD321-UD323 (M828), sisa di
 (`verification/edge_algo/large_test/REPORT_v1.md`): tidak ada yang lulus. Deploy 2026-12-17 ("Jalankan ketiganya"): migrasi
 `20261216_100` diterapkan di dev, beta `a867a3e1`, publisher membangun ulang 89 saham lalu kembali `daily` (`13c88cdf`)
 (RAILWAY_CHANGELOG 2026-12-17). Panduan menambah algoritma: `EDGE_ALGO.md`.
+Pengecekan ulang 15 perbaikan round ini (aturan 8): ditanya 2026-12-17, jawaban user "Nanti dulu"; pemicu: permintaan user
+(model dan tingkat berpikir pilihan user). Sampai itu, RECHECK.md mencatatnya sebagai diuji pembuatnya saja.
 
 **Urutan deploy yang wajib (dibaca dari kode 2026-12-15 saat penggabungan):** build lab Terminal selalu mengirim
 `"algo": true` ke `/bundle` (`data/live.ts`, `algoHooks.algo` dipasang oleh `app/algo/index.ts`; `labHooks` sejak penggabungan `main` 2026-12-16), sedangkan terminal-api
