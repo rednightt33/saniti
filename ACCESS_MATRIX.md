@@ -135,7 +135,7 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal, Paid | ditutup di kode ini (SY18): harga tertunda paling lama 10 menit di semua ticker (`live` released; paket Paid memegangnya lewat `{"all": true}`); uji beban 1.000 aliran lolos 2026-12-17 | sama | belum berjalan di situs: push `main` dan pemindahan `live`, dengan konfirmasi user |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
-| Alerts | belum ada | Paid paling banyak 25 alert, admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | dibangun dalam PLAN.md TERMINAL-ALERTS; hak paket alert dan batasnya lewat migrasi rilis, dengan go user (UD328 A) |
+| Alerts | belum ada | Paid paling banyak 25 alert, admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | dibangun dalam EXEC-TERMINAL-ALERTS; hak paket alert dan batasnya lewat migrasi rilis, dengan go user (UD328 A) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 
