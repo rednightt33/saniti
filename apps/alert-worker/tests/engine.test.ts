@@ -89,3 +89,31 @@ test('stateOf reads back what step writes and drops anything else', () => {
   assert.equal(stateOf({ v: 2 }), null);
   assert.deepEqual(stateOf({ v: 1, prev: { k: { d: '2026-12-16', v: 3, pd: '2026-12-15', pv: null }, bad: { d: 1 } } }), { v: 1, prev: { k: { d: '2026-12-16', v: 3, pd: '2026-12-15', pv: null } } });
 });
+
+/* ERRORS T-04 (the 21-item check of 2026-12-17): a log-only catch-up firing (a bar closed over an hour before) does not
+   spend a "once only" alert: the reading goes on, and a later bar that holds fires and ends it */
+test('once only: a log-only catch-up firing is recorded and the alert reads on', () => {
+  const s = run('once', bars([0, 0], [T0 - 3 * 3600e3 - 5 * min, null]), null, T0 - 3 * 3600e3).state;
+  const r = run('once', bars([0, 1, 1, 0], [T0 - 3 * 3600e3 - 5 * min, T0 - 2 * 3600e3, T0 - min, null]), s, T0);
+  assert.deepEqual(r.firings.map(f => [f.bar_time, !!f.log_only]), [[bars([0, 1]).keys[1], true], [bars([0, 1, 1]).keys[2], false]]);
+  assert.ok(r.firings.every(f => typeof f.detected_at === 'number'));       // ERRORS D-03: dated when read
+});
+
+/* ERRORS T-02: the newest week closes at its Friday session's close (read then, not 55 hours later at Monday 00:00 and passed
+   over as too old); a week whose Friday has no session closes when the week ends */
+import { periodRows } from '../src/market.ts';
+test('a weekly bar closes at its last weekday\'s close; a holiday Friday closes it at the week\'s end', () => {
+  const day = (d: string, close: number | null) => ({ d, close });
+  const rows = (xs: { d: string; close: number | null }[]) => ({ dates: xs.map(x => x.d), O: xs.map(() => 1), H: xs.map(() => 2), L: xs.map(() => 0.5), C: xs.map(() => 1.5), V: xs.map(() => 10),
+    closeMs: xs.map(x => x.close), stamp: 's', live: false });
+  const fri = Date.parse('2026-12-18T09:00:00Z');                                      // 16:00 WIB
+  const week = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'].map((d, k) => day(d, fri - (4 - k) * 864e5));
+  const full = periodRows(rows([...week, day('2026-12-18', fri)]) as never, '1W', fri + 60_000);
+  assert.equal(full.closeMs.at(-1), fri);
+  const live = periodRows(rows([...week, day('2026-12-18', null)]) as never, '1W', fri - 60_000);
+  assert.equal(live.closeMs.at(-1), null);
+  const holiday = rows(week);                                                          // no Friday session
+  assert.equal(periodRows(holiday as never, '1W', fri + 3600e3).closeMs.at(-1), null);
+  const monday = Date.parse('2026-12-21T00:00:00+07:00');
+  assert.equal(periodRows(holiday as never, '1W', monday + 60_000).closeMs.at(-1), monday);
+});

@@ -2,7 +2,7 @@
    is its only caller). JSON in and out; every route except /health needs x-alert-worker-key = ALERT_WORKER_KEY, else 401
    {"error": {"code": "UNAUTHORIZED"}}.
 
-   GET  /health            {ok, live, sites: {beta|live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at}
+   GET  /health            {ok, live, live_source: {ok_at, failed_at, failing}, sites: {beta|live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at}
    POST /v1/validate {ticker, timeframe, conditions}
                            200 {ok: true, reads_flow, conditions} (normalized: parameters complete, no geometry), or
                            200 {ok: false, error: {code, field, message, details?}}: edge-bff answers the refusal to
@@ -21,7 +21,7 @@ import { describeConfig, loadConfig } from './config.ts';
 import type { Config } from './config.ts';
 import { readLive } from './live.ts';
 import { Evaluator } from './loop.ts';
-import { ALERT_TIMEFRAMES, TerminalHistory } from './market.ts';
+import { ALERT_TIMEFRAMES, LIVE_HEALTH, TerminalHistory } from './market.ts';
 import type { LiveSource } from './market.ts';
 import { Redis } from './redis.ts';
 import { SITES, Sites } from './sites.ts';
@@ -92,7 +92,9 @@ export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, s
     const path = (req.url ?? '').split('?')[0];
     (async () => {
       if (req.method === 'GET' && path === '/health')
-        return send(res, 200, { ok: true, live, sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: ev?.lastAt ? new Date(ev.lastAt).toISOString() : null });
+        return send(res, 200, { ok: true, live, live_source: { ok_at: LIVE_HEALTH.ok_at ? new Date(LIVE_HEALTH.ok_at).toISOString() : null,
+          failed_at: LIVE_HEALTH.failed_at ? new Date(LIVE_HEALTH.failed_at).toISOString() : null, failing: LIVE_HEALTH.failed_at > LIVE_HEALTH.ok_at },
+          sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: ev?.lastAt ? new Date(ev.lastAt).toISOString() : null });
       if (!keyOk(req.headers[KEY_HEADER], key)) throw new HttpError(401, 'UNAUTHORIZED');
       if (req.method === 'POST' && path === '/v1/validate') return send(res, 200, validateBody(await readBody(req, cfg.maxRequestBytes)));
       if (req.method === 'POST' && path === '/v1/exchange') {

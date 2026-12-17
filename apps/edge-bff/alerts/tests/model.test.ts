@@ -53,6 +53,7 @@ describe('the conditions in words', () => {
     expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, op: 'gt', rhs: { value: 70 } }))).toBe('RSI Greater Than 70');
     expect(conditionWords(c({ kind: 'event', within: 1, signal: { lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'crosses_above', rhs: { value: 0.5 } } })))
       .toMatch(/^Alpha KAMA · .+ appears$/);
+    expect(conditionWords(c({ kind: 'state', lhs: { kind: 'indicator', indicator: 'I58', output: 'long' }, op: 'gt', rhs: { value: 0.5 } }))).toMatch(/^Alpha KAMA · .+ appears$/);
     expect(conditionWords(c({ kind: 'channel', of: { kind: 'price', field: 'close' }, op: 'enters', upper: { value: 4420 }, lower: { value: 4310 } }))).toBe('Close Entering Channel 4,420–4,310');
     expect(conditionWords(c({ kind: 'value', metric: { kind: 'transform', fn: 'change', of: { kind: 'indicator', indicator: 'I13', output: 'rsi' }, args: { bars: 5 } }, op: 'ge', value: 10 })))
       .toBe('RSI Moving Up 10 in 5 bars');

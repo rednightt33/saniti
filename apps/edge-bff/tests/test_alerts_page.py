@@ -87,6 +87,41 @@ def test_a_firing_reaches_the_open_shell_as_a_toast_with_the_red_dot(settings, s
         stop()
 
 
+def test_the_shell_stream_comes_back_after_a_failed_answer_and_misses_nothing(settings, store, monkeypatch):
+    """ERRORS D-04, D-06 (the 21-item check of 2026-12-17): a stream answer that fails (a 502 while edge-bff deploys) closes
+    the EventSource; the shell opens it again, and a firing made while it was away comes as a toast (the stream named the
+    newest firing at its start, so the tab reconnects from it)."""
+    playwright = pytest.importorskip('playwright.sync_api')
+    from test_screener import serve
+    monkeypatch.setattr(A, 'STREAM_POLL', 0.2)
+    monkeypatch.setattr(A, 'STREAM_SECONDS', 2)
+    local, stop = serve(configured(settings), store)
+    try:
+        with store.connect() as c:
+            c.execute('DELETE FROM edge_bff.alert_events'); c.execute('DELETE FROM edge_bff.alerts'); c.execute('DELETE FROM edge_bff.alert_settings')
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=['--no-sandbox'])
+            try:
+                page = signed_in_page(browser, local)
+                page.locator('.side-nav button.nav-alerts').wait_for()
+                page.wait_for_timeout(1500)
+                with store.connect() as c:
+                    owner = c.execute("SELECT owner_key FROM edge_bff.sessions ORDER BY created_at DESC LIMIT 1").fetchone()['owner_key']
+                aid = put_alert(store, owner)
+                failed = []
+                page.route('**/api/v1/alerts/stream*', lambda r: (failed.append(1), r.fulfill(status=502, body='bad gateway')))
+                page.wait_for_timeout(4500)                                 # the stream ended and its reconnect was refused
+                assert failed
+                A.AlertStore(store, 'beta').apply({'firing_id': 'gap1', 'alert_id': aid, 'bar_time': '2026-12-17', 'values': {'close': 4600}},
+                                                  lambda k: _Can(), 60)
+                page.unroute('**/api/v1/alerts/stream*')
+                page.locator('.edge-alert-toast', has_text='INTQ at 4,600').wait_for(timeout=20000)
+            finally:
+                browser.close()
+    finally:
+        stop()
+
+
 class _Can:
     def can(self, key):
         return True

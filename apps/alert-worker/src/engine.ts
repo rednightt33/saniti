@@ -45,6 +45,7 @@ export interface AlertState {
 export interface Firing {
   firing_id: string; alert_id: string; bar_time: string; data_date?: string;
   late: boolean; log_only?: boolean; values: Values; state: AlertState;
+  detected_at?: number;                  // ERRORS D-03: when the worker read it (ms); edge-bff dates the firing by it
 }
 
 export const LATE_MS = 5 * 60_000;
@@ -81,8 +82,10 @@ export function step(alertId: string, trigger: Trigger, e: Evaluated, state: Ale
   const fire = (i: number, extra: Partial<Firing> = {}, id = `${alertId}:${e.keys[i]}`) => {
     if (done || firings.length >= MAX_FIRINGS) return;
     s.fired = e.keys[i]; s.at = now;
-    firings.push({ firing_id: id, alert_id: alertId, bar_time: e.keys[i], late: false, values: e.values(i), ...extra, state: { ...s } });
-    if (trigger === 'once') done = true;
+    firings.push({ firing_id: id, alert_id: alertId, bar_time: e.keys[i], late: false, values: e.values(i), detected_at: now, ...extra, state: { ...s } });
+    // ERRORS T-04: a log-only firing (a bar closed over an hour before, read after an outage) is recorded but does not
+    // spend a "once only" alert: it goes on reading the bars after it and the live one
+    if (trigger === 'once' && !extra.log_only) done = true;
   };
 
   if (e.dataDays) {

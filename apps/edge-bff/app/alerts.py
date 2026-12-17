@@ -54,6 +54,9 @@ logger = logging.getLogger('edge_bff.alerts')
 
 CAPABILITY, LIMIT_KEY, EMAIL_KEY = 'terminal.alerts', 'terminal.alerts_max', 'terminal.alert_emails_day'
 ALERTS_HARD = 1000                     # the code's ceiling of alerts per owner (the admin's '*' reads it; no plan raises it)
+LATE_SECONDS = 300                     # a firing applied this long after the worker read it is late (engine.ts LATE_MS)
+LOG_ONLY_SECONDS = 3600                # ... and logged only after this long (engine.ts LOG_ONLY_MS, UD330 3A)
+FIRING_TRIES = 5                       # a firing that fails this many exchanges in a row is acknowledged as dropped (D-01)
 TICKER = re.compile(r'[A-Z0-9]{1,12}')
 ALERT_ID = re.compile(r'a_[0-9a-f]{20}')
 SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')
@@ -325,7 +328,7 @@ def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, o
     v = values or {}
     num = lambda x: f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else (str(x) if x not in (None, '') else None)
     when = fired_at.astimezone(WIB).strftime('%a %d %b %Y, %H:%M WIB')
-    data = data_words(alert['timeframe'], bar_time, data_date, False, fired_at)
+    data = data_words(alert['timeframe'], bar_time, data_date, late, fired_at)      # ERRORS D-10: the toast's and the Log's words
     rows = [('Condition', alert['name']), ('Close', num(v.get('close'))),
             ('Value', num(v.get('value')) if v.get('value') != v.get('close') else None), ('Compared with', num(v.get('target'))),
             ('Data', data or None), ('Fired', when), ('Trigger', TRIGGER_WORDS.get(alert.get('trigger'), alert.get('trigger')))]
@@ -463,7 +466,8 @@ class AlertStore:
         return row
 
     def _locked(self, c, owner, alert_id, revision):
-        row = c.execute('SELECT revision, status, expires_at, ticker FROM edge_bff.alerts WHERE owner_key=%s AND alert_id=%s FOR UPDATE',
+        row = c.execute('''SELECT revision, status, expires_at, ticker, timeframe, trigger, conditions, name, message, notify
+            FROM edge_bff.alerts WHERE owner_key=%s AND alert_id=%s FOR UPDATE''',
                         (owner, alert_id)).fetchone()
         if not row:
             raise failure('NOT_FOUND', 404)
@@ -476,6 +480,10 @@ class AlertStore:
         resume starts the alert afresh, with no worker state."""
         with self.connect() as c:
             row = self._locked(c, owner, alert_id, revision)
+            # ERRORS I-01: only a field whose value changes counts (a client may send the whole form: the Terminal's Save
+            # with a new name or sound sends the trigger and expiry as they were), so a rename keeps the worker's state
+            # and a stopped alert stays stopped
+            moved = {k for k, v in change.items() if k != 'revision' and (k not in row or row[k] != v)}
             if change.get('status') == 'active':
                 expiry = change['expires_at'] if 'expires_at' in change else row['expires_at']
                 if expiry is not None and expiry <= datetime.now(timezone.utc):
@@ -491,9 +499,9 @@ class AlertStore:
                 if k in change:
                     sets.append(f'{k}=%s')
                     args.append(Jsonb(change[k]))
-            if {'conditions', 'timeframe', 'trigger'} & set(change) or change.get('status') == 'active':
+            if {'conditions', 'timeframe', 'trigger'} & moved or (change.get('status') == 'active' and row['status'] != 'active'):
                 sets.append("state='{}'")
-            if {'conditions', 'timeframe', 'trigger', 'expires_at'} & set(change) and 'status' not in change and row['status'] in ('triggered', 'expired'):
+            if {'conditions', 'timeframe', 'trigger', 'expires_at'} & moved and 'status' not in change and row['status'] in ('triggered', 'expired'):
                 sets.append("status='active'")      # an edited stopped alert runs again (the dialog's Save)
             return c.execute(f'''UPDATE edge_bff.alerts SET {", ".join(sets)}, revision=revision+1, updated_at=now()
                 WHERE owner_key=%s AND alert_id=%s RETURNING {", ".join(FIELDS)}''', (*args, owner, alert_id)).fetchone()
@@ -634,11 +642,21 @@ class AlertStore:
             values = {k: v for k, v in (firing.get('values') or {}).items() if k in ('close', 'value', 'target', 'time')}
             text = message_of(a, values)[:2000]
             late, data_date, bar_time = bool(firing.get('late')), firing.get('data_date'), firing.get('bar_time')
+            # ERRORS D-03: a firing is dated when the worker read it (detected_at), not when it is applied here; one that
+            # waited (edge-bff down or slow) is late after 5 minutes and, after an hour, logged only (as a catch-up, UD330)
+            fired, det = now, firing.get('detected_at')
+            if isinstance(det, (int, float)) and not isinstance(det, bool):
+                t = datetime.fromtimestamp(det / 1000, timezone.utc)
+                if now - timedelta(days=2) < t <= now + timedelta(minutes=1):
+                    fired = min(t, now)
+            waited = (now - fired).total_seconds()
+            late = late or waited > LATE_SECONDS
+            log_only = bool(firing.get('log_only')) or waited > LOG_ONLY_SECONDS
             settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
             own = (a['notify'] or {}).get('schedule')                  # UD343: the alert's own schedule, else the account's
             open_now = in_schedule({'schedule': own} if own else (settings['settings'] if settings else {}), now)
             sent = {}
-            if firing.get('log_only'):
+            if log_only:
                 # a bar that closed more than an hour before (the worker caught up after a restart): the log only, nothing
                 # sent (UD330 3A, CONTRACT.md 2.3)
                 sent = {k: 'too_late' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
@@ -650,17 +668,18 @@ class AlertStore:
                     if a['notify'].get(k):
                         sent[k] = 'sent' if open_now else 'muted_schedule'
                 if a['notify'].get('email'):
-                    sent['email'] = self._email(c, a, p, open_now, budget, now, text, bar_time, data_date, late, values)
+                    sent['email'] = self._email(c, a, p, open_now, budget, fired, text, bar_time, data_date, late, values)
             row = c.execute('''INSERT INTO edge_bff.alert_events(alert_id, owner_key, site, firing_id, alert_name, ticker, timeframe,
                     fired_at, bar_time, data_date, late, message, "values", sent)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING event_id''',
-                            (a['alert_id'], a['owner_key'], self.site, fid, a['name'], a['ticker'], a['timeframe'], now,
+                            (a['alert_id'], a['owner_key'], self.site, fid, a['name'], a['ticker'], a['timeframe'], fired,
                              bar_time if isinstance(bar_time, str) else None,
                              date.fromisoformat(data_date) if isinstance(data_date, str) else None, late, text,
                              Jsonb(values), Jsonb(sent))).fetchone()
-            c.execute('''UPDATE edge_bff.alerts SET last_fired_at=%s, status=CASE WHEN trigger='once' THEN 'triggered' ELSE status END,
+            # ERRORS T-04: a log-only firing does not spend a "once only" alert (the worker reads on)
+            c.execute('''UPDATE edge_bff.alerts SET last_fired_at=%s, status=CASE WHEN trigger='once' AND NOT %s THEN 'triggered' ELSE status END,
                 state=CASE WHEN %s::jsonb IS NULL THEN state ELSE %s::jsonb END WHERE alert_id=%s''',
-                      (now, Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None,
+                      (fired, log_only, Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None,
                        Jsonb(firing['state']) if isinstance(firing.get('state'), dict) else None, a['alert_id']))
             return row['event_id']
 
@@ -732,7 +751,7 @@ class AlertLoop:
     def __init__(self, settings, alerts, client, principal_of):
         self.settings, self.alerts, self.client, self.principal_of = settings, alerts, client, principal_of
         self.stopping = asyncio.Event()
-        self.sent_version, self.acks = None, []
+        self.sent_version, self.acks, self.failures = None, [], {}
 
     def stop(self):
         self.stopping.set()
@@ -744,14 +763,25 @@ class AlertLoop:
         got = self.client.exchange(self.settings.site, feed, version, self.acks)
         self.sent_version, self.acks = version, []
         for f in got.get('firings') or []:
+            fid = f.get('firing_id') if isinstance(f.get('firing_id'), str) else None
             try:
                 self.alerts.apply(f, self.principal_of, self.settings.alert_email_budget)
             except LayoutError:
                 raise
-            except Exception as e:                  # one bad firing never stops the others; it is acknowledged and logged
-                logger.error(json.dumps({'event': 'alert_firing_failed', 'alert_id': f.get('alert_id'), 'error': type(e).__name__}))
-            if isinstance(f.get('firing_id'), str):
-                self.acks.append(f['firing_id'])
+            except Exception as e:
+                # ERRORS D-01: a firing not applied is not acknowledged: the worker hands it again at the next exchange (it
+                # keeps it until acknowledged), so a database hiccup loses nothing; one that fails FIRING_TRIES times in a
+                # row is acknowledged and logged as dropped, so one bad firing never blocks the others for good
+                n = self.failures[fid] = self.failures.get(fid, 0) + 1
+                logger.error(json.dumps({'event': 'alert_firing_failed', 'alert_id': f.get('alert_id'), 'error': type(e).__name__, 'try': n}))
+                if fid and n >= FIRING_TRIES:
+                    logger.error(json.dumps({'event': 'alert_firing_dropped', 'alert_id': f.get('alert_id'), 'tries': n}))
+                    self.failures.pop(fid, None)
+                    self.acks.append(fid)
+                continue
+            if fid:
+                self.failures.pop(fid, None)
+                self.acks.append(fid)
         self.alerts.save_states(got.get('states') or {})
         if got.get('resend'):                        # the worker restarted and holds no feed: hand it again next time
             self.sent_version = None
@@ -870,16 +900,21 @@ class Alerts:
 
         @app.get('/api/v1/alerts/stream')
         async def stream(request: Request, p: Principal = Depends(reader)):
+            # ERRORS D-06: the stream names the newest firing at its start and in every ping (an id the browser keeps), so a
+            # tab that has seen no firing reconnects with it and gets what fired in between; no header: from now
+            # a reopened stream (a new EventSource after a failed answer, edge-app.js) names it as ?last= (no header)
+            header = request.headers.get('last-event-id') or request.query_params.get('last')
             try:
-                last = int(request.headers.get('last-event-id') or 0)
+                last = int(header) if header not in (None, '') else None
             except ValueError:
                 raise invalid('last-event-id', 'Last-Event-ID is the id of the last firing received')
-            if last <= 0:
+            if last is None or last < 0:
                 last = await asyncio.to_thread(store.last_event, p.owner_key)
 
             async def events():
                 nonlocal last
                 started = time.monotonic()
+                yield f'retry: 3000\nid: {last}\nevent: ping\ndata: {{}}\n\n'
                 while time.monotonic() - started < STREAM_SECONDS:
                     if await request.is_disconnected():
                         break
@@ -888,7 +923,7 @@ class Alerts:
                         last = r['event_id']
                         yield f'id: {last}\nevent: fired\ndata: {json.dumps(jsonable_encoder(event_of(r)), ensure_ascii=False)}\n\n'
                     if not rows:
-                        yield 'event: ping\ndata: {}\n\n'
+                        yield f'id: {last}\nevent: ping\ndata: {{}}\n\n'
                     await asyncio.sleep(STREAM_POLL)
             return StreamingResponse(events(), media_type='text/event-stream', headers={
                 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no', 'Content-Encoding': 'identity'})

@@ -110,7 +110,10 @@ export function lineCondition(c: LineChoice): TestCondition {
 /** A signal output's choice (an event, a state, a category) as a grammar condition (CONTRACT.md 2.1 table). */
 export function signalCondition(c: SignalChoice): TestCondition {
   const s = c.source;
-  if (c.way === 'appears' || c.way === 'starts')
+  // ERRORS T-01: an event output is 1 on each bar it happens, so "appears" is the output on this bar (two events on two
+  // bars in a row are two firings; one after a bar without data is read); a state "starts" on the bar it turns on
+  if (c.way === 'appears') return { kind: 'test', test: { kind: 'state', lhs: s, op: 'gt', rhs: { value: 0.5 } } };
+  if (c.way === 'starts')
     return { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: s, op: 'crosses_above', rhs: { value: 0.5 } } } };
   if (c.way === 'holds')
     return { kind: 'test', test: { kind: 'window', mode: 'streak', length: Math.max(1, Math.round(c.bars)), test: { kind: 'state', lhs: s, op: 'gt', rhs: { value: 0.5 } } } };

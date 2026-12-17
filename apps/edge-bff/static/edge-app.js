@@ -3312,7 +3312,10 @@ function App() {
 // account's firings as edge-bff wrote them); what each firing may send was decided there (the alert's choices, the
 // schedule: a muted one is logged and shown nowhere). The Alerts tab carries a red dot while a firing is unread.
 const alertNotices = (() => {
-    let source = null, unread = 0, ctx = null, shown = [];
+    let source = null, unread = 0, ctx = null, shown = [], retryMs = 3000, retryT = 0, lastId = "", voice = typeof navigator.locks === "undefined", soundAt = 0, noticeAt = 0;
+    /* ERRORS D-07: one open EDGE tab speaks (the sound, the browser notification): the one holding the Web Lock, the next
+       one when it closes; every tab still toasts. A browser without Web Locks lets every tab speak, as before. */
+    if (!voice) navigator.locks.request("edge-alert-voice", () => new Promise(() => { voice = true; })).catch(() => { voice = true; });
     const MAX_SHOWN = 3, box = document.createElement("div");
     box.className = "edge-alert-toasts"; box.setAttribute("aria-live", "polite"); box.setAttribute("role", "region"); box.setAttribute("aria-label", "Alert notifications");
     document.body.appendChild(box);
@@ -3362,18 +3365,35 @@ const alertNotices = (() => {
         const sent = e.sent || {}, toast = sent.toast === "sent", browser = sent.browser === "sent";
         unread += 1; dot();
         if (toast) { shown.push(e); paint(); }
-        if (browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
+        /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
+           the sound plays at most once in three seconds and a browser notification at most once in five */
+        const t = Date.now(), notice = voice && t - noticeAt > 5000, sound = voice && t - soundAt > 3000;
+        if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
+            noticeAt = t;
             // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
             try { const n = new Notification(`${e.ticker}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
         }
-        if ((toast || browser) && e.sound) play(e.sound);
+        if (sound && (toast || browser) && e.sound) { soundAt = t; play(e.sound); }
     }
     function start() {
         const on = !!Edge.auth && Edge.can("terminal.alerts");
-        if (!on) { if (source) { source.close(); source = null; } shown = []; paint(); unread = 0; dot(); return; }
+        if (!on) { clearTimeout(retryT); if (source) { source.close(); source = null; } shown = []; paint(); unread = 0; dot(); return; }
         if (source) return;
-        source = new EventSource("/api/v1/alerts/stream", { withCredentials:true });
-        source.addEventListener("fired", m => { try { fired(JSON.parse(m.data)); } catch { /* a broken line is skipped */ } });
+        clearTimeout(retryT);
+        // a stream opened again goes on from the newest firing this tab knows (?last=, the id the stream gave it)
+        source = new EventSource("/api/v1/alerts/stream" + (lastId ? `?last=${encodeURIComponent(lastId)}` : ""), { withCredentials:true });
+        const keep = m => { if (m.lastEventId) lastId = m.lastEventId; };
+        source.addEventListener("fired", m => { keep(m); try { fired(JSON.parse(m.data)); } catch { /* a broken line is skipped */ } });
+        source.addEventListener("ping", keep);
+        source.addEventListener("open", () => { retryMs = 3000; });
+        /* ERRORS D-04: an answer that is not the stream (a 502 while edge-bff deploys) closes an EventSource for good: the tab
+           opens it again after 3 s, doubling to a minute while it fails, and reads the unread count once it is back */
+        source.onerror = () => {
+            if (!source || source.readyState !== EventSource.CLOSED) return;      // the browser reconnects by itself
+            source.close(); source = null;
+            retryT = setTimeout(() => { start(); }, retryMs);
+            retryMs = Math.min(60000, retryMs * 2);
+        };
         readUnread();
     }
     addEventListener("edge-auth", start);

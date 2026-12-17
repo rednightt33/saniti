@@ -19,6 +19,7 @@ COPY apps/edge-bff/terminal/src/lab ./apps/edge-bff/terminal/src/lab
 COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
 COPY apps/edge-bff/terminal/src/data/indRegistry.json ./apps/edge-bff/terminal/src/data/indRegistry.json
 COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/src/data/flowRegistry.json
+COPY apps/edge-bff/shared/alert-output-kinds.json ./apps/edge-bff/shared/alert-output-kinds.json
 # the weekly and monthly candles: the Terminal's own rule (aggregateRows)
 COPY apps/edge-bff/terminal/src/data/timeframe.ts ./apps/edge-bff/terminal/src/data/timeframe.ts
 COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts

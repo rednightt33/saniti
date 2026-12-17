@@ -42,6 +42,18 @@ export function keyOfTime(t: unknown): string | null {
 }
 
 const dayOf = (k: string) => k.slice(0, 10);
+/** the times of day ('HH:MM') of the bars of the newest day that has perDay bars (a full session), oldest first */
+function sessionTimes(keys: readonly string[], perDay: number): string[] {
+  let end = keys.length;
+  while (end > 0) {
+    const day = dayOf(keys[end - 1]);
+    let start = end - 1;
+    while (start > 0 && dayOf(keys[start - 1]) === day) start--;
+    if (end - start >= perDay) return keys.slice(start, end).map(x => x.slice(11, 16));
+    end = start;
+  }
+  return keys.filter(x => dayOf(x) === dayOf(keys[keys.length - 1])).map(x => x.slice(11, 16));
+}
 function weekdaysBetween(from: string, to: string): number {
   // weekdays after `from` up to and including `to` (both 'YYYY-MM-DD'); 0 when to <= from
   const a = Date.parse(from + 'T00:00:00Z'), b = Date.parse(to + 'T00:00:00Z');
@@ -73,8 +85,14 @@ export function barIndexOf(keys: readonly string[], key: string, perDay = barsPe
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (keys[mid] <= k) lo = mid; else hi = mid - 1 }
     return lo;
   }
+  if (keys[0].length <= 10) return last + Math.max(1, weekdaysBetween(dayOf(keys[last]), dayOf(k)));
+  /* ERRORS T-08: on intraday bars a point after the last bar lands on the bar of its time of day, as the chart places it:
+     the rest of the last bar's day, the whole weekdays between, then the bars of the point's day up to its time (the
+     sessions' times of a full day of the series: the lunch break counted as it is) */
+  const times = sessionTimes(keys, perDay), tod = (x: string) => x.slice(11, 16), lastTod = tod(keys[last]);
   const days = weekdaysBetween(dayOf(keys[last]), dayOf(k));
-  return last + Math.max(1, days * perDay);
+  if (days === 0) return last + times.filter(t => t > lastTod && t <= tod(k)).length;
+  return last + times.filter(t => t > lastTod).length + (days - 1) * times.length + times.filter(t => t <= tod(k)).length;
 }
 
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);

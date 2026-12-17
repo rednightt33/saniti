@@ -332,3 +332,65 @@ def test_the_list_names_the_kind_of_each_drawing_an_alert_reads(app, store):
                   "VALUES (%s,%s,'beta','line','BBRI','1D',%s,'bar',%s)", ('a_' + 'd' * 20, o, Jsonb([cond]), Jsonb(NOTIFY)))
     got = next(a for a in app.get('/api/v1/alerts').json()['alerts'] if a['alert_id'] == 'a_' + 'd' * 20)
     assert got['drawing_kinds'] == {'chart/dw_1': 'trend-line'}
+
+
+def test_a_plain_edit_keeps_the_state_and_a_stopped_alert_stays_stopped(app, store):
+    # ERRORS I-01 (the 21-item check of 2026-12-17): the Terminal's Save sends the whole form; only what changes counts
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once')).json()
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.alerts SET status='triggered', state='{\"v\": 1, \"fired\": \"2026-12-17\"}' WHERE alert_id=%s", (a['alert_id'],))
+    got = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'name': 'Renamed', 'trigger': 'once', 'expires_at': None,
+                                                                            'notify': {**NOTIFY, 'sound': 'bell'}, 'revision': a['revision']})
+    assert got.status_code == 200, got.text
+    assert got.json()['status'] == 'triggered' and got.json()['name'] == 'Renamed'
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {'v': 1, 'fired': '2026-12-17'}
+    again = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar', 'revision': got.json()['revision']}).json()
+    assert again['status'] == 'active'                                   # a real change runs it again, afresh
+    with store.connect() as c:
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {}
+
+
+def test_a_firing_is_dated_when_read_and_one_that_waited_is_late_or_logged_only(app, store):
+    # ERRORS D-03: dated by the worker's detected_at; T-04: a log-only firing leaves a "once only" alert on
+    s = A.AlertStore(store, 'beta')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    now = datetime.now(timezone.utc)
+    s.apply({'firing_id': 'w1', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': (now - timedelta(minutes=20)).timestamp() * 1000}, _star, 60, now=now)
+    e = app.get('/api/v1/alerts/log').json()['events'][0]
+    assert e['late'] is True and abs(datetime.fromisoformat(e['fired_at']) - (now - timedelta(minutes=20))) < timedelta(seconds=2)
+    assert app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['status'] == 'triggered'
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'email': False})).json()
+    s.apply({'firing_id': 'w2', 'alert_id': b['alert_id'], 'values': {}, 'detected_at': (now - timedelta(hours=2)).timestamp() * 1000}, _star, 60, now=now)
+    e = next(x for x in app.get('/api/v1/alerts/log').json()['events'] if x['alert_id'] == b['alert_id'])
+    assert e['sent'] == {'toast': 'too_late', 'browser': 'too_late'}
+    assert app.get(f'/api/v1/alerts/{b["alert_id"]}').json()['status'] == 'active'
+
+
+def test_a_firing_not_applied_is_handed_again_and_dropped_only_after_tries(app, settings, store, monkeypatch):
+    # ERRORS D-01: a database hiccup loses nothing: no acknowledgement until it is applied (or failed FIRING_TRIES times)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(notify={**NOTIFY, 'email': False})).json()
+    seen, fails = [], {'n': 1}
+
+    class Client:
+        def exchange(self, site, alerts, version, acks):
+            seen.append(list(acks))
+            return {'firings': [{'firing_id': 'H1', 'alert_id': a['alert_id'], 'values': {}}]}
+    store_ = A.AlertStore(store, 'beta')
+    real = store_.apply
+
+    def flaky(*x, **k):
+        if fails['n']:
+            fails['n'] -= 1
+            raise RuntimeError('hiccup')
+        return real(*x, **k)
+    monkeypatch.setattr(store_, 'apply', flaky)
+    loop = A.AlertLoop(settings, store_, Client(), _star)
+    loop.once(); loop.once(); loop.once()
+    assert seen == [[], [], ['H1']]                      # not acknowledged after the failure; applied the second time
+    assert len(app.get('/api/v1/alerts/log').json()['events']) == 1
+    fails['n'] = 99
+    seen.clear()
+    for _ in range(A.FIRING_TRIES + 1):
+        loop.once()
+    assert ['H1'] in seen                                # dropped (acknowledged) after FIRING_TRIES failures in a row

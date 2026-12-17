@@ -80,6 +80,8 @@ function testWords(t: Record<string, any>): string {
     if (g.op === 'crosses_above' && isSignal(g.lhs, g.rhs)) return `${seriesWords(g.lhs)} ${outKind(g.lhs) === 'state' ? 'starts' : 'appears'}`;
     return `${seriesWords(g.lhs)} ${opWords(g.op)} ${seriesWords(g.rhs)}`;
   }
+  // ERRORS T-01: the dialog writes "appears" as the event output on this bar (over 0.5)
+  if (t.kind === 'state' && t.op === 'gt' && isSignal(t.lhs, t.rhs)) return `${seriesWords(t.lhs)} ${outKind(t.lhs) === 'event' ? 'appears' : 'is on'}`;
   if (t.kind === 'state') return `${seriesWords(t.lhs)} ${opWords(t.op)} ${seriesWords(t.rhs)}`;
   if (t.kind === 'window' && t.mode === 'streak' && t.test) return `${seriesWords(t.test.lhs)} holds ${t.length} bars`;
   if (t.kind === 'channel') return `${seriesWords(t.of)} ${opWords(t.op)} ${seriesWords(t.upper)}–${seriesWords(t.lower)}`;

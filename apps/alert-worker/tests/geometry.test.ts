@@ -27,7 +27,15 @@ test('a point sits on the bar that holds it; after the last bar, per bar (weekda
   const intra = ['2026-12-17T09:00', '2026-12-17T10:00', '2026-12-17T11:00', '2026-12-18T09:00', '2026-12-18T10:00', '2026-12-18T11:00'];
   assert.equal(barsPerDay(intra), 3);
   assert.equal(barIndexOf(intra, '2026-12-17T10:30'), 1);
-  assert.equal(barIndexOf(intra, '2026-12-21T09:00'), 5 + 3);   // one weekday on, three bars a day
+  // ERRORS T-08: after the last bar a point lands on the bar of its time of day (Monday 09:00 is the first bar after
+  // Friday 11:00, Monday 10:30 the second); a date alone is the start of its day (the last bar before it)
+  assert.equal(barIndexOf(intra, '2026-12-21T09:00'), 6);
+  assert.equal(barIndexOf(intra, '2026-12-21T10:30'), 7);
+  assert.equal(barIndexOf(intra, '2026-12-22T11:00'), 11);
+  assert.equal(barIndexOf(intra, '2026-12-21'), 5);
+  const open = intra.slice(0, 5);                                 // the last day still open: 18 Dec 10:00 the last bar
+  assert.equal(barIndexOf(open, '2026-12-18T11:00'), 5);          // the same day, later: the bar of that time
+  assert.equal(barIndexOf(open, '2026-12-18T10:30'), 4);
 });
 
 test('a trend line goes on per bar to the right and starts at its first bar; an extended line reaches left too', () => {
