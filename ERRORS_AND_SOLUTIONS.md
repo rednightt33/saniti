@@ -8980,6 +8980,85 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M835 — Every screener-worker publication would compute the chart-pattern indicator I68 for every stock, a lab item included, on the worker the live site shares (found 2026-12-17 by a test of the merged Pattern Scan backend; OPEN: asked as CP52)
+
+- **Symptom:** after the Pattern Scan backend was merged with I68 in the registries, its test "a scan stopped by a
+  publication swap" (`apps/screener-worker/tests/patterns.test.ts`) failed on every run: the scan of 40 synthetic stocks
+  ended before the swap. Measured: one refresh of the snapshot took 31.6 s for 200 synthetic stocks of 600 bars.
+- **Verified root cause:** the snapshot build pre-warms every indicator of the registry at its start setting for every
+  ticker (`apps/screener-worker/src/snapshot.ts:405-408`, `INDICATORS` x `startParams`), whatever its release stage (the
+  worker does not read `releases.json`; edge-bff gates the items). I68's formula costs about 0.15-0.26 s a stock (the
+  pattern engine scans bar by bar), the others milliseconds; so I68 adds about 0.15 s x the stocks to every publication
+  (about 2-4 minutes of compute for the market, estimated, not measured on real data), on the screener-worker that the
+  live site uses too.
+- **Class:** any formula whose run is expensive (the pattern engine, later cross-asset or macro formulas that read many
+  series) is paid at every publication by the pre-warm and at every screen by the planner, which prices every indicator
+  with one prior (M833 "Not covered"); its release stage does not limit it.
+- **Not fixed yet (the user's decision, CP52):** A I68 stays a Terminal indicator only until F5 (the Backtest step), out of
+  the Screener and Backtest registries (a small derived switch in the registry builders); B a per-indicator cost measure
+  from the generator's deterministic work meter, which the pre-warm and the planner read (general, larger); C accept the
+  cost. The test stays red on the session branch until then; nothing deploys from it.
+- **Lesson (Part D):** a formula enters every place the registry reaches (Terminal, Backtest, Screener, its pre-warm, the
+  CI generators); before adding an expensive one, its cost is measured where each of those runs it.
+
+### M834 — The workers' engine versions missed modules their formulas import: the chart-pattern engine of I68 and the flow indicators' broker-list rule (found 2026-12-17 by the agent building the Pattern Scan backend; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** the backtest-worker's `engine_version` and the screener-worker's `screener_engine` are hashes over the files
+  their `src/version.ts` lists, and every result cache is keyed on them. The lab indicator I68 (EXEC-CHART-PATTERNS F4)
+  computes with `apps/edge-bff/chartpatterns/src`, which neither list holds: a change of the engine would change a
+  Screener or Backtest answer while the version, and the cached answers, stayed the same.
+- **Verified root cause:** the lists were written by hand. Deriving the modules each image's start command loads
+  (`scripts/check_image_imports.mjs`, from the Dockerfile) and comparing them with the lists found 22 modules outside:
+  the 17 files of the chart-pattern engine, `apps/edge-bff/shared/broker-entries.ts` (imported by `calc/flow.ts` and the
+  Screener core's `flowmetrics.ts` since ERRORS M764: it parses the broker lists of FL57, so it decides a number; a gap
+  of the same mechanism that was already there), and three that decide no number (the loader, the registry start-up
+  check `build-registry.mjs`, and `indRegistry.json`, which `registry_version` covers beside the engine version).
+- **Class:** any module a formula imports from outside the listed folders (a shared helper, a new engine, a data file),
+  in either worker; also the planned cross-asset and macro formulas once they import a module of their own.
+- **Solution:** both lists add `apps/edge-bff/chartpatterns/src` and `apps/edge-bff/shared/broker-entries.ts`;
+  `scripts/engine_version_coverage.mjs` derives the loaded modules from each Dockerfile and returns those no source
+  covers and no entry of `NOT_ANSWERS` (the three above, each with why) names; `backtest-worker/tests/version.test.ts`
+  and `screener-worker/tests/version-sources.test.ts` fail on them, so a new import is caught without a list kept by
+  hand. Both versions change at the next deploy of each worker, which empties their result caches once.
+- **Also:** the new `alert-worker` (from `main`, EXEC-TERMINAL-ALERTS) loads the lab module too, and its image did not copy
+  the engine (`check_image_imports.mjs`: 18 modules missing); its Dockerfile copies it since the merge `80641b18`.
+- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Lesson (Part D):** a hash that stands for "the code that decides an answer" is derived from the code that runs (the
+  import graph of the start command), not listed; what it leaves out on purpose is named with the reason.
+
+### M833 — The Screener registry generator would take over an hour with the chart-pattern indicator I68, and the registry check in CI as long (found 2026-12-17 while adding I68; fixed in `63beeb4b` on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** `npm run registry` in `apps/edge-bff/screener` was stopped after 900 s with I68 (EXEC-CHART-PATTERNS F4)
+  in the registries; the committed check (`tests/core/registry-check.test.mjs`, two runs at once under a 25-minute
+  limit) would not have passed in CI either.
+- **Verified root cause (measured, scratchpad profile of the generator for I68 alone):** one run of I68's formula costs
+  about 0.26 s on 4,000 bars (the engine scans bar by bar), the other formulas milliseconds. The generator derives each
+  output's history fields by running the formula about 2,000 times per setting (the start setting: 1,983 runs, 568 s),
+  almost all in the effective-window probe (cuts and twelve planted split sizes on nine shapes and eight real-price
+  fixtures), and it probes every option of every select and switch: with I68's four (Show, Direction, Textbook,
+  Profile) seven settings, about 70 minutes. Two causes: (1) Show and Direction were in the formula's defaults although
+  only the drawing reads them, so the Backtest and the Screener took them for parameters of the signal and probed them;
+  (2) the probe ran its cuts and breaks for an output whose values are whole numbers, which the probe's own rule makes
+  'discrete' (no window) whatever those runs show.
+- **Class:** a formula whose single run is expensive (a whole-history scan such as the pattern engine; later
+  cross-asset or macro formulas that read many series) multiplied by the probes' fixed run counts; a display-only
+  setting declared as a formula default (it enters every registry and every probe).
+- **Solution:** (1) the formula's defaults keep only what it reads (`textbook_only`, `profile`); Show and Direction are
+  the drawing's own defaults (`CP_VIEW`), so `build-registry.mjs` records them as not read by the calculation module and
+  the Screener hides them (derived, the existing rule, as I37); (2) `effectiveProbe` first runs each shape's and each
+  real fixture's full history and returns 'discrete' for its outputs when all of them are whole numbers there; one
+  fractional value runs the whole probe as before. Every other indicator of the regenerated registry is identical to the
+  committed one except `formula_version` (the registry hash, which I68's row moves); I68's part of the build is now about
+  400 runs (about 90 s); the whole build took 25 minutes on this machine. `tests/core/effective-discrete.test.mjs` holds
+  the rule on a flag, a count, a value fractional on one real fixture only, and a flag beside an average.
+- **Not covered, open:** the Screener's runtime: a screen prices a condition with one prior for every indicator (5.96 ns
+  a bar), I68 costs about 65 µs a bar, so its first screen is planned as cheap and the whole market (about 1.33 M daily
+  bars) takes about 1.5 minutes of compute; and every publication pre-warms it for every stock (ERRORS M835); asked as
+  CP52 (register).
+- **Status:** fixed on the session branch, not deployed; tested by its author only (RECHECK).
+- **Lesson (Part D):** a probe that runs a formula thousands of times decides what it can from the cheap runs first; a
+  setting that only changes a drawing is not a parameter of the formula.
+
 ### M832 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the session branch, not deployed; re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
 
 - **Symptom:** the engine at `a3ee9311` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its

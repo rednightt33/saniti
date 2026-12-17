@@ -33498,6 +33498,116 @@
    "recheck_action": "Build the page (npm run build in apps/edge-bff/pattern_scan), run node tests/look/check.mjs, then open it in the beta as the admin once the relay routes are deployed: compare each part with mockup v8 at the four widths and dark; pan the chart right to its stop, double-click both axes, sort both tables with two keys, filter from a heatmap count, screen with 1h on and with Loose.",
    "evidence": "verification/pattern_scan/CONTRACT.md; verification/pattern_scan/mockup_v8.html; apps/edge-bff/pattern_scan/tests/look/check.mjs",
    "from": "feature"
+  },
+  {
+   "key": "feature/chart-patterns-f4-terminal-indicator",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal: indikator Chart Patterns (I68, lab) — gambar, interaksi, sinyal untuk Screener dan Backtest",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-F4",
+   "title": "The Terminal indicator I68 Chart Patterns (lab): the drawing of mockup v2 and the causal breakout signals",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F4; the user's go 2026-12-17 \"Gas both.\", CP51: every timeframe, mockup v2): (1) on the beta's lab Terminal (admin), Chart Patterns on 1D, 4h, 1h and another timeframe draws each pattern as mockup v2: the area, the lines and zigzag, the name badge 'Potential ...' in a series colour, the point labels (Bottom 1/2, Top 1/2, shoulders, head), the target as a dotted move ending in a flag, the invalidation dashed; no two badges or labels overlap (C10), active patterns first; (2) hover fades the others and shows the card, a click marks a pattern without a popover and a second click or Esc clears it (C6a), zoom, pan and reset keep the drawing on its candles (C2-C5); (3) Show (Recent, one per move / Active only / Every pattern), Direction, Textbook only and Profile change what is drawn as named; (4) the outputs breakout_up and breakout_down are 1 exactly on the bars the engine confirms a breakout of that direction, and cut at t they equal the full series up to t; the Screener and the Backtest offer I68 with Textbook and Profile only; (5) the Terminal's look is otherwise unchanged (look_check11).",
+   "errors": [],
+   "fix_commits": [
+    "d0ffa5a3",
+    "95001602",
+    "63beeb4b",
+    "80641b18",
+    "431426d6"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/lab/index.ts (F.chart_patterns, DRAWINGS.chart_patterns), src/app/indicators.ts (DrawingPrim patterns), indRegistry.json I68, releases.json I68 lab, screener-overlay.json I68, the regenerated registries, tests/calc/chart_patterns.test.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal vitest tests/calc/chart_patterns.test.ts 5 of 5, tsc 0 errors; backtest-worker npm test (the look-ahead gate computes I68 at every option: ok); screener registry regenerated (I68 history_class recursive, whole-history); the drawing checked on synthetic data in the real lab build (mockup v2 screenshots and video)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open the beta Terminal as the admin, add Chart Patterns on several stocks and timeframes; hover, click, Esc, zoom, pan, reset; change each setting; then a Screener condition and a Backtest with I68.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS F4; ERRORS M833, M834",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M833",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Screener: pembuat registri dengan rumus mahal (I68)",
+   "run": "",
+   "finding_id": "M833",
+   "title": "The Screener registry generator would take over an hour with the chart-pattern indicator I68",
+   "finding": "ERRORS M833: npm run registry in apps/edge-bff/screener was stopped after 900 s with I68 in the registries: the effective-window probe ran the formula about 2,000 times per setting (1,983 runs, 568 s at the start setting) and probed Show and Direction, which only the drawing reads.",
+   "errors": [
+    "M833"
+   ],
+   "fix_commits": [
+    "63beeb4b"
+   ],
+   "fix_note": "build-screener-registry.mjs effectiveProbe (the discrete shortcut); lab/index.ts CP_VIEW; tests/core/effective-discrete.test.mjs",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/core/effective-discrete.test.mjs 3 of 3; the regenerated registry equals the committed one for every other indicator except formula_version; the whole build 25 minutes on this machine",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the generator (npm run registry:check) and time it; check the rule on an output that is whole on the shapes but fractional on a broken real fixture; check that Show/Direction are hidden in the Screener and not offered in the Backtest.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M833",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M834",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Backtest dan Screener: versi mesin mencakup modul yang diimpor rumus",
+   "run": "",
+   "finding_id": "M834",
+   "title": "The workers' engine versions missed modules their formulas import (chart-pattern engine, shared/broker-entries.ts)",
+   "finding": "ERRORS M834: engine_version (backtest-worker) and screener_engine (screener-worker) hash the files of a hand-kept list; the chart-pattern engine (the lab indicator I68) and shared/broker-entries.ts (the flow indicators' broker-list rule, since M764) were outside it, so a change there would change an answer while the version and its caches stayed the same.",
+   "errors": [
+    "M834"
+   ],
+   "fix_commits": [
+    "63beeb4b",
+    "80641b18"
+   ],
+   "fix_note": "apps/backtest-worker/src/version.ts SOURCES, apps/screener-worker/src/version.ts ENGINE_SOURCES, scripts/engine_version_coverage.mjs, the workers tests, the tripwire APPROVED_BY",
+   "runs_on": "branch",
+   "author_test": "By its author only: backtest-worker tests/version.test.ts 3 of 3; screener-worker version-sources, config, image-imports, onboarding_pointers pass",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Change a file of the chart-pattern engine or broker-entries.ts on a scratch tree and see both versions move; add an import of a new module to a formula and see the coverage tests fail by name.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M834",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-f3-pattern-scan-backend",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: rute worker dan relay edge-bff",
+   "run": "",
+   "finding_id": "CHART-PATTERNS-F3-BACKEND",
+   "title": "The Pattern Scan backend: the screener-worker scan routes and the edge-bff relay",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS F3, verification/pattern_scan/CONTRACT.md): POST /v1/patterns answers 202 with progress then 200 with the result; one scan per timeframe, snapshot and profile shared by every owner; the scan leaves a thread to the Screener; rows equal the engine's output (stage, levels, anchors, the keep rule: active plus closed in the newest 30 bars); stale stocks skipped with a reason; a publication swap stops a running scan cleanly; /v1/pattern-bars gives about one year and the pattern's start; edge-bff: session, CSRF, origin, the tab's capability, the live site 404 while lab, field checks before the worker, refusals relayed.",
+   "errors": [],
+   "fix_commits": [
+    "818f5dd0",
+    "431426d6"
+   ],
+   "fix_note": "apps/screener-worker/src/patterns.ts, server.ts, thread.ts, errors.ts; apps/edge-bff/app/pattern_scan.py; tests ; 431426d6: /v1/pattern-bars and the relay take from (a pattern's t_start)",
+   "runs_on": "branch",
+   "author_test": "By its author only (a sub-agent): worker tests/patterns.test.ts 8 of 8; edge-bff tests/test_pattern_scan.py 8 of 8 on a local Postgres",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run a scan of 1D and 4h on the beta as the admin; compare a few rows with the Terminal indicator on the same stock; restart the worker during a scan.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS F3",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
