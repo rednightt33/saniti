@@ -10,6 +10,7 @@
    day's price change (the session's daily close over the previous price session's), over the sessions of the view or the
    pick. Pure: no DOM. */
 import type { BrokerRow } from './types';
+import { splitShade } from './brokerAgg';
 
 export type Side = 'B' | 'F' | 'D';
 /** a line of the window: broker `b`, side `s`; `a` how EDGE picked it (A: the Broker Inventory rule; Follower or Absorber:
@@ -136,23 +137,10 @@ export const stretch = ([lo, hi]: readonly number[], r0: number, r1: number): [n
 };
 
 /* ---------------------------------------------------------------- colours (C20, B4) --------------------------------- */
-const rgb = (h: string) => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
-const hex = (c: number[]) => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
-const lum = (h: string) => { const [r, g, b] = rgb(h).map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b };
-/** the contrast of two colours (WCAG, 1 to 21) */
-export const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) };
-export const INK = '#171717';
-/** a Domestic line's colour (C20, UD412 "Pakai B4"): the broker's colour mixed with white, from 45 % up, until dark text on
-    it reads 4.5:1 and it stands at least 48 (RGB distance) from every other colour of the chart (`others`) */
-export function lightShade(c: string, others: readonly string[] = []): string {
-  const base = rgb(c);
-  for (let t = 0.45; t <= 0.8001; t += 0.05) {
-    const s = hex(base.map(v => v * (1 - t) + 255 * t));
-    const far = others.every(o => o.toLowerCase() === c.toLowerCase() || Math.hypot(...rgb(o).map((v, k) => v - rgb(s)[k])) >= 48);
-    if (contrast(s, INK) >= 4.5 && far) return s;
-  }
-  return hex(base.map(v => v * 0.2 + 255 * 0.8));
-}
+/* the one shade rule lives in data/brokerAgg.ts (FA5 and FA6 read it, KS-23) */
+export { contrast, SPLIT_INK as INK } from './brokerAgg';
+/** a Domestic line's colour (C20, UD412 "Pakai B4"): brokerAgg's splitShade, apart from the chart's other colours */
+export const lightShade = (c: string, others: readonly string[] = []) => splitShade(c, others);
 
 /* ---------------------------------------------------------------- EDGE pick (UD417) --------------------------------- */
 /** the Broker Inventory rule's next buyer and next seller not drawn yet (mockup v9: 3 + 2 becomes 4 + 3). `buyers` the rule's

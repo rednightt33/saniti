@@ -132,10 +132,16 @@ export function contrast(a: string, b: string): number {
 /** the dark text of a light badge (the design system's ink, --text) */
 export const SPLIT_INK = '#171717';
 /** C20 (UD412 B4): the Domestic line's colour, a lighter shade of its broker's colour: the colour mixed with white, from
-    60 % colour, lightened until the dark text on its badge reads at 4.5:1 or more (design system decision 12) */
-export function splitShade(hex: string): string {
+    60 % colour, lightened until the dark text on its badge reads at 4.5:1 or more (design system decision 12) and it stands
+    at least 48 (RGB distance) from every other colour of the chart (`others`). The one rule of the shade: the price chart's
+    Loaders / Broker Inventory box (FA5) and the Broker inventory window (FA6, data/invWindow.ts) both read it (KS-23) */
+export function splitShade(hex: string, others: readonly string[] = []): string {
   const c = rgbOf(hex);
-  for (let w = 0.4; w <= 0.951; w += 0.05) { const s = hexOf(c.map(v => v + (255 - v) * w)); if (contrast(s, SPLIT_INK) >= 4.5) return s }
+  for (let w = 0.4; w <= 0.951; w += 0.05) {
+    const s = hexOf(c.map(v => v + (255 - v) * w)), m = rgbOf(s);
+    const far = others.every(o => o.toLowerCase() === hex.toLowerCase() || Math.hypot(...rgbOf(o).map((v, k) => v - m[k])) >= 48);
+    if (contrast(s, SPLIT_INK) >= 4.5 && far) return s;
+  }
   return hexOf(c.map(v => v + (255 - v) * 0.95));
 }
 

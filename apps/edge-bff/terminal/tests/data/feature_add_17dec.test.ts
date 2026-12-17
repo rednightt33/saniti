@@ -226,7 +226,7 @@ describe('data/brokerAgg.ts: the split and group rules', () => {
       expect(contrast(s, SPLIT_INK), c).toBeGreaterThanOrEqual(4.5);
       for (const o of INV_PALETTE) expect(s).not.toBe(o);
     }
-    expect(new Set(INV_PALETTE.map(splitShade)).size).toBe(INV_PALETTE.length);
+    expect(new Set(INV_PALETTE.map(c => splitShade(c))).size).toBe(INV_PALETTE.length);
     expect(contrast('#ffffff', '#000000')).toBeCloseTo(21, 5);
   });
   it('netGroup, netShown, netGroups: above 0 accum, below 0 dist, 0 or none flat (shown only with both on)', () => {
