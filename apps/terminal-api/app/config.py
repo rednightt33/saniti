@@ -15,7 +15,8 @@ SERVICE_DOMAIN = 'terminal.local'
 # (the user 2026-12-06: "B: buat kunci khusus dulu"): the broker-pnl-worker's own account.
 SERVICE_ACCOUNT_MIGRATIONS = {'backtest-worker': '20261028_100_terminal_service_accounts.sql',
                               'screener-worker': '20261028_100_terminal_service_accounts.sql',
-                              'broker-pnl-worker': '20261206_100_terminal_broker_pnl_worker_account.sql'}
+                              'broker-pnl-worker': '20261206_100_terminal_broker_pnl_worker_account.sql',
+                              'alert-worker': '20261217_012_terminal_alert_worker_account.sql'}   # EXEC-TERMINAL-ALERTS UD340 A
 # T9: connections per process; 8 is the value before this variable existed (2 uvicorn workers x 8 = 16 of the 20 the
 # login terminal_api_login may hold, scripts/provision_terminal_logins.py). The 20 are shared by every process, and a
 # replica runs PROCESSES_PER_REPLICA of them (apps/terminal-api/Dockerfile --workers), so one process may hold at most

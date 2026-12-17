@@ -31722,7 +31722,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "live",
    "execution": "EXEC-SYNC-15DES",
    "fix_commits": [
     "c975ff05"
@@ -31747,7 +31747,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "2e16b74"
@@ -31770,7 +31770,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "2e16b74"
@@ -31793,7 +31793,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "fix_commits": [
     "2e16b74"
@@ -31816,7 +31816,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31840,7 +31840,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31863,7 +31863,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31887,7 +31887,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31910,7 +31910,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TERMINAL-ALERTS",
    "from": "feature",
    "status": "to_check",
@@ -31927,6 +31927,29 @@
    "fix_note": "terminal/src/app/rail.ts, data/watchlistApi.ts, main.ts, styles/terminal.css, app/broker.ts (the panel's own width on a drag or key), app/layouts.ts (ml.wl. not a layout setting), app/alertDialog.ts (price now prefilled); shared/edge-session.ts and static/edge-session.js (key ml.wl.list); look_check11.mjs (the panel's own width, a reachable scroll place); UI_TABLES_LAYOUT.md section 5",
    "author_test": "tsc --noEmit; terminal vitest 1726; test_storage_registry.py 9; rail_check.mjs on made-up data passes (1440, 1152, 1024 drawer, 390, the 60 px drag) and fails on the builds before its fixes; look_check11.mjs on made-up data: 1 FAIL, 'codes in boxes (s1280)', which also fails on the origin/main build with the same data (R5 zoom / R6 dim at 1152 pass since UD339 A: the chart reached above the window); no run with a real BBRI export (none in the session)",
    "evidence": "EXEC.md EXEC-TERMINAL-ALERTS Kemajuan A6 bagian 2"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "beta",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "fix_commits": [
+    "4cd5a39"
+   ],
+   "key": "feature/exec-terminal-alerts-m1-wiring",
+   "finding_id": "M1",
+   "area": "Alert worker di Railway: akun terminal-api, variabel, beta",
+   "title": "The alert-worker service, its own terminal-api service account (migration 20261217_012) and the beta's ALERT_WORKER_URL / ALERT_WORKER_KEY",
+   "finding": "Check on the beta as the signed-in admin: an alert made from each entry point is accepted (the worker validates it), appears in the Alerts panel, fires on a condition met on the next bar (price, an indicator, a drawing, a Flow condition on 1D) with its toast and Log row, its email sent once within the day's limit; the alert worker reads terminal-api with its own key (terminal.usage_hour rows of alert-worker@terminal.local), never the gateway key; the worker's /health shows the beta's alerts; a restart of the worker loses no firing (edge-bff resends the feed, waiting firings acknowledged once); terminal-api-live and the live site unchanged (UD341 open).",
+   "recheck_action": "Sign in to the beta as the admin, make an alert on a stock that moves (a price crossing near the last close, once per bar), watch the toast and the Log; read terminal.usage_hour for alert-worker@terminal.local; restart alert-worker and check the Log holds each firing once.",
+   "fix_note": "database/migrations/20261217_012_terminal_alert_worker_account.sql; apps/terminal-api/app/config.py and tests/test_api.py; apps/alert-worker/railway.json and README.md; .railway/railway.ts; Railway: service alert-worker and its variables, TERMINAL_SERVICE_KEY_ALERT_WORKER on terminal-api, ALERT_WORKER_URL / ALERT_WORKER_KEY on edge-bff",
+   "author_test": "terminal-api tests 217 passed; migration jobs DRYRUN and APPLY (read back: four service accounts); private-network job cad609ad: terminal-api 200 with the worker's key, the worker's /health ok with both sites; the worker logged the beta's feed; no alert made as the admin (the owner's login)",
+   "evidence": "RAILWAY_CHANGELOG.md 2026-12-17 M1 part 2; DATABASE_CHANGELOG.md 2026-12-17 (012)"
   }
  ]
 }

@@ -53,10 +53,21 @@ Dockerfile copies every module the start command loads (ERRORS M405).
 
 ## Deploy
 
-Not deployed yet (EXEC-TERMINAL-ALERTS M1, with the user's confirmation): a new Railway service `alert-worker` built
-from `apps/alert-worker/Dockerfile` (build context the repository root), private network only, its variables as above;
-then edge-bff's `ALERT_WORKER_URL` and `ALERT_WORKER_KEY`. One replica: the feed and the waiting firings are in memory
-(a second replica would read every alert twice; edge-bff would still write each firing once).
+Railway service `alert-worker` (`bdc23616-da8f-43ae-97db-1ec52416987b`, created 2026-12-17 in EXEC-TERMINAL-ALERTS
+M1 with the user's "Go M1"), private network only (`http://alert-worker.railway.internal:8080`). Not connected to
+GitHub: each deploy is a CLI upload, with the user's confirmation, from a commit that contains the latest `origin/main`:
+`git archive <commit>` of the Dockerfile's COPY paths plus `apps/alert-worker/Dockerfile` and
+`apps/alert-worker/railway.json`, both also copied to the upload's root (Dockerfile build, `/health` check, one replica),
+then `railway up <dir> --path-as-root --service alert-worker --environment dev`. One replica: the feed and the waiting
+firings are in memory (a second replica would read every alert twice; edge-bff would still write each firing once).
+
+Its variables (names only; RAILWAY_CHANGELOG.md 2026-12-17): `ALERT_WORKER_KEY` (its own secret, which edge-bff
+references as `${{alert-worker.ALERT_WORKER_KEY}}`), `TERMINAL_URL` (`http://terminal-api.railway.internal:8080`),
+`TERMINAL_PROXY_KEY` (`${{terminal-api.TERMINAL_SERVICE_KEY_ALERT_WORKER}}`: its own terminal-api service account,
+UD340 A, migration `20261217_012`), `ALERT_FILE_ORIGIN` (`${{backtest-worker.BACKTEST_FILE_ORIGIN}}`), `LIVE_REDIS_URL`
+(idx-redis-worker's read-only user, as edge-bff's `EDGE_LIVE_REDIS_URL`), `PORT` 8080. The beta's edge-bff holds
+`ALERT_WORKER_URL` and `ALERT_WORKER_KEY`; the live site's does not yet (UD341: one worker for both sites, or
+`alert-worker-live` reading `terminal-api-live`).
 
 ## Limits known now
 

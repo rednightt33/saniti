@@ -1,0 +1,6 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "terminal_reference_brokers_with_alert_worker_key", "status": 200, "shape": {"url": "str", "expires_in_seconds": "int", "encoding": "str", "sha256": "str", "bytes": "int", "rows": "int"}, "error": null}
+OUT {"q": "alert_worker_health", "status": 200, "body": {"ok": true, "live": true, "sites": {"beta": {"alerts": 0, "unreadable": 0, "pending": 0}, "live": {"alerts": 0, "unreadable": 0, "pending": 0}}, "last_cycle": {"alerts": 0, "pairs": 0, "firings": 0, "failed": 0, "ms": 0}, "last_cycle_at": "2026-12-17T13:19:46.323Z"}}
+JOB_DONE SERVICE_KEY
+JOB_EXIT 0
