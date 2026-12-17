@@ -1,0 +1,91 @@
+/* EXEC-TERMINAL-ALERTS A5: the triggers (engine.ts, CONTRACT.md 2.2, 2.3) on bars made by hand: the first reading, once
+   per bar on the live bar and at its close, once per bar close, once per minute, once only, late and log-only firings
+   after a gap (UD330 3A), the catch-up bound, a Flow alert's data dates day by day (UD329 2A), the state handed back. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CATCH_UP_MS, LATE_MS, LOG_ONLY_MS, MAX_FIRINGS, step, stateOf } from '../src/engine.ts';
+import type { AlertState, Evaluated, Trigger } from '../src/engine.ts';
+
+const T0 = Date.parse('2026-12-17T03:00:00Z');                  // 10:00 WIB
+const min = 60_000;
+/** bars at 5-minute keys; closeMs null for a live one */
+function bars(sig: number[], closes: (number | null)[], data?: number[]): Evaluated {
+  const keys = sig.map((_, i) => `2026-12-17T${String(9 + Math.floor((i * 5) / 60)).padStart(2, '0')}:${String((i * 5) % 60).padStart(2, '0')}`);
+  return { keys, closeMs: closes, signal: Uint8Array.from(sig), values: i => ({ close: 100 + i, value: null, target: null, time: keys[i] }), ...(data ? { dataDays: Uint8Array.from(data) } : {}) };
+}
+const ids = (fs: { firing_id: string }[]) => fs.map(f => f.firing_id);
+const run = (trigger: Trigger, e: Evaluated, s: AlertState | null, now: number) => step('a_0123456789abcdef0123', trigger, e, s, now);
+
+test('first reading: nothing closed before fires; the live bar fires when it holds (not bar_close)', () => {
+  const e = bars([1, 1, 1], [T0 - 10 * min, T0 - 5 * min, null]);
+  for (const t of ['once', 'bar', 'minute'] as const) {
+    const r = run(t, e, null, T0);
+    assert.equal(r.firings.length, 1, t);
+    assert.equal(r.firings[0].bar_time, e.keys[2]);
+    assert.equal(r.state.seen, e.keys[1]);
+  }
+  const c = run('bar_close', e, null, T0);
+  assert.deepEqual([c.firings.length, c.state.seen], [0, e.keys[1]]);
+  // a closed newest bar on the first reading (after hours): nothing fires
+  assert.equal(run('bar', bars([1, 1], [T0 - 10 * min, T0 - 5 * min]), null, T0).firings.length, 0);
+});
+
+test('once per bar: fires once on the live bar, not again at its close; a bar that held only at its close fires then', () => {
+  let s = run('bar', bars([0, 0], [T0 - 5 * min, null]), null, T0).state;
+  const live = run('bar', bars([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null]), s, T0);
+  assert.equal(live.firings.length, 1);
+  s = live.state;
+  assert.equal(run('bar', bars([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null]), s, T0 + 10_000).firings.length, 0);     // same bar again
+  const closed = run('bar', bars([0, 0, 1, 0], [T0 - 10 * min, T0 - 5 * min, T0 + 60_000, null]), s, T0 + 70_000);
+  assert.equal(closed.firings.length, 0, 'the bar fired while forming');
+  // a bar that was false while forming but held at its close
+  const s2 = run('bar', bars([0, 0, 0], [T0 - 10 * min, T0 - 5 * min, null]), stateOf({ v: 1, seen: '2026-12-17T09:00' }), T0).state;
+  const at = run('bar', bars([0, 0, 1, 0], [T0 - 10 * min, T0 - 5 * min, T0 + 60_000, null]), s2, T0 + 70_000);
+  assert.deepEqual(ids(at.firings), ['a_0123456789abcdef0123:2026-12-17T09:10']);
+  assert.equal(at.firings[0].late, false);
+});
+
+test('once per bar close fires only at a close; once per minute fires again after a minute on the live bar', () => {
+  const s = stateOf({ v: 1, seen: '2026-12-17T09:05' });
+  assert.equal(run('bar_close', bars([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null]), s, T0).firings.length, 0);
+  assert.equal(run('bar_close', bars([0, 0, 1, 0], [T0 - 10 * min, T0 - 5 * min, T0, null]), s, T0 + 5_000).firings.length, 1);
+  const a = run('minute', bars([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null]), s, T0);
+  assert.equal(a.firings.length, 1);
+  assert.equal(run('minute', bars([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null]), a.state, T0 + 30_000).firings.length, 0);
+  const b = run('minute', bars([0, 0, 1], [T0 - 10 * min, T0 - 5 * min, null]), a.state, T0 + min);
+  assert.equal(b.firings.length, 1);
+  assert.notEqual(b.firings[0].firing_id, a.firings[0].firing_id);
+});
+
+test('once only: the first firing ends it, even with several bars to catch up', () => {
+  const s = stateOf({ v: 1, seen: '2026-12-17T09:00' });
+  const r = run('once', bars([0, 1, 1, 1], [T0 - 15 * min, T0 - 10 * min, T0 - 5 * min, null]), s, T0);
+  assert.deepEqual(r.firings.map(f => f.bar_time), ['2026-12-17T09:05']);
+});
+
+test('after a gap: late within the hour, log only beyond it, nothing beyond the catch-up bound; at most MAX_FIRINGS', () => {
+  const s = stateOf({ v: 1, seen: '2026-12-17T09:00' });
+  const r = run('bar_close', bars([0, 1, 1, 1, 1], [T0 - 30 * min, T0 - CATCH_UP_MS - min, T0 - 2 * LOG_ONLY_MS, T0 - 2 * LATE_MS, T0 - 60_000]), s, T0);
+  assert.deepEqual(r.firings.map(f => [f.bar_time, f.late, !!f.log_only]), [
+    ['2026-12-17T09:10', true, true], ['2026-12-17T09:15', true, false], ['2026-12-17T09:20', false, false]]);
+  assert.equal(r.state.seen, '2026-12-17T09:20');
+  const many = run('bar_close', bars(Array(200).fill(1), Array(200).fill(T0 - min)), stateOf({ v: 1, seen: '' }), T0);
+  assert.equal(many.firings.length, MAX_FIRINGS);
+});
+
+test('a Flow alert: each data date after the last one read, in order, with its data date; the first reading reads none', () => {
+  const e = bars([1, 0, 1, 1, 0], [1, 1, 1, 1, null], [1, 1, 1, 1, 0]);
+  const first = run('bar', e, null, T0);
+  assert.deepEqual([first.firings.length, first.state.day], [0, e.keys[3]]);
+  const r = run('bar', e, stateOf({ v: 1, day: e.keys[0] }), T0);      // three dates published at once
+  assert.deepEqual(r.firings.map(f => f.data_date), [e.keys[2], e.keys[3]]);
+  assert.equal(r.state.day, e.keys[3]);
+  assert.equal(run('bar', e, r.state, T0).firings.length, 0);
+});
+
+test('stateOf reads back what step writes and drops anything else', () => {
+  const s = run('bar', bars([0, 1], [T0 - 5 * min, null]), stateOf({ v: 1, seen: '2026-12-17T08:55' }), T0).state;
+  assert.deepEqual(stateOf(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(stateOf({ v: 2 }), null);
+  assert.deepEqual(stateOf({ v: 1, prev: { k: { d: '2026-12-16', v: 3, pd: '2026-12-15', pv: null }, bad: { d: 1 } } }), { v: 1, prev: { k: { d: '2026-12-16', v: 3, pd: '2026-12-15', pv: null } } });
+});

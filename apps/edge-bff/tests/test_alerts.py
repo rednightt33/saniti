@@ -108,6 +108,18 @@ def test_the_alerts_of_a_drawing_go_with_it_from_any_client(app):
     assert a['alert_id'] not in ids
 
 
+def test_the_worker_checks_a_drawing_condition_against_the_drawing_as_saved(app):
+    # A5: the validate call carries each drawing condition's geometry (the op is checked against the drawing's kind); the
+    # stored alert does not keep it
+    assert app.put('/api/v1/terminal/drawings/BBRI/chart', headers=app.h, json={'drawings': [LINE]}).status_code == 201
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[RSI_CROSS, ON_LINE])).json()
+    sent = app.calls[-1]['conditions']
+    assert 'geometry' not in sent[0] and sent[1]['geometry'] == LINE
+    assert 'geometry' not in app.get(f'/api/v1/alerts/{a["alert_id"]}').json()['conditions'][1]
+    app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar_close', 'revision': a['revision']})
+    assert app.calls[-1]['conditions'][1]['geometry'] == LINE
+
+
 def test_the_plans_number_counts_every_alert_paused_and_stopped_included(app, store):
     s = A.AlertStore(store, 'beta')
     app.post('/api/v1/alerts', headers=app.h, json=alert())
@@ -186,6 +198,21 @@ def test_email_limits_per_person_and_for_everyone_and_a_lapsed_plan(app, store):
     # a plan that no longer holds alerts: logged, nothing sent
     s.apply({'firing_id': 'g3', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(alerts=False), 60, now=when + timedelta(minutes=11))
     assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'plan_ended', 'browser': 'plan_ended', 'email': 'plan_ended'}
+
+
+def test_a_firing_for_a_bar_closed_over_an_hour_before_goes_to_the_log_only(app, store):
+    # UD330 3A, CONTRACT.md 2.3: the worker caught up after a restart; nothing is sent, no email queued
+    s = A.AlertStore(store, 'beta')
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.users SET email='owner@example.com' WHERE owner_key=(SELECT owner_key FROM edge_bff.users ORDER BY user_id LIMIT 1)")
+        c.execute('DELETE FROM edge_bff.email_outbox')
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
+    assert s.apply({'firing_id': 'old-bar', 'alert_id': a['alert_id'], 'bar_time': '2026-12-17T09:05', 'late': True, 'log_only': True,
+                    'values': {}}, _star, 60) is not None
+    e = app.get('/api/v1/alerts/log').json()['events'][0]
+    assert e['late'] is True and e['sent'] == {'toast': 'too_late', 'browser': 'too_late', 'email': 'too_late'}
+    with store.connect() as c:
+        assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert'").fetchone()['n'] == 0
 
 
 def test_the_loop_hands_the_feed_when_it_changed_applies_firings_and_acknowledges_them(app, settings, store):

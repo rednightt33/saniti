@@ -145,6 +145,15 @@ def checked_condition(c, field):
     return c
 
 
+def normalized_by_worker(got, conditions):
+    """The worker's normalized conditions (parameters complete) when it sent one per condition, else the conditions as
+    given; each checked again here, so only a condition's own fields are stored (never a drawing's geometry)."""
+    out = got.get('conditions') if isinstance(got, dict) else None
+    if not isinstance(out, list) or len(out) != len(conditions) or not all(isinstance(c, dict) for c in out):
+        return conditions
+    return [checked_condition({k: v for k, v in c.items() if k != 'geometry'}, f'conditions[{i}]') for i, c in enumerate(out)]
+
+
 def checked_notify(n):
     if not isinstance(n, dict) or set(n) - {'toast', 'browser', 'email', 'sound'}:
         raise invalid('notify', 'notify is {"toast": bool, "browser": bool, "email": bool, "sound": null | "chime" | "bell" | "pop"}')
@@ -329,6 +338,25 @@ class AlertStore:
             WHERE t.owner_key=%s AND t.ticker=%s AND t.set_id=%s AND d->>'id'=%s LIMIT 1''',
                         (owner, ticker, ref['set_id'], ref['drawing_id'])).fetchone()
         return row is not None
+
+    def with_geometry(self, owner, a):
+        """The alert with each drawing condition's drawing as it is saved now (`geometry`, None when gone): what the worker
+        checks the op against (a trend line offers crosses, a rectangle enters; CONTRACT.md 2.1). Never stored."""
+        if not any(cond.get('kind') == 'drawing' for cond in a['conditions']):
+            return a
+        with self.connect() as c:
+            sets, conds = {}, []
+            for cond in a['conditions']:
+                if cond.get('kind') == 'drawing':
+                    key = (owner, a['ticker'], cond['drawing']['set_id'])
+                    if key not in sets:
+                        row = c.execute('''SELECT drawings FROM edge_bff.terminal_drawings WHERE owner_key=%s AND ticker=%s
+                            AND set_id=%s''', key).fetchone()
+                        sets[key] = row['drawings'] if row else []
+                    geo = next((d for d in sets[key] if isinstance(d, dict) and d.get('id') == cond['drawing']['drawing_id']), None)
+                    cond = {**cond, 'geometry': geo}
+                conds.append(cond)
+        return {**a, 'conditions': conds}
 
     def _drawings_held(self, c, owner, a):
         for k, cond in enumerate(a['conditions']):
@@ -526,7 +554,11 @@ class AlertStore:
             settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
             open_now = in_schedule(settings['settings'] if settings else {}, now)
             sent = {}
-            if not p.can(CAPABILITY):
+            if firing.get('log_only'):
+                # a bar that closed more than an hour before (the worker caught up after a restart): the log only, nothing
+                # sent (UD330 3A, CONTRACT.md 2.3)
+                sent = {k: 'too_late' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
+            elif not p.can(CAPABILITY):
                 # the plan no longer holds alerts: the firing is kept in the log, nothing is sent
                 sent = {k: 'plan_ended' for k in ('toast', 'browser', 'email') if a['notify'].get(k)}
             else:
@@ -709,9 +741,8 @@ class Alerts:
             if isinstance(body, dict) and body.get('revision') is not None:
                 raise invalid('revision', 'a new alert has no revision')
             a = checked_alert(body)
-            got = await asyncio.to_thread(client.validate, a)
-            if isinstance(got.get('conditions'), list) and len(got['conditions']) == len(a['conditions']):
-                a['conditions'] = got['conditions']           # normalized by the worker (parameters complete)
+            got = await asyncio.to_thread(client.validate, await asyncio.to_thread(store.with_geometry, p.owner_key, a))
+            a['conditions'] = normalized_by_worker(got, a['conditions'])
             row = await asyncio.to_thread(store.create, p.owner_key, a, p.capped(LIMIT_KEY, ALERTS_HARD))
             return JSONResponse(alert_of(row), status_code=201)
 
@@ -815,9 +846,9 @@ class Alerts:
                     raise invalid('status', 'status is active (resume) or paused')
                 change['status'] = body['status']
             if {'conditions', 'timeframe', 'trigger'} & set(body):
-                got = await asyncio.to_thread(client.validate, merged)
-                if 'conditions' in change and isinstance(got.get('conditions'), list) and len(got['conditions']) == len(merged['conditions']):
-                    change['conditions'] = got['conditions']
+                got = await asyncio.to_thread(client.validate, await asyncio.to_thread(store.with_geometry, p.owner_key, merged))
+                if 'conditions' in change:
+                    change['conditions'] = normalized_by_worker(got, merged['conditions'])
             return JSONResponse(alert_of(await asyncio.to_thread(store.patch, p.owner_key, alert_id, change,
                                                                  checked_revision(body.get('revision')))))
 

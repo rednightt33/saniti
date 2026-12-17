@@ -93,11 +93,18 @@ A Flow condition reads daily broker data: the dialog offers `once` and `bar` onl
 day (2A of the dialog's derived rules). Broker data that arrives for several days at once is checked day by day, in order,
 each firing naming its data date (UD329 2A).
 
+The first reading of an alert (no state yet) fires nothing that closed, or was published, before the alert was made: a
+bar that is still forming fires when its conditions hold now (once, bar, minute); a Flow alert starts at the next data
+date. A bar that fired while it was forming does not fire again at its close (once, bar, minute); a bar whose conditions
+held only at its close fires then. once per minute fires again on the forming bar after 60 seconds.
+
 ### 2.3 Expiry, late bars, corporate actions
 
 - `expires_at` passed: status `expired`, nothing fires after it.
 - Bars the worker missed (a restart, a deploy) are checked when it comes back; a firing for a bar that closed up to 60
-  minutes before is sent with `late: true`; older ones are written to the log only (UD330 3A).
+  minutes before is sent with `late: true`; older ones are written to the log only (UD330 3A). `late` starts 5 minutes
+  after the bar's close (a reading every 15 seconds checks a closed bar within a minute); a bar closed more than 24 hours
+  before is passed over, and one reading fires at most 50 times for an alert (a long outage does not flood the log).
 - A split, bonus share, rights issue or suspension does not pause an alert (UD331 4B).
 
 ### 2.4 Values read only at the latest date
@@ -108,8 +115,14 @@ never fire. The worker keeps each such subject's value as it read it on its last
 date) and compares the new value with that one: yesterday's value with yesterday's classification. The first evaluation
 after an alert is made has no earlier value and cannot fire a cross.
 
-An output with no server computation yet (FL49, FL50, FL51, FL52: not in the Screener's engine) is refused when an
-alert is made on it, naming the outputs that can be used.
+An output with no server computation (FL49, FL50: not in the Screener's engine) is refused when an alert is made on it,
+naming the outputs that can be used; FL52 is refused with the pointer to FL23 (the same formula, as in the Backtest).
+
+The Flow indicators that choose their brokers with later data (FL18, FL19, FL20, FL23, FL44, FL45, FL51) are read, as
+the Backtest reads them, in their point-in-time versions (`apps/backtest-worker/src/pit/`): each bar's value is the one
+the data up to that bar gave, so a cross compares yesterday's value as yesterday's data gave it; at the newest bar it is
+the Terminal's own value. Their references take the point-in-time parameters and outputs (an anchor or start date;
+`value` / `total` / `cost`, `cohort_changed`), which the dialog fills from the indicator's settings on the chart.
 
 ### 2.5 Message placeholders
 
@@ -165,8 +178,14 @@ the key in `x-alert-worker-key`, never logged):
 
 | Route | Does |
 |---|---|
-| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, conditions}` (normalized), or `{ok: false, error: {code, field, message}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION) |
-| `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, values, state?}], states: {alert_id: state}, resend?}`. edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged; `resend` asks for the full feed (a restarted worker) |
+| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
+| `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, values, state}], states: {alert_id: state}, resend}`. edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
+| `GET /health` | open: `{ok, live, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at}` |
+
+The worker (`apps/alert-worker`, README there) holds the feed in memory and reads every alert every ALERT_EVAL_SECONDS
+(15): the published bars of its (ticker, timeframe) from terminal-api, the live bars from Redis joined by their links,
+the conditions on every bar, the trigger. An alert's state is the worker's while its definition (conditions without the
+geometry, timeframe, trigger) stays the same, edge-bff's when it changed or the worker has none.
 
 ## 6. Limits and email
 
