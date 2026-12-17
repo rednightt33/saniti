@@ -8980,6 +8980,23 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
+### M833 — CI red on `main` `0aab91f6` (Backend tests, edge-bff): three records of the alert tables missing (found 2026-12-17 in the CI run read at the end of M1; fixed on the branch)
+
+- **Symptom:** run `50058131996`, job `edge-bff`: 3 failed of 1,610. `test_contract_records.py`: CONTRACT section 10
+  "Account deletion" did not name `edge_bff.alerts`, `alert_events`, `alert_settings`; `test_beta_live_site.py`: the
+  purge list had a new entry `alert_events`; `test_plan_catalog.py`: 77 capabilities where 74 were pinned.
+- **Root cause (verified, the run's log):** EXEC-TERMINAL-ALERTS A3/A4 added three owner-keyed tables, the log's 90-day
+  purge (8A) and three capabilities; the tests that pin those lists are in the full edge-bff suite, which the author did
+  not run (only the alert, rights and drawing tests).
+- **Solution:** the deletion procedure names the three tables (delete by owner key;
+  `verification/edge_multiuser/access_tiers/CONTRACT.md` section 10), the purge test names `alert_events`, the
+  capability count is 77 with its migration named. The three files pass locally (52 tests with `test_alerts.py`).
+- **Status:** fixed on the session branch; reaches `main` with its next push. Nothing deployed was wrong: the tests pin
+  records, the code ran as built.
+- **Lesson:** a new owner-keyed table, purge or capability runs `test_contract_records.py`, `test_beta_live_site.py`
+  and `test_plan_catalog.py` before the push (with M832: a change of a shared core runs the suites of every service that
+  copies it).
+
 ### M832 — CI red on `main` `0aab91f6`: six line pointers of SCREENER_ONBOARDING.md stale after the smoothing settings (found 2026-12-17 in the CI run read at the end of M1; fixed on the branch)
 
 - **Symptom:** the `Backtest look-ahead gate` run `50058131882` on `0aab91f6` failed in its `screener-worker` job, one test
