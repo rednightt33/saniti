@@ -23564,6 +23564,18 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     Textbook only, profil; lapisan Style: garis, nama, target/invalidation, label pivot (mati). Temuan: mode riwayat
     menumpuk label (usul: label hanya saat kursor di atas pola, dibangun dengan primitive sendiri); label level dekat tepi
     kanan bisa terpotong (dipindah ke sebelum candle terakhir; saat dibangun ditempel di tepi kanan).
+  - User (2026-12-17, dengan gambar TradingView "All Chart Patterns"): "Design wise harusnya seperti ini sih ... Coba kamu
+    kasih mockup yang baik. Feel free to sync with the latest kondisi main di terminal so you can get the design correctly.
+    Pakai Edge Design untuk membuatnya ... Perhatiakn page interaction, baca lagi agents MD." Mockup v2 indikator Terminal
+    dikirim: worktree sementara di `origin/main` 6c739f7f (cabang sesi 370 commit di belakang main; belum digabung) dengan
+    mesin pola disalin, entri lab I68, dan `DrawingPrim` Terminal diberi kemampuan menggambar pola (tidak di-commit):
+    area pola tembus pandang, garis dan zigzag, badge nama "Potential ..." berwarna seri EDGE per pola, label titik
+    (Bottom 1/2, Top 1/2, bahu/kepala), target sebagai garis titik-titik dari breakout ke target dengan bendera, invalidation
+    putus-putus; badge saling menghindar (C10; pola aktif dulu); kursor di atas pola: pola lain memudar dan kartu detail;
+    klik menandai, klik lagi atau Esc melepas (C6a); bawaan "Recent, one per move" (tiga pola terbaru, satu per gerakan),
+    pilihan Active only dan Every pattern (pola lama pucat tanpa label sampai disorot). Galeri dengan video interaksi.
+    Catatan untuk pembangunan: kemampuan gambar ini mengubah `apps/edge-bff/terminal/src/app/indicators.ts` (DrawingPrim),
+    jadi cek tampilan Terminal (look_check11) ikut dijalankan; cabang sesi perlu digabung dengan main lebih dulu.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya
