@@ -31693,6 +31693,29 @@
    "fix_note": "A: rights-pending and paintRights at the chosen ticker's /bundle answer, foldedAtStart, shared/opening-ticker.ts (Terminal and Backtest); B: shared/edge-session.ts fromShell (first read only); C: tests/test_rights_first_paint_browser.py",
    "author_test": "tests/test_rights_first_paint_browser.py 5 passed (5 failed on the code before); terminal vitest 1712, backtest vitest 149, edge-bff browser suites of visitors, account changes and tabs; look_check11 pictures compared before and after",
    "evidence": "ERRORS_AND_SOLUTIONS.md M821"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-SYNC-15DES",
+   "fix_commits": [
+    "33384b0b"
+   ],
+   "from": "feature",
+   "status": "to_check",
+   "errors": [],
+   "key": "feature/exec-sync-15des-sy14-delayed-badge",
+   "finding_id": "SY14",
+   "area": "Terminal: label data tertunda 10 menit (SY14 A)",
+   "title": "The 10-minute data's badge says Delayed 10 min · updated HH:MM WIB",
+   "finding": "Check that the Terminal's badge for the 10-minute data reads 'Delayed 10 min · updated HH:MM WIB' on daily and intraday charts (an intraday chart keeps its note's head before it), 'Live' only without a delay, and that the paused and off texts still show; the user's words: \"SY14 A\".",
+   "recheck_action": "Open the Terminal with the 10-minute data (an account holding terminal.dataset:live) during market hours: the badge's words and time, on D and 15M; the badge with the stream paused.",
+   "fix_note": "liveCandles.ts badgeText; tests/data/live_candles.test.ts; live_check.mjs pattern",
+   "author_test": "terminal vitest live_candles 24 passed",
+   "evidence": "EXEC.md register SY14"
   }
  ]
 }
