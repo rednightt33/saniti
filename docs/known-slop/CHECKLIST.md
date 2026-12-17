@@ -8,7 +8,7 @@ on what was just built, fixes what it finds, and only then starts the sub-agents
 sub-agents get this list and the classes too, so a known slop is reported with its class.
 
 **How.** Every line is a measurement, not a look: a screenshot that "looks fine" is not a check (`UI_TABLES_LAYOUT.md`).
-Widths: 1440, 1152, 390, 360 px, the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
+Widths: 1440, 1152, 390, 360 px, every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-36), the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
 dark. Use the longest real values (the longest name, the largest figure) and the emptiest (no data, one bar). Skip a part
 that the work does not touch, and say so in the report.
 
@@ -25,6 +25,15 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 1. Layout and look
 
+- [ ] **[KS-38]** Work drawn from an agreed mockup is compared with it before its deploy: the mockup and the build at the
+  same screen width (the build inside the shell's frame) side by side; each shared control's size, font, colour,
+  background, border and radius read in both; every list and pop opened in both; every interaction the mockup's notes list
+  run on the build. A difference is fixed or kept with the user's decision named.
+- [ ] **[KS-37]** Every page and every mockup draws its text in Inter: `document.fonts.check('12px Inter')` true and an
+  Inter font face `loaded` before any screenshot; a mockup file embeds the woff2 (`UI_TABLES_LAYOUT.md` L10).
+- [ ] **[KS-36]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks
+  only between whole groups and its lines share one edge (no group alone at the far side of a line, no half-empty line);
+  each list scrolled under its sticky head shows no row inside the head's band (`UI_TABLES_LAYOUT.md` L9).
 - [ ] **[KS-01]** Every new label, column head, figure, button, tab and placeholder reads whole on one line at every width
   and the smallest panel; a sentence does not leave one or two words alone on its last line; a "…" only where the page's
   rule ends a long name with it, never on a figure or a head.

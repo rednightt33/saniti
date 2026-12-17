@@ -189,6 +189,47 @@ export function measure(opts = {}) {
     }
   }
 
+  /* KS-36 (EXEC-REFINE-17DEC RF22; UI_TABLES_LAYOUT.md L9): a row of controls that wraps keeps its lines on one start
+     edge (no group alone at the far side of a line, no line starting at another edge than the line above it), and a group
+     of controls (a segmented control, a radio group, a tab list, or a flex row of controls only) is never split across
+     lines. Measured at every width the probe runs (--widths laptop: 1152 to 1536 px in 32 px steps, 1280 and 1366). The
+     sticky heads' part (rows showing above or inside a stuck head) needs scrolling: slop_probe.mjs stickyBands. */
+  const isCtl = k => k.matches('button,select,input:not([type="hidden"]),textarea,[role="button"],[role="radiogroup"],[role="tablist"],[role="group"],.seg') || !!k.querySelector('button,select,input:not([type="hidden"])');
+  const inFlow = k => !/^(absolute|fixed)$/.test(getComputedStyle(k).position);
+  const linesOf = kids => {
+    const q = kids.map(k => ({ k, r:k.getBoundingClientRect() })).filter(x => x.r.width > 0 && x.r.height > 0).sort((a, b) => a.r.top - b.r.top);
+    const out = [];
+    // one flex line: the items' heights overlap (a line's items share its cross axis, whatever their alignment); the next
+    // line starts below the previous one's tallest item
+    for (const x of q) { const l = out.find(l => x.r.top < l.bottom - 1 && l.top < x.r.bottom - 1);
+      if (l) { l.items.push(x); l.left = Math.min(l.left, x.r.left); l.right = Math.max(l.right, x.r.right); l.top = Math.min(l.top, x.r.top); l.bottom = Math.max(l.bottom, x.r.bottom) }
+      else out.push({ items:[x], top:x.r.top, bottom:x.r.bottom, left:x.r.left, right:x.r.right }) }
+    return out;
+  };
+  for (const el of all) {
+    const s = getComputedStyle(el);
+    if (!s.display.includes('flex') || s.flexDirection.startsWith('column') || s.flexWrap !== 'wrap') continue;
+    const kids = [...el.children].filter(visible).filter(inFlow);
+    if (kids.length < 2 || kids.filter(isCtl).length < 1) continue;
+    const lines = linesOf(kids);
+    if (lines.length < 2) continue;
+    const off = Math.max(...lines.map(l => Math.abs(l.left - lines[0].left)));
+    if (off > 1.5) add('KS-36', 'control-row-lines-apart', 'fail', el, off, lines.map(l => l.items.map(x => textOf(x.k).slice(0, 14) || label(x.k)).join(' + ')).join(' / '));
+  }
+  for (const g of all) {
+    const s = getComputedStyle(g);
+    if (!s.display.includes('flex') || s.flexDirection.startsWith('column')) continue;
+    const kids = [...g.children].filter(visible).filter(inFlow);
+    /* a labelled control (its label and its control) is one group too; a row of chips or of buttons alone (a legend, quick
+       picks, templates) is a list that may wrap, not a group */
+    const lab = k => k.matches('label,.lbl') || (!isCtl(k) && !k.children.length && !!textOf(k));
+    const group = g.matches('.seg,[role="radiogroup"],[role="tablist"]') || (kids.length >= 2 && kids.length <= 3 && kids.some(lab) && kids.some(isCtl)
+      && kids.every(k => lab(k) || k.matches('button,select,input:not([type="hidden"]),.seg,[role="radiogroup"],[role="tablist"]')));
+    if (!group || kids.length < 2) continue;
+    const lines = linesOf(kids);
+    if (lines.length > 1) add('KS-36', 'control-group-split', 'fail', g, lines.length, lines.map(l => l.items.map(x => textOf(x.k).slice(0, 12)).join(' ')).join(' / '));
+  }
+
   /* KS-34 (ERRORS M851, the user 2026-12-17: "apabila icon ada di dalam badge, maka harus dipastikan alignment horizontally
      dan vertically"): an icon alone in a badge (a box of at most 48 px drawn as a shape: rounded with a fill, a border or a
      shadow) sits in its middle on both axes. The icon's drawn box is its shapes' (each SVG shape's box on the screen, half

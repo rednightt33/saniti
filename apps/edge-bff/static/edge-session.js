@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=333ee5f3b64bd1d0d1efec8a88784f8b4d88184d85e4f02228d1198ae478c9f0 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=376ac414116d1e675b9e23828c343c26cd5c9695263ef78d68e05ee8edae83de by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -114,8 +114,8 @@ var EdgeSession = (() => {
     { key: "ml.chart.max", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the pane a double click gave the whole chart (the price pane or an indicator's), kept across a timeframe switch and a reload (ERRORS M754)" },
     // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
     // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
-    { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)" },
-    { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)" },
+    { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19)" },
+    { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab's own under mc.<tab>.<k>., started from mc.<k>. and marked started, dropped with the tab's ml.grid entry (UD424 B)" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },
@@ -151,7 +151,9 @@ var EdgeSession = (() => {
     { key: "edge.radar.view", match: "exact", area: "local", kind: "browser", where: "Radar", what: "Candidates shown as Table or Cards (EXEC-RADAR-VIEW)" },
     // the Broker P&L (broker_pnl/src)
     { key: "edge.broker_pnl.scatter", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)" },
-    { key: "edge.broker_pnl.search_group", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "the ticker search grouped by sector or not" }
+    { key: "edge.broker_pnl.search_group", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "the ticker search grouped by sector or not" },
+    // the Corporate Actions (corp_actions/src)
+    { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" }
   ]);
   function classify(key, area = "local") {
     let best = null;

@@ -14,7 +14,8 @@ import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, i
 import { followPointer } from './viewFollow';
 import { lifeId, onEveryDispose } from './life';
 import { BROKER_COLORS, INV_PALETTE, brokerColor } from '../data/brokerColors';
-import { applySpot, nearestLine, setSpot, spotByPointer } from './invSpot';
+import { applySpot, bindLockEsc, lockByClick, lockToggle, nearestLine, setSpot, spotByPointer } from './invSpot';
+import { dailyCloses } from '../data/invWindow';
 import { axHover, dateZoom, scatterZoom, winTicks, zoomSync, EASE_MS, type DWin } from '../../../shared/chart-zoom';
 import { smoothDraw } from '../../../shared/smooth-scatter';
 /* the refresh icon of a right-panel chart that zoomed: back to the main chart's view (CHART_INTERACTIONS.md) */
@@ -146,10 +147,12 @@ export function initBroker(ctx: Ctx) {
      Broker P&L's Corr.) and 3 largest net sellers (data/invPick.ts) not on the list and not taken off are added, until 7.
      The auto mark keeps an added broker; × takes a broker off (not added again); Auto takes the added ones off and adds
      the rule's brokers of the view again. */
+  /* EXEC-FEATURE-ADD-17DEC FA6: the daily closes from the one reader of every broker figure (data/invWindow.ts dailyCloses:
+     the daily sessions' closes first, whatever the chart's timeframe) */
   let closesMemo: { k: unknown; v: PriceDays } | null = null;
   const priceDays = (): PriceDays => {
-    const k = M.intraday || M.dailyClose || ctx.closes;
-    if(closesMemo?.k !== k) closesMemo = { k, v:M.intraday ? { d:M.intraday.days, c:M.intraday.daily.map(r => r.c) } : M.dailyClose || { d:ctx.dates.map(x => x.slice(0, 10)), c:ctx.closes } };
+    const k = M.dailyClose || M.intraday || ctx.closes;
+    if(closesMemo?.k !== k) closesMemo = { k, v:dailyCloses(M, ctx) };
     return closesMemo.v;
   };
   /** the default brokers of the sessions from..to (dates) on an investor and board choice (null: every one) */
@@ -611,6 +614,8 @@ export function initBroker(ctx: Ctx) {
   /* EXEC-TERMINAL-REFINE R3 (CHART_INTERACTIONS.md C16): pointing at a broker's chip or line spotlights it (app/invSpot.ts) */
   const invRoot = $('invBody').closest('.st-body') as HTMLElement;
   spotByPointer(invRoot);
+  /* EXEC-REFINE-17DEC RF11 (UD405 "6 B"): a click on a pill locks its broker's highlight, shared with the window (app/invSpot.ts) */
+  if(live){ lockByClick(invRoot); bindLockEsc() }
   const invRange = makeRange($('invRange'), { key:'inv', presets:[10,20,30], def:20, onChange:() => renderInv() });
   const invFilter = makeFilter($('invFilter'), { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:INV_MAX,
     getOptions:() => bkList.map(b => ({ id:b, label:b })), state:invSel,
@@ -769,6 +774,9 @@ export function initBroker(ctx: Ctx) {
         leave:() => { ctx.crosshairAt(null); IG?.show(null); setSpot(invRoot, null) } });
       const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
       if(rb){ rb.innerHTML = REFRESH_ICON; rb.classList.add('rp-refresh'); rb.title = 'Back to the chart’s view'; rb.setAttribute('aria-label', rb.title) }
+      /* RF11: a click on a line (the one the pointer spotlights, within 6 px) locks it as its pill does; the module stops the
+         click that ends a drag */
+      host.addEventListener('click', (e: MouseEvent) => { const b = invRoot.dataset.spot; if(b && (e.target as Element).closest('svg')) lockToggle(b, e.ctrlKey || e.metaKey) });
     }
     zoomSync(host);
   }

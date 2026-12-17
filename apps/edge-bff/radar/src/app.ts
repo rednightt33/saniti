@@ -19,6 +19,21 @@ import type { Board, Days, FilterFile, FilterMeta, Gate, Meta, RadarApi, RadarIn
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as unknown as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as unknown as T[];
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* EXEC-REFINE-17DEC RF21 (the user 2026-12-17 on a 14" screen: "tampilan radar Ketika screen 14\" / 100% zoom / Bad
+   alignment"; UI_TABLES_LAYOUT.md L9, KNOWN SLOP KS-36): the Candidates head holds its title group and its controls on one
+   line where both fit (ct-one), else the controls as one line under the title from the left (ct-two; on a phone they wrap,
+   every line from the left). Before, from a card of 1220 px the controls stood beside the title and wrapped wherever the
+   browser broke them: Met, Table / Cards and the search at the right, Sort alone on a second line (1280-1504 px). Measured
+   on the head as drawn (the hint and the sort's words change its need), at every render and new width */
+export function fitCtHead(ch: HTMLElement) {
+  const l = ch.querySelector(':scope > .card-h') as HTMLElement | null, r = ch.querySelector(':scope > .ct-r') as HTMLElement | null;
+  if (!l || !r) return;
+  ch.classList.remove('ct-one', 'ct-two'); ch.classList.add('ct-measure');
+  const cs = getComputedStyle(ch), need = l.getBoundingClientRect().width + (parseFloat(cs.columnGap) || 0) + r.getBoundingClientRect().width
+    + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  ch.classList.remove('ct-measure');
+  ch.classList.add(need + 8 <= ch.clientWidth ? 'ct-one' : 'ct-two');
+}
 const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 /** a stock's monogram: its first letter in a circle, where it has no logo (the Watchlist's) */
 /** the board's rows (2026-11-28): a row's horizontal scrollbar is taken off its height, so its head and its stock
@@ -346,7 +361,8 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       (nr.length ? `<tr class="sep"><td colspan="${own.length + 5}" class="l">${NEAR_LINE}</td></tr>` + nr.map(r => row(r, true)).join('') : '') + '</tbody>';
     // the column heads: a copy hangs under the sticky Candidates head once the table's own heads scrolled under it
     { const ch = $('.ct-head', view) as HTMLElement | null, ct = $('.ct', view) as HTMLElement | null;
-      if (ch && ct) { const set = () => ct.style.setProperty('--cth', ch.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(ch);
+      if (ch && ct) { const set = () => ct.style.setProperty('--cth', ch.offsetHeight + 'px'); fitCtHead(ch); set();
+        let cw = ch.clientWidth; new ResizeObserver(() => { if (ch.clientWidth !== cw) { cw = ch.clientWidth; fitCtHead(ch) } set() }).observe(ch);
         /* EXEC-TERMINAL-REFINE R11 (the user 2026-12-15: "kasih a bit padding ... Ketika scroll header tablenya sudah sampai
            bawah"): stuck, the head keeps the page's top padding above it, level with the preview card beside it (both stick at
            top 0 of the padded page box); the room above it is painted the page's colour (radar.css .ct-head.stuck::before),

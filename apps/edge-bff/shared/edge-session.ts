@@ -100,8 +100,8 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.chart.max', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the pane a double click gave the whole chart (the price pane or an indicator\'s), kept across a timeframe switch and a reload (ERRORS M754)' },
   // EXEC-SYNC-15DES SY6: the grid is an account's (the plan's right), and it names the tickers of charts 2-4 and their
   // indicators: a sign-out or another user clears it; a saved layout holds the copy that follows the account
-  { key:'ml.grid', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART)' },
-  { key:'mc.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART)' },
+  { key:'ml.grid', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19)' },
+  { key:'mc.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal (multi-chart)', what:'the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab\'s own under mc.<tab>.<k>., started from mc.<k>. and marked started, dropped with the tab\'s ml.grid entry (UD424 B)' },
   { key:'ml.flow.h', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height' },
   { key:'ml.flow.ratio', match:'exact', area:'local', kind:'user', cache:true, where:'Terminal (layout)', what:'Flow Timeline height share' },
   { key:'ml.layout.', match:'prefix', area:'local', kind:'user', cache:true, where:'Terminal', what:'the open saved layout, its autosave and base' },
@@ -138,6 +138,8 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   // the Broker P&L (broker_pnl/src)
   { key:'edge.broker_pnl.scatter', match:'exact', area:'local', kind:'browser', where:'Broker P&L', what:'Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)' },
   { key:'edge.broker_pnl.search_group', match:'exact', area:'local', kind:'browser', where:'Broker P&L', what:'the ticker search grouped by sector or not' },
+  // the Corporate Actions (corp_actions/src)
+  { key:'edge.corp_actions.history', match:'exact', area:'local', kind:'browser', where:'Corporate Actions', what:'the History panel folded to its rail (EXEC-REFINE-17DEC RF18)' },
 ]);
 
 /** the registry entry of a key, or null when the key is not classed (a defect: tests/test_storage_registry.py) */

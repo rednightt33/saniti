@@ -7,7 +7,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { measure } from './measure.mjs';
-import { loadPlaywright, focusMarkOf } from './slop_probe.mjs';
+import { loadPlaywright, focusMarkOf, stickyBands } from './slop_probe.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const URL_ = pathToFileURL(join(HERE, 'fixture.html')).href;
@@ -27,6 +27,10 @@ const PLANTED = {
   ks34:['KS-34', ['icon-off-centre-in-badge'], 'ks34-icon-off-centre-in-badge.png'],
   // ERRORS M850 (the user 2026-12-17): a template's codes where the person reads words
   ks35:['KS-35', ['template-code-shown'], 'ks35-template-code-shown.png'],
+  // EXEC-REFINE-17DEC RF22: a control row whose second line starts at the far side, a group of controls split across two
+  // lines, and a sticky head whose band (the scroll box's top padding) lets rows through; the rule's side covers the band
+  // with a pseudo-element the pointer goes through (pixels, not hit-testing)
+  ks36:['KS-36', ['control-row-lines-apart', 'control-group-split', 'sticky-head-lets-rows-through'], 'ks36-laptop-rows-and-sticky-heads.png'],
 };
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 const { chromium } = loadPlaywright();
@@ -39,6 +43,7 @@ for (const [id, [cls, kinds, picture]] of Object.entries(PLANTED)) {
   const frame = id === 'ks04' ? ' .screen' : '';
   const wrong = await page.evaluate(measure, { root:`#${id} .wrong`, frame:frame ? `#${id} .wrong${frame}` : null });
   const right = await page.evaluate(measure, { root:`#${id} .right`, frame:frame ? `#${id} .right${frame}` : null });
+  if (id === 'ks36') { wrong.push(...await stickyBands(page, { root:`#${id} .wrong` })); right.push(...await stickyBands(page, { root:`#${id} .right` })) }
   for (const k of kinds) if (!wrong.some(r => r.cls === cls && r.kind === k)) bad.push(`${id}: the planted ${cls} ${k} was not found (${JSON.stringify(wrong)})`);
   const noisy = right.filter(r => r.level === 'fail' || r.cls === cls);
   if (noisy.length) bad.push(`${id}: the rule's own example flagged: ${JSON.stringify(noisy)}`);

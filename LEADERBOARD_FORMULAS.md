@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=a21b2402eceb2bfd87f09c0358768907 -->
+<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=93ec3a3bc6df786d003f008af20f84e8, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=c101121cacfc47657e82c7e5b9d977aa, page/cards.ts=e59d2e320ab5681f36460daa8afdbce0 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -242,6 +242,13 @@ publisher dan worker.
 - BBCA 1M −Rp 3.284,22 M: persentil 43,65.
 - Dipakai pada saham (p4 "Pctl vs own 252"), jumlah sektor (p3), jumlah pasar per sesi (ubin p1) dan total non-regular per
   sesi (ubin b1).
+- Ubin 1D, 5D dan 1M p1 dan b1 (di kartu dan di jendelanya; EXEC-REFINE-17DEC RF15, user 2026-12-17, UD407 "A2 + B1")
+  menulis persentil itu sebagai garis 0-100 dengan tanda di 10 dan 90 dan titik di persentilnya, dengan kalimat
+  "Percentile 23 of the past year" di bawahnya (dulu "pctl 23"); angkanya tidak berubah. Persentil yang tidak bisa dihitung
+  (kurang dari 60 pembanding) tertulis "Percentile — of the past year" tanpa titik. Kalimat itu satu baris seperti mockup:
+  di ubin yang isinya lebih sempit dari 153 px, kata "of the past year" disembunyikan ("Percentile 23") dan kalimat utuhnya
+  ada di tooltip ubin; angkanya tetap sama. Nama ubin: "1D last session", "5D last
+  5 sessions", "1M last 20 sessions" (ubin yang lebih sempit dari 150 px, di kartu yang sempit, hanya "1D", "5D", "1M"); ubin b1 tetap menulis porsi nilainya ("25.7% of value") di baris bawah angka.
 
 ### 5.3 Jumlah per sektor (p2, p3)
 
@@ -402,6 +409,6 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `page/model.ts` | `93ec3a3bc6df786d003f008af20f84e8` |
 | `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |
 | `page/panels.ts` | `c101121cacfc47657e82c7e5b9d977aa` |
-| `page/cards.ts` | `a21b2402eceb2bfd87f09c0358768907` |
+| `page/cards.ts` | `e59d2e320ab5681f36460daa8afdbce0` |
 
 <!-- leaderboard-live:end -->
