@@ -23456,6 +23456,12 @@ langkah 1.10 = Fable 5.2 high; peninjau kode langkah 1.3 masih CP9; sesi dipinda
     sideway kedua dibiarkan apa adanya (diterima user). Uji ulang 17 perbaikan: 1 agen lewat Workflow, Opus 5.5 medium
     (model usulan di opsi yang dipilih; tafsiran penulis, dicatat), menerima temuan asli dari ledger, bukan ringkasan
     perbaikan.
+  - Uji ulang selesai (run `wf_47c74012-d28`, 2026-12-17; ERRORS M705; ledger diperbarui per baris): 16 dari 17 beres,
+    A-DEF-1 sebagian (titik awal kaki base pada tiang band masih memakai "diketahui sejak" milik swing sebelumnya; 63
+    pola pada data buatan, semuanya base; sinyal tidak bergeser), tidak ada cacat baru. Sisa A-DEF-1 diselesaikan di
+    `5328170d` (deteksi set latihan harian identik, hanya `knownAt` berubah), dan lima pasangan batas lintas kunci yang
+    disebut agen pada C-D5 divalidasi di `e7deee55`; keduanya baru diuji penulisnya. `npm test` 77 dari 77. Putaran
+    uji ulang kedua (paling banyak dua) hanya dengan persetujuan user: ditanyakan sebagai CP47 bersama daftar uji akhir.
   - Galeri batas cup dijawab (user 2026-12-15): "C3D d01=Y d02=Y d03=Y d04=Y d05=Y d06=Y d07=Y d08=Y d09=Y d10=Y d11=Y
     d12=Y" (d09, d12: "Ya, ini versi gagang yang pendek?") dan "C3H h01=Y h02=Y h03=Y h04=N h05=Y h06=Y h07=Y h08=Y
     h09=Y h10=N h11=Y h12=Y"; h02, h09, h12 "ya, versi gagang pendek"; h05 "ya, versi gagang pendek, hampir hanya

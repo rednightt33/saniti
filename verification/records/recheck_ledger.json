@@ -26099,18 +26099,27 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-17",
+     "evidence": "I re-ran knownat.ts, the first checker's probe (240 gen.ts series, flag/tight_flag/wave/base). It now finds 63 patterns whose start anchor is known before its own bar, down from 186. My probe a1.ts scans all 8 families: the 63 are all base-family band legs (drop_base_drop 15, drop_base_rally 10, rally_base_drop 15, rally_base_rally 23, role leg_start). No flag, tight flag or wave pattern is affected any more. Example: flag-v0 seed 6, drop_base_drop:b0294:b0300:band, start index 294, knownAt 287. The fix covers pole.ts:60 (l0 now spreads h1). It does not cover base.ts:76-78, which the finding named: `start = { ...pivot, index: pole.l0.index, ... }` with pivot = sw[m-1-1-2*skips], so a band leg still takes the knownAt of an earlier swing. Same mechanism elsewhere: base.ts:76-78 is the remaining case. swingPole's moved and far starts (pole.ts:79, :97) spread sw[s], whose knownAt is at or after sw[s].index, which is later than the new index, so they are safe. a1.ts found no other anchor role in any family with knownAt < index."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
-    "86aa5737"
+    "86aa5737",
+    "5328170d"
    ],
-   "fix_note": "pole.ts: a band pole's start anchor takes the pole end's knownAt",
+   "fix_note": "pole.ts: a band pole's start anchor takes the pole end's knownAt; after the re-check (partly: base.ts kept an earlier swing's knownAt for a leg start on a band pole): base.ts takes the pole start's knownAt, and a test that no point of any family is known before its own bar",
    "runs_on": "branch",
-   "status": "waiting",
-   "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
+   "status": "partly",
+   "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar; the completion (5328170d) by its author only: the re-check's probe a1.ts gives 0 of 15,477 patterns (63 before), the new test fails on the old base.ts, npm test 77 of 77, daily training candidates identical except knownAt. Not tested out by another agent (a second round needs the user's approval)"
   },
   {
    "key": "check/wf_b2103e3b-7d5/A-DEF-2",
@@ -26124,8 +26133,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "basetb.ts, re-run over 240 series: 'base on band pole marked textbook: 0'. Before the fix it found 1 (seed 38, rally_base_drop band). base.ts:137 now reads `textbook: !c.data.band && ...`. Same mechanism elsewhere: flag.ts:116 already had !c.data.band. tightflag.ts:104 sets textbook without a band check, which CP33 allows. No other detector has marks()."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26134,7 +26151,7 @@
    ],
    "fix_note": "base.ts marks: no textbook mark on a band pole",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
   },
   {
@@ -26149,8 +26166,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "wavebars.ts, wave {minBars 4, maxBars 10}: K=4, 5 and 9 confirm, and K=10 now confirms with correction_bars 10. Before the fix K=10 expired. review.test.ts asserts the largest confirmed correction over k=3..16 is 10, and it passes. Code: wave.ts:45 `u - 1 - h1.x > k.maxBars`. Same mechanism elsewhere: The base had the same off-by-one (B-D4), now fixed. sideways.ts:75 is consistent: the box s..u-1 has u-s bars, so a box of exactly maxBars bars can still confirm. flag.ts:85 and tightflag.ts:80 count consol = u - h1.x and use the same count in marks (flag.ts:110), so they agree with themselves. consolidation.ts:146 and reversal.ts:155 measure the span from the first point, not a counted length."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26159,7 +26184,7 @@
    ],
    "fix_note": "wave.ts over: the correction may last maxBars bars (it expired one bar early)",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: tests/review.test.ts 'the wave: a correction of exactly maxBars bars is a wave'"
   },
   {
@@ -26174,8 +26199,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "cfg.ts: configProblems now gives 1 problem for each of volumeDriesUpMax {bulish_flag}, [0.7], {bullish_tight_flag}, {continuation_up} and {rally_base_rally}. It gives 0 for {bullish_flag:0.7}. pfw/probe.ts printed the problem text for the tight-flag case. Code: config.ts:256-260 (MARK_TYPES) and :295-298. Same mechanism elsewhere: base.textbookMinBars uses the same type check (B-D8). The only other per-type Record in the config is textbookMinBars."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26184,7 +26217,7 @@
    ],
    "fix_note": "config.ts: a mark's map is a plain object whose keys are types its detector marks (MARK_TYPES)",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: tests/review.test.ts 'a profile: marks per type ...'"
   },
   {
@@ -26199,8 +26232,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "twins.ts, re-run: { twins: 0, bothConfirmed: 0 }. Before the fix there were 24 pairs, 13 with both confirmed. core.ts:211-215 now looks up the near or plain twin key with the same P. Same mechanism elsewhere: The suffixes '|band' and '|near' are the only scale-dependent keys. With band|near the slice gives the |band key, so that combination is handled too."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26209,7 +26250,7 @@
    ],
    "fix_note": "core.ts: a draft whose twin (the same anchors and pole size, near or not) exists joins it instead of being listed again",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
   },
   {
@@ -26249,8 +26290,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "rtcb/cfg.ts: levelTol NaN gives ['consolidation.levelTol: a number from 0 to 5'], and -5 gives the same. config.ts:248 adds levelTol to CONSOLIDATION_RULES. Same mechanism elsewhere: Every other ConsolidationConfig key is in CONSOLIDATION_RULES."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26259,7 +26308,7 @@
    ],
    "fix_note": "config.ts: levelTol in CONSOLIDATION_RULES",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: tests/review.test.ts 'a profile ...'"
   },
   {
@@ -26274,8 +26323,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "rtcb/cfg.ts: a bad touch block gives problems for minTouches, tolAtr, maxBaseBars and maxDepth, and touch undefined gives all 6 keys. rtcb/touchnan.ts: the shipped RBR still confirms at bar 101, and maxDepth NaN now throws 'invalid profile: base.touch.maxDepth' instead of scanning silently. Code: config.ts:289-292. Same mechanism elsewhere: Nothing else was found unvalidated. pfw/probe.ts showed that bandPole, poleStartFar and tight.textbookMinPauseBars are rejected when bad."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26284,7 +26341,7 @@
    ],
    "fix_note": "config.ts: base.touch validated key by key",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: tests/review.test.ts 'a profile ...'"
   },
   {
@@ -26299,8 +26356,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "rtcb/len.ts, a 16-bar rally then a base: k=8 gives base_bars 45, confirmed at 115. k=9 gives base_bars 46, confirmed at 116 (it used to expire). k=10 expires with 'base too long'. Code: base.ts:103 `n = u - 1 - e.x`. Same mechanism elsewhere: The maxBaseToLeg × legBars test uses the same n, so it moved by one too. The wave had the same error (A-DEF-3), now fixed."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26309,7 +26374,7 @@
    ],
    "fix_note": "base.ts over: the base may last maxBaseBars bars and maxBaseToLeg legs (it expired one bar early)",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
   },
   {
@@ -26324,8 +26389,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "rtcb/lt.ts on idx_1d_300, first 40 files, rows dated 2025-01-01 and later dropped, levelTol 0.07 against 0.15, v0 and loose: {struct1 2022, struct2 2022, lost 0, added 0, dupFlip 0}. Before the fix dupFlip was 2, for AALI. core.ts:245 and :250: the last tie-break compares the id after its type name. Same mechanism elsewhere: The tie-break lives in one place (core.ts) and is shared by every family."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26334,7 +26407,7 @@
    ],
    "fix_note": "core.ts: the last tie-break of a group reads the id after its type name",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
   },
   {
@@ -26349,8 +26422,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "gallery2.py:34 now reads NAME.get(type, type.replace('_',' ')). An ast parse is OK. Evaluating its NAME map with that lookup gives 'cup breakout', 'cup short handle', 'resistance breakout' and 'continuation up', with no KeyError. Not run end to end, because it needs the sample key files. Same mechanism elsewhere: base_gallery.ts:52 indexes NAME[k.type] with base types only, and in TypeScript a missing key gives undefined, not a crash. gallery3.ts:440 already has a fallback."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26359,7 +26440,7 @@
    ],
    "fix_note": "gallery2.py: a type without a display name shows its type",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
   },
   {
@@ -26374,8 +26455,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "cupvol.ts builds the rim fixture of cup.test.ts:132 with uneven volumes: A=41, rim=46, C=75, cup_bars 29, third 9. Engine volume_bottom_to_sides is 0.97983, equal to my hand value from the rim with two sides (0.97983). The old formula would give 1.10036. volume_handle_to_cup is 1.10931, also equal to my hand value (rim..C). Code: cup.ts:147-156. Same mechanism elsewhere: cup.ts:124 bars_without_range still counts from A.x. It is a gate share over the whole formation, not a volume figure, so I left it."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26384,7 +26473,7 @@
    ],
    "fix_note": "cup.ts: volume_bottom_to_sides and volume_handle_to_cup run from the rim, the sides are both sides",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
   },
   {
@@ -26399,8 +26488,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "rtcb/tb.ts: {rally_base_dropp:21} is now rejected ('base.textbookMinBars: whole numbers from 1 to 5000 per pattern type, of rally_base_rally, ...'). So are 0, 2.5, 'x' and null. Code: config.ts:295. Same mechanism elsewhere: The same check covers volumeDriesUpMax (A-DEF-4)."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26409,7 +26506,7 @@
    ],
    "fix_note": "config.ts: base.textbookMinBars keys checked against the base types (MARK_TYPES)",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: tests/review.test.ts 'a profile ...'"
   },
   {
@@ -26424,8 +26521,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "sch/mutant.ts, re-run: a mutant whose lowerTimeframe mark reads bar confirmed+1 gives 'cuts 278 knownBy differs at 71 flags differ at 71'. Before the fix it was 'knownBy differs at 2'. So the gate now catches a look-ahead in a mark. sch/cut.ts on the real engine, seeds 1-2, v0 and loose, all families: bad 0, badFlags 0 at every cut. Code: causal.ts:22 compares every flag except deadReason. Same mechanism elsewhere: replay.ts --probe compares knownBy too (replay.ts:96), so the probe inherits the fix."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26434,7 +26539,7 @@
    ],
    "fix_note": "causal.ts: knownBy compares every flag except deadReason",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: tests/review.test.ts 'the look-ahead definition compares the marks'; replay --probe 60 on idx_1d_300 passes with the marks compared (5,032 cuts)"
   },
   {
@@ -26449,8 +26554,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "Code: replay.ts:65 runs noTarget++ after the `set !== want` filter. replay.ts:60 counts volume_gaps only on bars of the wanted side of test_from. I ran a copy of replay.ts with DATA and OUT pointed at the scratchpad on 3 synthetic tickers: one with null volume only from 2025, one with null volume before 2025, one with none. Train mode gives volume_gaps 1 and --final-test gives volume_gaps 1, so each mode counts only its own period. My synthetic data had no null-target case, so without_target was 0. Same mechanism elsewhere: health[status] (replay.ts:58) still counts each stock's ok, insufficient_history or bad_data over the whole series. It is a per-stock status, not a pattern figure, and is minor. band_onoff.ts, onoff.ts and sideways_check.ts filter by setOf. judge.ts works on round windows."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26460,7 +26573,7 @@
    ],
    "fix_note": "replay.ts: without_target and volume_gaps count the wanted set only",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
   },
   {
@@ -26475,8 +26588,16 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "Code: sideways_check.ts:16 filters `listed` by setOf to train. I ran a copy on the synthetic dataset: all_listed_with_unbroken 86, while a cross-check in the same run gives all 100 and train 86. Same mechanism elsewhere: The other printed totals (confirmed, tally, soonAfter) were already built from the train-filtered ps."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
@@ -26485,7 +26606,7 @@
    ],
    "fix_note": "sideways_check.ts: all_listed_with_unbroken counts the training set only",
    "runs_on": "branch",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: npm test 76 of 76; the three datasets replayed before and after (v0, training set): no confirmed first-of-group pattern absent except 4 triangle groups whose first is now the other reading on the same bar"
   },
   {
@@ -26500,15 +26621,23 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "EXEC.md, section EXEC-CHART-PATTERNS (heading at line 22112), lines 23448-23451 read: 'Koreksi catatan: saat keluarga sideways ditambahkan, deteksi keluarga lain tidak berubah, tetapi `flags.inside` gelombang lanjutan kini ikut memuat tipe sideways (klaim \"0 berubah\" tidak berlaku untuk field itu)'. sch/cp22.ts still shows the difference in inside only (for example seed 1, continuation_up:b00188:b00223 gains resistance_breakout), which matches 'no code change by design'. Same mechanism elsewhere: Not applicable: this was a record correction."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [],
    "fix_note": "No code change: the wave lists every pattern confirmed inside its correction, a new family included; the claim \"0 changed\" of the sideways build is corrected in EXEC.md (detections unchanged, the wave's flags.inside gains the new types)",
    "runs_on": "not_code",
-   "status": "waiting",
+   "status": "fixed",
    "author_test": "By its author only: the record read against the checker's probe (59 waves, the field inside only)"
   },
   {
@@ -26523,18 +26652,27 @@
     "M705"
    ],
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "wf_47c74012-d28",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-17",
+     "evidence": "cfg.ts: sideways minBars 70 > maxBars 60 gives ['sideways.minBars <= sideways.maxBars']. wave 70 > 60, consolidation 130 > 120 and cup minCupBars 260 > 250 are rejected too. A scan with that profile now throws 'invalid profile' instead of returning 0 patterns with status 'ok'. Code: config.ts:300-302. Same mechanism elsewhere: Other cross-key bounds are still accepted, each returning []: tight.textbookMinPauseBars 200 above maxConsolBars 30 (a textbook mark that can never be set); base.textbookMinBars {rally_base_drop:100} above maxBaseBars 46; sideways.lowerTfBelowBars 5 below minBars 15 (a lowerTimeframe mark that can never be set); base.touch.maxBaseBars 5 below minBaseBars 11; reversal.minSeparation 200 above maxFormationBars 150. These are not the pairs the finding named."
+    }
+   ],
+   "tested_out_by": "wf_47c74012-d28 (1 agent, Opus 5.5 medium, through Workflow)",
    "recheck_action": "Reproduce the failure scenario as the checker wrote it; look for the same mechanism in the other detectors and scripts; run the tests of the files the fix touched.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M705; EXEC.md EXEC-CHART-PATTERNS (CP45)",
    "from": "fix",
    "fix_commits": [
-    "86aa5737"
+    "86aa5737",
+    "e7deee55"
    ],
-   "fix_note": "config.ts: a lower bound above its upper bound is refused (wave, sideways, base, consolidation, cup)",
+   "fix_note": "config.ts: a lower bound above its upper bound is refused (wave, sideways, base, consolidation, cup); after the re-check (fixed for the named pairs; five more of the same kind listed): limits across keys are validated too (a mark or a second limit the first makes unreachable)",
    "runs_on": "branch",
-   "status": "waiting",
-   "author_test": "By its author only: tests/review.test.ts 'a profile ...'"
+   "status": "fixed",
+   "author_test": "By its author only: tests/review.test.ts 'a profile ...'; the addition (e7deee55) by its author only: review.test.ts, both shipped profiles pass"
   },
   {
    "key": "check/wf_b2103e3b-7d5/C-D6",

@@ -87,7 +87,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal multi-chart (EXEC-TERMINAL-MULTICHART fase 1, lab di beta) | `feature/terminal-multichart-layout-grid` | Terminal multi-chart: a saved layout holds the grid (arrangement, Sync switches, every chart's ticker, the settings of charts 2-4) | `230f19c6` | beta |
 | Delapan scatter (Terminal, Broker P&L, Leaderboard, Sector) di canvas dengan opsi B: luncuran 350 ms, angka sumbu memudar, titik membesar | `feature/smooth-scatter` | Opsi B on the eight scatters, card and window each (canvas, 350 ms ease-out, fading axis numbers, growing dots) | `84e56444` | beta |
 
-## Menunggu uji ulang: 596 item
+## Menunggu uji ulang: 579 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -213,7 +213,6 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD244: cara membandingkan sektor dengan sentuhan) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek SECTOR-QA-20261214: menunggu keputusan user (UD245: satu berhenti Tab per tabel (roving tabindex)) | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kolom Sector di lima jendela Breadth tidak bisa diurutkan | EXEC-SECTOR-WINDOWS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Mesin chart pattern: temuan tinjauan kode independen 2026-12-17 | EXEC-CHART-PATTERNS | 17 | 0 | 0 | 16 | 1 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1394,35 +1393,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `M700` | The Sector column of the Breadth windows did not sort (rows lacked the shown name) | `8d6da210` | beta | M700 | 0 |
 
-### Mesin chart pattern: temuan tinjauan kode independen 2026-12-17 (17)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `check/wf_b2103e3b-7d5/A-DEF-1` | A band pole's start is built as { ...sw[hi-1], index: first, price }, so it keeps knownAt from the swing low before the pole. That pivot can lie well before the band start, so the start anchor's knownAt can come before its own bar. base.ts:78 copies a pivot's knownAt the same way. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/A-DEF-2` | base.marks gives textbook to a base on a band pole. CP30 says a band pole's pattern is never textbook, and CP33 relaxed that for tight flags only. The base mark (CP38) has no !c.data.band check, while flag.ts:116 has one. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/A-DEF-3` | The wave's correction length is counted two ways. The gate is correction_bars = u-1-h1.x >= minBars (inclusive), but over() expires at u-h1.x > maxBars. A correction of exactly maxBars bars is therefore expired, and the longest one accepted is maxBars-1, against config.ts:107 'the correction lasts m | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/A-DEF-4` | configProblems validates only the values of volumeDriesUpMax. A key that names no pattern type, an array, or a type whose detector never sets the mark (tight flag, wave, base) is accepted and gives silently no mark. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/A-DEF-5` | The near draft is keyed '\|near'. When another scale later proposes the same near pole as its main draft (because the far start fails there), it gets the plain key, so the same pattern is listed twice: X and X:near, with identical anchors. Ids stay unique and the group dedups the signal, but inventor | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/B-D2` | consolidation.levelTol is missing from CONSOLIDATION_RULES, so configProblems never validates it. A NaN, negative or non-number value is accepted and silently changes the triangle names in shapeOf. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/B-D3` | base.touch (minTouches, tolAtr, minGap, maxBaseBars, maxBaseToLeg, maxDepth) is not validated at all, and neither is touch itself being present. Invalid values reach base.ts limits()/over() silently. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/B-D4` | Off by one against 'a base may run to 46 bars and 3.5 legs'. over() expires when n = u - legEnd > maxBaseBars (or > maxBaseToLeg x legBars), but the base at the breakout bar u is u-1-legEnd bars (baseOf). So the longest base that can confirm is 45 bars (and 3.5 x leg - 1). | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/B-D5` | The last tie-break of a group is the id string, which begins with the type name. A pure naming change (levelTol) can therefore change which of two structures confirmed on the same bar is the group's first, and so which anchors and levels carry the signal. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/B-D6` | The gallery consumer's NAME map lacks cup_breakout, inverted_cup_breakout, cup_short_handle and inverted_cup_short_handle (and continuation / sideways types), and it is indexed directly with NAME[K[i]['type']] (line 33). | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/B-D7` | Fingerprint volume figures still measure from the left lip where the rim is meant. volume_bottom_to_sides takes third = floor(cupBars/3) with the rim-based cupBars but starts at A.x, and its denominator is the left side only, although the comment says 'two sides'. volume_handle_to_cup averages A.x.. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/B-D8` | base.textbookMinBars values are validated but its keys are not checked against PATTERN_TYPES, so a misspelt type is accepted and the mark silently disappears. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/C-D1` | knownBy (the one definition the look-ahead gate compares) leaves out flags, apart from targetPassedAtConfirmation. So the CI gate and replay --probe cannot catch a look-ahead in a mark (textbook, lowerTimeframe, volumeDriesUp, inside, noTarget). This contradicts M704 R4's claim that every field of a | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/C-D2` | Without --final-test, replay prints without_target, a count over the test and embargo sets too (noTarget++ runs before the set filter at line 64), and health.volume_gaps over the whole series including the locked period (line 59). | `86aa5737`, `dd4cb48e` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/C-D3` | listed += all.length counts every sideways pattern of the whole series, locked period included, and line 20 prints it as all_listed_with_unbroken without any --final-test flag. | `86aa5737` | branch | M705 | 0 |
-| `check/wf_b2103e3b-7d5/C-D4` | Adding the sideways family changes the output of another family: a continuation wave's flags.inside now lists resistance_breakout and support_breakdown. Detections stay, as CP22 requires, but the author's '0 berubah' (20,184 patterns unchanged) does not hold for this field. | - | bukan kode | M705 | 0 |
-| `check/wf_b2103e3b-7d5/C-D5` | configProblems checks the sideways bounds one key at a time, never against each other. minBars > maxBars is accepted, and the scan then silently finds no sideways pattern. wave.minBars > maxBars is accepted too. | `86aa5737` | branch | M705 | 0 |
-
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 596 |
-| `fixed` | diuji ulang agen lain: beres | 207 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 10 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 579 |
+| `fixed` | diuji ulang agen lain: beres | 223 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 11 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 1 |
 | `open` | belum diperbaiki | 105 |

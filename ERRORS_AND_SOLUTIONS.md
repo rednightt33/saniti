@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M705 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the session branch, not deployed; tested by its author only; 2 wait for the user, CP46)
+### M705 — Chart pattern engine before the final test: 19 findings of the independent code review (found 2026-12-17 by three reviewers, run `wf_b2103e3b-7d5`; 17 fixed in `86aa5737` and `dd4cb48e` on the session branch, not deployed; re-checked 2026-12-17 by run `wf_47c74012-d28`: 16 fixed, 1 partly and completed in `5328170d`, that completion tested by its author only; 2 accepted by the user, CP46)
 
 - **Symptom:** the engine at `a3ee9311` (apps/edge-bff/chartpatterns, research stage, used by no page or worker) passed its
   73 tests and the replay's causality probe. Three reviewers (Opus 5.5 medium, read-only, the user's choice 2026-12-17:
@@ -9030,8 +9030,16 @@ in its staleness check.
   training sets replayed before and after: every confirmed first-of-group pattern is still there at the same bar with the
   same levels (26,583 of 26,584; 28,743 of 28,746; 47,498 of 47,501), the others are the 4 triangle groups above and
   twins merged.
-- **Status:** 17 fixed on the session branch, tested by their author only (RECHECK rows `check/wf_b2103e3b-7d5/*`,
-  waiting); 2 open with the user (CP46). The M704 rows were tested out by this run: 11 fixed, R4 and R9 partly (their
+- **Status:** 17 fixed on the session branch. Re-check (rule 8, the user 2026-12-17: "Uji ulang 1 agen"; run
+  `wf_47c74012-d28`, 1 agent Opus 5.5 medium, the original findings from the ledger, probes re-run and new ones): 16
+  fixed, A-DEF-1 partly (pole.ts fixed, but base.ts still gave the leg start of a base on a band pole the knownAt of an
+  earlier swing: 63 of the probe's patterns, all bases; no signal moves). Completed in `5328170d` (base.ts takes the pole
+  start's knownAt; a test that no point of any family is known before its own bar; the agent's probe now 0 of 15,477;
+  daily training candidates identical except knownAt): tested by its author only, row `check/wf_b2103e3b-7d5/A-DEF-1`
+  stays `partly` until the user approves a second round. Same mechanism named by the agent under C-D5 (five more limit
+  pairs across keys that a profile could set unreachable) is validated in `e7deee55` (author only). Left as it is, by
+  design: the replay's per-stock health status counts the whole series (C-D2 note; a status, not a pattern figure). No
+  new defect found; `npm test` 77 of 77. B-D1 and C-D6 accepted by the user as they are (CP46, option A). The M704 rows were tested out by this run: 11 fixed, R4 and R9 partly (their
   rest is C-D1, C-D2, C-D3 above), R12 kept by design.
 - **Lesson (Part D):** a list written by hand (validated keys, compared fields, display names) falls behind the thing it
   lists; derive it from the type or compare everything and name the exceptions. A limit and the length it limits are
