@@ -12,7 +12,7 @@ import { S, type Who } from './state.ts';
 import { chosenLabel, chosenTitle } from './dialogs.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
-import { drawBody, mapBody, p1Data, b1Data, p2Legend, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, B4_BASE, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
+import { drawBody, mapBody, p1Data, b1Data, tiles, p2Legend, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, B4_BASE, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
 import { drawDist, drawScatter, drawSessions, scatterPeek, sessMark } from './charts.ts';
 import { drawTable, type Col } from './table.ts';
 import { keepFocus } from './focus.ts';
@@ -201,7 +201,7 @@ const dayLink = (sid: string, tv: () => { select(reveal?: boolean): void } | nul
 });
 function p1Win(l: HTMLElement, r: HTMLElement) {
   const d = p1Data(); if (typeof d === 'string') { l.innerHTML = P.waitHtml(d); return }
-  l.innerHTML = `<div class="kpis3">${d.tl.map(([a, b, c, s]) => `<div class="kpi"><span>${esc(a)}</span><b class="${c}">${esc(b)}</b><small>${esc(s)}</small></div>`).join('')}</div><div class="sess big" id="wss-p1"></div>`;
+  l.innerHTML = `${tiles(d.tl)}<div class="sess big" id="wss-p1"></div>`;   // RF15: the card's tiles (cards.ts tiles)
   let tv: ReturnType<typeof drawTable> | null = null; const link = dayLink('wp1', () => tv);
   requestAnimationFrame(() => drawSessions($('#wss-p1', l) as HTMLElement, { id: 'wp1', dates: d.dates, bars: [{ name: 'Net', v: d.net }], sides: [W.p1.legend.buy, W.p1.legend.sell], right: { name: W.p1.legend.run, v: d.runL, color: 'var(--navy)', fmt: v => rpAxis(v) }, extra: { name: 'IHSG', v: d.ih, color: 'var(--c3)', fmt: v => int(v) }, barFmt: v => rp(v, true), day: link.chart }));
   const rows = d.dates.map((dt, i) => ({ d: dt, net: d.net[i], share: d.ser.share[d.a + i], buy: d.ser.buy[d.a + i], run: d.runL[i] }));
@@ -215,7 +215,7 @@ function p1Win(l: HTMLElement, r: HTMLElement) {
 }
 function b1Win(l: HTMLElement, r: HTMLElement) {
   const d = b1Data(); if (typeof d === 'string') { l.innerHTML = P.waitHtml(d); return }
-  l.innerHTML = `<div class="kpis3">${d.tl.map(([a, b, c, s]) => `<div class="kpi"><span>${esc(a)}</span><b class="${c}">${esc(b)}</b><small>${esc(s)}</small></div>`).join('')}</div><div class="sess big" id="wss-b1"></div>`;
+  l.innerHTML = `${tiles(d.tl)}<div class="sess big" id="wss-b1"></div>`;
   let tv: ReturnType<typeof drawTable> | null = null; const link = dayLink('wb1', () => tv);
   requestAnimationFrame(() => drawSessions($('#wss-b1', l) as HTMLElement, { id: 'wb1', dates: d.dates, bars: [{ name: W.b1.legend.nego, v: d.nego, color: 'var(--navy)' }, { name: W.b1.legend.cash, v: d.cash, color: 'var(--c3)' }], right: { name: W.b1.legend.ihsg, v: d.ih, color: 'var(--text-2)', fmt: v => int(v) }, barFmt: v => rp(v), day: link.chart }));
   const rows = d.dates.map((dt, i) => ({ d: dt, nego: d.nego[i], cash: d.cash[i], reg: d.reg[i], sh: d.share[i] }));
@@ -254,8 +254,10 @@ function sectorWin(id: string, l: HTMLElement, r: HTMLElement) {
 function p6Win(l: HTMLElement, r: HTMLElement) {
   l.innerHTML = p6Html(24);
   const f = P.dayFigs(); if (typeof f === 'string') return;
-  r.innerHTML = `<div class="fw-tt"><div></div>${search('w:p6')}</div><div class="fw-tab"></div>`;
-  const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:p6', rows: f.filter(x => x.b20 !== null && fin(x.n20)), key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: S.w.p6 === 'buy' ? [{ k: 'b20', dir: -1 }, { k: 'n20', dir: -1 }] : [{ k: 's20', dir: -1 }, { k: 'n20', dir: 1 }], cols: [
+  // RF16 (the user 2026-12-17: "kotak biru bisa di pindah ke kotak merah to ensure good alignment"): the sort note stands in
+  // the empty left slot of the search row, centred on the search box; no note line above the table
+  r.innerHTML = `<div class="fw-tt mid"><div class="fw-ns"><div class="tnote" hidden></div></div>${search('w:p6')}</div><div class="fw-tab"></div>`;
+  const tv = drawTable($('.fw-tab', r) as HTMLElement, { noteIn: $('.fw-ns .tnote', r) as HTMLElement, id: 'w:p6', rows: f.filter(x => x.b20 !== null && fin(x.n20)), key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: S.w.p6 === 'buy' ? [{ k: 'b20', dir: -1 }, { k: 'n20', dir: -1 }] : [{ k: 's20', dir: -1 }, { k: 'n20', dir: 1 }], cols: [
     ...spCols('spcons', false).filter(c => ['t', 'ss', 'b20'].includes(c.k)), { k: 's20', label: 'Sell days 20', w: 84, get: x => x.s20, html: x => `<td>${x.s20 === null ? '—' : `${x.s20}/20`}</td>` },
     ...spCols('spcons', false).filter(c => ['streak', 'n20', 'nv20'].includes(c.k))] }, pick);
   bindSearch(r, 'w:p6', () => tv.update());
@@ -321,8 +323,8 @@ function b6Win(l: HTMLElement, r: HTMLElement) {
   l.innerHTML = rows.length ? b6Html(rows) : `<div class="lbe">${esc(W.noRows)}</div>`;
   const all = b6Rows(10000) as Exclude<ReturnType<typeof b6Rows>, string>;
   const items: P.Item[] = all.map(x => ({ s: x.s, v: x.nr, txt: rp(x.nr, true), x: { reg: x.reg, dir: fin(x.reg) && x.reg !== 0 ? (Math.sign(x.reg) === Math.sign(x.nr) ? W.b6.same : W.b6.opp) : '—' } }));
-  r.innerHTML = `<div class="fw-tt"><div></div>${search('w:b6')}</div><div class="fw-tab"></div>`;
-  const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:b6', rows: items, key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'abs', dir: -1 }], cols: [P.colT, P.colS,
+  r.innerHTML = `<div class="fw-tt mid"><div class="fw-ns"><div class="tnote" hidden></div></div>${search('w:b6')}</div><div class="fw-tab"></div>`;   // RF16, as p6
+  const tv = drawTable($('.fw-tab', r) as HTMLElement, { noteIn: $('.fw-ns .tnote', r) as HTMLElement, id: 'w:b6', rows: items, key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'abs', dir: -1 }], cols: [P.colT, P.colS,
     { k: 'v', label: W.b6.cols.nr, w: 120, get: x => x.v, html: x => `<td class="${cls(x.v)}">${esc(x.txt)}</td>` }, num2('reg', W.b6.cols.reg, v => rp(v, true), true),
     { k: 'dir', label: W.b6.cols.dir, w: 84, text: true, get: x => x.x.dir as string, html: x => `<td>${esc(String(x.x.dir))}</td>` }, { k: 'abs', label: W.b6.cols.abs, w: 0, hid: true, get: x => Math.abs(x.v), html: () => '<td class="hid"></td>' }] }, pick);
   bindSearch(r, 'w:b6', () => tv.update());
