@@ -117,13 +117,14 @@ async function session(): Promise<string> {
    `access` (a server before the catalog) locks nothing, as before; a catalog that cannot be read locks its kind. */
 export async function lockRules(): Promise<Locks> {
   const a = edge.access(), guest = edge.guest;
-  if (!a) return { guest, ticker:() => false, item:() => false, feature:() => false };
+  if (!a) return { guest, ticker:() => false, item:() => false, feature:() => false, dataset:() => false };
   const all = a.capabilities.includes('*'), tickers = edge.limit('terminal.tickers');
-  const held: Record<'indicator' | 'flow_indicator', Set<string>> = { indicator:new Set(), flow_indicator:new Set() };
-  if (!all) await Promise.all((['indicator', 'flow_indicator'] as const).map(kind => edge.catalog(kind)
+  /* the data sets too (ERRORS M819): a data set is an item of the catalog (kind dataset, UD215 A), read with the others */
+  const held: Record<'indicator' | 'flow_indicator' | 'dataset', Set<string>> = { indicator:new Set(), flow_indicator:new Set(), dataset:new Set() };
+  if (!all) await Promise.all((['indicator', 'flow_indicator', 'dataset'] as const).map(kind => edge.catalog(kind)
     .then(c => { held[kind] = new Set(c.entries.map(e => e.id)) }, () => {})));
   return { guest, ticker:t => Array.isArray(tickers) && !tickers.includes(t), item:(kind, id) => !all && !held[kind].has(id),
-    feature:cap => !edge.can(cap) };
+    feature:cap => !edge.can(cap), dataset:id => all || held.dataset.has(id) };
 }
 /* a session that could not be read: a plan refusal's message, EDGE out of reach, or the sign-in sentence */
 function sessionFailure(e: unknown): unknown {
@@ -397,7 +398,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
   /* EXEC-IDX-REDIS-PILOT tahap 1: the live stream opens beside the files (its first snapshot is waited for below, at most
      LIVE_WAIT_MS), for an account that holds the live prices (the beta's owner: lab stage, UD215) */
-  const streamed = edge.can(LIVE_CAPABILITY), hourly = !streamed && edge.can(HOURLY_CAPABILITY);  // SY1b: a visitor's
+  /* ERRORS M819: an item key is never in the session answer, so the catalog decides (locks.dataset), '*' holding all */
+  const idOf = (key: string) => key.split(':')[1];
+  const streamed = !!locks.dataset?.(idOf(LIVE_CAPABILITY)), hourly = !streamed && !!locks.dataset?.(idOf(HOURLY_CAPABILITY));  // SY1b
   liveFeed.setMode(hourly);
   liveFeed.setHolds(t => !Array.isArray(planTickers) || planTickers.includes(t));    // the session's terminal.tickers
   const live = streamed || hourly ? liveFeed : null;
