@@ -8980,7 +8980,7 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
 
-### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`, one part the other execution's)
+### M852 — CI on `main` `6e24ba60` (another session's push, EXEC-CHART-PATTERNS): the guide's pointers, the capability count of the two sessions' migrations, and Pattern Scan without a teaser (found 2026-12-17 in the sync before the M3 deploy; two parts fixed in the merge `4e5cb03e`, the third by EXEC-CHART-PATTERNS on its session branch, not deployed)
 
 - **Symptom:** run of `6e24ba60`, Backtest look-ahead gate, job screener-worker: the four `SCREENER_ONBOARDING.md`
   pointers into `apps/edge-bff/app/main.py` not on their symbols (the other session's lines moved them). On the merged code
@@ -8993,7 +8993,14 @@ in its staleness check.
 - **Solution:** (1) and (2) in the merge `4e5cb03e`: the pointers moved to the merged file (the pointer test passes), the count
   80 with both migrations named. (3) not changed here: whether a lab tab needs a teaser (a migration) or the test leaves lab
   tabs out is EXEC-CHART-PATTERNS's decision; told to the user with the M3 report.
-- **Status:** (1), (2) fixed in `4e5cb03e`; (3) open, EXEC-CHART-PATTERNS's (owner: that execution; trigger: its CI read).
+- **Status:** (1), (2) fixed in `4e5cb03e`; (3) fixed by EXEC-CHART-PATTERNS (its CI read of `6e24ba60`, 2026-12-17) on
+  its session branch, not deployed: the test asks the teaser flag of every released tab and, of a lab tab, that no plan
+  holds its teaser (a lab tab is handed only to the holders of its view, CP53 B, so it has no lock page); the release
+  of a lab tab adds `<tab>.teaser` with a forward migration and the user decides who holds it (LIVE_PROMOTION.md section
+  3). No migration and no right changed. The author of `6e24ba60` ran the plan-rights snapshot but not
+  `test_plan_catalog` nor `test_tab_states` on the merged result: the lesson below is that author's too. Tested by its
+  author only (`test_tab_states`, `test_plan_catalog`, `test_lab_tabs`, `test_live_switch`, `test_guest`,
+  `test_plan_rights_snapshot`: 64 passed).
 - **Lesson:** a sync before a deploy runs the tests that pin counts and lists on the merged result, and reads the CI of the
   `main` it merges (M849's class).
 
