@@ -9322,7 +9322,7 @@ in its staleness check.
 - **Status:** fixed on the branch; tested by its author only (`verification/refine17/seg_dark.mjs`, 9 pages, both themes).
 - **Lesson:** a state token needs its dark value; a page that copies the system carries a tested copy.
 
-### M834 — CI red on `main` `240e342e` (Backend tests, railway-cli-scope): the new alert-worker declared in railway.ts but not in its resources list (found 2026-12-17 in the CI read at the end of M1; fixed in `16b7918`, not deployed)
+### M834 — CI red on `main` `240e342e` (Backend tests, railway-cli-scope): the new alert-worker declared in railway.ts but not in its resources list (found 2026-12-17 in the CI read at the end of M1; fixed in `16b7918`, on the beta since `28d6f79c`)
 
 - **Symptom:** `scripts/tests/test_railway_ts_patterns.py::test_every_declared_resource_is_in_the_resources_list`:
   "declared in .railway/railway.ts but not in its resources list (a config apply deletes them): ['alertWorker']".
@@ -9331,7 +9331,7 @@ in its staleness check.
   was not run locally (the author ran the terminal-api, ledger and record tests).
 - **Solution:** `alertWorker` added to the resources list; `test_railway_ts_patterns.py` 9 passed,
   `test_railway_cli_scope.py` and `test_railway_reference_consumers.py` pass. Nothing applied: no `config apply` ran.
-- **Status:** fixed in the file; no service reads it.
+- **Status:** fixed; on `main` and the beta since `28d6f79c` (2026-12-17); no service reads the file.
 - **Lesson:** a service added to `.railway/railway.ts` by hand goes into its `resources` list in the same edit, and
   `scripts/tests/test_railway_*.py` run before the push.
 

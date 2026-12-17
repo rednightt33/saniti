@@ -121,8 +121,8 @@ def test_the_shell_wording_and_routes_name_the_watchlist():
     # EXEC-SECTOR-ANALYSIS S3: Sector Analysis between Overview and the Watchlist (the user's go 2026-11-26)
     assert ('[[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, '
             '"watchlist"], ["Monitor", "monitor"]') in page
-    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard"];' in page
-    assert '"radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist"].includes(e.data.route)' in page
+    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts"];' in page
+    assert '"radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)' in page
     assert 'src: "/watchlist-app/", title: EdgeLabels.watchlist.frameTitle' in page
     assert 'navWatchlist:' in page
 
@@ -266,6 +266,56 @@ def test_the_built_page_creates_the_first_list_and_adds_a_stock(settings, store,
                 f.locator('.ar[data-row=INTQ] [data-act=ad-one]').click()
                 f.locator('.cg .wc[data-t=INTQ]').wait_for()
                 assert f.locator('.cg .wc[data-t=INTQ] .chip').count() == 4                 # the file's default indicators
+                assert errors == []
+            finally:
+                browser.close()
+    finally:
+        stop()
+    with store.connect() as c:
+        rows = c.execute('''SELECT l.name, i.ticker FROM edge_bff.watchlist_lists l JOIN edge_bff.watchlist_items i
+            USING (owner_key, list_id) WHERE l.owner_key=%s''', (settings.owner,)).fetchall()
+    assert [(r['name'], r['ticker']) for r in rows] == [('Watchlist', 'INTQ')]
+
+
+def test_the_built_page_shows_the_lists_live_quotes_over_the_daily_closes(settings, store, monkeypatch):
+    """EXEC-TERMINAL-ALERTS A7 (UD334 B): a quote whose day is after the published prices replaces Last and 1D in place
+    (its change against the published close of the session it links to), a live pill says the delay and the time, and the
+    card is not built again (its element stays); 1M stays on the daily closes. The quotes route is answered by the browser
+    (made up), as the beta's Redis is not here."""
+    playwright = pytest.importorskip('playwright.sync_api')
+    from test_screener import serve
+    monkeypatch.setattr(main, 'WATCHLIST_APP', ROOT / 'watchlist' / 'dist')
+    monkeypatch.setattr(pages.httpx, 'AsyncClient', FakeHttp)
+    with store.connect() as c:
+        c.execute('DELETE FROM edge_bff.watchlist_lists WHERE owner_key=%s', (settings.owner,))
+    local, stop = serve(configured(settings), store)
+    quote = {'t': 'INTQ', 'day': '2026-11-16', 'c': 4580.0, 'st': 'live', 'prev_day': '2026-11-13', 'prev_c': None,
+             'at_ms': 1794814500000, 'delay_s': 600}                          # 16 Nov 2026 14:35 WIB
+    try:
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=['--no-sandbox'])
+            try:
+                page = signed_in_page(browser, local)
+                errors = []
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                page.route('**/api/v1/live/quotes**', lambda route: route.fulfill(
+                    status=200, content_type='application/json',
+                    body=json.dumps({'live': True, 'worker': None, 'quotes': [quote]})))
+                page.locator('.side-nav button.nav-watchlist').click()
+                f = page.frame_locator('iframe.terminal-frame')
+                f.locator('.bar1 [role=tab][aria-selected=true]', has_text='Watchlist').wait_for()
+                f.locator('.wlh [data-act=open-add]').click()
+                f.locator('#adQ').fill('INTQ')
+                f.locator('.ar[data-row=INTQ] [data-act=ad-one]').click()
+                card = f.locator('.cg .wc[data-t=INTQ]')
+                card.wait_for()
+                card.evaluate('el => { el.dataset.mark = "1" }')                   # the same element after the quotes
+                f.locator('.cg .wc[data-t=INTQ] [data-px=last]', has_text='4,580').wait_for(timeout=15000)
+                assert card.evaluate('el => el.dataset.mark') == '1'                 # written in place, not built again
+                assert card.locator('[data-px=r1d]').inner_text() == '+0.22%'       # 4,580 against 13 Nov's 4,570
+                pills = f.locator('.pills').inner_text().replace('\xa0', ' ')
+                assert 'Delayed 10 min · updated 14:35 WIB' in pills
+                assert 'Prices to Fri 13 Nov' in pills                               # 1M, Trend, indicators: daily closes
                 assert errors == []
             finally:
                 browser.close()

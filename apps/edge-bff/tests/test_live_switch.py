@@ -71,8 +71,10 @@ def test_no_tab_is_at_the_lab_stage_yet():
     # 'leaderboard' (EXEC-LEADERBOARD, the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now": released on
     # main as Broker P&L was, no plan holding leaderboard.view, and a beta-only page, principal.BETA_ONLY_PAGES, so the
     # live site never offers it whatever commit `live` runs)
+    # 'alerts' (EXEC-TERMINAL-ALERTS UD328, the user 2026-12-17: "328 A": built on the branch, enters `main` released with
+    # the user's go for that deploy (M2); the visitors' and the default plan hold its card, alerts.teaser, 20261217_013)
     assert released == {'terminal', 'backtest', 'screener', 'watchlist', 'radar', 'overview', 'support', 'sector',
-                        'corp_actions', 'broker_pnl', 'leaderboard'}, (
+                        'corp_actions', 'broker_pnl', 'leaderboard', 'alerts'}, (
         f'the released tabs are {sorted(released)}: a new tab enters "released" only with the user\'s go and with this '
         'list (LIVE_PROMOTION.md section 3; 3f round 2, TRC2-8)')
 

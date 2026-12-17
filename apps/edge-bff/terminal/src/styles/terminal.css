@@ -2331,6 +2331,7 @@ html.fit #invLegend .rp-autosw{padding:0}
 .rl-head .side-title{flex:1;min-width:0}
 .rl-head .rl-sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rl-act{width:28px;height:28px;font-size:16px;line-height:1}
+.rl-acts{display:flex;align-items:center;gap:2px;flex:none}
 .rl-ctl{display:flex;align-items:center;gap:6px;padding:8px 14px;border-bottom:1px solid var(--border)}
 .rl-ctl .rl-sel{flex:1;min-width:0}                          /* the Terminal's select (.rp-sel), as wide as the row leaves */
 .rl-ctl .rl-more{flex:none;width:44px}
@@ -2349,6 +2350,10 @@ html.fit #invLegend .rp-autosw{padding:0}
 .rl-tbl tbody tr:hover{background:var(--hover)}
 .rl-tbl tbody tr.on{background:var(--sel);box-shadow:inset 2px 0 0 var(--text)}
 .rl-tbl .up{color:var(--up)}.rl-tbl .down{color:var(--down)}
+.rl-tbl td.rl-sym{white-space:nowrap}                         /* the company logo (tk-sm, 16 px) beside the symbol */
+.rl-symw{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.rl-symw .tk-sm{margin:0;vertical-align:0}
+a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .rl-tabs{display:flex;gap:18px;padding:0 14px;border-bottom:1px solid var(--border)}
 .rl-tabs button{position:relative;height:36px;font-size:12.5px;font-weight:600;color:var(--text-3)}
 .rl-tabs button[aria-selected="true"]{color:var(--text)}

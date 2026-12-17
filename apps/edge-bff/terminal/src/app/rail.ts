@@ -5,8 +5,9 @@
    right panel's place (its width, its resize, its drawer below 1100 px); a click on the open one, or », folds the panel to
    the rail. The last panel opened is remembered (UD335 8A: the account's alert settings, `panel`).
    - Watchlist: one of the account's lists (the Watchlist page's: the same lists, the same limits), Symbol, Last, Chg, Chg%,
-     sortable; a row opens its ticker; + adds the chart's ticker; the figures are the publisher's daily closes (the live
-     prices of the list come with A7, UD327 A).
+     sortable; a row opens its ticker; + adds the chart's ticker; the figures are the publisher's daily closes, with the
+     list's live quotes over them while the panel is open (A7, UD327 A: shared/live-quote.ts, the one rule of the panel
+     and the Watchlist page).
    - Alerts: the account's alerts (this ticker or all) with their status, Edit, Pause / Resume, Delete; the Log of the last
      30 days with Mark all read; a red dot on the rail's icon while a firing is unread (decision: a dot, not a count). */
 import { alertsApi } from '../data/alertsApi';
@@ -14,9 +15,11 @@ import type { Alert, AlertEvent } from '../data/alertsApi';
 import { watchlistApi, figuresOf } from '../data/watchlistApi';
 import type { StocksFile, WList } from '../data/watchlistApi';
 import { askName, confirmBox, say } from '../ui/dialogs';
+import { pollQuotes, quoteFigures, quoteWords, type LiveQuote, type QuoteFigures } from '../../../shared/live-quote';
+import { onDispose } from './life';
 import { cls, pct, price } from '../../../shared/fmt';
 import type { Ctx } from './context';
-import { store } from './context';
+import { hasLogos, logoHtml, onLogos, store } from './context';
 import { followTab } from './tab';
 
 type View = 'broker' | 'watchlist' | 'alerts';
@@ -81,14 +84,31 @@ export function initRail(ctx: Ctx): void {
     view = v; aside!.dataset.view = v;
     if (collapsed()) (document.getElementById('rpExpand') as HTMLElement | null)?.click();
     paintRail();
+    if (v !== 'watchlist') stopQuotes();
     if (v === 'watchlist') loadWatchlist();
     if (v === 'alerts') loadAlerts();
     if (byUser) alertsApi.putSettings({ panel: v }).catch(() => {});      // remembered (8A); a plan without alerts keeps no memory
   }
-  new MutationObserver(paintRail).observe(ws, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { paintRail(); if (collapsed()) stopQuotes() }).observe(ws, { attributes: true, attributeFilter: ['class'] });
   alertsApi.settings().then(s => { const p = (s.settings as { panel?: View }).panel; if (p && p !== 'broker' && ['watchlist', 'alerts'].includes(p)) { view = p; aside.dataset.view = p; if (!collapsed()) choose(p, false) } paintRail() }, () => paintRail());
 
   /* ---- Watchlist ---- */
+  /* A7: the list's live quotes, asked only while the Watchlist panel is open (pollQuotes: every 30 s while the page is
+     seen); a change repaints the table only when a shown figure changed */
+  let quotes = new Map<string, LiveQuote>(), quoteKey = '', stopPoll: (() => void) | null = null, shownSig = '';
+  function stopQuotes() { stopPoll?.(); stopPoll = null; quoteKey = '' }
+  function ensureQuotes(tickers: string[]) {
+    const key = tickers.join(',');
+    if (key === quoteKey && stopPoll) return;
+    stopQuotes(); quoteKey = key;
+    if (!tickers.length) return;
+    stopPoll = pollQuotes(tickers, m => { quotes = m; if (view === 'watchlist' && !collapsed()) paintWatchlist() }, () => { quotes = new Map() });
+  }
+  onDispose(stopQuotes);
+  /* the user 2026-12-17 ("ini perlu ada company logo disampingnya"): each symbol with its company logo, the Terminal's own
+     (context.ts logoHtml: the logo, else its monogram); the list arrives after the chart, so the table is drawn again then */
+  let wlPainted = false;
+  onLogos(() => { if (wlPainted && view === 'watchlist') { shownSig = ''; paintWatchlist() } });
   let lists: WList[] = [], perList: number | null = null, listId = store.get('ml.wl.list') || '', file: StocksFile | null = null, sortK: 'ticker' | 'last' | 'chg' | 'pct' = 'pct', sortDir = -1;
   const wlCtl = wl.querySelector('.wl-ctl') as HTMLElement, wlBody = wl.querySelector('.wl-body') as HTMLElement, wlFoot = wl.querySelector('.wl-foot') as HTMLElement;
   const wlSub = wl.querySelector('.rl-sub') as HTMLElement, wlActs = wl.querySelector('.rl-acts') as HTMLElement;
@@ -115,6 +135,11 @@ export function initRail(ctx: Ctx): void {
       } catch (e: any) { say(e?.message || 'Not added. Try again in a minute.', true) }
     };
     wlActs.appendChild(add);
+    /* the Watchlist page, from the head (the foot keeps one line for the prices' date at the panel's narrowest width) */
+    const page = document.createElement('a'); page.className = 'icon-btn rl-act'; page.href = '/watchlist'; page.target = '_top';
+    page.title = 'Open the Watchlist page'; page.setAttribute('aria-label', page.title);
+    page.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg>';
+    if (list) wlActs.appendChild(page);
     if (!list) {
       wlSub.textContent = 'No list yet';
       wlBody.innerHTML = `<div class="rl-empty"><p><strong>No watchlist yet</strong></p><p>Lists you make here also show on the Watchlist page, and the other way round.</p><button type="button" class="idlg-btn wl-first">Add ${esc(ticker)} to a new list</button></div>`;
@@ -141,16 +166,26 @@ export function initRail(ctx: Ctx): void {
       await loadWatchlist();
     };
     wlCtl.append(s, more);
-    const fig = figuresOf(file);
-    const rows = list.tickers.map(t => ({ t: t.ticker, ...(fig.get(t.ticker) ?? { name: '', last: null, chg: null, pct: null }) }));
+    const fig = figuresOf(file), shown: QuoteFigures[] = [];
+    const rows = list.tickers.map(t => {
+      const base = fig.get(t.ticker) ?? { name: '', last: null, chg: null, pct: null };
+      const live = quoteFigures(quotes.get(t.ticker), { last: base.last, through: file?.prices_through || '' });
+      if (live) shown.push(live);
+      return { t: t.ticker, name: base.name, ...(live ? { last: live.last, chg: live.chg, pct: live.pct } : { last: base.last, chg: base.chg, pct: base.pct }) };
+    });
+    const sig = JSON.stringify([listId, sortK, sortDir, hasLogos(), rows.map(r => [r.t, r.last, r.chg])]);
+    if (sig === shownSig && wlBody.querySelector('table')) { ensureQuotes(list.tickers.map(t => t.ticker)); return }
+    shownSig = sig;
     const val = (r: typeof rows[number]) => sortK === 'ticker' ? r.t : sortK === 'last' ? r.last : sortK === 'chg' ? r.chg : r.pct;
     rows.sort((a, b) => { const x = val(a), y = val(b); if (x === null) return 1; if (y === null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * sortDir });
     const th = (k: typeof sortK, label: string, num = true) => `<th class="${num ? 'num' : ''}"><button type="button" data-sort="${k}" aria-sort="${sortK === k ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'}">${label}${sortK === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
     wlBody.innerHTML = `<table class="rl-tbl"><thead><tr>${th('ticker', 'Symbol', false)}${th('last', 'Last')}${th('chg', 'Chg')}${th('pct', 'Chg%')}</tr></thead><tbody>${rows.map(r =>
-      `<tr data-t="${esc(r.t)}" class="${r.t === ticker ? 'on' : ''}" title="${esc(r.name)}"><td><b>${esc(r.t)}</b></td><td class="num">${price(r.last)}</td><td class="num ${cls(r.chg)}">${r.chg === null ? '—' : (r.chg > 0 ? '+' : r.chg < 0 ? '−' : '') + price(Math.abs(r.chg))}</td><td class="num ${cls(r.pct)}">${pct(r.pct)}</td></tr>`).join('')}</tbody></table>`;
+      `<tr data-t="${esc(r.t)}" class="${r.t === ticker ? 'on' : ''}" title="${esc(r.name)}"><td class="rl-sym"><span class="rl-symw">${hasLogos() ? logoHtml(r.t, 'tk-sm') : ''}<b>${esc(r.t)}</b></span></td><td class="num">${price(r.last)}</td><td class="num ${cls(r.chg)}">${r.chg === null ? '—' : (r.chg > 0 ? '+' : r.chg < 0 ? '−' : '') + price(Math.abs(r.chg))}</td><td class="num ${cls(r.pct)}">${pct(r.pct)}</td></tr>`).join('')}</tbody></table>`;
     wlBody.querySelectorAll<HTMLButtonElement>('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort as typeof sortK; sortDir = sortK === k ? (-sortDir as 1 | -1) : (k === 'ticker' ? 1 : -1); sortK = k; paintWatchlist() });
     wlBody.querySelectorAll<HTMLTableRowElement>('tr[data-t]').forEach(tr => tr.onclick = () => { const t = tr.dataset.t!; if (t !== ticker) { store.set('ml.symbol', t); followTab(t); location.reload() } });
-    wlFoot.innerHTML = `<span>${file ? `Prices to ${esc(dayWords(file.prices_through))} · daily close` : 'Prices not loaded'}</span><a href="/watchlist" target="_top" title="Open the Watchlist page" aria-label="Open the Watchlist page">Open page</a>`;
+    wlFoot.innerHTML = `<span>${shown.length ? esc(quoteWords(shown)) : file ? `Prices to ${esc(dayWords(file.prices_through))} · daily close` : 'Prices not loaded'}</span>`;
+    wlPainted = true;
+    ensureQuotes(list.tickers.map(t => t.ticker));
   }
 
   /* ---- Alerts ---- */

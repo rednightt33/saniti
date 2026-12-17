@@ -254,6 +254,7 @@
     {"id": "sector", "stage": "released"},
     {"id": "corp_actions", "stage": "released"},
     {"id": "broker_pnl", "stage": "released"},
-    {"id": "leaderboard", "stage": "released"}
+    {"id": "leaderboard", "stage": "released"},
+    {"id": "alerts", "stage": "released"}
   ]
 }

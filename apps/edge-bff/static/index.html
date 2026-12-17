@@ -9983,6 +9983,23 @@ html.dark .side-nav>button:hover,html.dark .side-nav .side-actions>button:hover,
 .side-nav>button.active,.side-nav .side-actions>button.active{background:var(--sel,var(--secondary));color:var(--text,var(--foreground))}
 .side-nav>button.active::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--text,var(--foreground))}
 .side-nav>button:focus-visible,.side-nav .side-actions>button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+/* EXEC-TERMINAL-ALERTS A8: the Alerts tab's red dot while a firing is unread; the alert notifications at the bottom right,
+   each until closed, the newest first, three at most and "+N more" (UD326 box 10) */
+.side-nav>button.has-new::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--red,#df454a);box-shadow:0 0 0 2px var(--surface,#fff)}
+.edge-alert-toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 32px));pointer-events:none}
+.edge-alert-toast,.edge-alert-more{pointer-events:auto}
+.edge-alert-toast{background:#171717;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgb(0 0 0 / .22);font-size:13px;line-height:1.4}
+.eat-top{display:flex;align-items:baseline;gap:8px}
+.eat-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.eat-t{flex:none;font-size:11px;color:#bdbdbd}
+.eat-x{flex:none;width:24px;height:24px;margin:-4px -6px 0 0;border:0;border-radius:6px;background:none;color:#fff;font-size:16px;cursor:pointer}
+.eat-x:hover{background:rgb(255 255 255 / .12)}
+.eat-m{margin-top:4px;color:#e5e5e5}
+.eat-a{display:flex;gap:8px;margin-top:8px}
+.eat-a button{height:26px;padding:0 10px;border:1px solid rgb(255 255 255 / .25);border-radius:6px;background:none;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.eat-a button:hover{background:rgb(255 255 255 / .12)}
+.edge-alert-more{align-self:flex-end;height:28px;padding:0 12px;border:0;border-radius:14px;background:#171717;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.eat-x:focus-visible,.eat-a button:focus-visible,.edge-alert-more:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .app>main{margin-left:56px}
 /* option 1: the Terminal page without the EDGE bar; the menu runs the full height with the logo and the account */
 .app.slim-top .side-nav{top:0}
