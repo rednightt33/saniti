@@ -115,7 +115,7 @@ The points the sections above leave open, as the worker answers them (the page r
 
 | Route | Relays to | Notes |
 |---|---|---|
-| `GET /pattern_scan` | the shell | the page `pattern_scan-app` (`page_app`); the tab id is the page's path and folder, as `/broker_pnl` (the shell derives `/<tab>-app/` from it: `tests/test_page_apps_wired.py`, `test_live_switch.py`) |
+| `GET /pattern_scan` | the shell | the page `pattern_scan-app` (`page_app`); the tab id is the page's path and folder, as `/broker_pnl` (the shell derives `/<tab>-app/` from it: `tests/test_page_apps_wired.py`, `test_live_switch.py`). While the tab is lab (EXEC-CHART-PATTERNS CP53 B) the address answers the shell to its holders only (404 otherwise), and the rail entry comes from `catalog/lab_tabs.json` through the session answer's `lab_tabs`, not from the public shell |
 | `POST /api/pattern-scan/v1/scan` | `POST /v1/patterns` | CSRF as the Screener's writes; body checked (timeframes, profile) |
 | `GET /api/pattern-scan/v1/scan/{key}` | `GET /v1/patterns/{key}` | key: hex only |
 | `GET /api/pattern-scan/v1/bars?ticker=&tf=[&from=]` | `GET /v1/pattern-bars` | ticker `[A-Z0-9]{1,12}`, tf one of the three, `from` a bar key |

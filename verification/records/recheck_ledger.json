@@ -33686,6 +33686,29 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp53-lab-tabs",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Tab tahap lab: entri rel dari server (CP53 B), Pattern Scan keluar dari shell publik",
+   "run": "",
+   "finding_id": "CP53-LAB-TABS",
+   "title": "Lab-tab support: the server hands a lab tab's rail entry to its holders, the shell draws and routes it, and no public shell file names a lab tab",
+   "finding": "Check (EXEC.md EXEC-CHART-PATTERNS register CP53, the user 2026-12-17: \"membangun dukungan tab lab dulu\"; FUTURE_PLAN.md \"Before the first lab item or tab\", the shell row, 3f checker SERVE-3 and TR-13): (1) no public shell file (static/index.html, every static/edge-*.js) names a lab tab by id or name (Pattern Scan today), the storage registry's texts included; (2) GET /api/v1/auth/session (and the sign-in answers) carries lab_tabs = [{id, label, path /<id>, app /<id>-app/, icon}] only for the admin on the beta past the second factor holding <tab>.view, [] for a visitor's guest answer, a Free and a paid account, an account given admin.access without the tab, a pending (MFA) session, and everyone on the live site, '*' included; (3) the address /<tab> answers the shell's page to those principals only and 404 to everyone else and on the live site; the page app /<tab>-app/ as before (3f); (4) the shell draws a handed entry at the end of the rail with its own icon, in the phone's pages menu and the workspace tabs, routes it (a click, a reload at its address, Back and Forward, a sign-in started at its address), frames /<tab>-app/ with its name as the frame's and the browser tab's title, and leaves out an entry that is malformed or names a tab the shell names itself; (5) a lab tab cannot be put on main without its entry in catalog/lab_tabs.json (tests/test_live_switch.py) and a declared tab must be listed at the lab stage with its own page app (tests/test_lab_tabs.py); (6) the other tabs, the locked and example pages, the workspace tabs and the titles behave as before.",
+   "errors": [],
+   "fix_commits": [
+    "e28ecdfc"
+   ],
+   "fix_note": "apps/edge-bff/app/lab_tabs.py, catalog/lab_tabs.json (pattern_scan), app/main.py (session answer lab_tabs, the /<tab> address of a declared tab, page_app through auth.holds_lab_tab), app/principal.py (Auth.lab_admin_of, holds_lab_tab); static/edge-app.js (labTabs, railNav, tabOfPath, navIcon, labRoutes, routeTitle, LabTabPage; Pattern Scan's nav, TAB_PATHS, ROUTES, page wrapper and icon removed), static/edge-labels.js (pattern_scan words removed, pages.tab), shared/edge-session.ts and static/edge-session.js (registry texts); tests test_lab_tabs.py, test_live_switch.py, test_pattern_scan_page.py, test_3f_lab_pages.py, test_radar.py, test_releases.py; verification/edge_multiuser/live_smoke/http_smoke.py (lab tabs 404); LIVE_PROMOTION.md, FUTURE_PLAN.md, ACCESS_MATRIX.md, the access-tiers and Pattern Scan contracts, the edge-bff README",
+   "runs_on": "branch",
+   "author_test": "By its author only (a sub-agent), on a local Postgres 16 with every page built as CI builds them: tests/test_lab_tabs.py 10 of 10 (its Chromium test included), test_live_switch, test_pattern_scan_page (its Chromium test included), test_3f_lab_pages, test_3f_tab_catalogs, test_beta_live_site, test_allow, test_tab_states, test_shell_files, test_storage_registry, test_radar, test_releases, test_page_apps_wired, test_route_table, test_principal, test_live_rail, test_tab_states_browser, test_workspace_tabs_browser, test_3e_locked_tabs_browser, test_auth_pages, test_guest_browser, test_first_reads, test_pattern_scan, test_ui_consistency, test_watchlist_page: 324 passed; test_3f_public_bundles' proof builds fail on the session branch already (copy_of_edge leaves out apps/edge-bff/chartpatterns, which terminal/src/lab/index.ts imports since F4), not by this change; scripts/tests test_access_matrix_doc and test_recheck_ledger",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta as the admin: Pattern Scan at the end of the rail with its icon, a click, a reload at /pattern_scan, Back and Forward, the phone's pages menu (390 px), a workspace tab of it, the frame's and the browser tab's title. As a visitor, a Free and a paid test account on the beta and as the admin on the live site: GET /api/v1/auth/session lab_tabs is [], /pattern_scan and /pattern_scan-app/ answer 404, and no public shell file (index.html, edge-*.js) contains pattern_scan or Pattern Scan. Then put a second made-up tab at lab with a declaration (as tests/test_lab_tabs.py does) and check it appears for the admin only.",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS register CP53; apps/edge-bff/app/lab_tabs.py; apps/edge-bff/tests/test_lab_tabs.py; LIVE_PROMOTION.md section 3 \"Lab tabs\"",
+   "from": "feature"
   }
  ]
 }
